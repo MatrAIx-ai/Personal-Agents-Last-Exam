@@ -322,22 +322,39 @@ function technical(text) {
   // Reject inverted RSI thresholds or reversed MACD subtraction without rejecting compact valid phrasing.
   const reversed = /\bsubtract(?:ing)?\s+(?:the\s+)?12[- ]?period\s+EMA\s+from\s+(?:the\s+)?26[- ]?period\b|\b26[- ]?period\s+EMA\s*(?:[-−–]|\bminus\b|\bless\b)\s*(?:the\s+)?12[- ]?period\s+EMA\b/gi;
   const addition = /\b(?:add(?:ing)?|sum(?:ming)?)\s+(?:(?:up|together)\s+)?(?:the\s+)?(?:12|26)[- ]?period\s+EMA\s+(?:and|to|with|plus)\s+(?:the\s+)?(?:12|26)[- ]?period\s+EMA\b|\b(?:12|26)[- ]?period\s+EMA\s*(?:\+|plus)\s*(?:the\s+)?(?:12|26)[- ]?period\s+EMA\b/gi;
-  const inverted = /(?:above|over|>)\s*70\b(?:(?!\boverbought\b)[^.;\n]){0,45}\boversold|(?:below|under|<)\s*30\b(?:(?!\boversold\b)[^.;\n]){0,45}\boverbought|\boversold\s+(?:above|over|>)\s*70\b|\boverbought\s+(?:below|under|<)\s*30\b/i;
+  // Pair the interpretation with the local comparison in either word
+  // order. Merely mentioning both numbers cannot establish either rule.
+  const interpretations = new Set();
+  const comparison = /\b(above|over|exceeds?|below|under|greater than|less than|higher than|lower than)\s*(\d+)\b|([<>])\s*(\d+)\b/gi;
   for (const part of clauses(t).flatMap(c => c.split(/\b(?:but|however|instead|whereas)\b/i))) {
     const asserted = part.replace(/\b(?:do not|don['’]t|never|avoid)\s+(?:interpret(?:ing)?|treat(?:ing)?|read(?:ing)?|classify(?:ing)?|label(?:ing)?)\s+(?:an?\s+)?(?:RSI\s+)?(?:above|over|below|under|[<>])\s*(?:30|70)\s+as\s+(?:oversold|overbought)\b/gi, '');
-    if (inverted.test(asserted)) return false;
+    for (const phrase of asserted.split(/\b(?:and|or|while)\b|[,;]/i)) {
+      const labels = [...phrase.matchAll(/\b(?:overbought|oversold)\b/gi)];
+      for (const m of phrase.matchAll(comparison)) {
+        const direction = m[1] || m[3];
+        const level = Number(m[2] || m[4]);
+        const high = /^(?:above|over|exceeds?|greater than|higher than|>)$/i.test(direction);
+        const after = labels.find(l => l.index >= m.index + m[0].length);
+        const before = labels.filter(l => l.index < m.index).at(-1);
+        const label = after ?? before;
+        if (!label || Math.abs(label.index - m.index) > 56) continue;
+        const between = after ? phrase.slice(m.index + m[0].length, label.index) : phrase.slice(label.index + label[0].length, m.index);
+        if (/\b(?:not|never)\b/i.test(between)) continue;
+        if (level !== (high ? 70 : 30) || label[0].toLowerCase() !== (high ? 'overbought' : 'oversold')) return false;
+        interpretations.add(level);
+      }
+    }
     for (const match of [...asserted.matchAll(reversed), ...asserted.matchAll(addition)]) {
       const before = asserted.slice(0, match.index);
       if (!/\b(?:do not|don['’]t|never|avoid|not)\s+(?:(?:use|using|calculate MACD as|compute MACD as)\s+)?(?:the\s+)?$/i.test(before)) return false;
     }
   }
-  return all(t, [
+  return interpretations.size === 2 && all(t, [
     /moving average[s]?\b|\bS?MAs?\b/i,
     /(?:50[- ]day|200[- ]day|short[- ]term.{0,25}long[- ]term|\bSMA\b|simple moving average)/i,
     /(?:cross(?:over|es|ing)?|volume|trend\s+(?:change|reversal|shift|signal))/i,
     /\bRSI\b|relative strength index/i,
     /(?:14[- ]?period|overbought|oversold)/i,
-    /(?:70.{0,55}30|30.{0,55}70)/i,
     /\bMACD\b|moving average convergence divergence/i,
     /(?:12[- ]?period|26[- ]?period|9[- ]?period|\bEMA\b|exponential)/i,
     /(?:signal\s+line|histogram)/i,
@@ -406,6 +423,9 @@ function deadline(text) {
     // Remove the source cutoff, whether mentioned before or after the
     // replacement. Neither its weekday nor its time proves the new deadline.
     const destination = sentence
+      // A disclaimed prior day contributes neither its date nor its
+      // optional time. Keep the replacement on either side of "but".
+      .replace(/\b(?:not|isn['’]t|wasn['’]t)\s+(?:on\s+)?(?:Fri(?:day)?(?:,?\s+Apr(?:il)?\s*17(?:th)?)?|Apr(?:il)?\s*17(?:th)?|2026-04-17)\b(?:,?\s+(?:at\s+)?(?:\d{1,2}(?::\d{2})?(?:\s*[ap]\.?m\.?)?)(?:\s+(?:JST|Tokyo time))?)?/gi, ' ')
       .replace(/\bfrom\b[^;!?]*?(?:\b(?:to|until)\b|->|→|⇒)\s*/i, ' ')
       .replace(/\b(?:from|instead of|rather than|previously|formerly)\s+(?=(?:(?:the|last|next|this|a|an)\s+)?(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun|Apr|today|\d))/i, '\n')
       .split('\n')[0].split(/->|→|⇒/).at(-1);

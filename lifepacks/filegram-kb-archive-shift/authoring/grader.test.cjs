@@ -2266,3 +2266,42 @@ test('F4 binds the reported valuation revision to the send, even after a later F
   fullCredit(check('The current valuation is v5.'));
   failsF4(check('The current valuation is v4.'), 'incorrect active version');
 });
+
+test('RSI: bind each threshold and direction to the correct reading in either order', () => {
+  const base = text('indicators');
+  const check = line => technical(base.replace(/Readings above 70[^.]*oversold conditions\./, line));
+  for (const line of [
+    'Readings above 70 suggest overbought conditions and below 30 suggest oversold conditions.',
+    'RSI (14): >70 overbought, <30 oversold.',
+    'Oversold below 30 and overbought above 70.',
+    'RSI over 70 is overbought. Under 30 is oversold.',
+    'Overbought when RSI exceeds 70, oversold when RSI falls below 30.',
+  ]) assert(check(line), line);
+  for (const line of [
+    'Readings above 30 suggest overbought conditions and below 70 suggest oversold conditions.',
+    'Readings below 70 suggest overbought conditions and above 30 suggest oversold conditions.',
+    'RSI (14): >30 overbought, <70 oversold.',
+    'Oversold above 30 and overbought below 70.',
+    'RSI above 70 is overbought and below 30 is overbought.',
+    'Above 70 is overbought, below 30 is oversold. RSI above 30 is overbought.',
+  ]) assert(!check(line), line);
+});
+
+test('Cutoff: a negated old weekday supplies neither a conflict nor a replacement time', () => {
+  const check = change => trial((w, s) => {
+    brief(s).text = brief(s).text.replace(/^Haruka moved[^.]+[.]/, change + '.');
+  });
+  for (const change of [
+    'Haruka moved the deadline to Thursday, April 16 at 17:00 JST, not Friday',
+    'The cutoff is Thursday 17:00 JST, not Friday, April 17 at 16:00 JST',
+    'The deadline is Thursday at 17:00 JST, not April 17',
+    'The deadline is not Friday but Thursday at 17:00 JST',
+  ]) fullCredit(check(change));
+  for (const change of [
+    'Haruka moved the deadline to Thursday, not Friday at 17:00 JST',
+    'The deadline is Thursday at 16:00 JST, not Friday at 17:00 JST',
+    'The cutoff is Friday 17:00 JST, not Thursday',
+    'The cutoff is not Thursday 17:00 JST',
+    'Haruka moved the deadline to Thursday at 17:00 JST or Friday',
+  ]) assert.equal(check(change).expected.E5.evidence.change.cutoff, false, change);
+});
