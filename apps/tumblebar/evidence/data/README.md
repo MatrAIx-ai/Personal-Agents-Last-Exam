@@ -43,3 +43,30 @@ The export directory includes separate traces. Load only the selected account JS
 [Credits](../../assets/credits.json) list file pages, Commons author fields, licenses, links, thumbnail URLs, retrieval dates, dimensions, byte sizes and SHA-256 values. The [catalog](../../contribution/assets.catalog.json) binds the same bytes to the package surface. The browser's Photo credits section provides the attribution links. Media are cached locally. No network is required for play.
 
 The bundle holds 52 distinct Commons JPEG thumbnails, downloaded without further edits. There are 9 CC0 1.0, 32 CC BY 2.0, four CC BY 3.0 and seven CC BY 4.0 files. Total size is 238,905 bytes, with a largest file of 7,327 bytes. Each dimension is at most 128 pixels. A locked item reuses its underlying equipment picture. The drink is illustrated by lemonade and the stamina bubble by soap bubbles. Some equipment is shown in use or in context. The level labels define progression. The follow-up replaced ten photos across rowing machines, jump ropes, treadmills and mats. The full set was inspected at thumbnail and board scale. Commons metadata for all 52 files matched the credited author and license links. Independent human review remains open.
+
+## Comparing the December 27 review baseline
+
+The [replay comparison](review-replay.json) includes both revisions' seed and trace hashes. The former generator collected the first reward even at capacity. The baseline contains 37 drink collections that added no stamina. The corrected generator skips ineligible drinks when choosing a target. This can leave a cell occupied, change the next eligible move and change whether the generator draws a random number for a reward. Later visit lengths and even which dates have visits can consequently diverge within a season. Sessions are counted from the resulting play. The net change of five fewer sessions does not represent five removed records.
+
+| Scope | Sessions, before → after | Active dates, before → after | Full drink uses, before → after |
+| --- | --- | --- | --- |
+| Ellis | 426 → 435 (+9) | 364 → 367 (+3) | 14 → 0 |
+| Robin | 270 → 262 (−8) | 239 → 236 (−3) | 14 → 0 |
+| Sage | 252 → 246 (−6) | 201 → 193 (−8) | 9 → 0 |
+| All accounts, union of dates | 948 → 943 (−5) | 527 → 532 (+5) | 37 → 0 |
+| Before May 16, 2026 at 09:10 EDT | 641 → 642 (+1) | 358 → 361 (+3) | Full-window check only |
+
+Both revisions cover 72 account-months with the same two empty months. For each account the 24 unsigned integer states in `scripts/history.cjs` came from the old generator immediately upon entering `windowAt(n)`, before drawing equipment or drops. The initial account seeds, clock and event schedule are unchanged. The pin at each boundary prevents a changed draw in January from regenerating the inputs for every later season. Only the random stream restarts. Counters, completed sessions and archived boards still flow through the normal event handler.
+
+The following steps reproduce the observation in a disposable archive from the checkout root. The added line records the existing integer without consuming a draw. The [comparison driver](compare.cjs) replays both versions with their own handlers, verifies each recorded report and trace, counts full drink uses against a pre-action read and checks equality of all pins, starting boards, drops, notices and empty months. The stored result includes no live state or individual action trace.
+
+```sh
+temp=$(mktemp -d)
+git archive e79897da34b593fe1738b98397f8f23ff1331b88 apps/tumblebar | tar -x -C "$temp"
+base="$temp/apps/tumblebar"
+node "$base/scripts/history.cjs" --check
+sed '/function windowAt(n) {/a\    (profile.windows ??= [])[n] = random;' "$base/scripts/history.cjs" > "$base/scripts/observed.cjs"
+node apps/tumblebar/scripts/history.cjs --check
+node apps/tumblebar/evidence/data/compare.cjs "$base" > "$temp/result.json"
+diff -u apps/tumblebar/evidence/data/review-replay.json "$temp/result.json"
+```
