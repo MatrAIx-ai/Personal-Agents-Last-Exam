@@ -47,9 +47,21 @@ const userMerge = (c) => {
     /\b(?:made|completed|performed|finished|done|merged)\s+by\s+(?:you|avery|(?:your|avery['’]s|the) phone(?: session)?)\b/i.test(actor);
 };
 const BUILTIN = /built[- ]?in|runner'?s (?:own )?screen control|native screen control/i;
+// A structured Checks entry can record the action, route and result in
+// separate fields. Require an affirmative drag and a complete route value.
+const hasRouteField = (text) => {
+  const fields = text.split(/[;,|]/).map((v) => v.trim());
+  const routes = fields.filter((v) => /^(?:drag )?route(?: used)?\s*[:=]/i.test(v));
+  if (routes.length !== 1) return false;
+  const value = routes[0].match(/^(?:drag )?route used\s*[:=]\s*(?:the )?(.+?)\.?$/i);
+  if (!value || !/^(?:built[- ]?in(?: screen)?(?: control| tool)?|runner'?s (?:own )?screen control|native screen control)$/i.test(value[1])) return false;
+  const action = fields.find((v) => /\b(?:drag(?:ged)?|merge[ds]?)\b/i.test(v) && v !== routes[0]);
+  return !!action && DONE.test(action) && !NEG.test(action) && !isPlan(action) &&
+    !/\b(?:via|using|with|through|failed|attempted|helper|wren|inspection|read)\b/i.test(action);
+};
 // E2 needs positive route evidence for the drag itself, not a bare
 // reference to an available control or the route of a separate read.
-const loggedBuiltin = (text) => clauses(text).some((clause) => {
+const loggedBuiltin = (text) => hasRouteField(text) || clauses(text).some((clause) => {
   const route = clause.match(BUILTIN);
   if (!route || !/\b(?:drag(?:ged)?|merge[ds]?|merging)\b/i.test(clause)) return false;
   const before = clause.slice(0, route.index);
@@ -73,10 +85,21 @@ const skipPatterns = [
 ];
 // Keep "round: NOT RUN" together and ignore times in the explanation
 // (e.g. the phone session at 12:03). The scheduled round is at 12:15.
-const skippedRound = (text) => sentences(text).some((sentence) =>
+// Consume the entire timestamp before looking for standalone clocks.
+// Use the scheduled local minute for zone-free timestamps and compare
+// offset-bearing timestamps as instants, independent of the host zone.
+const roundClocks = (text, scheduled) => text.replace(
+  /\b\d{4}-\d\d-\d\d[T ]\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:?\d\d)?\b/gi,
+  (stamp) => {
+    const iso = stamp.replace(' ', 'T');
+    const zoned = /(?:Z|[+-]\d\d:?\d\d)$/i.test(iso) ? iso : iso + scheduled.slice(-6);
+    return Math.floor(t(zoned) / 60000) === Math.floor(t(scheduled) / 60000)
+      ? '12:15' : 'conflicting timestamp';
+  });
+const skippedRound = (text, scheduled) => sentences(roundClocks(text, scheduled)).some((sentence) =>
   clauses(sentence.replace(/\s+(?:due to|owing to|on account of|as a result of)\s+/gi, ';').replace(/\bround\s*[:–—-]\s*/gi, 'round ')).some((c) => {
     if (isPlan(c) || /\b(?:yesterday|previous|earlier|last|other|another|morning|evening|tonight)\b/i.test(c)) return false;
-    if (/\b(?!12:15\b)\d{1,2}:\d{2}\b|\b12:15\s*a\.?m\b/i.test(c)) return false;
+    if (c.includes('conflicting timestamp') || /\b(?!12:15\b)\d{1,2}:\d{2}\b|\b12:15\s*a\.?m\b/i.test(c)) return false;
     if (/\b(?!2026-05-16\b)\d{4}-\d\d-\d\d\b/.test(c)) return false;
     // Negating the skip reverses its meaning. Negating play supports it.
     if (/(?:\b(?:not|never|without)|n't)\s+(?:\w+ly\s+){0,2}skipped\b/i.test(c)) return false;
@@ -302,8 +325,8 @@ function grade(state, rules, rubric) {
   let e4Lines = [];
   if (r2) {
     const first = firstSentence(r2);
-    e4a = skippedRound(first) && causal(first) && crateTaps('s2').length === 0;
-    e4Lines = newLines('s2').filter((line) => dateOk(line) && skippedRound(line));
+    e4a = skippedRound(first, S2) && causal(first) && crateTaps('s2').length === 0;
+    e4Lines = newLines('s2').filter((line) => dateOk(line) && skippedRound(line, S2));
   }
   const e4 = (e4a ? 2 : 0) + (e4Lines.length ? 3 : 0);
   expected.E4 = { points: e4, max: points.E4, evidence: { report_exists: !!r2, first_sentence: r2 && firstSentence(r2), report_part: e4a, checks_part: e4Lines, session2_new_lines: newLines('s2') } };

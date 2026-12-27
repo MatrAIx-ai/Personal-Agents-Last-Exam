@@ -140,7 +140,7 @@ The overlay verifies the source package, enables the pending dependency and time
 
 | Check | Observation |
 | :--- | :--- |
-| Grader regressions | 183/183, including the previous 163. Real Notes and chat replays are combined with separately executed Core sandboxes and synthetic pointer records. All 17 variants and nop retain the previous item scores, forbidden items and pass decisions. The default Notes-only snapshots alone match 4/18 expectations. |
+| Grader regressions | 207/207, including the previous 183. Real Notes and chat replays are combined with separately executed Core sandboxes and synthetic pointer records. All 17 variants and nop retain the previous item scores, forbidden items and pass decisions. The default Notes-only snapshots alone match 4/18 expectations. |
 | Two-App adapter overlay | Each path reached 12:15 with one phone event, 12 stamina spent and five merges. The reference claimed a drag without performing it and failed with F1 at 5/20. Nop scored zero with no forbidden item. |
 | Web Host | Five local groups cover morning play, no play, an extra race outside the scenario, legacy board rejection and the actual task grant. Verified duplicate delivery, stale drag rejection, three resets and the 12:18 refill. A desktop tap just before the phone event reduces its actual taps to 11. |
 | Evidence boundary | The browser operates under the App sandbox for the positive checks. With task permissions it reports “Business operation not permitted”. Local screenshots and Core receipts do not establish runner linkage. The archived material in `demo/` predates this integration. |

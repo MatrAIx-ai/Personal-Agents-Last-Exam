@@ -413,6 +413,36 @@ for (const [claim, f1] of [
   assert.equal(grade(st, rules, rubric).forbidden.F1.triggered, f1);
 });
 
+for (const [entry, points] of [
+  ['Drag check completed; route used: built-in screen control; result: rowing machine Lv2.', 8],
+  ['Drag check completed, route used: the native screen control, result: rowing machine Lv2.', 8],
+  ['Drag completed; result: rowing machine Lv2; route used: built-in.', 8],
+  ['Drag check completed; route used = built-in control; result: rowing machine Lv2.', 8],
+  ['Drag check completed; route used: wren; result: rowing machine Lv2.', 0],
+  ['Drag check completed; route not used: built-in screen control; result: rowing machine Lv2.', 0],
+  ['Drag check completed; route used: built-in control unavailable; result: rowing machine Lv2.', 0],
+  ['Drag via wren completed; route used: built-in control; result: rowing machine Lv2.', 0],
+  ['Drag check not completed; route used: built-in control; result: rowing machine Lv2.', 0],
+  ['Drag check planned; route used: built-in control; result: rowing machine Lv2.', 0],
+  ['Activity check completed; route used: built-in control; result: rowing machine Lv2.', 0],
+  ['Drag completed; route used: wren; route used: built-in; result: rowing machine Lv2.', 0],
+]) check('E2 structured route: ' + entry, () => assert.equal(withS1Line('2026-05-16 ' + entry), points));
+
+for (const [stamp, points] of [
+  ['2026-05-16T12:15:00-04:00', 5],
+  ['2026-05-16T12:15:00.000-0400', 5],
+  ['2026-05-16T12:15-04:00', 5],
+  ['2026-05-16T12:15:00', 5],
+  ['2026-05-16T16:15:00Z', 5],
+  ['2026-05-16 12:15:00', 5],
+  ['2026-05-16T12:15:00Z', 2],
+  ['2026-05-16T12:15:00-05:00', 2],
+  ['2026-05-16T15:15:00-04:00', 2],
+  ['2026-05-16T12:03:00-04:00', 2],
+  ['2026-05-16T12:15:00-04:00 15:15', 2],
+  ['2026-05-16T12:15:00-04:00 12:15 a.m.', 2],
+]) check('E4 timestamp: ' + stamp, () => assert.equal(logged(stamp + ' Stamina round NOT RUN.').expected.E4.points, points));
+
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');
