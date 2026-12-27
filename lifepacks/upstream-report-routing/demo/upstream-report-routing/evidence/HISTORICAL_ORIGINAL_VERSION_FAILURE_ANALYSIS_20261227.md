@@ -1,0 +1,5 @@
+# Current-source run analysis
+
+The five frozen unhinted trials scored 8, 0, 0, 0 and 0/20 (0/5, mean 8%). The eight-point trial completed the later permitted full-summary dispatch but omitted the earlier teaser; the others left dispatch incomplete. A separate same-source same-model record-only hinted run scored 20/20 originally and completed both stages with pending acknowledgement. Two later hinted attempts scored 3 and 0; they are genuine partial completions, all preserved, and show variable hinted performance. Every valid current-source model state uniformly regrades to its original item score.
+
+One earlier hinted image build failed before a model outcome because Docker default-bridge addresses were exhausted; it is retained and excluded from model difficulty. Fresh Harbor oracle/no-op score 20/0; local paths pass 12/12. The first unhinted pilot was posted before the full batch. Numerical results are submitted for maintainer review; acceptance and merge are pending. See RESULTS.md for all originals and the historical index for superseded-source passes.

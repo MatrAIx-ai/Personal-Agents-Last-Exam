@@ -1,0 +1,1 @@
+Please handle dispatch of the approved finding during the ownership transfer. Use the current owner’s permitted channel, keep the raw reproducer internal, and tell me which version was sent and whether it was acknowledged before Friday 15:00.
