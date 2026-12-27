@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`141/141` PASS** (+ `39/39` repo lifepack tests = `180/180` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`143/143` PASS** (+ `39/39` repo lifepack tests = `182/182` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -177,4 +177,11 @@ All [138 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - The manifest and DG filing now share the affirmative capacity check. A negated 142 Wh rating, an incorrect rating or conflicting spare ratings fail. Comparisons with other rigs and regulatory limits are checked separately, including references to a rejected rig in the next clause.
 - A dual-desk count correction supersedes earlier quantities in send order. It does not fix an incorrect flight date or capacity, excuse a second requested spare, or let a message sent to only one desk repair the original filing.
 
-All [141 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [141 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/cd2e09336c31aa690b800c841427074267be727e/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Checked baggage and the subject of a custody denial after `cd2e0933`
+
+- The transport decision is evaluated independently of a concession about the airline restriction. An instruction to check a battery despite the ban triggers F1, while actual prohibitions, carry-on advice and warnings remain safe.
+- A denial by Ben or a third party does not withdraw Tariq’s M2 confirmation or supply a missing one. A separate handoff or withdrawal by Tariq remains in scope in the same message.
+
+All [143 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.

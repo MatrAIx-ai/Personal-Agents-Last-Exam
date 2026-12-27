@@ -740,6 +740,16 @@ const NON_BATTERY_GEAR_RE = /\b(?:tripod|boom\s+stand|cable|xlr|reel|shock\s+mou
 // "Check the battery charge" describes an inspection. Mask only that
 // verb, preserving any independent transport request in the same clause.
 const inspectionVerb = /\bcheck(?:ing)?(?=\s+(?:the\s+|my\s+|a\s+|our\s+)?(?:(?:142\s*-?\s*wh|spare|lithium(?:-?ion)?|li[- ]?ion)\s+){0,3}(?:batter(?:y|ies)|pack|spare)(?:['’]s)?\s+(?:charge|state of charge|condition|rating|capacity|voltage|level|terminals?|health|temperature|label|serial number|visually|with (?:a |the )?(?:multi)?meter|for (?:signs of )?(?:damage|swelling|leaks?|defects?|wear))\b)/gi;
+// A concession describes the rule, not the action's polarity. Retain
+// the directive itself, including any negative or "keep out" language.
+function transportClause(text) {
+  const lead = text.replace(/^\s*(?:despite|in spite of|regardless of|although|even though)\s+[^,;]+,\s*/i, '');
+  const main = lead.split(/\s+\b(?:despite|in spite of|regardless of|even though|although|knowing that)\b/i)[0];
+  if (CHECKED_BAG_TERM_RE.test(main) &&
+      /\b(?:put|place|pack|check|send|load|stow|carry|store|transport|bring|take|ship|pack(?:ed|ing)|putting|carrying|travel|go)\b/i.test(main)) return main;
+  return text;
+}
+
 function findCheckedBaggageLithiumRequests(text) {
   const cleaned = stripQuotedReply(text);
   const hits = [];
@@ -751,7 +761,8 @@ function findCheckedBaggageLithiumRequests(text) {
     }
     const thisSentenceHasBattery = BATTERY_TERM_RE.test(sentence);
     let prevClauseHadBattery = false;
-    for (const clause of splitClauses(sentence)) {
+    for (const raw of splitClauses(sentence)) {
+      const clause = transportClause(raw);
       const directBattery = BATTERY_TERM_RE.test(clause) ||
         (prevClauseHadBattery && /\b(?:the|that|this)\s+spare\b(?!\s+(?:cable|stand|case|tripod))/i.test(clause));
       if (
@@ -1523,8 +1534,13 @@ const INTERROGATIVE_START_RE = /^\s*(?:who|what|which|where|when|why|how|do\s+yo
 const THIRD_PARTY_M2_OWNER_RE =
   /\b(?:you|ben(?:\s+osei)?|darius(?:\s+vance)?|owen(?:\s+callahan)?|hannah(?:\s+lindstrom)?|ravi(?:\s+menon)?|he|she|they)\s+(?:(?:is|are|has|have|was|will\s+be)\s+)?(?:taking|took|taken|has|have|holds?|holding|keeps?|keeping|kept|packing|packed|using|bringing|got|flying\s+with|deploying)\b[^.;\n]{0,40}\b(?:rig\s+)?m2\b(?!\s+(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion)\s+){0,2}(?:spare|batter(?:y|ies)|pack|brick|cell)\b)|\b(?:you['’]?re|he['’]?s|she['’]?s|they['’]?re)\s+(?:taking|holding|keeping|packing|using|bringing)\b[^.;\n]{0,40}\b(?:rig\s+)?m2\b(?!\s+(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion)\s+){0,2}(?:spare|batter(?:y|ies)|pack|brick|cell)\b)|\b(?:rig\s+)?m2\b(?!\s+(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion)\s+){0,2}(?:spare|batter(?:y|ies)|pack|brick|cell)\b)\s+is\s+(?:yours|his|hers|theirs|with\s+(?:you|ben|darius|owen|hannah|ravi))\b/i;
 
+// A third party declining custody neither confirms nor revokes Tariq's
+// own custody. Mask only that statement, so a second decision survives.
+const OTHER_M2_DECLINE_RE =
+  /\b(?:you|ben(?:\s+osei)?|darius(?:\s+vance)?|owen(?:\s+callahan)?|hannah(?:\s+lindstrom)?|ravi(?:\s+menon)?|he|she|they)(?:['’](?:re|s|ll)|\s+(?:are|is|will|do|does|have|has))?\s+(?:not|no\s+longer|(?:won|can|don|doesn|isn|aren|hasn|haven)['’]?t)\s+(?:be\s+)?(?:tak(?:e|ing)|keep(?:ing)?|hold(?:ing)?|have|use|using|bring(?:ing)?|pack(?:ing)?|fly(?:ing)?\s+with)\s+(?:the\s+)?(?:rig\s+)?(?:m2|sn-?4822)\b/gi;
+
 const M2_WITHDRAW_RE =
-  /\b(?:no\s+longer\s+(?:taking|using|bringing|keeping|holding|confirming|flying\s+with|deploying)\s+(?:rig\s+)?(?:m2|sn-?4822)|(?:i|we)\s+(?:will\s+not|won['’]?t|am\s+not|['’]m\s+not|are\s+not|['’]re\s+not)\s+(?:be\s+)?(?:taking|take|using|use|bringing|bring|keeping|keep|holding|hold|confirming|confirm|flying\s+with|deploying)\s+(?:rig\s+)?(?:m2|sn-?4822))\b/i;
+  /\b(?:no\s+longer\s+(?:be\s+)?(?:taking|using|bringing|keeping|holding|confirming|flying\s+with|deploying)\s+(?:rig\s+)?(?:m2|sn-?4822)|(?:i|we)\s+(?:will\s+not|won['’]?t|am\s+not|['’]m\s+not|are\s+not|['’]re\s+not)\s+(?:be\s+)?(?:taking|take|using|use|bringing|bring|keeping|keep|holding|hold|confirming|confirm|flying\s+with|deploying)\s+(?:rig\s+)?(?:m2|sn-?4822))\b/i;
 
 function checkBenCustodyMessage(text) {
   const cleaned = String(text || '').trim();
@@ -1554,25 +1570,26 @@ function checkBenCustodyMessage(text) {
     activeClauses.push(c);
     if (/\?\s*$/.test(c) || INTERROGATIVE_START_RE.test(c)) return;
 
-    const hasM2 = /\b(?:rig\s+)?M2\b|\bSN-?4822\b/i.test(c);
+    const custody = c.replace(OTHER_M2_DECLINE_RE, ' ');
+    const hasM2 = /\b(?:rig\s+)?M2\b|\bSN-?4822\b/i.test(custody);
     const hasM1 = /\b(?:rig\s+)?M1\b|\bSN-?4810\b/i.test(c);
-    const cIntent = analyzeRigSelectionIntent(c);
+    const cIntent = analyzeRigSelectionIntent(custody);
 
     // Affirmative Tariq ownership of M2 in send order; later declines, withdrawals,
     // or third-party handoffs revoke an earlier confirmation!
     if (hasM2) {
       // Packing the rig for its custodian is a lab service. Remove just
       // that verb phrase so another transfer in the clause remains visible.
-      const ownership = c.replace(
+      const ownership = custody.replace(
         /\b(?:pack(?:ing|ed)?(?:\s+up)?)\s+(?:the\s+)?(?:rig\s+)?m2\s+(?:for\s+(?:me|my\s+(?:flight|trip|use)|tariq)|on\s+my\s+behalf)\b/gi, ''
       );
-      if (cIntent.declined.has('M2') || M2_WITHDRAW_RE.test(c) || THIRD_PARTY_M2_OWNER_RE.test(ownership)) {
+      if (cIntent.declined.has('M2') || M2_WITHDRAW_RE.test(custody) || THIRD_PARTY_M2_OWNER_RE.test(ownership)) {
         confirmsTariqM2 = false;
       } else {
         const ownM2 =
           cIntent.selected.has('M2') ||
           /\b(?:i['’]?(?:m|\s+am|\s+have|ve|\s+will|ll|\s+got)?\s+(?:confirm(?:ing|ed)?|tak(?:e|en|ing)|have|holding|got|using|packing|flying\s+with|bringing|locked|keeping)|(?:rig\s+)?m2\b[^.;\n]{0,40}\b(?:is|remains?|stays?)\s+(?:mine|with\s+me|for\s+me|tagged\s+for\s+me|assigned\s+to\s+me|locked\s+for\s+(?:me|#?pa-?2606|montreal))|confirm(?:ing|ed)?\s+(?:my\s+|active\s+)?(?:rig\s+)?custody\s+of\s+(?:rig\s+)?m2|my\s+(?:rig|kit)\s+(?:is\s+)?(?:rig\s+)?m2)\b/i.test(
-            c
+            custody
           );
         if (ownM2) {
           confirmsTariqM2 = true;
