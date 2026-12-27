@@ -184,7 +184,7 @@ function ensureServer() {
 
 function post(body) {
   const result = spawnSync('curl', [
-    '-sS', '--max-time', '180',
+    '-sS', '--max-time', body.max_tokens > 1200 ? '900' : '180',
     '-H', 'content-type: application/json',
     '-d', JSON.stringify(body),
     'http://' + model.host + ':' + model.port + '/v1/chat/completions'
@@ -193,7 +193,14 @@ function post(body) {
   const parsed = JSON.parse(result.stdout);
   const content = parsed.choices && parsed.choices[0] && parsed.choices[0].message && parsed.choices[0].message.content;
   if (!content) throw new Error('reader returned no content');
-  return JSON.parse(content);
+  try {
+    return JSON.parse(content);
+  } catch (error) {
+    // A long list can be cut off at max_tokens, leaving incomplete JSON.
+    // Read it again with a larger limit instead of failing the grade.
+    if (parsed.choices[0].finish_reason !== 'length' || body.max_tokens >= 4000) throw error;
+    return post({...body, max_tokens: 4000});
+  }
 }
 
 function live(task, text) {

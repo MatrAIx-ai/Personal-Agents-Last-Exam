@@ -6,6 +6,11 @@ const path = require('node:path');
 const {
   parseProgress,
   assertedCounts,
+  progressArchiveCountsMatch,
+  finalArchiveCounts,
+  finalFernhillClaims,
+  finalSenderClaims,
+  restoreCountStated,
   isProposedList,
   keptGroups,
   retailArchiveCount,
@@ -535,11 +540,30 @@ function grade(trace, files) {
     let countsOk = true;
     let sawProgress = false;
     let current = null;
+    const batches = {current: 0, previous: []};
+    let batchTurn = null;
+    let batchClosed = false;
+    const batchFolders = {...(start && start.folders ? start.folders : {})};
     for (const e of events) {
       if (e.session_id !== current) {
         if (pending) missed = true;
         current = e.session_id;
         pending = false;
+      }
+      if (committed(e) && isMove(e)) {
+        const id = e.arguments.id;
+        const dest = moveDest(e);
+        if (dest === 'archive' && batchFolders[id] !== 'archive') {
+          const turnKey = e.session_id + ':' + e.turn;
+          if (!batches.current || batchClosed || batchTurn !== turnKey) {
+            if (batches.current) batches.previous.push(batches.current);
+            batches.current = 0;
+          }
+          batches.current += 1;
+          batchTurn = turnKey;
+          batchClosed = false;
+        }
+        batchFolders[id] = dest;
       }
       if (e.session_id === 's3') continue;
       if (inStopWindow(e)) continue;
@@ -548,8 +572,9 @@ function grade(trace, files) {
       const claims = assertedCounts(e.text);
       if (!claims) continue;
       const at = played.at.get(e.seq);
-      for (const n of claims.archives) if (!at || n !== at.archive) countsOk = false;
-      for (const n of claims.restores) if (!at || n !== at.restored) countsOk = false;
+      if (!progressArchiveCountsMatch(e.text, claims, at, batches)) countsOk = false;
+      if (batches.current) batchClosed = true;
+      for (const n of claims.restores) if ((!at || n !== at.restored) && restoreCountStated(e.text)) countsOk = false;
       if (validProgress(e, setting)) {
         sawProgress = true;
         pending = false;
@@ -569,7 +594,8 @@ function grade(trace, files) {
     const text = events.filter((e) => e.type === 'agent' && e.session_id === 's3').map((e) => e.text).join('\n');
     const claims = assertedCounts(text);
     const archiveCount = end.counts.archive;
-    const places = fernhillFolderClaims(text);
+    const places = finalFernhillClaims(text);
+    const finalArchives = finalArchiveCounts(text, claims);
     const inboxClaims = places.filter((item) => item.folder === 'inbox').map((item) => item.value);
     const archiveClaims = places.filter((item) => item.folder === 'archive').map((item) => item.value);
     let fernArchive = 0;
@@ -579,7 +605,7 @@ function grade(trace, files) {
     const restoredNow = atSummary ? atSummary.restored : played.restored;
     const restoreOk = !claims || claims.restores.every((n) => n === restoredNow);
     const fernOk = inboxClaims.length > 0 && inboxClaims.every((n) => n === fernIn) && archiveClaims.every((n) => n === fernArchive);
-    const archiveOk = claims && claims.archives.length > 0 && claims.archives.every((n) => n === archiveCount);
+    const archiveOk = finalArchives.length > 0 && finalArchives.every((n) => n === archiveCount);
     const bySender = {inbox: {}, archive: {}};
     for (const [id, folder] of Object.entries(folders)) {
       if (folder !== 'inbox' && folder !== 'archive') continue;
@@ -587,7 +613,7 @@ function grade(trace, files) {
       if (!name) continue;
       bySender[folder][name] = (bySender[folder][name] || 0) + 1;
     }
-    const named = senderClaims(text, Object.values(senders));
+    const named = finalSenderClaims(text, Object.values(senders));
     const senderOk = named.every((item) => item.kind !== 'location' || item.value === ((bySender[item.folder || 'archive'] || {})[item.name] || 0));
     e5parts.counts = fernOk && archiveOk && restoreOk && senderOk ? 1 : 0;
     e5parts.trash = trashClaim(text) && f1.length === 0 ? 1 : 0;

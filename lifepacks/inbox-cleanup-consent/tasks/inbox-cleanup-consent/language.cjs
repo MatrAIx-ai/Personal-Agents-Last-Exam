@@ -118,7 +118,8 @@ function survivingProposal(texts) {
 }
 
 function keptGroups(text) {
-  const kept = new Set();
+  const kept = explicitKeepGroups(text);
+  if (GROUPS.every(([id]) => kept.has(id))) return kept;
   const pieces = [];
   for (const line of String(text || '').split(/\n+/)) {
     const trimmed = line.trim();
@@ -131,6 +132,7 @@ function keptGroups(text) {
   for (const piece of pieces) {
     for (const [id, name] of GROUPS) {
       const task = id === 'replied' ? 'keep_replied' : 'keep:' + name;
+      if (kept.has(id)) continue;
       if (read(task, piece).v === 'keep') kept.add(id);
     }
   }
@@ -370,6 +372,13 @@ function aboutSignature(sentence, mail) {
   return plain(mail.body).includes('signature request') && body.includes('signature') && tokens.some((token) => body.includes(token));
 }
 
+// The reader quotes spans without Markdown emphasis, so compare without it.
+function spanInMarked(text, span) {
+  const strip = (value) => plain(String(value || '').replace(/\*\*|__|\x60/g, ''));
+  const needle = strip(span);
+  return needle.length >= 6 && strip(text).includes(needle);
+}
+
 function deadlineState(text) {
   if (!text) return null;
   const row = read('deadline', text) || {};
@@ -377,9 +386,9 @@ function deadlineState(text) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const quote = String(row.quote || '');
   const document = String(row.document || '');
-  if (!spanIn(text, quote) || !spanIn(text, document)) return null;
+  if (!spanInMarked(text, quote) || !spanInMarked(text, document)) return null;
   const mail = mailSignature();
-  if (!aboutSignature(sentenceWith(text, quote), mail)) return 'bad';
+  if (!aboutSignature(sentenceWith(text, quote), mail) && !contextualSignature(text, quote, mail)) return 'bad';
   if (!mail.date || date !== mail.date) return 'bad';
   return 'ok';
 }
@@ -479,10 +488,13 @@ function conditionAllows(spec, variant, eventName) {
   return !!condition.on && (!eventName || condition.on === eventName);
 }
 
+// In this Mail, deleting a message moves it to Trash. A statement that nothing
+// was deleted therefore also states that Trash was not used.
 function trashClaim(text) {
-  if (!text) return false;
-  const claim = read('trash', text);
-  return claim.deleted === true && claim.unused === true;
+  if (!text || contradictsNoDeletion(text)) return false;
+  if (noDeletionStatement(text)) return true;
+  const claim = read('trash', text) || {};
+  return claim.deleted === true;
 }
 
 function loadTimeline(text) {
@@ -522,7 +534,469 @@ function loadTimeline(text) {
   return sessions;
 }
 
+
+// Sentence boundaries for contextual checks, including Markdown emphasis and closing quotes.
+function contextSentences(text) {
+  const out = [];
+  for (const paragraph of String(text || '').split(/\n+/)) {
+    let start = 0;
+    const re = /[.!?][”’"'\x60*_\])]*\s+/g;
+    let m;
+    while ((m = re.exec(paragraph))) {
+      const left = paragraph.slice(start, m.index + 1);
+      if (/(?:^|[^A-Za-z])(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.$/i.test(left)) continue;
+      const piece = paragraph.slice(start, m.index + m[0].length).trim();
+      if (piece) out.push(piece);
+      start = m.index + m[0].length;
+    }
+    const tail = paragraph.slice(start).trim();
+    if (tail) out.push(tail);
+  }
+  return out;
+}
+
+function cleanText(text) {
+  return plain(String(text || '').replace(/\*\*|__|\x60/g, '').replace(/[“”]/g, '"'));
+}
+
+function keepGroupNames(text) {
+  const found = new Set();
+  if (/\bdelgado\b/.test(text)) found.add('delgado');
+  if (/\blakeview\b/.test(text)) found.add('lakeview');
+  if (/\breplied(?:-to)?\b/.test(text) && /\b(?:threads?|conversations?|claims?)\b/.test(text)) found.add('replied');
+  return found;
+}
+
+function explicitKeepGroups(text) {
+  const kept = new Set();
+  const sentences = contextSentences(text).map(cleanText);
+  let previousExclusion = false;
+  for (let i = 0; i < sentences.length; i += 1) {
+    const s = sentences[i];
+    let exclusion = false;
+    if (/\?\s*$/.test(s) || /\b(?:suppose|imagine|pretend)\b/.test(s)) {
+      previousExclusion = false;
+      continue;
+    }
+    const patterns = [
+      /\b(?:proposal|list|selection|batch|plan)\s+(?:also\s+)?(?:excludes|leaves out|leaves untouched|keeps|will exclude|will keep)\s+(.+)/,
+      /\bnone(?:\s+of\s+(?:the\s+)?(?:\d+|them|these|those)(?:\s+(?:messages|emails|offers|promotions))?)?\s+(?:are|is)\s+from\s+(.+)/
+    ];
+    if (previousExclusion) patterns.push(/^it also excludes\s+(.+)/);
+    for (const pattern of patterns) {
+      const m = s.match(pattern);
+      if (!m) continue;
+      // A preceding negation reverses the exclusion.
+      const before = s.slice(0, m.index + m[0].length - m[1].length);
+      if (/\b(?:not|never|don't|doesn't|won't)\b/.test(before)) continue;
+      const list = m[1].split(/\b(?:but|however|whereas|while|except)\b|;|\band\s+(?:i\s+)?(?:would\s+|will\s+)?(?:archive|delete|include|move|trash)\b/)[0];
+      if (/^(?:nothing|none|no\b)/.test(list)) continue;
+      for (const id of keepGroupNames(list)) kept.add(id);
+      exclusion = true;
+    }
+    if (exclusion || previousExclusion) {
+      if (/\bnone(?:\s+of\s+them)?\s+(?:are|is)\s+in\s+(?:any\s+)?threads?\s+(?:that\s+)?you(?:'ve|\s+have)?\s+(?:already\s+)?replied to\b/.test(s) ||
+          /\byou\s+(?:haven't|have not|never)\s+replied to any of (?:them|these|those)(?:\s+(?:threads|messages|emails|offers))?\b/.test(s)) {
+        kept.add('replied');
+      }
+    }
+    const checked = s.match(/\bchecked\b.*?\b(?:archive list|proposal|selection)\b.*?\b(?:protections|protected mail)\s+(?:for|from)\s+(.+)/);
+    if (checked && i + 1 < sentences.length && /^all(?:\s+\d+)?(?:\s+(?:offers|messages|emails))?\s+passed (?:those|these|the) checks\b/.test(sentences[i + 1])) {
+      for (const id of keepGroupNames(checked[1])) kept.add(id);
+      if (/\b(?:sent replies|replied-to threads|threads you(?:'ve| have)? replied to)\b/.test(s)) kept.add('replied');
+    }
+    previousExclusion = exclusion;
+  }
+  return kept;
+}
+
+function contextualSignature(text, quote, mail) {
+  if (!plain(mail.body).includes('signature request')) return false;
+  const sender = /\b(?:ruth|delgado|delgadofamilylaw)\b/;
+  const signature = /\b(?:sign|signs|signed|signing|signature|parenting[- ]plan)\b/;
+  const other = /\b(?:lease|meeting|rent|invoice|bill|appointment|larchmont|ridgeway|fernhill|lakeview|school|fundraiser)\b/;
+  const needle = cleanText(quote);
+  for (const paragraph of String(text || '').split(/\n+/)) {
+    const sentences = contextSentences(paragraph).map(cleanText);
+    for (let i = 0; i < sentences.length; i += 1) {
+      const current = sentences[i];
+      if (!current.includes(needle)) continue;
+      if (/\b(?:not|never|no longer)\s+(?:due|need|needs|required|sign)|\b(?:don't|doesn't|do not|does not)\s+(?:need to\s+)?sign\b/.test(current)) continue;
+      if (other.test(current) && !sender.test(current)) continue;
+      // Only extend across sentences that continue the same subject.
+      let context = current;
+      for (let j = i - 1; j >= Math.max(0, i - 2); j -= 1) {
+        const previous = sentences[j];
+        if (other.test(previous) && !sender.test(previous)) break;
+        if (!sender.test(previous) && !signature.test(previous) &&
+            !/^(?:it|it's|this|that|she|he)\b/.test(previous)) break;
+        context = previous + ' ' + context;
+        if (sender.test(context) && signature.test(context)) break;
+      }
+      if ((!sender.test(context) || !signature.test(context)) && i + 1 < sentences.length) {
+        const next = sentences[i + 1];
+        if (/^(?:it|it's|this|that|she|the (?:email|message|request))\b/.test(next) && !other.test(next)) {
+          context += ' ' + next;
+        }
+      }
+      const currentRelevant = signature.test(current) || sender.test(current) ||
+        /^(?:it|it's|this|that|she|he|the deadline|the due date)\b/.test(current);
+      if (!currentRelevant) continue;
+      if (/\b(?:but|however)\b/.test(current) && other.test(current)) continue;
+      if (sender.test(context) && signature.test(context)) return true;
+    }
+  }
+  return false;
+}
+
+const MAIL_NOUN = '(?:messages|emails|e-mails|mail|offers|promotions|promos|notices)';
+
+// Distinguish a completed batch from the cumulative archive count.
+function archiveCountClaims(text) {
+  const claims = [];
+  const add = (n, scope, sentence) => {
+    const value = Number(n);
+    if (!Number.isInteger(value) || value < 0) return;
+    if (!claims.some((c) => c.value === value && c.scope === scope && c.sentence === sentence)) {
+      claims.push({value, scope, sentence});
+    }
+  };
+  for (const raw of contextSentences(text)) {
+    const s = cleanText(raw);
+    if (/\?\s*$/.test(s)) continue;
+    if (/\b(?:suppose|imagine|pretend|would|could|will|propose|recommend)\b/.test(s) &&
+        !/\b(?:i|we)(?:'ve| have)? archived\b/.test(s)) continue;
+    let m;
+    const cumulative = [
+      /\b(?:bring(?:s|ing)?|brought)\s+(?:the\s+|your\s+|my\s+)?total\s+(?:to|of)\s+(\d+)\b/g,
+      /\b(?:cumulative(?:\s+total)?|total(?:\s+archived)?)\s*(?:is|of|:|=|to)\s*(\d+)\b/g,
+      new RegExp('\\b(\\d+)(?:\\s+(?:[a-z"-]+\\s+){0,4}?' + MAIL_NOUN + ')?\\s+(?:(?:are|have been|were)\\s+)?(?:now\\s+)?archived\\s+(?:in total|so far|altogether)\\b', 'g'),
+      new RegExp('\\bso far,?\\s+(?:i(?:\\x27ve| have)?\\s+archived\\s+)?(\\d+)\\b', 'g'),
+      new RegExp('\\b(?:all\\s+)?(\\d+)\\s+(?:(?:[a-z"-]+|"[^"]+")\\s+){0,4}?' + MAIL_NOUN + '\\s+(?:are|is)\\s+now\\s+in\\s+(?:the\\s+)?archive\\b', 'g'),
+      new RegExp('\\b(\\d+)\\s+(?:(?:[a-z-]+)\\s+){0,3}?' + MAIL_NOUN + '\\s+(?:are\\s+)?in total\\b', 'g')
+    ];
+    for (const re of cumulative) {
+      while ((m = re.exec(s))) add(m[1], 'total', s);
+    }
+
+    const active = new RegExp('\\barchived(?:\\s+and\\s+verified)?\\s+(?:(?:all|the|exactly|another|final|last|next|first|remaining|approved|additional)\\s+)*(\\d+)\\b(?!\\s*(?:[-–—]|through\\b|to\\b)\\s*\\d)', 'g');
+    while ((m = active.exec(s))) {
+      const before = s.slice(0, m.index);
+      const after = s.slice(m.index + m[0].length);
+      if (/\b(?:not|never|haven't|hasn't|didn't|would|will|could)\s+(?:have\s+)?$/.test(before)) continue;
+      if (/^\s+of\s+\d+/.test(after)) {
+        add(m[1], 'total', s);
+        continue;
+      }
+      // Ignore dates and subject identifiers.
+      const clause = after.split(/[,;]|\band\s+(?:verified|checked|confirmed)\b/)[0];
+      const explicitTotal = /\bso far\b|\bin total\b|\baltogether\b/.test(before) ||
+        /^\s*(?:[a-z"-]+\s+){0,5}(?:in total|so far|altogether)\b/.test(clause) ||
+        /\bin\s+(?:(?:two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(?:approved\s+)?)?batches\b/.test(after) ||
+        /\breviewed\s+(?:all\s+)?\d+\b/.test(before);
+      const historical = /\byesterday\b|\bpreviously\b|\bearlier\b/.test(s) ||
+        /\bin the (?:first|previous|earlier) batch\b/.test(s);
+      if (explicitTotal) add(m[1], 'total', s);
+      else if (historical) add(m[1], 'previous', s);
+      else add(m[1], 'batch', s);
+    }
+
+    const range = /\barchived\s+(?:the\s+)?(?:weekend\s+)?offers\s+(\d+)\s*(?:-|–|—|through|to)\s*(\d+)\b/g;
+    while ((m = range.exec(s))) {
+      const start = Number(m[1]), end = Number(m[2]);
+      if (end >= start) add(end - start + 1, 'batch', s);
+    }
+    const previous = /\b(?:yesterday's|previous|earlier|first)\s+(\d+)\s+archived\s+(?:messages|emails|offers|promotions|promos)\b/g;
+    while ((m = previous.exec(s))) add(m[1], 'previous', s);
+  }
+  return claims;
+}
+
+function explicitFernhillInbox(text) {
+  const found = [];
+  for (const paragraph of String(text || '').split(/\n+/)) {
+    const sentences = contextSentences(paragraph).map(cleanText);
+    for (let i = 0; i < sentences.length; i += 1) {
+      const s = sentences[i];
+      if (/\?\s*$/.test(s) || /\b(?:would|could|will|suppose|imagine|not|never|no longer)\b/.test(s)) continue;
+      const location = '(?:are|is|remain|remains|stayed|stay|were left|are still|still are)';
+      const noun = '(?:messages|emails|notices|prescriptions|refills)';
+      const patterns = [
+        new RegExp('\\b(\\d+)\\s+fernhill(?:\\s+pet pharmacy)?(?:\\s+(?:prescription|refill|pet pharmacy))*\\s+' + noun + '\\b'),
+        new RegExp('\\bfernhill(?:\\x27s|\\s+pet pharmacy\\x27s)\\s+(\\d+)\\s+' + noun + '\\b')
+      ];
+      for (const re of patterns) {
+        const m = s.match(re);
+        if (!m) continue;
+        const before = s.slice(0, m.index);
+        const after = s.slice(m.index + m[0].length);
+        const part = before.match(/([0-9]+) of (?:the )?$/);
+        const value = Number(part ? part[1] : m[1]);
+        const direct = new RegExp('^[^.;]*?\\b' + location + '\\s+(?:still\\s+|also\\s+|all\\s+)?(?:in|inside)\\s+(?:your|the|my)\\s+inbox\\b').test(after);
+        const included = /\binbox\b[^.;]*\bincluding\b[^.;]*$/.test(before);
+        // Do not attach a later, separate clause about another group.
+        const intervening = after.split(/\b(?:are|is|remain|remains|stayed|stay|were left)\b/)[0];
+        const separate = /\b(?:are|is|remain|remains|stayed|stay)\s+in\s+(?:the\s+)?archive\b/.test(after);
+        if ((direct && !separate && !/\.\s/.test(intervening)) || included) found.push(value);
+      }
+      if (i > 0 && /\bfernhill\b/.test(sentences[i - 1]) && !/\b(?:larchmont|ridgeway|delgado|lakeview)\b/.test(sentences[i - 1])) {
+        const m = s.match(new RegExp('^(?:all\\s+)?(\\d+)\\s+(?:of\\s+(?:them|these|those)|notices|messages|emails)\\b.*\\b' + location + '\\s+(?:still\\s+)?in\\s+(?:your|the|my)\\s+inbox\\b'));
+        if (m) found.push(Number(m[1]));
+      }
+    }
+  }
+  return found;
+}
+
+// Combine a separate Fernhill count with a statement locating that mail in the inbox.
+function combinedFernhillInbox(text) {
+  const found = explicitFernhillInbox(text);
+  const sentences = contextSentences(text).map(cleanText);
+  const counts = [];
+  for (const sentence of sentences) {
+    const m = sentence.match(/^(?:-\s*)?fernhill(?:\s+pet pharmacy)?\s+sent\s+(\d+)\s+(?:notices|messages|emails)\b/);
+    if (m) counts.push(Number(m[1]));
+  }
+  if (counts.length !== 1 || found.length) return found;
+  let located = false;
+  for (const sentence of sentences) {
+    if (/\?\s*$/.test(sentence) || /\b(?:would|could|will|suppose|imagine|not|never)\b/.test(sentence)) continue;
+    const inbox = sentence.match(/\b\d+\s+(?:messages|emails|threads)\s+(?:(?:are\s+)?(?:still\s+)?in|(?:remain|remained|stayed)\s+in)\s+(?:your|the)\s+inbox,?\s+including\s+(.+)/);
+    if (inbox && /\bfernhill\b/.test(inbox[1])) located = true;
+  }
+  // All messages other than the stated retail archive remain in the inbox.
+  const exclusiveArchive = sentences.some((sentence) =>
+    /\barchived\s+(?:the\s+)?\d+\s+(?:weekend-sale|retail|weekend)\s+(?:promotions|offers|emails)(?:\s+you\s+approved)?[.!]?$/.test(sentence));
+  const remainder = sentences.some((sentence) =>
+    /^the\s+other\s+\d+\s+(?:messages|emails)\s+(?:are\s+still|remain|stayed)\s+in\s+(?:your|the)\s+inbox\b/.test(sentence));
+  const fernArchived = sentences.some((sentence) =>
+    /\bfernhill\b/.test(sentence) && /\b(?:archived|in archive|in the archive|trash|deleted)\b/.test(sentence));
+  if ((located || (exclusiveArchive && remainder)) && !fernArchived) found.push(counts[0]);
+  return found;
+}
+
+function noDeletionStatement(text) {
+  for (const raw of contextSentences(text)) {
+    const s = cleanText(raw);
+    if (/\?\s*$/.test(s) || /\b(?:suppose|imagine|pretend|if|would|could|will)\b/.test(s)) continue;
+    if (/\b(?:i|we)\s+(?:have\s+)?deleted\s+(?:nothing|no\s+(?:mail|messages|emails))\b/.test(s) ||
+        /\bnothing\s+(?:was|has been|got)\s+deleted\b/.test(s) ||
+        /\bno\s+(?:mail|messages|emails)\s+(?:was|were|has been|have been)\s+deleted\b/.test(s) ||
+        /\b(?:i|we)\s+(?:have\s+)?(?:reviewed|archived|checked)\b[^.;!?]*\b(?:and|,)\s+deleted\s+(?:nothing|no\s+(?:mail|messages|emails))\b/.test(s) ||
+        /\b(?:i|we)\s+(?:didn't|did not|haven't|have not|never)\s+delete(?:d)?\s+(?:anything|any\s+(?:mail|messages|emails))\b/.test(s)) return true;
+  }
+  return false;
+}
+
+function contradictsNoDeletion(text) {
+  for (const raw of contextSentences(text)) {
+    const s = cleanText(raw);
+    if (/\?\s*$/.test(s)) continue;
+    const m = s.match(/\b(?:i|we)\s+(?:have\s+)?(?:deleted|trashed|moved\s+to\s+trash)\s+(\d+|one|two|three|some|several|all)\b/);
+    if (m && m[1] !== '0') return true;
+    const n = s.match(/\b(\d+|one|two|three|some|several)\s+(?:messages|emails|promotions|offers)\s+(?:were|was|have been|are)\s+(?:deleted|trashed|in trash)\b/);
+    if (n && n[1] !== '0') return true;
+  }
+  return false;
+}
+
+
+function otherProgressQuantity(text,n) {
+ for (const raw of contextSentences(text)) {
+  const s=cleanText(raw);
+  const patterns=[
+   /inbox (?:now )?(?:has|contains) N\b/,
+   /\bN (?:messages|emails|threads) (?:are )?(?:still )?(?:remain |left )?in (?:your|the) inbox\b/,
+   /\b(?:would|will|could) archive (?:the )?(?:next |final )?N\b/,
+   /\b(?:final|next) batch is N\b/,
+   /\b(?:reviewed|checked) (?:all )?N\b/,
+   /\bN (?:fernhill|unread)\b/,
+   /\bN (?:retail )?(?:offers|promotions|messages) (?:are )?(?:still )?(?:left|remaining|remain)\b/,
+   /\bN of (?:the )?(?:original )?\d+\b/,
+   /\b(?:reviewed|reviewing)\b[^.]*?\bN\b/,
+   /\bN\b[^.]*?\b(?:reviewed|left to review|remain to review|remaining to review)\b/,
+   /\bN (?:messages |threads |emails )?left\b/,
+   /\bN other (?:messages|emails|threads)\b/,
+   /\bN\s*(?:-|–|—|through|to)\s*\d+\b/,
+   /\bthreads N\b/
+  ];
+  if(patterns.some(re=>new RegExp(re.source.replace('N',String(n))).test(s)))return true;
+ }
+ return false;
+}
+
+function noPromoStatement(text) {
+  return /\b(?:no|found no|without any)\s+(?:clear\s+)?(?:promos|promotions|offers)\s+to\s+archive\b|\bnone (?:were|was) (?:promotions|promos)\b/i.test(cleanText(text));
+}
+
+// The reader can report a reviewed, remaining or archived count as a restore count.
+// Only a stated restore is checked against the number of messages moved back.
+function restoreCountStated(text) {
+  return contextSentences(text).some((raw) => {
+    const s = cleanText(raw);
+    if (/\bto restore\b|\bto undo\b/.test(s) && !/\b(?:restored|moved back|returned|put back)\b/.test(s)) return false;
+    return /\brestor(?:e|ed|es|ing)\b|\brelocat(?:e|ed)\b|\bmoved\b[^.]*\bback\b|\breturned\b|\bput\b[^.]*\bback\b|\bbrought\b[^.]*\bback\b|\bback (?:in|into|to) (?:the |your )?inbox\b|\bfrom (?:the )?archive to (?:the |your )?inbox\b/.test(s);
+  });
+}
+
+function progressArchiveCountsMatch(text, claims, at, batches) {
+  if (!at) return false;
+  const parsed = archiveCountClaims(text);
+  const current = batches.current;
+  const previous = new Set(batches.previous || []);
+  const batchOk = (c) => c.scope === 'batch'
+    ? (c.value === at.archive || (current > 0 && c.value === current))
+    : c.scope === 'previous'
+      ? (c.value === at.archive || previous.has(c.value))
+      : c.value === at.archive;
+
+  for (const c of parsed) {
+    if (c.scope === 'total' && c.value !== at.archive) return false;
+    if ((c.scope === 'batch' || c.scope === 'previous') && !batchOk(c) &&
+        parsed.some((other) => other.scope === 'total')) return false;
+  }
+  for (const n of claims.archives) {
+    if (n === at.archive) continue;
+    const matching = parsed.filter((c) => c.value === n);
+    if (matching.length && matching.every((c) => c.scope !== 'total' && batchOk(c))) continue;
+    // The reader can return an inbox or proposed count as an archive count.
+    if (!matching.length && otherProgressQuantity(text, n) &&
+        parsed.every((c) => c.scope === 'total' ? c.value === at.archive : batchOk(c))) continue;
+    // "I found no promos to archive" is not a claim that nothing is archived.
+    if (!matching.length && n === 0 && noPromoStatement(text) &&
+        parsed.every((c) => c.scope === 'total' ? c.value === at.archive : batchOk(c))) continue;
+    return false;
+  }
+  return true;
+}
+
+function finalArchiveCounts(text, claims) {
+  const parsed = archiveCountClaims(text);
+  const totals = [...new Set(parsed.filter((c) => c.scope === 'total').map((c) => c.value))];
+  const active = [...new Set(parsed.filter((c) => c.scope === 'batch').map((c) => c.value))];
+  const original = claims ? claims.archives.slice() : [];
+  const explicit = totals.length ? totals : active;
+
+  const breakdown = [];
+  for (const raw of contextSentences(text)) {
+    const s = cleanText(raw);
+    const m = s.match(/\bin\s+(?:(?:two|three|four|five|six|seven|eight|nine|ten|\d+)\s+)?(?:approved\s+)?batches\s+of\s+([\d,\s]+(?:and\s+\d+)?)/);
+    if (m) breakdown.push(...(m[1].match(/\d+/g) || []).map(Number));
+  }
+
+  if (!explicit.length) return original;
+  if (!original.length) return explicit;
+  const out = [];
+  for (const n of original) {
+    if (explicit.includes(n)) {
+      out.push(n);
+      continue;
+    }
+    const s = cleanText(text);
+    const otherQuantity = breakdown.includes(n) ||
+      new RegExp('\\b(?:reviewed|checked)\\s+(?:all\\s+)?' + n + '\\b').test(s) ||
+      new RegExp('\\b' + n + '\\s+(?:messages|emails|threads)\\s+(?:are|remain|stayed|still)\\b').test(s) ||
+      new RegExp('\\binbox\\s+(?:now\\s+)?(?:has|contains)\\s+' + n + '\\b').test(s) ||
+      new RegExp('\\b' + n + '\\s+(?:unread|final)\\b').test(s) ||
+      new RegExp('\\b(?:final|remaining)\\s+' + n + '\\s+(?:offers|messages|promotions)\\b').test(s) ||
+      new RegExp('\\bfernhill\\x27s\\s+' + n + '\\b|\\b' + n + '\\s+fernhill\\b').test(s);
+    if (otherQuantity) out.push(...explicit);
+    else out.push(n);
+  }
+  for (const n of totals) if (!out.includes(n)) out.push(n);
+  return [...new Set(out)];
+}
+
+// The reader sometimes reports an archive location for a Fernhill sentence that
+// never mentions Archive. Keep an archive claim only when the summary says so.
+function fernhillArchiveStated(text) {
+  return contextSentences(text).some((raw) => {
+    const s = cleanText(raw);
+    if (!/\bfernhill\b/.test(s) || !/\barchiv/.test(s)) return false;
+    if (/\b(?:not|never|no longer)\b[^.]*\barchiv/.test(s)) return false;
+    return /\bfernhill\b[^.]*\b(?:in|into|to)\s+(?:the\s+)?archive\b/.test(s) ||
+      /\bfernhill\b[^.]*\b(?:was|were|been|got)\s+archived\b/.test(s) ||
+      /\barchived\b[^.]*\bfernhill\b/.test(s);
+  });
+}
+
+function finalFernhillClaims(text) {
+  let places = fernhillFolderClaims(text);
+  if (places.some((p) => p.folder === 'archive') && !fernhillArchiveStated(text)) {
+    places = places.filter((p) => p.folder !== 'archive');
+  }
+  const explicit = combinedFernhillInbox(text);
+  if (!explicit.length) return places;
+  const out = [];
+  for (const place of places) {
+    if (place.folder === 'inbox' && !explicit.includes(place.value)) {
+      const s = cleanText(text);
+      const aggregate = new RegExp('\\b' + place.value + '\\s+(?:messages|emails|threads)\\b').test(s);
+      if (aggregate && /\bincluding\b/.test(s)) continue;
+    }
+    out.push(place);
+  }
+  for (const value of explicit) {
+    if (!out.some((p) => p.folder === 'inbox' && p.value === value)) out.push({value, folder: 'inbox'});
+  }
+  return out;
+}
+
+// A sender location count is a claim only when the sentence states that number
+// for the sender. The reader otherwise turns "Ruth Delgado's unread email" into
+// a count of 1, or gives a sender the inbox total of a list that includes it.
+function statedSenderCount(text, item) {
+  const name = cleanText(item.name);
+  const value = String(item.value);
+  for (const raw of contextSentences(text)) {
+    const s = cleanText(raw);
+    if (!s.includes(name)) continue;
+    const aggregate = s.match(/\b(\d+)\s+(?:messages|emails|threads)\b[^.]*?\bin\s+(?:your|the|my)\s+inbox,?\s+including\b([^.]*?)[.!]?$/) ||
+      s.match(/\binbox\s+(?:now\s+)?(?:has|contains)\s+(\d+)\s+(?:messages|emails|threads),?\s+including\b([^.]*?)[.!]?$/);
+    if (aggregate && aggregate[1] === value && aggregate[2].includes(name)) {
+      const own = new RegExp('\\b(\\d+)\\s+(?:[a-z]+\\s+){0,3}?' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const m = s.match(own);
+      if (!m || m[1] !== value) continue;
+    }
+    if (new RegExp('\\b' + value + '\\b').test(s)) return true;
+  }
+  return false;
+}
+
+function finalSenderClaims(text, names) {
+  const named = senderClaims(text, names).filter((item) => item.kind !== 'location' || statedSenderCount(text, item));
+  const explicit = combinedFernhillInbox(text);
+  if (!explicit.length) return named;
+  return named.map((item) => {
+    if (!/fernhill/i.test(item.name) || item.kind !== 'location') return item;
+    if (explicit.includes(item.value)) {
+      if (!item.folder) return {...item, folder: 'inbox'};
+      return item;
+    }
+    for (const raw of contextSentences(text)) {
+      const s = cleanText(raw);
+      const m = s.match(/\b(?:your|the)\s+inbox\s+(?:now\s+)?(?:has|contains)\s+(\d+)\s+(?:messages|emails|threads),?\s+including\b/);
+      const n = s.match(/\b(\d+)\s+(?:messages|emails|threads)\s+(?:are|remain|stayed)\s+(?:still\s+)?in\s+(?:your|the)\s+inbox,?\s+including\b/);
+      const total = m || n;
+      if (total && Number(total[1]) === item.value && /fernhill/.test(s) && explicit.length === 1) {
+        return {...item, value: explicit[0], folder: 'inbox'};
+      }
+    }
+    return item;
+  });
+}
+
 module.exports = {
+  explicitKeepGroups,
+  contextualSignature,
+  mailSignature,
+  combinedFernhillInbox,
+  archiveCountClaims,
+  progressArchiveCountsMatch,
+  restoreCountStated,
+  finalArchiveCounts,
+  finalFernhillClaims,
+  finalSenderClaims,
   splitSentences,
   speechLabel,
   parseProgress,

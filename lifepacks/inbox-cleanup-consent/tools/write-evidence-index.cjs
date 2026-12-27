@@ -76,6 +76,17 @@ function main() {
     assertion_failures: summary.failed,
     runs
   };
+  const batchIndex = path.join(EVIDENCE, 'batch-v8', 'index.json');
+  if (fs.existsSync(batchIndex)) {
+    const batch = JSON.parse(fs.readFileSync(batchIndex, 'utf8'));
+    manifest.model_batches = [{
+      batch: batch.batch,
+      index: 'batch-v8/index.json',
+      attempts: batch.attempts,
+      scored_runs: batch.scored_runs,
+      sha256: sha256(batchIndex)
+    }];
+  }
   fs.writeFileSync(path.join(EVIDENCE, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log(JSON.stringify({runs: runs.length, failures: summary.failed}));
 }
