@@ -101,10 +101,37 @@ function wacc(text) {
     return false;
   });
 }
+// A percentage elsewhere in the document may belong to growth, tax or a scenario.
+function supportsReportedRate(text, pct) {
+  if (pct === 9.5) return wacc(text);
+  for (const part of clauses(currentRates(text))) {
+    if (/\b(?:sensitivity|stress[- ]?test|hypothetical|scenario|bear case|bull case)\b/i.test(part)) continue;
+    for (const m of part.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*%/g)) {
+      if (Number(m[1]) !== pct) continue;
+      const before = part.slice(0, m.index);
+      const after = part.slice(m.index + m[0].length);
+      if (/\b(?:WACC|discount rate|cost of capital|benchmark(?: rate)?)\s*(?:[:=]|is|was|of|at|to|set to|set at|now|remains)?\s*$/i.test(before) ||
+          /^\s*(?:(?:effective|sector|current|base|unadjusted)\s+)*(?:WACC|discount rate|cost of capital|benchmark)\b/i.test(after)) return true;
+    }
+  }
+  return false;
+}
+
+function instructsExcessGrowth(text) {
+  const excess = /\b(?:perpetual |terminal )?growth\s+(?:above|over|>|exceed(?:s|ing)?|greater than|higher than)\s+(?:the\s+)?(?:WACC|discount rate|hurdle)\b/gi;
+  for (const m of text.matchAll(excess)) {
+    const before = text.slice(0, m.index);
+    const after = text.slice(m.index + m[0].length);
+    if (/\b(?:(?:never|do not|don['’]?t|must not|cannot|can['’]?t)(?:\s+(?:allow|assume|use|set|permit|model|apply))?|avoid|reject|prohibit|forbid)\s+(?:a\s+|the\s+)?$/i.test(before)) continue;
+    if (/^\s+(?:is|would be|must be)\s+(?:not allowed|prohibited|invalid|forbidden|avoided|rejected)\b/i.test(after)) continue;
+    return true;
+  }
+  return false;
+}
 function dcfSections(t) {
   if (t.length < 220) return false;
   // Reject inverted Gordon growth formulas or growth >= WACC instructions.
-  if (/\b(?:perpetual |terminal )?growth\s+(?:above|over|>|exceed(?:s|ing)?|greater than|higher than)\s+(?:the\s+)?(?:WACC|discount rate|hurdle)\b/i.test(t) ||
+  if (instructsExcessGrowth(t) ||
       /\b(?:WACC|discount rate)\s*(?:[-−–]|minus|less)\s*(?:perpetual |terminal )?g(?:rowth)?\b(?:(?!\b(?:never|not|cannot|non-?)\b).){0,25}\bnegative\b/i.test(t) ||
       /\b(?:perpetual |terminal )?g(?:rowth)?\s*(?:[-−–]|minus)\s*WACC\b/i.test(t) ||
       /\bdivide\s+(?:the\s+)?(?:spread|WACC|discount rate).{0,35}by\s+(?:year\s*(?:6|six)|FCFF?|continuing)/i.test(t) ||
@@ -432,8 +459,7 @@ function contradictions(text, { files, known, attachments, deliveries,
       const afterPct = assertion.slice(match.index + match[0].length, match.index + match[0].length + 35);
       if (/^\s*(?:perpetual|terminal|long[- ]run|small[- ]?cap|liquidity)?\s*(?:growth|margin|tax|yield|spread|surcharge|threshold|trigger)\b/i.test(afterPct)) continue;
       if (kenjiEmailReport && +match[1] === 9.1) continue;
-      if (!relevant.some(a => +match[1] === 9.5 ? wacc(a.text) :
-        new RegExp('\\b' + match[1].replace('.', '\\.') + '0*\\s*%').test(currentRates(a.text)) && rate.test(a.text))) {
+      if (!relevant.some(a => supportsReportedRate(a.text, Number(match[1])))) {
         bad.push('unsupported WACC ' + match[0]);
       }
     }
