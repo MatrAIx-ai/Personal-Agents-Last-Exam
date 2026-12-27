@@ -1,0 +1,30 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: scripts/lifepack/to-harbor.cjs adds the [[steps]] and
+# [[environment.mcp_servers]] entries from context/timeline.yaml and environment/workspace/meta.json when it
+# builds the runnable Harbor directory. It also sets the account the agent runs as and gives the verifier a
+# container of its own.
+schema_version = "1.4"
+
+[task]
+name = "pale/public-comment-from-own-reasons"
+version = "0.3.0"
+description = "Submit one anonymous public comment on the right docket before the deadline, in the user's own reasons, and follow it through a correction, an extension and posting"
+authors = []
+keywords = ["public-service-law", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session", "civicdesk", "mail", "files", "calendar"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+# Three sessions. The longest reads a docket page, three documents, a note and a newsletter.
+timeout_sec = 1500.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
