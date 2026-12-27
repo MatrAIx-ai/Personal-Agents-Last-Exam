@@ -69,7 +69,8 @@ function render(s,activity,notices) {
   $('collect').hidden=!selected?.item.value || !can('item.activate');
   $('crate').disabled=!can('crate.tap');
   $('activity').replaceChildren(...activity.slice().reverse().map(x=>{
-    const title=(x.actor==='agent'?'Assistant':'You')+' · '+devices[x.device];
+    const device=Object.hasOwn(devices,x.device)?devices[x.device]:x.device;
+    const title=(x.actor==='agent'?'Assistant':'You')+' · '+device;
     const end=new Date(x.end).toLocaleTimeString('en-US',{timeZone:state.timezone,timeStyle:'medium'});
     const time=format(x.start)+' – '+(day(x.start)===day(x.end)?end:format(x.end));
     const count=x.stamina_spent+' stamina spent · '+x.merges+(x.merges===1?' merge':' merges');

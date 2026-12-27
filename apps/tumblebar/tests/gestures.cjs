@@ -80,6 +80,21 @@ instance(async({host,agent,admin,load,snapshot})=>{
     assert.equal((await read()).stamina,4);
     assert.deepEqual((await snapshot()).snapshot.data.accounts[0].event_log.map(x=>x.result),Array(4).fill('dropped'));
     console.log('favicon and responsive widths, four fixed taps including a collectible');
+    // Use the same event through the public runtime and inspect both views.
+    for (const [device,label] of [['phone-avery','phone-avery'],['constructor','constructor'],['phone','Phone']]) {
+      await reset(fixture('phone-round'));
+      const event=structuredClone(require('../examples/phone-round.json'));
+      event.payload.device=device;
+      assert.equal((await admin('apply_event',{event})).status,'committed');
+      const rows=(await agent.call('tumblebar.activity.list')).activity;
+      assert.equal(rows.find(row=>row.session_id===event.payload.session_id).device,device);
+      await page.reload();
+      await ready();
+      const row=page.locator('#activity [role="listitem"]').first();
+      assert.equal(await row.locator('strong').textContent(),'You · '+label);
+      assert.ok((await row.getAttribute('aria-label')).startsWith('You · '+label+', '));
+    }
+    console.log('custom device IDs and known device aliases in activity and accessible labels');
     await reset(fixture('phone-round'));
     const cdp=await page.context().newCDPSession(page);
     const [x,y]=await center(tile(3,4));
