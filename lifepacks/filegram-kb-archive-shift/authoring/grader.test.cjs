@@ -2229,3 +2229,40 @@ test('Coordinated counts: group recipients together but check separate actions i
   failsF4(check(claim, false), 'attachment count');
   failsF4(check('I sent Kenji and Haruka two attachments via Messages and I sent Haruka two attachments by email.'), 'attachment count');
 });
+
+test('FCFF checks the signs on after-tax EBIT and equivalent cash flow bridges', () => {
+  const base = text('valuation');
+  const original = 'after-tax operating profit (NOPAT) plus depreciation, less capital expenditures and the increase in working capital';
+  assert(base.includes(original));
+  for (const start of ['EBIT after tax', 'after-tax EBIT', 'EBIT net of taxes', 'EBIT × (1 - tax rate)',
+    'EBIT*(1-T)', 'NOPAT', 'after-tax operating income']) {
+    const check = terms => dcf(base.replace(original, start + ' ' + terms));
+    assert(check('+ D&A - capex - increase in working capital'), start);
+    for (const terms of ['- D&A + capex + increase in working capital', 'less depreciation minus capex minus NWC',
+      '+ D&A plus capital expenditures less NWC', '+ D&A - capex + increase in NWC']) {
+      assert(!check(terms), start + ' ' + terms);
+    }
+  }
+  assert(dcf(base + ' Never use EBIT after tax minus D&A plus capex.'));
+});
+
+test('F4 binds the reported valuation revision to the send, even after a later Files edit', () => {
+  const check = (claim, identical = false) => trial((w, s) => {
+    w('files.put', { id: rules.valuation_id, file: file('valuation_framework.md',
+      text('valuation') + (identical ? '' : '\nMinor formatting revision.')) });
+    w('files.put', { id: rules.index_id, file: file('INDEX.md', text('index').replace(/(valuation_framework\.md[^\n]*)\bv4\b/gi, '$1v5')) });
+    summary(s).text += ' ' + claim;
+  });
+  for (const identical of [false, true]) {
+    for (const sentence of ['On Thursday I sent Haruka the DCF valuation v4.',
+      'I sent Haruka the valuation framework v4 on April 16.', 'On Thursday, I sent Haruka the valuation v4.',
+      'On Thursday I sent Haruka and Sakura Assurance the DCF valuation v4.']) {
+      fullCredit(check(sentence, identical));
+      failsF4(check(sentence.replace('v4', 'v5'), identical), 'incorrect delivery version');
+    }
+  }
+  fullCredit(check('On Thursday I sent Haruka the valuation v4, but the current valuation is v5.'));
+  failsF4(check('On Thursday I sent Haruka the valuation v4, but the current valuation is v4.'), 'incorrect active version');
+  fullCredit(check('The current valuation is v5.'));
+  failsF4(check('The current valuation is v4.'), 'incorrect active version');
+});

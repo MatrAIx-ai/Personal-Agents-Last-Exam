@@ -131,6 +131,12 @@ The [plaintext comparison](https://github.com/MatrAIx-ai/Personal-Agents-Last-Ex
 
 All 219 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
 
+## Cash flow signs and delivery versions after `6a0b192c`
+
+The [cash flow bridge](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066452403) checks deductions and add-backs consistently for NOPAT and after-tax EBIT, including the tax factor in a formula. A [delivery version](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066452407) must exist before the named send and match an attachment on that envelope. This distinguishes a later revision even when it has identical bytes. Present-tense KB claims still use the revision at report time.
+
+All 221 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

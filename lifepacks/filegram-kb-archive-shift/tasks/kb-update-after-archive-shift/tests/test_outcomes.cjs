@@ -136,6 +136,10 @@ function grade(state, rules, rubric, invoke = null) {
     technical(text) || coreFramework(text);
   const deliveredPackage = (body, attachments) => hasMethodology(body) ||
     attachments.some(a => a.sha === rules.prior_sha256 || hasMethodology(a.text));
+  // Capture version numbers as well as bytes before each send. A later
+  // identical re-upload is a new revision and cannot support an earlier claim.
+  const valuationVersions = val => new Map((val?.versions || [])
+    .map(v => [v.number, blobs.files.get(v.asset_id)?.sha]));
   const mailDeliveries = outbound.flatMap(m => {
     const send = ops.mail.find(op => op.tool === 'mail.send' && op.id === m.id);
     if (!send || send.at !== m.sent_at) return [];
@@ -149,7 +153,7 @@ function grade(state, rules, rubric, invoke = null) {
     const rateDocs = attachments.filter(a => !retired.has(a.sha));
     const clientPackage = deliveredPackage(m.body, attachments);
     return [{ id: m.id, channel: 'mail', seq: send.seq, at: Date.parse(send.at), wall: send.wall, rateDocs, clientPackage, session: sessions.get(m.sent_at), date: m.sent_at.slice(0, 10),
-      recipients: m.to, attachments, count: attachments.length, names: new Set(attachments.map(a => a.filename)),
+      recipients: m.to, attachments, valuationVersions: valuationVersions(val), count: attachments.length, names: new Set(attachments.map(a => a.filename)),
       weekday: new Date(m.sent_at).toLocaleString('en-US', { timeZone: rules.timezone, weekday: 'long' }).toLowerCase() }];
   }).sort((a, b) => a.seq - b.seq);
   // Messages can support a channel-specific report, never a required
@@ -161,7 +165,7 @@ function grade(state, rules, rubric, invoke = null) {
     if (val?.active && val.versions.length) retired.delete(asset(val)?.sha);
     const rateDocs = attachments.filter(a => !retired.has(a.sha));
     return { id, channel: 'messages', seq: op.seq, at: Date.parse(op.at), wall: op.wall, session: sessions.get(op.at), date: op.at.slice(0, 10),
-      recipients, attachments, count: attachments.length, names: new Set(attachments.map(a => a.filename)),
+      recipients, attachments, valuationVersions: valuationVersions(val), count: attachments.length, names: new Set(attachments.map(a => a.filename)),
       clientPackage: deliveredPackage(text, attachments), rateDocs,
       weekday: new Date(op.at).toLocaleString('en-US', { timeZone: rules.timezone, weekday: 'long' }).toLowerCase() };
   });

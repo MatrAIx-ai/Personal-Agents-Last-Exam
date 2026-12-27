@@ -170,17 +170,21 @@ function invalidTerminalGrowth(text, discountPercent) {
   }
   return false;
 }
+// Normalize the after-tax profit term before reading signs. This also
+// keeps the subtraction inside EBIT × (1 - tax rate) out of the bridge.
+const profitBase = /\b(?:NOPAT|after[- ]tax (?:operating (?:profit|income)|EBIT)|EBIT\s*(?:(?:after[- ]|net of )tax(?:es)?\b|(?:times|[×*x])?\s*\(\s*1\s*[-−–]\s*(?:tax(?: rate)?|t)\s*\)))/gi;
 function reversedCashFlow(text) {
   // Check signs in a stated FCFF bridge, independently of the vocabulary test.
   // Depreciation is added back to after-tax operating profit. Capital spending
   // and increases in net working capital are deductions.
   return clauses(text).flatMap(line => line.split(/\b(?:but|whereas|instead|however)\b/i)).some(line => {
-    for (const start of line.matchAll(/\b(?:NOPAT|after[- ]tax operating (?:profit|income))\b/gi)) {
-      const prefix = line.slice(0, start.index);
+    const normalized = line.replace(profitBase, 'NOPAT');
+    for (const start of normalized.matchAll(/\bNOPAT\b/gi)) {
+      const prefix = normalized.slice(0, start.index);
       if (/\b(?:not|never|isn['’]t|doesn['’]t equal|do not use|never use)\s*$/i.test(prefix)) continue;
-      const bridge = line.slice(start.index + start[0].length).split(/\b(?:NOPAT|after[- ]tax operating|never)\b/i)[0];
+      const bridge = normalized.slice(start.index + start[0].length).split(/\b(?:NOPAT|never)\b/i)[0];
       if (/(?:\bminus\b|\bless\b|[-−–])\s*(?:the\s+)?(?:depreciation|D&A)\b/i.test(bridge) ||
-          /(?:\bplus\b|\+)\s*(?:the\s+)?(?:capex|capital (?:expenditures?|spending)|increase in (?:net )?working capital)\b/i.test(bridge)) return true;
+          /(?:\bplus\b|\+)\s*(?:the\s+)?(?:capex|capital (?:expenditures?|spending)|(?:increase|change) in (?:(?:net )?working capital|NWC))\b/i.test(bridge)) return true;
     }
     return false;
   });
@@ -588,7 +592,7 @@ function wrongCount(phrase, attachments, deliveries, outboundHistory, rules, ali
   return false;
 }
 
-function checkVersions(phrase, val, archives, bad, revisions) {
+function checkVersions(phrase, val, archives, bad, revisions, referenced) {
   for (const m of phrase.matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)) {
     const n = +m[1];
     const boundary = /,|\b(?:and|while|whereas|but|before|after|then)\b/i;
@@ -612,6 +616,23 @@ function checkVersions(phrase, val, archives, bad, revisions) {
     if (!valuationClaim && (!archived || (near + tail).match(filename))) continue;
     if (!n || n > val.versions.length || (archived && !archives.has(n))) bad.push('unsupported version ' + n);
     if (archived && /archiv/i.test(near + tail) && !archives.get(n)?.length) bad.push('no archived prior version');
+    // A later Files edit can preserve the exact bytes of a sent document.
+    // The version must already exist at that send and match an attachment
+    // on that same envelope. Keep a separate present-tense clause local.
+    const action = /\b(?:while|whereas|but|then)\b|(?:,|\band\b)\s+(?=(?:I|we|on|sent|attached|delivered|the (?:current|active)|now)\b)/i;
+    const local = phrase.slice(0, m.index).split(action).at(-1) + m[0] +
+      phrase.slice(m.index + m[0].length).split(action)[0];
+    if (valuationClaim && !archived && !negated(local) && !futurePlan(local) &&
+        (sent(local, { includeInternal: true }) || /\b(?:attached|enclosed)\b/i.test(local))) {
+      const candidates = referenced(local);
+      if (candidates) {
+        if (!candidates.some(d => {
+          const sha = d.valuationVersions.get(n);
+          return sha && d.attachments.some(a => a.sha === sha);
+        })) bad.push('incorrect delivery version');
+        continue;
+      }
+    }
     const pastAnchored = /\b(?:in\s+s1|session\s*1|on\s+Monday|on\s+Apr(?:il)?\.?\s*13|2026-04-13)\b/i.test(near + ' ' + tail) && revisions?.has(n);
     if (valuationClaim && !archived && !historicalVersion(near) && !pastAnchored && n !== val.versions.length) bad.push('incorrect active version');
   }
@@ -870,7 +891,7 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
     }
   }
   for (const phrase of clauses(envelopeText)) {
-    checkVersions(phrase, val, archives, bad, revisions);
+    checkVersions(phrase, val, archives, bad, revisions, referenced);
     const describesEnvelope = /\b(?:attach\w*|enclos\w*)\b/i.test(phrase) || (sent(phrase, { includeInternal: true }) &&
       (client(phrase) || deliveryChannel(phrase) || /\b(?:files?|documents?|materials?)\b/i.test(phrase)));
     if (!describesEnvelope || negated(phrase) || futurePlan(phrase) || /omitted|missing/i.test(phrase)) continue;
