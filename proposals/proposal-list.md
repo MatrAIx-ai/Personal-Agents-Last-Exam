@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**664 open non-draft proposals · 24 awaiting initial review · 4 drafts.**
+**667 open non-draft proposals · 26 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 35 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 24 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 46 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 23 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 24 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 40 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 152 |
 
@@ -256,10 +256,13 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**461 proposals.**
+**464 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-27 18:21:40 | [#776](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/776) · Send Soraya’s water-policy digest after a syndication alert and client conflict check<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/776/files) | News &amp; information | When a syndication notice disqualifies one draft story while Soraya is offline on the train, only her consulting files, desk rules, and an unlogged opt-out reveal which three stories to send and which retired reader to drop. | Design review | Awaiting review |  | [yisuanwang](https://github.com/yisuanwang) |  |
+| 2026-12-27 18:21:36 | [#775](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/775) · Rebook Paloma’s studio classes after an instructor swap under her pre-carving grip rule<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/775/files) | Fitness &amp; wellbeing | When a sick instructor cancels Paloma’s silks class and assigns an ex to Thursday’s class, only her 48-hour pre-carving grip rule and private message reveal which two floor classes fit her 2-credit pass without a drop-in fee. | Design review | Awaiting review |  | [yisuanwang](https://github.com/yisuanwang) |  |
+| 2026-12-27 18:21:32 | [#774](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/774) · Narrow a county public-records request under a $35 cap without exposing a neighbor<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/774/files) | Public service &amp; law | When a county fee split pushes the quote to $41 while Haruto is unreachable, only his local 2024–2025 archive lets the agent narrow Batch A to 2026, fitting the needed memo under $35 while protecting his neighbor’s privacy. | Design review | Review requested<br>@TianyuCodings |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-27 16:24:03 | [#773](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/773) · Cut two ink plates for a gig poster after the blue screen slips<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/773/files) | Media &amp; entertainment | Elin and her sister remember where a tune first held together. The poster sold at the door celebrates a different night, even though both editions use the same drawing. | Design review | Review requested<br>@linfeng-du |  | [hello-diana](https://github.com/hello-diana) |  |
 | 2026-12-27 16:23:33 | [#772](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/772) · Repair the query behind a reading study’s error bars after two badges turn out to be one reader<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/772/files) | Learning &amp; research | Pia gives two talks from the same data. Her sketch on the train is the only place she recorded which audience wanted to know about a new room of readers. | Design review | Review requested<br>@linfeng-du |  | [hello-diana](https://github.com/hello-diana) |  |
 | 2026-12-27 12:43:46 | [#771](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/771) · Tell the roofer which side the gutter is on when the user's front is the yard<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/771/files) | Public service &amp; law | Halina's repairs log is up to date, but she calls the yard Front and the street Back, opposite to the council and its roofer. Only matching log dates to her messages to Renata shows what she means. | Design review | Review requested<br>@TianyuCodings |  | [chenyangsu](https://github.com/chenyangsu) |  |
