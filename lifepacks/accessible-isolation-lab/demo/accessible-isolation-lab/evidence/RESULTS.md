@@ -16,7 +16,7 @@ Harbor 0.27.0 used listed `gpt-6-astra`, Codex 0.177.1 and low reasoning effort.
 
 Fresh Harbor controls on the adopted PR source scored [reference 20/20](runs/pale364-qualified-pr-oracle.tar.gz) and [no-op 0/20](runs/pale364-qualified-pr-nop.tar.gz), each with three complete sessions and no errors. Their full traces, original outcomes and job results are retained. The [earlier scorer and weight audits](#december-14-dated-brief-and-scorer-audits-separate-revisions) disclose all failed trial designs and the exact reasons they were not pooled with this batch.
 
-The proposal changed after earlier plan approval. Local qualification is established; renewed maintainer plan review remains required before `/submit-implementation` and final acceptance.
+Plan approval was reaffirmed by the maintainer on December 15 at `f587747`. The complete frozen model evidence has been submitted for final implementation validation. These results establish the numerical model gate; final acceptance and merge remain pending maintainer review.
 
 ## December 14 dated brief and scorer audits (separate revisions)
 

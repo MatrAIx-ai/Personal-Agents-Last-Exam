@@ -1,3 +1,5 @@
+Current review stage: plan approval was reaffirmed on December 15 at `f587747`; final implementation acceptance and merge remain pending. Earlier stage descriptions below are retained as historical run analysis.
+
 # Accessible isolation lab: validation analysis
 
 ## Qualified dated course-brief revision
