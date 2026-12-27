@@ -42,7 +42,7 @@ Collected sources (dataset.json): court-reporting-pages (2026-12-16), court-cale
 
 - fixtures/evaluation/court-catalog.json: 2026-12-16T09:00:00-05:00
 
-## Examples: the saved original page (names masked) beside the stored record, one picture each
+## Examples: the saved page with personal data redacted beside the stored record
 
 - courthouses: ch-rowan, ch-eldridge
 - holidays: hol-2025-11-26

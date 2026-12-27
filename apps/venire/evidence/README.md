@@ -10,6 +10,8 @@ The calendar export is delivered and checked against Calendar 1.3.0's import; Ve
 
 **Versions.** Venire 0.5.0 (Core API 1.2.0) on the public runtime 1.6.0 at `main` `02a6c570`, tested with Node.js v26.8.1 on macOS. Pages tested in Playwright 1.56.0's Chromium 141 at 1280 x 900.
 
+Rerun on 27 December 2026 after merging `main` `43bb3f3a`, with Node.js v26.15.0 and the installed Google Chrome for the pages: every check below gave the same counts. The two real-data reports come from that `main`'s `check_real_data.py`. The screenshots and the saved outputs in `reports/` are from the earlier run.
+
 ## Rerun
 
 From the repository root:

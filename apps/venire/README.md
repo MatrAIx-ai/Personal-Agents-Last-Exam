@@ -2,7 +2,7 @@
 
 Venire is an online juror portal for the invented Calder County court, modelled on the workflows of the New Jersey Courts' *My Jury Service* portal. A juror uses it to answer the qualification questionnaire, certify the orientation video, ask for an excuse or the one deferral, read the reporting instruction the night before service, look up past service and pay, print an attendance letter, keep a profile current and put the service date in a calendar. The court's side (issuing summonses, filling deferral dates, deciding requests, posting instructions, recording attendance, running the Friday payroll) arrives as Task-scripted events.
 
-This implements the plan in PR #606 (`proposals/environment/juror-portal.md`) through milestone M4: the 24 tools over MCP, the App-owned pages, and the Mail publisher for its notices. The court, juror, county, addresses, phone numbers and participant IDs are all invented. Nothing reproduces a real court's name, seal or contact details.
+This implements the plan in PR #606 (`proposals/environment/juror-portal.md`) through milestone M4 plus the evaluation dataset of M5: the 24 tools over MCP, the App-owned pages, the Mail publisher for its notices, and 40 account seeds. The court, juror, county, addresses, phone numbers and participant IDs are all invented. Nothing reproduces a real court's name, seal or contact details.
 
 ## Run it
 
@@ -156,7 +156,7 @@ See [`evidence/README.md`](evidence/README.md).
 
 ## Not in this version
 
-A scored layout comparison: the original's pages show scripted browsers a bot check, so the reference side waits for a capture by a person (`evidence/layout/README.md`). Venire sends Calendar nothing itself; the runtime check imports its exports into Calendar 1.3.0 to show they are accepted.
+Venire sends Calendar nothing itself; the runtime check imports its exports into Calendar 1.3.0 to show they are accepted.
 
 ## License and provenance
 
