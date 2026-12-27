@@ -33,7 +33,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     // Notifications open from the bell: the newest few in a panel, and "See all" for the page.
     const menu = async () => { if (!(await page.isVisible('#who-menu'))) await page.click('#who'); await page.waitForSelector('#who-menu:not([hidden])'); };
     const reread = async () => { await menu(); await page.click('#refresh'); await settle(); };
-    const view = async id => { if (id === 'notifications') { await page.click('#bell'); await page.waitForSelector('.tl-drop [data-view=notifications]'); await page.click('.tl-drop:not(#who-menu) [data-view=notifications]'); } else { if (id === 'privacy' || id === 'people') await menu(); await page.click('[data-view=' + id + ']'); } await settle(); await page.waitForTimeout(150); };
+    const view = async id => { if (id === 'notifications') { await page.click('#bell'); await page.waitForSelector('.tl-drop [data-view=notifications]'); await page.click('.tl-drop:not(#who-menu) [data-view=notifications]'); } else { if (id === 'privacy' || id === 'people') await menu(); await page.click('[data-view=' + id + ']'); } await settle(); if (id === 'people') { await page.click('.tl-tabs a:text-is("Following")'); await settle(); } await page.waitForTimeout(150); };
     // An activity is opened from its row in the log; from any other page the log is opened first.
     const open = async id => { if (!(await page.locator('[data-record-id="' + id + '"]').count())) await view('log'); await page.click('[data-open="' + id + '"]'); await settle(); await page.waitForSelector('[data-activity-id="' + id + '"]'); };
     const save = async () => { await page.click('dialog button[type=submit]'); await page.waitForFunction(() => !document.querySelector('dialog').open); await settle(); };
@@ -85,6 +85,9 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Add activity stores a manual activity with the offset of the account\'s zone', swim && swim.activity_id === 'act-a1' && swim.source === 'manual' && swim.started_at === '2026-11-18T06:30:00-08:00' && swim.distance_m === 1500 && swim.elapsed_s === 2100);
     check('After Add activity the new activity opens on its own page', page.url().endsWith('#/activities/act-a1') && await page.locator('[data-activity-id="act-a1"]').count() === 1 && await page.locator('[data-add=description]').count() === 1);
     check('Text that looks like HTML is shown as text and never runs', await page.locator('[data-activity-id="act-a1"] h3').first().textContent().then(t => t.startsWith(hostile)) && await page.evaluate(() => window.injected === undefined) && await page.locator('.detail h3 img, .tl-trow img').count() === 0);
+    // The test title has done its work; it is renamed so that later screenshots show an ordinary activity name.
+    const renamed = await page.evaluate(async version => { const {csrf} = await (await fetch('/session')).json(); const r = await fetch('/api/call', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf}, body: JSON.stringify({name: 'tarnloop.activities.update', arguments: {id: 'act-a1', patch: {title: 'Morning swim'}, expected_version: version, request_id: 'web-rename-a1'}})}); return (await r.json()).status; }, (await snapshot()).version);
+    check('The test title is renamed before the later screenshots', renamed === 'committed' && (await data()).activities.find(a => a.activity_id === 'act-a1').title === 'Morning swim');
     await page.click('.tl-top [data-action="activities.create"]'); await page.waitForSelector('dialog[open] form');
     await page.fill('dialog [name=start]', '2026-11-18T06:40'); await page.fill('dialog [name=minutes]', '20'); await page.click('dialog button[type=submit]');
     await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.includes('overlapping_activity'));
@@ -112,7 +115,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await apply({event_id: 'web-tag', at: '2026-11-22T11:40:00-08:00', operation: 'tarnloop.tag.received', payload: {tag_id: 'tag-0091', athlete_id: 'ath-whitlock', their_activity: {sport: 'ride', local_date: '2026-11-22', title: 'Saltmarsh out and back', start_place_id: 'plc-pier-9'}}});
     await view('people');
     const tab = async id => { if (!(await page.isVisible('[data-tab=' + id + ']'))) await page.click('#follow-kind'); await page.click('[data-tab=' + id + ']'); await settle(); await page.waitForTimeout(150); };
-    const asked = /T\. Marsh/.test(await page.textContent('.detail')) && page.url().endsWith('#/people'); await tab('tags');
+    const asked = /T\. Marsh/.test(await page.textContent('.detail')) && /#\/people(\/following)?$/.test(page.url()); await tab('tags');
     check('An event applied by Infra appears after a refresh', asked && await page.locator('[data-tag-id="tag-0091"]').count() === 1 && page.url().endsWith('#/people/tags'));
     check('The profile header shows the last four weeks of training', Number(await page.getAttribute('#last-four-weeks', 'data-activities')) > 0 && await page.locator('#last-four-weeks .tl-dot').count() === 28 && await page.locator('#last-four-weeks .tl-dot.on').count() > 0 &&
       await page.locator('#last-four-weeks .tl-sportbar').count() > 0 && Number(await page.textContent('#follower-count')) === (await data()).followers.filter(f => f.x_status === 'accepted').length);
@@ -164,7 +167,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('The join form says what other participants will see', /Other participants will see your leaderboard total/.test(await page.textContent('dialog')));
     await save();
     check('Join is stored', (await data()).participations.some(p => p.challenge_id === 'chl-dec-climb' && p.x_status === 'joined'));
-    await shot('w4-03-joined', 'W4: December Elevation Challenge joined, published by an event a moment before');
+    await shot('w4-03-joined', 'W4: Winter Solstice Climb joined, published by an event a moment before');
     await cardOf('data-challenge-id', 'chl-dec-climb').locator('[data-action="challenges.leave"]').click(); await page.waitForSelector('dialog[open] form'); await save();
     check('Leave is stored', (await data()).participations.find(p => p.challenge_id === 'chl-dec-climb').x_status === 'left');
     check('The page opens with one challenge in full: badge, name, facts, its button and its picture', await page.locator('.tl-lead .tl-hex').count() === 1 && await page.locator('.tl-lead .tl-fact').count() === 3 && await page.locator('.tl-lead button').count() === 1 &&
@@ -234,7 +237,7 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     const faces = await page.locator('.tl-people-main img.tl-avatar').evaluateAll(n => n.map(i => i.getAttribute('src')));
     await shot('w3-05-followers', 'W3: the Followers tab of People, a portrait for each person');
     check('Every follower has a portrait of their own', faces.length >= 20 && new Set(faces).size === faces.length && (await loaded()).every(Boolean));
-    await page.goBack(); await settle(); const back = page.url().endsWith('#/people');
+    await page.goBack(); await settle(); const back = /#\/people(\/following)?$/.test(page.url());
     await page.goForward(); await settle();
     check('Back and forward return the same pages', back && page.url().endsWith('#/people/followers') && (await page.getAttribute('[data-tab=followers]', 'aria-selected')) === 'true');
     await at('#/nowhere');
@@ -318,6 +321,26 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('In a form a tick box is as small as a tick box and sits beside its label', await page.locator('dialog input[type=checkbox]').count() === 3 && (await page.locator('dialog input[type=checkbox]').evaluateAll(n => n.map(i => i.getBoundingClientRect().width))).every(w => w > 8 && w < 30));
     await page.click('dialog button:not([type=submit])'); await page.waitForFunction(() => !document.querySelector('dialog').open);
     check('The page icon is served by the Host', (await page.evaluate(async () => (await fetch('/favicon.svg')).status)) === 200 && (await page.getAttribute('link[rel=icon]', 'href')) === '/favicon.svg');
+    // 27 December review.
+    const hash = async h => { await page.evaluate(x => { location.hash = x; }, h); await page.waitForTimeout(300); await settle(); };
+    const someActivity = (await data()).activities.find(a => !a.deleted_at && !a.superseded_by && a.source === 'device').activity_id;
+    await hash('#/activities/' + someActivity); await page.waitForSelector('.tl-acttools');
+    check('Each activity button holds its whole caption, and no two buttons overlap', await page.evaluate(() => { const b = [...document.querySelectorAll('.tl-acttools .tl-iconbtn')].map(n => ({r: n.getBoundingClientRect(), fits: [...n.querySelectorAll('.tl-sr')].every(c => c.getBoundingClientRect().width <= n.getBoundingClientRect().width + 0.5)}));
+      return b.length === 4 && b.every(x => x.fits) && b.every((x, i) => i === 0 || x.r.left >= b[i - 1].r.right - 0.5 || x.r.top >= b[i - 1].r.bottom - 0.5); }));
+    await menu(); await page.click('#who-menu [data-view=people]'); await settle();
+    check('"My Profile" in the portrait menu opens the profile Overview, as in the settings menu and the footer', /#\/people\/overview$/.test(page.url()));
+    const yearBefore = await page.textContent('#year-activities');
+    check('My Stats has a year drop-down and an All-Time PRs row; Add PR says why it is not offered', await page.locator('#my-stats select[name=stat-year] option').count() >= 2 && await page.locator('#all-time-prs').count() === 1 &&
+      await page.locator('#all-time-prs button').isDisabled() && /not stored in this version/.test(await page.textContent('#addpr-why')));
+    await page.selectOption('#my-stats select[name=stat-year]', '2025'); await settle();
+    check('Choosing another year in My Stats shows that year', await page.inputValue('#my-stats select[name=stat-year]') === '2025' && await page.textContent('#year-activities') !== yearBefore);
+    await view('privacy');
+    check('Privacy Controls starts with Profile Page, then Activities', (await page.locator('.tl-setting h3').allTextContents()).slice(0, 2).join('|') === 'Profile Page|Activities');
+    await page.setViewportSize({width: 390, height: 800});
+    for (const tab of ['overview', 'followers', 'trophies', 'tags']) { await hash('#/people/' + tab); await page.waitForTimeout(200);
+      check('At 390 px the profile tab "' + tab + '" fits the width, and its main column is not squeezed', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1 && document.querySelector('.tl-people-main').getBoundingClientRect().width > 300)); }
+    await shot('w5-04-profile-narrow', 'The profile Overview at 390 px wide: one column, nothing scrolls sideways');
+    await page.setViewportSize({width: 1280, height: 900});
     await view('log');
 
     // Narrow layout.

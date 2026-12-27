@@ -103,8 +103,8 @@ test('T03 [W1] athletes by follower status and name, shared clubs and earlier re
   assert.deepEqual([fixture({seed: s, binding: b}).call('account.get').account.athlete_id, fixture({seed: s, binding: b}).call('account.get').account.name], ['ath-voss', 'K. Voss-Harlan']);
   const tags = f.call('tags.list').tags;
   assert.equal(tags.length, 25); assert.ok(tags.every(t => t.audience === 'unknown')); assert.equal(f.call('tags.list', {x_status: 'pending'}).tags.length, 3);
-  assert.deepEqual(['ended', 'active', 'upcoming'].map(x_status => f.call('challenges.list', {x_status}).challenges.length), [93, 5, 13]);
-  assert.deepEqual(f.call('challenges.list', {x_status: 'active'}).challenges.map(c => [c.challenge_id, c.joined]).sort(), [['chl-26-11-400-minute', false], ['chl-26-11-elevation', false], ['chl-26-11-ride-200k', false], ['chl-autumn-climb', false], ['chl-nov-100k', true]]);
+  assert.deepEqual(['ended', 'active', 'upcoming'].map(x_status => f.call('challenges.list', {x_status}).challenges.length), [93, 6, 13]);
+  assert.deepEqual(f.call('challenges.list', {x_status: 'active'}).challenges.map(c => [c.challenge_id, c.joined]).sort(), [['chl-26-11-400-minute', false], ['chl-26-11-elevation', false], ['chl-26-11-ride-200k', false], ['chl-autumn-climb', false], ['chl-nov-100k', true], ['chl-oct-something-beats-nothing', false]]);
   const notes = f.call('notifications.list', {limit: 100});
   assert.equal(notes.total, f.data.notifications.length); assert.equal(notes.notifications.length, 100);
   assert.ok(f.call('notifications.list', {since: '2026-11-10T00:00:00-08:00'}).notifications.every(n => Date.parse(n.at) >= Date.parse('2026-11-10T00:00:00-08:00')));
@@ -216,7 +216,8 @@ test('T07 [W2] supersede and delete: an upload over a manual activity, the previ
   f.event(ev('t07-4', '2026-11-18T12:00:00-08:00', 'tag.answered', {athlete_id: 'ath-whitlock', activity_id: 'act-1108', answer: 'accepted'}));
   const preview = f.call('activities.delete_preview', {id: 'act-1108'}).preview;
   assert.deepEqual(preview, {activity_id: 'act-1108', comments_removed: 2, invitations_removed: ['ath-brandt'], companions_keeping_copy: ['ath-whitlock'],
-    challenges: [{challenge_id: 'chl-26-11-ride-200k', joined: false, progress_before: 46000, progress_after: 0, leaderboard_before: 46000, leaderboard_after: 0, completed_before: false, completed_after: false},
+    challenges: [{challenge_id: 'chl-oct-something-beats-nothing', joined: false, progress_before: 6469, progress_after: 4480, leaderboard_before: 6469, leaderboard_after: 3520, completed_before: false, completed_after: false},
+      {challenge_id: 'chl-26-11-ride-200k', joined: false, progress_before: 46000, progress_after: 0, leaderboard_before: 46000, leaderboard_after: 0, completed_before: false, completed_after: false},
       {challenge_id: 'chl-26-11-400-minute', joined: false, progress_before: 36593, progress_after: 30124, leaderboard_before: 19572, leaderboard_after: 13103, completed_before: false, completed_after: false}]});
   const run = f.call('activities.delete_preview', {id: 'act-1105'}).preview.challenges;
   assert.deepEqual(run.find(c => c.challenge_id === 'chl-nov-100k'), {challenge_id: 'chl-nov-100k', joined: true, progress_before: 62400, progress_after: 52400, leaderboard_before: 38000, leaderboard_after: 28000, completed_before: false, completed_after: false});
@@ -590,9 +591,20 @@ test('T16 [all] seed validation, the bound athlete, and the read-only profile', 
   for (const t of tools.filter(t => !t.read_only)) assert.deepEqual(['request_id', 'expected_version'].every(k => t.inputSchema.required.includes(k)), true, t.name);
 });
 
+test('T17 [W4] one effort of a set time (longest_s): the longest qualifying activity by moving time, not a sum; the real October card', () => {
+  const f = fixture(), s = f.data;
+  const sbn = f.call('challenges.get', {id: 'chl-oct-something-beats-nothing'}).challenge;
+  const rows = s.activities.filter(a => !a.deleted_at && !a.superseded_by && sbn.sports.includes(a.sport) && Date.parse(a.started_at) >= Date.parse(sbn.starts_at) && Date.parse(a.started_at) < Date.parse(f.now ? f.now() : '2026-11-18T09:00:00-08:00'));
+  const longest = list => list.reduce((best, a) => Math.max(best, a.moving_s || 0), 0);
+  assert.deepEqual([sbn.name, sbn.metric, sbn.goal, sbn.x_status, sbn.starts_at, sbn.ends_at], ['Something Beats Nothing Challenge', 'longest_s', 900, 'active', '2026-10-12T00:00:00-07:00', '2026-12-07T00:00:00-08:00']);
+  assert.equal(sbn.progress, longest(rows));
+  assert.ok(sbn.progress < rows.reduce((n, a) => n + a.moving_s, 0), 'several activities do not add up');
+  assert.equal(sbn.leaderboard_total, longest(rows.filter(a => a.visibility === 'everyone' && a.source === 'device')));
+});
+
 test('fixtures: the generated history is consistent, starts in January 2025 and has the scale of the plan', () => {
   const s = seed(), now = Date.parse(CLOCK), count = (rows, key) => rows.reduce((m, r) => (m[r[key]] = (m[r[key]] || 0) + 1, m), {});
-  assert.deepEqual([s.places.length, s.athletes.length, s.challenges.length, s.account.hidden_zones.length], [28, 43, 111, 3]);
+  assert.deepEqual([s.places.length, s.athletes.length, s.challenges.length, s.account.hidden_zones.length], [28, 43, 112, 3]);
   assert.deepEqual(count(s.followers, 'x_status'), {accepted: 26, removed: 2, left: 1, declined: 2, withdrawn: 2, pending: 4});
   assert.ok(s.activities.length >= 310 && s.activities.length <= 350); assert.ok(count(s.activities, 'source').manual >= 25);
   assert.deepEqual(Object.keys(count(s.activities, 'sport')).sort(), ['hike', 'ride', 'run', 'strength', 'swim']);
