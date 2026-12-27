@@ -23,7 +23,7 @@ The pair and its state are recorded in [../reference/references.json](../referen
 
 ## How it was measured
 
-The reference page was measured on 2026-12-03. This App's page was measured again on 2026-12-27, after its map became a stored picture of a real map, from App commit `6ebc1ac`, the commit the GUI evidence was captured from ([../sequences.json](../sequences.json), `code_commit`); the App's code, page and data are unchanged since. Every measured fact of the App's page is the same as on 2026-12-03, and so is the score.
+The reference page was measured on 2026-12-03. This App's page was measured again on 2026-12-27, after its map became a stored picture of a real map, from App commit `6ebc1ac`. The GUI evidence was captured from `de1249f` ([../sequences.json](../sequences.json), `code_commit`), which differs from it only in the package's version number; the App's code, pages and data are unchanged since. Every measured fact of the App's page is the same as on 2026-12-03, and so is the score.
 
 | | |
 | :--- | :--- |
