@@ -13,7 +13,7 @@ Completed implementations use the [LifePack v1.0 task delivery format](../../doc
 - **Authors / GitHub handles (required):** Deep Shah (`@deep9539`)
 - **Short task title (required):** Reply on the photo-contest winner and confirm the print line with current voting judges
 - **Primary domain (required):** Social & communities
-- **Secondary domains (optional):** News & information
+- **Secondary domains (optional):** None
 
 ## 2. User persona and prior history
 
