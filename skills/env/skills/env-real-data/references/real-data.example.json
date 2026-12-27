@@ -31,12 +31,14 @@
       "picture_fields": [
         "photo"
       ],
-      "identifying_fields": [
+      "public_fields": [
         "name",
         "phone",
         "url",
+        "website",
         "address"
-      ]
+      ],
+      "identifying_fields": []
     },
     {
       "kind": "slots",
@@ -48,6 +50,9 @@
     },
     {
       "kind": "reservations",
+      "public_references": {
+        "venue_phone": "venues.phone"
+      },
       "path": "data.reservations",
       "id_field": "id",
       "date_field": "starts_at",
@@ -109,15 +114,9 @@
   ],
   "leak_scan": {
     "run_at": "2026-12-09",
-    "terms": 5210,
+    "terms": 0,
     "hits": 0,
-    "covers": [
-      "names",
-      "phones",
-      "emails",
-      "urls",
-      "ids"
-    ]
+    "covers": []
   },
   "note": "Sources (URL, licence, collection.collected_at) are declared once, in contribution/dataset.json; this file refers to them by source_id. local_collection, local_distributions and leak_scan are written by scripts/collect_stats.py from the raw folder.",
   "clocks": {

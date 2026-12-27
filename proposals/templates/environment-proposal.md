@@ -57,6 +57,8 @@ For internal personal Apps, state which workflow needs each App and whether the 
 
 Specify how the environment will be built, what will be collected or synthesized, and how each deliverable will be checked. Include expected counts or coverage where relevant. Effort estimates may be ranges; use person-days for human work. Mark reusable components and explain any workstream that is not applicable.
 
+Follow the [field-level guidance](../../docs/submission-evidence.md#public-facts-and-private-fields). Retain sourced public business facts where permitted, including small merchants, store locations and business contacts. Generate private account and transaction data. Use only relevant, permitted public display names as shown. Plan to redact personal and session details from screenshots and keep raw captures local.
+
 **✍️ Work breakdown (required):**
 
 | Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |

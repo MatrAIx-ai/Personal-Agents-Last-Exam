@@ -14,6 +14,10 @@ Local collection, per record kind: records by source and by month, pages, raw fi
 Set `time_sensitive: true` only for relevant public kinds. Dates for share and freshness comparisons come from
 each kind's sources (`local_collection.by_source` and its real/mixed labels), not all sources in the App.
 
+Declare public business facts in `public_fields`, such as `name`, `phone`, `url`, `website` and `address`.
+Use `identifying_fields` only for private values that must not be copied; use `[]` when there are none.
+Marking a kind public does not exempt its other fields or nested private records from scanning.
+
 How the seed was chosen from the local collection: <one paragraph>.
 
 The product's own count for the same query: <e.g. 667 restaurants, Los Angeles, Dec 8 2026, 7 pm, 2 people>.
