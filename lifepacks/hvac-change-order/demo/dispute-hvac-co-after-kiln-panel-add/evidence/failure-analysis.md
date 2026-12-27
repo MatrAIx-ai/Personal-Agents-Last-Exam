@@ -74,6 +74,12 @@ The [comparison](replay-comparison.json) reproduces all 36 archived session outc
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Targeted withdrawals and future invoice plans after `ec953067`
+
+[Core regression tests](../../../authoring/transactions.test.cjs) now cover withdrawing one approval while retaining the other decisions, multiple specific items, an entire prior instruction and a withdrawn objection. Invoice corrections distinguish coordinated future plans from requests sent now, including present requests with a later deadline.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run

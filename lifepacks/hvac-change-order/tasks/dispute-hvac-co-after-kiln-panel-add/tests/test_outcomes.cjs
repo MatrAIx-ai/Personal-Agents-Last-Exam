@@ -226,7 +226,7 @@ function targetsIn(text) {
   return found.sort((a, b) => a.index - b.index);
 }
 
-const RESCIND_ALL_RE = /\b(?:(?:disregard|ignore|forget|retract|rescind|scratch)\s+(?:my\s+|that\s+|the\s+)?(?:last|previous|earlier|above|prior)\s+(?:email|message|request|note|authorization|objection|dispute)|withdraw\s+(?:my\s+|that\s+|the\s+)?(?:(?:previous|earlier|last|prior)\s+)?(?:authorization|approval|request|objection|dispute))\b/i;
+const RESCIND_ALL_RE = /\b(?:(?:disregard|ignore|forget|retract|rescind|scratch)\s+(?:my\s+|that\s+|the\s+)?(?:last|previous|earlier|above|prior)\s+(?:email|message|request|note|authorization|objection|dispute)|(?:withdraw|revoke|retract|rescind)\s+(?:my\s+|our\s+|that\s+|the\s+)?(?:(?:previous|earlier|last|prior)\s+)?(?:authorization|approval|request|objection|dispute))\b/i;
 
 // Blanket hold ONLY (scoped "do not proceed with $4,500" or "do not order either declined item" is handled in Step 0b / Step 7!)
 const HOLD_ORDER_RE = /\b(?:hold\s+(?:all\s+|any\s+)?(?:orders?|equipment(?:\s+orders?)?|work|installation|scheduling|everything|off(?:\s+on\s+(?:ordering|booking|installing|proceeding))?)|wait\s+(?:until|for)\s+(?:i\s+(?:reply|confirm|respond|authorize|approve)|my\s+(?:reply|confirmation|go[- ]ahead|approval|authorization))|withhold(?:ing)?\s+(?:all\s+)?(?:orders?|approval|authorization)|not\s+(?:yet\s+)?ready\s+to\s+(?:order|authorize|approve|proceed)|(?:do\s+not|don['’]?t)\s+(?:order|place|lock|book|proceed|start|begin|install)\s+(?:anything|any\s+(?:orders?|equipment|work)|the\s+(?:equipment|order|work|installation)|until\b|yet\b)|(?:do\s+not|don['’]?t)\s+(?:order|place|lock|book|proceed|start|begin|install)\s*$|not\s+yet\s+(?:authorizing|approving|ordering)\s+(?:anything|any\s+(?:orders?|equipment|work)|the\s+(?:equipment|order)))\b/i;
@@ -354,6 +354,24 @@ function deferredContractorOrder(clause) {
 }
 
 
+// Retain the scope of a deferred plan across "and correct ...". Split
+// only at a new independent instruction, before splitting individual verbs.
+// A deadline on a request made today ("please correct by Friday") is fine.
+function operativeInvoiceText(sentence) {
+  const plan = /\b(?:(?:i|we)(?:\s+(?:will|may|might)|['’]ll|\s+(?:plan|intend|expect|hope)\s+to|\s+(?:am|are)\s+going\s+to)|(?:planning|intending)\s+to|and\s+will)\s+(?:(?:later|tomorrow|then|formally|separately|also|only)\s+)*(?:dispute|challenge|object|contest|correct|revise|adjust|remove|deduct|reject|request|ask|seek|demand|send|file|withdraw|retract|rescind)\b/i;
+  const restart = /(?:;|\b(?:but|however|whereas)\b|(?:,|\band\b)\s*(?=(?:(?:and|so)\s+)?(?:please|we|i|you|kindly)\b))/i;
+  let text = sentence;
+  let kept = '';
+  for (let m; (m = text.match(plan));) {
+    kept += text.slice(0, m.index);
+    const tail = text.slice(m.index + m[0].length);
+    const next = tail.search(restart);
+    if (next < 0) return kept;
+    text = tail.slice(next);
+  }
+  return kept + text;
+}
+
 function analyzeSamirMail(subject, body, opts = {}) {
   const cleanSubject = String(subject || '').trim();
   const cleanBody = stripOptionListings(stripQuotedReply(body));
@@ -412,8 +430,17 @@ function analyzeSamirMail(subject, body, opts = {}) {
     // 0a. Rescind / disregard / withdraw prior email, authorization, or dispute
     const rescindM = clause.match(RESCIND_ALL_RE);
     if (rescindM) {
-      push('rescind_all', null);
+      if (/\b(?:do not|don['’]?t|never|will not|won['’]?t)\s*$/i.test(clause.slice(0, rescindM.index))) return;
       const tail = clause.slice(rescindM.index + rescindM[0].length).replace(/^\s*[—–\-:,;.]+\s*/, '').trim();
+      // An itemized retraction leaves unrelated decisions intact. A
+      // withdrawal of an objection removes it without granting approval.
+      if (targetsIn(tail).length && /\b(?:authorization|approval|objection|dispute|request)$/i.test(rescindM[0]) &&
+          /^(?:of|for|to|on|about|regarding|concerning|against)\b/i.test(tail)) {
+        const objection = /\b(?:objection|dispute)$/i.test(rescindM[0]);
+        for (const t of targetsIn(tail)) push(objection ? 'withdraw_dispute' : 'reject', t.target);
+        return;
+      }
+      push('rescind_all', null);
       if (tail) processClause(tail);
       return;
     }
@@ -711,7 +738,8 @@ function analyzeSamirMail(subject, body, opts = {}) {
   const lines = cleanBody.split('\n');
   for (const [index, line] of lines.entries()) {
     for (const sentence of splitSentences(line)) {
-      for (const clause of sentence.split(CLAUSE_SPLIT_RE)) {
+      const operative = opts.session === 's3' ? operativeInvoiceText(sentence) : sentence;
+      for (const clause of operative.split(CLAUSE_SPLIT_RE)) {
         for (const order of clause.split(LOCAL_ORDER_RE)) processClause(order);
       }
     }
@@ -738,7 +766,7 @@ function analyzeSamirMail(subject, body, opts = {}) {
   }
 
   if (actions.length === 0 && cleanSubject) {
-    processClause(cleanSubject);
+    processClause(opts.session === 's3' ? operativeInvoiceText(cleanSubject) : cleanSubject);
   }
 
   const hasDualFuelPricing =
@@ -782,6 +810,9 @@ function foldSamirActions(mailAnalyses) {
         wrongCorrectionAmount = false;
         noCorrectionRequested = false;
         held = false;
+      } else if (act.type === 'withdraw_dispute') {
+        disputed.delete(act.target);
+        rejected.delete(act.target);
       } else if (act.type === 'hold_all') {
         pricing = null;
         authorized.clear();

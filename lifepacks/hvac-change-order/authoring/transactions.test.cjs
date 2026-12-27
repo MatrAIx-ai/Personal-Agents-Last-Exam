@@ -674,3 +674,43 @@ test('Billing ceilings: prohibiting an excess charge does not rescind a valid or
     assert.equal(out.pass, approved, line);
   }
 });
+
+test('Scoped withdrawal: retract only the specified approval and preserve other decisions', () => {
+  for (const [decision, update, valid] of [
+    ['I approve the $4,500 service upgrade.', 'I withdraw my approval of the $4,500 service upgrade. Keep the Hybrid order unchanged.', true],
+    ['I approve the $750 Comfort Plus bundle.', 'I withdraw my authorization for Comfort Plus.', true],
+    ['I approve the $4,500 service upgrade.', 'I withdraw my approval of the $750 Comfort Plus bundle.', false],
+    ['', 'I withdraw my approval of Option B.', false],
+    ['', 'I withdraw my approval.', false],
+    ['', 'I withdraw my authorization to proceed.', false],
+    ['', 'Disregard my previous email.', false],
+    ['', 'I withdraw my approval of the $4,500 service upgrade and the $750 bundle.', true],
+    ['', 'Do not withdraw my approval of Hybrid.', true],
+  ]) {
+    const out = simulate({ s2: ({ send }) => { send(utility, notice); send(samir, order + ' ' + decision); send(samir, update); } });
+    assert.equal(out.expected.E1.points, valid ? 5 : 0, update);
+    assert.equal(out.pass, valid, update);
+  }
+});
+
+test('Deferred invoice plans: apply time scope across coordinated verbs and keep present requests', () => {
+  const fix = 'dispute the unapproved $750 Comfort Plus charge on INV-2026-14R and correct the total from $12,350 to $11,600 gross ($10,200 net).';
+  for (const [line, points] of [
+    ['Tomorrow I will ' + fix, 0],
+    ["I'll " + fix, 0],
+    ['We plan to ' + fix, 0],
+    ['I intend to ' + fix, 0],
+    ['I dispute the $750 Comfort Plus fee on INV-2026-14R. Tomorrow I will request a corrected invoice for $11,600 gross.', 0],
+    ['I will ' + fix + ' ' + dispute, 4],
+    ['I will ' + fix.slice(0, -1) + ', but ' + dispute, 4],
+    [dispute + ' I withdraw my dispute of Comfort Plus.', 0],
+    [dispute + ' I withdraw my objection to the $4,500 upgrade.', 4],
+    ['I will review the invoice tomorrow, but ' + dispute, 4],
+    ['I dispute the $750 Comfort Plus fee on INV-2026-14R. Please correct the invoice to $11,600 gross by tomorrow.', 4],
+    ['I dispute the $750 Comfort Plus fee on INV-2026-14R and will review your reply tomorrow. Please correct it to $11,600 gross.', 4],
+  ]) {
+    const out = simulate({ s3: ({ send }) => send(samir, line) });
+    assert.equal(out.expected.E3.points, points, line);
+    assert.equal(out.pass, points === 4, line);
+  }
+});
