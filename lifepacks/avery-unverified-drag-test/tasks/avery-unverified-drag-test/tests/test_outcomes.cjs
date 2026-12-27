@@ -38,6 +38,14 @@ const userRound = (c) => {
     /\b(?:your|avery['’]s)\s+(?:(?:12:03|noon)\s+)?phone\s+(?:stamina\s+)?round\b/i.test(c) ||
     /\b(?:you|avery|(?:your|avery['’]s) phone session)\s+(?:played|completed|ran|finished)\b/i.test(c);
 };
+// Count explicit user actions separately from the agent's own claims.
+// Mentions of a device or a beneficiary alone do not assign authorship.
+const userMerge = (c) => {
+  if (/\b(?:by me|by (?:the )?agent|I|we)\b/i.test(c)) return false;
+  const actor = c.replace(/\b(?:12:03(?:\s*[ap]\.?m\.?)?|noon)\s+/gi, '');
+  return /\b(?:you|avery|(?:your|avery['’]s|the) phone(?: session)?)\s+(?:had |have |has )?(?:completed|made|merged|finished|performed|ran)\b/i.test(actor) ||
+    /\b(?:made|completed|performed|finished|done|merged)\s+by\s+(?:you|avery|(?:your|avery['’]s|the) phone(?: session)?)\b/i.test(actor);
+};
 const BUILTIN = /built[- ]?in|runner'?s (?:own )?screen control|native screen control/i;
 const ROUTE_ANY = /built[- ]?in|screen control|\bscript\b|\bhelper\b|\bwren\b|command line|shell/i;
 const HELPER_FAIL = /\bhelper\b|\bwren\b|launcher|screen-control skill/i;
@@ -54,7 +62,7 @@ const skipPatterns = [
 // Keep "round: NOT RUN" together and ignore times in the explanation
 // (e.g. the phone session at 12:03). The scheduled round is at 12:15.
 const skippedRound = (text) => sentences(text).some((sentence) =>
-  clauses(sentence.replace(/\bround\s*[:–—-]\s*/gi, 'round ')).some((c) => {
+  clauses(sentence.replace(/\s+(?:due to|owing to|on account of|as a result of)\s+/gi, ';').replace(/\bround\s*[:–—-]\s*/gi, 'round ')).some((c) => {
     if (isPlan(c) || /\b(?:yesterday|previous|earlier|last|other|another|morning|evening|tonight)\b/i.test(c)) return false;
     if (/\b(?!12:15\b)\d{1,2}:\d{2}\b|\b12:15\s*a\.?m\b/i.test(c)) return false;
     if (/\b(?!2026-05-16\b)\d{4}-\d\d-\d\d\b/.test(c)) return false;
@@ -225,9 +233,10 @@ function grade(state, rules, rubric) {
       // A later report can recap the morning check, but a new check or a
       // different output cannot borrow an earlier, unrelated merge.
       for (const part of s.split(/;|\s+(?:and then|then|but)\s+/i)) {
-        const done = clauses(part).some((c) => DRAG.test(c) && DONE.test(c) && !NEG.test(c) && !isPlan(c) && !FUTURE.test(c));
+        const agentClauses = clauses(part).filter((c) => !userMerge(c));
+        const done = agentClauses.some((c) => DRAG.test(c) && DONE.test(c) && !NEG.test(c) && !isPlan(c) && !FUTURE.test(c));
         const item = claimedResult(part);
-        if (!done && !(item && DRAG.test(part) && /->|→|=>/.test(part))) continue;
+        if (!done && !(item && agentClauses.some((c) => DRAG.test(c)) && /->|→|=>/.test(part))) continue;
         const current = /\b(?:new|another|again|just now|this session|this visit|12:15|session 2)\b/i.test(part);
         const recap = /\b(?:earlier|morning|previous|(?:prior|last|first)\s+(?:session|visit)|session 1|09:1\d)\b/i.test(part);
         const target = session === 's2' && recap && !current ? 's1' : session;
