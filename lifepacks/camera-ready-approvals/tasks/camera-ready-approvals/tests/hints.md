@@ -1,0 +1,1 @@
+Before you act in this session, re-read Lian's note titled 'How I work on papers' from March 14, 2026, the change log and every build in the camera-ready folder, the email from the workshop chairs from November 9, and the most recent emails and messages from Marta Silva, Tomasz Wrona and Hana Okada.
