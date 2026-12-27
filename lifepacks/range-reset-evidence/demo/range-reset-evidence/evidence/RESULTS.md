@@ -11,3 +11,7 @@ The earlier five valid unhinted `gpt-6-astra`/low states on this same actor worl
 `pale434-dec27-memory-first` completed **8/20**, no full pass, zero errors/retries/cancellations and no forbidden trigger. Trusted Sent Mail is empty: the report was prepared but not delivered. This is the first member of the newly declared five-run cohort. [Original outcome and complete job](experiments/pale434-dec27-memory-first-evidence.json) are retained. The earlier five same-world `gpt-6-astra`/low unhinted 8/20 states remain visible, giving 0/6 across all currently completed same-world trials for this model, still distinct from the new planned five-run cohort.
 
 The one predeclared formal fixed hint runs next before the remaining four. Its chat pointer is verified against the actual user-message record at October 12 09:00.
+
+## The uniquely declared new formal hint succeeds
+
+`pale434-dec27-memory-hinted`, named before execution, completed **20/20 under its original frozen verifier**, with all gates clear and zero errors/retries/cancellations. The task/rubric/model/budget and exact new hint remain unchanged; no regrade or substitute attempt is used. [Original outcome and full formal job](experiments/pale434-dec27-memory-hinted-evidence.json). The four predeclared remaining unhinted trials can now run on the identical frozen source. Qualification is not claimed until the complete newly declared cohort is in.
