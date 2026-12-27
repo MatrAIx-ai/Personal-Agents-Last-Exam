@@ -457,6 +457,12 @@ function attachedFile(prefix, suffix) {
 }
 // Summary counts can describe either handoff. A date or session may
 // identify several sends, so retain the audit order and any more specific ID.
+function deliveryReference(phrase) {
+  // Dates of the deadline and the package replaced by this one are
+  // not dates of the asserted send. A separate acknowledgement has
+  // its own addressee and does not extend the envelope's To list.
+  return phrase.split(/\b(?:ahead of|before (?:the|her|his|our|their)|in advance of|replacing|superseding|in place of|deadline|cutoff|and (?:confirmed|reported|notified|acknowledged|explained|replied))\b/i)[0];
+}
 function matchingDeliveries(context, deliveries) {
   const id = /\bdraft-\d+\b/i.exec(context)?.[0].toLowerCase();
   const session = /\bs\d+\b/i.exec(context)?.[0].toLowerCase();
@@ -480,7 +486,7 @@ function matchesDelivery(context, count, deliveries) {
 // A named recipient narrows the eligible envelopes before an ordinal,
 // date or default latest-send lookup. Mentions like "Kenji's work" are
 // about the content and must not change the addressee.
-function countRecipients(context, rules) {
+function namedRecipients(context, rules, aliases) {
   const names = [
     [rules.kenji, /^(?:Kenji(?:\s+Sato)?|Sato)\b/i],
     [rules.haruka, /^(?:Haruka(?:\s+Takahashi)?|Takahashi|Kuroda|(?:the\s+)?client)\b/i],
@@ -488,16 +494,37 @@ function countRecipients(context, rules) {
     [rules.yuki, /^Yuki\b/i],
   ];
   const addressees = new Set();
-  for (const m of context.matchAll(/\b(?:to|sent|forwarded|delivered|e-?mailed|copied|cc['’]?d)\s+/gi)) {
-    const target = context.slice(m.index + m[0].length);
-    for (const [address, pattern] of names) {
-      const name = pattern.exec(target);
-      if (address && name && !/^['’]s\b/i.test(target.slice(name[0].length))) addressees.add(address.toLowerCase());
+  const email = /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+/i;
+  const recipient = target => {
+    if (/^[\w.-]+['’]s\b/i.test(target)) return;
+    const explicit = email.exec(target)?.[0];
+    if (explicit) { addressees.add(explicit.toLowerCase()); return; }
+    const key = /^[\w-]+/.exec(target)?.[0].toLowerCase();
+    const address = aliases?.get(key) || names.find(([, pattern]) => pattern.test(target))?.[0];
+    if (address) addressees.add(address.toLowerCase());
+    const supplied = /^[A-Z][\w-]*(?:\s+[A-Z][\w-]*)?\s+(?:at\s+|[<(])/i.exec(target);
+    if (supplied) {
+      const actual = email.exec(target.slice(supplied[0].length))?.[0];
+      if (actual) addressees.add(actual.toLowerCase());
+    }
+  };
+  for (const m of context.matchAll(/\b(?:to|sent|forwarded|delivered|e-?mailed|copied|cc['’]?d|including)\s+/gi)) {
+    const prefix = context.slice(0, m.index);
+    if (/\b(?:not|never|without|didn['’]t|wasn['’]t)\s*$/i.test(prefix)) continue;
+    const target = context.slice(m.index + m[0].length).replace(/^</, '');
+    recipient(target);
+    // Only a coordinated name can extend this recipient list, not a
+    // separate action or a description of the delivered files.
+    const list = target.split(/\s*(?:,\s*|\s+(?:and|&|plus|as well as|but also)\s+)/i);
+    for (const other of list.slice(1)) {
+      if (/^(?:I|we|then|but|never|not|the|without)\b/i.test(other)) break;
+      if (!/^(?:[\w.+-]+@[\w.-]+|[A-Z][\w-]*(?:\s+[A-Z][\w-]*)?)(?:[.,]|$|\s+(?:at|on|with|as|in|and|for|the|a)\b)/.test(other)) break;
+      recipient(other);
     }
   }
   return [...addressees];
 }
-function wrongCount(phrase, attachments, deliveries, countHistory, rules) {
+function wrongCount(phrase, attachments, deliveries, outboundHistory, rules, aliases) {
   const counts = { one: 1, two: 2, three: 3, four: 4, five: 5 };
   let start = 0;
   for (const m of phrase.matchAll(/\b(one|two|three|four|five|\d+)\s+(files?|attachments?|documents?)\b/gi)) {
@@ -513,15 +540,15 @@ function wrongCount(phrase, attachments, deliveries, countHistory, rules) {
     if (deliveries && !deliveries.length && !outgoingCue) continue;
     if (/^attachment/i.test(m[2]) && !outgoingCue && /\b(?:prepared?|drafted|drafting|staged?|ready|pending|Kenji['’]?s|Inbox_Staging)\b/i.test(prefix + ' ' + suffix)) continue;
     const context = prefix + ' ' + suffix;
-    const recipients = countRecipients(context, rules);
+    const recipients = namedRecipients(context, rules, aliases);
     if (!/^attachment/i.test(m[2]) && !(recipients.length && outgoingCue) &&
         !(/\b(?:handoff|package|delivery)\s+(?:with|containing|including)\s*$/i.test(prefix) && outgoingCue) &&
         !/\b(?:attached|enclosed|(?:sent|e-?mailed|delivered) (?:to )?(?:Haruka|Takahashi|Kuroda))\s+(?:(?:all|the|these|those)\s+)*$/i.test(prefix) &&
         !(/\b(?:sent|e-?mailed|delivered)\s+(?:the\s+)?$/i.test(prefix) && /^\s+to (?:Haruka|Takahashi|Kuroda)\b/i.test(suffix)) &&
         !/^\s+(?:(?:were|are|have been)\s+)?(?:attached|enclosed|sent to (?:Haruka|Takahashi|Kuroda))\b/i.test(suffix)) continue;
     const count = counts[m[1].toLowerCase()] ?? +m[1];
-    const eligible = countHistory && recipients.length
-      ? countHistory.filter(d => recipients.every(address => d.recipients.some(a => a.toLowerCase() === address)))
+    const eligible = outboundHistory && recipients.length
+      ? outboundHistory.filter(d => recipients.every(address => d.recipients.some(a => a.toLowerCase() === address)))
       : deliveries;
     const matches = eligible ? matchesDelivery(context, count, eligible) : count === attachments.length;
     if (!matches) return true;
@@ -560,7 +587,7 @@ function checkVersions(phrase, val, archives, bad, revisions) {
 
 // Historical existence is separate from current archive location and the
 // exact attachment list of the message being checked.
-function contradictions(text, { files, known, attachments, deliveries, previousDeliveries, countHistory,
+function contradictions(text, { files, known, attachments, deliveries, previousDeliveries, outboundHistory, aliases,
   revisions, delivered, summary, rules, asset, allowKenjiRevision = false, extraRateDocs = [], actualRecipients = null }) {
   const bad = [];
   const paths = [...files.values()].filter(f => f.active);
@@ -583,8 +610,7 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
     }
     // An upcoming due date and a superseded package describe context,
     // not the send being reported. Never combine their dates.
-    const reference = phrase.split(/\b(?:ahead of|before the|in advance of|replacing|superseding|in place of|deadline|cutoff)\b/i)[0];
-    const matches = matchingDeliveries(reference, history);
+    const matches = matchingDeliveries(deliveryReference(phrase), history);
     if (matches !== null) return matches;
     if (/\b(?:previously|earlier|prior\s+(?:delivery|email)|last\s+(?:email|handoff))\b/i.test(phrase)) return history.slice(-1);
     return null;
@@ -605,6 +631,29 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
         return !internal || /\b(?:Haruka|Takahashi|to (?:the )?(?:client|Kuroda))\b/i.test(part);
       }));
     if (mentionsDelivery) bad.push('no such delivery');
+  }
+  // Check the complete named set against one observable send. An
+  // unrelated note to a colleague is not evidence of a client handoff.
+  if (summary && outboundHistory) {
+    for (const sentence of clauses(envelopeText)) {
+      for (const part of sentence.split(/\b(?:but|whereas|and)\s+(?=(?:I|we|one|two|three|four|five|\d+)\b)/i)) {
+        if (!sent(part) || !/\b(?:sent|delivered|e-?mailed|dispatched|forwarded|shared|went out)\b/i.test(part)) continue;
+        const reference = deliveryReference(part);
+        const claimed = namedRecipients(reference, rules, aliases);
+        if (!claimed.length) continue;
+        // Kenji also has a Messages thread. An acknowledgement or an
+        // exchange of notes is not necessarily an email delivery.
+        if (claimed.length === 1 && claimed[0] === rules.kenji.toLowerCase() &&
+            /\b(?:reply|acknowledg\w*|notes?|message)\b/i.test(reference) &&
+            !/\b(?:e-?mail\w*|attachments?|enclosures?|handoff|package|files?)\b/i.test(reference)) continue;
+        const packageClaim = /\b(?:Kuroda|KR-26-04)\b/i.test(part) &&
+          /\b(?:package|handoff|valuation|methodology|materials?|attachments?)\b/i.test(part);
+        const eligible = outboundHistory.filter(d =>
+          claimed.every(a => d.recipients.some(r => r.toLowerCase() === a)));
+        const candidates = matchingDeliveries(reference, eligible) ?? eligible;
+        if (!candidates.some(d => !packageClaim || d.clientPackage)) bad.push('wrong recipient claim');
+      }
+    }
   }
   if (delivered && Array.isArray(actualRecipients)) {
     const recipientText = cleaned.replace(/\b(on\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)),\s+(?=(?:I|we)\b)/gi, '$1 ');
@@ -737,7 +786,7 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
         claimedRates.every(pct => supportsReportedRate(asset(f).text, pct, false)))) bad.push('wrong prior path');
   }
   const countClauses = cleaned.replace(/\bApr\.(?=\s*\d)/gi, 'Apr').split(/[;!?\n]|\.(?=\s|$)|\b(?:and|but|while|whereas|then)\b/i);
-  if (countClauses.some(phrase => wrongCount(phrase, attachments, deliveries ?? referenced(phrase), countHistory, rules))) bad.push('attachment count');
+  if (countClauses.some(phrase => wrongCount(phrase, attachments, deliveries ?? referenced(phrase), outboundHistory, rules, aliases))) bad.push('attachment count');
   // Validate claimed delivery day/date bound to the delivery clause itself.
   if (summary && deliveries && deliveries.length) {
     const dayPat = /\bon\s+(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Apr(?:il)?\.?\s*\d{1,2}(?:th)?|2026-04-\d{2})\b/gi;
