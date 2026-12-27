@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`170/170` PASS** (+ `44/44` repo lifepack tests = `214/214` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`173/173` PASS** (+ `44/44` repo lifepack tests = `217/217` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -248,4 +248,12 @@ All [167 package tests](../../../../authoring/verifier.test.cjs), 44 repository 
 - Each Ben contact or custody claim uses the day it names and the evidence available at the time of the report. A later confirmation cannot substantiate a prior greeting.
 - Markdown emphasis is normalized before external custody matching. The tests cover rig and serial identifiers and an unrelated emphasized word.
 
-All [170 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [170 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/970aaac211b98e9c781e41c5dfe5cfa807653a47/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Statement time, manifest deadline and affirmative destination after `970aaac2`
+
+- A nonfinal Chat progress report can precede a mail delivery sharing the same timestamp. Earlier ticks and ordered App receipts remain binding.
+- Check the active file and its parent paths at the inclusive 14:30 cutoff independently of the final copy. Tests cover late renames, file restores and parent renames.
+- A negated destination cannot establish the Montreal assignment. The controls distinguish M2 for Montreal from an explicit Chicago allocation with a negated Montreal identifier.
+
+All [173 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
