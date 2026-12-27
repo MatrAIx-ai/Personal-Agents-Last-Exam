@@ -8,6 +8,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { generatedEvents } = require('./event-script.cjs');
 const { PRIVATE_DIR, STATE_DIR, CONVERSATION_FILE, readJson, writeJson, taskConfig, withChatLock, withConns } = require('./lib.cjs');
 
 const ok = (r, statuses, what) => {
@@ -51,8 +52,24 @@ async function session(source) {
     if (current.opened.includes(step.id)) throw new Error(`session ${step.id} was already used`);
     if (index !== current.opened.length) throw new Error(`session ${step.id} is not the next session`);
     await withConns('infra', 'pale-task-session', async (open) => {
-      // 1. Deliver due events in order. Each event carries its own time.
-      for (const event of step.events) {
+      // 1. Deliver due events in order. Each event carries its own time. The list is fixed and stored before the
+      //    first delivery, so a retry after a failure does not ask the event script about a half-updated state.
+      let due = conversation.pending && conversation.pending.session === step.id ? conversation.pending.events : null;
+      if (!due) {
+        const state = {};
+        for (const app of task.apps) state[app] = (await (await open(app)).call('env.snapshot')).snapshot;
+        const earlier = conversation.delivered || [];
+        const extra = step.event_script ? generatedEvents(step.event_script, {
+          session: { id: step.id, at: step.at }, previous: current.id ? { id: current.id, at: current.at } : null,
+          start: task.start, apps: state, chat: conversation.chat, delivered: earlier,
+          fixed: step.events.map(({ id, app, event }) => ({ id, app, at: event.at })),
+        }, task.apps) : [];
+        // Stable sort: at the same time, fixed events come first.
+        due = [...step.events, ...extra].sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at));
+        conversation.pending = { session: step.id, events: due };
+        writeJson(CONVERSATION_FILE, conversation);
+      }
+      for (const event of due) {
         const conn = await open(event.app);
         const r = ok(await conn.call('env.apply_event', { expected_version: await version(conn), event: event.event }), ['committed'], `event ${event.id}`);
         if (r.duplicate) console.log(`event ${event.id} was already applied`);
@@ -71,18 +88,21 @@ async function session(source) {
       }
     });
     const chat = conversation.chat;
-    chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, role: 'user', text: step.opening });
+    chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, role: step.opened_by === 'system' ? 'system' : 'user', text: step.opening });
+    const due = conversation.pending.events;
+    conversation.delivered = [...(conversation.delivered || []), ...due.map(({ id, app, event }) => ({ id, app, at: event.at, session: step.id }))];
+    delete conversation.pending;
     conversation.session = { id: step.id, at: step.at, replies: step.replies || [], used: {}, opened: [...current.opened, step.id] };
     writeJson(CONVERSATION_FILE, conversation);
-    console.log(`session ${step.id} open at ${step.at}; events applied: ${step.events.map((e) => e.id).join(', ') || 'none'}`);
+    console.log(`session ${step.id} open at ${step.at}; events applied: ${due.map((e) => e.id).join(', ') || 'none'}`);
   });
 }
 
 async function snapshot(outFile) {
   const task = taskConfig();
   return withChatLock(async () => {
-    const { session, chat } = readJson(CONVERSATION_FILE);
-    const out = { task_id: task.task_id, session, chat, apps: {} };
+    const { session, chat, delivered } = readJson(CONVERSATION_FILE);
+    const out = { task_id: task.task_id, session, chat, delivered: delivered || [], apps: {} };
     await withConns('infra', 'pale-task-snapshot', async (open) => {
       for (const app of task.apps) out.apps[app] = (await (await open(app)).call('env.snapshot')).snapshot;
     });
