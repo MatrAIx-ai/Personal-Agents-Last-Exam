@@ -9,7 +9,7 @@ const VIEWS = [['browse', 'Home'], ['profiles', 'Profiles'], ['account', 'Plan a
 // The one thing kept for the session is who is watching, as on any streaming site.
 const keep = (key, value) => { try { if (value === null || value === undefined) sessionStorage.removeItem(key); else sessionStorage.setItem(key, value); } catch { /* the page works without it */ } };
 const kept = key => { try { return sessionStorage.getItem(key); } catch { return null; } };
-const state = {csrf: '', tools: new Set(), view: 'browse', as: kept('lb-as'), title: null, profile: null, query: '', kind: '', availability: '', hidden: false, account: null, shown: 30, bills: 12, top: false};
+const state = {csrf: '', tools: new Set(), view: 'browse', as: kept('lb-as'), title: null, profile: null, query: '', draft: null, kind: '', availability: '', hidden: false, account: null, shown: 30, bills: 12, top: false};
 const go = path => { say('Loading…'); if (location.hash === '#/' + path) refresh(); else location.hash = '#/' + path; };
 const link = (path, attributes, ...children) => el('a', {href: '#/' + path, onclick: event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); go(path); }, ...attributes}, ...children);
 const browsePath = (changes = {}) => { const next = {q: state.query, kind: state.kind, availability: state.availability, ...changes}, parts = Object.entries(next).filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)); return 'browse' + (parts.length ? '?' + parts.join('&') : ''); };
@@ -168,7 +168,7 @@ async function catalog(profiles) {
   let found; try { found = await call('catalog.search', {limit: 100, ...(viewer ? {id: viewer.profile_id} : {}), ...(state.query ? {query: state.query} : {}), ...(state.kind ? {kind: state.kind} : {}), ...(state.availability ? {availability: state.availability} : {})}); }
   catch (e) { put(collection, el('div', {class: 'collection-head'}, el('h2', {class: 'section-title', id: 'more'}, 'Catalog')), el('p', {class: 'empty', id: 'search-failed'}, 'That search could not be run. Try other words.')); throw e; }   // the old results do not stay under a search that failed
   const {titles, total} = found;
-  const select = (name, value, options, key) => el('select', {name, 'aria-label': name, onchange: e => go(browsePath({[key]: e.target.value}))}, options.map(([v, label]) => el('option', {value: v, selected: v === value}, label)));
+  const select = (name, value, options, key) => el('select', {name, 'aria-label': name, onchange: e => { const typed = state.draft; state.draft = null; go(browsePath({[key]: e.target.value, ...(typed !== null && typed !== undefined ? {q: typed.trim().slice(0, 200)} : {})})); }}, options.map(([v, label]) => el('option', {value: v, selected: v === value}, label)));
   // Each title is in one rail, the one of its first genre, so the catalog reads as rows and no title repeats.
   const groups = new Map(); for (const t of titles) { const g = t.genres[0]; groups.set(g, [...(groups.get(g) || []), t]); }
   put(collection, el('div', {class: 'collection-head'}, el('h2', {class: 'section-title', id: 'more'}, state.view === 'title' ? 'More to Watch' : state.query ? 'Results for “' + state.query + '”' : 'Catalog'), el('span', {class: 'collection-count'}, String(total)),
@@ -228,14 +228,17 @@ async function fullReason() {
 async function showProfiles(profiles) {
   // The address always names the profile shown: after a profile is deleted it moves to the one now shown.
   if (!profiles.some(p => p.profile_id === state.profile)) { state.profile = profiles[0]?.profile_id ?? null; window.history.replaceState(null, '', location.pathname + '#/profiles' + (state.profile ? '/' + state.profile : '')); }
-  const settings = (p = {}) => [{name: 'name', label: 'Name', value: p.name, required: 'Enter a name.', max: 40}, {name: 'ceiling', label: 'Maturity ceiling', type: 'select', value: p.maturity_ceiling || '18+', options: RATINGS},
+  const settings = (p = {}) => [{name: 'name', label: 'Name', value: p.name, required: 'Enter a name.', max: 40}, {name: 'ceiling', label: 'Maturity ceiling', type: 'select', value: p.maturity_ceiling || '18+', options: RATINGS, change: (value, inputs) => { inputs.get('ceiling').dataset.chosen = 'true'; }},
     {name: 'autoplay', label: 'Autoplay', type: 'select', value: String(p.autoplay ?? true), options: yesNo}, {name: 'episodes', label: 'Notices of new episodes', type: 'select', value: String(p.notify_new_episodes ?? true), options: yesNo},
     {name: 'leaving', label: 'Notices of titles leaving', type: 'select', value: String(p.notify_leaving ?? true), options: yesNo}];
   const values = v => ({name: v.name.trim(), maturity_ceiling: v.ceiling, autoplay: v.autoplay === 'true', notify_new_episodes: v.episodes === 'true', notify_leaving: v.leaving === 'true'});
-  // A new profile is an adult one unless Kids is chosen, so its ceiling starts at the highest rating; choosing Kids moves it to 7+.
+  // A new profile is an adult one unless Kids is chosen, so its ceiling starts at the highest rating; choosing Kids lowers it to 7+ if it is higher.
   const full = profiles.length >= state.account.account.profile_limit;
   const create = act('New profile', 'profiles.create', () => ({heading: 'New profile', note: 'A kids profile cannot go above 7+.',
-    fields: [{name: 'kind', label: 'Kind', type: 'select', value: 'adult', options: [['adult', 'Adult'], ['kids', 'Kids']], change: (kind, inputs) => { inputs.get('ceiling').value = kind === 'kids' ? '7+' : '18+'; }}, ...settings({maturity_ceiling: '18+'})], submit: 'Create',
+    fields: [{name: 'kind', label: 'Kind', type: 'select', value: 'adult', options: [['adult', 'Adult'], ['kids', 'Kids']], change: (kind, inputs) => { const ceiling = inputs.get('ceiling'), order = RATINGS.map(([r]) => r);
+      // A ceiling the person chose stays, unless it is above 7+ for a kids profile; an untouched one follows the kind.
+      if (kind === 'kids' && (!ceiling.dataset.chosen || order.indexOf(ceiling.value) > order.indexOf('7+'))) ceiling.value = '7+';
+      else if (kind !== 'kids' && !ceiling.dataset.chosen) ceiling.value = '18+'; }}, ...settings({maturity_ceiling: '18+'})], submit: 'Create',
     build: v => ({name: 'profiles.create', args: {profile: {kind: v.kind, ...values(v)}}})}));
   if (create && full) { create.disabled = true; create.setAttribute('aria-describedby', 'profiles-full'); }
   if (create) { create.classList.add('lb-who', 'lb-add'); create.prepend(el('span', {class: 'lb-plus', 'aria-hidden': 'true'}, icon('plus', 44))); }
@@ -367,8 +370,8 @@ async function refresh() {
     const shown = state.view === 'title' ? 'browse' : state.view === 'plans' ? 'account' : state.view, viewer = profiles.find(p => p.profile_id === state.as);
     const shownProfile = profiles.some(p => p.profile_id === state.profile) ? state.profile : null;
     nav.replaceChildren(...VIEWS.map(([id, label]) => link(id === 'browse' ? browsePath({q: '', kind: '', availability: ''}) : id === 'profiles' && shownProfile ? 'profiles/' + shownProfile : id, {'data-view': id, 'aria-current': id === shown ? 'page' : false, 'aria-label': id === 'notifications' ? label : null, class: id === 'notifications' ? 'lb-bell' : ''}, id === 'notifications' ? icon('bell') : label)));
-    const search = el('input', {name: 'query', type: 'search', maxlength: '200', value: state.query, placeholder: 'Titles, genres, words', 'aria-label': 'Search the catalog'});
-    put(tools, el('form', {class: 'lb-search', role: 'search', onsubmit: e => { e.preventDefault(); go(browsePath({q: search.value.trim().slice(0, 200)})); }}, icon('search', 18), search),
+    const search = el('input', {name: 'query', type: 'search', maxlength: '200', value: state.draft ?? state.query, oninput: e => { state.draft = e.target.value; }, placeholder: 'Titles, genres, words', 'aria-label': 'Search the catalog'});
+    put(tools, el('form', {class: 'lb-search', role: 'search', onsubmit: e => { e.preventDefault(); state.draft = null; go(browsePath({q: search.value.trim().slice(0, 200)})); }}, icon('search', 18), search),
       el('button', {type: 'button', id: 'refresh', class: 'lb-plain', 'aria-label': 'Refresh', title: 'Refresh', onclick: refresh}, icon('refresh')),
       el('label', {class: 'lb-as'}, viewer ? face(viewer) : el('span', {class: 'lb-face none', 'aria-hidden': 'true'}), el('span', {class: 'lb-hide'}, 'Viewing as'),
         el('select', {name: 'viewing-as', onchange: e => { state.as = e.target.value || null; keep('lb-as', e.target.value); refresh(); }}, [['', 'Nobody (whole catalog)'], ...profiles.map(p => [p.profile_id, p.name + ' · up to ' + rated(p.maturity_ceiling)])].map(([v, label]) => el('option', {value: v, selected: v === (state.as ?? '')}, label)))));
@@ -387,7 +390,7 @@ document.title = 'Lanternbox'; document.body.dataset.app = APP;
 document.querySelector('#app').replaceChildren(el('div', {class: 'lb-shell'},
   el('header', {class: 'lb-top'}, link('browse', {class: 'lb-brand'}, el('h1', {}, 'LANTERNBOX')), nav, tools), tabs,
   el('main', {class: 'lb-main'}, detail, collection), el('footer', {class: 'lb-foot'}, status, el('p', {class: 'lb-foot-links'}, link('credits', {'data-view': 'credits'}, 'Credits and licenses'), ' · ', link('account', {}, 'Account'), ' · ', link('profiles', {id: 'foot-profiles'}, 'Manage profiles')))), dialog);
-addEventListener('hashchange', () => { state.top = true; state.shown = 30; state.bills = 12; refresh(); });
+addEventListener('hashchange', () => { state.draft = null; state.top = true; state.shown = 30; state.bills = 12; refresh(); });
 (async () => {
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');
