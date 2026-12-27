@@ -98,7 +98,7 @@ The layout follows the court's portal. The public site has a masthead, a section
 How the pages work:
 
 - They call only the Host's `POST /api/call` on the Agent connection, so they get the same tools, policy and refusals an agent gets, and they have no route of their own. A refusal is shown in the court's words, and the form stays as it was.
-- Writes carry the last version the page read as `expected_version`, and a new `request_id`. If the answer is lost, the same request is sent once more, and Core returns the stored result. A change made elsewhere in the meantime makes the write fail with `stale_version`. The page then shows the current data instead of overwriting it.
+- Writes carry the last version the page read as `expected_version`, and a new `request_id`. If the answer is lost, the same request is sent once more, and Core returns the stored result. A change made elsewhere in the meantime makes the write fail with `stale_version`. The page then shows the current data instead of overwriting it. A write the session's policy forbids is explained on the page and not sent again.
 - The page keeps only the signed-in summons and an unsent service request for the tab (`sessionStorage`), so reload, Back, Forward and direct links work. Sign out clears both.
 - The Host's content policy allows no inline script or style, so all styling is in `gui/style.css`. Icons are text glyphs, because the GUI contract disables SVG in pages.
 

@@ -36,7 +36,7 @@ const sequences = {};
 (async () => {
   const prepared = prepare(APP_DIR);
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'venire-browser-'));
-  let host, infra, agent, browser;
+  let host, limited, infra, agent, browser;
   const problems = [];
   try {
     host = await start({ app: 'venire', registry: prepared.registry, stateDir, run: 'venire-browser', profile: 'sandbox' });
@@ -447,11 +447,27 @@ const sequences = {};
       check('link ' + href + ' opens a page', (await text('h1')) !== 'Page not found');
     }
     check('the browser console stayed clean', problems.length === 0, problems.join(' | '));
+
+    // ---- a session whose policy forbids a write (its own run, scenario profile) ----
+    limited = await start({ app: 'venire', registry: prepared.registry, stateDir, run: 'venire-browser-limited', profile: 'scenario' });
+    const other = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    const settled = () => other.waitForSelector('#app[aria-busy=false]');
+    await other.goto(limited.accessUrl); await settled();
+    await other.fill('#participant', '0004471029'); await other.fill('#last-name', 'Lindqvist'); await other.fill('#zip', '08891');
+    await other.click('#login button[type=submit]'); await other.waitForSelector('#tile-questionnaire');
+    await other.goto(new URL(limited.accessUrl).origin + '/portal/profile/edit'); await settled();
+    await other.fill('#p-line2', 'Apt 9'); await other.click('#profile-save');
+    await other.waitForSelector('#messages .message, .fatal', { timeout: 8000 });
+    check('a change the policy forbids is explained on the page', /does not allow that change/.test(await other.innerText('#app')), (await other.innerText('#app')).slice(0, 200));
+    // Without a reload: a reload would hide a write the page is still trying to send.
+    await other.evaluate(() => { history.pushState({}, '', '/portal'); dispatchEvent(new PopStateEvent('popstate')); });
+    const opened = await other.waitForSelector('#tile-questionnaire', { timeout: 8000 }).then(() => true, () => false);
+    check('and the other pages still open afterwards', opened, (await other.innerText('#app')).slice(0, 200));
   } catch (error) {
     check('browser run completed', false, error.stack);
   } finally {
     await browser?.close();
-    await agent?.close(); await infra?.close(); await host?.close();
+    await agent?.close(); await infra?.close(); await limited?.close(); await host?.close();
     prepared.cleanup(); fs.rmSync(stateDir, { recursive: true, force: true });
   }
   const passed = results.filter(r => r.ok).length;

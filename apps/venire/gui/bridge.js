@@ -24,6 +24,8 @@ async function request(url, method = 'GET', value) {
     ...(value === undefined ? {} : { body: JSON.stringify(value) }),
   });
   const result = await response.json();
+  // The Host never sent this call on, so nothing is pending and a retry cannot help.
+  if (response.status === 403) throw new Refusal({ status: 'permission_denied', message: 'This session does not allow that change.' });
   if (!response.ok) throw new Error(result.error || 'Venire is not reachable.');
   return result;
 }
