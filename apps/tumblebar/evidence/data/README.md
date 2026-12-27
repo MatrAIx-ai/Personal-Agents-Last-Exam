@@ -1,0 +1,45 @@
+# Data, timing and photographs
+
+## Public anchors
+
+The following pages were consulted on 2026-12-27. These are published rule observations and release metadata. No player record, reference artwork or original screen capture is included.
+
+| Source and represented version | Fact used | Transformation |
+| --- | --- | --- |
+| [Producer guide](https://tipsandtricksfor.com/merge-mansion-tips-and-tricks-guide/), November 2026 guide identified in the plan | A producer can supply related families, and equal items progress through levels | Six gym chains with eight levels, a cyclic sequence and a synthetic first-free-slot rule |
+| [Energy guide](https://gamingroute.com/merge-mansion-free-energy/), checked by its author on 2026-11-04, and [energy support](https://support.metacoregames.com/hc/en/merge-mansion/articles/where-do-i-buy-extra-energy-109), undated live help | One energy every two minutes to 100. Empty energy opens a purchase opportunity. The guide describes five gems for the first 100 and a daily doubling ladder, with conflicting reports about a ceiling | One point per crate tap. Default cap 100 and interval 120 seconds. The provisional simulation doubles from five until the account's local midnight, with no price ceiling. Refill clamps to the cap |
+| [Bubble support](https://support.metacoregames.com/hc/en/merge-mansion/articles/how-do-i-pop-bubbles-590), undated live help | A premium-currency choice can claim a hidden item | A synthetic seven-diamond lock price and nonspending Skip. No ad system |
+| [Release history](https://apps.apple.com/zw/app/merge-mansion-mystery-story/id1484442152), 26.09.01 on November 3 and 26.10.01 on December 15, 2026 | Seasonal update context | Original autumn and winter themes. All actual windows come from simulated dates, independent of release dates |
+
+Direct observation of offers and timed reference play remains open. The twelve-point cap, fifteen-minute refill, twenty-diamond starting price in the drag example, rewards, costs for locks, play probabilities and visit lengths are synthetic. No game purchase was made.
+
+## Replaying historical accounts
+
+[months.json](months.json) describes three private, entirely synthetic partitions under [fixtures/history](../../fixtures/history). The reporting window spans January 1, 2025 through December 31, 2026 in America/New_York. The load clock is the following local midnight. The generator includes simulated dates after collection. It counts each session once by the local date of its start. Missing or invalid timestamps fail generation. Session IDs are unique within an account. The union of dates across accounts contains 527 days and 948 sessions. No observed personal records contribute to these totals.
+
+| Account | Sessions | Active dates | First and last dates | Empty months | Longest visit |
+| --- | ---: | ---: | --- | --- | ---: |
+| Ellis | 426 | 364 | 2025-01-01 to 2026-12-27 | None | 374 s |
+| Robin | 270 | 239 | 2025-01-03 to 2026-12-30 | August 2025 | 441 s |
+| Sage | 252 | 201 | 2025-01-01 to 2026-12-30 | March 2026 | 412 s |
+
+The [generator](../../scripts/history.cjs) uses deterministic draws seeded by 3551, 3552 and 3553. The profiles vary visit frequency and time of day. A second visit is possible. Weekend bursts last longer. Each account gets 24 windows with jittered starts, different boards and crate sequences. A phone or tablet event plays a bounded action on the current board. Desktop operations also collect rewards. All play uses the package handlers in memory. Full Core loading and querying are tested separately. No history session spends diamonds.
+
+The report gives actual dates, lengths, gaps from the previous session, merges, stamina spent, last stored counters and seed, binding and ordered-log hashes. Gaps across months are assigned to the later session. Passive refill is projected at read time. Two planned long breaks remain visible. Repeated adjacent monthly counts are flagged for inspection. No constant lengths, fixed gaps or impossible spending were detected by the generator checks. These checks do not establish realistic human pacing.
+
+From the checkout root, reproduce the exact seeds and report, or export the history prefix strictly before a task's first instant.
+
+```sh
+node apps/tumblebar/scripts/history.cjs --check
+node apps/tumblebar/scripts/history.cjs --export .artifacts/gym-prefix 2026-05-16T09:10:00-04:00
+node --test apps/tumblebar/tests/history.test.cjs
+python3 skills/env/skills/env-real-data/scripts/check_real_data.py --app apps/tumblebar
+```
+
+The export directory includes separate traces. Load only the selected account JSON and matching binding, with the cutoff clock. The live App log starts empty. Session summaries, archived layouts, current counters and notices survive import. This keeps the load well below the public transport limit. Full trace replay is available by exporting with the exclusive cutoff `2027-01-01T05:00:00Z`. The test verifies the source hashes, exact ordered prefix, all three loads, all returned sessions and notices, writes and reset. The private data checker operates at account level. It does not validate image licenses or the published tuning observations.
+
+## UI photographs
+
+[Credits](../../assets/credits.json) list file pages, Commons author fields, licenses, links, thumbnail URLs, retrieval dates, dimensions, byte sizes and SHA-256 values. The [catalog](../../contribution/assets.catalog.json) binds the same bytes to the package surface. The browser's Photo credits section provides the attribution links. Media are cached locally. No network is required for play.
+
+The bundle holds 52 distinct Commons JPEG thumbnails, downloaded without further edits. There are 11 CC0 1.0, 30 CC BY 2.0, four CC BY 3.0 and seven CC BY 4.0 files. Total size is 234,481 bytes, with a largest file of 7,327 bytes. Each dimension is at most 128 pixels. A locked item reuses its underlying equipment picture. The drink is illustrated by lemonade and the stamina bubble by soap bubbles. Some equipment is shown in use or in context. The level labels define progression. Human review of recognizability, provenance and attribution remains pending.
