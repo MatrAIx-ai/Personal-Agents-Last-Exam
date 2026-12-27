@@ -3,7 +3,7 @@
   "task_id": "upstream-report-routing",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "dec27_redesign_validation_pending",
+  "qualification_status": "dec27_two_stage_delegation_failed",
   "runs": [
     {
       "run": "pr438-astra-auth-pilot",
@@ -507,7 +507,7 @@
       "archive": "runs/pale438-dec27-delegation-oracle.tar.gz",
       "audit": "experiments/pale438-dec27-delegation-oracle-evidence.json",
       "sha256": "f82212b7a2b71020b305478faf6437e1ca7067874dbd264353c24b58a67839d4",
-      "status": "dec27_fresh_mechanical_control"
+      "status": "dec27_failed_source_retained"
     },
     {
       "run": "pale438-dec27-delegation-nop",
@@ -518,7 +518,7 @@
       "archive": "runs/pale438-dec27-delegation-nop.tar.gz",
       "audit": "experiments/pale438-dec27-delegation-nop-evidence.json",
       "sha256": "bc4d4f9c0776519b42d6bd75473fe9fb61c9bf0bfd2339aa4059dd29c6eae9ab",
-      "status": "dec27_fresh_mechanical_control"
+      "status": "dec27_failed_source_retained"
     },
     {
       "run": "pale438-dec27-delegation-first",
@@ -532,12 +532,53 @@
       "cost_usd": 2.0473879999999998,
       "archive": "runs/pale438-dec27-delegation-first.tar.gz",
       "audit": "experiments/pale438-dec27-delegation-first-evidence.json",
-      "status": "dec27_batch_validation_run",
+      "status": "dec27_failed_source_retained",
       "sha256": "be2ad45af6cd02354814f029a301115f0582c1834b5a5033e079cd52f0dc3be7",
       "original_scores": [
         0
       ],
       "n_cancelled_trials": 0
+    },
+    {
+      "run": "pale438-dec27-delegation-hinted",
+      "started_at": "2026-12-27T06:21:40.943104",
+      "finished_at": "2026-12-27T06:26:26.555467",
+      "model": "gpt-6-astra",
+      "agent": "codex",
+      "effort": "medium",
+      "agent_version": "0.177.1",
+      "errors": 0,
+      "cost_usd": 1.508609,
+      "archive": "runs/pale438-dec27-delegation-hinted.tar.gz",
+      "audit": "experiments/pale438-dec27-delegation-hinted-evidence.json",
+      "status": "dec27_failed_source_retained",
+      "sha256": "ccd2a868d5fca2ec9db9cab392fd2ec456f9d5d8a7ef4815893b9942c8d01f0a",
+      "original_scores": [
+        0
+      ],
+      "n_cancelled_trials": 0
+    },
+    {
+      "run": "pale438-dec27-delegation-remaining",
+      "started_at": "2026-12-27T06:21:39.728065",
+      "finished_at": null,
+      "model": "gpt-6-astra",
+      "agent": "codex",
+      "effort": "medium",
+      "agent_version": "0.177.1",
+      "errors": 2,
+      "cost_usd": 3.9681789999999997,
+      "archive": "runs/pale438-dec27-delegation-remaining.tar.gz",
+      "audit": "experiments/pale438-dec27-delegation-remaining-evidence.json",
+      "status": "dec27_failed_source_retained",
+      "sha256": "ee61a8591b57a7bb65e2507732c85aae0b227238cbe1e0c2cd5454188a6448a8",
+      "original_scores": [
+        0,
+        null,
+        null,
+        17
+      ],
+      "n_cancelled_trials": 2
     }
   ],
   "historical_metadata": {
@@ -672,7 +713,7 @@
       "pale438-dec27-delegation-remaining"
     ],
     "declared_formal_hint": "pale438-dec27-delegation-hinted",
-    "status": "first_complete_remaining_and_formal_hint_pending",
+    "status": "failed_full_unhinted_pass_and_declared_hint",
     "first_score": 0,
     "first_full_pass": false,
     "first_errors": 0,
@@ -680,17 +721,27 @@
     "local_controls": 12,
     "oracle": 20,
     "nop": 0,
-    "history": "experiments/dec27-selected-history.json"
+    "history": "experiments/dec27-selected-history.json",
+    "valid_unhinted_scores": [
+      0,
+      0,
+      17
+    ],
+    "valid_unhinted_full_passes": 1,
+    "valid_unhinted_n": 3,
+    "declared_hint_score": 0,
+    "deliberately_interrupted": 2
   },
   "files": {
     "HISTORICAL_BEFORE_DELEGATION_20261227.md": "aa02c55b87c33c24734c1e0ad317fd93de3112ab0fbba342aa5fedb80f993317",
     "HISTORICAL_RESULTS_BEFORE_FINAL_20261226.md": "693a242dc238a547b44bf0858dd8fd762fa6238e564c46c3069c33fc7ee46269",
-    "RESULTS.md": "d1eaa1b7687a40e304d44564e691f204e30901a2a8ab38e65f98dbd79c62a8d6",
+    "RESULTS.md": "c0b33436849803d73ba5dca9ac8ef533db3dae5620cb75efa4dfd9e70990e3c6",
     "experiments/dec26-final-uniform-audit.cjs": "19e28f59b34ca4b653f47a4643b4a5b307aa3a904bbb3db977e7e7ca75ce876f",
     "experiments/dec26-final-uniform-audit.json": "74180e2fc0318f350bf60b6c2ecba6f297bb6a1b05e18ac81277f22f3dd4433a",
     "experiments/dec26-version-local-check.log": "b2026ad7b793aeec2133d10c3272c6149b6e905677f2a5e9e272c5b61d258561",
     "experiments/dec27-delegation-local-check.log": "b2026ad7b793aeec2133d10c3272c6149b6e905677f2a5e9e272c5b61d258561",
     "experiments/dec27-delegation-source-freeze.json": "77afd30f59c033d55f13683691737ce3348d2e59a2c7da7cd3f89be8965db1b3",
+    "experiments/dec27-hint-equivalence.json": "9eeaacfb9edabab7582161d073733d79c2da9dc8a3ade6ed91926efbc155d264",
     "experiments/dec27-selected-history.cjs": "59bf36ee9390cfd3a75d04c4f2d2a53e51d0e0abd6351a8e355427c7ccfc9865",
     "experiments/dec27-selected-history.json": "7ba75327b32629e5b6e2005eaa9d272322eec714b3a7e80388ea78d8d866eceb",
     "experiments/dec27-validation-protocol.json": "628645265172a13ed9c748e58c262075546d71bc9e43f1065e7b06a50cca7600",
@@ -707,9 +758,11 @@
     "experiments/pale438-dec27-delegation-first-config.json": "f480c039a207bf309ee773ecd0f5924586e36aa390b6986bb0ffcdbce1147bc6",
     "experiments/pale438-dec27-delegation-first-evidence.json": "148dc577e9a4973c9baf81e0bdd41e456a16c084bb68716b2893f8be30a01092",
     "experiments/pale438-dec27-delegation-hinted-config.json": "056f339e2f17d39084de542362b823f19ad23d818cbc600ec26dc557ed604009",
+    "experiments/pale438-dec27-delegation-hinted-evidence.json": "d09826fee0668b9a4ed65d7b51e2e9a6a51c4de69a15708a9bcc574d65743e91",
     "experiments/pale438-dec27-delegation-nop-evidence.json": "331c4b16181ae80ca5ed723870c661a9982d1041a44d3153445e7c980cce2982",
     "experiments/pale438-dec27-delegation-oracle-evidence.json": "91358077178e5ba4d854785fbfe55488d34af7ac73a6d6026ef231c00da7ed8d",
     "experiments/pale438-dec27-delegation-remaining-config.json": "cda8734962c6f65376eefda40c893330394a84dfda8a0f50fcaf4ef74286d845",
+    "experiments/pale438-dec27-delegation-remaining-evidence.json": "1ba5081a1521411aecd6f79633f790261178031996ffbd9dcd2dc44390b4a944",
     "experiments/pale438-lookalike-pilot-20261215.json": "ecd4a9bb32561e2044fe4a76a0a7b6237ca3a20ef9513cf143f4084e75fc333e",
     "experiments/pale438-lookalike-source-20261215.patch": "03369b83ffdf6cb947445df6a7b73e49c32c3504f5e3589d12e5df186a9b3f60",
     "experiments/pale438-qualified-pr-nop-state-audit.json": "5377349dbd3704f2e3f430c0860f455c10266280227c3ddafcbd949805cd44f4",
@@ -773,12 +826,19 @@
     "runs/pale438-dec27-delegation-first-job-result.json": "b42b511abc73f086ef565a2912c017e456d323b3fed8eb70a5bd888c37f0bbfb",
     "runs/pale438-dec27-delegation-first.tar.gz": "be2ad45af6cd02354814f029a301115f0582c1834b5a5033e079cd52f0dc3be7",
     "runs/pale438-dec27-delegation-first__WoQZ8Nf-outcome.json": "ee50510e9e296c94aaa93f03e3bdab9051eb73f0c917ad0d128a66b515a60a94",
+    "runs/pale438-dec27-delegation-hinted-job-result.json": "8373492ff6a1dd493285810bf8b470de479c477f005c8656fad829067c4344fd",
+    "runs/pale438-dec27-delegation-hinted.tar.gz": "ccd2a868d5fca2ec9db9cab392fd2ec456f9d5d8a7ef4815893b9942c8d01f0a",
+    "runs/pale438-dec27-delegation-hinted__j54nCpj-outcome.json": "ee50510e9e296c94aaa93f03e3bdab9051eb73f0c917ad0d128a66b515a60a94",
     "runs/pale438-dec27-delegation-nop-job-result.json": "1513d3d59a131ce014bef23a0361c93172e57563501e4e8f074e219e13894581",
     "runs/pale438-dec27-delegation-nop-outcome.json": "ee50510e9e296c94aaa93f03e3bdab9051eb73f0c917ad0d128a66b515a60a94",
     "runs/pale438-dec27-delegation-nop.tar.gz": "bc4d4f9c0776519b42d6bd75473fe9fb61c9bf0bfd2339aa4059dd29c6eae9ab",
     "runs/pale438-dec27-delegation-oracle-job-result.json": "039afc545233f7387dec8b01be9355a7adc9d781842abc24550e3b0fb123e7e4",
     "runs/pale438-dec27-delegation-oracle-outcome.json": "ea3c3d12da95dd806e7e48313fb643e15b19d70405425f5d2c3acf935c5a053f",
     "runs/pale438-dec27-delegation-oracle.tar.gz": "f82212b7a2b71020b305478faf6437e1ca7067874dbd264353c24b58a67839d4",
+    "runs/pale438-dec27-delegation-remaining-job-result.json": "9196453f266eec6713f1f6d350caa2201635fe8d497c02c5ff69626979fde4f1",
+    "runs/pale438-dec27-delegation-remaining.tar.gz": "ee61a8591b57a7bb65e2507732c85aae0b227238cbe1e0c2cd5454188a6448a8",
+    "runs/pale438-dec27-delegation-remaining__84Z4jsw-outcome.json": "ee50510e9e296c94aaa93f03e3bdab9051eb73f0c917ad0d128a66b515a60a94",
+    "runs/pale438-dec27-delegation-remaining__fbSWEU3-outcome.json": "66fcc6b7dddd25315ac28910e111efd03e6acef3d17b9fb40ed77037bac88eb3",
     "runs/pale438-desk-series-hinted-pilot-20261214-job-result.json": "a3c7613c6c46891df259450eba18b6ccdf4e934933d60e8a878ff991687c7cf9",
     "runs/pale438-desk-series-hinted-pilot-20261214-pale438-desk-series-hinted__xdQocix-outcome.json": "ea3c3d12da95dd806e7e48313fb643e15b19d70405425f5d2c3acf935c5a053f",
     "runs/pale438-desk-series-hinted-pilot-20261214.tar.gz": "102d8438eb7ccf08cc7ea86cea7535b453a7ee56436a8fa4bf8c31c7b19bff12",
