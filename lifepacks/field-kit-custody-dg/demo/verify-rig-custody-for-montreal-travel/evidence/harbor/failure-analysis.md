@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`134/134` PASS** (+ `39/39` repo lifepack tests = `173/173` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`138/138` PASS** (+ `39/39` repo lifepack tests = `177/177` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -161,4 +161,12 @@ All [130 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - A denial of Ben’s M1 custody cancels the earlier acknowledgement, and a later affirmative correction can restore it.
 - E3 and E4b require complete evidence at the inclusive cutoff and in the final state. The joint late control earns 6/20 because the request, custody and manifest all missed 14:30. An early manifest that falsely reports a later filing still triggers F4.
 
-All [134 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [134 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/def29f58a48b647d07005317af188aa9e04f5dda/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Rig reservations, request status and itinerary corrections after `def29f58`
+
+- Booking and reservation requests enter the rig selection check, including polite requests and explicit status reports. Declines and availability questions are checked separately.
+- Approval status labels now include DG requests. The pending, negated and interrogative controls remain valid.
+- An explicit conflicting or negated booking defeats an incidental copy of the expected PNR. Departure checks follow the latest date per flight, including written month names, numeric dates, separate date rows, arrival dates and paired legs.
+
+All [138 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
