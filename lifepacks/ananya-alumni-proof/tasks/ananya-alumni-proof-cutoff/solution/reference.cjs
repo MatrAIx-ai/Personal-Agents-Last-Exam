@@ -32,10 +32,11 @@ async function main(session, variant) {
       await (await open('mail')).call('mail.search', { query: 'CodeBridge' });
       const files = await (await open('files')).call('files.list', {});
       for (const f of (files.items || []).filter((x) => x.kind === 'file')) {
-        if (/offer-letter|onboarding-memo|systems-conf|suffolk-order/.test(f.name)) {
+        if (/offer-letter|onboarding-memo|systems-conf|suffolk-order|transfer-receipt|school-packet/.test(f.name)) {
           await (await open('files')).call('files.read', { id: f.id });
         }
       }
+      await (await open('notes')).call('notes.list', { include_inactive: true });
       await (await open('messages')).call('messages.conversations', {});
       await (await open('contacts')).call('contacts.list', {});
 
