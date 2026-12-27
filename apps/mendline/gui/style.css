@@ -45,3 +45,28 @@ body[data-app=mendline] .quote-conditions-toggle{display:flex;align-items:center
 body[data-app=mendline] .quote-conditions-toggle input{width:auto;flex:0 0 auto;margin:0}
 
 body[data-app=mendline] button:disabled{opacity:.55;cursor:not-allowed}
+
+/* Keep the current textile in view without mixing in other repair histories. */
+body[data-app=mendline] .request-page .app-shell{display:block}
+body[data-app=mendline] .request-page .sidebar{
+  display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px 24px;background:transparent;border:0;
+  padding:8px 5%;width:auto;height:auto;position:static;
+}
+.request-page .sidebar>p,.request-page .sidebar .records,
+.request-page .primary-nav button:last-child,.request-page .toolbar{display:none}
+.request-page .primary-nav{display:flex;flex-direction:row;flex-wrap:wrap;margin:0 0 0 auto}
+body[data-app=mendline] .request-page .app-main{margin:0;padding:0 5% 48px;background:transparent}
+body[data-app=mendline] .request-page h2{font-size:clamp(28px,4vw,40px);margin-bottom:12px}
+.request-page .detail>p{max-width:68ch;line-height:1.5;margin-bottom:24px}
+.request-page .intake-form fieldset{border:0;background:none;padding:0;margin:0}
+.request-page .intake-form legend{padding:0;margin:0 0 16px}
+.request-page .app-main .detail{margin:14px 0;background:transparent}
+.request-page #status{background:transparent;padding-left:0}
+.intake-facts{display:grid;gap:18px}
+.saved-field{display:grid;gap:7px}
+.saved-field span{color:#526558;font-size:14px}
+.saved-field strong{font-weight:500;padding:10px 12px;border-radius:7px;background:var(--soft);overflow-wrap:anywhere}
+@media(max-width:760px){
+  .request-page .primary-nav{margin-left:0}
+  .request-page .intake-facts .intake-row:not(:first-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+}

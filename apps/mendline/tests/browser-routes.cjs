@@ -59,6 +59,26 @@ async function run(){
   await page.goBack();await page.getByRole('heading',{name:'5. Custody and return',exact:true}).waitFor();await page.goForward();await page.getByRole('heading',{name:'6. Invoices and material claims',exact:true}).waitFor();checks.push('five workflow routes support navigation, direct visits, reload and back/forward');
   await page.getByRole('button',{name:'Your textiles',exact:true}).click();assert.equal(await page.locator('.textile-grid > section').count(),12);
   await page.getByRole('button',{name:'Start a repair',exact:true}).click();await page.getByRole('button',{name:'Create repair',exact:true}).waitFor();await page.reload();await page.getByRole('button',{name:'Create repair',exact:true}).waitFor();checks.push('textile catalog and intake have independent reachable pages');
+  const textiles=(await host.client.call('mendline.item.list')).items;
+  assert.equal(await page.locator('.records').isVisible(),false);
+  for(const item of textiles){
+    const selector=page.getByLabel('Textile',{exact:true});
+    await selector.focus();
+    await selector.selectOption(item.id);
+    assert.ok(await selector.evaluate(e=>document.activeElement===e),'changed textile lost keyboard focus');
+    const facts=await page.locator('.saved-field strong').allTextContents();
+    const active=sourceJobs.filter(j=>j.item_id===item.id&&!['closed','cancelled'].includes(j.status));
+    assert.deepEqual(facts.slice(0,3),[item.owner_kind==='organization'?'Rental organization':'Your household',
+      item.custody.replaceAll('_',' ').replaceAll('-',' '),String(item.parts.filter(p=>p.state==='attached').length)]);
+    assert.equal(facts[3]==='None',active.length===0);
+    for(const j of active)assert.ok(facts[3].includes('#'+j.id.split('-').at(-1).padStart(3,'0')));
+  }
+  for(const width of [390,768,1440]){
+    await page.setViewportSize({width,height:1000});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'intake overflow at '+width);
+    assert.ok(await page.getByRole('button',{name:'All repairs',exact:true}).isVisible());
+  }
+  checks.push('intake tracks each saved textile, attached parts, custody and open repairs at three widths');
   await page.getByRole('button',{name:'All repairs',exact:true}).click();
   const shots=process.env.PALE_MENDLINE_ROUTE_SCREENSHOTS;if(shots)fs.mkdirSync(shots,{recursive:true});
   for(const width of [390,768,1440]){await page.setViewportSize({width,height:1000});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'horizontal overflow at '+width);if(shots)await page.screenshot({path:path.join(shots,'repairs-'+width+'.png'),fullPage:true});}

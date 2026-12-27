@@ -3,7 +3,7 @@
 This report covers all six promised workflows on the implementation side, retains the failed approved-reference intake capture, and includes one measured supplemental intake pair. It is not the completed comparison requested in #274.
 On 2026-12-04, two real Chrome visits to
 <https://www.patagonia.com/start-repair/> displayed the provider's maintenance page.
-The reference screenshot was visually inspected. `measurement_error` records that
+Chrome 159.0.8154.113 reproduced the maintenance screen in the current capture. The reference screenshot was visually inspected. `measurement_error` records that
 observation, so the measurement cannot treat the maintenance page as repair intake
 or award a passing similarity score. The expected pair is retained, not omitted
 as N/A. A web text retrieval returned form content, but that is not a screenshot
@@ -16,8 +16,8 @@ GitHub displays the HTML source; open the report from a checkout.
   account with 12 textiles and 30 repairs. No management route is exposed.
 - Reference: public intake URL above; no sign-in, order or real payment attempted.
 - Host: main `4d815e7c733d100a6783b1d59048c7eb0e450af6`, Core 1.6.0, plus the
-  Mendline resource registration. The current UI and seed bytes are hash-bound in `capture-context.json`; its base commit is `357ebbb`, with the closeout-control change in the containing evidence commit. Exact selected jobs and states are recorded there.
-- Browser: installed Chrome 158.0.8127.108, Python Playwright 1.56.0.
+  Mendline resource registration. The current UI and seed bytes are hash-bound in `capture-context.json` against base `e58c555` with the intake revision in this commit. Exact selected jobs and states are recorded there.
+- Browser: installed Chrome 159.0.8154.113, Python Playwright 1.56.0.
 - Both viewports: 1440×1000. Facts v9; default 1200 ms settle time.
 - No MHTML retained. Committed facts, screenshots and report contain no access
   tokens, real account data or synthetic service access link fragments.
@@ -43,9 +43,13 @@ is not evidence that those remaining requirements have been fulfilled.
 
 The public [Rugged Thread repair quote form](https://rugged-thread.herokuapp.com/quote_requests/new) loaded in Chrome without authentication. The provider's [process page](https://www.ruggedthread.com/process/) describes obtaining a quote before mailing an item. The captured state is the empty initial inquiry form; no personal information was entered, no photos were uploaded and no request was submitted. This is a proposed supplemental workflow reference, not an approved replacement for Patagonia and not a claim to reproduce the provider's brand or commercial rules.
 
-The `supplemental_intake` pair compares that live form with Mendline's real `/?view=intake` page, at 1440×1000, Chrome 158.0.8127.108, facts v9 and 1200 ms settle time. The original candidate was captured from App commit `bb8aa8884bd11d434c9bd3dde103c1685784e2c2`; it has now been recaptured with the intake-scope changes in the containing commit, using the same default Ruth historical account. Both screenshots were inspected: neither is a sign-in, maintenance or blank page. The local access fragment is excluded from every committed URL.
+The `supplemental_intake` pair compares that live form with Mendline's real `/?view=intake` page, at 1440×1000, Chrome 159.0.8154.113, facts v9 and 1200 ms settle time. The original candidate was captured from App commit `bb8aa8884bd11d434c9bd3dde103c1685784e2c2`; it has now been recaptured with the intake-scope changes in the containing commit, using the same default Ruth historical account. Both screenshots were inspected: neither is a sign-in, maintenance or blank page. The local access fragment is excluded from every committed URL.
 
-**Initial measured score: 0.00. Current measured score: see layout-compare.txt; overall verdict remains incomplete.** The initial sparse selector/brief form had no qualifying content/list block. The candidate now separates request type, multiline damage and material notes, conditional quote filters and saved item images. The score improves but remains below the default 0.50 threshold. The reference still has a two-column form/list (996 px rows, 85 px row height, two cells), while the customer-account shell has a 215 px side rail and the form includes existing textile imagery. Those are intentional workflow differences, not justification to edit facts or lower the threshold. Arbitrary photo upload remains absent. [Functional evidence](../intake-controls/README.md) verifies that the new controls actually persist and filter offers; it does not establish layout acceptance.
+The supplemental score rose from 0.2182 to **0.7737** after separating
+the new request from the repair history. This exceeds the 0.50 default for
+this individual pair. It does not resolve the missing original pages or
+establish acceptance of the alternate reference. New uploads are still
+unsupported. The form presents existing item photographs and part diagrams.
 
 To reproduce the supplemental pair, run the same `layout_facts.py` commands above with `supplemental_intake` as the pair name, the Rugged Thread URL as reference, and the same candidate intake route. Capture into separate JSON files, merge their named entries into reference.json/candidate.json, and rebase each `shot` path relative to this directory. Keep the failed `intake` entry. Rerun layout_compare.py for the combined report.
 
@@ -53,7 +57,7 @@ The original Patagonia URL was revisited in real Chrome and still displayed main
 
 ## Six-workflow implementation capture
 
-The current report includes seven expected pairs: six approved workflows plus the supplemental intake reference. All seven implementation entries were measured in real Chrome through the documented historical launcher. No original-page facts were invented for the five missing references. The unchanged comparator therefore reports six unscored pairs and one 0.22 supplemental score, overall **incomplete**. These are historical customer-page states, not demonstrations of new approvals or an ordered replay of every workflow.
+The current report includes seven expected pairs: six approved workflows plus the supplemental intake reference. All seven implementation entries were measured in real Chrome through the documented historical launcher. No original-page facts were invented for the five missing references. The unchanged comparator therefore reports six unscored pairs and one 0.7737 supplemental score, overall **incomplete**. These are historical customer-page states, not demonstrations of new approvals or an ordered replay of every workflow.
 
 | Approved workflow | Implementation state | Original reference status |
 | --- | --- | --- |
@@ -102,18 +106,34 @@ The launcher is the documented App-only historical mode: these views do not
 claim delivered Mail or populated Notes/Calendar. Integration replays remain
 separate evidence.
 
-The latest result remains **0.2182, one of seven pairs scored, incomplete**.
-The original reference files and their access-failure flags are unchanged.
-The following design differences account for the low supplemental intake score:
+## Current intake result
 
-| Measured difference | Customer-facing reason and remaining gap |
-| --- | --- |
-| 215 px account sidebar versus none | Mendline navigates 30 existing repairs and stored textiles. The public reference is an anonymous one-item inquiry. Keeping history navigation is intentional; reviewer agreement on this comparison is pending. |
-| Two-cell repeated reference rows versus no qualifying candidate list | The reference repeats identity/contact/brand fields. Mendline already has a bound household and item; its form groups damage, preferences and optional quote conditions. Adding duplicate personal-contact fields would not perform a delivered operation. |
-| 14% candidate picture coverage versus no initial reference picture | Mendline shows the saved initial-damage photograph. The reference initially has an empty upload control. New damage-image upload remains an explicitly unimplemented capability. |
-| Content width 966 px versus 649 px | Candidate descriptions, quote controls and stored evidence use the available account content region. The reference text distribution is narrower. This is an explained layout difference, not a passing score. |
+**1 of 7 scored, 0.7737, incomplete.** The six expected original pairs remain
+unscored. The reference set, threshold, ceiling and comparator are unchanged.
+Both public URLs were recaptured in the same browser version as the candidate.
+The HTML report loaded both 1440 px images without page errors.
 
-No measurement threshold, feature weighting or page set was changed. These
-explanations do not themselves approve alternatives or finish the missing five
-workflow references. The documented source-channel alternatives still require
-review; no absent reference was silently marked N/A.
+The request page keeps links to the repair list and textile catalog in a
+compact header. The saved owner, custody, attached part count and open repair
+references update when a customer selects a textile. These fields are
+read-only and do not ask customers to re-enter known account information.
+Other pages retain the history sidebar.
+
+| Measurement | Mendline | Public inquiry |
+| --- | --- | --- |
+| Content start | 72 px | 72 px |
+| Content width | 966 px | 649 px |
+| Two-cell row | 1000 × 71 px | 996 × 85 px |
+| Picture area | 13% saved item evidence | 0% before upload |
+
+[Route checks](route-checks.json) compare the saved fields with public MCP
+data across all twelve textiles, verify keyboard focus after selection and
+check overflow and return navigation at widths 390, 768 and 1440.
+[Intake checks](intake-checks.json) cover both request modes, saved quote
+filters, invalid input, consent invalidation and production refusal.
+Run with Chrome available to Playwright from the repository root.
+
+```sh
+node apps/mendline/tests/browser-routes.cjs
+node apps/mendline/tests/intake-browser.cjs
+```

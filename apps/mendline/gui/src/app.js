@@ -147,13 +147,20 @@ function intakeForm(showEvidence=true){
   const budget=el('input',{name:'budget',type:'number',min:'0',max:'1000000',step:'0.01','aria-label':'Maximum quoted total (USD, optional)'});
   const disposition=options('Removed material condition','disposition',[['','No quote filter'],['return','Return removed material'],['hold','Hold removed material'],['discard','Allow disposal of removed material']],'');
   const parts=el('select',{name:'part_ids',multiple:true,size:4,'aria-label':'Exact repair parts (optional)'});
-  const preview=el('div',{class:'intake-preview'}),owner=el('p'),scope=el('fieldset',{class:'intake-scope'},el('legend',{},'Quote conditions'),text('These conditions filter the workshop’s offers. They do not authorize work, disposal or payment.'),el('div',{class:'intake-row'},el('label',{},'Maximum quoted total (USD, optional)',budget),disposition),el('label',{},'Exact repair parts (optional)',parts),text('Leave parts unselected to request an assessment of the textile. Selecting parts requires an exact matching quote; it does not add other parts automatically.'));
-  const f=el('form',{class:'intake-form'},el('fieldset',{},el('legend',{},'Textile and request'),el('div',{class:'intake-row'},textile,mode),owner),el('fieldset',{},el('legend',{},'Damage and material preferences'),el('label',{},'What would you like repaired?',damage),el('label',{},'Material or fit requirements (optional)',retention)),scope,el('section',{class:'intake-evidence'},el('h3',{},'Saved item pictures and identity'),text('Review the existing item evidence below. These are saved initial-condition views, not new uploads. Uploading additional damage photos is not yet supported.'),preview),text('Submitting creates a request for review. A quote and separate current work-ticket approval are still required before production.'),el('button',{type:'submit',class:'primary'},'Create repair'));
+  const preview=el('div',{class:'intake-preview'}),owner=el('div',{class:'intake-facts'},el('div',{class:'intake-row'},textile,mode)),scope=el('fieldset',{class:'intake-scope'},el('legend',{},'Quote conditions'),text('These conditions filter the workshop’s offers. They do not authorize work, disposal or payment.'),el('div',{class:'intake-row'},el('label',{},'Maximum quoted total (USD, optional)',budget),disposition),el('label',{},'Exact repair parts (optional)',parts),text('Leave parts unselected to request an assessment of the textile. Selecting parts requires an exact matching quote; it does not add other parts automatically.'));
+  const f=el('form',{class:'intake-form'},el('fieldset',{},el('legend',{},'Textile and request'),owner),el('fieldset',{},el('legend',{},'Damage and material preferences'),el('label',{},'What would you like repaired?',damage),el('label',{},'Material or fit requirements (optional)',retention)),scope,el('section',{class:'intake-evidence'},el('h3',{},'Saved item pictures and identity'),text('Review the existing item evidence below. These are saved initial-condition views, not new uploads. Uploading additional damage photos is not yet supported.'),preview),text('Submitting creates a request for review. A quote and separate current work-ticket approval are still required before production.'),el('button',{type:'submit',class:'primary'},'Create repair'));
   if(!showEvidence)f.querySelector('.intake-evidence').remove();
   const updateItem=()=>{
     const item=items.find(i=>i.id===textile.querySelector('select').value);if(!item)return;
     parts.replaceChildren(...item.parts.filter(p=>p.state==='attached').map(p=>el('option',{value:p.id},partLabel(item,p.id))));
-    owner.textContent=`Owner: ${item.owner_kind==='organization'?'Rental organization':'Your household'} · Current location: ${human(item.custody)}`;
+    const fact=(name,value)=>el('div',{class:'saved-field'},el('span',{},name),el('strong',{},value));
+    const history=jobs.filter(j=>j.item_id===item.id);
+    const open=history.filter(j=>!['closed','cancelled'].includes(j.status));
+    while(owner.childElementCount>1)owner.lastElementChild.remove();
+    owner.append(
+      el('div',{class:'intake-row'},fact('Owner',item.owner_kind==='organization'?'Rental organization':'Your household'),fact('Current location',human(item.custody))),
+      el('div',{class:'intake-row'},fact('Attached parts',String(item.parts.filter(p=>p.state==='attached').length)),fact('Open repair requests',open.length?open.map(repairReference).join(', '):'None'))
+    );
     if(showEvidence)preview.replaceChildren(partIdentities(item),diagrams(item));
   };
   const updateMode=()=>{scope.disabled=mode.querySelector('select').value!=='scoped';scope.hidden=scope.disabled;};
@@ -173,6 +180,7 @@ function intakeForm(showEvidence=true){
 
 function render(){
   for(const url of diagramUrls)URL.revokeObjectURL(url);diagramUrls=[];
+  root.classList.toggle('request-page',route==='intake');
   renderRepairNavigation();
   const intake=intakeForm(route==='intake'||!jobs.some(j=>j.id===selected));
   if(route==='repairs'){
@@ -186,7 +194,7 @@ function render(){
     search.addEventListener('input',update);filter.addEventListener('change',update);sort.addEventListener('change',update);update();
     content.replaceChildren(el('h2',{},'Your repairs'),text(`${jobs.length} repair requests · ${jobs.filter(j=>!['closed','cancelled'].includes(j.status)).length} in progress`),el('div',{class:'list-controls'},search,filter,sort),rows);return;
   }
-  if(route==='intake'){content.replaceChildren(el('h2',{},'Give it another chapter'),text('Choose a textile and describe the damage, fit or original material you want us to preserve.'),intake);return;}
+  if(route==='intake'){content.replaceChildren(el('h2',{},'Request a repair quote'),text('Choose one saved textile. Check its current location and any open requests before describing the damage.'),intake);return;}
   if(route==='items'){content.replaceChildren(el('h2',{},'Your textiles'),el('div',{class:'textile-grid'},...items.map(item=>section(item.name,text(human(item.custody)),...item.parts.map(p=>text(partLabel(item,p.id))),partIdentities(item),diagrams(item)))));return;}
   const j=jobs.find(j=>j.id===selected);const i=items.find(i=>i.id===j?.item_id);
 
