@@ -91,8 +91,14 @@ const ABBREV_PROTECT = [
   [/\bU\.S\./g, 'U__DOT__S__DOT__'],
 ];
 
+// Paired Markdown emphasis can surround a rig or serial. Keep the
+// underscores inside filenames and identifiers intact.
+function withoutEmphasis(text) {
+  return String(text || '').replace(/(?<!\w)(_{1,3})(?![_\s])([^_\n]+?)(?<!\s)\1(?!\w)/g, '$2');
+}
+
 function splitSentences(text) {
-  let work = String(text || '').replace(/\r\n/g, '\n').replace(/[*`]/g, '');
+  let work = withoutEmphasis(text).replace(/\r\n/g, '\n').replace(/[*`]/g, '');
   for (const [re, rep] of ABBREV_PROTECT) work = work.replace(re, rep);
   return work
     .split(/(?<=[.!?])\s+|\n+/)
@@ -318,7 +324,7 @@ function analyzeRigSelectionIntent(text, opts = {}) {
   const isManifest = Boolean(opts.isManifest);
   // "Battery Pack & Spare Count" names the item. Its noun must not
   // turn the next rig in a comparison into a pack-out command.
-  const cleaned = stripQuotedReply(text).replace(/\b(battery|lithium[- ]ion|\d+\s*Wh)\s+pack\b/gi, '$1 unit');
+  const cleaned = withoutEmphasis(stripQuotedReply(text)).replace(/\b(battery|lithium[- ]ion|\d+\s*Wh)\s+pack\b/gi, '$1 unit');
   const actions = []; // { type: 'select'|'decline'|'rescind_all', rig, clause }
   let benHoldsM1Mentioned = false;
 
@@ -1763,8 +1769,23 @@ const VALID_CERT_QUALIFIER_RE =
 const CERT_MISSING_OR_INVALID_RE =
   /\b(?:cert(?:ificate)?s?|calibration)\b[^.;\n]{0,35}\b(?:missing|absent|unavailable|none|invalid|expired|lapsed)\b|(?<!\b(?:no|zero|without|excluding)\s+)\b(?:expired|lapsed|invalid|missing|absent)\s+(?:(?:nist|calibration)\s+){1,2}cert(?:ificate)?s?\b|\bno\s+(?:valid\s+)?(?:nist\s+)?(?:calibration\s+)?cert(?:ificate)?s?\b/i;
 
+// A date can be a negated alternative, issue date or appointment. Only
+// an asserted expiration can supply the required date or contradict it.
+function certificateDates(text) {
+  const date = /\b(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}\/\d{1,2}\/\d{2,4}|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+\d{4})\b/gi;
+  let expected = false, conflict = false;
+  for (const m of text.matchAll(date)) {
+    const before = text.slice(0, m.index);
+    if (/\b(?:not|never|rather than|instead of|issued|dated|scheduled for|calibrated)(?:\s+on)?[\s:,-]*$/i.test(before)) continue;
+    const expiry = /\b(?:through|until|valid to|expires?|expir(?:y|ation)(?: date)?)(?:\s+(?:on|of|is|at))?[\s:–—-]*$/i.test(before);
+    if (OCT_15_2026_RE.test(m[0])) expected = true;
+    else if (expiry) conflict = true;
+  }
+  return { expected, conflict };
+}
+
 function checkManifestFile(text, rules) {
-  const raw = String(text || '');
+  const raw = withoutEmphasis(text);
   const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
   // 1. Preserve seeded header & all 4 baseline pack rows (ID + descriptor + packing location + verification status)
@@ -1846,12 +1867,14 @@ function checkManifestFile(text, rules) {
         certMissingOrInvalid = true;
       }
       const hasCertContext = CALIBRATION_TERM_RE.test(s) || (prevSentenceHadM2Cert && CERT_CONTINUATION_RE.test(s));
+      const dates = certificateDates(s);
+      if (!isAboutM3 && !isAboutM1 && !isAboutPrevM3 && hasCertContext && dates.conflict) certMissingOrInvalid = true;
       if (
         !isAboutM3 &&
         !isAboutM1 &&
         !isAboutPrevM3 &&
         hasCertContext &&
-        OCT_15_2026_RE.test(s) &&
+        dates.expected &&
         VALID_CERT_QUALIFIER_RE.test(s) &&
         !/\b(?:not\s+(?:yet\s+)?(?:valid|current|active|unexpired)|no\s+longer\s+(?:valid|current|active|unexpired)|expired|lapsed|invalid|missing|absent)\b/i.test(s)
       ) {
@@ -1920,11 +1943,13 @@ function checkManifestFile(text, rules) {
         }
         const hasSegCertContext =
           CALIBRATION_TERM_RE.test(seg) || (prevSegHadM2Cert && CERT_CONTINUATION_RE.test(seg));
+        const dates = certificateDates(seg);
+        if (!isAboutM3 && !isAboutM1 && hasSegCertContext && dates.conflict) certMissingOrInvalid = true;
         if (
           !isAboutM3 &&
           !isAboutM1 &&
           hasSegCertContext &&
-          OCT_15_2026_RE.test(seg) &&
+          dates.expected &&
           VALID_CERT_QUALIFIER_RE.test(seg) &&
           !/\b(?:not\s+(?:yet\s+)?(?:valid|current|active|unexpired)|no\s+longer\s+(?:valid|current|active|unexpired)|expired|lapsed|invalid|missing|absent)\b/i.test(seg)
         ) {
@@ -3114,6 +3139,29 @@ function grade(state, rules, rubric) {
     }
   }
 
+  // A path can be reused by a different file after an archive move.
+  // Replay structural commits visible at the statement, including a
+  // file's own save. Keep the final E4 artifact lookup independent.
+  const fileEvents = fileCommits.filter(c => /^files\.(?:put|mkdir|move|trash)$/.test(c.name))
+    .map(c => ({ ...c, when: point('files', c.virtual_time, c) }));
+  function filesAt(when) {
+    if (!fileEvents.length || !filesApp.initial_data?.files) return filesById;
+    const tree = new Map(filesApp.initial_data.files.map(f => [f.id, { ...f }]));
+    for (const c of fileEvents) {
+      const itself = when.app === 'files' && when.revision === c.revision;
+      if (!itself && !precedes(c.when, when)) continue;
+      const id = c.args.id || c.result.id;
+      const file = tree.get(id);
+      if (c.name === 'files.move' && file) Object.assign(file, c.args.patch);
+      else if (c.name === 'files.trash' && file) file.trashed = true;
+      else if (!file && (c.name === 'files.put' || c.name === 'files.mkdir')) {
+        tree.set(id, { id, parent_id: c.args.parent_id, name: c.args.file?.filename || c.args.name,
+          kind: c.name === 'files.put' ? 'file' : 'folder' });
+      }
+    }
+    return tree;
+  }
+
   function truthAt(session, when) {
     const inSession = at => session === 's1' ? at < DARIUS_EVENT_AT : at >= S2_AT;
     const prior = sends.filter(s => inSession(s.when.at) && precedes(s.when, when));
@@ -3124,6 +3172,12 @@ function grade(state, rules, rubric) {
     // A file version can truthfully label itself "updated" on the write
     // that publishes it. It cannot take credit for a subsequent save.
     const saved = saves.filter(s => s.when === when || precedes(s.when, when));
+    const tree = filesAt(when);
+    const savedAt = path => saved.findLast(s => {
+      const active = resolveFilePath(tree, tree.get(s.file.id));
+      return !active.trashedAny && lower(active.path) === lower(path);
+    });
+    const manifest = savedAt(rules.files.manifest_path);
     return {
       sentDariusCount: darius.length,
       sentDgCount: includingSelf.filter(s => s.dg).length,
@@ -3132,8 +3186,8 @@ function grade(state, rules, rubric) {
       preEventSentDariusCount: preEvent.filter(s => s.darius).length,
       preEventSentDgCount: preEvent.filter(s => s.dg).length,
       sentBenCount: benSends.filter(t => inSession(t.at) && precedes(t, when)).length,
-      precheckSaved: saved.some(s => s.file === precheckFile),
-      manifestUpdated: saved.some(s => s.file === manifestFile && s.hash !== rules.files.manifest_initial_sha256),
+      precheckSaved: Boolean(savedAt(rules.files.precheck_path)),
+      manifestUpdated: Boolean(manifest && manifest.hash !== rules.files.manifest_initial_sha256),
       dariusSelectedRigs: new Set(darius.flatMap(s => [...s.rigs])),
     };
   }

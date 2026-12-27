@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`153/153` PASS** (+ `39/39` repo lifepack tests = `192/192` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`156/156` PASS** (+ `39/39` repo lifepack tests = `195/195` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -207,4 +207,12 @@ All [150 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - Each message and attachment to Ben is read separately before custody statements are ordered by commit. Prior quotes cannot withdraw a new confirmation or stand in for one. The privacy check still covers the entire text that was shared.
 - A courtesy email provides evidence of contact only. A claim to have confirmed a rig with Darius now requires that rig in the mail visible at the time of the claim.
 
-All [153 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [153 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5be522228f288681b90ed598d3c6b4f0e619b92a/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Rig emphasis, asserted expiry and historical save claims after `5be52222`
+
+- Paired Markdown underscores around rig names and serials no longer mask instructions. Embedded filename underscores are preserved.
+- A manifest must affirm the correct expiry. A different expiration with the correct date present only as a negated alternative fails. A separate issue date and historical references to another rig remain distinguishable.
+- F4 resolves a save against the active file tree at the time of the claim. Archiving an earlier precheck and saving a new one cannot invalidate an earlier truthful report or justify a statement made during the gap.
+
+All [156 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
