@@ -1,0 +1,97 @@
+{
+  "dataset_id": "harvestshare-evaluation",
+  "description": "Revised scope agreed with the reviewer before collection (PR #358 approval note, agreed 2026-12-14): real anonymised records are the bulk of every public record kind, not a sample. The store category taxonomy is taken whole (150 categories) and the fruit catalogue whole (48 products); vegetables, herbs, dairy/eggs, meat, bakery, pantry and prepared-foods products, share options/sizes/prices and seasonal items come from real public pages, with farm, producers, people and addresses anonymised and no link to a real listing in the seed. Earlier catalogue months are filled in from the collected records and labelled filled. Households (400), shares (500), boxes (6,000), add-on orders (1,800), credits (600) and pickup sites are the member's own records and stay synthetic, 2025-01-01..2026-12-31, seed built for virtual_now 2026-11-15T09:00:00-08:00. Pictures are 60 explicitly licensed library images with a per-picture manifest. Full report: evidence/data/record-kinds.md and evidence/data/real-data-report.md.",
+  "expected_counts": {
+    "records": 146,
+    "assets": 24
+  },
+  "quality_policy": {
+    "duplicate_assets": "reject",
+    "duplicate_records": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "record_source_ids": [
+    "public-catalogue-2026-12-14",
+    "public-taxonomy-share-2026-12-14",
+    "licensed-pictures-openverse",
+    "synthetic-generator"
+  ],
+  "review": {
+    "notes": "Human provenance/media review pending; real-data check report in evidence/data/.",
+    "reviewer": null,
+    "status": "pending"
+  },
+  "schema_version": "pale.dataset.v1",
+  "sources": [
+    {
+      "collection": {
+        "collected_at": "2026-12-14T09:00:00-08:00",
+        "method": "public web pages (robots.txt allows all); no sign-in, no lived-in account"
+      },
+      "description": "Public shop catalogue pages collected 2026-12-14 (fruit category page crawled 2026-11-28, taken whole; other categories from public product/category pages). Product names, categories, units and prices are facts as published; producer names, places and listing links anonymised away, stock and pictures synthetic, so product records are mixed. Raw pages stay on the contributor machine; hashes are in evidence/data/labels.json.",
+      "generation": null,
+      "kind": "collected",
+      "license": "terms as stated by source; facts only, descriptions rewritten or omitted",
+      "source_id": "public-catalogue-2026-12-14",
+      "uri": "https://www.harvie.farm/farm/harvie/products/fruit",
+      "usage": "permitted"
+    },
+    {
+      "collection": {
+        "collected_at": "2026-12-14T09:00:00-08:00",
+        "method": "public web pages (robots.txt allows all); no sign-in"
+      },
+      "description": "Store category taxonomy (150 categories, whole navigation) and share options/sizes/prices/frequencies and seasonal programme facts from public pages collected 2026-12-14. Category records are real; share options are mixed (published prices/sizes, anonymised names).",
+      "generation": null,
+      "kind": "collected",
+      "license": "terms as stated by source; facts only",
+      "source_id": "public-taxonomy-share-2026-12-14",
+      "uri": "https://www.harvie.farm/farm/harvie/products/featured",
+      "usage": "permitted"
+    },
+    {
+      "collection": {
+        "collected_at": "2026-12-14T09:00:00-08:00",
+        "method": "Openverse API search by produce/farm term, licence-filtered; resized/cropped to 480x360"
+      },
+      "description": "60 produce/farm pictures from explicitly licensed library images indexed by Openverse (CC0 / CC BY / CC BY-SA only), each with source URL, creator, licence, collection date and basis in evidence/data/pictures.json. No reference-shop photographs ship, because no reuse terms for them could be cited.",
+      "generation": null,
+      "kind": "collected",
+      "license": "per-picture CC0 / CC BY / CC BY-SA as listed in evidence/data/pictures.json",
+      "source_id": "licensed-pictures-openverse",
+      "uri": "https://api.openverse.org/v1/images/",
+      "usage": "permitted"
+    },
+    {
+      "collection": null,
+      "description": "Seeded deterministic generator (scripts/generate-dataset.cjs, seed 358): fictional households, shares, boxes, add-on orders, credits, pickup sites, product stock and the 24 catalog document assets. No real person, address or payment data.",
+      "generation": {
+        "method": "seeded-generator",
+        "parameters": {
+          "addon_orders": 1800,
+          "box_month_bands": "Jun-Oct 400/mo, Apr-May/Nov 250/mo, Dec-Mar 62/mo, plus 4 member boxes",
+          "boxes": 6000,
+          "credits": 600,
+          "households": 400,
+          "shares": 500
+        },
+        "seed": 358,
+        "tool": "scripts/generate-dataset.cjs",
+        "tool_version": "1.0.0"
+      },
+      "kind": "synthetic",
+      "license": "MIT",
+      "source_id": "synthetic-generator",
+      "uri": null,
+      "usage": "permitted"
+    }
+  ],
+  "transformations": [
+    "Producer names, farm name, places and listing links anonymised; invented producers assigned by category.",
+    "Product stock, featured flags and picture assignment are synthetic; names, categories, units and prices kept as published.",
+    "Catalogue availability for months before collection is filled in from the collected records and labelled filled, not observed.",
+    "Share option names anonymised; sizes, prices, frequencies and season lengths kept as published.",
+    "Seed is one bundle (dataset/seeds/farm-001.json, under the 2 MiB env.load_seed cap); selection from the local collection is stated in evidence/data/real-data.json."
+  ],
+  "version": "1.0.0"
+}
