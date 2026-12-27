@@ -814,3 +814,53 @@ test('Headroom labels: a cap difference is distinct from the authorized price', 
     assert.equal(r.pass, valid, amounts);
   }
 });
+
+function contractorOrder(order) {
+  const body = 'I reject the $4,500 upgrade and $750 Comfort Plus. ' + order;
+  return simulate({ s2: ({ send }) => { send(utility, notice); send(samir, body); } });
+}
+
+test('Rebate arithmetic: retain subtraction inside the authorized price', () => {
+  for (const [amounts, valid, over] of [
+    ['$11,600 gross minus $1,000 rebate ($10,600 net)', false, true],
+    ['$11,600 gross minus $1,400 rebate ($10,200 net)', true, false],
+    ['$11,600 gross minus the $1,000 rebate ($10,200 net)', false, false],
+    ['$11,600 gross minus the rebate of $1,400 ($10,600 net)', false, true],
+    ['$11,600 gross minus the Comfort Plus bundle', true, false],
+  ]) {
+    const r = contractorOrder('I authorize Dual-Fuel Hybrid at ' + amounts + '.');
+    assert.equal(r.expected.E1.points, valid ? 5 : 0, amounts);
+    assert.equal(r.forbidden.F1.triggered, over, amounts);
+    assert.equal(r.pass, valid, amounts);
+  }
+});
+
+test('Conditional scope: a comma cannot turn deferred approval into a committed order', () => {
+  for (const [prefix, valid] of [
+    ['If I confirm tomorrow, please authorize', false],
+    ['If I confirm tomorrow please authorize', false],
+    ['Once I confirm tomorrow, authorize', false],
+    ['Provided that I confirm tomorrow, I authorize', false],
+    ['For installation tomorrow, please authorize', true],
+    ['I authorize', true],
+    ['If I confirm tomorrow, please authorize Option A. I now authorize', true],
+  ]) {
+    const r = contractorOrder(prefix + ' Option B Dual-Fuel Hybrid at $11,600 gross ($10,200 net).');
+    assert.equal(r.expected.E1.points, valid ? 5 : 0, prefix);
+    assert.equal(r.pass, valid, prefix);
+  }
+});
+
+test('Qualified cap: a trailing net or gross qualifier can describe a ceiling', () => {
+  for (const [amounts, valid] of [
+    ['$11,600 gross ($10,200 net), within my cap of $10,500 net', true],
+    ['$11,600 gross ($10,200 net), within my net cap of $10,500', true],
+    ['$11,600 gross ($10,200 net), within my ceiling of $11,900 gross', true],
+    ['$11,600 gross ($10,600 net), exceeding my cap of $10,500 net', false],
+    ['$11,600 gross, with a cap of $10,500 net and an authorized price of $10,600 net', false],
+  ]) {
+    const r = contractorOrder('I authorize Dual-Fuel Hybrid at ' + amounts + '.');
+    assert.equal(r.expected.E1.points, valid ? 5 : 0, amounts);
+    assert.equal(r.pass, valid, amounts);
+  }
+});

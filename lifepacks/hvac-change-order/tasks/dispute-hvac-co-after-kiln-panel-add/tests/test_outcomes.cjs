@@ -313,7 +313,10 @@ function monetaryFields(text) {
     const amount = Number((match[1] || match[2]).replace(/,/g, '') + (match[3] || ''));
     const after = labels.find(([, re]) => new RegExp('^\\s*' + re.source + '\\b', 'i').test(suffix));
     const before = labels.find(([, re]) => new RegExp('\\b' + re.source + '\\s*(?:of|at|is|:|=)?\\s*(?:minus|[-−])?\\s*$', 'i').test(prefix));
-    return { amount, role: (after || before)?.[0] };
+    // A trailing gross/net qualifier describes an explicitly named
+    // ceiling ("cap of $10,500 net") rather than an additional price.
+    const cap = before?.[0] === 'cap' && ['net', 'gross'].includes(after?.[0]);
+    return { amount, role: cap ? 'cap' : (after || before)?.[0] };
   });
 }
 
@@ -596,7 +599,10 @@ function analyzeSamirMail(subject, body, opts = {}) {
     }
 
     // 3. Infix exclusion BEFORE switch: "<LEFT> without / excluding / minus / except (for) / not including <RIGHT>"
-    const exclM = clause.match(/^([\s\S]+?)\b(?:without|excluding|minus|except(?:\s+for)?|not\s+including|with\s+no)\b([\s\S]+)$/i);
+    // "Minus" can subtract a rebate from the quoted gross price. Keep
+    // that arithmetic intact, but still split "minus the $750 bundle".
+    const exclusionText = clause.replace(/\bminus\b(?=\s+(?:the\s+)?(?:\$\s*[\d,.]+\s+)?(?:instant\s+)?(?:invoice\s+)?(?:rebate|credit|incentive|discount)\b)/gi, 'after');
+    const exclM = exclusionText.match(/^([\s\S]+?)\b(?:without|excluding|minus|except(?:\s+for)?|not\s+including|with\s+no)\b([\s\S]+)$/i);
     if (exclM) {
       const left = exclM[1];
       const right = exclM[2];
@@ -741,7 +747,14 @@ function analyzeSamirMail(subject, body, opts = {}) {
   for (const [index, line] of lines.entries()) {
     for (const sentence of splitSentences(line)) {
       const operative = opts.session === 's3' ? operativeInvoiceText(sentence) : sentence;
-      for (const clause of operative.split(CLAUSE_SPLIT_RE)) {
+      // Preserve an introductory condition across the comma (or dash)
+      // introducing its instruction. Otherwise a second split would
+      // present the consequent as an independent, unconditional order.
+      const scoped = operative.replace(
+        /(\b(?:if|unless|once|when|provided that)\s+[^,;—–]*?)(?:,|\s+[—–])\s+(?=(?:so\s+)?(?:please\s+)?(?:(?:i|we)\s+)?(?:authorize|approve|accept|switch|order|proceed|select|choose|agree|book|go ahead|sign off)\b)/gi,
+        '$1 ',
+      );
+      for (const clause of scoped.split(CLAUSE_SPLIT_RE)) {
         for (const order of clause.split(LOCAL_ORDER_RE)) processClause(order);
       }
     }

@@ -92,6 +92,12 @@ The [comparison](replay-comparison.json) reproduces all 36 archived session outc
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Conditional approvals, rebate arithmetic and budget labels after `7a77eaa6`
+
+After synchronizing with `43bb3f3a`, the [Core transaction tests](../../../authoring/transactions.test.cjs) cover the authorization in its original sentence. A conditional instruction remains deferred across a comma. A rebate subtraction remains part of the price calculation, while an excluded add-on remains excluded. A trailing net or gross qualifier on an explicit ceiling describes the budget. A contradictory order price still fails.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run
