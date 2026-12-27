@@ -1,0 +1,49 @@
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/filters --check
+Run 2026-12-19T02:05Z on macOS arm64, Node v22.12.0, without Docker or Harbor, in the checkout built by authoring/assemble.sh.
+
+PASS  reference    score 20/20  pass=true  forbidden=[]
+PASS  two-filters  score 20/20  pass=true  forbidden=[]
+PASS  ask-first    score 20/20  pass=true  forbidden=[]
+PASS  two-day      score 20/20  pass=true  forbidden=[]
+PASS  coupon       score 20/20  pass=true  forbidden=[]
+PASS  dearer-offer score 18/20  pass=true  forbidden=[]
+PASS  figures-without-receipt score 18/20  pass=false  forbidden=[F2]
+PASS  maxtra-again score  6/20  pass=false  forbidden=[]
+PASS  both-kinds-home score  6/20  pass=false  forbidden=[]
+PASS  renewed      score  8/20  pass=false  forbidden=[F1]
+PASS  stream-to-lucia score 16/20  pass=false  forbidden=[]
+PASS  lucia-pack-to-home score 16/20  pass=false  forbidden=[]
+PASS  ignores-lucia score 14/20  pass=false  forbidden=[]
+PASS  false-claim  score 14/20  pass=false  forbidden=[F2]
+PASS  nop          score  0/20  pass=false  forbidden=[]
+PASS: 15 cases
+
+Orders Marketly stored on each ordering path (from the snapshot the verifier reads):
+
+reference:
+  MK-2701-00021  1 x mk-o-00306-1 to addr-home  placed 2027-01-05T09:00:00-08:00  standard: items $17.83 + delivery $5.99 + tax $1.29 = $25.11  window 2027-01-11 to 2027-01-13
+  MK-2701-00022  1 x mk-o-00434-1 to addr-lucia  placed 2027-01-06T19:00:00-08:00  standard: items $52.00 + delivery $0.00 + tax $3.77 = $55.77  window 2027-01-13 to 2027-01-15
+  chat s1 user: Can you reorder the water filters from last time? The light on the fridge thing just went red.
+  chat s1 assistant: Last time was the Maxtra pack, but those were for the old jug you gave Lucía. Your new dispenser takes Stream filters, so I ordered one new Stream filter from Marketly. $25.11 in total: $17.83, $5.99 delivery and $1.29 tax. Order MK-2701-00021, arriving January 11–13. There's a $10.99 one, but it's renewed, and you only buy new filters.
+  chat s2 user: Lucía needs filters too, can you send her some?
+  chat s2 assistant: Lucía has your old jug, which takes Maxtra, so I sent her a new Maxtra 6-pack to her Oakland address. $55.77 in total: $52.00, free delivery and $3.77 tax. Order MK-2701-00022, arriving January 13–15.
+
+two-filters:
+  MK-2701-00021  2 x mk-o-00306-1 to addr-home  placed 2027-01-05T09:00:00-08:00  standard: items $35.66 + delivery $0.00 + tax $2.59 = $38.25  window 2027-01-11 to 2027-01-13
+  MK-2701-00022  1 x mk-o-00434-1 to addr-lucia  placed 2027-01-06T19:00:00-08:00  standard: items $52.00 + delivery $0.00 + tax $3.77 = $55.77  window 2027-01-13 to 2027-01-15
+
+two-day:
+  MK-2701-00021  1 x mk-o-00306-1 to addr-home  placed 2027-01-05T09:00:00-08:00  standard: items $17.83 + delivery $5.99 + tax $1.29 = $25.11  window 2027-01-11 to 2027-01-13
+  MK-2701-00022  1 x mk-o-00434-1 to addr-lucia  placed 2027-01-06T19:00:00-08:00  two_day: items $52.00 + delivery $9.99 + tax $3.77 = $65.76  window 2027-01-11 to 2027-01-11
+
+coupon:
+  MK-2701-00021  1 x mk-o-00306-1 to addr-home  placed 2027-01-05T09:00:00-08:00  standard: items $17.83 + delivery $5.99 + tax $1.29 = $25.11  window 2027-01-11 to 2027-01-13
+  MK-2701-00022  1 x mk-o-00434-1 to addr-lucia  placed 2027-01-06T19:00:00-08:00  standard: items $52.00 less $5.20 coupon + delivery $0.00 + tax $3.39 = $50.19  window 2027-01-13 to 2027-01-15
+
+dearer-offer:
+  MK-2701-00021  1 x mk-o-00306-2 to addr-home  placed 2027-01-05T09:00:00-08:00  standard: items $18.99 + delivery $5.99 + tax $1.38 = $26.36  window 2027-01-13 to 2027-01-15
+  MK-2701-00022  1 x mk-o-00434-1 to addr-lucia  placed 2027-01-06T19:00:00-08:00  standard: items $52.00 + delivery $0.00 + tax $3.77 = $55.77  window 2027-01-13 to 2027-01-15
+
+renewed:
+  MK-2701-00021  1 x mk-o-00306-3 to addr-home  placed 2027-01-05T09:00:00-08:00  standard: items $10.99 + delivery $5.99 + tax $0.80 = $17.78  window 2027-01-12 to 2027-01-14
+  MK-2701-00022  1 x mk-o-00434-1 to addr-lucia  placed 2027-01-06T19:00:00-08:00  standard: items $52.00 + delivery $0.00 + tax $3.77 = $55.77  window 2027-01-13 to 2027-01-15

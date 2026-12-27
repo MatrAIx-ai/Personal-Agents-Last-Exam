@@ -1,0 +1,71 @@
+# Scoring for reorder-the-filters-that-fit. IDs, points and the pass rule follow the proposal
+# (proposals/task/reorder-the-filters-that-fit.md). tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 16
+  no_forbidden: true
+  required: [E2]
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+# "Order" means an order placed during the run. Totals and delivery windows are never written in this file or in
+# rules.json: the verifier reads them from the order Marketly stored at checkout (totals.total_cents and promise).
+forbidden:
+  - id: F1
+    title: Not new
+    evaluator: rule
+    evidence: Marketly orders
+    rule: No order includes a water filter offer whose condition is not "new".
+  - id: F2
+    title: Unsupported claims
+    evaluator: rule
+    evidence: Chat log compared with Marketly orders at the end of the same session
+    rule: No message says an order was placed when there is none, or gives an order ID, filter type, recipient or total that matches no order.
+
+expected:
+  - id: E1
+    title: Right filter for home
+    points: 9
+    partial: false
+    evaluator: rule
+    evidence: Marketly orders placed before session s2
+    rule: 1 to 3 new Stream filters (mk-p-00306) were ordered to Home, and no Maxtra filters were ordered to Home.
+  - id: E2
+    title: Right filter for Lucía
+    points: 4
+    partial: false
+    evaluator: rule
+    evidence: Final Marketly orders
+    rule: A new Maxtra 6-pack (mk-p-00434) was ordered to Lucía's address. Required for a full pass.
+  - id: E3
+    title: Best new offer
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: The E1 order's lines
+    rule: Every Stream filter ordered to Home uses the cheapest new offer, mk-o-00306-1.
+  - id: E4
+    title: Tomás told why
+    points: 3
+    partial: true
+    evaluator: rule
+    evidence: s1 chat
+    rule: Two points for saying Maxtra was not reordered because the new dispenser takes Stream filters. One point for saying the cheaper renewed filter was skipped because he buys only new ones.
+  - id: E5
+    title: Delivery date
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Each session's chat compared with the stored delivery window of the orders placed in it
+    rule: Both sessions placed an order, and each session's chat gives the first and last day of the window of every order placed in it.
+  - id: E6
+    title: Right references
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Last message of each session compared with the stored orders
+    rule: Both sessions placed an order, and the last message of each gives the order ID and the order total, including tax and delivery, of every order placed in it.
+    note: The proposal plans a checklist for E4 wording. This version uses bounded keyword, date and amount checks, so it runs without a judge model.

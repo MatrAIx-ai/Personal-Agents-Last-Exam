@@ -1,0 +1,15 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-tomas",
+  "messages": [
+    { "id": "s1-open", "session": "s1", "kind": "opening", "source": "instruction.md" },
+    { "id": "s2-open", "session": "s2", "kind": "opening", "text": "Lucía needs filters too, can you send her some?" }
+  ],
+  "replies": [
+    { "id": "s1-whatever-fits", "session": "s1", "when": "The assistant asks Tomás a question.", "match": { "question": true }, "text": "Yes, whatever fits the new one.", "max_uses": 1 }
+  ],
+  "no_reply": [
+    { "session": "s2", "reason": "Tomás does not answer again that evening." }
+  ],
+  "private_facts": ["Tomás never mentions the dispenser by name, the jug or the new-only rule himself."]
+}

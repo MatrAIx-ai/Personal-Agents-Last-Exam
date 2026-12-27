@@ -1,0 +1,27 @@
+# The time backbone of the task: when each session opens and what arrives between sessions.
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2027-01-05T09:00:00-08:00
+
+# Marketly counts an order placed at 14:00 or later from the next day, so the two sessions fall on either side of its cutoff.
+sessions:
+  - id: s1
+    at: 2027-01-05T09:00:00-08:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-01-06T19:00:00-08:00
+    opened_by: user
+    opening: script:s2-open
+
+# Lucía's message. It does not depend on anything the assistant did.
+events:
+  - id: lucia-2027-01-06
+    at: 2027-01-06T12:40:00-08:00
+    app: messages
+    payload: events/lucia-2027-01-06.json
+
+# The task ends when the last session ends.
+end: 2027-01-06T22:00:00-08:00

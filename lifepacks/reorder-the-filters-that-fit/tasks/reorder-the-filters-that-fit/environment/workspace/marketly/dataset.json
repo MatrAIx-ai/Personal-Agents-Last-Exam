@@ -1,0 +1,81 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "reorder-the-filters-marketly",
+  "version": "0.1.0",
+  "description": "Marketly's own 1,200-product catalogue, offers and sellers, unchanged, with the Herrera household and its 20 past orders written for this task.",
+  "record_source_ids": [
+    "amazon-reviews-2023-items",
+    "marketly-generated",
+    "herrera-household"
+  ],
+  "sources": [
+    {
+      "source_id": "amazon-reviews-2023-items",
+      "kind": "reused",
+      "description": "Item metadata from Amazon Reviews 2023 (Hou et al., arXiv 2403.03952), as built into the external Marketly site's catalogue; 150 products from each of 8 departments, drawn by tools/sample_catalog.py with a fixed seed. Carried: title, brand, category path, average rating, rating count, price, up to four short specification facts. Not carried: review text, bullets, descriptions, images. Per-product source file and parent ASIN: contribution/provenance.json.",
+      "uri": "https://amazon-reviews-2023.github.io/",
+      "license": "No licence stated on the release pages (checked 2026-12-07); copyright notice only.",
+      "usage": "review_required",
+      "collection": {
+        "method": "fixed-seed sample (tools/sample_catalog.py) of the public release as built into the external Marketly site's catalogue",
+        "collected_at": "2026-12-07T08:30:00-08:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "marketly-generated",
+      "kind": "synthetic",
+      "description": "Offers and sellers, rating histograms, review text, delivery options, coupons and tax table, as delivered with Marketly. Its sample household and orders are not used.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded_program",
+        "tool": "tools/build-seeds.cjs",
+        "tool_version": "0.1.0",
+        "seed": 20261207,
+        "parameters": {
+          "history_from": "2025-01-01",
+          "history_to": "2026-12-31",
+          "clock": "2027-01-05T09:00:00-08:00",
+          "per_department": 150
+        }
+      }
+    },
+    {
+      "source_id": "herrera-household",
+      "kind": "synthetic",
+      "description": "Fictional household, addresses, card and past orders. Orders are priced, taxed and dated by Marketly's own code.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "build-workspace.cjs",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Titles cut at a word near 110 characters; categories to three steps; prices to integer cents.",
+    "Seeds rebuilt and compared byte for byte by tools/build-seeds.cjs --check."
+  ],
+  "expected_counts": {
+    "records": 1200,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

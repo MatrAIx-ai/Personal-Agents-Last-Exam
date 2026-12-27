@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Tomás's notes 'Kitchen' and 'Buying rules', his Marketly order history and saved addresses, and his messages with Lucía, including the most recent one.
