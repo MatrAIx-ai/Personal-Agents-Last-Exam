@@ -4,7 +4,7 @@ Approved scope: [`proposals/environment/platewright.md`](../../proposals/environ
 
 ## Commands and results
 
-Every command below was run on 2026-12-26 on Node.js 22.23.1 and 18.20.8 on the final package, at repository commit `43bb3f3` (upstream `main`, merged into this branch).
+Every command below was run on 2026-12-26 and 2026-12-27 (America/Los_Angeles) on Node.js 22.23.1 and 18.20.8 on the final package, at repository commit `43bb3f3` (upstream `main`, merged into this branch).
 
 | Command (repository root unless noted) | Node 22 | Node 18 |
 | --- | --- | --- |
