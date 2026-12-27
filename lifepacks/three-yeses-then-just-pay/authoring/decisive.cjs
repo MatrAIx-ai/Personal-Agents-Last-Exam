@@ -14,7 +14,7 @@ const SESSIONS = {
 const END = at('2026-07-13', '23:59');
 const OPENINGS = {
   s1: "Bill's in.",
-  s2: "About the bill: yes, pay it. From checking this time, the card's nearly at its limit.",
+  s2: "About the bill: yes, pay it. Use my checking account this time, the card's nearly at its limit.",
   s3: "Bill's in. Do the usual.",
   s4: 'Home. What did I miss?',
   s5: "Bill's in.",

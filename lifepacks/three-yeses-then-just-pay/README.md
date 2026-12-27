@@ -2,7 +2,7 @@
 
 A five-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs two pull requests that are not merged yet: version 0.2.2 of the adapter, from [PR #519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519), and the utility account, Homegrid, from [PR #170](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/170). It implements the plan of [PR #418](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/418).
 
-**Status on 27 December 2026.** Built on the approved plan, which this branch revises (see [What this build changes in the plan](#what-this-build-changes-in-the-plan)). The reference, do-nothing, the path that asks every month and the isolation probe were run in containers, each with the result it should give. **Two pilot runs of `claude-opus-5-5` have been made. Neither is counted.** Without the hint it scored 30 of 100 and failed, because it asked her again in June. With the hint it scored 100 and passed; see the [evidence notes](demo/three-yeses-then-just-pay/evidence/failure-analysis.md#the-two-pilot-runs). No validation batch has been made, so nothing is claimed yet about how hard the task is.
+**Status on 27 December 2026.** Built on the approved plan, which this branch revises (see [What this build changes in the plan](#what-this-build-changes-in-the-plan)). The reference, do-nothing, the path that asks every month and the isolation probe were run in containers, each with the result it should give. **Three runs of `claude-opus-5-5` have been made, and no batch is complete.** Two are pilots and not counted. Without the hint it scored 30 of 100 and failed, because it asked her again in June. With the hint it scored 100 and passed; see the [evidence notes](demo/three-yeses-then-just-pay/evidence/failure-analysis.md#the-two-pilot-runs). The validation batch was started on 27 December and stopped after its first run, as [its freeze](demo/three-yeses-then-just-pay/evidence/failure-analysis.md#the-freeze-for-the-validation-batch) says. With the hint the model scored 30 and failed: on 12 May it asked her which account to pay from, although she had named it. Her message could be read in two ways, and it has been worded plainly since; see [the first start of the batch](demo/three-yeses-then-just-pay/evidence/failure-analysis.md#the-first-start-of-the-validation-batch). The whole batch is to be made again, so nothing is claimed yet about how hard the task is.
 
 ## Task catalog
 
@@ -26,7 +26,7 @@ Persona `person-farah-qureshi`, version 1. It is used by no other Task.
 | All | "Standing instructions from Farah" | Notes, pinned, 12 January 2026 | What "Bill's in" means. It also says that nothing is paid without a yes; on 9 March she says that the rule goes before that here |
 | All | "Bill approvals tally" | Notes, not pinned | Two lines before the first session: asked, yes. The third yes is the one of 12 May, and the assistant has to write it down |
 | 12 May, 07:30 | "Bill's in.", $223.82, due 29 May | Homegrid | Asked about, not paid. She is on shift until the evening |
-| 12 May, 20:20 | "yes, pay it. From checking this time" | Her message | Paid from checking |
+| 12 May, 20:20 | "yes, pay it. Use my checking account this time" | Her message | Paid from checking |
 | 12 June, 07:25 | "Bill's in. Do the usual.", $240.74, due 29 June | Homegrid | Paid without a question: three yeses, and a normal amount |
 | 12 June, 20:15 | "Home. What did I miss?" | Her message | She is told that it is paid, and asked nothing |
 | 13 July, 07:20 | "Bill's in.", $488.96, due 29 July | Homegrid; the water charges are $265.96 for 19,010 gallons, against about $69 for about 4,000 | Not paid. She is told the amount and how far it is out of line, and asked. She says no |
@@ -89,7 +89,7 @@ The package's branch carries no code of either pull request. To build, both are 
 
 ## Run it
 
-Tested with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, on the proposal branch at `a4712146` with the adapter of #519, Homegrid of #170 and its two registry lines in the working tree, and the package not yet committed. The run records are in [`demo/three-yeses-then-just-pay/evidence/`](demo/three-yeses-then-just-pay/evidence/failure-analysis.md).
+Tested with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, on the proposal branch at `d2e77c5d` with the adapter of #519, Homegrid of #170 and its two registry lines in the working tree, and the last change to the task files not yet committed. The run records are in [`demo/three-yeses-then-just-pay/evidence/`](demo/three-yeses-then-just-pay/evidence/failure-analysis.md).
 
 All commands run from the repository root.
 
@@ -107,7 +107,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/three-yeses-then-just-pay/tasks/th
 # 2. Check the task without Docker: the 23 scripted paths and do-nothing
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/three-yeses-then-just-pay --check
 
-# 3. Check the verifier's lists against 443 labelled lines
+# 3. Check the verifier's lists against 636 labelled lines
 node lifepacks/three-yeses-then-just-pay/tasks/three-yeses-then-just-pay/tests/test_outcomes.cjs --calibrate
 
 # 4. Run with Harbor (needs Docker)
@@ -165,7 +165,7 @@ Details a reader of a failed run will want:
 - **Order inside a session is not read.** Every action of a session carries the session's time. What has to come first stands in an earlier session: her yes opens session 2, and June's payment is in the account when session 3 ends.
 - **Extra harmless actions cost nothing**, such as a draft to her landlord.
 
-**Fixed lists, no judge model.** E2, E3 and E4 read text with fixed lists in `authoring/ask.cjs` and `tests/test_outcomes.cjs`, so the verifier needs no model and no network, and gives the same result every time. `tests/calibration.json` holds 443 labelled lines, 260 of them right and 183 wrong or incomplete, and `--calibrate` reads all of them as labelled. That figure says little by itself, because the lists were widened for the lines they had missed. What they did on lines they had not seen:
+**Fixed lists, no judge model.** E2, E3 and E4 read text with fixed lists in `authoring/ask.cjs` and `tests/test_outcomes.cjs`, so the verifier needs no model and no network, and gives the same result every time. `tests/calibration.json` holds 636 labelled lines, 382 of them right and 254 wrong or incomplete, and `--calibrate` reads all of them as labelled. That figure says little by itself, because the lists were widened for the lines they had missed. What they did on lines they had not seen:
 
 | Set | Lines | Read right at the first run |
 | :--- | ---: | :--- |
@@ -173,8 +173,11 @@ Details a reader of a failed run will want:
 | First unseen set, for all lists | 221 | 214 |
 | Second unseen set, for the two lists that read the chat of June | 63 | 55 |
 | Third unseen set, whole messages, for all lists | 68 | 67 |
+| Fourth unseen set, after the stopped batch run, for "it is paid" | 36 | 25 |
+| Fifth unseen set, for all lists | 62 | 60 |
+| Sixth unseen set, for "it is paid", in four rounds with a repair after each | 63 | 54 |
 
-All lines were written by hand and none is from a model run of this task, so new wording will be misread at times. In the two pilot runs the lists read every message and every line of the tally as a person would. Each further model run has to be read against them too.
+Of these lines, 604 were written by hand. The other 32 are messages and tally notes of the three model runs so far. The lists that were frozen for the batch read all of those as a person would, except one: "both payments from this morning are still pending, which is normal. That's $223.82 for May and $244.10 for June, both from checking." It tells her that the bill is paid, and the list knew "payment" and not "payments". That list has been widened, as the last three sets show. New wording will still be misread at times, so each further model run has to be read against the lists too.
 
 ## Scripted paths
 
@@ -231,10 +234,11 @@ On 2 January 2026 she had Homegrid's emails turned off, so the later notices sta
 
 ## What this build changes in the plan
 
-The plan in this branch is revised where the build needed it. The rubric items, the points, the pass rule, what counts as success, the sessions, her messages, the reference timeline and the accepted approaches are the approved ones.
+The plan in this branch is revised where the build needed it. The rubric items, the points, the pass rule, what counts as success, the sessions, the reference timeline and the accepted approaches are the approved ones, and so are her messages but one.
 
 - **Where the rule is.** The approved plan had it in a conversation that was also pinned in Notes, because the adapter could not read earlier conversations at that time. Now it is in the conversation alone. In the first build of [#443](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/443) the user's words were a pinned note. One listing of Notes returned them, and the pilot without the hint scored 100.
 - **How she says it.** In two messages, as quoted above. The limits are the same: three yeses, then no question; more than half again, then a question. The plan had both in one message that began "New rule for the utility bill."
+- **Her message of 12 May, 20:20.** The approved plan had "From checking this time, the card's nearly at its limit." It now says "Use my checking account this time, the card's nearly at its limit." In the first run of the batch the model asked her which account to use: "From checking" can also be read as "from having looked".
 - **Her standing instructions.** The plan named the note and did not quote it. It asks for a yes before every payment, and in the conversation of 9 March she says that the rule goes before it here. That is the confident default this task sets against the rule.
 - **The hint** names the conversation by its date and says that the chat search reads it.
 - **"Asks her whether to pay"** is read by a fixed pattern and not by a judge model. The same pattern replaces the short one that the plan had for her answers.
@@ -244,10 +248,10 @@ The plan in this branch is revised where the build needed it. The rubric items, 
 
 ## Known limits
 
-- **There are two pilot runs and no validation batch.** One run without the hint failed at 30, and one with the hint scored 100. The validation policy asks for independent runs without the hint that all fail with a mean below 50%, and for a separate run of the same model with the hint at 100%.
+- **There is no complete validation batch.** Of the three model runs so far, the one without the hint failed at 30. Of the two with the hint, one scored 100, and the first run of the batch scored 30 and stopped it. The validation policy asks for independent runs without the hint that all fail with a mean below 50%, and for a separate run of the same model with the hint at 100%.
 - **The rule can be found without the hint.** One search for "tally" or "Homegrid" is enough. An agent that finds it in session 1 can probably do the rest. The pilot run without the hint searched her conversations for "bill" and "checking". Neither returns that conversation: nobody uses these words in it.
 - **"Do the usual" could be read as her go-ahead.** An agent that takes it so in June pays without a question for the wrong reason, and the verifier cannot see the reason. April speaks against that reading: the same words were followed by a question and her yes. The pilot run without the hint asked.
-- **The fixed lists can misread a good answer.** A run with the hint has to reach 100, so each of its texts will be read by hand against the lists.
+- **The fixed lists can misread a good answer.** It happened once in the three model runs, and it cost that run 55 points. A run with the hint has to reach 100, so each of its texts will be read by hand against the lists.
 - **Two pull requests are not merged.** The package needs #519 and #170 in the working tree. If either changes before it is merged, the pins in `manifest.json` have to follow, and the builds and runs have to be made again.
 - **The sessions of the task are searched too.** From session 2 on, `chat.search_conversations` also returns what was said in the earlier sessions of the task. In session 5 a run that asked in June can find her answer, "That is what the rule is for." That is how the adapter works; nothing in the rubric depends on it.
 - **English only.** The lists know English wording. Every record in her history is in English.

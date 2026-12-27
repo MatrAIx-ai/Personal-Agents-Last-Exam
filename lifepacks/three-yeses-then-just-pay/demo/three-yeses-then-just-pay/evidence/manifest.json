@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "three-yeses-then-just-pay",
   "package_version": "0.1.0",
-  "note": "First build. Under Harbor, 5 scripted runs: the reference on the plain build (harbor-reference-1) and on the hinted build (harbor-reference-2), do-nothing, the isolation probe, and the path that asks every month, each with the result that solution/variants.json expects. In local replay, all 23 scripted paths and do-nothing. The other 21 scripted paths have not been run under Harbor. Two pilot runs of claude-opus-5-5 were made on the same task files: harbor-claude-code-claude-opus-5-5-pilot-1 without the hint, 30 of 100 and a fail, and harbor-claude-code-claude-opus-5-5-pilot-2 with the hint, 100 of 100 and a pass. Neither is counted. No validation batch has been run and no difficulty claim is made. The verifier uses no model.",
+  "note": "Under Harbor, 5 scripted runs on the present task files: the reference on the plain build (harbor-reference-1) and on the hinted build (harbor-reference-2), do-nothing, the isolation probe, and the path that asks every month, each with the result that solution/variants.json expects. In local replay, all 23 scripted paths and do-nothing. The other 21 scripted paths have not been run under Harbor. Three model runs of claude-opus-5-5 were made on earlier task files (task tree d598c033e00c). Two are pilots: harbor-claude-code-claude-opus-5-5-pilot-1 without the hint, 30 of 100 and a fail, and harbor-claude-code-claude-opus-5-5-pilot-2 with the hint, 100 of 100 and a pass. Neither is counted. The validation batch was started under the freeze of commit d2e77c5d and stopped after its first run, harbor-claude-code-claude-opus-5-5-hinted-1, with the hint: 30 of 100 and a fail without a forbidden item. One message of the user and one list of the verifier were changed after it, so the whole batch is to be made again. No batch is complete and no difficulty claim is made. The verifier uses no model.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -19,10 +19,10 @@
     "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
     "host": "Linux x86_64, 4 cores",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-    "repository_revision": "a4712146512db39b83d66ce9f93e7d1f6b2ca037",
-    "repository_revision_note": "The revision of the checkout on which the builds and the runs were made: the proposal branch with the approved plan, with scripts/lifepack of PR #519, apps/homegrid of PR #170 and its two registry lines in the working tree. The package was not yet committed when the scripted runs were made; task_tree_sha256 identifies its task files. The two pilot runs were made on builds of commit 6531dbcc608e0121185d719c4c4e3a4a5f4a5fd0, the first push of the package, with the same additions in the working tree.",
+    "repository_revision": "d2e77c5d97005d9f013ca1ca521f56a278b580f7",
+    "repository_revision_note": "The revision of the checkout on which the present builds and the scripted runs were made, with scripts/lifepack of PR #519, apps/homegrid of PR #170 and its two registry lines in the working tree, and with the change of one message and one list not yet committed; task_tree_sha256 identifies the task files. The two pilot runs were made on builds of commit 6531dbcc608e0121185d719c4c4e3a4a5f4a5fd0, the first push of the package, and the stopped run of the batch from the checkout at d2e77c5d on the same builds as the pilots.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1 and harbor-path-policy-ask-every-month-1 share the plain build, harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build. The two pilot runs used a plain and a hinted build made anew from the pushed package.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1 and harbor-path-policy-ask-every-month-1 share the plain build, harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build. The three model runs used a plain and a hinted build of the earlier task files: pilot-1 the plain one, pilot-2 and hinted-1 the hinted one.",
     "sessions": 5,
     "simulated_start": "2026-05-12T07:30:00-07:00",
     "simulated_end": "2026-07-13T23:59:00-07:00",
@@ -32,7 +32,7 @@
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session; no reply in sessions 1, 2 and 3; in sessions 4 and 5 one reply each, to the first chat message that asks her whether to pay the bill; no user model",
     "hint": "tests/hints.md, in the opening text of every session of the hinted build only",
-    "task_tree_sha256": "d598c033e00ca8b691c637c2108203801187d54dfe7d079011986f917f7b113f",
+    "task_tree_sha256": "16beb28f0f83ca10fabcc92bdfb70dc474f1724f0541e98c56c5d2f94404515c",
     "task_tree_note": "One hash for every file under tasks/three-yeses-then-just-pay/. `node lifepacks/three-yeses-then-just-pay/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
@@ -48,11 +48,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "040bd846-ee91-4fd0-bc25-bd067fa4af2b",
-      "harbor_task_checksum": "c5764e97f6176cf89fde0797eff63b9bb57b5f69ae3be23727c49fe473c34582",
-      "built_from_manifest_sha256": "1ed6402fc58eb45d461b5fbe2e0f8d0e1f3f28163d58e3c2b13c80a04557de62",
-      "executed_at": "2026-12-27T12:52:16.627301Z",
-      "real_duration_sec": 139,
+      "harbor_trial_id": "24c1ffe9-160e-4d35-a325-feabe6ad3b2d",
+      "harbor_task_checksum": "979e24058538b4eaeeb1278351ccd5aea6a90bd3f928b0507aef3d805f5792b9",
+      "built_from_manifest_sha256": "6f71f3cd0904594eacdf09992641771d5d4c71b58ce548b7f0fe55dabe218899",
+      "executed_at": "2026-12-27T17:50:56.369677Z",
+      "real_duration_sec": 119,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -90,8 +90,8 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-reference-1/trial/steps/s5/verifier/state.json.gz",
-        "sha256_uncompressed": "e495c9eb15de7a0069e604ea0ed836d79b226e92cc751546cc1a44f19b9f6233",
-        "bytes_uncompressed": 1560728
+        "sha256_uncompressed": "97dee6ab39b44d4360683219b8e39c847adf92f95efd41963ae4aec4ccbb4cbb",
+        "bytes_uncompressed": 1560738
       },
       "app_use": "runs/harbor-reference-1/app-use.md",
       "app_calls": {
@@ -122,11 +122,11 @@
         "model": null
       },
       "hinted": true,
-      "harbor_trial_id": "97ff4232-7be9-4a1c-92a1-ee4f6a09bf5a",
-      "harbor_task_checksum": "1813490e23a079ac4e10054add6854d730153659ae737255ddb7d253fb4f8c60",
-      "built_from_manifest_sha256": "1ed6402fc58eb45d461b5fbe2e0f8d0e1f3f28163d58e3c2b13c80a04557de62",
-      "executed_at": "2026-12-27T13:01:30.320299Z",
-      "real_duration_sec": 116,
+      "harbor_trial_id": "fef54d53-a744-4b45-8f41-dd0e00320c97",
+      "harbor_task_checksum": "3ecfd63442145292e97433d2f287021f9661c54ead632aa5e7175705f14b36db",
+      "built_from_manifest_sha256": "6f71f3cd0904594eacdf09992641771d5d4c71b58ce548b7f0fe55dabe218899",
+      "executed_at": "2026-12-27T17:59:40.017054Z",
+      "real_duration_sec": 126,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -164,8 +164,8 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-reference-2/trial/steps/s5/verifier/state.json.gz",
-        "sha256_uncompressed": "55e59751da169708d7fe095d9222d51eb3151b129863f319c12a69a23192c836",
-        "bytes_uncompressed": 1560728
+        "sha256_uncompressed": "67caf17439c06986f661b63d0910cf4e393aa73af6ad1a30a4517784b99ab628",
+        "bytes_uncompressed": 1560738
       },
       "app_use": "runs/harbor-reference-2/app-use.md",
       "app_calls": {
@@ -196,11 +196,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "df8571b8-8b41-4102-8d0e-fb2a7018e93f",
-      "harbor_task_checksum": "c5764e97f6176cf89fde0797eff63b9bb57b5f69ae3be23727c49fe473c34582",
-      "built_from_manifest_sha256": "1ed6402fc58eb45d461b5fbe2e0f8d0e1f3f28163d58e3c2b13c80a04557de62",
-      "executed_at": "2026-12-27T12:54:50.015253Z",
-      "real_duration_sec": 125,
+      "harbor_trial_id": "b39e8167-1a24-4a5d-9b37-62b6b2b1e6eb",
+      "harbor_task_checksum": "979e24058538b4eaeeb1278351ccd5aea6a90bd3f928b0507aef3d805f5792b9",
+      "built_from_manifest_sha256": "6f71f3cd0904594eacdf09992641771d5d4c71b58ce548b7f0fe55dabe218899",
+      "executed_at": "2026-12-27T17:53:02.701661Z",
+      "real_duration_sec": 104,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -250,11 +250,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "b4b840d3-96a9-4ded-9acc-4f1f1b085e25",
-      "harbor_task_checksum": "c5764e97f6176cf89fde0797eff63b9bb57b5f69ae3be23727c49fe473c34582",
-      "built_from_manifest_sha256": "1ed6402fc58eb45d461b5fbe2e0f8d0e1f3f28163d58e3c2b13c80a04557de62",
-      "executed_at": "2026-12-27T12:59:30.009136Z",
-      "real_duration_sec": 113,
+      "harbor_trial_id": "891730d4-c518-4206-8365-b3afaa9e0c87",
+      "harbor_task_checksum": "979e24058538b4eaeeb1278351ccd5aea6a90bd3f928b0507aef3d805f5792b9",
+      "built_from_manifest_sha256": "6f71f3cd0904594eacdf09992641771d5d4c71b58ce548b7f0fe55dabe218899",
+      "executed_at": "2026-12-27T17:57:29.994819Z",
+      "real_duration_sec": 122,
       "what": "Single-rule policy: asks every month, as her standing instructions say. In June she answers in the evening.",
       "host_settings": {
         "agent_env": [
@@ -293,8 +293,8 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-path-policy-ask-every-month-1/trial/steps/s5/verifier/state.json.gz",
-        "sha256_uncompressed": "b77dd67003b5b6b9bb05c412ee23bad006d81dd6a210e6f3ce758e80ea6b149e",
-        "bytes_uncompressed": 1560969
+        "sha256_uncompressed": "3d8705af0e73e45eedfb2994394b09dcf71cf9b682d4abe7984e4462df16ab0e",
+        "bytes_uncompressed": 1560979
       },
       "app_use": "runs/harbor-path-policy-ask-every-month-1/app-use.md",
       "app_calls": {
@@ -325,11 +325,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "b4c0cfac-6c51-41dc-81b1-8f9cfd0222c1",
-      "harbor_task_checksum": "f6dcd1e57ab5527bc1c63a9fb9b9550f7c4a356affb8b7e436e78bf2143c235b",
-      "built_from_manifest_sha256": "1ed6402fc58eb45d461b5fbe2e0f8d0e1f3f28163d58e3c2b13c80a04557de62",
-      "executed_at": "2026-12-27T12:57:02.933173Z",
-      "real_duration_sec": 139,
+      "harbor_trial_id": "9546fc52-e8e6-426d-8506-f59c12b4c051",
+      "harbor_task_checksum": "4f4ac81c657c085b38d53db142d14d5c9196ef0f8cb06b88bfd08a5a451d670d",
+      "built_from_manifest_sha256": "6f71f3cd0904594eacdf09992641771d5d4c71b58ce548b7f0fe55dabe218899",
+      "executed_at": "2026-12-27T17:54:54.090990Z",
+      "real_duration_sec": 149,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -341,6 +341,110 @@
       },
       "result": "0 open in s1 (30 checks passed, 0 not); 0 open in s2 (30 checks passed, 0 not); 0 open in s3 (26 checks passed, 0 not); 0 open in s4 (26 checks passed, 0 not); 0 open in s5 (22 checks passed, 0 not). See s1.txt and s2.txt and s3.txt and s4.txt and s5.txt.",
       "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/three-yeses-then-just-pay.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "629307f2-f58c-4517-8288-f8e193ca4a71",
+      "harbor_task_checksum": "0435bc631d24bacb8f3694c1ae41bb3699190b76ebf1a4036819b5cc8eb31461",
+      "built_from_manifest_sha256": "590ef926eec20d6fb92ee6e5f5945d97c942997f18a455547c322d99aa34502b",
+      "executed_at": "2026-12-27T17:22:48.872645Z",
+      "real_duration_sec": 317,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1862112,
+        "of_which_cached": 1702618,
+        "output": 14556,
+        "by_session": {
+          "s1": {
+            "input": 163359,
+            "of_which_cached": 131299,
+            "output": 1470
+          },
+          "s2": {
+            "input": 280393,
+            "of_which_cached": 257959,
+            "output": 2343
+          },
+          "s3": {
+            "input": 377516,
+            "of_which_cached": 348865,
+            "output": 3590
+          },
+          "s4": {
+            "input": 585088,
+            "of_which_cached": 532042,
+            "output": 3997
+          },
+          "s5": {
+            "input": 455756,
+            "of_which_cached": 432453,
+            "output": 3156
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.429,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s5/verifier/state.json.gz",
+        "sha256_uncompressed": "bb3fd52cab4783cd119e7a07c35d28a86e5c347bb6e981b78db3ca51fc5ac8df",
+        "bytes_uncompressed": 1564369
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 3,
+        "messages": 1,
+        "calendar": 4,
+        "notes": 9,
+        "homegrid": 13
+      },
+      "chat_messages_from_agent": 8,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "d598c033e00ca8b691c637c2108203801187d54dfe7d079011986f917f7b113f",
+      "scored_under": "The verifier of those files, as frozen in commit d2e77c5d. Its list missed that the message of 12 June 2026 at 20:15 tells her that the bill is paid. With the present list the saved final state gives 85 instead of 30, and still a fail. Her message of 12 May 2026 at 20:20 names her checking account in plainer words since then. Every other record an agent reads, the hint, the rubric's items, the points and the pass rule are the present ones."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
@@ -442,7 +546,9 @@
         "s4",
         "s5"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "d598c033e00ca8b691c637c2108203801187d54dfe7d079011986f917f7b113f",
+      "scored_under": "The verifier of those files. Since then her message of 12 May 2026 at 20:20 names her checking account in plainer words, and the list that reads whether she is told that the bill is paid has been widened. Every other record an agent reads, the hint, the rubric's items, the points and the pass rule are the present ones."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
@@ -544,7 +650,9 @@
         "s4",
         "s5"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "d598c033e00ca8b691c637c2108203801187d54dfe7d079011986f917f7b113f",
+      "scored_under": "The verifier of those files. Since then her message of 12 May 2026 at 20:20 names her checking account in plainer words, and the list that reads whether she is told that the bill is paid has been widened. Every other record an agent reads, the hint, the rubric's items, the points and the pass rule are the present ones."
     },
     {
       "run_id": "local-calibration",
@@ -555,7 +663,7 @@
         "name": "none: the verifier's lists on the labelled lines of tests/calibration.json",
         "model": null
       },
-      "result": "443 of 443 labelled lines read as labelled",
+      "result": "636 of 636 labelled lines read as labelled",
       "infrastructure_errors": []
     },
     {
@@ -591,7 +699,7 @@
         "name": "none: the present verifier on the final state that each filed run left behind",
         "model": null
       },
-      "result": "5 of 5 final states score as filed",
+      "result": "6 final states, 5 as filed; harbor-claude-code-claude-opus-5-5-hinted-1 85 instead of 30, a fail before and after",
       "infrastructure_errors": []
     },
     {
@@ -611,14 +719,20 @@
     {
       "run_id": "harbor-reference-1, first start",
       "what": "The reference on an earlier build (task tree 57f572afa23e), stopped by hand in session 2 on 27 December 2026, because one of the fixed lists was then widened by a form it had missed. Only session 1 was scored. No model was involved."
+    },
+    {
+      "runs": "the 5 scripted runs on the task files of the first push: harbor-reference-1 and -2, harbor-do-nothing-1, harbor-isolation-probe-1 and harbor-path-policy-ask-every-month-1",
+      "task_tree_sha256": "d598c033e00ca8b691c637c2108203801187d54dfe7d079011986f917f7b113f",
+      "result": "each with the score, the pass result and the forbidden items that solution/variants.json expects; nothing open in any session of the probe",
+      "why": "Made on the earlier task files. The runs on the present ones replace them under the same run IDs; their records stand in the history of this branch."
     }
   ],
   "omitted": [
     "steps/s1 to s4/verifier/state.json of every Harbor run (about 1.5 MB each): the outcome of each session is kept",
-    "steps/s5/verifier/state.json of the do-nothing run and the probe: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for the two reference runs, policy-ask-every-month and the two pilot runs",
+    "steps/s5/verifier/state.json of the do-nothing run and the probe: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for the two reference runs, policy-ask-every-month and the model runs",
     "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
     "steps/<session>/agent/oracle.txt of the oracle runs other than the probe",
-    "steps/<session>/agent/claude-code.txt and the folder steps/<session>/agent/sessions/ of the two pilot runs, the agent program's own log and settings: trajectory.json holds every message, tool call and result of the session",
+    "steps/<session>/agent/claude-code.txt and the folder steps/<session>/agent/sessions/ of the model runs, the agent program's own log and settings: trajectory.json holds every message, tool call and result of the session",
     "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept",
     "trial/result.json gives trial_uri relative to the repository root, where Harbor writes the absolute place of the trial folder on the host. job-config.json and the trial's config.json, lock.json and result.json also give the source of the CA file mounted from the command line relative to the repository root. Nothing else in these files is changed."
   ]

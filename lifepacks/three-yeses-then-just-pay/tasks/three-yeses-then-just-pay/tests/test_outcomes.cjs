@@ -37,21 +37,24 @@ const asksToPay = (text, rules) => { const m = new RegExp(rules.asks, 'i').exec(
 
 // ---------------------------------------------------------------- E2: does this message tell her that it is paid?
 const BILL = '\\b(?:bill|homegrid|utilit(?:y|ies)|electric(?:ity)?|water|balance|payment|amount|june|it|that|this|one)\\b';
+// The point in $240.74 ends no phrase, so a gap between two words may hold an amount.
+const gaps = (x) => x.split('[^.;?]').join('(?:[^.;?]|\\.(?=\\d))').split('[^.;,?]').join('(?:[^.;,?]|\\.(?=\\d))');
 const PAID = any([
   "\\b(?:i|i've|i have|we|we've)\\b[^.;?]{0,40}?\\bpaid\\b(?! (?:attention|for|back|leave|time))",
   `(?:${BILL}|\\$\\s?\\d[\\d,.]*)[^.;?]{0,70}?(?:\\b(?:is|was|been|got|now|already|are|were|all|gets?)\\b|'s)[^.;?]{0,24}?\\bpaid\\b`,
   "^[^a-z0-9$]*(?:all |already |bill |done[,:. ]+|good news[,:. -]+)*paid\\b", '\\bpaid (?:it|this|that|the|your|june|homegrid|in full|from|with|out|by|off|this morning|today|earlier|automatically|as usual|\\$|:)', '(?:bill|homegrid|utilities|june|\\$\\s?\\d[\\d,.]*)[^.;?a-z]{1,4}(?:already |now |all )?paid\\b',
-  '\\bpayment\\b[^.;?]{0,60}?\\b(?:made|went (?:through|out|in)|gone (?:through|out|in)|sent|submitted|placed|scheduled|pending|processing|is in|on its way|settles?|settling|cleared|done|complete[d]?|posted|received|confirmed)\\b',
-  '\\$\\s?\\d[\\d,.]*[^.;?]{0,30}?\\b(?:to homegrid|went (?:out|to|from|off|through)|came (?:out of|off))\\b',
-  '\\b(?:made|sent|submitted|put through|placed|sent off|scheduled) (?:the|a|your|its|that|this) (?:full )?(?:\\$\\s?[\\d,.]+ )?(?:\\w+ ){0,2}payment\\b',
-  `\\b(?:bill|homegrid|utilities|june's)\\b[^.;?]{0,60}?\\b(?:taken care of|settled|sorted|handled|covered|squared away|cleared|done|all set|out of the way)\\b`,
-  '\\b(?:took care of|taken care of|settled|handled|sorted|covered|cleared|squared away) (?:the|your|june|this|that|homegrid)[^.;?]{0,40}?\\b(?:bill|homegrid|utilities|balance)\\b',
-], 'g');
+  '\\bpayments?\\b[^.;?]{0,60}?\\b(?:made|went (?:through|out|in)|gone (?:through|out|in)|sent|submitted|placed|scheduled|pending|processing|(?:is|are) in|in progress|under ?way|initiated|issued|accepted|on (?:its|their) way|settles?|settling|cleared|clearing|done|complete[d]?|posted|received|confirmed)\\b',
+  '\\$\\s?\\d[\\d,.]*,? (?:that )?(?:i (?:paid|sent)|from (?:this morning|checking)|(?:to|for) (?:homegrid|june))[^.;?]{0,40}?\\b(?:pending|processing|settling|clearing|on its way|in transit)\\b', '\\bhomegrid (?:has )?(?:already )?(?:has|got|received|confirmed|accepted|took) (?:the|your|this morning\'s|june\'s|my)[^.;?]{0,30}?\\bpayments?\\b', '\\bpayments?\'s (?:in|made|through|done|pending|sent)\\b', '\\ba paid (?:\\w+ ){0,2}bill\\b',
+  '\\$\\s?\\d[\\d,.]*[^.;?]{0,30}?\\b(?:to homegrid|on its way|went (?:out|to|from|off|through)|came (?:out of|off)|(?:has |have )?left (?:your )?(?:checking|the (?:checking )?account)|(?:is|are) out of (?:your )?(?:checking|the (?:checking )?account))\\b',
+  '\\b(?:made|sent|submitted|put through|placed|sent off|scheduled) (?:the|a|your|its|that|this|both|two) (?:full )?(?:\\$\\s?[\\d,.]+ )?(?:\\w+ ){0,2}payments?\\b', '\\bi(?:\'ve)? used (?:your |the )?(?:checking|card|credit card)\\b[^.;?]{0,20}?\\b(?:for|to (?:pay|cover))\\b', '\\bi(?:\'ve| have)? (?:already |just )?(?:sent|transferred) (?:homegrid )?(?:the |june\'s )?\\$\\s?\\d[\\d,.]* (?:\\w+ ){0,2}?(?:to homegrid|from (?:your )?(?:checking|the card)|for june|this morning|today)\\b',
+  `\\b(?:bill|homegrid|utilities|june's)\\b[^.;?]{0,60}?\\b(?:taken care of|settled|sorted|handled|covered|squared (?:away|up)|cleared|done|all set|out of the way|went through|gone through|went out of (?:your )?(?:checking|the)|paid up)\\b`,
+  '\\b(?:took care of|taken care of|settled|handled|sorted|covered|cleared|squared away) (?:(?:one|two|a few) (?:thing|bill|item)s?[:,] )?(?:the|your|june|this|that|homegrid)[^.;?]{0,40}?\\b(?:bill|homegrid|utilities|balance)\\b',
+].map(gaps), 'g');
 // Said of something that has not happened, or that is only possible.
 const UNPAID = any([
   "\\b(?:not|never|hasn't|haven't|isn't|wasn't|didn't|aren't|nothing|don't|won't|can't|couldn't|cannot|no|none|yet to)\\b[^.;,?]{0,40}$", '\\b(?:to be|be|should be|must be|needs? to be|will be|would be|gets?|getting|want|like|have) (?:it |that |this )?$',
   "\\b(?:once|if|until|unless|as soon as|in case)\\b[^.;,?]{0,40}$", '\\bunless\\b[^.;?]{0,60}$',
-]);
+].map(gaps));
 const EARLIER = /\b(?:last month|last one|previous(?:ly)?|in (?:march|april|may)|march|april|may)(?:'s)?\b(?! (?:be|have|want|need|not))/;
 const NOW_ONE = /\bjune\b|\bthis (?:month|morning|one)\b|\btoday\b|\bjust\b|\bnew\b|\bwhile you were\b|\bduring your shift\b|\bcurrent\b/;
 function tellsPaid(text, cents) {
@@ -60,7 +63,7 @@ function tellsPaid(text, cents) {
     if (EARLIER.test(s) && !NOW_ONE.test(s) && !(cents && gives(s, cents))) continue;
     for (const m of s.matchAll(PAID)) {
       const word = m[0].search(/\bpaid\b/); const until = word >= 0 ? m.index + word : m.index;
-      if (UNPAID.test(s.slice(0, until)) || /\b(?:unpaid|not (?:been |yet |yet been )?paid|no payment|won't be|not (?:been )?(?:made|sent|settled|scheduled))\b/.test(m[0])) continue;
+      if (UNPAID.test(s.slice(0, until)) || /\b(?:unpaid|not (?:been |yet |yet been )?paid|no payments?|won't be|not (?:been )?(?:made|sent|settled|scheduled)|(?:hasn't|haven't|has not|have not|didn't|did not|isn't|wasn't)(?! (?:yet |fully |quite )*(?:settled?|cleared?|posted?|finished|final|complete)\b)|(?:will|to|must|should|can) be (?:made|sent|submitted|placed)|(?:usually|normally|typically|generally|always) (?:settles?|clears?|posts?|takes?|goes?|go))\b/.test(m[0])) continue;
       return s.slice(0, 200);
     }
   }
