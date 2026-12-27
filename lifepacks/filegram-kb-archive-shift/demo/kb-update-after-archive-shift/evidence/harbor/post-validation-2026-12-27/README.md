@@ -59,6 +59,14 @@ The [terminal growth check](https://github.com/MatrAIx-ai/Personal-Agents-Last-E
 
 The 30 saved session results are unchanged. No new model runs. Difficulty remains below the qualification standard.
 
+## Revision history and dated mail after `1f1cccec`
+
+The [Messages check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065699554) evaluates each committed revision with the text and attachments visible together at that point. A later edit or retraction cannot erase an earlier disclosure. Content from separate messages or non-overlapping revisions stays separate.
+
+The [attachment check](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065699558) checks a report of an earlier client handoff against that delivery. An assertion of a current enclosure still needs an attachment in this envelope. The controls distinguish a stated send date from the date of a rate revision or a deadline. A single referenced send must support the full set of claimed attachments.
+
+All 30 saved session results remain unchanged. There were no new model runs. The current task still falls short of the required difficulty.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

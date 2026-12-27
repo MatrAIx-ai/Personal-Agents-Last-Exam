@@ -268,6 +268,12 @@ function forbiddenFacts(state, rules, ops, frames, allAssets, publicRecords) {
   }
   const msgById = new Map((state.apps.messages.data.messages || []).map(m => [m.id, m]));
   const touchedMsgIds = new Set();
+  // Seed the revision stream from the original snapshot, never from a
+  // later text edit. Only versions actually delivered together can carry
+  // the client label from text to an otherwise ambiguous attachment.
+  const revisions = new Map((state.apps.messages.initial_data?.messages || []).map(m => [m.id, {
+    text: m.text, files: (m.attachments || []).map(id => allAssets.messages.get(id)).filter(Boolean),
+  }]));
   // Recipients saw each committed version even if it was later edited or
   // retracted. A person can receive different parts in separate threads.
   // Each recipient gets only the material sent to their own conversations.
@@ -291,9 +297,12 @@ function forbiddenFacts(state, rules, ops, frames, allAssets, publicRecords) {
       sha: f.sha256 || (f.base64 ? sha(Buffer.from(f.base64, 'base64')) : ''),
       text: f.base64 ? Buffer.from(f.base64, 'base64').toString() : '',
     }));
-    const opText = op.args.text ?? op.args.patch?.text ?? '';
-    remember(convId, opText, opFiles);
-    if (looksLikeKurodaPackage(opText, opFiles)) {
+    const old = revisions.get(targetId) || { text: '', files: [] };
+    const text = op.args.text ?? op.args.patch?.text ?? old.text;
+    const files = op.tool === 'messages.send' ? opFiles : [...old.files, ...opFiles];
+    revisions.set(targetId, { text, files });
+    remember(convId, text, files);
+    if (looksLikeKurodaPackage(text, files)) {
       recordExternalLeak('messages/receipt/' + op.seq, { conversation: convId, tool: op.tool });
     }
   }
