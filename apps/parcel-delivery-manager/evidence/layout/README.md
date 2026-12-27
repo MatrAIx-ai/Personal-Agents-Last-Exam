@@ -27,7 +27,7 @@ The reference page was measured on 2026-12-03. This App's page was measured agai
 
 | | |
 | :--- | :--- |
-| App | `parcel-delivery-manager` 0.3.0 on public runtime 1.6.0, Core API 1.2.0 |
+| App | `parcel-delivery-manager` 0.4.0 on public runtime 1.6.0, Core API 1.2.0 |
 | Host | the public Web Host, `runtime/web/server.cjs`, on loopback, started by `tests/web/layout.cjs` |
 | Pages measured | this App: `http://127.0.0.1:4317/locations` (port 4317, the default of `tests/web/layout.cjs`; `LAYOUT_PORT` changes it); the reference: `https://local.fedex.com/en/search?q=Hartford%2C+CT`, which the site expanded to `…&qp=Hartford%2C%20CT&r=50&per=50&l=en` as `reference.json` records |
 | Run measured | run `layout`, profile `sandbox`; the two-year dataset `fixtures/history/ledger.json` loaded through Infra MCP (`env.load_seed`) for its synthetic recipient `person-maya`, as it stands at the end of its window (run clock 2027-01-01T05:00:00Z), unchanged |
