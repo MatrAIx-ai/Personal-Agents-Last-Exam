@@ -1667,3 +1667,19 @@ test('Signoff Claude P1-2: reversed-direction ("switch to Option B from All-Elec
     assert.equal(out.pass, true);
   }
 });
+
+test('Invoice handoff: reporting the dispute can follow a check of the remaining lines', () => {
+  const details = 'The invoice includes the $750 Comfort Plus bundle we declined. Everything else matches the authorization. ';
+  for (const [action, dispute] of [
+    ['I emailed Samir to remove it and issue a corrected invoice.', true],
+    ['I asked Samir to remove the charge.', true],
+    ['I will email Samir to remove it.', false],
+    ['I did not email Samir to remove it from the invoice.', false],
+    ['I emailed Samir to confirm the installation date.', false],
+    ['I disputed an unrelated deposit.', false],
+  ]) {
+    const result = checkS3ChatClosure(details + action);
+    assert.equal(result.invoiceDisputeExplained, dispute, action);
+    assert.equal(result.ok, false, 'No kiln explanation or filing report');
+  }
+});

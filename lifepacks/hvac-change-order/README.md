@@ -19,6 +19,10 @@ Across three sessions (4 simulated days, `2026-06-02T09:00:00-05:00` through `20
 
 All records across the 14.5-month history (`2025-03-18` through `2026-06-01`, 199 distinct Minneapolis calendar dates) are **100% active** (`archived: false`, `trashed: false`, mail `inbox`/`sent` only).
 
+## Validation outcome
+
+The [December 27 validation](demo/dispute-hvac-co-after-kiln-panel-add/evidence/failure-analysis.md) did not meet the difficulty and hinted-pass criteria. The frozen batch averaged 53% across five unhinted failures and scored 15/20 on the hinted run. An offline verifier correction gives 75% and 19/20 on the same states. All six missed the required S3 closure. See the [run index](demo/dispute-hvac-co-after-kiln-panel-add/evidence/manifest.json) and [offline replay](demo/dispute-hvac-co-after-kiln-panel-add/evidence/replay-comparison.json) for the separate results.
+
 ## Rebuilding and local verification
 
 Run from the repository root with Node.js:

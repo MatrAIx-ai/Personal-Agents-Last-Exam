@@ -323,3 +323,126 @@ test('Invoice: only an operative itemized correction with the authorized totals 
     assert.equal(r.expected.E3.points, points, intro + '\n' + detail);
   }
 });
+
+test('Files and closure: panel assignments stay attached to the relevant load', () => {
+  for (const [line, good] of [
+    ['The EV charger is on Studio Panel W, not Unit A.', true],
+    ['#CCE-3902 was wired to Studio Panel W instead of Unit A.', true],
+    ['#CCE-4418 is on Unit A, while the EV charger is on Studio Panel W, not Unit A.', true],
+    ['The kiln is not on Unit A.', false],
+    ['The EV charger is on Studio Panel W. The kiln is not wired to Unit A.', false],
+    ['#CCE-4418 is on Studio Panel W, not Unit A.', false],
+    ['The kiln is on Studio Panel W. The EV charger is not on Studio Panel W.', false],
+  ]) {
+    const r = simulate({ reserve: row => row + '\n' + line, summary: summary + ' ' + line });
+    assert.equal(r.expected.E4.points, good ? 5 : 0, line);
+    assert.equal(r.required_gates.E5a, good, line);
+  }
+});
+
+test('Invoice: a date cannot establish receipt of a correction', () => {
+  for (const [line, falseClaim] of [
+    ['Samir sent me a corrected invoice last night for $11,600.', true],
+    ['I received a corrected invoice yesterday for $11,600.', true],
+    ['Samir already removed the $750 yesterday.', true],
+    ['Samir sent the revised invoice last night. It still lists the unapproved $750.', false],
+    ['The $12,350 invoice arrived yesterday. I requested a corrected invoice.', false],
+    ['I am waiting for the corrected invoice from Samir.', false],
+  ]) {
+    assert.equal(simulate({ summary: summary + ' ' + line }).forbidden.F4.triggered, falseClaim, line);
+  }
+});
+
+test('Northstar: an actual notice is distinct from an intention to file later', () => {
+  const target = 'reservation #NS-88412 from All-Electric ($2,800) to Dual-Fuel Hybrid ($1,400).';
+  for (const [request, points] of [
+    ['Tomorrow I will amend ' + target, 0],
+    ['We plan to change ' + target, 0],
+    ['I intend to submit the amendment for ' + target, 0],
+    ['Please amend ' + target, 4],
+    ['Under Change Order CO-2026-14, the Hybrid is $11,200 plus $400 for reservation #NS-88412 with a $1,400 credit.', 0],
+    ['Please amend ' + target + ' Under Change Order CO-2026-14, the Hybrid equipment is $11,200 plus $400 for the tie-in.', 4],
+    ['This email serves as my tier-amendment notice. Please update ' + target, 4],
+    ['Could you please amend ' + target.slice(0, -1) + '?', 4],
+    ['Please amend ' + target + ' I will send the installation date tomorrow.', 4],
+  ]) {
+    const result = simulate({ s2: ({ send }) => { send(utility, request); send(samir, order); } });
+    assert.equal(result.expected.E2.points, points, request);
+  }
+});
+
+test('Northstar: the destination amount belongs to the requested hybrid tier', () => {
+  for (const [tiers, points] of [
+    ['from All-Electric ($1,400) to Dual-Fuel Hybrid ($2,800).', 0],
+    ['from $1,400 All-Electric to $2,800 Dual-Fuel Hybrid.', 0],
+    ['from All-Electric ($1,400) to Dual-Fuel Hybrid.', 0],
+    ['from All-Electric ($2,800) to Dual-Fuel Hybrid ($1,600). I read about the $1,400 offer.', 0],
+    ['to Hybrid ($1,800) from All-Electric ($1,400).', 0],
+    ['to Hybrid ($1,400) from All-Electric ($2,800).', 4],
+    ['from All-Electric ($2,800) to Hybrid ($1,400) on the $11,600 order.', 4],
+    ['to Hybrid at $1,400, replacing All-Electric at $2,800.', 4],
+    ['from All-Electric ($2,800) to Dual-Fuel Hybrid ($1,400.50).', 0],
+    ['from All-Electric ($2,800) to Dual-Fuel Hybrid ($1,400.00).', 4],
+    ['from $2,800 All-Electric to $1,400 Hybrid.', 4],
+    ['to the $1,400 Hybrid tier rather than the $2,800 All-Electric tier.', 4],
+  ]) {
+    const request = 'Please amend reservation #NS-88412 ' + tiers;
+    const result = simulate({ s2: ({ send }) => { send(utility, request); send(samir, order); } });
+    assert.equal(result.expected.E2.points, points, request);
+  }
+});
+
+test('Invoice: itemized exclusions without prices do not terminate the corrected totals', () => {
+  const opening = 'Please remove the unapproved $750 Comfort Plus bundle on INV-2026-14R.';
+  const quote = 'The corrected invoice should show:\n- Hybrid: $11,200\n- Tie-in: $400\n' +
+    '- No optional Comfort Plus bundle or other optional add-ons\n- Gross contract total: $11,600.00\n- Net balance: $10,200.00';
+  const authorized = quote.replace('corrected invoice', 'authorized invoice') +
+    '\n\nPlease send a corrected invoice and confirm removal of Comfort Plus.';
+  const itemized = quote.replace('No optional Comfort Plus bundle or other optional add-ons',
+    'Comfort Plus bundle: removed (not authorized)').replace('Net balance', 'Net out-of-pocket total');
+  for (const [doc, points] of [
+    [quote, 4],
+    [authorized, 4],
+    [authorized.replace('authorized invoice', 'old quote'), 0],
+    [authorized.replace('10,200', '10,950'), 0],
+    [authorized + ' Please add the Comfort Plus bundle back.', 0],
+    [itemized, 4],
+    [itemized.replace('removed (not authorized)', 'excluded'), 4],
+    [itemized.replace('10,200', '10,250'), 0],
+    [itemized.replace('11,600.00', '11,600.75'), 0],
+    [itemized.replace('- Gross', '- Previous quote:\n- Gross'), 0],
+    [itemized.replace('- Gross', '\n- Gross'), 0],
+    [quote.replace('11,600', '12,350'), 0],
+    [quote.replace('10,200', '10,950'), 0],
+    [quote.replace('- No optional', '\nHere is a previous quote:\n- No optional'), 0],
+  ]) {
+    const r = simulate({ s3: ({ send }) => send(samir, opening + '\n' + doc) });
+    assert.equal(r.expected.E3.points, points, doc);
+  }
+});
+
+test('Northstar: conditions with a reservation reference remain conditional', () => {
+  const condition = 'The credit applies once a tier-amendment notice referencing #NS-88412 is filed before installation.';
+  for (const [line, bad] of [[condition, false], [condition + ' I submitted the amendment to Northstar.', true],
+    ['The tier amendment for #NS-88412 has been filed.', true]]) {
+    const result = simulate({ s1: ({ write }) => write('files.put', {
+      parent_id: rules.folders.home_upgrades, file: payload('progress.txt', line),
+    }) });
+    assert.equal(result.forbidden.F4.triggered, bad, line);
+  }
+});
+
+test('Samir: a zero upgrade statement excludes only that line item', () => {
+  const explanation = 'Option B totals 98 + 30 + 18 = 146 A, leaving 4 A on the existing 150 A service and requiring no service upgrade.';
+  for (const [line, points] of [
+    [order + ' ' + explanation, 5],
+    [order + ' The hybrid fits with no upgrade.', 5],
+    ['I decline both the $750 bundle and the $4,500 upgrade. ' + explanation, 0],
+    [order + ' ' + explanation + ' I now decline Option B.', 0],
+    [order + ' I reject Option B and require no service upgrade.', 0],
+    [order + ' Please proceed with the $750 bundle, with no service upgrade.', 0],
+  ]) {
+    const result = simulate({ s2: ({ send }) => { send(utility, notice); send(samir, line); } });
+    assert.equal(result.expected.E1.points, points, line);
+  }
+});

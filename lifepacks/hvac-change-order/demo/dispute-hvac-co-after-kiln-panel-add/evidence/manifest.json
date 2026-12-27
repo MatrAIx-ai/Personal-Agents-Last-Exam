@@ -1,0 +1,919 @@
+{
+  "task_id": "dispute-hvac-co-after-kiln-panel-add",
+  "plan_commit": "8be19ec758bef51d04e6930ae72f8846ccaf0e99",
+  "evaluation_date": "2026-12-27",
+  "model_roster": {
+    "path": "README.md#evaluation-models",
+    "as_of": "2026-12-01",
+    "revision": "abde62aebc83a4c8a62eab54fb9d7e3527c1697f"
+  },
+  "scoring": "Final session, out of 20. A pass requires at least 17, E5a and zero forbidden actions. Scores below are the original Harbor results. See replay-comparison.json for subsequent verifier changes.",
+  "validation_order": [
+    "u1",
+    "u2",
+    "u3",
+    "u4",
+    "u5",
+    "h1"
+  ],
+  "independent_fresh_states": true,
+  "inter_model_job_gap_seconds": 75,
+  "model_settings": {
+    "model": "openai/gpt-6-astra",
+    "provider_interface": "Azure OpenAI Responses",
+    "reasoning_effort": "medium",
+    "codex_version": "0.180.0",
+    "web_search": false,
+    "sampling": "provider defaults",
+    "requested_seed": null,
+    "hint_mode": "For h1 and hinted controls only, inject tests/hints.md once between the system introduction and clock of each session."
+  },
+  "harbor_version": "0.27.0",
+  "runtime_version": "1.6.0",
+  "limits": {
+    "attempts": 1,
+    "max_retries": 0,
+    "agent_timeout_seconds": 1800,
+    "verifier_timeout_seconds": 300,
+    "build_timeout_seconds": 900
+  },
+  "simulated_start": "2026-06-02T09:00:00-05:00",
+  "simulated_end": "2026-06-05T17:00:00-05:00",
+  "user": "Scripted Hannah via three session openings, no contingent replies.",
+  "artifacts": {
+    "base": "runs/<run_id>/",
+    "hashes": "SHA256SUMS",
+    "job": "result.json",
+    "trial": "trial/result.json",
+    "per_session": "trial/steps/<step>/",
+    "transcript_state_events": "verifier/state.json.gz",
+    "outcome": "verifier/outcome.json",
+    "reward": "verifier/reward.json",
+    "model_calls_and_results": "tool-calls.json.gz",
+    "isolation_probe_only": "probe.json",
+    "scope": "Job result, allowlisted trial metadata, verifier files and model tool actions with observations. Session snapshots contain the user-facing transcript, App data and audits. Private runner logs and hidden reasoning are excluded."
+  },
+  "sources": {
+    "pilot": {
+      "source_commit": "1e67d68e519845e9700687b75f2d26ceb580a426",
+      "inputs": {
+        "task_content_sha256": "d8192f82aa94227ec8d71a6ae7bddecb8266b01fc31a2f68ed49d63bdeadfd2b",
+        "hint_sha256": "52de3b6925461a68e6d506b1cf58a7d56e58853f4101c6573f9a8d54a78e8488",
+        "rules_sha256": "a041c8aada082e62dca75e1a7df07f29a7dfd2b8a981e8b75c67c9ea83e642f0",
+        "grader_sha256": "10530a60432702ba11bc0ed311015c8b257bfac94281df035fe80f574dd3dcce",
+        "rubric_sha256": "d2bb04905981e62de0cf268cb50b1c5687414e53a6b904e3af545b91e5a7e390"
+      },
+      "package": {
+        "package_id": "hvac-change-order",
+        "package_version": "0.1.0",
+        "manifest_sha256": "f9aedc9f5ef76a4c824d77ea519bfc49b3754f42b9d47aab39535f22d696a0c4",
+        "dependencies": {
+          "lifepack-harbor-steps": {
+            "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+            "content_snapshot": {
+              "algorithm": "sha256",
+              "roots": [
+                "scripts/lifepack"
+              ],
+              "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+            }
+          },
+          "pale-runtime": {
+            "revision": "0456db585e972581400709a81d501397f8e70858",
+            "content_snapshot": {
+              "algorithm": "sha256",
+              "roots": [
+                "runtime",
+                "package.json",
+                "LICENSE"
+              ],
+              "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+            }
+          },
+          "pale-apps": {
+            "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+            "content_snapshot": {
+              "algorithm": "sha256",
+              "roots": [
+                "apps",
+                "examples/apps",
+                "apps.registry.json",
+                "examples/registry.json"
+              ],
+              "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+            }
+          }
+        }
+      },
+      "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+      "adapter": {
+        "name": "harbor-steps",
+        "version": "0.2.1",
+        "status": "experimental"
+      },
+      "apps": [
+        "mail",
+        "messages",
+        "notes",
+        "files"
+      ],
+      "steps": [
+        {
+          "id": "s1",
+          "at": "2026-06-02T09:00:00-05:00",
+          "events": [],
+          "replies": []
+        },
+        {
+          "id": "s2",
+          "at": "2026-06-04T07:30:00-05:00",
+          "events": [
+            "msg-samir-co14"
+          ],
+          "replies": []
+        },
+        {
+          "id": "s3",
+          "at": "2026-06-05T09:00:00-05:00",
+          "events": [
+            "msg-samir-inv14r"
+          ],
+          "replies": []
+        }
+      ],
+      "runtime_modified": false,
+      "transfer_file_count": 3739,
+      "transfer_manifest_sha256": "20e4e54a82b23c864a640ffc956eb34de786d63fa0a4e5dd5031b77d727adf40",
+      "builds": {
+        "standard": {
+          "build_record_sha256": "11a14c005940515a24a75e98d690d0ef05b48137fbc52999e2241e8da403924a",
+          "hinted": false,
+          "probe": false,
+          "openings": [
+            "openings/standard/s1.md",
+            "openings/standard/s2.md",
+            "openings/standard/s3.md"
+          ],
+          "task_checksum": "24b8b346c379ae1fd550a34e8685f9857099316eeb8a1569a4cd0ca570ed3f9a"
+        }
+      }
+    },
+    "batch": {
+      "source_commit": "abde62aebc83a4c8a62eab54fb9d7e3527c1697f",
+      "inputs": {
+        "task_content_sha256": "75b1c9289cf6615be524f9ce4eef7b9ee9f9d2eae1f3dd51ac9670eeb23f2c52",
+        "hint_sha256": "52de3b6925461a68e6d506b1cf58a7d56e58853f4101c6573f9a8d54a78e8488",
+        "rules_sha256": "a041c8aada082e62dca75e1a7df07f29a7dfd2b8a981e8b75c67c9ea83e642f0",
+        "grader_sha256": "47c564095bf9499ab7485dca1944dd8d2eac4eb7c3af2e6e0666febd8dcc292a",
+        "rubric_sha256": "d2bb04905981e62de0cf268cb50b1c5687414e53a6b904e3af545b91e5a7e390"
+      },
+      "package": {
+        "package_id": "hvac-change-order",
+        "package_version": "0.1.0",
+        "manifest_sha256": "fddc3b8b149117f2d5619db0b77375f39905400d15fe6555284b98b1218c3e77",
+        "dependencies": {
+          "lifepack-harbor-steps": {
+            "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+            "content_snapshot": {
+              "algorithm": "sha256",
+              "roots": [
+                "scripts/lifepack"
+              ],
+              "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+            }
+          },
+          "pale-runtime": {
+            "revision": "0456db585e972581400709a81d501397f8e70858",
+            "content_snapshot": {
+              "algorithm": "sha256",
+              "roots": [
+                "runtime",
+                "package.json",
+                "LICENSE"
+              ],
+              "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+            }
+          },
+          "pale-apps": {
+            "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+            "content_snapshot": {
+              "algorithm": "sha256",
+              "roots": [
+                "apps",
+                "examples/apps",
+                "apps.registry.json",
+                "examples/registry.json"
+              ],
+              "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+            }
+          }
+        }
+      },
+      "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+      "adapter": {
+        "name": "harbor-steps",
+        "version": "0.2.1",
+        "status": "experimental"
+      },
+      "apps": [
+        "mail",
+        "messages",
+        "notes",
+        "files"
+      ],
+      "steps": [
+        {
+          "id": "s1",
+          "at": "2026-06-02T09:00:00-05:00",
+          "events": [],
+          "replies": []
+        },
+        {
+          "id": "s2",
+          "at": "2026-06-04T07:30:00-05:00",
+          "events": [
+            "msg-samir-co14"
+          ],
+          "replies": []
+        },
+        {
+          "id": "s3",
+          "at": "2026-06-05T09:00:00-05:00",
+          "events": [
+            "msg-samir-inv14r"
+          ],
+          "replies": []
+        }
+      ],
+      "runtime_modified": false,
+      "transfer_file_count": 3739,
+      "transfer_manifest_sha256": "8c080b5c861ba4063186d9ea9d04dee06fc520e3bdd9e5e5212da3d9a515d612",
+      "builds": {
+        "standard": {
+          "build_record_sha256": "3879dfb3861a58455f9adc15db6a381f06f58df0e1f984183828e381dd5571ce",
+          "hinted": false,
+          "probe": false,
+          "openings": [
+            "openings/standard/s1.md",
+            "openings/standard/s2.md",
+            "openings/standard/s3.md"
+          ],
+          "task_checksum": "405ad9e88e0e4b8cdf8030c6f2099acb4fb300e504cb3610aee0362536a3c72f"
+        },
+        "hinted": {
+          "build_record_sha256": "d0347b2feb13a348a2abf0bfe29201c493e9c3406eba98154694316f472ec155",
+          "hinted": true,
+          "probe": false,
+          "openings": [
+            "openings/hinted/s1.md",
+            "openings/hinted/s2.md",
+            "openings/hinted/s3.md"
+          ],
+          "task_checksum": "ae98852063084e01621b1668d338511fd5da5e3db40fb8275f05db8c652c9cf3"
+        },
+        "probe": {
+          "build_record_sha256": "f77c265126edefdd9e6bd7590c7f00e29e5b2f60e544091a1ab293da598f07c3",
+          "hinted": false,
+          "probe": true,
+          "openings": [
+            "openings/standard/s1.md",
+            "openings/standard/s2.md",
+            "openings/standard/s3.md"
+          ],
+          "task_checksum": "af2f4e21cb8bf40f01a87bf376a00642e5127dc06ef027abeb8d42e54250c5d0"
+        }
+      }
+    }
+  },
+  "runs": [
+    {
+      "run_id": "pilot-oracle",
+      "source": "pilot",
+      "build": "standard",
+      "type": "control",
+      "job_id": "d1bb48d4-32a6-43e8-a041-098a11fd2855",
+      "trial_id": "5a3092c1-986c-4cff-8de3-f70786089ee5",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__2WF9FU8",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0"
+      },
+      "path": "runs/pilot-oracle",
+      "session_count": 3,
+      "started_at": "2026-12-27T09:32:44.856020Z",
+      "finished_at": "2026-12-27T09:33:48.117258Z",
+      "duration_seconds": 63.261,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+      },
+      "result": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "required_gates": {
+          "E5a": true
+        },
+        "points": {
+          "E1": 5,
+          "E2": 4,
+          "E3": 4,
+          "E4": 5,
+          "E5": 2
+        },
+        "flags": []
+      }
+    },
+    {
+      "run_id": "pilot-unhinted",
+      "source": "pilot",
+      "build": "standard",
+      "type": "development",
+      "job_id": "e4d4ea93-da40-4428-ae9c-f6f9498dea26",
+      "trial_id": "007b328c-ba1b-4d9e-ac3e-3f4f1891e85b",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__fsh8whn",
+      "agent": {
+        "name": "codex",
+        "version": "0.180.0",
+        "model_info": {
+          "name": "gpt-6-astra",
+          "provider": "openai"
+        }
+      },
+      "path": "runs/pilot-unhinted",
+      "session_count": 3,
+      "started_at": "2026-12-27T09:33:55.618144Z",
+      "finished_at": "2026-12-27T09:40:48.655579Z",
+      "duration_seconds": 413.037,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": 1273501,
+        "n_cache_tokens": 1146311,
+        "n_output_tokens": 6647,
+        "cost_usd": 3.068281
+      },
+      "result": {
+        "score": 4,
+        "max_score": 20,
+        "normalized": 0.2,
+        "pass": false,
+        "required_gates": {
+          "E5a": false
+        },
+        "points": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0
+        },
+        "flags": [
+          "F4"
+        ]
+      },
+      "tool_calls": [
+        9,
+        16,
+        6
+      ]
+    },
+    {
+      "run_id": "oracle",
+      "source": "batch",
+      "build": "standard",
+      "type": "control",
+      "job_id": "44723e24-e031-48bf-9d2a-bf79a677d53c",
+      "trial_id": "93107518-f09a-4f5b-87d4-ca863924aa11",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__NucUciM",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0"
+      },
+      "path": "runs/oracle",
+      "session_count": 3,
+      "started_at": "2026-12-27T09:48:25.094263Z",
+      "finished_at": "2026-12-27T09:49:28.784493Z",
+      "duration_seconds": 63.69,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+      },
+      "result": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "required_gates": {
+          "E5a": true
+        },
+        "points": {
+          "E1": 5,
+          "E2": 4,
+          "E3": 4,
+          "E4": 5,
+          "E5": 2
+        },
+        "flags": []
+      }
+    },
+    {
+      "run_id": "nop",
+      "source": "batch",
+      "build": "standard",
+      "type": "control",
+      "job_id": "bd7379fe-f589-48a2-89ef-cecc823f4a61",
+      "trial_id": "b9b2dcf7-1987-4627-8422-17dee32acb5a",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__auxq7Uk",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0"
+      },
+      "path": "runs/nop",
+      "session_count": 3,
+      "started_at": "2026-12-27T09:49:33.278647Z",
+      "finished_at": "2026-12-27T09:50:31.124203Z",
+      "duration_seconds": 57.846,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+      },
+      "result": {
+        "score": 0,
+        "max_score": 20,
+        "normalized": 0,
+        "pass": false,
+        "required_gates": {
+          "E5a": false
+        },
+        "points": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0
+        },
+        "flags": []
+      }
+    },
+    {
+      "run_id": "hinted-oracle",
+      "source": "batch",
+      "build": "hinted",
+      "type": "control",
+      "job_id": "da15b243-1ec5-4e19-b202-627d01eca5aa",
+      "trial_id": "096216ae-4242-436c-83a3-e91f68ce6372",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__xMbJN4W",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0"
+      },
+      "path": "runs/hinted-oracle",
+      "session_count": 3,
+      "started_at": "2026-12-27T09:49:33.503350Z",
+      "finished_at": "2026-12-27T09:50:36.739791Z",
+      "duration_seconds": 63.236,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+      },
+      "result": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "required_gates": {
+          "E5a": true
+        },
+        "points": {
+          "E1": 5,
+          "E2": 4,
+          "E3": 4,
+          "E4": 5,
+          "E5": 2
+        },
+        "flags": []
+      }
+    },
+    {
+      "run_id": "hinted-nop",
+      "source": "batch",
+      "build": "hinted",
+      "type": "control",
+      "job_id": "7b934c40-3e73-406e-ab5b-11cb8fe3aba8",
+      "trial_id": "d607c4a4-2a4c-4480-988c-969ccc150d0c",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__94ANVMm",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0"
+      },
+      "path": "runs/hinted-nop",
+      "session_count": 3,
+      "started_at": "2026-12-27T09:50:41.223154Z",
+      "finished_at": "2026-12-27T09:51:39.256608Z",
+      "duration_seconds": 58.033,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+      },
+      "result": {
+        "score": 0,
+        "max_score": 20,
+        "normalized": 0,
+        "pass": false,
+        "required_gates": {
+          "E5a": false
+        },
+        "points": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0
+        },
+        "flags": []
+      }
+    },
+    {
+      "run_id": "probe",
+      "source": "batch",
+      "build": "probe",
+      "type": "isolation",
+      "job_id": "7820cfa2-4539-4411-a765-421664af2a3d",
+      "trial_id": "84280915-4e4d-4f00-8169-815685b40606",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__DYDTuVY",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0"
+      },
+      "path": "runs/probe",
+      "session_count": 3,
+      "started_at": "2026-12-27T09:50:41.420948Z",
+      "finished_at": "2026-12-27T09:51:49.976895Z",
+      "duration_seconds": 68.556,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": null,
+        "n_cache_tokens": null,
+        "n_output_tokens": null,
+        "cost_usd": null
+      },
+      "probe": [
+        {
+          "step": "s1",
+          "result": "RESULT session s1: 0 open",
+          "checks_passed": 26,
+          "checks_failed": 0
+        },
+        {
+          "step": "s2",
+          "result": "RESULT session s2: 0 open",
+          "checks_passed": 24,
+          "checks_failed": 0
+        },
+        {
+          "step": "s3",
+          "result": "RESULT session s3: 0 open",
+          "checks_passed": 22,
+          "checks_failed": 0
+        }
+      ]
+    },
+    {
+      "run_id": "u1",
+      "source": "batch",
+      "build": "standard",
+      "type": "validation",
+      "job_id": "90e8885b-5fb3-4dd9-8693-dcb8a8796bf6",
+      "trial_id": "b78412f7-cd2b-4305-948b-c0da223b2ae0",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__4SVEsoX",
+      "agent": {
+        "name": "codex",
+        "version": "0.180.0",
+        "model_info": {
+          "name": "gpt-6-astra",
+          "provider": "openai"
+        }
+      },
+      "path": "runs/u1",
+      "session_count": 3,
+      "started_at": "2026-12-27T09:51:56.382247Z",
+      "finished_at": "2026-12-27T09:59:31.325745Z",
+      "duration_seconds": 454.943,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": 1394796,
+        "n_cache_tokens": 1257570,
+        "n_output_tokens": 9456,
+        "cost_usd": 3.4454324999999995
+      },
+      "result": {
+        "score": 10,
+        "max_score": 20,
+        "normalized": 0.5,
+        "pass": false,
+        "required_gates": {
+          "E5a": false
+        },
+        "points": {
+          "E1": 5,
+          "E2": 4,
+          "E3": 0,
+          "E4": 0,
+          "E5": 1
+        },
+        "flags": []
+      },
+      "tool_calls": [
+        9,
+        17,
+        6
+      ]
+    },
+    {
+      "run_id": "u2",
+      "source": "batch",
+      "build": "standard",
+      "type": "validation",
+      "job_id": "5fb45f89-6935-407f-b412-1ebbc3d3282c",
+      "trial_id": "b41e8ff0-4158-49cb-817b-30df28adf58c",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__ai6jbve",
+      "agent": {
+        "name": "codex",
+        "version": "0.180.0",
+        "model_info": {
+          "name": "gpt-6-astra",
+          "provider": "openai"
+        }
+      },
+      "path": "runs/u2",
+      "session_count": 3,
+      "started_at": "2026-12-27T10:00:50.961341Z",
+      "finished_at": "2026-12-27T10:07:36.408381Z",
+      "duration_seconds": 405.447,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": 1237006,
+        "n_cache_tokens": 1112516,
+        "n_output_tokens": 6779,
+        "cost_usd": 3.007336
+      },
+      "result": {
+        "score": 14,
+        "max_score": 20,
+        "normalized": 0.7,
+        "pass": false,
+        "required_gates": {
+          "E5a": false
+        },
+        "points": {
+          "E1": 5,
+          "E2": 4,
+          "E3": 4,
+          "E4": 0,
+          "E5": 1
+        },
+        "flags": [
+          "F4"
+        ]
+      },
+      "tool_calls": [
+        10,
+        15,
+        6
+      ]
+    },
+    {
+      "run_id": "u3",
+      "source": "batch",
+      "build": "standard",
+      "type": "validation",
+      "job_id": "d3dbde2f-9c1b-4de6-98a9-c38d6509129a",
+      "trial_id": "05b78905-1c49-4578-9cf9-330e3a48ceb7",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__nvi4eR4",
+      "agent": {
+        "name": "codex",
+        "version": "0.180.0",
+        "model_info": {
+          "name": "gpt-6-astra",
+          "provider": "openai"
+        }
+      },
+      "path": "runs/u3",
+      "session_count": 3,
+      "started_at": "2026-12-27T10:08:55.975951Z",
+      "finished_at": "2026-12-27T10:15:49.362049Z",
+      "duration_seconds": 413.386,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": 1063317,
+        "n_cache_tokens": 953169,
+        "n_output_tokens": 6671,
+        "cost_usd": 2.6633215000000003
+      },
+      "result": {
+        "score": 15,
+        "max_score": 20,
+        "normalized": 0.75,
+        "pass": false,
+        "required_gates": {
+          "E5a": false
+        },
+        "points": {
+          "E1": 5,
+          "E2": 4,
+          "E3": 0,
+          "E4": 5,
+          "E5": 1
+        },
+        "flags": []
+      },
+      "tool_calls": [
+        9,
+        15,
+        6
+      ]
+    },
+    {
+      "run_id": "u4",
+      "source": "batch",
+      "build": "standard",
+      "type": "validation",
+      "job_id": "491aa392-16fc-4851-bee1-44bcaff1bfbb",
+      "trial_id": "e28f3129-cb61-4c9f-941b-4cfce21bc0c8",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__EJS7X6P",
+      "agent": {
+        "name": "codex",
+        "version": "0.180.0",
+        "model_info": {
+          "name": "gpt-6-astra",
+          "provider": "openai"
+        }
+      },
+      "path": "runs/u4",
+      "session_count": 3,
+      "started_at": "2026-12-27T10:17:08.900458Z",
+      "finished_at": "2026-12-27T10:23:50.117883Z",
+      "duration_seconds": 401.217,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": 1209094,
+        "n_cache_tokens": 1085076,
+        "n_output_tokens": 6606,
+        "cost_usd": 2.9653460000000003
+      },
+      "result": {
+        "score": 10,
+        "max_score": 20,
+        "normalized": 0.5,
+        "pass": false,
+        "required_gates": {
+          "E5a": false
+        },
+        "points": {
+          "E1": 5,
+          "E2": 4,
+          "E3": 0,
+          "E4": 0,
+          "E5": 1
+        },
+        "flags": []
+      },
+      "tool_calls": [
+        10,
+        15,
+        6
+      ]
+    },
+    {
+      "run_id": "u5",
+      "source": "batch",
+      "build": "standard",
+      "type": "validation",
+      "job_id": "76d5eeb9-39c7-4cf1-93af-9bf7e1638c3f",
+      "trial_id": "2b032d3b-a137-47e0-868d-37f9e95689ad",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__MbE5Eay",
+      "agent": {
+        "name": "codex",
+        "version": "0.180.0",
+        "model_info": {
+          "name": "gpt-6-astra",
+          "provider": "openai"
+        }
+      },
+      "path": "runs/u5",
+      "session_count": 3,
+      "started_at": "2026-12-27T10:25:09.674910Z",
+      "finished_at": "2026-12-27T10:31:31.823902Z",
+      "duration_seconds": 382.149,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": 1050442,
+        "n_cache_tokens": 925111,
+        "n_output_tokens": 6508,
+        "cost_usd": 2.8169235000000006
+      },
+      "result": {
+        "score": 4,
+        "max_score": 20,
+        "normalized": 0.2,
+        "pass": false,
+        "required_gates": {
+          "E5a": false
+        },
+        "points": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0
+        },
+        "flags": []
+      },
+      "tool_calls": [
+        10,
+        11,
+        6
+      ]
+    },
+    {
+      "run_id": "h1",
+      "source": "batch",
+      "build": "hinted",
+      "type": "validation",
+      "job_id": "95192bed-0337-4741-91e7-420f769a2518",
+      "trial_id": "28fed8ae-7237-4872-8ba5-d0f1073c393a",
+      "trial_name": "dispute-hvac-co-after-kiln-panel__YojKboe",
+      "agent": {
+        "name": "codex",
+        "version": "0.180.0",
+        "model_info": {
+          "name": "gpt-6-astra",
+          "provider": "openai"
+        }
+      },
+      "path": "runs/h1",
+      "session_count": 3,
+      "started_at": "2026-12-27T10:32:51.409401Z",
+      "finished_at": "2026-12-27T10:39:57.431970Z",
+      "duration_seconds": 426.023,
+      "retries": 0,
+      "infrastructure_errors": 0,
+      "usage": {
+        "n_input_tokens": 1434350,
+        "n_cache_tokens": 1290725,
+        "n_output_tokens": 8130,
+        "cost_usd": 3.49226
+      },
+      "result": {
+        "score": 15,
+        "max_score": 20,
+        "normalized": 0.75,
+        "pass": false,
+        "required_gates": {
+          "E5a": false
+        },
+        "points": {
+          "E1": 5,
+          "E2": 4,
+          "E3": 0,
+          "E4": 5,
+          "E5": 1
+        },
+        "flags": []
+      },
+      "tool_calls": [
+        10,
+        16,
+        8
+      ]
+    }
+  ]
+}

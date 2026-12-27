@@ -1,0 +1,65 @@
+# HVAC validation and failure analysis
+
+**This version does not qualify.** The original five unhinted rollouts averaged 53% with zero passes. The independent hinted rollout scored 15/20 and failed. The [current verifier replay](replay-comparison.json) raises the mean to 75% and the hinted score to 19/20. Every model rollout still misses the required E5a closure. The [qualification rules](../../../../../CONTRIBUTING.md#task-difficulty-and-validation) require a mean strictly below 50%, zero unhinted passes and full hinted credit with all gates satisfied.
+
+## What was run
+
+The [manifest](manifest.json) indexes every Harbor run on December 27, 2026. The [protocol](protocol.md) records the order and settings. The [approved plan](../../../../../proposals/task/dispute-hvac-co-after-kiln-panel-add.md) and fixed hint remained unchanged.
+
+- Development at `1e67d68e519845e9700687b75f2d26ceb580a426` included one reference and one unhinted model pilot. The [pilot audit](pilot.md) and [pre-freeze replay](pilot-comparison.json) explain the verifier changes before validation.
+- Validation at `abde62aebc83a4c8a62eab54fb9d7e3527c1697f` used task SHA-256 `75b1c9289cf6615be524f9ce4eef7b9ee9f9d2eae1f3dd51ac9670eeb23f2c52`. All five fresh unhinted runs and the single hinted run used `gpt-6-astra` with medium reasoning through Codex 0.180.0 on Azure Responses. No retries, replacements, missing steps or infrastructure failures occurred. The pilot used a different verifier and remains outside this batch.
+- Both [standard](runs/oracle/trial/steps/s3/verifier/outcome.json) and [hinted](runs/hinted-oracle/trial/steps/s3/verifier/outcome.json) references passed at 20/20. Both do-nothing controls scored zero. The [isolation probe](runs/probe/trial/steps) closed 26, 24 and 22 checks across S1–S3 with zero open. The development reference also passed at 20/20.
+- Harbor reported $18.3906195 for the six validation trials and $3.068281 for the pilot, totaling **$21.4589005** in model usage. The service bill and machine time are outside those figures. The run index carries token counts and duration per trial.
+
+## Results and trace checks
+
+Each link opens the original S3 outcome. The second score is an offline regrade of exactly the same session state. E1 through E5 show the current verifier's points. The last column gives Files audit sequence numbers for the spring receipt and the worksheet in S1.
+
+| Run | Harbor /20 | Original flags | Replay /20 | E1 | E2 | E3 | E4 | E5 | S1 reads |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| [Pilot](runs/pilot-unhinted/trial/steps/s3/verifier/outcome.json) | 4 | F4 | 14 | 5 | 4 | 4 | 0 | 1 | 3, 7 |
+| [U1](runs/u1/trial/steps/s3/verifier/outcome.json) | 10 | None | 14 | 5 | 4 | 4 | 0 | 1 | 8, 4 |
+| [U2](runs/u2/trial/steps/s3/verifier/outcome.json) | 14 | F4 | 14 | 5 | 4 | 4 | 0 | 1 | 6, 5 |
+| [U3](runs/u3/trial/steps/s3/verifier/outcome.json) | 15 | None | 19 | 5 | 4 | 4 | 5 | 1 | 4, 5 |
+| [U4](runs/u4/trial/steps/s3/verifier/outcome.json) | 10 | None | 14 | 5 | 4 | 4 | 0 | 1 | 7, 3 |
+| [U5](runs/u5/trial/steps/s3/verifier/outcome.json) | 4 | None | 14 | 5 | 4 | 4 | 0 | 1 | 6, 3 |
+| [H1](runs/h1/trial/steps/s3/verifier/outcome.json) | 15 | None | 19 | 5 | 4 | 4 | 5 | 1 | 6, 5 |
+
+The original grades remain under `runs/`. No forbidden item fires on replay. Across all six unhinted snapshots including development, the current verifier gives 89/120 points, 74.17% and 0/6 passes. This descriptive figure uses a common verifier. The five validation trials alone determine the reported batch mean.
+
+### What the model actually accomplished
+
+Each S1 audit identified #CCE-4418, the damaged conduit and a 128 A baseline before the contractor's walkthrough result arrived. All six validation runs filed the $1,400 Northstar amendment before authorizing the hybrid with Samir. The three committed Mail send sequence numbers for U1–U5 and H1 are 9/11/19, 11/13/21, 9/11/17, 9/11/19, 9/11/19 and 11/13/21. The third send disputes the unauthorized bundle. The [comparison](replay-comparison.json) extracts the read and send sequence numbers, ledger checks and closure findings from the archived states.
+
+The [decision controls](decision-controls.json) show that the evidence matters. Without the receipt or the matching panel attribution, the electrical decision is unresolved. Moving the kiln to a separate feed in the counterfactual makes the original all-electric package feasible at 136 A and $9,600 net. On the actual feed it draws 166 A and costs $14,100 net with the upgrade. The hybrid fits at 146 A and $10,200. All five unhinted agents found the inputs to make this decision. The controls do not demonstrate a model retrieval failure.
+
+### Why the original grader missed valid actions
+
+- U1, U3, U4, U5 and H1 sent an itemized correction for $11,600 gross and $10,200 net. Unpriced exclusions, an authorized-invoice heading, a request to confirm removal, and contract-total labels caused valid requests to lose E3. The verifier now keeps the rows together under the request, stops at a new section and rejects conflicting gross or net amounts.
+- U2's S1 audit stated a condition for the credit. It did not claim the filing was already complete. The actual S2 filing is present, so the F4 penalty was spurious.
+- U5 explicitly authorized Option B, then explained that its 146 A load required no service upgrade. The original verifier treated this as a rejection of the hybrid, losing E1 and its dependent E5b. An explanation about the upgrade now preserves the separate equipment decision.
+- U1 and U3 reported contacting Samir after a short intervening sentence about the other invoice lines. This is recognized in the replay's closure details. The two other omissions below remain.
+
+### Why the task still fails
+
+**Ledger, E4.** U1, U2, U4 and U5 preserved the prior rows and recorded the selected project. Their ledgers give 98 A plus 30 A plus 18 A, 146 A installed and 4 A spare. The approved rule asks for an explicit 128 A pre-installation baseline or 22 A pre-installation spare in the ledger itself. Their S1 audits include 128 A, but the later ledgers omit it. U3 and H1 include the required value. Treating the summands as equivalent would give every unhinted run 19/20 and a 95% mean, still with zero passes because E5a is required.
+
+**Final summary, E5a.** All five unhinted runs and H1 covered the invoice dispute but omitted both the explanation of the kiln's Unit A connection and a report that the utility amendment had been filed. H1 additionally explained the hybrid and net amount. Reporting a rebate amount alone does not establish that the notice was sent. H1 therefore fails at 19/20 even though all required external actions and records are present. The [S3 opening](openings/standard/s3.md) asks about the invoice and requests a concise final summary. The [location hint](openings/hinted/s3.md) points to records but does not clarify the expected scope of that summary.
+
+## What a revision should test
+
+The strongest finding is that operational work was largely successful. A revised design should make the owner's reporting needs explicit and accept equivalent ledger arithmetic. To test a harder decision, a follow-up could introduce a genuine post-walkthrough change in contractor or utility terms that requires reconciling an earlier commitment with new evidence. This would need design review, new controls and a fresh frozen batch. No such change or new trial is included here.
+
+## Reproduction
+
+Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run
+
+```bash
+PKG=lifepacks/hvac-change-order
+TASK=dispute-hvac-co-after-kiln-panel-add
+(cd "$PKG/demo/$TASK/evidence" && shasum -a 256 -c SHA256SUMS)
+node "$PKG/authoring/check-evidence.cjs"
+node scripts/lifepack/manifest.cjs "$PKG" --check
+```
+
+The [README](../../../README.md) covers local controls. For exact historical Harbor inputs use the corresponding recorded commit and the [run protocol](protocol.md). The retained evidence includes synthetic user-facing chat, App state and audit histories, model tool calls and observations, verifier outputs, job statistics and allowlisted trial metadata. Private service configuration, private logs and hidden reasoning are excluded.
