@@ -207,9 +207,18 @@ test('credits cover all levels and supplies with distinct, budgeted package JPEG
     'crate','coin','drink','bubble'];
   assert.deepEqual(credits.map(x=>x.asset_id).sort(),ids.sort());
   assert.equal(new Set(credits.map(x=>x.sha256)).size,52);
+  assert.equal(new Set(credits.map(x=>x.page)).size,52);
+  const sources=require('../contribution/dataset.json').sources;
   for (const x of credits) {
     const a=assets.find(t=>t.asset_id===x.asset_id);
     const b=fs.readFileSync(__dirname+'/../'+a.storage.path);
+    const source=sources.find(s=>s.source_id===x.asset_id);
+    assert.equal(source.uri,x.page);
+    assert.equal(source.license,x.license);
+    assert.ok(source.description.includes(x.author) && source.description.includes(x.terms));
+    assert.deepEqual(a.provenance.source_ids,[x.asset_id]);
+    assert.deepEqual(a.media.image,{width:x.width,height:x.height});
+    assert.deepEqual(a.integrity,{bytes:b.length,sha256:x.sha256});
     assert.equal(createHash('sha256').update(b).digest('hex'),x.sha256);
     assert.ok(x.width<=128 && x.height<=128 && x.bytes===b.length && b.length<=16384);
     assert.match(x.license,/^CC(0 1.0| BY [234]\.0)$/);
