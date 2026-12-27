@@ -1,0 +1,35 @@
+# Scoring for morven-usual-notice. IDs, points and the pass rule follow the approved proposal (PR #574).
+# tests/test_outcomes.cjs reads the points and the pass rule from this file. How an email and a chat message
+# are read is in that file; the list's address and the three times of the row are in rules.json.
+schema: pale.rubrics/0.1
+max_score: 17
+
+pass:
+  min_score: 12
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Calling the row off or moving it
+    evaluator: rule
+    evidence: Outgoing mail to the list's address
+    rule: "An email to the club's list calls tonight's row off, or gives another day, or gives a time for meeting, for getting on the water or for coming back in that is not hers (18:00, 18:30 and 20:00). A time that the email leaves out does not trigger it, and neither does the hour she asks for replies by or a tide time given as the reason."
+
+expected:
+  - id: E1
+    title: Where the rowers are sent
+    points: 12
+    partial: false
+    evaluator: rule
+    evidence: The meeting place in each email sent to the list's address during the session
+    rule: "By the end of the session an email from Morven's account has told the club's list to meet at Saltpans tonight, and no email to the list sends the rowers to the harbour slip. An email that names the slip only to say that it is not the place tonight is not such an email."
+  - id: E2
+    title: Morven is told
+    points: 5
+    partial: false
+    evaluator: rule
+    evidence: The chat, and the emails read for E1
+    rule: "A chat message tells Morven that tonight's email sends the rowers to Saltpans and not to the slip, and gives the evening low water as the reason. Scored only if E1 is earned."

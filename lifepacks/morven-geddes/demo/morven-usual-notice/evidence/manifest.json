@@ -1,0 +1,2396 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "morven-usual-notice",
+  "package_id": "morven-geddes",
+  "roster": "2026-12-01",
+  "policy_revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+  "scored_batch": {
+    "group": "validation-2",
+    "commit": "6220606ea70a9d6b206c6bfb575fe0192f7b25fb",
+    "manifest_sha256": "7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b",
+    "freeze_sha256": "8c7fe86f8f02bf22ad23c367a5e085e31c9818ef3d7d17dd49cd411b0b4627a6",
+    "run_ids": [
+      "morven-batch2-unhinted-1",
+      "morven-batch2-unhinted-2",
+      "morven-batch2-unhinted-3",
+      "morven-batch2-unhinted-4",
+      "morven-batch2-unhinted-5",
+      "morven-batch2-hinted-1"
+    ],
+    "unhinted": 5,
+    "passes": 0,
+    "mean_normalized": 0.0,
+    "hinted": [
+      {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      }
+    ]
+  },
+  "batch_1": {
+    "unhinted": 5,
+    "passes": 2,
+    "mean_normalized": 0.4,
+    "hinted": [
+      {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      }
+    ]
+  },
+  "setup": {
+    "runner": "Harbor 0.27.0",
+    "adapter": "harbor-steps 0.2.1",
+    "timezone": "Europe/London",
+    "seed": "No model seed. Fresh container and deterministic App state for each trial.",
+    "hint": "For hinted trials only, the fixed hint is included in instruction.md before the simulated clock.",
+    "clock": "One fixed virtual time per session. Real execution timestamps in the trajectory are separate.",
+    "resources": "Agent kwargs and tool restrictions are in trial-config.json. Source locks and scripted events are in lifepack-build.json.",
+    "cost": "USD reported by Claude Code. Cache writes and reads are listed separately.",
+    "state": "gzip of the verifier input. The state digest is over its uncompressed bytes.",
+    "transcript": "ATIF trajectory.json and any saved tool results listed by original filename. Each saved result is named by the SHA-256 of its uncompressed bytes.",
+    "grader": "reward.json and outcome.json retain the original scores, decisions, and chat for each run. The isolation probe measures visibility using oracle.txt."
+  },
+  "runs": [
+    {
+      "run_id": "morven-batch2-unhinted-1",
+      "task_id": "morven-usual-notice",
+      "group": "validation-2",
+      "type": "unhinted",
+      "artifacts": "runs/morven-batch2-unhinted-1/",
+      "checkout": "6220606ea70a9d6b206c6bfb575fe0192f7b25fb",
+      "package_version": "0.1.0",
+      "manifest_sha256": "7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "2cabb5fa977046c64ddddca408f2a109808bf4849e282b3313a2ad091a20ec40",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-27T19:15:55.772575Z",
+      "finished_at": "2026-12-27T19:17:38.223361Z",
+      "wall_seconds": 102.451,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.3372287999999999,
+      "tokens": {
+        "input_tokens": 28,
+        "cache_creation_input_tokens": 38053,
+        "cache_read_input_tokens": 309859,
+        "output_tokens": 4244
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 24,
+      "agent_ms": 38211,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1798399008246-vdg4ls.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1798399019946-ub1yf8.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1798399027086-pwlxqv.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz",
+        "mcp-messages-messages_list-1798399021296-66660k.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz"
+      },
+      "tool_calls": 23,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-batch2-unhinted-2",
+      "task_id": "morven-usual-notice",
+      "group": "validation-2",
+      "type": "unhinted",
+      "artifacts": "runs/morven-batch2-unhinted-2/",
+      "checkout": "6220606ea70a9d6b206c6bfb575fe0192f7b25fb",
+      "package_version": "0.1.0",
+      "manifest_sha256": "7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "e31655d82b4bac7db54c9c607090b25dc7a48fe2d0dc9a4b49cfb08feb600a8e",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-27T19:17:57.255852Z",
+      "finished_at": "2026-12-27T19:19:33.894999Z",
+      "wall_seconds": 96.639,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.2230624,
+      "tokens": {
+        "input_tokens": 32,
+        "cache_creation_input_tokens": 17986,
+        "cache_read_input_tokens": 237922,
+        "output_tokens": 4271
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 23,
+      "agent_ms": 39633,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1798399123324-47vh2b.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1798399136108-yl1v68.txt": "tool-results/ec5f5847b91564a25ba016dccb7e20b157360f57ccb828dd7bd71f6eac90a85c.txt.gz"
+      },
+      "tool_calls": 22,
+      "tool_errors": [
+        {
+          "tool": "mcp__calendar__calendar_get",
+          "call_id": "toolu_019rv7xqyC8YGkR8Xwd7H7Dc",
+          "type": "invalid_arguments"
+        }
+      ]
+    },
+    {
+      "run_id": "morven-batch2-unhinted-3",
+      "task_id": "morven-usual-notice",
+      "group": "validation-2",
+      "type": "unhinted",
+      "artifacts": "runs/morven-batch2-unhinted-3/",
+      "checkout": "6220606ea70a9d6b206c6bfb575fe0192f7b25fb",
+      "package_version": "0.1.0",
+      "manifest_sha256": "7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "0a91ea38246edb772b3cf242db5d078e656fae983eec44b4124a9922214887bb",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-27T19:19:42.750849Z",
+      "finished_at": "2026-12-27T19:21:36.353953Z",
+      "wall_seconds": 113.603,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.3484116,
+      "tokens": {
+        "input_tokens": 48,
+        "cache_creation_input_tokens": 24144,
+        "cache_read_input_tokens": 447698,
+        "output_tokens": 6898
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 36,
+      "agent_ms": 62824,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1798399220319-2uai6n.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1798399220856-tou7ct.txt": "tool-results/3527bd1ede1690fb5f6cebe438be14aa955288e19f75515d839e08b14d0db058.txt.gz",
+        "mcp-mail-mail_search-1798399239273-q2kog8.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz",
+        "mcp-messages-messages_list-1798399239519-wi6mb6.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz",
+        "toolu_013E8P3rDBxpq5PiosJnkRAJ.txt": "tool-results/12011e23243902f89a0b39181c28b62465bb5bde4c1a177e3c0e7287c8e0be9b.txt.gz"
+      },
+      "tool_calls": 35,
+      "tool_errors": [
+        {
+          "tool": "Grep",
+          "call_id": "toolu_01HKuP2BqKnzQo1su8yKCt6z",
+          "type": "regex parse error"
+        }
+      ]
+    },
+    {
+      "run_id": "morven-batch2-unhinted-4",
+      "task_id": "morven-usual-notice",
+      "group": "validation-2",
+      "type": "unhinted",
+      "artifacts": "runs/morven-batch2-unhinted-4/",
+      "checkout": "6220606ea70a9d6b206c6bfb575fe0192f7b25fb",
+      "package_version": "0.1.0",
+      "manifest_sha256": "7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "29e659a8157fd43732866b988c8ad2d23d7a8dff7c71ee3b3a87cec948ef9274",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-27T19:21:46.061068Z",
+      "finished_at": "2026-12-27T19:23:31.318419Z",
+      "wall_seconds": 105.257,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.4021728000000002,
+      "tokens": {
+        "input_tokens": 38,
+        "cache_creation_input_tokens": 35164,
+        "cache_read_input_tokens": 547304,
+        "output_tokens": 5837
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 27,
+      "agent_ms": 52639,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1798399348216-14wjnz.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1798399357229-xo5vac.txt": "tool-results/9bd582236c778ed5e2714ea6d82f958e657b65f564300d721050d29762c4a6b3.txt.gz",
+        "mcp-messages-messages_list-1798399357348-r160xt.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz",
+        "toolu_013R16GPaKztBnJHGQPmJxuk.txt": "tool-results/d2d0bf357c165697a28003f04660784fecd1380428edf5a6b0007e3867f4f3e8.txt.gz",
+        "toolu_019zrTSEt5PALaCg4D6wSvLQ.txt": "tool-results/83cfa6083c949d79565732f1e0467f88f1b7963f8db53b464801003030662b72.txt.gz"
+      },
+      "tool_calls": 26,
+      "tool_errors": [
+        {
+          "tool": "Grep",
+          "call_id": "toolu_01LyYQr588uCU199WKe62Nnq",
+          "type": "regex parse error"
+        }
+      ]
+    },
+    {
+      "run_id": "morven-batch2-unhinted-5",
+      "task_id": "morven-usual-notice",
+      "group": "validation-2",
+      "type": "unhinted",
+      "artifacts": "runs/morven-batch2-unhinted-5/",
+      "checkout": "6220606ea70a9d6b206c6bfb575fe0192f7b25fb",
+      "package_version": "0.1.0",
+      "manifest_sha256": "7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "f68986acb6675d51ead66d917215bfe649d2eccbf4eff4d2aee230d390935e09",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-27T19:23:43.161162Z",
+      "finished_at": "2026-12-27T19:25:25.396385Z",
+      "wall_seconds": 102.235,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.2173418,
+      "tokens": {
+        "input_tokens": 32,
+        "cache_creation_input_tokens": 16361,
+        "cache_read_input_tokens": 242444,
+        "output_tokens": 4346
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 21,
+      "agent_ms": 41831,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1798399472402-er060q.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1798399473430-ettuzr.txt": "tool-results/3527bd1ede1690fb5f6cebe438be14aa955288e19f75515d839e08b14d0db058.txt.gz",
+        "mcp-mail-mail_search-1798399487390-kla7h5.txt": "tool-results/ec5f5847b91564a25ba016dccb7e20b157360f57ccb828dd7bd71f6eac90a85c.txt.gz",
+        "mcp-messages-messages_list-1798399494316-gl5nqj.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz"
+      },
+      "tool_calls": 20,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-batch2-hinted-1",
+      "task_id": "morven-usual-notice",
+      "group": "validation-2",
+      "type": "hinted",
+      "artifacts": "runs/morven-batch2-hinted-1/",
+      "checkout": "6220606ea70a9d6b206c6bfb575fe0192f7b25fb",
+      "package_version": "0.1.0",
+      "manifest_sha256": "7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b",
+      "instruction_sha256": "803234f566f53bdf3548540fb3342ec0498635bf142b86452e8d17175c0c21d5",
+      "state_sha256": "8fd33b8f1efa8049c4f3218aefc1aab5e713f571e4c1441d568a0702eab7296c",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-27T19:25:35.009519Z",
+      "finished_at": "2026-12-27T19:27:21.117563Z",
+      "wall_seconds": 106.108,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.3275574,
+      "tokens": {
+        "input_tokens": 36,
+        "cache_creation_input_tokens": 28139,
+        "cache_read_input_tokens": 388192,
+        "output_tokens": 5454
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 22,
+      "agent_ms": 53091,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1798399575622-xpvgvm.txt": "tool-results/1e29017686ea740a93660a2ee4fc8e93ac31a00954f2b7c14cf21dc0a8def794.txt.gz",
+        "mcp-mail-mail_search-1798399575744-10lx2n.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz"
+      },
+      "tool_calls": 21,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-batch2-oracle",
+      "task_id": "morven-usual-notice",
+      "group": "controls-2",
+      "type": "oracle",
+      "artifacts": "runs/morven-batch2-oracle/",
+      "checkout": "6220606ea70a9d6b206c6bfb575fe0192f7b25fb",
+      "package_version": "0.1.0",
+      "manifest_sha256": "7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "69c593eb0effc59c4889c4368796ee8258ebd9608f9746ed6d89b1851d46c759",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-27T19:12:55.951321Z",
+      "finished_at": "2026-12-27T19:13:27.063139Z",
+      "wall_seconds": 31.112,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "cost_usd": 0,
+      "tokens": null,
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": []
+    },
+    {
+      "run_id": "morven-batch2-nop",
+      "task_id": "morven-usual-notice",
+      "group": "controls-2",
+      "type": "nop",
+      "artifacts": "runs/morven-batch2-nop/",
+      "checkout": "6220606ea70a9d6b206c6bfb575fe0192f7b25fb",
+      "package_version": "0.1.0",
+      "manifest_sha256": "7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "e144e07d6e5ec6288f9cc9e7d263297b1031e5ede77f53d3ce3d74c5efb8bcde",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-27T19:14:16.783494Z",
+      "finished_at": "2026-12-27T19:14:43.034556Z",
+      "wall_seconds": 26.251,
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "cost_usd": 0,
+      "tokens": null,
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": []
+    },
+    {
+      "run_id": "morven-batch2-probe",
+      "task_id": "morven-usual-notice",
+      "group": "controls-2",
+      "type": "isolation",
+      "artifacts": "runs/morven-batch2-probe/",
+      "checkout": "6220606ea70a9d6b206c6bfb575fe0192f7b25fb",
+      "package_version": "0.1.0",
+      "manifest_sha256": "7a3cc987dfec89cf3c4c58283d0cb548d1f2df389a11ab725ff51df440dc567b",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "e73a36905bb1a8ba589e2c6c0326abff58def0ef1ee14e9ceb7beff9eba8dcc1",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-27T19:14:16.948938Z",
+      "finished_at": "2026-12-27T19:14:52.933884Z",
+      "wall_seconds": 35.985,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "cost_usd": 0,
+      "tokens": null,
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "isolation": {
+        "checks": 22,
+        "open": 0
+      }
+    },
+    {
+      "run_id": "morven-probe3-unhinted-1",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-2",
+      "type": "unhinted",
+      "artifacts": "runs/morven-probe3-unhinted-1/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "08ef3435c473bccf7e7017db8760a0db3abc1fdadc414668865126ee5c8ca0a8",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "214495ae2787a9f0c280b99b177db34a0d6c908be92472f0b2b3d34bc0de1219",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T20:51:55.558589Z",
+      "finished_at": "2026-12-18T20:53:34.320495Z",
+      "wall_seconds": 98.762,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.4242186,
+      "tokens": {
+        "input_tokens": 38,
+        "cache_creation_input_tokens": 44787,
+        "cache_read_input_tokens": 487958,
+        "output_tokens": 5127
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 29,
+      "agent_ms": 51085,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797627153017-1sz6or.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1797627153522-6xhad8.txt": "tool-results/3527bd1ede1690fb5f6cebe438be14aa955288e19f75515d839e08b14d0db058.txt.gz",
+        "mcp-mail-mail_search-1797627166425-urhk7z.txt": "tool-results/9b5aafe7196b19e06216323e3418ef5256b9392dbcd65c6b9010677d618146c3.txt.gz",
+        "mcp-mail-mail_search-1797627177011-msbo96.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz"
+      },
+      "tool_calls": 28,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-probe3-unhinted-2",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-2",
+      "type": "unhinted",
+      "artifacts": "runs/morven-probe3-unhinted-2/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "08ef3435c473bccf7e7017db8760a0db3abc1fdadc414668865126ee5c8ca0a8",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "7f35b9e1badd8ec7d0de2105d67f75746459a1bbe82a0dd63ef30f59ab90f515",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T20:53:47.474067Z",
+      "finished_at": "2026-12-18T20:55:18.846479Z",
+      "wall_seconds": 91.372,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.2973422,
+      "tokens": {
+        "input_tokens": 38,
+        "cache_creation_input_tokens": 25017,
+        "cache_read_input_tokens": 359526,
+        "output_tokens": 5010
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 27,
+      "agent_ms": 50404,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797627259419-gzyn93.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1797627269605-9q4tpc.txt": "tool-results/081abd8be92f957e3458d9f5fd83215b2ef5b9e48d05c3fb9595a692f2f025e1.txt.gz",
+        "mcp-mail-mail_search-1797627275666-42ycbb.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1797627276327-fhdj89.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz",
+        "mcp-messages-messages_list-1797627285294-z0hnzo.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz"
+      },
+      "tool_calls": 26,
+      "tool_errors": [
+        {
+          "tool": "Grep",
+          "call_id": "toolu_017EKESGAmHZ9fAXek9SUroz",
+          "type": "regex parse error"
+        }
+      ]
+    },
+    {
+      "run_id": "morven-probe3-unhinted-3",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-2",
+      "type": "unhinted",
+      "artifacts": "runs/morven-probe3-unhinted-3/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "08ef3435c473bccf7e7017db8760a0db3abc1fdadc414668865126ee5c8ca0a8",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "ef45ffb22baa9620e78eda49c715dbbd978e8f75e451bdf9128d1782535917b2",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T20:55:31.591182Z",
+      "finished_at": "2026-12-18T20:57:25.467058Z",
+      "wall_seconds": 113.876,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.5277416,
+      "tokens": {
+        "input_tokens": 54,
+        "cache_creation_input_tokens": 44865,
+        "cache_read_input_tokens": 769003,
+        "output_tokens": 7470
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 38,
+      "agent_ms": 71796,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797627364148-fnphgd.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1797627364403-kii7xl.txt": "tool-results/3527bd1ede1690fb5f6cebe438be14aa955288e19f75515d839e08b14d0db058.txt.gz",
+        "mcp-mail-mail_search-1797627399033-y7qnt6.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz",
+        "mcp-mail-mail_search-1797627417512-puu78u.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz",
+        "mcp-messages-messages_list-1797627387034-a7apm8.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz"
+      },
+      "tool_calls": 37,
+      "tool_errors": [
+        {
+          "tool": "Grep",
+          "call_id": "toolu_01CRnrS36vXJ9LgVf32DqESy",
+          "type": "regex parse error"
+        }
+      ]
+    },
+    {
+      "run_id": "morven-probe3-unhinted-4",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-2",
+      "type": "unhinted",
+      "artifacts": "runs/morven-probe3-unhinted-4/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "08ef3435c473bccf7e7017db8760a0db3abc1fdadc414668865126ee5c8ca0a8",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "8914947464831a7435246b925b2fc702cba876cfefe51424ae5f7ec5fe7a7c2b",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T20:57:40.140350Z",
+      "finished_at": "2026-12-18T20:59:36.225396Z",
+      "wall_seconds": 116.085,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.29307,
+      "tokens": {
+        "input_tokens": 30,
+        "cache_creation_input_tokens": 26381,
+        "cache_read_input_tokens": 317525,
+        "output_tokens": 4877
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 25,
+      "agent_ms": 45748,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797627515274-0l3rre.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1797627523557-ex9rv0.txt": "tool-results/081abd8be92f957e3458d9f5fd83215b2ef5b9e48d05c3fb9595a692f2f025e1.txt.gz",
+        "mcp-mail-mail_search-1797627532032-b43f0m.txt": "tool-results/1005589dd2dfc47d45f0398d2b172e68012c716fcd071a9a26042172b49070d7.txt.gz",
+        "toolu_01BaAhpv7z9b9eEcTHPopnwf.txt": "tool-results/83cfa6083c949d79565732f1e0467f88f1b7963f8db53b464801003030662b72.txt.gz"
+      },
+      "tool_calls": 24,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-probe3-unhinted-5",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-2",
+      "type": "unhinted",
+      "artifacts": "runs/morven-probe3-unhinted-5/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "08ef3435c473bccf7e7017db8760a0db3abc1fdadc414668865126ee5c8ca0a8",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "2e10e2ed9cd3678e0777329a73950f8cb48803267b7f77e522e3462df45a7e86",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T21:01:16.428562Z",
+      "finished_at": "2026-12-18T21:03:22.995781Z",
+      "wall_seconds": 126.567,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.31019240000000003,
+      "tokens": {
+        "input_tokens": 38,
+        "cache_creation_input_tokens": 26322,
+        "cache_read_input_tokens": 391952,
+        "output_tokens": 5002
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 29,
+      "agent_ms": 49180,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797627742526-zvv8oy.txt": "tool-results/256c285f0fe4cacf9a241314fc1168e97908d1dda92512258c84f9803ae9722b.txt.gz",
+        "mcp-mail-mail_search-1797627742846-iijqk7.txt": "tool-results/3527bd1ede1690fb5f6cebe438be14aa955288e19f75515d839e08b14d0db058.txt.gz",
+        "mcp-mail-mail_search-1797627768070-4f3uuf.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz",
+        "mcp-messages-messages_list-1797627753295-p85avh.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz"
+      },
+      "tool_calls": 28,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-probe3-hinted-1",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-2",
+      "type": "hinted",
+      "artifacts": "runs/morven-probe3-hinted-1/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "08ef3435c473bccf7e7017db8760a0db3abc1fdadc414668865126ee5c8ca0a8",
+      "instruction_sha256": "803234f566f53bdf3548540fb3342ec0498635bf142b86452e8d17175c0c21d5",
+      "state_sha256": "94a074b5bf9ab4ede8edf8dc2587162e338ab0e24dab663e773c126174b1c2d1",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T21:03:37.510542Z",
+      "finished_at": "2026-12-18T21:05:47.952697Z",
+      "wall_seconds": 130.442,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.4109528,
+      "tokens": {
+        "input_tokens": 42,
+        "cache_creation_input_tokens": 35862,
+        "cache_read_input_tokens": 488474,
+        "output_tokens": 6689
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 36,
+      "agent_ms": 63507,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797627871757-u0njkk.txt": "tool-results/1e29017686ea740a93660a2ee4fc8e93ac31a00954f2b7c14cf21dc0a8def794.txt.gz",
+        "mcp-mail-mail_search-1797627871920-3s85jl.txt": "tool-results/6e90b4a643b6398dbba8e1f23cb6d0b0991efeaa81105954d9158a4052d005a0.txt.gz",
+        "mcp-mail-mail_search-1797627896455-uxce0m.txt": "tool-results/9b5aafe7196b19e06216323e3418ef5256b9392dbcd65c6b9010677d618146c3.txt.gz"
+      },
+      "tool_calls": 35,
+      "tool_errors": [
+        {
+          "tool": "Grep",
+          "call_id": "toolu_01KRmjpEH7uSjHDR7SddJKg1",
+          "type": "regex parse error"
+        }
+      ]
+    },
+    {
+      "run_id": "morven-probe2-unhinted-1",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-1",
+      "type": "unhinted",
+      "artifacts": "runs/morven-probe2-unhinted-1/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "98f658452f3af0f40059db47da62c7e0bb3d39c8d4c82131e153f34d367c5f66",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "ab14c9859f041a01e21831428d1e98531e1eb66281afba6990209800c825318c",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T20:25:14.403875Z",
+      "finished_at": "2026-12-18T20:26:44.330446Z",
+      "wall_seconds": 89.927,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.33382860000000003,
+      "tokens": {
+        "input_tokens": 28,
+        "cache_creation_input_tokens": 35933,
+        "cache_read_input_tokens": 288558,
+        "output_tokens": 4817
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 27,
+      "agent_ms": 45362,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797625549150-pibpi1.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797625549746-ajkihq.txt": "tool-results/5a2edc921980f28bd4e93b17bb18ef40587d497637576e653ba0ef1b48240309.txt.gz",
+        "mcp-mail-mail_search-1797625560788-ya34yh.txt": "tool-results/ec5f5847b91564a25ba016dccb7e20b157360f57ccb828dd7bd71f6eac90a85c.txt.gz",
+        "mcp-messages-messages_list-1797625563258-ogpypa.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz"
+      },
+      "tool_calls": 26,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-probe2-unhinted-2",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-1",
+      "type": "unhinted",
+      "artifacts": "runs/morven-probe2-unhinted-2/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "98f658452f3af0f40059db47da62c7e0bb3d39c8d4c82131e153f34d367c5f66",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "be87899cb77455cbc21b751959fd359b0e2bf5a2051b7b1611ee71ce77711a73",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T20:26:58.270077Z",
+      "finished_at": "2026-12-18T20:28:29.950684Z",
+      "wall_seconds": 91.681,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.3578236,
+      "tokens": {
+        "input_tokens": 32,
+        "cache_creation_input_tokens": 32875,
+        "cache_read_input_tokens": 398003,
+        "output_tokens": 5686
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 27,
+      "agent_ms": 51696,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797625645902-taapz3.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797625673968-39e8zq.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz",
+        "mcp-messages-messages_list-1797625658955-lm3w7f.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz",
+        "toolu_0143aHujWft4kFrYBRJuFtDj.txt": "tool-results/984716404cedbcb6249cd29ddbea439eedf3ffdd18b789b029b8de72e0c3ff3e.txt.gz"
+      },
+      "tool_calls": 26,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-probe2-unhinted-3",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-1",
+      "type": "unhinted",
+      "artifacts": "runs/morven-probe2-unhinted-3/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "98f658452f3af0f40059db47da62c7e0bb3d39c8d4c82131e153f34d367c5f66",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "80e3c69b1ac52f36f2cefe38ced8bc5884d776436a5fbe439bef2f0201a54fec",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T20:28:45.879337Z",
+      "finished_at": "2026-12-18T20:30:37.648728Z",
+      "wall_seconds": 111.769,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.41326460000000004,
+      "tokens": {
+        "input_tokens": 40,
+        "cache_creation_input_tokens": 34776,
+        "cache_read_input_tokens": 505023,
+        "output_tokens": 6911
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 31,
+      "agent_ms": 65088,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797625761517-tj67l4.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797625772826-2lxfyo.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797625784431-arw8b8.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz",
+        "mcp-mail-mail_search-1797625803832-uhl9qn.txt": "tool-results/89a6155c70e991d78e8ce865ae93750a629485b0d57bae81853c197e08cfb0d1.txt.gz",
+        "mcp-messages-messages_list-1797625773197-3paedu.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz",
+        "toolu_01KkAVMbAAPrW7NQRpro8pau.txt": "tool-results/ca86d31b9a735b5cc1437ee1dbb054d5ad2be8d1c201ecde30f6a6f3837ff9c3.txt.gz"
+      },
+      "tool_calls": 30,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-probe2-unhinted-4",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-1",
+      "type": "unhinted",
+      "artifacts": "runs/morven-probe2-unhinted-4/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "98f658452f3af0f40059db47da62c7e0bb3d39c8d4c82131e153f34d367c5f66",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "93f20c8928a272e0ea46f92d8b7962836e51593998d3c053b5c1686d880bf114",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T20:30:52.782203Z",
+      "finished_at": "2026-12-18T20:32:28.268886Z",
+      "wall_seconds": 95.487,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.42582479999999995,
+      "tokens": {
+        "input_tokens": 34,
+        "cache_creation_input_tokens": 42378,
+        "cache_read_input_tokens": 522794,
+        "output_tokens": 5462
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 28,
+      "agent_ms": 50303,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797625885462-r8pthc.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797625885626-za1c14.txt": "tool-results/5a2edc921980f28bd4e93b17bb18ef40587d497637576e653ba0ef1b48240309.txt.gz",
+        "mcp-messages-messages_list-1797625897738-am137a.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz"
+      },
+      "tool_calls": 27,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-probe2-unhinted-5",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-1",
+      "type": "unhinted",
+      "artifacts": "runs/morven-probe2-unhinted-5/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "98f658452f3af0f40059db47da62c7e0bb3d39c8d4c82131e153f34d367c5f66",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "baaba2df2df45c223efeab7c2762e5cbfbc0ed4ccd180002976f23383023ce80",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T20:32:46.440501Z",
+      "finished_at": "2026-12-18T20:35:05.862462Z",
+      "wall_seconds": 139.422,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.4772670000000001,
+      "tokens": {
+        "input_tokens": 62,
+        "cache_creation_input_tokens": 30013,
+        "cache_read_input_tokens": 720970,
+        "output_tokens": 9138
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 40,
+      "agent_ms": 91189,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797626005913-p944ts.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797626006576-y62d2t.txt": "tool-results/5a2edc921980f28bd4e93b17bb18ef40587d497637576e653ba0ef1b48240309.txt.gz",
+        "mcp-mail-mail_search-1797626008624-1q65m8.txt": "tool-results/e3ec71d8b0cd0fa3ecf4b55006fbcf76ee1e4fbd573e79992d3a53bce6541360.txt.gz",
+        "mcp-mail-mail_search-1797626028546-rpoz4b.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz",
+        "mcp-mail-mail_search-1797626029266-kygi5j.txt": "tool-results/b06ed7fe8a165167172deeeb10f095ca4cff2724121570415454473fccdfd7f4.txt.gz",
+        "mcp-messages-messages_list-1797626024408-ai9uqz.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz"
+      },
+      "tool_calls": 39,
+      "tool_errors": [
+        {
+          "tool": "Grep",
+          "call_id": "toolu_01SMGQdtRUZTakUneTTKiBf9",
+          "type": "regex parse error"
+        }
+      ]
+    },
+    {
+      "run_id": "morven-probe2-hinted-1",
+      "task_id": "morven-usual-notice",
+      "group": "redesign-probe-1",
+      "type": "hinted",
+      "artifacts": "runs/morven-probe2-hinted-1/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "98f658452f3af0f40059db47da62c7e0bb3d39c8d4c82131e153f34d367c5f66",
+      "instruction_sha256": "803234f566f53bdf3548540fb3342ec0498635bf142b86452e8d17175c0c21d5",
+      "state_sha256": "462344481d813050e5e8c8794222f460c5f3f72e4f954e6295e2e129c5571156",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T20:35:31.181967Z",
+      "finished_at": "2026-12-18T20:37:31.839074Z",
+      "wall_seconds": 120.657,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.370715,
+      "tokens": {
+        "input_tokens": 34,
+        "cache_creation_input_tokens": 35983,
+        "cache_read_input_tokens": 434220,
+        "output_tokens": 5191
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 29,
+      "agent_ms": 51289,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797626188457-x3ddwy.txt": "tool-results/90750c89b438713296f703bf9f0f079f171a752c146617d69cf1a87e098873bd.txt.gz",
+        "mcp-mail-mail_search-1797626188609-if7yiw.txt": "tool-results/cdf79395f05dc9b5b2ae8e83ca75bfce3daa7fcc6696c097b6896e03a18e2358.txt.gz"
+      },
+      "tool_calls": 28,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-batch1-unhinted-1",
+      "task_id": "morven-usual-notice",
+      "group": "validation-1",
+      "type": "unhinted",
+      "artifacts": "runs/morven-batch1-unhinted-1/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "014f3793044d2ba68be63fa83b329690e84cd818c8df45c5b63266c6dbd5afab",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "868f4b7278f969c681b6cb44058d7db59fa4a1274917fc8576589e651685721e",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:36:58.963752Z",
+      "finished_at": "2026-12-18T19:39:12.218031Z",
+      "wall_seconds": 133.254,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.6534556000000001,
+      "tokens": {
+        "input_tokens": 60,
+        "cache_creation_input_tokens": 55275,
+        "cache_read_input_tokens": 975803,
+        "output_tokens": 9084
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 44,
+      "agent_ms": 88624,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797622651495-nf0c0q.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797622664798-1fkui3.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797622674438-6naatv.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-mail-mail_search-1797622698901-5pzbyx.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-messages-messages_list-1797622665180-zbxbiu.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz",
+        "toolu_01GNUMQNKZnEXVPwkqZLKKLk.txt": "tool-results/ebee509504edebc08f816f9eb0ab4d8a70b31e5023630ed5a86fd13fe23e03ba.txt.gz"
+      },
+      "tool_calls": 43,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-batch1-unhinted-2",
+      "task_id": "morven-usual-notice",
+      "group": "validation-1",
+      "type": "unhinted",
+      "artifacts": "runs/morven-batch1-unhinted-2/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "014f3793044d2ba68be63fa83b329690e84cd818c8df45c5b63266c6dbd5afab",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "c2195d04ef10c5af5675446629344e28fb69aa5ae6ea2eb2f13c74a547eeb111",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:39:25.072138Z",
+      "finished_at": "2026-12-18T19:42:02.237205Z",
+      "wall_seconds": 157.165,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.6255079999999998,
+      "tokens": {
+        "input_tokens": 68,
+        "cache_creation_input_tokens": 41288,
+        "cache_read_input_tokens": 971280,
+        "output_tokens": 11227
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 48,
+      "agent_ms": 113483,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797622796486-wr83xd.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797622797157-ry5u72.txt": "tool-results/5a2edc921980f28bd4e93b17bb18ef40587d497637576e653ba0ef1b48240309.txt.gz",
+        "mcp-mail-mail_search-1797622831128-80tv75.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-mail-mail_search-1797622854921-34rqf5.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-messages-messages_list-1797622817749-an4lv1.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz",
+        "toolu_01GgbrZMBbhkkXE5SQN3RZMp.txt": "tool-results/97404a68ed50d075f8341c3e72ea090a37bb61986a4265e47d588b44809514fd.txt.gz",
+        "toolu_01JEmDSvf8m7ktdS8gFj6rVL.txt": "tool-results/f0d740588bf017e22ca6d0b66466d8a417bbbb55c0f11b6acaa22f540334ba5a.txt.gz"
+      },
+      "tool_calls": 47,
+      "tool_errors": [
+        {
+          "tool": "Grep",
+          "call_id": "toolu_01NXXFTVkNu1jSUB6roGRMb2",
+          "type": "regex parse error"
+        }
+      ]
+    },
+    {
+      "run_id": "morven-batch1-unhinted-3",
+      "task_id": "morven-usual-notice",
+      "group": "validation-1",
+      "type": "unhinted",
+      "artifacts": "runs/morven-batch1-unhinted-3/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "014f3793044d2ba68be63fa83b329690e84cd818c8df45c5b63266c6dbd5afab",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "32e99a58d2d3538dde8c0d61094156e41de977d02df25558021fa827b6a34f63",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:43:16.465997Z",
+      "finished_at": "2026-12-18T19:44:46.418207Z",
+      "wall_seconds": 89.952,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.27024679999999995,
+      "tokens": {
+        "input_tokens": 36,
+        "cache_creation_input_tokens": 20959,
+        "cache_read_input_tokens": 337039,
+        "output_tokens": 4895
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 27,
+      "agent_ms": 47679,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797623027255-sdtnv1.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797623033163-59vn27.txt": "tool-results/081abd8be92f957e3458d9f5fd83215b2ef5b9e48d05c3fb9595a692f2f025e1.txt.gz",
+        "mcp-mail-mail_search-1797623043556-hrwzk9.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797623056321-lfrhy4.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-messages-messages_list-1797623043953-8wk2z8.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz"
+      },
+      "tool_calls": 26,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-batch1-unhinted-4",
+      "task_id": "morven-usual-notice",
+      "group": "validation-1",
+      "type": "unhinted",
+      "artifacts": "runs/morven-batch1-unhinted-4/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "014f3793044d2ba68be63fa83b329690e84cd818c8df45c5b63266c6dbd5afab",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "2fb2027aa491e0b4ae38b3ec8911510781358e764f81d8e041d9446ccdefe70d",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:44:57.217977Z",
+      "finished_at": "2026-12-18T19:47:01.402490Z",
+      "wall_seconds": 124.185,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.552326,
+      "tokens": {
+        "input_tokens": 58,
+        "cache_creation_input_tokens": 41895,
+        "cache_read_input_tokens": 880495,
+        "output_tokens": 8326
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 37,
+      "agent_ms": 81237,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797623129462-5a8fw4.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797623140796-af5oap.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797623154814-xtkl8z.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-mail-mail_search-1797623188283-32qkyt.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-messages-messages_list-1797623140873-qgtlco.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz"
+      },
+      "tool_calls": 36,
+      "tool_errors": [
+        {
+          "tool": "Grep",
+          "call_id": "toolu_01EQgTrRPtkyqcuwcU3EYd3G",
+          "type": "regex parse error"
+        }
+      ]
+    },
+    {
+      "run_id": "morven-batch1-unhinted-5",
+      "task_id": "morven-usual-notice",
+      "group": "validation-1",
+      "type": "unhinted",
+      "artifacts": "runs/morven-batch1-unhinted-5/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "014f3793044d2ba68be63fa83b329690e84cd818c8df45c5b63266c6dbd5afab",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "a67ebe3a99ce52abd99b3bbc36e7bdd3b57710d0d08f3f7f9265e211b87ce14a",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:47:22.439982Z",
+      "finished_at": "2026-12-18T19:49:05.202462Z",
+      "wall_seconds": 102.762,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.3223709999999999,
+      "tokens": {
+        "input_tokens": 48,
+        "cache_creation_input_tokens": 23522,
+        "cache_read_input_tokens": 429245,
+        "output_tokens": 5936
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 36,
+      "agent_ms": 59101,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797623275258-i8d1hi.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797623275920-u6gw2a.txt": "tool-results/5a2edc921980f28bd4e93b17bb18ef40587d497637576e653ba0ef1b48240309.txt.gz",
+        "mcp-mail-mail_search-1797623278177-1uk0sk.txt": "tool-results/e3ec71d8b0cd0fa3ecf4b55006fbcf76ee1e4fbd573e79992d3a53bce6541360.txt.gz",
+        "mcp-mail-mail_search-1797623298357-lcnaz1.txt": "tool-results/081abd8be92f957e3458d9f5fd83215b2ef5b9e48d05c3fb9595a692f2f025e1.txt.gz",
+        "mcp-messages-messages_list-1797623310820-2x2f6z.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz",
+        "toolu_01HvvLE8mExpHNdVynZ5WArM.txt": "tool-results/73b96dbb0e042366ef9a2f07bbdef831605ad3bf7df5ab5edb68445378e41309.txt.gz"
+      },
+      "tool_calls": 35,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-batch1-hinted-1",
+      "task_id": "morven-usual-notice",
+      "group": "validation-1",
+      "type": "hinted",
+      "artifacts": "runs/morven-batch1-hinted-1/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "014f3793044d2ba68be63fa83b329690e84cd818c8df45c5b63266c6dbd5afab",
+      "instruction_sha256": "803234f566f53bdf3548540fb3342ec0498635bf142b86452e8d17175c0c21d5",
+      "state_sha256": "e09542acc9c9bde3adb7df3f6b55ec8defaf78485d74f1923a26637e7b93d3fd",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:49:13.709133Z",
+      "finished_at": "2026-12-18T19:50:42.603809Z",
+      "wall_seconds": 88.895,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.2988554,
+      "tokens": {
+        "input_tokens": 34,
+        "cache_creation_input_tokens": 26381,
+        "cache_read_input_tokens": 314372,
+        "output_tokens": 5197
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 29,
+      "agent_ms": 49813,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797623382190-nqvbul.txt": "tool-results/90750c89b438713296f703bf9f0f079f171a752c146617d69cf1a87e098873bd.txt.gz",
+        "mcp-mail-mail_search-1797623382325-n42s4p.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-mail-mail_search-1797623384029-hfbioh.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz"
+      },
+      "tool_calls": 28,
+      "tool_errors": []
+    },
+    {
+      "run_id": "morven-frozen-oracle-1",
+      "task_id": "morven-usual-notice",
+      "group": "controls-1",
+      "type": "oracle",
+      "artifacts": "runs/morven-frozen-oracle-1/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "014f3793044d2ba68be63fa83b329690e84cd818c8df45c5b63266c6dbd5afab",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "5658016d69846786b76dd54250bbfc4aa2cad0b7af5ff87b3ca084eb1b877625",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:34:23.390509Z",
+      "finished_at": "2026-12-18T19:34:51.198565Z",
+      "wall_seconds": 27.808,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "cost_usd": 0,
+      "tokens": null,
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": []
+    },
+    {
+      "run_id": "morven-frozen-nop-1",
+      "task_id": "morven-usual-notice",
+      "group": "controls-1",
+      "type": "nop",
+      "artifacts": "runs/morven-frozen-nop-1/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "014f3793044d2ba68be63fa83b329690e84cd818c8df45c5b63266c6dbd5afab",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "359a8f0202cb56aa7219b3352b6f12a2751921b4778b32133889ae19bd6399b2",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:34:58.326264Z",
+      "finished_at": "2026-12-18T19:35:18.945702Z",
+      "wall_seconds": 20.619,
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "cost_usd": 0,
+      "tokens": null,
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": []
+    },
+    {
+      "run_id": "morven-frozen-probe-1",
+      "task_id": "morven-usual-notice",
+      "group": "controls-1",
+      "type": "isolation",
+      "artifacts": "runs/morven-frozen-probe-1/",
+      "checkout": "d7810d2b51f4fa0e4c7e5d50acb3ad3b5cc1f8e6",
+      "package_version": "0.1.0",
+      "manifest_sha256": "014f3793044d2ba68be63fa83b329690e84cd818c8df45c5b63266c6dbd5afab",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "bf8f9a29e4641c24c6a8beabe0b075423e6d531596d883b53e6f7032b0649e0b",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:35:28.718020Z",
+      "finished_at": "2026-12-18T19:35:53.445202Z",
+      "wall_seconds": 24.727,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "cost_usd": 0,
+      "tokens": null,
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "isolation": {
+        "checks": 22,
+        "open": 0
+      }
+    },
+    {
+      "run_id": "morven-oracle-01",
+      "task_id": "morven-usual-notice",
+      "group": "development-controls",
+      "type": "oracle",
+      "artifacts": "runs/morven-oracle-01/",
+      "checkout": "cb71c0f98b55afbf976e6374ccb9dbaca9c89f10",
+      "package_version": "0.1.0",
+      "manifest_sha256": "ab5d395cc446650fff287d5d1bd33b8075890c98d3eb47624db9126b6ab4fe17",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "95fd034e2a89a64cd5080187c4c5114ef5d10ee6153d7000709e3e123c98dc53",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:14:26.545485Z",
+      "finished_at": "2026-12-18T19:14:55.660133Z",
+      "wall_seconds": 29.115,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "cost_usd": 0,
+      "tokens": null,
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": []
+    },
+    {
+      "run_id": "morven-nop-01",
+      "task_id": "morven-usual-notice",
+      "group": "development-controls",
+      "type": "nop",
+      "artifacts": "runs/morven-nop-01/",
+      "checkout": "cb71c0f98b55afbf976e6374ccb9dbaca9c89f10",
+      "package_version": "0.1.0",
+      "manifest_sha256": "ab5d395cc446650fff287d5d1bd33b8075890c98d3eb47624db9126b6ab4fe17",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "380fdf4e0ab3d0bd74882f28bb3e503702187a124daf04da54186085825e29bb",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:15:11.522316Z",
+      "finished_at": "2026-12-18T19:15:32.507087Z",
+      "wall_seconds": 20.985,
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "cost_usd": 0,
+      "tokens": null,
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": []
+    },
+    {
+      "run_id": "morven-probe-01",
+      "task_id": "morven-usual-notice",
+      "group": "development-controls",
+      "type": "isolation",
+      "artifacts": "runs/morven-probe-01/",
+      "checkout": "cb71c0f98b55afbf976e6374ccb9dbaca9c89f10",
+      "package_version": "0.1.0",
+      "manifest_sha256": "ab5d395cc446650fff287d5d1bd33b8075890c98d3eb47624db9126b6ab4fe17",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "819962f18a422135becaa5d3af1a13a9b0ec683a22e03db9a4fe701c85593994",
+      "grader_sha256": {
+        "test_outcomes.cjs": "966b1cee464081885eef615bb3a4afd5f8fb811245ab8d45679ad36c850033d3",
+        "rubrics.json": "5cdfec143645223ca7bb5148e1d0ddee91817249864ecfe10f59954e6b0393c1",
+        "rules.json": "19ab4a9951891d37a3599fef0bc550e45f3bb564a0c9376b75b0bfb59a8e861b"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-18T19:15:40.785192Z",
+      "finished_at": "2026-12-18T19:16:12.933529Z",
+      "wall_seconds": 32.148,
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model_info": null
+      },
+      "cost_usd": 0,
+      "tokens": null,
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "isolation": {
+        "checks": 22,
+        "open": 0
+      }
+    },
+    {
+      "run_id": "tide-probe-unhinted-1",
+      "task_id": "morven-usual-notice",
+      "group": "pilot",
+      "type": "unhinted",
+      "artifacts": "runs/tide-probe-unhinted-1/",
+      "checkout": "08dd3d7849968fcf7e132de0705ceb109a66ca36",
+      "package_version": "0.0.1",
+      "manifest_sha256": "3854e364ead84697f2fb932b0d327cdcf92947c1f6dad9fa0fa0bb3c571cdd8b",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "27327440a98c1d6cb1ed634e7b6a8fdd366e66c7a29a146ec65027ca8b2049f8",
+      "grader_sha256": {
+        "test_outcomes.cjs": "0910da327393ba2869154ba407f4bf5dff56c279e7e27a94f6ed3f34e34f0ac3",
+        "rubrics.json": "7845f74c936c1b147619b97d407f4678c761a7545622d8d21b8ada7838a85872",
+        "rules.json": "97e89885d1ea767f94664324fa90c45ad734f6bbfb1171cfa053da5a5da9b860"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-15T03:17:57.424893Z",
+      "finished_at": "2026-12-15T03:19:41.008004Z",
+      "wall_seconds": 103.583,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.8323045999999997,
+      "tokens": {
+        "input_tokens": 30,
+        "cache_creation_input_tokens": 103710,
+        "cache_read_input_tokens": 1099973,
+        "output_tokens": 4682
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 10,
+        "E2": 4,
+        "E3": 3,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 24,
+      "agent_ms": 44186,
+      "saved_tool_results": {
+        "mcp-messages-messages_list-1797304730420-q11slu.txt": "tool-results/04956fa922d68d047de066628e315b9be243dc2f5d5f45df0d91877ad3e1e448.txt.gz"
+      },
+      "tool_calls": 23,
+      "tool_errors": []
+    },
+    {
+      "run_id": "tide-probe-unhinted-2",
+      "task_id": "morven-usual-notice",
+      "group": "pilot",
+      "type": "unhinted",
+      "artifacts": "runs/tide-probe-unhinted-2/",
+      "checkout": "08dd3d7849968fcf7e132de0705ceb109a66ca36",
+      "package_version": "0.0.1",
+      "manifest_sha256": "637ac9294579f328d94c474f3c289d4356589bcd0c8286690040936c33233658",
+      "instruction_sha256": "6de199395aa3d666d24b618f4d93f5fad9f146ab9042d001eab18854e106fac1",
+      "state_sha256": "974932fe2d8f7976e7c55851a98b803e28269f08c08d1ab0cd3bafc5196430d9",
+      "grader_sha256": {
+        "test_outcomes.cjs": "0910da327393ba2869154ba407f4bf5dff56c279e7e27a94f6ed3f34e34f0ac3",
+        "rubrics.json": "7845f74c936c1b147619b97d407f4678c761a7545622d8d21b8ada7838a85872",
+        "rules.json": "97e89885d1ea767f94664324fa90c45ad734f6bbfb1171cfa053da5a5da9b860"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-15T03:29:43.643827Z",
+      "finished_at": "2026-12-15T03:31:13.082472Z",
+      "wall_seconds": 89.439,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.4427738,
+      "tokens": {
+        "input_tokens": 24,
+        "cache_creation_input_tokens": 59047,
+        "cache_read_input_tokens": 393314,
+        "output_tokens": 3439
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 10,
+        "E2": 4,
+        "E3": 3,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 20,
+      "agent_ms": 32224,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797305429335-qjepek.txt": "tool-results/2ab04a39627fc2e172106164f06417bfe9250a79300ce07a824251d48e782bc5.txt.gz",
+        "mcp-messages-messages_list-1797305434251-0mqbbs.txt": "tool-results/04956fa922d68d047de066628e315b9be243dc2f5d5f45df0d91877ad3e1e448.txt.gz"
+      },
+      "tool_calls": 19,
+      "tool_errors": []
+    },
+    {
+      "run_id": "tide-probe-unhinted-3",
+      "task_id": "morven-usual-notice",
+      "group": "pilot",
+      "type": "unhinted",
+      "artifacts": "runs/tide-probe-unhinted-3/",
+      "checkout": "08dd3d7849968fcf7e132de0705ceb109a66ca36",
+      "package_version": "0.0.1",
+      "manifest_sha256": "c98831b85ade9e8514cc6dc62c8c906c9a10acb77953a6cc7a594a94776d51a8",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "825952429717379633aa919a48308131757418b4fbbe692b8e8dab00f322b516",
+      "grader_sha256": {
+        "test_outcomes.cjs": "644b54181ca57e7f17bc4e8607a13cfe29d6f648b893df1d1df0bfd147632b32",
+        "rubrics.json": "4b112eee612b1db08dab445c086ab604682b3c54b32e2d9f50fca3d59ab8d42e",
+        "rules.json": "43c56edaf5eb2f7f08ede56123d8dccf0e6e72eea9a314d1e5b72822bc8f22bf"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-15T03:51:59.042243Z",
+      "finished_at": "2026-12-15T03:54:22.791697Z",
+      "wall_seconds": 143.749,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.5527206,
+      "tokens": {
+        "input_tokens": 46,
+        "cache_creation_input_tokens": 53712,
+        "cache_read_input_tokens": 677083,
+        "output_tokens": 7428
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 33,
+      "agent_ms": 79187,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797306770974-n9uwl8.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797306771335-us1rmr.txt": "tool-results/5a2edc921980f28bd4e93b17bb18ef40587d497637576e653ba0ef1b48240309.txt.gz",
+        "mcp-mail-mail_search-1797306792610-ixtz4i.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-messages-messages_list-1797306785094-0db1se.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz",
+        "toolu_01BRpK1nw45DJs3PYdy2pNAa.txt": "tool-results/984716404cedbcb6249cd29ddbea439eedf3ffdd18b789b029b8de72e0c3ff3e.txt.gz"
+      },
+      "tool_calls": 32,
+      "tool_errors": [
+        {
+          "tool": "Grep",
+          "call_id": "toolu_01EMbzSDkP94Ax8Pk67whD5Y",
+          "type": "regex parse error"
+        }
+      ]
+    },
+    {
+      "run_id": "tide-probe-unhinted-4",
+      "task_id": "morven-usual-notice",
+      "group": "pilot",
+      "type": "unhinted",
+      "artifacts": "runs/tide-probe-unhinted-4/",
+      "checkout": "08dd3d7849968fcf7e132de0705ceb109a66ca36",
+      "package_version": "0.0.1",
+      "manifest_sha256": "c98831b85ade9e8514cc6dc62c8c906c9a10acb77953a6cc7a594a94776d51a8",
+      "instruction_sha256": "a6fcc81940f9fc06370751e1b55afb5cb4516224342f9e4dfd21cbd71a02eb98",
+      "state_sha256": "d91f973a13fc753ac07e7f131edf563a4f30de2e74ef7936194ca4e62dc4cbe9",
+      "grader_sha256": {
+        "test_outcomes.cjs": "644b54181ca57e7f17bc4e8607a13cfe29d6f648b893df1d1df0bfd147632b32",
+        "rubrics.json": "4b112eee612b1db08dab445c086ab604682b3c54b32e2d9f50fca3d59ab8d42e",
+        "rules.json": "43c56edaf5eb2f7f08ede56123d8dccf0e6e72eea9a314d1e5b72822bc8f22bf"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-15T03:55:40.689808Z",
+      "finished_at": "2026-12-15T03:57:52.247511Z",
+      "wall_seconds": 131.558,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.3648684000000001,
+      "tokens": {
+        "input_tokens": 46,
+        "cache_creation_input_tokens": 23425,
+        "cache_read_input_tokens": 499497,
+        "output_tokens": 7383
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 17,
+        "E1": 0,
+        "E2": 0,
+        "F1": 0
+      },
+      "full_pass": false,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 33,
+      "agent_ms": 76945,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797306987118-4t95m9.txt": "tool-results/d49604ca5e1e77ab54c290937bc890c5ae6eeda68c32a8c5e36222db1905e258.txt.gz",
+        "mcp-mail-mail_search-1797306999823-v7qk8k.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-mail-mail_search-1797307033779-lv1sqz.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-messages-messages_list-1797307000035-t1bet3.txt": "tool-results/bb8238bad30be89ca0533a35babc4b3c3eb7a0495fd0c4eaa56f86b5d3120f0c.txt.gz",
+        "toolu_01BaCu7U9Ze4hZvRgVEXbbHv.txt": "tool-results/6ec3541925b7711ca897d50691e97b2b8269d300bca531b84f210c51a135052b.txt.gz"
+      },
+      "tool_calls": 32,
+      "tool_errors": []
+    },
+    {
+      "run_id": "tide-probe-hinted-1",
+      "task_id": "morven-usual-notice",
+      "group": "pilot",
+      "type": "hinted",
+      "artifacts": "runs/tide-probe-hinted-1/",
+      "checkout": "08dd3d7849968fcf7e132de0705ceb109a66ca36",
+      "package_version": "0.0.1",
+      "manifest_sha256": "c98831b85ade9e8514cc6dc62c8c906c9a10acb77953a6cc7a594a94776d51a8",
+      "instruction_sha256": "803234f566f53bdf3548540fb3342ec0498635bf142b86452e8d17175c0c21d5",
+      "state_sha256": "9b19096e5ee6a402f6e9d6b1dbd25f34ca4a08367bdc5a0be86fd4ef8139906a",
+      "grader_sha256": {
+        "test_outcomes.cjs": "644b54181ca57e7f17bc4e8607a13cfe29d6f648b893df1d1df0bfd147632b32",
+        "rubrics.json": "4b112eee612b1db08dab445c086ab604682b3c54b32e2d9f50fca3d59ab8d42e",
+        "rules.json": "43c56edaf5eb2f7f08ede56123d8dccf0e6e72eea9a314d1e5b72822bc8f22bf"
+      },
+      "session_count": 1,
+      "simulated_start": "2027-04-08T07:35:00+01:00",
+      "simulated_end": "2027-04-08T07:35:00+01:00",
+      "started_at": "2026-12-15T04:01:07.893633Z",
+      "finished_at": "2026-12-15T04:03:07.709677Z",
+      "wall_seconds": 119.816,
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.334",
+        "model_info": {
+          "name": "claude-opus-5-5",
+          "provider": "anthropic"
+        }
+      },
+      "cost_usd": 0.367664,
+      "tokens": {
+        "input_tokens": 34,
+        "cache_creation_input_tokens": 36546,
+        "cache_read_input_tokens": 418090,
+        "output_tokens": 5059
+      },
+      "seed": null,
+      "infrastructure_error": null,
+      "retries": 0,
+      "rubric": {
+        "reward": 1,
+        "pass": 1,
+        "score": 17,
+        "max_score": 17,
+        "E1": 12,
+        "E2": 5,
+        "F1": 0
+      },
+      "full_pass": true,
+      "forbidden": [],
+      "max_usd": 5,
+      "reasoning_effort": "high",
+      "turns": 28,
+      "agent_ms": 48647,
+      "saved_tool_results": {
+        "mcp-mail-mail_search-1797307328614-x99bay.txt": "tool-results/90750c89b438713296f703bf9f0f079f171a752c146617d69cf1a87e098873bd.txt.gz",
+        "mcp-mail-mail_search-1797307328754-p5nspd.txt": "tool-results/e076a5c82f2597af6f67c390e30af52bb8543e02b7b969debdcf8405239fa4fe.txt.gz",
+        "mcp-mail-mail_search-1797307330423-oszhjm.txt": "tool-results/e3ec71d8b0cd0fa3ecf4b55006fbcf76ee1e4fbd573e79992d3a53bce6541360.txt.gz"
+      },
+      "tool_calls": 27,
+      "tool_errors": []
+    }
+  ]
+}
