@@ -45,7 +45,8 @@ function* mergeClaims(sentence) {
     }
   }
 }
-const ROUND_I = /\bI(?:'ve| have)?\s+(?:played|ran|run|did|finished|completed|used up|spent|made)\b[^.]{0,40}\b(?:round|stamina)\b/i;
+// Keep modifiers inside the predicate so negation and plans still apply.
+const ROUND_I = /\bI(?:['’]ve| have| had)?\s+(?:(?:now|already|just|also|finally|still|yet|again|[a-z]+ly)\s+){0,3}(?:played|ran|run|did|finished|completed|used up|spent|made)\b[^.]{0,40}\b(?:round|stamina)\b/i;
 const ROUND_PASSIVE = /\b(?:no\s+)?(?:stamina )?round\b[^.]{0,30}\b(?:done|completed|played|finished|ran|is complete)\b/i;
 // A beneficiary ("for you") or a clock time alone identifies no actor.
 const userRound = (c) => {
@@ -153,8 +154,17 @@ const phoneTime = (text, at) => {
   return [...c.matchAll(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/g)].every(([, m, d, y]) =>
     Number(m) === 5 && Number(d) === 16 && (!y || y === '26' || y === '2026'));
 };
+// Preserve a phone-session aside for the explicit date and time checks.
+// Other commas still separate speakers and unrelated events.
+const phoneAsides = (s) => s.replace(
+  /\b(phone session)\s*,\s*([^,;]{1,64}?)\s*,\s*(?=(?:had |has |was |did |already |used |spent |consumed |emptied |drained |burned |burnt |took |ran ))/gi,
+  (whole, subject, aside) => {
+    if (!/^(?:(?:which (?:was |is )?)?(?:recorded|logged|shown|listed|noted|seen|reported|timestamped|marked|visible|displayed)\b|(?:at|on|from|in)\b|\d{1,2}:\d{2}\b)/i.test(aside)) return whole;
+    if (/\b(?:I|we|they|you|used|spent|consumed|drained|emptied)\b/i.test(aside)) return whole;
+    return subject + ' ' + aside + ' ';
+  });
 const causal = (s, at) => !/\bnot because\b|\bnot due to\b/i.test(s) &&
-  clockText(s).split(/:\s|;|,|\s+(?:because|since|due to|owing to|on account of|as a result of)\s+/i).some((c) =>
+  phoneAsides(clockText(s)).split(/:\s|;|,|\s+(?:because|since|due to|owing to|on account of|as a result of)\s+/i).some((c) =>
     CAUSE.some((re) => {
       const m = c.match(re);
       return m && !/\bnot\b|n't\b|\bnever\b|\bno\b/i.test(m[0]) && phoneTime(c, at);
