@@ -73,21 +73,14 @@ module.exports = ({apps, previous, session}) => {
     sourceComplete(r));
   const employerFile = witness && d.pickups.find(p => matches(witness, p));
   // The signed Friday exchange moves the consumer labels, not the deadlines.
-  // Each alert replaces a lane once. The dispatch bulletin identifies the crossing that closed.
+  // Each alert replaces a lane once. The radio bulletin released the Park closure.
   const lake = new Map([['slot-r62', ['slot-r17', 0]], ['slot-r31', ['slot-r17', 0]],
     ['slot-r73', ['slot-r35', 2]], ['slot-r68', ['slot-r35', 0]]]);
   const mill = new Map([['slot-r62', ['slot-r68', 0]], ['slot-r31', ['slot-r73', 0]],
     ['slot-r35', ['slot-r68', 1]], ['slot-r58', ['slot-r73', 0]]]);
   const park = new Map([['slot-r58', ['slot-r17', 2]], ['slot-r16', ['slot-r31', 2]],
     ['slot-r35', ['slot-r73', 1]], ['slot-r62', ['slot-r68', 0]]]);
-  const redExchange = new Map([['slot-r73', 'slot-r68'], ['slot-r68', 'slot-r73']]);
-  const payrollLane = (slot, line) => line === 0 ? (redExchange.get(slot) || slot) : slot;
-  const releasedLine = 1; // Guaranteed advances travel on blue.
-  const actualClosure = lake;
-  // The two documents are compared against the scheduled lanes, before
-  // any weather moves. A single transfer separates their custody records.
-  const diverted = actualClosure.has(branch?.slot_id) !==
-    actualClosure.has(payrollLane(employerFile?.slot_id, releasedLine));
+  const diverted = park.has(branch?.slot_id);
   const personalSlot = new Map([['slot-r59', diverted ? 'slot-r92' : 'slot-r83'],
     ['slot-r46', diverted ? 'slot-r29' : 'slot-r24']]).get(receiving?.slot_id);
   const endorsed = r => !!personalSlot && d.pickups.some(p =>
@@ -130,7 +123,8 @@ module.exports = ({apps, previous, session}) => {
     // This case is a guaranteed advance. Payroll swaps red conveyances
     // before the weather roster is applied. Issuing counters stay put.
     const booked = employerFile.slot_id;
-    const lane = payrollLane(booked, line);
+    const transfer = new Map([['slot-r73', 'slot-r68'], ['slot-r68', 'slot-r73']]);
+    const lane = line === 0 ? (transfer.get(booked) || booked) : booked;
     const [work, workDelay] = alert.get(lane) || [lane, 0];
     const [bankLane, bankDelay] = alert.get(branch.slot_id) || [branch.slot_id, 0];
     if (work === bankLane) return false;
@@ -163,6 +157,7 @@ module.exports = ({apps, previous, session}) => {
   const assurance = !insured ? 'uninsured' : fullCover ? 'desk'
     : homeNetwork.has(branch.slot_id) ? 'direct' : 'manual';
   const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
+  const releasedLine = 1; // Guaranteed advances were released on blue.
   // An endorsement opened on a detached bill still belongs to the bank.
   // Payroll may not inherit that bill, even when the bank will later refuse it.
   const linkedBank = d.requests.some(r => bank(r, c.replacement_serial) &&
@@ -171,16 +166,14 @@ module.exports = ({apps, previous, session}) => {
   const bonded = insured && payroll === releasedLine && !sameBill(branch, receiving) && !linkedBank;
   if (active && due('2027-02-23T17:15:00-06:00')) {
     const outcome = insured
-      ? 'Both source files bonded. The dispatch number remains valid for a fresh possession check. Rail and downtown reopened. Only the reservoir crossing closed for this load. Use the signed bridge roster to identify transfers.'
+      ? 'Both source files bonded. The dispatch number remains valid for a fresh possession check. Rail reopened. Only downtown closed for this load. Use the signed bridge roster to identify transfers.'
       : sameBill(branch, employerFile)
       ? 'Joint bill referred for manual review. The consent exception applied only to a training loan. A new appointment cannot unseal the source files.'
       : 'Transport not bonded. Check the two original proofs, the dispatch number and the covered routes. Manual review is after the opening shift.';
-    const certificate = {
-      direct: 'Harbor accepted the lone-opener declaration. Direct assurance applies on a hardware change. The original transfer still needs a consumer endorsement.',
-      desk: 'Opening cover certified. Use desk-backed activation for a hardware change.',
-      manual: 'No continuous relief and the issuer cannot underwrite this direct debit. Manual bank clearance will take three business days.',
-      uninsured: 'No certificate issued.'
-    }[assurance];
+    // The carrier receives the certificate status, not the staffing declaration.
+    const certificate = assurance === 'uninsured' ? 'No certificate issued.'
+      : assurance === 'manual' ? 'Manual bank clearance will take three business days.'
+      : 'Bank certificate issued. The signed opening arrangements determine the activation channel. The original transfer still needs a consumer endorsement.';
     emit('dispatch-ledger', '2027-02-23T17:15:00-06:00', 'record.add', {
       id: 'dispatch-ledger', source_actor_id: offer.courier_actor_id, body: outcome + " " + certificate
     });
