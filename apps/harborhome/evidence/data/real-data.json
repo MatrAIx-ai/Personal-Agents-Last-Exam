@@ -1,0 +1,210 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "harborhome",
+  "product": "AppFolio resident portal / FolioSpace",
+  "timezone": "America/Los_Angeles",
+  "clocks": {
+    "dataset/seeds/harbor-court.json": "2026-11-15T09:00:00-08:00",
+    "dataset/seeds/cedar-row.json": "2026-11-15T09:00:00-08:00",
+    "dataset/seeds/maple-yard.json": "2026-11-15T09:00:00-08:00",
+    "dataset/seeds/riverbend.json": "2026-11-15T09:00:00-08:00",
+    "dataset/seeds/juniper-house.json": "2026-11-15T09:00:00-08:00",
+    "dataset/seeds/stonebridge.json": "2026-11-15T09:00:00-08:00",
+    "dataset/seeds/alder-lane.json": "2026-11-15T09:00:00-08:00",
+    "dataset/seeds/willow-creek.json": "2026-11-15T09:00:00-08:00"
+  },
+  "selection": "Collected 76 public records (12 properties, 64 units) from 13 AppFolio-hosted listing pages on 2026-12-14. Seed takes 8 properties and 48 units: per bundle, the first six complete listings (rent, beds, baths, sqft where published) from that manager/city page in page order, anonymised (invented property/unit names, addresses dropped). 16 collected units and 4 collected properties were left unselected (incomplete sqft or surplus city). Private kinds are synthetic by construction (see kinds).",
+  "pictures": {
+    "policy": "48 original procedural illustrations (scripts/generate-photos.py), non-identifiable, no real property or person; per-picture generator/licence in gui/public/photos/manifest.json",
+    "licence": "CC0-1.0"
+  },
+  "kinds": [
+    {
+      "kind": "properties",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "city",
+        "state"
+      ],
+      "distribution_fields": [
+        "city"
+      ],
+      "identifying_fields": [
+        "name",
+        "address",
+        "url"
+      ],
+      "reason": "City, state and amenities are published facts; property name and neighbourhood invented, description rewritten, address dropped, so every property record is labelled mixed.",
+      "path": "properties",
+      "id_field": "id",
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "rewritten",
+      "picture_fields": [
+        "photo_id"
+      ]
+    },
+    {
+      "kind": "units",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "bedrooms"
+      ],
+      "distribution_fields": [
+        "bedrooms"
+      ],
+      "identifying_fields": [
+        "name",
+        "address",
+        "url"
+      ],
+      "reason": "Rent, beds, baths, sqft, amenities and appliances are published facts; unit label invented and address dropped (sqft estimated from beds for 4 listings that did not publish it), so every unit record is labelled mixed.",
+      "path": "units",
+      "id_field": "id",
+      "picture_fields": [
+        "photo_id"
+      ]
+    },
+    {
+      "kind": "vendors",
+      "date_field": "joined_at",
+      "public": false,
+      "reason": "A manager vendor roster (businesses, people, phones, ratings) is account-private and never published. The trade taxonomy follows a public vendor trade list (A to Z Rentals vendor page, collected 2026-12-14); businesses, people, phones (555-01xx), ratings and join dates are invented, so vendors are synthetic.",
+      "path": "vendors",
+      "id_field": "id"
+    },
+    {
+      "kind": "requests",
+      "date_field": "submitted_at",
+      "public": false,
+      "reason": "Tenant maintenance requests are account-private and never published; all 224 are synthetic, distributed 10 per full month 2025-01..2026-10, 4 in November 2026 to the clock, none in December.",
+      "path": "requests",
+      "id_field": "id"
+    },
+    {
+      "kind": "visits",
+      "date_field": "window_start",
+      "public": false,
+      "reason": "Access schedules and vendor visits are account-private; all 261 synthetic. Late November and December 2026 hold visits only.",
+      "path": "visits",
+      "id_field": "id"
+    },
+    {
+      "kind": "credits",
+      "date_field": "decided_at",
+      "public": false,
+      "reason": "Rent-credit decisions are account-private; all 24 synthetic, issued only after a recorded SLA breach.",
+      "path": "credits",
+      "id_field": "id"
+    },
+    {
+      "kind": "notifications",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Notification/Mail records are account-private; all 14 synthetic seed notifications, one per transition.",
+      "path": "notifications",
+      "id_field": "id"
+    }
+  ],
+  "product_domains": [
+    "appfolio.com"
+  ],
+  "seed_files": [
+    "dataset/seeds/harbor-court.json",
+    "dataset/seeds/cedar-row.json",
+    "dataset/seeds/maple-yard.json",
+    "dataset/seeds/riverbend.json",
+    "dataset/seeds/juniper-house.json",
+    "dataset/seeds/stonebridge.json",
+    "dataset/seeds/alder-lane.json",
+    "dataset/seeds/willow-creek.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "note": "Sources (URL, licence, collection.collected_at) are declared once, in contribution/dataset.json; this file refers to them by source_id. local_collection, local_distributions and leak_scan are written by collect_stats.py from the raw folder (kept outside the repo). Collection 2026-12-14 is 29 days after the seed clock 2026-11-15; rents/amenities are the collected snapshot applied at the clock, labelled mixed, not observed November history.",
+  "product_counts": [
+    {
+      "kind": "properties",
+      "query": "AppFolio-hosted property/manager listing pages read 2026-12-14 (13 pages)",
+      "count": 13,
+      "captured": "2026-12-14"
+    },
+    {
+      "kind": "units",
+      "query": "Unit listings transcribed from the 13 AppFolio-hosted pages read 2026-12-14",
+      "count": 64,
+      "captured": "2026-12-14"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "properties",
+      "records": 12,
+      "pages": 11,
+      "raw_files": 11,
+      "raw_bytes": 4287,
+      "raw_list_sha256": "ab189ee4300f0c0f700c618fa1c83ff150e17d9b33d48fac28c6fd79d1944093",
+      "by_source": {
+        "appfolio-listings": 12
+      },
+      "by_month": {
+        "2026-12": 12
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "units",
+      "records": 64,
+      "pages": 12,
+      "raw_files": 12,
+      "raw_bytes": 4409,
+      "raw_list_sha256": "e8ed08232fd350ba1b35110865b8a453a41adb6f573ba1d31c67d83ec70c8735",
+      "by_source": {
+        "appfolio-listings": 64
+      },
+      "by_month": {
+        "2026-12": 64
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    }
+  ],
+  "local_distributions": {
+    "properties": {
+      "city": {
+        "Seattle": 7,
+        "Lacey": 1,
+        "Minneapolis": 1,
+        "Chattanooga": 1,
+        "Olympia": 1,
+        "Houston": 1
+      }
+    },
+    "units": {
+      "bedrooms": {
+        "1": 11,
+        "2": 33,
+        "3": 13,
+        "4": 5,
+        "0": 2
+      }
+    }
+  },
+  "leak_scan": {
+    "run_at": "2026-12-14",
+    "terms": 147,
+    "hits": 0,
+    "covers": [
+      "address",
+      "name",
+      "url"
+    ]
+  }
+}

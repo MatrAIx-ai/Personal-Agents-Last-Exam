@@ -1,0 +1,91 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "harborhome-resident-manager",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "harborhome"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "hh-request-list",
+      "path": "#/requests",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hh-request-detail",
+      "path": "#/requests/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hh-new-request",
+      "path": "#/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hh-schedule-access",
+      "path": "#/requests/:id/access",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hh-manager-queue",
+      "path": "#/manager",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hh-property",
+      "path": "#/property",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hh-vendors",
+      "path": "#/vendors",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hh-credits",
+      "path": "#/credits",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "root": "gui",
+        "public": "gui/public",
+        "style": "gui/style.css",
+        "spa": false
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js"
+}

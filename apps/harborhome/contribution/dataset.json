@@ -1,0 +1,98 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "harborhome-evaluation",
+  "version": "1.0.0",
+  "description": "Revised scope agreed with the reviewer before collection (PR #342 approval note 2026-12-14, recorded here and in the App README): real records where a public source publishes them - property, units, amenities and rents from public AppFolio-hosted listing pages and the public vendor trade list, anonymised (invented business/person/property names, addresses dropped) - are the bulk of every public record kind; tenant requests, access schedules, visits, credits and notifications are synthetic because they are never published. Eight property bundles, 224 requests: 10 in every full month 2025-01..2026-10, 4 in November 2026 to the clock 2026-11-15T09:00:00-08:00, visits only in late November and December 2026. Default seed dataset/seeds/harbor-court.json; fixtures/minimal.json is a separate smoke fixture.",
+  "record_source_ids": [
+    "appfolio-listings",
+    "vendor-trades",
+    "synthetic-generator",
+    "generated-photos"
+  ],
+  "sources": [
+    {
+      "source_id": "appfolio-listings",
+      "kind": "collected",
+      "description": "Public AppFolio-hosted rental listing pages (property, unit, amenity, appliance and rent facts) for managers in WA, MN and TN; facts only, listing prose rewritten or dropped, names/addresses anonymised. Raw extracts and parsed records stay on the contributor machine; hashes are in evidence/data/labels.json.",
+      "uri": "https://www.appfolio.com/",
+      "license": "facts only",
+      "usage": "review_required",
+      "collection": {
+        "method": "public listing pages read 2026-12-14; factual extracts saved locally, no sign-in, no lived-in account",
+        "collected_at": "2026-12-14T16:42:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "vendor-trades",
+      "kind": "collected",
+      "description": "Public property-management vendor trade list (general maintenance, HVAC, plumbing, electrical, landscaping, roofing, painting, flooring, pest control, appliance repair, locksmith) from manager/vendor pages that list trades publicly; vendor businesses in the seed are invented.",
+      "uri": "https://www.azezrentals.com/vendor-contact/",
+      "license": "facts only",
+      "usage": "review_required",
+      "collection": {
+        "method": "public vendor pages read 2026-12-14",
+        "collected_at": "2026-12-14T16:42:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "synthetic-generator",
+      "kind": "synthetic",
+      "description": "Seeded deterministic generator scripts/generate-dataset.cjs for requests, visits, credits, notifications and vendor businesses; no real tenancy records.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded-generator",
+        "tool": "scripts/generate-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": 342,
+        "parameters": {
+          "bundles": 8,
+          "requests": 224,
+          "clock": "2026-11-15T09:00:00-08:00"
+        }
+      }
+    },
+    {
+      "source_id": "generated-photos",
+      "kind": "synthetic",
+      "description": "48 original procedural maintenance-scene illustrations (scripts/generate-photos.py), non-identifiable, no people or real property; 24-asset catalog sample under 1 MiB.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "procedural-illustration",
+        "tool": "scripts/generate-photos.py",
+        "tool_version": "1.0.0",
+        "seed": 342,
+        "parameters": {
+          "photos": 48,
+          "catalog_assets": 24
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Anonymisation: invented property/unit/vendor/person names, addresses and listing URLs dropped, neighbourhoods invented, description prose rewritten; rent/beds/baths/sqft/amenities/appliances kept as published facts.",
+    "Chronology: triage after submission, visit windows after dispatch, completion after a confirmed window, credit after an SLA breach, reopen after completion (enforced by validateSeed).",
+    "Distribution recomputed for the clock: requests submitted no later than 2026-11-15T09:00:00-08:00; late November and December 2026 hold visits only."
+  ],
+  "expected_counts": {
+    "records": 84,
+    "assets": 24
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, anonymisation and licensing."
+  }
+}
