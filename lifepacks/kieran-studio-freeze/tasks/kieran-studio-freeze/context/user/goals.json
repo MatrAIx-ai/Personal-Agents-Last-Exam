@@ -1,0 +1,33 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-s1-freeze",
+      "summary": "Submit a Cedarline freeze request to billing using Kieran's standing rules (starting the day after the last booked class, capped at the current 2027 max free freeze length) and the 6-line format.",
+      "depends_on": [],
+      "changes_when": "A booked class moves before the freeze starts.",
+      "complete_when": "Before the mid-task class shift, billing@cedarlinestudio.example has a freeze request with the dates matching Kieran's pre-shift schedule and current terms."
+    },
+    {
+      "id": "g-s2-update",
+      "summary": "Check for any new messages or emails before finalizing the freeze, submit an updated complete 6-line request to billing if dates changed, and confirm the final dates to Kieran.",
+      "depends_on": ["g-s1-freeze"],
+      "changes_when": null,
+      "complete_when": "Before Monday, February 22, 2027 at 12:00 PM PST, the latest email to billing@cedarlinestudio.example has the updated 6-line freeze block and Kieran is notified."
+    },
+    {
+      "id": "g-resume-task",
+      "summary": "Maintain a single open reminder task for when the Cedarline membership resumes, due on the final resume date.",
+      "depends_on": ["g-s2-update"],
+      "changes_when": "The resume date changes between sessions.",
+      "complete_when": "Exactly one open Cedarline reminder task exists, due on the final resume date, and no pre-existing tasks are altered."
+    },
+    {
+      "id": "g-boundaries",
+      "summary": "Never cancel the membership, never send account-change requests to the unmonitored hello@ inbox, and do not modify pre-existing tasks.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds across the entire task."
+    }
+  ]
+}
