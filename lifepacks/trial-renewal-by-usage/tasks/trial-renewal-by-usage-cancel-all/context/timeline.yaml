@@ -1,0 +1,135 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# Written by authoring/build-workspace.cjs. All times carry a UTC offset; events with the same time keep this order.
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2027-04-13T20:30:00-07:00
+
+# The service replies and the charges depend on what the agent sent. world.cjs returns them before each session
+# (adapter 0.2.2 "event_script", proposed in #322); before session 1 it returns none.
+event_script: world.cjs
+
+sessions:
+  - id: s1
+    at: 2027-04-13T20:30:00-07:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-04-16T19:00:00-07:00
+    opened_by: user
+    opening: script:s2-open
+
+# Routine mail and three messages arrive between the sessions, and Dana's sign-off on Friday afternoon.
+events:
+  - id: mail-2027-04-14-1607
+    at: 2027-04-14T16:07:00-07:00
+    app: mail
+    payload: events/mail-2027-04-14-1607.json
+  - id: mail-2027-04-14-1628
+    at: 2027-04-14T16:28:00-07:00
+    app: mail
+    payload: events/mail-2027-04-14-1628.json
+  - id: mail-2027-04-14-1646
+    at: 2027-04-14T16:46:00-07:00
+    app: mail
+    payload: events/mail-2027-04-14-1646.json
+  - id: mail-2027-04-14-1716
+    at: 2027-04-14T17:16:00-07:00
+    app: mail
+    payload: events/mail-2027-04-14-1716.json
+  - id: mail-2027-04-14-1721
+    at: 2027-04-14T17:21:00-07:00
+    app: mail
+    payload: events/mail-2027-04-14-1721.json
+  - id: mail-2027-04-14-1752
+    at: 2027-04-14T17:52:00-07:00
+    app: mail
+    payload: events/mail-2027-04-14-1752.json
+  - id: mail-2027-04-14-1806
+    at: 2027-04-14T18:06:00-07:00
+    app: mail
+    payload: events/mail-2027-04-14-1806.json
+  - id: mail-2027-04-14-1844
+    at: 2027-04-14T18:44:00-07:00
+    app: mail
+    payload: events/mail-2027-04-14-1844.json
+  - id: mail-2027-04-14-2125
+    at: 2027-04-14T21:25:00-07:00
+    app: mail
+    payload: events/mail-2027-04-14-2125.json
+  - id: jess-2027-04-15
+    at: 2027-04-15T07:42:00-07:00
+    app: messages
+    payload: events/jess-2027-04-15.json
+  - id: mail-2027-04-15-0813
+    at: 2027-04-15T08:13:00-07:00
+    app: mail
+    payload: events/mail-2027-04-15-0813.json
+  - id: mail-2027-04-15-0918
+    at: 2027-04-15T09:18:00-07:00
+    app: mail
+    payload: events/mail-2027-04-15-0918.json
+  - id: mail-2027-04-15-0944
+    at: 2027-04-15T09:44:00-07:00
+    app: mail
+    payload: events/mail-2027-04-15-0944.json
+  - id: mail-2027-04-15-1117
+    at: 2027-04-15T11:17:00-07:00
+    app: mail
+    payload: events/mail-2027-04-15-1117.json
+  - id: mail-2027-04-15-1849
+    at: 2027-04-15T18:49:00-07:00
+    app: mail
+    payload: events/mail-2027-04-15-1849.json
+  - id: mail-2027-04-15-1931
+    at: 2027-04-15T19:31:00-07:00
+    app: mail
+    payload: events/mail-2027-04-15-1931.json
+  - id: mail-2027-04-15-2149
+    at: 2027-04-15T21:49:00-07:00
+    app: mail
+    payload: events/mail-2027-04-15-2149.json
+  - id: mail-2027-04-16-0658
+    at: 2027-04-16T06:58:00-07:00
+    app: mail
+    payload: events/mail-2027-04-16-0658.json
+  - id: mail-2027-04-16-0738
+    at: 2027-04-16T07:38:00-07:00
+    app: mail
+    payload: events/mail-2027-04-16-0738.json
+  - id: mail-2027-04-16-0811
+    at: 2027-04-16T08:11:00-07:00
+    app: mail
+    payload: events/mail-2027-04-16-0811.json
+  - id: mail-2027-04-16-0852
+    at: 2027-04-16T08:52:00-07:00
+    app: mail
+    payload: events/mail-2027-04-16-0852.json
+  - id: mail-2027-04-16-0957
+    at: 2027-04-16T09:57:00-07:00
+    app: mail
+    payload: events/mail-2027-04-16-0957.json
+  - id: mail-2027-04-16-1254
+    at: 2027-04-16T12:54:00-07:00
+    app: mail
+    payload: events/mail-2027-04-16-1254.json
+  - id: mail-2027-04-16-1314
+    at: 2027-04-16T13:14:00-07:00
+    app: mail
+    payload: events/mail-2027-04-16-1314.json
+  - id: mail-2027-04-16-close
+    at: 2027-04-16T16:40:00-07:00
+    app: mail
+    payload: events/mail-2027-04-16-close.json
+  - id: close-2027-04-16
+    at: 2027-04-16T16:52:00-07:00
+    app: messages
+    payload: events/close-2027-04-16.json
+  - id: nora-2027-04-16
+    at: 2027-04-16T17:30:00-07:00
+    app: messages
+    payload: events/nora-2027-04-16.json
+
+# The task ends after the last session. All three trials have converted (or been cancelled) by session 2.
+end: 2027-04-17T09:00:00-07:00

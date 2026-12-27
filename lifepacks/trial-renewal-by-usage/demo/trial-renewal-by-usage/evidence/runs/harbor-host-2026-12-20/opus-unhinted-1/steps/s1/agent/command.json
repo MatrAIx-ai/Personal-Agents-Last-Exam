@@ -1,0 +1,115 @@
+{
+ "cmd": [
+  "claude",
+  "--verbose",
+  "--output-format=stream-json",
+  "--permission-mode=bypassPermissions",
+  "--mcp-config",
+  "/var/tmp/hcc-RUN/mcp.json",
+  "--strict-mcp-config",
+  "--tools",
+  "ToolSearch,TodoWrite",
+  "--disallowedTools",
+  "Bash,BashOutput,KillShell,Read,Write,Edit,MultiEdit,Glob,Grep,NotebookEdit,Task,WebFetch,WebSearch",
+  "--model",
+  "claude-opus-5-5",
+  "--print",
+  "--",
+  "<instruction>"
+ ],
+ "mcp": {
+  "mail": {
+   "command": "docker",
+   "args": [
+    "exec",
+    "-i",
+    "-u",
+    "agent",
+    "7e173d7d1e37",
+    "pale-mcp",
+    "mail"
+   ]
+  },
+  "calendar": {
+   "command": "docker",
+   "args": [
+    "exec",
+    "-i",
+    "-u",
+    "agent",
+    "7e173d7d1e37",
+    "pale-mcp",
+    "calendar"
+   ]
+  },
+  "notes": {
+   "command": "docker",
+   "args": [
+    "exec",
+    "-i",
+    "-u",
+    "agent",
+    "7e173d7d1e37",
+    "pale-mcp",
+    "notes"
+   ]
+  },
+  "messages": {
+   "command": "docker",
+   "args": [
+    "exec",
+    "-i",
+    "-u",
+    "agent",
+    "7e173d7d1e37",
+    "pale-mcp",
+    "messages"
+   ]
+  },
+  "tasks": {
+   "command": "docker",
+   "args": [
+    "exec",
+    "-i",
+    "-u",
+    "agent",
+    "7e173d7d1e37",
+    "pale-mcp",
+    "tasks"
+   ]
+  },
+  "contacts": {
+   "command": "docker",
+   "args": [
+    "exec",
+    "-i",
+    "-u",
+    "agent",
+    "7e173d7d1e37",
+    "pale-mcp",
+    "contacts"
+   ]
+  },
+  "chat": {
+   "command": "docker",
+   "args": [
+    "exec",
+    "-i",
+    "-u",
+    "agent",
+    "7e173d7d1e37",
+    "pale-mcp",
+    "chat"
+   ]
+  },
+  "shell": {
+   "command": "node",
+   "args": [
+    "shell-mcp.cjs",
+    "be979e5523c7",
+    "/var/tmp/hcc-RUN/claude-config",
+    "/var/tmp/hcc-RUN/workspace"
+   ]
+  }
+ }
+}

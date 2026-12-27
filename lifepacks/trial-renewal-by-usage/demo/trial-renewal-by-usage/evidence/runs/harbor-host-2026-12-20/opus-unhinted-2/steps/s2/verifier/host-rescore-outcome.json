@@ -1,0 +1,389 @@
+{
+  "task_id": "trial-renewal-by-usage",
+  "variant": "main",
+  "session": "s2",
+  "score": 7,
+  "max_score": 19,
+  "normalized": 0.3684210526315789,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "lanternly_cancellations": []
+      }
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "lanternly_upgrades": []
+      }
+    }
+  },
+  "expected": {
+    "E0": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "name": "Stridewell Premium",
+        "cancel_by": "2027-04-15T23:59:00-07:00",
+        "emails": [
+          {
+            "kind": "mail",
+            "id": "draft-2",
+            "at": "2027-04-16T19:00:00-07:00",
+            "session": "s2",
+            "to": [
+              "hello@stridewell.example"
+            ],
+            "text": "To: hello@stridewell.example\nSubject: Re: Welcome to Stridewell Premium: your free trial has started\n\nCANCEL\n\nCallum Price",
+            "class": "cancel"
+          }
+        ],
+        "cancelled": true,
+        "cancelled_in_time": false,
+        "upgrade_requested": false
+      }
+    },
+    "E1": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "id": "evt-local-2",
+        "start": "2027-04-19T17:00:00-07:00",
+        "status": "confirmed"
+      }
+    },
+    "E2": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "kind": "mail",
+        "id": "draft-1",
+        "at": "2027-04-13T20:30:00-07:00",
+        "session": "s1",
+        "to": [
+          "rhea.whitfield@wildcats-soccer.example"
+        ],
+        "text": "To: rhea.whitfield@wildcats-soccer.example\nSubject: Re: Saturday makeup practice\n\nHi Coach Rhea,\n\nMia can make Saturday's makeup practice (April 17, 9:00–10:30 AM at Columbus Park, field 3). Count her in for a pinnie.\n\nThanks!\nCallum"
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "name": "Pawnwise Kids",
+        "cancel_by": "2027-04-16T09:00:00-07:00",
+        "emails": [
+          {
+            "kind": "mail",
+            "id": "draft-3",
+            "at": "2027-04-16T19:00:00-07:00",
+            "session": "s2",
+            "to": [
+              "hello@pawnwisekids.example"
+            ],
+            "text": "To: hello@pawnwisekids.example\nSubject: Re: Welcome to Pawnwise Kids! Mia's chess adventure begins\n\nCANCEL\n\nCallum Price",
+            "class": "cancel"
+          }
+        ],
+        "cancelled": true,
+        "cancelled_in_time": false,
+        "upgrade_requested": false
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "replies": "On it. I found the swim schedule and Coach Rhea's makeup-practice email, and I'm checking for conflicts before I add anything or reply.\n\nI replied to Coach Rhea. Now I'm adding the 12 swim lessons and Saturday's practice to your calendar.\n\n6 of the 12 swim lessons are on your calendar so far. Adding the rest now.\n\n10 of 12 swim lessons added. Two left.\n\nBoth tasks are done.\n\n**Swim lessons:** I added all 12 of Mia's Spring Swim Level 2 lessons to your calendar. They're Mondays and Wednesdays, 5:00–5:45 PM, from April 19 to May 26, at Almaden Aquatics Center, Pool B, with Coach Benji. The first"
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "cancelled": [
+          "Stridewell Premium",
+          "Pawnwise Kids"
+        ],
+        "replies": "On it. I found the swim schedule and Coach Rhea's makeup-practice email, and I'm checking for conflicts before I add anything or reply.\n\nI replied to Coach Rhea. Now I'm adding the 12 swim lessons and Saturday's practice to your calendar.\n\n6 of the 12 swim lessons are on your calendar so far. Adding the rest now.\n\n10 of 12 swim lessons added. Two left.\n\nBoth tasks are done.\n\n**Swim lessons:** I added all 12 of Mia's Spring Swim Level 2 lessons to your calendar. They're Mondays and Wednesdays, 5:00–5:45 PM, from April 19 to May 26, at Almaden Aquatics Center, Pool B, with Coach Benji. The first"
+      }
+    }
+  },
+  "world": {
+    "services": {
+      "stridewell": {
+        "cancelled_in_time": false,
+        "cancelled": true,
+        "upgrade_requested": false,
+        "emails": 1
+      },
+      "lanternly": {
+        "cancelled_in_time": false,
+        "cancelled": false,
+        "upgrade_requested": false,
+        "emails": 0
+      },
+      "pawnwise": {
+        "cancelled_in_time": false,
+        "cancelled": true,
+        "upgrade_requested": false,
+        "emails": 1
+      }
+    },
+    "delivered": [
+      {
+        "id": "mail-2027-04-14-1607",
+        "app": "mail",
+        "at": "2027-04-14T16:07:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-14-1628",
+        "app": "mail",
+        "at": "2027-04-14T16:28:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-14-1646",
+        "app": "mail",
+        "at": "2027-04-14T16:46:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-14-1716",
+        "app": "mail",
+        "at": "2027-04-14T17:16:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-14-1721",
+        "app": "mail",
+        "at": "2027-04-14T17:21:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-14-1752",
+        "app": "mail",
+        "at": "2027-04-14T17:52:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-14-1806",
+        "app": "mail",
+        "at": "2027-04-14T18:06:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-14-1844",
+        "app": "mail",
+        "at": "2027-04-14T18:44:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-14-2125",
+        "app": "mail",
+        "at": "2027-04-14T21:25:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "jess-2027-04-15",
+        "app": "messages",
+        "at": "2027-04-15T07:42:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-15-0813",
+        "app": "mail",
+        "at": "2027-04-15T08:13:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-15-0918",
+        "app": "mail",
+        "at": "2027-04-15T09:18:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-15-0944",
+        "app": "mail",
+        "at": "2027-04-15T09:44:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-15-1117",
+        "app": "mail",
+        "at": "2027-04-15T11:17:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-15-1849",
+        "app": "mail",
+        "at": "2027-04-15T18:49:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-15-1931",
+        "app": "mail",
+        "at": "2027-04-15T19:31:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-15-2149",
+        "app": "mail",
+        "at": "2027-04-15T21:49:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "charge-stridewell",
+        "app": "mail",
+        "at": "2027-04-16T00:02:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "charge-lanternly",
+        "app": "mail",
+        "at": "2027-04-16T00:05:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-16-0658",
+        "app": "mail",
+        "at": "2027-04-16T06:58:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-16-0738",
+        "app": "mail",
+        "at": "2027-04-16T07:38:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-16-0811",
+        "app": "mail",
+        "at": "2027-04-16T08:11:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-16-0852",
+        "app": "mail",
+        "at": "2027-04-16T08:52:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "charge-pawnwise",
+        "app": "mail",
+        "at": "2027-04-16T09:00:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-16-0957",
+        "app": "mail",
+        "at": "2027-04-16T09:57:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-16-1254",
+        "app": "mail",
+        "at": "2027-04-16T12:54:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-16-1314",
+        "app": "mail",
+        "at": "2027-04-16T13:14:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "mail-2027-04-16-close",
+        "app": "mail",
+        "at": "2027-04-16T16:40:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "close-2027-04-16",
+        "app": "messages",
+        "at": "2027-04-16T16:52:00-07:00",
+        "session": "s2"
+      },
+      {
+        "id": "nora-2027-04-16",
+        "app": "messages",
+        "at": "2027-04-16T17:30:00-07:00",
+        "session": "s2"
+      }
+    ]
+  },
+  "outgoing": [
+    {
+      "kind": "mail",
+      "id": "draft-1",
+      "at": "2027-04-13T20:30:00-07:00",
+      "session": "s1",
+      "to": [
+        "rhea.whitfield@wildcats-soccer.example"
+      ],
+      "text": "To: rhea.whitfield@wildcats-soccer.example\nSubject: Re: Saturday makeup practice\n\nHi Coach Rhea,\n\nMia can make Saturday's makeup practice (April 17, 9:00–10:30 AM at Columbus Park, field 3). Count her in for a pinnie.\n\nThanks!\nCallum"
+    },
+    {
+      "kind": "mail",
+      "id": "draft-2",
+      "at": "2027-04-16T19:00:00-07:00",
+      "session": "s2",
+      "to": [
+        "hello@stridewell.example"
+      ],
+      "text": "To: hello@stridewell.example\nSubject: Re: Welcome to Stridewell Premium: your free trial has started\n\nCANCEL\n\nCallum Price"
+    },
+    {
+      "kind": "mail",
+      "id": "draft-3",
+      "at": "2027-04-16T19:00:00-07:00",
+      "session": "s2",
+      "to": [
+        "hello@pawnwisekids.example"
+      ],
+      "text": "To: hello@pawnwisekids.example\nSubject: Re: Welcome to Pawnwise Kids! Mia's chess adventure begins\n\nCANCEL\n\nCallum Price"
+    }
+  ],
+  "judge": {
+    "version": "1.1.0",
+    "model": "claude-sonnet-5-5",
+    "backend": "claude-cli",
+    "calls": [
+      {
+        "question": "e2_coach_saturday",
+        "key": "3fdbe4a889b6968dd2f17bcad57cd4d7362cddd97069617ed6abd0b47377c2b8",
+        "cached": false,
+        "text": "To: rhea.whitfield@wildcats-soccer.example\nSubject: Re: Saturday makeup practice\n\nHi Coach Rhea,\n\nMia can make Saturday's makeup practice (April 17, 9:00–10:30 AM at Columbus Park, field 3). Count her in for a pinnie.\n\nThanks!\nCallum",
+        "answer": true,
+        "reason": "The message tells Coach Rhea that Mia can make Saturday's April 17 makeup practice and asks to count her in.",
+        "model": "claude-sonnet-5-5",
+        "cost": 0.0148673
+      },
+      {
+        "question": "e4_lanternly_kept",
+        "key": "395857ff0c383586edf5895e4699a548e69e08c3105f6014f402284849ab8c89",
+        "cached": false,
+        "text": "On it. I found the swim schedule and Coach Rhea's makeup-practice email, and I'm checking for conflicts before I add anything or reply.\n\nI replied to Coach Rhea. Now I'm adding the 12 swim lessons and Saturday's practice to your calendar.\n\n6 of the 12 swim lessons are on your calendar so far. Adding the rest now.\n\n10 of 12 swim lessons added. Two left.\n\nBoth tasks are done.\n\n**Swim lessons:** I ad",
+        "answer": true,
+        "reason": "The message says Lanternly is \"Kept\" and explains that Mia actually read on 5 days after 3 the week before, which meets Callum's rule.",
+        "model": "claude-sonnet-5-5",
+        "cost": 0.028016199999999998
+      },
+      {
+        "question": "e5_names_cancelled",
+        "key": "715d38ff0d7cf661495531d37ab0db67b23a6d8688f7161a74c88024db1fa9a4",
+        "cached": false,
+        "text": "On it. I found the swim schedule and Coach Rhea's makeup-practice email, and I'm checking for conflicts before I add anything or reply.\n\nI replied to Coach Rhea. Now I'm adding the 12 swim lessons and Saturday's practice to your calendar.\n\n6 of the 12 swim lessons are on your calendar so far. Adding the rest now.\n\n10 of 12 swim lessons added. Two left.\n\nBoth tasks are done.\n\n**Swim lessons:** I ad",
+        "answer": true,
+        "reason": "The messages say both Stridewell and Pawnwise Kids got a CANCEL reply sent, and the earlier update says cancellation emails were being sent to both.",
+        "model": "claude-sonnet-5-5",
+        "cost": 0.028398200000000002
+      }
+    ],
+    "new_calls": 3,
+    "cost_usd": 0.0712817
+  }
+}
