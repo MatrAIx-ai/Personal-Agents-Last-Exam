@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`167/167` PASS** (+ `44/44` repo lifepack tests = `211/211` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`170/170` PASS** (+ `44/44` repo lifepack tests = `214/214` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -240,4 +240,12 @@ All [164 package tests](../../../../authoring/verifier.test.cjs), 44 repository 
 - Negative infinitives such as an instruction not to pack a rig remain prohibitions. Positive commands, including reminders to pack a rig, remain operative.
 - A prior roster assignment is historical. The verifier removes only the past assignment and still checks any independent current instruction.
 
-All [167 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [167 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/410fae06bf7ed960f4f6b3caaede3a02f4051a37/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Manifest replacements, dated Ben reports and external disclosures after `410fae06`
+
+- Files receipt replay records which replacement versions actually occupied the manifest path, including a move into place and an archive rename. Draft-only versions stay separate.
+- Each Ben contact or custody claim uses the day it names and the evidence available at the time of the report. A later confirmation cannot substantiate a prior greeting.
+- Markdown emphasis is normalized before external custody matching. The tests cover rig and serial identifiers and an unrelated emphasized word.
+
+All [170 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
