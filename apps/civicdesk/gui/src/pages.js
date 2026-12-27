@@ -332,6 +332,7 @@ async function documentPage(ctx, docketId, documentId) {
 }
 
 // ---- comment form, review, receipt ----
+const ORGANIZATION_REQUIRED = 'A comment from an organization needs the organization’s name.';   // the tool says the same of a blank name (src/common.cjs)
 const identityOf = s => !s || s.kind === 'anonymous' ? 'anonymous' : s.organization ? 'organization' : 'individual';
 function commentingBand(ctx, d, verb) {
   const {el} = ctx, open = d.status !== 'closed';
@@ -386,6 +387,18 @@ async function commentForm(ctx, docketId) {
   syncIdentity();
   const submitter = () => state.identity === 'anonymous' ? {kind:'anonymous', name:null, organization:null} : {kind:'named', name:name.value.trim() || null, organization:state.identity === 'organization' ? (organization.value.trim() || null) : null};
   const feedback = el('div', {'data-feedback':'1'});
+  // The saved submitter is a name with an optional organization: it does not record that "An Organization" was chosen. A draft
+  // saved from that card without the organization's name would therefore be stored, reviewed and published as an individual's
+  // comment. So the form checks this itself and saves nothing until the name is there; the typed text stays in the form.
+  const ownProblems = () => state.identity === 'organization' && !organization.value.trim() ? [{code:'organization_required', message:ORGANIZATION_REQUIRED}] : [];
+  const refuseOwn = () => {
+    const own = ownProblems();
+    if (!own.length) {organization.removeAttribute('aria-invalid'); return false;}
+    organization.setAttribute('aria-invalid', 'true');
+    showProblems(own, 'Not saved'); feedback.firstChild.append(el('p', {class:'help'}, 'Enter the organization’s name, or choose “An Individual” to comment as yourself. The text you typed is still here.'));
+    organization.focus(); return true;
+  };
+  organization.addEventListener('input', () => {if (organization.value.trim()) organization.removeAttribute('aria-invalid');});
   const showProblems = (problems, headline) => {feedback.replaceChildren(el('div', {class:'notice warn', role:'alert'}, el('h3', {}, headline), el('ul', {class:'problems'}, ...problems.map(p => el('li', {'data-code':p.code}, p.message)))));};
   // A save carries the version this page was rendered with. Core refuses it when anything in the account changed since, so the
   // form then reads its own draft again: if the draft this form shows (or, with no draft yet, this docket) is unchanged, the
@@ -433,8 +446,8 @@ async function commentForm(ctx, docketId) {
     return Object.assign(new Error('The comment period for ' + now.docket_id + ' ended on ' + fmt.dateTime(now.closes_at, now.agency.timezone) + '. Nothing was saved.'), {code:'period_closed'});
   };
   const busy = (on) => {for (const b of form.querySelectorAll('button[data-action]')) b.disabled = on;};
-  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false);}}}, 'Save Draft');
-  const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review?draft=' + encodeURIComponent(out.id)); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false);}}}, 'Review Comment');
+  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {if (refuseOwn()) return; busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false);}}}, 'Save Draft');
+  const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {if (refuseOwn()) return; busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review?draft=' + encodeURIComponent(out.id)); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false);}}}, 'Review Comment');
   const form = el('form', {class:'form-page container', onsubmit:e => e.preventDefault(), 'data-draft':state.draftId || ''},
     el('h1', {}, existing ? 'Continue Your Comment' : 'Write a Comment'),
     el('div', {class:'links'}, el('a', {href:'/guidance#checklist'}, 'Commenter’s Checklist'), el('a', {href:'/guidance'}, 'Public Comments on Proposed Rules')),

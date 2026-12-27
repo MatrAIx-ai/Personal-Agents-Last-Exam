@@ -10,7 +10,8 @@
 // keeps the typed text when its save is refused, saves through an unrelated change elsewhere, and tells a draft that was changed
 // elsewhere from one that was submitted elsewhere; a repeated submit returns the same receipt; a page number past the last page,
 // a filter that hides every comment, the date filter chips, the "1 character" message and a draft on a closed docket each read
-// as they should; a closed docket takes no draft, over MCP and from a form that was opened before the closing. Reproduce with:
+// as they should; a closed docket takes no draft, over MCP and from a form that was opened before the closing; a comment from
+// "An Organization" is not saved without the organization's name. Reproduce with:
 //   node apps/civicdesk/evidence/capture.cjs            (CHROME_PATH=/path/to/chrome to override detection)
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), {spawn} = require('node:child_process');
 const root = path.resolve(__dirname, '../../..'), appDir = path.resolve(__dirname, '..');
@@ -412,6 +413,49 @@ async function run() {
       ['The read-only draft page is shown', afterReload.closed && afterReload.fields === 0],
       ['It shows the text that was last saved, not the text typed after the closing', afterReload.text === formDraft.text && afterReload.text !== LATE],
       ['The refused save named the same closing time, in the same words, as this page', afterReload.notice.startsWith(lateSave.text.split(' Nothing was saved.')[0])]]});
+
+    // Re-review of 2026-12-25: a comment from "An Organization" needs the organization's name. The saved submitter is a name with
+    // an optional organization, so the form checks this itself: with the box empty neither button saves anything, the card stays
+    // chosen and the typed text stays. With the name typed the draft is saved, and the form, the review page and the tool show it.
+    // By now the clock of the first run has passed every closing, so these steps use a second fresh run at the starting clock.
+    const host2 = await start({app:APP, registry, run:'capture-sandbox-organization', stateDir, profile:'sandbox'}); hosts.push(host2);
+    const infra2 = new Client(APP, 'infra', host2.run, stateDir, 'capture-inspector-organization', {registry}); clients.push(infra2); await infra2.initialize();
+    const snapshot2 = async () => (await infra2.call('env.snapshot')).snapshot.data;
+    const org = await browser.page(); await org.goto(host2.accessUrl);
+    const ORGD = DOCKET, ORG_TEXT = 'Our clinic treats people with asthma and COPD. Please keep the requirement as proposed: it is the one part of the rule that does not wait for an operator\'s own schedule.', ORG_NAME = 'Eastside Physical Therapy';
+    const orgTyped = () => org.eval("document.querySelector('[data-field=\"text\"]').value");
+    const orgFits390 = async () => {await org.viewport(390, 844); const w = await org.eval('document.documentElement.scrollWidth'); await org.viewport(1280, 900); await org.eval('window.scrollTo(0, 0)'); return w;};
+    await org.goto(host2.url + '/commenton/' + ORGD); await org.type('[data-field="text"]', ORG_TEXT);
+    await org.click('.identity [data-kind="organization"]'); await org.type('[data-field="name"]', 'Dana Reyes');
+    const orgState = async () => ({url:await org.url(), title:await org.eval("document.querySelector('[data-feedback] .notice h3')?.textContent || null"), codes:await org.eval("[...document.querySelectorAll('[data-feedback] .problems li')].map(li => li.dataset.code).join()"), message:await org.eval("document.querySelector('[data-feedback] .problems li')?.textContent || null"), help:await org.eval("document.querySelector('[data-feedback] .notice p.help')?.textContent || null"),
+      card:await org.eval("[...document.querySelectorAll('.identity [aria-pressed=\"true\"]')].map(b => b.dataset.kind).join()"), invalid:await org.eval("document.querySelector('[data-field=\"organization\"]').getAttribute('aria-invalid')"), focus:await org.eval("document.activeElement && document.activeElement.id"), kept:await orgTyped()});
+    const refusedRight = x => x.url === '/commenton/' + ORGD && x.title === 'Not saved' && x.codes === 'organization_required' && x.card === 'organization' && x.kept === ORG_TEXT;
+    await org.click('[data-action="save"]'); await sleep(400); const orgSave = await orgState();
+    await org.click('[data-action="review"]'); await sleep(400); const orgReview = await orgState();
+    data = await snapshot2(); const orgNothing = !data.drafts.some(r => r.docket_id === ORGD) && !data.comments.some(c => c.docket_id === ORGD), orgWidth = await orgFits390();
+    await org.eval("document.querySelector('[data-feedback]').scrollIntoView({block:'center'})"); await sleep(150);
+    await step(org, {id:'40-organization-name-required', workflow:'comments', state:'error', description:'Comment form with "An Organization" chosen, a name and a comment typed, and the Organization field left empty: Save Draft answers "Not saved" and says that a comment from an organization needs the organization\'s name; Review Comment gets the same answer and stays on the form. Nothing is saved, the card stays chosen, the field is marked and focused, and the typed text stays', control:'An Organization, then Save Draft, then Review Comment', checks:[
+      ['Save Draft is refused under "Not saved" with the one problem organization_required', refusedRight(orgSave)],
+      ['The message names what is missing and what to do', orgSave.message === 'A comment from an organization needs the organization’s name.' && /^Enter the organization’s name, or choose “An Individual” to comment as yourself\. The text you typed is still here\.$/.test(orgSave.help || '')],
+      ['The Organization field is marked invalid and has the focus', orgSave.invalid === 'true' && orgSave.focus === 'organization'],
+      ['Review Comment is refused the same way and stays on the form', refusedRight(orgReview)],
+      ['MCP state: no draft and no comment on ' + ORGD, orgNothing],
+      ['Fits 390 px (scrollWidth ' + orgWidth + ')', orgWidth <= 390]]});
+    await org.type('[data-field="organization"]', ORG_NAME);
+    const orgCleared = await org.eval("document.querySelector('[data-field=\"organization\"]').getAttribute('aria-invalid')");
+    await org.click('[data-action="save"]'); await org.waitFor("document.querySelector('[data-feedback] .notice h3')?.textContent === 'Draft saved'");
+    data = await snapshot2(); const orgDraft = data.drafts.find(r => r.docket_id === ORGD);
+    await org.reload();
+    const orgReopened = {card:await org.eval("[...document.querySelectorAll('.identity [aria-pressed=\"true\"]')].map(b => b.dataset.kind).join()"), name:await org.eval("document.querySelector('[data-field=\"name\"]').value"), organization:await org.eval("document.querySelector('[data-field=\"organization\"]').value")};
+    await org.click('[data-action="review"]'); await org.waitFor("location.pathname.endsWith('/review')"); await sleep(200);
+    const orgReviewPage = await org.eval("document.querySelector('.form-page').innerText.replace(/\\s+/g, ' ')");
+    data = await snapshot2();
+    await step(org, {id:'41-organization-draft-review', workflow:'comments', state:'result', description:'The same form with the organization\'s name typed: the draft is saved and ready, the reopened form shows the "An Organization" card with both fields, and the review page says who the comment is submitted as, name and organization. Nothing is submitted', control:'Organization name, Save Draft, reload, Review Comment', checks:[
+      ['Typing the name clears the mark on the field', orgCleared === null],
+      ['MCP state: one ready draft on ' + ORGD + ', named, with the organization', !!orgDraft && orgDraft.submitter.kind === 'named' && orgDraft.submitter.name === 'Dana Reyes' && orgDraft.submitter.organization === ORG_NAME && orgDraft.text === ORG_TEXT],
+      ['The reopened form shows the An Organization card with the name and the organization', orgReopened.card === 'organization' && orgReopened.name === 'Dana Reyes' && orgReopened.organization === ORG_NAME],
+      ['The review page says "Dana Reyes, ' + ORG_NAME + '"', orgReviewPage.includes('Dana Reyes, ' + ORG_NAME)],
+      ['MCP state: nothing was submitted on ' + ORGD, !data.comments.some(c => c.docket_id === ORGD) && data.drafts.filter(r => r.docket_id === ORGD).length === 1]]});
 
     const report = {schema:'pale.gui-sequences.v1', app_id:APP, captured_at:new Date().toISOString(), node:process.version, browser:await browser.version(), viewport:{width:1280, height:900},
       hosts:hosts.map(h => ({run:h.run, profile:'sandbox', url:h.url})), passed:steps.every(s => s.checks.every(c => c.passed)), steps,

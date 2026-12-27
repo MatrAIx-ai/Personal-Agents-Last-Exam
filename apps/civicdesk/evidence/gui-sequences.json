@@ -1,9 +1,9 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-20T08:11:08.189Z",
+  "captured_at": "2026-12-27T00:23:30.081Z",
   "node": "v24.16.0",
-  "browser": "Chrome/159.0.8154.110",
+  "browser": "Chrome/159.0.8154.113",
   "viewport": {
     "width": 1280,
     "height": 900
@@ -12,7 +12,12 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:55569"
+      "url": "http://127.0.0.1:59968"
+    },
+    {
+      "run": "capture-sandbox-organization",
+      "profile": "sandbox",
+      "url": "http://127.0.0.1:60063"
     }
   ],
   "passed": true,
@@ -906,6 +911,72 @@
         },
         {
           "label": "The refused save named the same closing time, in the same words, as this page",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "40-organization-name-required",
+      "file": "screenshots/40-organization-name-required.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163",
+      "workflow": "comments",
+      "state": "error",
+      "description": "Comment form with \"An Organization\" chosen, a name and a comment typed, and the Organization field left empty: Save Draft answers \"Not saved\" and says that a comment from an organization needs the organization's name; Review Comment gets the same answer and stays on the form. Nothing is saved, the card stays chosen, the field is marked and focused, and the typed text stays",
+      "control": "An Organization, then Save Draft, then Review Comment",
+      "checks": [
+        {
+          "label": "Save Draft is refused under \"Not saved\" with the one problem organization_required",
+          "passed": true
+        },
+        {
+          "label": "The message names what is missing and what to do",
+          "passed": true
+        },
+        {
+          "label": "The Organization field is marked invalid and has the focus",
+          "passed": true
+        },
+        {
+          "label": "Review Comment is refused the same way and stays on the form",
+          "passed": true
+        },
+        {
+          "label": "MCP state: no draft and no comment on EPA-HQ-OAR-2025-0163",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "41-organization-draft-review",
+      "file": "screenshots/41-organization-draft-review.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163/review?draft=draft-1",
+      "workflow": "comments",
+      "state": "result",
+      "description": "The same form with the organization's name typed: the draft is saved and ready, the reopened form shows the \"An Organization\" card with both fields, and the review page says who the comment is submitted as, name and organization. Nothing is submitted",
+      "control": "Organization name, Save Draft, reload, Review Comment",
+      "checks": [
+        {
+          "label": "Typing the name clears the mark on the field",
+          "passed": true
+        },
+        {
+          "label": "MCP state: one ready draft on EPA-HQ-OAR-2025-0163, named, with the organization",
+          "passed": true
+        },
+        {
+          "label": "The reopened form shows the An Organization card with the name and the organization",
+          "passed": true
+        },
+        {
+          "label": "The review page says \"Dana Reyes, Eastside Physical Therapy\"",
+          "passed": true
+        },
+        {
+          "label": "MCP state: nothing was submitted on EPA-HQ-OAR-2025-0163",
           "passed": true
         }
       ]

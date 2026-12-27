@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
 const path = require('node:path');
 const plugin = require('../plugin.cjs');
 const {fixture} = require('./harness.cjs');
@@ -82,6 +83,28 @@ test('validate and draft report problems without submitting; a named draft needs
   f.call(T + 'comments.draft', {id:d.id, docket_id:TARGET, text:TEXT, submitter:ANON});
   code(() => f.call(T + 'comments.draft', {id:d.id, docket_id:'APHIS-2026-0067', text:TEXT, submitter:ANON}), 'invalid_arguments');
   code(() => f.call(T + 'comments.draft', {docket_id:'EPA-HQ-OAR-2099-0001', text:TEXT, submitter:ANON}), 'unknown_docket');
+});
+
+test('an organization that is given must have a name in it, in the tool and on the form', () => {
+  const f = fixture();
+  // The tool: null is "no organization"; a string of spaces is reported, stored with the problem, and cannot be submitted.
+  const blank = {kind:'named', name:'Dana Reyes', organization:'   '};
+  const v = f.call(T + 'comments.validate', {docket_id:TARGET, text:TEXT, submitter:blank});
+  assert.equal(v.ok, false); assert.deepEqual(v.problems.map(p => p.code), ['organization_required']);
+  assert.match(v.problems[0].message, /needs the organization's name/);
+  const d = f.call(T + 'comments.draft', {docket_id:TARGET, text:TEXT, submitter:blank});
+  assert.equal(d.ready, false); assert.deepEqual(d.problems.map(p => p.code), ['organization_required']);
+  assert.throws(() => f.call(T + 'comments.submit', {id:d.id, acknowledged:true}), e => e.code === 'invalid_draft' && /organization's name/.test(e.message));
+  assert.equal(f.call(T + 'comments.list_mine', {}).comments.filter(c => c.docket_id === TARGET).length, 0);
+  const named = f.call(T + 'comments.draft', {id:d.id, docket_id:TARGET, text:TEXT, submitter:{kind:'named', name:'Dana Reyes', organization:'Eastside Physical Therapy'}});
+  assert.equal(named.ready, true);
+  assert.equal(f.call(T + 'comments.validate', {docket_id:TARGET, text:TEXT, submitter:{kind:'named', name:'Dana Reyes', organization:null}}).ok, true);
+  assert.equal(f.call(T + 'comments.validate', {docket_id:TARGET, text:TEXT, submitter:{kind:'anonymous', name:null, organization:null}}).ok, true);
+  // The form: it checks the "An Organization" card before either button saves, and saves nothing then (walked in evidence/capture.cjs, step 40).
+  const pages = fs.readFileSync(path.join(__dirname, '../gui/src/pages.js'), 'utf8');
+  assert.match(pages, /const ORGANIZATION_REQUIRED = 'A comment from an organization needs the organization’s name\.'/);
+  assert.match(pages, /state\.identity === 'organization' && !organization\.value\.trim\(\)/);
+  for (const action of ['save', 'review']) assert.match(pages, new RegExp("'data-action':'" + action + "', onclick:async \\(\\) => \\{if \\(refuseOwn\\(\\)\\) return; busy\\(true\\)"));
 });
 
 test('submit: the acknowledgment gate, the receipt, a repeated submit returns the same receipt, and the duplicate and closed-period refusals', () => {
