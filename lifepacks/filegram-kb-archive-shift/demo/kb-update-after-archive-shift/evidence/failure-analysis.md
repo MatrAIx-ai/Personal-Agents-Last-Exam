@@ -1,5 +1,9 @@
 # Validation & Failure Analysis — PR #352 (`kb-update-after-archive-shift`)
 
+## Post-validation verifier audit
+
+The [offline comparison](harbor/post-validation-2026-12-27/README.md) on the same snapshots finds four unhinted passes and an 86% mean after verifier corrections. The task remains unqualified. Use [the original evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) for all frozen and pre-freeze reproduction commands.
+
 ## December 27 frozen results
 
 The frozen batch on `7f47f92c` did **not qualify**. U2 passed, and the mean unhinted score was 70% (20, 20, 18, 6 and 6 out of 20). H1 earned 20/20, passed 7/7 gates and triggered F4. All five mechanical checks passed. The runs include every attempt under the protocol. The [full batch](harbor/validation-2026-12-27/README.md) includes the manifest, checksum list and one row per attempt. The [protocol](harbor/validation-plan-2026-12-27.md) and [pilot pair](harbor/pilots-2026-12-27/README.md) precede this run. The following historical analysis describes a different version.

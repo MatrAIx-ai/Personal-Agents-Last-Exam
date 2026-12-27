@@ -75,6 +75,10 @@ To refresh evidence after intentional changes, review the diff, refresh the mani
 
 The [pre-freeze comparison](demo/kb-update-after-archive-shift/evidence/harbor/validation-replay-2026-12-27/README.md) shows both pilot trajectories passing at 20/20 after verifier corrections. The [validation protocol](demo/kb-update-after-archive-shift/evidence/harbor/validation-plan-2026-12-27.md) excludes them from the independent batch.
 
+## Post-validation verifier audit
+
+The [offline comparison](demo/kb-update-after-archive-shift/evidence/harbor/post-validation-2026-12-27/README.md) on the same snapshots finds four unhinted passes and an 86% mean after verifier corrections. The task remains unqualified. Use [the original evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) for all frozen and pre-freeze reproduction commands.
+
 ## December 27 frozen results
 
 The frozen batch on `7f47f92c` did **not qualify**. U2 passed, and the mean unhinted score was 70% (20, 20, 18, 6 and 6 out of 20). H1 earned 20/20, passed 7/7 gates and triggered F4. All five mechanical checks passed. The runs include every attempt under the protocol. See the [results and error analysis](demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md).

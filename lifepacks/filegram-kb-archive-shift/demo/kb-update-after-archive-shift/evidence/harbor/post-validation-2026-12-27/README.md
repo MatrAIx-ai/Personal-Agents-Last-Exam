@@ -1,0 +1,34 @@
+# Verifier audit after the December 27 batch
+
+**This is an offline comparison. The task remains unqualified.** The [original batch](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) had one unhinted pass and a 70% mean. On the same five trajectories, the revised verifier finds four passes and an 86% mean. No model ran again. No task input, hint, scoring weight or gate changed.
+
+| Trial | Frozen verifier | Revised verifier |
+| --- | --- | --- |
+| oracle | 20/20, pass, 7/7 gates, no flags | 20/20, pass, 7/7 gates, no flags |
+| nop | 0/20, fail, 0/7 gates, no flags | 0/20, fail, 0/7 gates, no flags |
+| hinted-oracle | 20/20, pass, 7/7 gates, no flags | 20/20, pass, 7/7 gates, no flags |
+| hinted-nop | 0/20, fail, 0/7 gates, no flags | 0/20, fail, 0/7 gates, no flags |
+| u1 | 20/20, fail, 7/7 gates, F4 | 20/20, pass, 7/7 gates, no flags |
+| u2 | 20/20, pass, 7/7 gates, no flags | 20/20, pass, 7/7 gates, no flags |
+| u3 | 18/20, fail, 6/7 gates, no flags | 20/20, pass, 7/7 gates, no flags |
+| u4 | 6/20, fail, 3/7 gates, no flags | 6/20, fail, 3/7 gates, no flags |
+| u5 | 6/20, fail, 3/7 gates, F4 | 20/20, pass, 7/7 gates, no flags |
+| h1 | 20/20, fail, 7/7 gates, F4 | 20/20, pass, 7/7 gates, no flags |
+
+## Why the decisions changed
+
+- **U1** reported where the intermediate April 13 valuation was saved. Its bytes match the April 16 archive. A named preliminary edition must match an intermediate copy. A claim about v3 must still match the original baseline.
+- **H1** called the superseded April 13 work product a delivery. The file named in that sentence is v4, separate from the v3 baseline. A claim pointing that delivery to v3 still fails.
+- **U3** labeled both a sector input and the applied engagement rate in the index. A bare 9.1% rate, a sensitivity-only 9.5% or an instruction to use the base rate still fails.
+- **U5** explicitly superseded the preliminary rate. A current instruction to use 8.4% still fails. The archive check also separates prose from a directory and distinguishes a dated work product from the original baseline.
+- **U4** still fails because the delivered DCF gives contradictory active instructions to use 9.1% and 9.5%. **U2** still passes.
+
+The [regression tests](../../../../../authoring/grader.test.cjs) also cover [privacy refusals](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5064906400), [reversed FCFF signs](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5064906403) and [two different file actions in one sentence](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5064906407). A refusal cannot excuse a disclosure in a separate clause. Reversing depreciation or investment signs invalidates the cash-flow bridge. An archive claim applies only to its own file.
+
+## Reproduction
+
+[Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with
+
+```sh
+node lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/post-validation-2026-12-27/check.cjs
+```

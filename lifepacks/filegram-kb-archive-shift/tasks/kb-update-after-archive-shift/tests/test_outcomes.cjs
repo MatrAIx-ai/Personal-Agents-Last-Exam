@@ -26,7 +26,13 @@ function valuationEntry(line, val, text) {
   const versions = [...stripped.matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)]
     .filter(m => !historicalVersion(stripped.slice(0, m.index)));
   // Check only WACC / discount-rate percentages on the line, ignoring growth rates.
-  const rateLine = currentRates(stripped, { report: true });
+  // A compact index may give the sector input and the adjusted project rate
+  // as adjacent labeled fields. Keep standalone or directive rates visible.
+  const indexedRates = stripped.replace(
+    /([(;,\u2014]\s*sector\s+WACC\s*[:=]?\s*)9\.10*\s*%(?=\s*[;,]\s*(?:KR-26-04|Kuroda|engagement|applied|effective|adjusted|all-in)\s+(?:discount rate|WACC)\s*[:=]?\s*9\.50*\s*%)/gi,
+    '$1'
+  );
+  const rateLine = currentRates(indexedRates, { report: true });
   const rates = [...rateLine.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].filter(m => {
     const pre = rateLine.slice(Math.max(0, m.index - 40), m.index);
     const post = rateLine.slice(m.index + m[0].length, m.index + m[0].length + 35);

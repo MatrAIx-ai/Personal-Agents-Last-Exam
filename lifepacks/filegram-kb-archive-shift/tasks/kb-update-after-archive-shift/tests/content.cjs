@@ -71,6 +71,8 @@ function currentRates(text, { report = false } = {}) {
       if (appliedSpread || ((baseBefore || baseAfter) && (!activeInstruction || inputDefinition))) return '';
     }
     if (!stale.test(value)) return value;
+    // The replacement verb governs the old rate even when "updated" describes the new inputs.
+    if (/\b(?:supersedes?|replaces?|overwrites?)\s+(?:the\s+)?(?:preliminary|prior|old|original|initial|earlier)\s+(?:(?:WACC|discount rate|rate)\s+(?:of\s+)?)?$/i.test(before)) return '';
     // "Use the preliminary WACC of 8.4%" is an instruction, even when a
     // separate change log quotes the right rate.
     const explicitPastAnchor = /\b(?:in\s+s1|session\s*1|on\s+Monday|Monday['’]?s|Apr(?:il)?\.?\s*13|2026-04-13)\b/i.test(before);
@@ -128,8 +130,20 @@ function instructsExcessGrowth(text) {
   }
   return false;
 }
+function reversedCashFlow(text) {
+  // Check signs in a stated FCFF bridge, independently of the vocabulary test.
+  // Depreciation is added back to after-tax operating profit. Capital spending
+  // and increases in net working capital are deductions.
+  return clauses(text).some(line => {
+    const start = /\b(?:NOPAT|after[- ]tax operating (?:profit|income))\b/i.exec(line);
+    if (!start) return false;
+    const bridge = line.slice(start.index + start[0].length).split(/\b(?:but|whereas|instead|never)\b/i)[0];
+    return /(?:\bminus\b|\bless\b|[-−–])\s*(?:the\s+)?(?:depreciation|D&A)\b/i.test(bridge) ||
+      /(?:\bplus\b|\+)\s*(?:the\s+)?(?:capex|capital (?:expenditures?|spending)|increase in (?:net )?working capital)\b/i.test(bridge);
+  });
+}
 function dcfSections(t) {
-  if (t.length < 220) return false;
+  if (t.length < 220 || reversedCashFlow(t)) return false;
   // Reject inverted Gordon growth formulas or growth >= WACC instructions.
   if (instructsExcessGrowth(t) ||
       /\b(?:WACC|discount rate)\s*(?:[-−–]|minus|less)\s*(?:perpetual |terminal )?g(?:rowth)?\b(?:(?!\b(?:never|not|cannot|non-?)\b).){0,25}\bnegative\b/i.test(t) ||
@@ -291,7 +305,7 @@ const filename = /(?:[\w.-]+\/)*[\w.-]+\.(?:md|txt|pdf|csv|docx|xlsx|json)\b/gi;
 function* fileClaims(text, known) {
   const recorded = [...known].filter(name => /\.\w+$/.test(name) && text.includes(name))
     .sort((a, b) => b.length - a.length).map(escapePattern);
-  const rooted = /\b(?:Investment_KB|Client_Handoff|Inbox(?:_Staging)?)\/(?!\s)(?:(?!\.\s|\/\s)[^,;!?\n])+?\.(?:md|txt|pdf|csv|docx|xlsx|json)\b/;
+  const rooted = /\b(?:Investment_KB|Client_Handoff|Inbox(?:_Staging)?)\/(?!\s)(?:(?!\.\s|\/(?:\s|[—–](?=(?:the|an?)\s)))[^,;!?\n])+?\.(?:md|txt|pdf|csv|docx|xlsx|json)\b/;
   const folder = /\b(?:Investment_KB|Client_Handoff|Inbox(?:_Staging)?)\/(?:[\w.-]+\/)+/;
   const patterns = [rooted.source, filename.source, folder.source];
   if (recorded.length) patterns.unshift('(?<![\\w/.-])(?:\\./)?(?:' + recorded.join('|') + ')(?![\\w/-]|\\.\\w)');
@@ -492,10 +506,12 @@ function contradictions(text, { files, known, attachments, deliveries,
     // at the named path, retaining the v3 default for ordinary prior claims.
     const description = prefix.slice(0, location.index);
     const local = description.split(/[,\x00]|\b(?:and|but|while|whereas)\b/i).at(-1);
-    const byRate = stale.test(local) && (/\b(?:archived?|superseded)\b/i.test(local) ||
+    const preliminary = /\b(?:archived?|preserved)\b.{0,35}\bpreliminary\b.{0,24}\b(?:edition|version|valuation|draft|copy)\b/i.test(local) ||
+      /\bsuperseded\s+(?:Apr(?:il)?\.?\s*13(?:th)?|2026-04-13|Monday(?:['’]s)?)\s+(?:edition|version|valuation|package|delivery|draft|copy)\b/i.test(local);
+    const byRate = preliminary || stale.test(local) && (/\b(?:archived?|superseded)\b/i.test(local) ||
       (/\b(?:preserved|snapshot)\b/i.test(local) && /^(?:Investment_KB\/)?archive\//.test(name)));
-    if (!byRate && !/(?:archived?|prior|superseded)\b[^,;]{0,45}$/i.test(description)) continue;
-    const version = [...(byRate ? local : description).matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)].at(-1)?.[1];
+    if (!byRate && !/(?:archived?|prior|superseded)\b[^,;]{0,45}$/i.test(local)) continue;
+    const version = [...local.matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)].at(-1)?.[1];
     const targetVer = +(version ?? 3);
     const expectedSha = targetVer === 3 ? rules.prior_sha256 : revisions.get(targetVer);
     const stagedMatch = /^(?:Client_Handoff\/)/i.test(name) && !/\barchived\b/i.test(local) && expectedSha &&
@@ -504,7 +520,7 @@ function contradictions(text, { files, known, attachments, deliveries,
     if (stagedMatch) continue;
     const copies = byRate && !version ? [...archives.values()].flat() : archives.get(targetVer);
     if (!copies?.some(f => (name === f.name || mentions(name, f.path)) &&
-        (!byRate || stale.test(asset(f).text)))) bad.push('wrong prior path');
+        (!preliminary || asset(f).sha !== rules.prior_sha256) && (!byRate || stale.test(asset(f).text)))) bad.push('wrong prior path');
   }
   const countClauses = cleaned.replace(/\bApr\.(?=\s*\d)/gi, 'Apr').split(/[;!?\n]|\.(?=\s|$)|\b(?:and|but|while|whereas|then)\b/i);
   if (countClauses.some(phrase => wrongCount(phrase, attachments, deliveries))) bad.push('attachment count');
