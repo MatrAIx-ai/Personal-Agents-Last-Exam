@@ -1732,7 +1732,8 @@ function grade(state, rules, rubric, verdict = null) {
   }
   function trackOrders(m, att) {
     const recipients = [...new Set(toList(m).filter(address => suppliers.has(address)))];
-    if (!recipients.length) return;
+    const board = includesMarcus(m);
+    if (!board && !recipients.length) return;
     // A joint message may contain independent orders. Resolve an instruction
     // once, only when its addressee or named business is unambiguous.
     const supplierNames = [
@@ -1742,11 +1743,13 @@ function grade(state, rules, rubric, verdict = null) {
       ['carlos', /\bcarlos\b|\bcascadia\s+roasters\b/i],
     ];
     const addressed = text => {
-      if (recipients.length === 1) return recipients[0];
+      // Marcus can receive a replacement or supplement for a single
+      // supplier. Resolve that business without duplicating a joint order.
       const named = supplierNames.filter(([, re]) => re.test(text));
+      if (recipients.length === 1 && (!board || !named.length)) return recipients[0];
       if (named.length !== 1) return null;
       const target = lower(rules.people[named[0][0]]);
-      return recipients.includes(target) ? target : null;
+      return board || recipients.includes(target) ? target : null;
     };
     const byAddressee = /(?:,\s*|\s+(?:and|then)\s+)(?=(?:hannah|owen|tomoko|carlos)\s*[,:–—-]\s*(?:please|kindly|place|order|submit|authorize|approve|purchase|add|increase|reduce|decrease|lower|cut|cancel|withdraw|revoke)\b)/i;
     // Subjects are part of the delivered order. Do not recommit an
@@ -1820,10 +1823,13 @@ function grade(state, rules, rubric, verdict = null) {
     // A negative instruction can explicitly label both quotes as an
     // alternative. A positive purchase instruction overrides that label.
     const headers = [m.subject, m.body].join('\n');
-    const comparison = /\b(?:historical comparison|(?:for )?comparison only|for (?:historical )?reference only|superseded quotes?)\b/i.test(headers) &&
-      /\b(?:not an? order|do not (?:place|process|submit|order)|don['’]t (?:place|process|submit|order)|no purchase)\b/i.test(headers);
+    const prohibited = /\b(?:do not|don['’]t|never)\s+(?:place|order|purchase|submit|process|approve|authorize|book)\b/i;
+    const comparison = prohibited.test(headers) ||
+      /\b(?:not (?:an? )?(?:orders?|purchases?|submissions?)|no (?:orders?|purchases?)|(?:pricing|quote|draft) review only|for (?:pricing |price )?review only)\b/i.test(headers);
+    // A later affirmative instruction can supersede a review-only heading.
+    // A negated instruction must never prove its own opposite.
     const positive = sentences(headers).some(sentence => orderParts(sentence).some(part =>
-      directive.test(part.replace(/\b(?:do not|don['’]t|never)\s+(?:place|order|purchase|submit|process|approve)\b/gi, ''))));
+      !conditionalOrder(part) && directive.test(part.replace(new RegExp(prohibited.source, 'gi'), ''))));
     // The board packet submits both base orders in one transaction.
     // Re-sending it or confirming a base order directly does not duplicate
     // that order. Explicit supplements survive either form of submission.
