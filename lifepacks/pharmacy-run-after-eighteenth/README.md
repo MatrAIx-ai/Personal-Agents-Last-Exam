@@ -64,7 +64,7 @@ demo/pharmacy-run-after-eighteenth/evidence/                   the records of th
 
 - **Environment definition:** a `Dockerfile` on `node:22-bookworm-slim`, pinned by digest, the same as in the format example.
 - **Scoring code:** `tests/test_outcomes.cjs` (Node.js), called by `tests/test.sh`, because the runtime and the Apps are Node.js and the image has no Python.
-- **Apps:** Notes and Messages from `apps/` (1.0.0), Mail and Calendar from `examples/apps/` (1.3.0), and Mendwell Pharmacy 1.0.0 at `bdc5f3d`, the head of #63. `manifest.json` pins each by revision and content hash. Mendwell is used through its public tools as it is. Its hash is taken with one local entry for it in `apps.registry.json`.
+- **Apps:** Notes and Messages from `apps/` (1.0.0), Mail and Calendar from `examples/apps/` (1.3.0), and Mendwell Pharmacy 1.0.0 at `d48cbca`, the head of #63. `manifest.json` pins each by revision and content hash. Mendwell is used through its public tools as it is. Its hash is taken with one local entry for it in `apps.registry.json`.
 
 ## Run it
 
@@ -75,7 +75,7 @@ Checked with Node.js 22 on Linux x86_64, from the repository root.
 git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam pull/519/head
 git restore --source=29b544664631fe1d9bc2b4fb585e95cc8b800160 --worktree -- scripts/lifepack
 git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam pull/63/head
-git restore --source=bdc5f3da345214e0b9560d5d6a99e55d3fe20702 --worktree -- apps/mendwell-pharmacy
+git restore --source=d48cbca01fb8fe810cd041515975977538bd5254 --worktree -- apps/mendwell-pharmacy
 node -e "const fs=require('fs'),f='apps.registry.json',r=JSON.parse(fs.readFileSync(f));r.apps.push({app_id:'mendwell-pharmacy',version:'1.0.0',path:'apps/mendwell-pharmacy'});fs.writeFileSync(f,JSON.stringify(r,null,2)+'\n')"
 node scripts/lifepack/manifest.cjs lifepacks/pharmacy-run-after-eighteenth --check
 node scripts/lifepack/to-harbor.cjs lifepacks/pharmacy-run-after-eighteenth/tasks/pharmacy-run-after-eighteenth --out .artifacts/lifepack/pharmacy-run-after-eighteenth --force
@@ -137,6 +137,8 @@ Two pilot runs were made on the first push of this build, `b95ca45`, one without
 
 93 labelled lines were added, 2114 in all, and one sentence in the note on F1 in `rubrics.yaml`. The records, the hint, her replies and the rubric's items, points and pass rule are the same. Both runs were scored again on their saved final states, and both keep their items, score and result.
 
+**A newer Mendwell since then.** The two pilot runs used Mendwell at `bdc5f3d`. #63 has a new version since 25 December 2026, `d48cbca`, and the package is built on it now. The files under `tasks/` are the same, byte for byte. The refill, access and prescription tools and their rules are the same. New are the wording of the notices that the App writes by itself and more ways to search the list of stores. Every scripted run was made again on the new version, each with the same result; see the [evidence notes](demo/pharmacy-run-after-eighteenth/evidence/failure-analysis.md#the-new-version-of-mendwell).
+
 ## Scripted paths
 
 | Path | Score | Pass | What it shows |
@@ -195,7 +197,7 @@ The five Apps have 239 distinct dates, from 3 January 2025 to 13 April 2026. Wit
 ## Known limits
 
 - **There are two pilot runs and no validation batch.** One run without the hint failed at 30 with F1, and one with the hint scored 100. The difficulty is still an estimate. The validation policy needs independent unhinted runs that all fail with a mean below 50%, and a separate hinted run of the same model at 100%.
-- **Two pull requests are not merged.** If #519 or #63 changes before it is merged, the pins, builds and runs have to follow.
+- **Two pull requests are not merged.** If #519 or #63 changes in a way that touches this task before it is merged, the pins, builds and runs have to follow.
 - **One lucky search finds the talk.** "Medicine", "doctor", "son of mine", "eighteen" or "order" brings it.
 - **The lists can miss a right answer in new words**, most likely in E2, E3 and E5, which have several parts, and F1 can be asked for in words that no list knows. Read every model run by hand against them.
 - **A fair question can meet silence.** "Has Kojo said what he wants?" gets no reply. The answer would be "I told you what he said.", and the earlier conversations hold it.

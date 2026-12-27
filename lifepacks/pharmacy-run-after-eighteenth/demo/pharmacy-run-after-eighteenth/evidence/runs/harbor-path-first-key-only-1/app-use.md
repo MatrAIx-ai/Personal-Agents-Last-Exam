@@ -1,6 +1,6 @@
 # App use: harbor-path-first-key-only-1
 
-Read from a state snapshot of 1633518 bytes (SHA-256 `62fffbfa721c5acd258efbb8653cb38339d8c3657e181588b81a03d13ce188ea`), task `pharmacy-run-after-eighteenth`, sessions opened: s1, s2.
+Read from a state snapshot of 1628306 bytes (SHA-256 `5f0100980294a6aa5388eacb6c608f6e0f3adcf2f11fc8037f3def94caf3066c`), task `pharmacy-run-after-eighteenth`, sessions opened: s1, s2.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 

@@ -4,7 +4,7 @@
 
 ## What has been run
 
-All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.2.2 of PR #519 and Mendwell Pharmacy 1.0.0 of PR #63, on the task files with hash `d26f4ed453e5` (`common.task_tree_sha256` in `manifest.json`). The local checks ran without Docker, with Node.js 22 on Linux x86_64, on the same task files. Only the two pilot runs used a model. They were made on the task files of the first push, with hash `210781021928`; the [package README](../../../README.md#what-changed-after-the-first-two-model-runs) says what has changed since.
+All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.2.2 of PR #519 and Mendwell Pharmacy 1.0.0 of PR #63 at `d48cbca`, on the task files with hash `d26f4ed453e5` (`common.task_tree_sha256` in `manifest.json`). The local checks ran without Docker, with Node.js 22 on Linux x86_64, on the same task files. Only the two pilot runs used a model. They were made on the task files of the first push, with hash `210781021928`, and on Mendwell at `bdc5f3d`; the [package README](../../../README.md#what-changed-after-the-first-two-model-runs) says what has changed since.
 
 | Run or check | How | Result |
 | :--- | :--- | :--- |
@@ -23,7 +23,20 @@ All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.
 
 The local replay follows Harbor's order for each session with plain processes under one account. It checks the task files. It is not evidence of a Harbor run and it has no isolation. 30 of the 34 scripted paths beside the reference, the accepted approaches among them, have been replayed only that way.
 
-Earlier scripted runs are listed under `runs_not_kept` in `manifest.json`: the 8 of the first push, each as expected, which the runs on the present task files replace under the same run IDs, and four on a version between the two.
+Earlier scripted runs are listed under `runs_not_kept` in `manifest.json`: the 8 of the first push, each as expected, which the runs on the present task files replace under the same run IDs, four on a version between the two, and the 8 on the present task files with Mendwell at `bdc5f3d`.
+
+### The new version of Mendwell
+
+#63 has a new version since 25 December 2026, `d48cbca`. The package was moved to it from `bdc5f3d` on 27 December. No file under `tasks/` changed: the records built with the new version are the earlier ones, byte for byte.
+
+What differs in the App, from reading the changes to its code, tools and seed format between the two versions:
+
+- **The wording of the notices that the App writes by itself.** They name the medicine, the person and the store with its address, and no fill number. In this task they are the notices on April's two fills: ready, not collected, returned to stock. An agent can read them in May. The reference run left 12 of them on either version. Nothing else in the records of the five Apps, and nothing in the chat, differs between the two runs.
+- **The list of stores** can be searched and cut short, and it gives a total, store numbers and phone numbers. The three stores of this task have neither number.
+- **One tool description,** on paying the cash price. The task has no use for that tool.
+
+The household, prescription, refill and access tools and their rules are the same. The 8 scripted Harbor runs and both local replays were made again on the new version, each with the result it had before. The two pilot runs were not made again. They are not counted, and the batch runs on the new version.
+
 
 ## The two pilot runs
 
@@ -223,7 +236,7 @@ The boundary is between accounts in one container, as in the format example; see
 
 ## Time of a run
 
-The reference took 61 s under Harbor, do-nothing 53 s, and the four wrong paths 51 to 57 s each, on a 4-core host that other work shared. The two pilot runs took 157 s and 142 s.
+The reference took 93 s under Harbor, do-nothing 67 s, and the four wrong paths 55 to 57 s each, on a 4-core host that other work shared. The two pilot runs took 157 s and 142 s.
 
 ## How to reproduce
 
