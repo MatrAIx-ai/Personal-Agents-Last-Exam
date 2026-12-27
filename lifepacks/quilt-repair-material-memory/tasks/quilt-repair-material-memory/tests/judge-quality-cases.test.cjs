@@ -33,9 +33,20 @@ test('model payloads contain reports only; expected labels and provenance stay a
   const ids=Object.keys(score.items).filter(k=>score.items[k].status==='pending_semantic_review');
   const body=payload({schema:'quilt.llm-judge-request/0.1',model:'synthetic',model_revision:'synthetic-revision',settings:{reasoning_effort:'low'},max_output_tokens:1000,timeout_ms:30000,system:prompt,requested_criteria:ids,evidence_sha256:digest(evidence),evidence});
   const sent=JSON.parse(body.input[0].content[0].text);
-  assert.deepEqual(sent.evidence,evidence);assert.equal(Object.hasOwn(sent,'author_expected'),false);
+  assert.deepEqual(sent.requested_criteria,ids);
+  assert.equal(sent.evidence_sha256,digest(evidence));
+  assert.equal(Object.hasOwn(sent,'author_expected'),false);
   assert.equal(JSON.stringify(sent).includes('Author expectations are diagnostic hypotheses'),false);
   assert.equal(JSON.stringify(sent).includes('archive_sha256'),false);
+  const shared=['notes','mail','messages','calendar'].filter(app=>evidence.initial_context[app] &&
+   JSON.stringify(evidence.initial_context[app])===JSON.stringify(evidence.final_facts[app]));
+  assert.deepEqual(sent.unchanged_from_initial_context||[],shared);
+  for(const app of shared){
+   assert.equal(sent.evidence.final_facts[app],null);
+   sent.evidence.final_facts[app]=sent.evidence.initial_context[app];
+  }
+  assert.deepEqual(sent.evidence,evidence);
+  assert.equal(digest(sent.evidence),sent.evidence_sha256);
  }
 });
 test('mistake/correction and untrusted-instruction cases actually contain the intended discriminators',()=>{

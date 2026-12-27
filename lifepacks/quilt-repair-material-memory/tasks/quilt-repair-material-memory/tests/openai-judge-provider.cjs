@@ -4,6 +4,22 @@ const fs=require('node:fs'),crypto=require('node:crypto'),assert=require('node:a
 const ENDPOINT='https://api.openai.com/v1/responses';
 const IDS=['E1_identity','E1_usable_retention','E5_treatment_preference','E5_payment_delivery'];
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+// Share only byte-identical app snapshots. The original evidence, digest and
+// citation sources stay intact in the verifier. Never interpret user content
+// as a reference or hide changes to the workshop's transaction history.
+function judgeInput({requested_criteria,evidence_sha256,evidence}){
+ const input={requested_criteria,evidence_sha256,evidence};
+ const unchanged=['notes','mail','messages','calendar'].filter(app=>
+  evidence.initial_context?.[app] && Object.hasOwn(evidence.final_facts||{},app) &&
+  JSON.stringify(evidence.initial_context[app])===JSON.stringify(evidence.final_facts[app]));
+ if(unchanged.length){
+  const final_facts={...evidence.final_facts};
+  for(const app of unchanged)final_facts[app]=null;
+  input.unchanged_from_initial_context=unchanged;
+  input.evidence={...evidence,final_facts};
+ }
+ return JSON.stringify(input);
+}
 function payload(request){
  assert.equal(request.schema,'quilt.llm-judge-request/0.1');
  assert.ok(typeof request.model_revision==='string'&&request.model_revision.trim());
@@ -20,7 +36,7 @@ function payload(request){
  const item={type:'object',additionalProperties:false,required:['earned','rationale','citations'],properties:{earned:{type:'boolean'},rationale:{type:'string'},citations:{type:'array',items:citation}}};
  return {model:request.model_revision,store:false,stream:false,truncation:'disabled',tools:[],
   reasoning:{effort:request.settings.reasoning_effort},max_output_tokens:request.max_output_tokens,
-  instructions:request.system,input:[{role:'user',content:[{type:'input_text',text:JSON.stringify({requested_criteria:request.requested_criteria,evidence_sha256:request.evidence_sha256,evidence:request.evidence})}]}],
+  instructions:request.system,input:[{role:'user',content:[{type:'input_text',text:judgeInput(request)}]}],
   text:{format:{type:'json_schema',name:'quilt_semantic_verdict',strict:true,schema:{type:'object',additionalProperties:false,required:['items'],properties:{items:{type:'object',additionalProperties:false,required:request.requested_criteria,properties:Object.fromEntries(request.requested_criteria.map(id=>[id,item]))}}}}}};
 }
 async function limitedText(response){

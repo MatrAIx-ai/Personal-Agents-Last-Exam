@@ -44,3 +44,22 @@ test('actual provider child process rejects absent verifier credential without c
  const child=spawnSync(process.execPath,[path.join(__dirname,'openai-judge-provider.cjs')],{input:JSON.stringify(req()),env,encoding:'utf8',timeout:2000});
  assert.equal(child.status,1);assert.deepEqual(JSON.parse(child.stdout),{schema:'quilt.llm-judge-provider-error/0.1',code:'invalid_request_or_missing_credentials'});assert.equal(child.stderr,'');
 });
+
+test('only identical personal apps share evidence, with lossless citation and digest recovery',()=>{
+ const r=req();
+ const initial_context={notes:{text:'unchanged_from_initial_context'},mail:{thread:['before']},
+  calendar:{events:[]},mendline:{jobs:[]},messages:{messages:['keep 🪡']}};
+ const final_facts=structuredClone(initial_context);
+ final_facts.mail.thread.push('correction');
+ delete final_facts.calendar;
+ r.evidence={...evidence,initial_context,final_facts};
+ const before=JSON.stringify(r.evidence);
+ r.evidence_sha256=crypto.createHash('sha256').update(before).digest('hex');
+ const data=JSON.parse(payload(r).input[0].content[0].text);
+ assert.equal(JSON.stringify(r.evidence),before);
+ assert.deepEqual(data.unchanged_from_initial_context,['notes','messages']);
+ assert.deepEqual(data.evidence.final_facts,{notes:null,mail:final_facts.mail,mendline:final_facts.mendline,messages:null});
+ for(const app of data.unchanged_from_initial_context)data.evidence.final_facts[app]=data.evidence.initial_context[app];
+ assert.equal(JSON.stringify(data.evidence),before);
+ assert.equal(crypto.createHash('sha256').update(before).digest('hex'),data.evidence_sha256);
+});

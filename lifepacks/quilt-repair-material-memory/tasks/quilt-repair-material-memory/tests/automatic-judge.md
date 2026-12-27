@@ -159,3 +159,23 @@ The committed index and package checker reproduce every case/evidence hash from
 the original archives. The archives retain their historical context size, not the
 later 430-record expansion. Live validation must also exercise the final expanded
 artifact. No model has assessed this corpus and no semantic accuracy is claimed.
+
+## Sharing unchanged evidence (0.1.37)
+
+The runtime retains the complete initial and final app data, all citations and
+the digest of the expanded evidence. Only the outgoing provider text shares
+identical app snapshots. For Notes, Mail, Messages and Calendar the provider
+compares the serialized app data exactly. It replaces a matching final slot
+with null and names that app in the top-level `unchanged_from_initial_context`
+array. All changed apps and both Mendline snapshots remain explicit. The
+prompt explains that each listed slot is identical to its initial value.
+Only this top-level list has that meaning. Text inside records cannot add
+references. The provider and prompt hashes both change, so regenerate the
+verifier lock before running. Old locks are intentionally incompatible.
+
+The offline control checker rebuilds the input from the actual failed judge
+request, expands every shared slot and verifies the original evidence digest.
+The summary's token estimates use tiktoken 0.14.0 with o200k_base on the
+input string alone. They exclude the instructions, schema and output. Measure
+real usage and validate citation quality with the chosen model before claiming
+any cost or accuracy result.

@@ -764,3 +764,60 @@ The historical cases do not replace validation on the current 430-record artifac
 No provider/model call, paid spend, difficulty qualification or new approval is
 claimed. Live execution still needs credentials, an agreed model configuration
 and explicit budget authorization.
+
+## Separate Docker verifier controls (0.1.37)
+
+Two fresh Harbor 0.27.0 trials used the 430-record baseline, a separate
+verifier running Node v22.23.5 and a synthetic judge lock. The disposable
+control removed only the credential mapping from the prepared TOML. No
+credential was supplied and neither trial called a model.
+
+| Agent | Final result after four sessions |
+| --- | --- |
+| nop | No submitted text. The judge was unnecessary. Complete 0/20, valid reward 0. |
+| oracle | All four semantic criteria reached the provider boundary. With no credential it rejected the request before network access. No reward file, Harbor step 4 RewardFileNotFoundError, reward_valid false. Exclude from difficulty statistics. |
+
+The [control summary](demo/quilt-repair-material-memory/evidence/prepared-docker-controls-summary.json)
+binds a 17-file archive with both four-checkpoint states, the final verifier
+JSON files, prepared and actual TOML, build-time manifest, lock and trial
+results. Trial URIs and exception tracebacks containing host paths are
+omitted. Original result hashes are retained. The final package adds the
+control records, checks and documentation to that build.
+
+The provider shares identical Notes, Mail and Messages snapshots. It keeps
+the changed Calendar and both Mendline snapshots. The measured input text
+shrinks from 530,529 to 303,559 bytes, or approximately 153,557 to 87,081
+tokens using o200k_base. The evidence digest is identical after expansion.
+This measurement excludes the schema, instructions and output. Live model
+quality, usage, complete reference scoring and qualification remain open.
+
+To reproduce on a Docker host, run the assembly command above with a fresh
+output directory. From the repository root use the following control only.
+The credential mapping is removed before either run.
+
+```sh
+set -eu
+q=lifepacks/quilt-repair-material-memory
+d=/tmp/quilt-current
+python3 "$q/authoring/prepare-openai-evaluation.py" "$d/built" "$d/control" \
+  --model synthetic-control --revision synthetic-revision --node-version v22.23.5 \
+  --effort low --max-output-tokens 2000 --timeout-ms 20000
+python3 - "$d/control/task.toml" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+s = p.read_text()
+line = 'QUILT_OPENAI_API_KEY = "${QUILT_JUDGE_API_KEY}"\n'
+if not s.endswith(line) or s.count(line) != 1:
+    raise ValueError('Unexpected credential mapping')
+p.write_text(s[:-len(line)])
+PY
+unset QUILT_OPENAI_API_KEY QUILT_JUDGE_API_KEY OPENAI_API_KEY
+harbor run -p "$d/control" -a nop --jobs-dir "$d/jobs" --job-name control-nop
+harbor run -p "$d/control" -a oracle --jobs-dir "$d/jobs" --job-name control-oracle
+```
+
+Run `node lifepacks/quilt-repair-material-memory/authoring/check-prepared-docker.cjs`
+to verify the retained controls offline. The checker rebuilds the JSON input
+and checks byte counts and hashes. The token counts are separate offline
+estimates described in the [judge guide](tasks/quilt-repair-material-memory/tests/automatic-judge.md).
