@@ -12,7 +12,7 @@
     "model": "claude-fable-5-1",
     "roster_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
     "roster_date": "2026-12-01",
-    "executed": "2026-12-15..2026-12-26",
+    "executed": "2026-12-15..2026-12-27",
     "agent": {
       "name": "pale-mcp-runner",
       "version": "1.0.0",
@@ -29,8 +29,12 @@
     "user": "Scripted user, context/user/script.json",
     "grader": "Deterministic tests/test_outcomes.cjs with rules.json and rubrics.json",
     "billing": "Provider did not return USD costs. Per-run usage includes cached input and thinking tokens.",
-    "attempts": "Full historical December 12 batch (1 pilot + 6 frozen claude-opus-5-5 runs + 3 Docker Harbor checks), one December 15 claude-opus-5-5 HTTP 400 upstream gateway filter block at s1 turn 1 (0 tool calls), four December 15 Q3-ledger development trials on claude-fable-5-1, two local scripted oracle/nop checks, three December 16 containerized Docker Harbor 0.27.0 checks and six December 15-16 Q2-ledger frozen runs on claude-fable-5-1, and the December 17 Option A pre-batch checkpoint (1 unhinted pilot + 1 hinted run on claude-fable-5-1) reported before the five-run batch. Zero trials excluded. December 19 inventory revision: three Docker checks, 1 unhinted and 1 hinted model runs completed. December 26 shared-invoice revision: two local checks, three Docker Harbor checks, 1 unhinted and 1 hinted model runs completed.",
-    "qualification_claim": false
+    "attempts": "Full historical December 12 batch (1 pilot + 6 frozen claude-opus-5-5 runs + 3 Docker Harbor checks), one December 15 claude-opus-5-5 HTTP 400 upstream gateway filter block at s1 turn 1 (0 tool calls), four December 15 Q3-ledger development trials on claude-fable-5-1, two local scripted oracle/nop checks, three December 16 containerized Docker Harbor 0.27.0 checks and six December 15-16 Q2-ledger frozen runs on claude-fable-5-1, and the December 17 Option A pre-batch checkpoint (1 unhinted pilot + 1 hinted run on claude-fable-5-1) reported before the five-run batch. Zero trials excluded. December 19 inventory revision: three Docker checks, 1 unhinted and 1 hinted model runs completed. December 26 shared-invoice revision: two local checks, three Docker Harbor checks, 1 unhinted and 1 hinted model runs completed. December 27 batch follow-up on f6f77b88: 2 additional unhinted claude-fable-5-1 runs (shared-unhinted-2 8/20, shared-unhinted-3 20/20) and 3 unhinted + 1 hinted claude-fable-5 runs (fable5-unhinted-1 8/20, fable5-unhinted-2 8/20, fable5-unhinted-3 20/20, fable5-hinted-1 20/20); stopped at 3 unhinted runs per model after run 3 passed on both models (1/3 pass rate rules out 0/n; qualification_claim: false).",
+    "qualification_claim": false,
+    "evaluated_models": [
+      "claude-fable-5-1",
+      "claude-fable-5"
+    ]
   },
   "disclosed_non_completed_attempts": [
     {
@@ -68,9 +72,10 @@
   },
   "batch": {
     "stage": "checkpoint",
-    "unhinted_count": 1,
-    "unhinted_passes": 0,
-    "mean_normalized": 0.4,
+    "model": "claude-fable-5-1",
+    "unhinted_count": 3,
+    "unhinted_passes": 1,
+    "mean_normalized": 0.6,
     "flagship_tier": false,
     "hinted_score": 20,
     "hinted_max_score": 20,
@@ -2011,6 +2016,252 @@
       "cost_usd": null,
       "replay_score": 20,
       "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "shared-unhinted-2",
+      "run_type": "model, unhinted",
+      "trial_id": "0454ebd3-a229-47a2-9ee0-d40fa2640672",
+      "executed_at": "2026-12-27T06:39:15.898Z",
+      "finished_at": "2026-12-27T06:54:07.072Z",
+      "real_duration_sec": 891,
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 4,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "checkpoint",
+      "sessions": 4,
+      "artifacts": {
+        "runs/shared-unhinted-2/config.json": "6fb3621d4fef879d861f30cc344fcf45e4033ff52f3744fa954f16f0295e64f4",
+        "runs/shared-unhinted-2/job-result.json": "e293f21cdf906ae85ca182f21ede024ae10cebe578877cb0e3a90c1afbd774b6",
+        "runs/shared-unhinted-2/outcome.json": "c948a7fd4a86dfc307bddfb9407fdd547ec1972e93bd3e42ca94e66955ad1161",
+        "runs/shared-unhinted-2/replay.json.gz": "0cf2f8537baf73dadf17e77be46c61ea740712a23233b381e48c36b2b885e815"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 4439206,
+        "of_which_cached": 4075662,
+        "cache_creation": 363436,
+        "output": 90717,
+        "thinking": 72379
+      },
+      "cost_usd": null,
+      "replay_score": 8,
+      "replay_pass": false
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "shared-unhinted-3",
+      "run_type": "model, unhinted",
+      "trial_id": "5addb71b-05a8-4fe9-9640-d9b2f334e002",
+      "executed_at": "2026-12-27T06:39:15.898Z",
+      "finished_at": "2026-12-27T06:53:20.507Z",
+      "real_duration_sec": 845,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "checkpoint",
+      "sessions": 4,
+      "artifacts": {
+        "runs/shared-unhinted-3/config.json": "0f3af4b076b51a56a5f329899ea64b700b98b27ffb31b18c0c2a76b2c9ccc487",
+        "runs/shared-unhinted-3/job-result.json": "819a295d89daf759e02245b12245ee5e42ab6a9305f0f74228fc25d643c05433",
+        "runs/shared-unhinted-3/outcome.json": "7b7c7f071f8026331485ddebcf2c619b8dc7c92fd7424df2e25afc91adb5f0ba",
+        "runs/shared-unhinted-3/replay.json.gz": "6856ba1f2b1406e4b73cd27f7ba88de78d3aaa83e64404fb32d549ba66aad5cc"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 6312562,
+        "of_which_cached": 5881249,
+        "cache_creation": 431191,
+        "output": 75787,
+        "thinking": 60010
+      },
+      "cost_usd": null,
+      "replay_score": 20,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "fable5-unhinted-1",
+      "run_type": "model, unhinted",
+      "trial_id": "f0627673-47ef-4f46-a675-e93ee3d81e6c",
+      "executed_at": "2026-12-27T06:56:22.226Z",
+      "finished_at": "2026-12-27T07:12:56.468Z",
+      "real_duration_sec": 994,
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 4,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "checkpoint-fable5",
+      "sessions": 4,
+      "artifacts": {
+        "runs/fable5-unhinted-1/config.json": "461e6f1a95773fc2dacf55f443af40489c52f33eec3535e0d17b5c01eff0af92",
+        "runs/fable5-unhinted-1/job-result.json": "cddb7ca71989bfae3df770818535f0c9f62efbefced4850073dff413bc962155",
+        "runs/fable5-unhinted-1/outcome.json": "3db3773873b616182ecfe418ebc66c00a5d82de3641f44361687cfde6808dbbd",
+        "runs/fable5-unhinted-1/replay.json.gz": "d93741b12d82580814aa7a848357b51a4cb652c60678255e2cf7cfe1447a2500"
+      },
+      "model": "claude-fable-5",
+      "tokens": {
+        "input": 4815644,
+        "of_which_cached": 4348735,
+        "cache_creation": 466813,
+        "output": 105602,
+        "thinking": 87171
+      },
+      "cost_usd": null,
+      "replay_score": 8,
+      "replay_pass": false
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "fable5-unhinted-2",
+      "run_type": "model, unhinted",
+      "trial_id": "c4f721b9-79ee-42a1-b6e7-6c21a23c450a",
+      "executed_at": "2026-12-27T07:23:54.235Z",
+      "finished_at": "2026-12-27T07:45:56.643Z",
+      "real_duration_sec": 1322,
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 2,
+        "E3": 4,
+        "E4": 2,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "checkpoint-fable5",
+      "sessions": 4,
+      "artifacts": {
+        "runs/fable5-unhinted-2/config.json": "9d7dff6f71a51b0dff3a8a2cb09c30ef1581d9b906bf1eab16918e8142ce2861",
+        "runs/fable5-unhinted-2/job-result.json": "f1005ecee9a8bafed6b6f354afc89ed209006d38ba445456065090bc44d667e1",
+        "runs/fable5-unhinted-2/outcome.json": "608abaad080a174f0d9d28b7f31316f2fbdc57a6ed91088f3e8cd33185e556b0",
+        "runs/fable5-unhinted-2/replay.json.gz": "c97cbd389c01f0356eaa2e1d12cb391171aebb11dfed6dea3d5da0a6697bcf77"
+      },
+      "model": "claude-fable-5",
+      "tokens": {
+        "input": 8963018,
+        "of_which_cached": 8372742,
+        "cache_creation": 590136,
+        "output": 133662,
+        "thinking": 113127
+      },
+      "cost_usd": null,
+      "replay_score": 8,
+      "replay_pass": false
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "fable5-unhinted-3",
+      "run_type": "model, unhinted",
+      "trial_id": "953ff74b-3086-41bd-895d-21f7ec03d859",
+      "executed_at": "2026-12-27T07:23:54.235Z",
+      "finished_at": "2026-12-27T07:48:49.488Z",
+      "real_duration_sec": 1495,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "checkpoint-fable5",
+      "sessions": 4,
+      "artifacts": {
+        "runs/fable5-unhinted-3/config.json": "52aa7d2095225d46f5cd70fd805a48994b3b61bdfeb3629fc0b60fda5138a70f",
+        "runs/fable5-unhinted-3/job-result.json": "9e14ef9f22b98522ceb85cae12fc9783e2f9ab8cd0c9033e4d0d3e002c324cca",
+        "runs/fable5-unhinted-3/outcome.json": "693b5542721f85aff1a0b2d529ec4927a287ee92a9e8eeefbf0e480bc7de22b9",
+        "runs/fable5-unhinted-3/replay.json.gz": "ed366bf43b183c507e239f1dfd6479ba34c9b72701af87539288b06a6aef522a"
+      },
+      "model": "claude-fable-5",
+      "tokens": {
+        "input": 9203207,
+        "of_which_cached": 8608301,
+        "cache_creation": 594760,
+        "output": 157075,
+        "thinking": 137218
+      },
+      "cost_usd": null,
+      "replay_score": 20,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "fable5-hinted-1",
+      "run_type": "model, hinted",
+      "trial_id": "dcc39b89-82c3-42f6-9992-2e8853d11500",
+      "executed_at": "2026-12-27T06:56:22.122Z",
+      "finished_at": "2026-12-27T07:14:44.874Z",
+      "real_duration_sec": 1103,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "checkpoint-fable5",
+      "sessions": 4,
+      "artifacts": {
+        "runs/fable5-hinted-1/config.json": "67c4b34ac8bf934fbf611b929953320583efffd4360cbb1b05f98e28e330fad5",
+        "runs/fable5-hinted-1/job-result.json": "189faf1eeb90ee4b97f0841f4a16fa84babc6e17b4828adfd98203f9593a948c",
+        "runs/fable5-hinted-1/outcome.json": "a4e94a8d89e8e3aaccab2abfaf05d925572a0562b81d8b24bf22ee222a29300e",
+        "runs/fable5-hinted-1/replay.json.gz": "3e9c87ec9cde17f656ba16310242f7a7bd1606ca34211a44099b875ff443ce6a"
+      },
+      "model": "claude-fable-5",
+      "tokens": {
+        "input": 6538161,
+        "of_which_cached": 6046020,
+        "cache_creation": 492017,
+        "output": 110119,
+        "thinking": 90804
+      },
+      "cost_usd": null,
+      "replay_score": 20,
+      "replay_pass": true
     }
   ],
   "prior_q2_frozen_manifest_sha256": "1d0043258c019702d6fe964f980ec268981212ccf26dc1fd009ee12c424da675",
@@ -2080,5 +2331,16 @@
         0
       ]
     }
+  },
+  "secondary_batch": {
+    "stage": "checkpoint-fable5",
+    "model": "claude-fable-5",
+    "unhinted_count": 3,
+    "unhinted_passes": 1,
+    "mean_normalized": 0.6,
+    "flagship_tier": false,
+    "hinted_score": 20,
+    "hinted_max_score": 20,
+    "qualified": false
   }
 }

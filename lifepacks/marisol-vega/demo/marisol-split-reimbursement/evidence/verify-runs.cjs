@@ -22,6 +22,8 @@ const sha = (name) => crypto.createHash('sha256').update(bytes(name)).digest('he
 const sessions = ['s1', 's2', 's3', 's4'];
 const activeUnhinted = [];
 const activeHints = [];
+const fable5Unhinted = [];
+const fable5Hints = [];
 const annexRuns = [];
 const inventoryRuns = [];
 const sharedDocker = [];
@@ -87,6 +89,12 @@ for (const run of manifest.runs) {
     assert.deepEqual(config.agent, manifest.evaluation.agent);
     (config.hinted ? activeHints : activeUnhinted).push(job);
   }
+  if (stage === 'checkpoint-fable5') {
+    assert.equal(config.integrity.manifest_sha256, sha('frozen-manifest.json'));
+    assert.equal(config.agent.model, manifest.secondary_batch.model);
+    assert.deepEqual(config.agent, { ...manifest.evaluation.agent, model: manifest.secondary_batch.model });
+    (config.hinted ? fable5Hints : fable5Unhinted).push(job);
+  }
   if (stage === 'historical-inventory-checkpoint') {
     assert.equal(config.integrity.manifest_sha256, manifest.prior_inventory.manifest_sha256);
     assert.deepEqual(config.agent, manifest.evaluation.agent);
@@ -120,7 +128,7 @@ for (const run of manifest.runs) {
     if (!stage.endsWith('docker') && !stage.endsWith('local-check')) {
       assert.ok(step.trajectory && step.trajectory.steps && step.trajectory.steps.length > 0);
     }
-    if (stage === 'checkpoint' || stage === 'frozen') {
+    if (stage === 'checkpoint' || stage === 'frozen' || stage === 'checkpoint-fable5') {
       assert.equal(replay.instructions[session].includes(manifest.hint.text), config.hinted);
     }
     if (stage === 'historical-inventory-checkpoint') {
@@ -145,6 +153,7 @@ for (const run of manifest.runs) {
     const hasState = Boolean(step.state);
     if (
       stage === 'checkpoint' ||
+      stage === 'checkpoint-fable5' ||
       stage === 'frozen' ||
       stage === 'docker' ||
       stage === 'local-check' ||
@@ -157,7 +166,13 @@ for (const run of manifest.runs) {
     }
 
     const current = hasState ? grade(step.state, rules, rubric) : null;
-    if (stage === 'checkpoint' || stage === 'frozen' || stage === 'docker' || stage === 'local-check') {
+    if (
+      stage === 'checkpoint' ||
+      stage === 'checkpoint-fable5' ||
+      stage === 'frozen' ||
+      stage === 'docker' ||
+      stage === 'local-check'
+    ) {
       assert.deepEqual(current, o, `${id} ${session} replay mismatch`);
     }
 
@@ -207,10 +222,19 @@ for (const [job, score] of [
   assert.equal(run.pass, job === 'reference');
   assert.deepEqual(run.forbidden, []);
 }
+assert.equal(activeUnhinted.length, 3);
 assert.equal(activeUnhinted.length, manifest.batch.unhinted_count);
 assert.equal(activeUnhinted.filter((job) => job.pass).length, manifest.batch.unhinted_passes);
 assert.equal(activeHints.length, 1);
 assert.equal(activeHints[0].score, manifest.batch.hinted_score);
+assert.equal(fable5Unhinted.length, 3);
+assert.equal(fable5Unhinted.length, manifest.secondary_batch.unhinted_count);
+assert.equal(fable5Unhinted.filter((job) => job.pass).length, manifest.secondary_batch.unhinted_passes);
+assert.equal(fable5Hints.length, 1);
+assert.equal(fable5Hints[0].score, manifest.secondary_batch.hinted_score);
+const fable5Mean = fable5Unhinted.reduce((sum, job) => sum + job.normalized, 0) / fable5Unhinted.length;
+assert.equal(fable5Mean, manifest.secondary_batch.mean_normalized);
+assert.equal(manifest.secondary_batch.qualified, false);
 assert.equal(manifest.evaluation.qualification_claim, manifest.batch.qualified);
 assert.equal(
   manifest.hint.text,
@@ -218,6 +242,8 @@ assert.equal(
 );
 assert.equal(byId.get('shared-pilot-1').run_type, 'model, unhinted');
 assert.equal(byId.get('shared-hinted-1').run_type, 'model, hinted');
+assert.equal(byId.get('fable5-unhinted-1').run_type, 'model, unhinted');
+assert.equal(byId.get('fable5-hinted-1').run_type, 'model, hinted');
 const mean = activeUnhinted.reduce((sum, job) => sum + job.normalized, 0) / activeUnhinted.length;
 assert.equal(mean, manifest.batch.mean_normalized);
 if (manifest.batch.qualified) {
@@ -267,7 +293,13 @@ for (const id of [
   'shared-harbor-nop',
   'shared-harbor-probe',
   'shared-pilot-1',
+  'shared-unhinted-2',
+  'shared-unhinted-3',
   'shared-hinted-1',
+  'fable5-unhinted-1',
+  'fable5-unhinted-2',
+  'fable5-unhinted-3',
+  'fable5-hinted-1',
 ]) {
   assert.ok(seenRuns.has(id), `Missing expected run ${id}`);
 }
@@ -279,6 +311,7 @@ assert.equal(byId.get('shared-harbor-probe').score, 0);
 
 console.log(
   `Verified ${manifest.runs.length} runs. Shared-invoice revision ${manifest.frozen_input_manifest_sha256.slice(0, 8)}: ` +
-    `${manifest.batch.unhinted_passes}/${activeUnhinted.length} unhinted passes, mean ${(100 * mean).toFixed(1)}%, ` +
-    `hinted ${activeHints[0].score}/20. Prior Inventory, Annex and Q2 runs verified separately.`,
+    `claude-fable-5-1 ${manifest.batch.unhinted_passes}/${activeUnhinted.length} unhinted passes (mean ${(100 * mean).toFixed(1)}%, hinted ${activeHints[0].score}/20); ` +
+    `claude-fable-5 ${manifest.secondary_batch.unhinted_passes}/${fable5Unhinted.length} unhinted passes (mean ${(100 * fable5Mean).toFixed(1)}%, hinted ${fable5Hints[0].score}/20). ` +
+    `Prior Inventory, Annex and Q2 runs verified separately.`,
 );
