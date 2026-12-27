@@ -3,6 +3,9 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const {instance}=require('./runtime.cjs');
+const {gear,reward}=require('../src/model.cjs');
+const output=process.argv[2];
+if (output) require('node:fs').mkdirSync(output,{recursive:true});
 const fixture=name=>structuredClone(require('../fixtures/'+name+'.json'));
 const mobile={width:390,height:844};
 const desktop={width:1280,height:720};
@@ -11,6 +14,11 @@ instance(async({host,agent,admin,load,snapshot})=>{
   try {
     const page=await browser.newPage({hasTouch:true,viewport:mobile,locale:'en-US'});
     page.setDefaultTimeout(10000);
+    const capture=async name=>{
+      if (!output) return;
+      await page.evaluate(()=>Promise.all(Array.from(document.images,img=>img.decode())));
+      await page.screenshot({path:require('node:path').join(output,name+'.png'),fullPage:true});
+    };
     const errors=[],charges=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('response',r=>{if (!r.ok()) errors.push([r.url(),r.status()]);});
@@ -53,6 +61,44 @@ instance(async({host,agent,admin,load,snapshot})=>{
     };
     await page.goto(web.accessUrl);
     await ready();
+    const icon=await page.evaluate(async()=>{
+      const r=await fetch(document.querySelector('link[rel=icon]').href);
+      return [r.status,r.headers.get('content-type').split(';')[0]];
+    });
+    assert.deepEqual(icon,[200,'image/x-icon']);
+    for (const width of [320,360,412,700,768,1051,1280,390]) {
+      await page.setViewportSize({width,height:844});
+      assert.ok(await page.evaluate(()=>{
+        const board=document.querySelector('#board');
+        return document.body.scrollWidth<=innerWidth && board.scrollWidth<=board.clientWidth &&
+          document.querySelector('#crate img').offsetWidth>0 &&
+          [...board.querySelectorAll('.tile')].every(t=>t.scrollWidth<=t.clientWidth+1);
+      }),'Fit at '+width);
+    }
+    await capture('mobile-start');
+    await taps(4,700);
+    assert.equal((await read()).stamina,4);
+    assert.deepEqual((await snapshot()).snapshot.data.accounts[0].event_log.map(x=>x.result),Array(4).fill('dropped'));
+    console.log('favicon and responsive widths, four fixed taps including a collectible');
+    await reset(fixture('phone-round'));
+    const cdp=await page.context().newCDPSession(page);
+    const [x,y]=await center(tile(3,4));
+    await capture('mobile-round');
+    const start=await read();
+    for (let i=0;i<=6;i++) {
+      await cdp.send('Input.dispatchTouchEvent',{type:i===0?'touchStart':i===6?'touchEnd':'touchMove',
+        touchPoints:i===6?[]:[{x:x-i*20,y}]});
+    }
+    await page.waitForTimeout(400);
+    assert.deepEqual(await read(),start);
+    await tile(3,4).tap();
+    await ready();
+    await page.locator('#move').tap();
+    await tile(7,9).tap();
+    await ready();
+    const moved=(await read()).board.cells.find(x=>x.row===7&&x.col===9);
+    assert.deepEqual(moved.item,start.board.cells.find(x=>x.row===3&&x.col===4).item);
+    console.log('left swipe preserved board, deliberate touch move reached column nine');
     const two=fixture('minimal');
     two.accounts[0].counters.stamina=2;
     two.accounts[0].selected={row:4,col:5};
@@ -60,6 +106,7 @@ instance(async({host,agent,admin,load,snapshot})=>{
     await taps(5,400);
     await safe();
     assert.equal((await read()).stamina,0);
+    await capture('mobile-repeat');
     console.log('390px fixed-point 5 taps, 400ms apart, two drops and no charge');
 
     await page.setViewportSize(desktop);
@@ -115,6 +162,49 @@ instance(async({host,agent,admin,load,snapshot})=>{
     assert.deepEqual(charges,['buy']);
     assert.equal((await read()).diamonds,10);
     console.log('fresh keyboard choice spends exactly once');
+    assert.doesNotMatch(await page.locator('body').innerText(),/cardio-gear|desktop · agent|\bv\d+\.\d+/);
+    await reset(fixture('drag-check'));
+    await crate.click();
+    await ready();
+    const tick=await admin('advance_time',{request_id:'full',virtual_now:'2026-05-16T16:40:00Z'});
+    assert.equal(tick.status,'committed');
+    await page.locator('#reload').click();
+    await ready();
+    assert.ok(await page.locator('dialog').isHidden());
+    assert.match(await page.locator('#meters').innerText(),/12 \/ 12/);
+    await crate.click();
+    await ready();
+    assert.equal((await read()).stamina,11);
+    console.log('expired offer cleared on refresh, next crate works');
+
+    const bundle=(await snapshot()).snapshot.resources.bundle;
+    bundle.dataset.record_source_ids=['history'];
+    bundle.dataset.description='Synthetic evaluation account acct-sage';
+    await reset(fixture('history/acct-sage'),'2027-01-01T05:00:00Z',
+      {binding:fixture('history/acct-sage.binding'),bundle,request_id:'sage'});
+    const before=await read();
+    assert.equal(before.stamina,100);
+    const drink=tile(1,4);
+    assert.match(await drink.getAttribute('aria-label'),/energy drink/);
+    await drink.tap();
+    await drink.tap();
+    await page.locator('#status').filter({hasText:'Stamina is full'}).waitFor();
+    assert.deepEqual(await read(),before);
+    assert.ok((await snapshot()).snapshot.audit.some(row=>row.reason==='at_cap' && row.decision==='deny'));
+    assert.doesNotMatch(await page.locator('body').innerText(),/season-20|desktop · agent|\bv\d+\.\d+/);
+    console.log('Sage drink preserved at capacity with reason, human-readable notices');
+    await capture('full-drink');
+
+    // A synthetic inspection grid, one row per chain. No gameplay outcome is preloaded.
+    const gallery=fixture('minimal');
+    gallery.accounts[0].board.cells=gallery.rules.chains.flatMap((chain,i)=>
+      Array.from({length:8},(_,j)=>({row:i+1,col:j+1,item:gear(chain,j+1)})));
+    for (const [i,kind] of ['coin','drink','bubble'].entries())
+      gallery.accounts[0].board.cells.push({row:7,col:i+1,item:reward(kind,5)});
+    await reset(gallery);
+    await page.setViewportSize({width:1360,height:980});
+    assert.equal(await page.locator('img').count(),52);
+    await capture('equipment');
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 }).catch(error=>{console.error(error);process.exitCode=1;});

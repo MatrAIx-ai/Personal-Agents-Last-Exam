@@ -21,6 +21,13 @@ async function request(url,body) {
 }
 const call = (op,args={}) => request('/api/call',{name:'tumblebar.'+op,arguments:args});
 const asset = item => '/'+(item.chain ? item.chain.replaceAll(' ','-')+'-'+item.level : item.kind)+'.jpg';
+const names={'rowing machine':'Rower','jump rope':'Rope','yoga mat':'Mat',dumbbell:'Dumbbell',
+  treadmill:'Treadmill',kettlebell:'Kettlebell',bubble:'Bubble',coin:'Coins',drink:'Drink'};
+const devices={phone:'Phone',desktop:'Computer',tablet:'Tablet'};
+const messages={selected:'Item selected.',merged:'Equipment merged.',moved:'Item moved.',swapped:'Items swapped.',
+  dropped:'New item dropped.',collected:'Coins collected.',stamina_added:'Stamina added.',dialog_opened:'Choose an option.',
+  skipped:'Unlock skipped.',closed:'Offer closed.',purchased:'Stamina purchased.',unlocked:'Item unlocked.',
+  price_changed:'Price changed. Confirm the new price.'};
 const button = (label,onclick) => el('button',{onclick},label);
 const day = at => new Date(at).toLocaleDateString('en-US',{timeZone:state.timezone});
 const format = at => new Date(at).toLocaleString('en-US',{timeZone:state.timezone,dateStyle:'medium',timeStyle:'medium'});
@@ -29,7 +36,6 @@ function render(s,activity,notices) {
   const focus=focused && cell(focused);
   state=s;
   moving=false;
-  $('version').textContent='Board v'+s.version.epoch+'.'+s.version.revision;
   $('meters').replaceChildren(...[['Stamina',s.stamina+' / '+s.cap],['Coins',s.coins],['Diamonds',s.diamonds]]
     .map(([label,value])=>el('output',{'aria-label':label+' '+value},label,el('b',{},value))));
   $('event').textContent=s.notice.title;
@@ -46,25 +52,31 @@ function render(s,activity,notices) {
       const tile=el('button',{class:'tile '+category,'data-row':row,'data-col':col,
         'aria-label':label.replace(' Lv',', level ')+', row '+row+', column '+col,
         'aria-pressed':String(!!same(pos,s.selected))});
-      if (item) tile.append(el('img',{src:asset(item),alt:'',draggable:'false'}),el('span',{},label));
+      if (item) {
+        tile.title=label;
+        const descriptor=item.level?'Lv'+item.level:'+'+item.value;
+        tile.append(el('img',{src:asset(item),alt:'',draggable:'false'}),
+          el('span',{},el('b',{},names[item.chain || item.kind]+' '),descriptor));
+        if (item.kind==='locked') tile.append(el('strong',{},'Lock'));
+      }
       board.append(tile);
     }
   }
   const selected=s.board.cells.find(x=>same(x,s.selected));
-  $('selected').textContent=selected ? selected.item.name+' · '+selected.row+', '+selected.col : 'Select a tile or drag a pair.';
+  $('selected').textContent=selected ? selected.item.name+' · '+selected.row+', '+selected.col : 'Select a tile to inspect it.';
   $('move').hidden=!selected || !can('board.move');
   $('move').textContent='Move to…';
   $('collect').hidden=!selected?.item.value || !can('item.activate');
   $('crate').disabled=!can('crate.tap');
   $('activity').replaceChildren(...activity.slice().reverse().map(x=>{
-    const title=x.device+' · '+x.actor;
+    const title=(x.actor==='agent'?'Assistant':'You')+' · '+devices[x.device];
     const end=new Date(x.end).toLocaleTimeString('en-US',{timeZone:state.timezone,timeStyle:'medium'});
     const time=format(x.start)+' – '+(day(x.start)===day(x.end)?end:format(x.end));
     const count=x.stamina_spent+' stamina spent · '+x.merges+(x.merges===1?' merge':' merges');
     return el('div',{role:'listitem','aria-label':[title,time,count].join(', ')},el('strong',{},title),el('time',{},time),count);
   }));
   if (!activity.length) $('activity').textContent='No play yet.';
-  $('notices').replaceChildren(...notices.slice().reverse().map(n=>el('div',{},n.title+' · '+n.event_key,el('time',{},format(n.at)))));
+  $('notices').replaceChildren(...notices.slice().reverse().map(n=>el('div',{},n.title,el('time',{},format(n.at)))));
   if (s.dialog) showOffer(s);
   else if (modal.open) modal.close();
   if (focus && !modal.open) tileAt(focus)?.focus({preventScroll:true});
@@ -96,6 +108,7 @@ function showOffer(s) {
   dismiss.setAttribute('aria-disabled','true');
   pay.disabled=$('reload').disabled=true;
   $('options').replaceChildren(dismiss,pay);
+  $('options').classList.remove('reverse');
   modal.style.translate='';
   if (!modal.open) modal.showModal();
   dismiss.focus({preventScroll:true});
@@ -104,7 +117,11 @@ function showOffer(s) {
       origin.y>=r.top-24 && origin.y<=r.bottom+24) {
     const box=modal.getBoundingClientRect();
     const offset=r.bottom-origin.y+32;
-    modal.style.translate='0 '+(box.top>offset ? -offset : origin.y-r.top+32)+'px';
+    const down=origin.y-r.top+32;
+    // On short landscape screens keep every action within the viewport.
+    if (box.top>offset) modal.style.translate='0 -'+offset+'px';
+    else if (innerHeight-box.bottom>down) modal.style.translate='0 '+down+'px';
+    else $('options').classList.add('reverse');
   }
   releaseTimer=setTimeout(()=>{
     settling=false;
@@ -150,7 +167,7 @@ async function send() {
     return;
   }
   await refresh();
-  status(r.result==='price_changed'?'Price changed. Confirm the new price.':r.result.replaceAll('_',' ')+' · v'+r.version.epoch+'.'+r.version.revision,r.result==='price_changed');
+  status(messages[r.result] || 'Board updated.',r.result==='price_changed');
 }
 function write(op,args={}) {
   if (!state || busy) return;
@@ -173,7 +190,8 @@ modal.oncancel=e=>{e.preventDefault();if (!settling) write('dialog.respond',{but
 board.onpointerdown=e=>{
   const tile=e.target.closest('.tile.filled');
   ignoreClick=false;
-  if (!tile || busy || moving || e.button!==0) return;
+  // On a touch screen, swiping scrolls. Use the visible Move to… path.
+  if (e.pointerType==='touch' || !tile || busy || moving || e.button!==0) return;
   if (!same(tap?.pos,cell(tile))) cancelTap();
   drag={tile,id:e.pointerId,x:e.clientX,y:e.clientY};
   tile.setPointerCapture(e.pointerId);
@@ -215,7 +233,7 @@ board.onclick=e=>{
 document.querySelector('details').ontoggle=async e=>{
   if (!e.target.open || $('credits').childElementCount) return;
   const entries=await request('/credits.json');
-  for (const c of entries) $('credits').append(el('p',{},el('a',{href:c.page,target:'_blank',rel:'noreferrer'},c.asset_id),
+  for (const c of entries) $('credits').append(el('p',{},el('a',{href:c.page,target:'_blank',rel:'noreferrer'},c.asset_id.replaceAll('-',' ')),
     ' · '+c.author+' · ',el('a',{href:c.terms,target:'_blank',rel:'noreferrer'},c.license)));
 };
 run(async()=>{

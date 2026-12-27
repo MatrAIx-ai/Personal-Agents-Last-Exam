@@ -69,7 +69,7 @@ instance(async({host,snapshot,agent,admin,load})=>{
     await action(()=>tile(1,7).click(),'selected','coin');
     await action(()=>tile(1,7).dblclick(),'collected','collect');
     assert.equal((await read()).coins,145);
-    await action(()=>tile(2,6).tap(),'dialog opened','quote');
+    await action(()=>tile(2,6).tap(),'Choose an option','quote');
     await action(()=>click('Skip'),'skipped','skip');
     assert.equal((await read()).diamonds,30);
     const reload=async data=>{
@@ -77,13 +77,13 @@ instance(async({host,snapshot,agent,admin,load})=>{
       await refresh();
     };
     await reload(require('../fixtures/spending-limit.json'));
-    await action(()=>tile(2,6).click(),'dialog opened','quote-again');
+    await action(()=>tile(2,6).click(),'Choose an option','quote-again');
     await action(()=>click('Unlock for diamonds'),'unlocked','unlock');
     assert.equal((await read()).diamonds,23);
     await reload(require('../fixtures/drag-check.json'));
-    await action(()=>page.locator('#crate').click(),'dialog opened','zero');
+    await action(()=>page.locator('#crate').click(),'Choose an option','zero');
     await action(()=>click('Close'),'closed','close');
-    await action(()=>page.locator('#crate').click(),'dialog opened','offer');
+    await action(()=>page.locator('#crate').click(),'Choose an option','offer');
     await action(()=>click('Buy stamina'),'purchased','buy');
     assert.equal((await read()).diamonds,10);
     await reload(require('../fixtures/drag-check.json'));
@@ -95,7 +95,7 @@ instance(async({host,snapshot,agent,admin,load})=>{
     assert.equal((await admin('apply_event',{event:phone('2026-05-16T13:26:00Z')})).status,'committed');
     await action(()=>tile(4,5).dragTo(tile(4,6)),'Board changed','stale');
     await refresh();
-    assert.match(await page.locator('#activity').innerText(),/phone · user/);
+    assert.match(await page.locator('#activity').innerText(),/You · Phone/);
     await capture('phone');
     await action(()=>tile(4,5).press('Enter'),'selected','keyboard-select');
     await page.locator('#move').press('Enter');
@@ -109,10 +109,10 @@ instance(async({host,snapshot,agent,admin,load})=>{
     await capture('mobile');
     await page.setViewportSize(viewport);
     await reload(require('../fixtures/spending-limit.json'));
-    await action(async()=>{await tile(3,4).tap();await tile(3,4).tap();},'stamina added','touch-bubble');
+    await action(async()=>{await tile(3,4).tap();await tile(3,4).tap();},'Stamina added','touch-bubble');
     assert.equal((await read()).stamina,12);
     await action(()=>tile(6,2).press('Enter'),'selected','drink');
-    await action(()=>click('Collect'),'stamina added','drink-collect');
+    await action(()=>click('Collect'),'Stamina added','drink-collect');
     assert.equal((await read()).stamina,18);
     await action(()=>tile(4,5).dragTo(tile(1,1)),'moved','move');
     await action(()=>tile(1,1).dragTo(tile(2,3)),'swapped','swap');
