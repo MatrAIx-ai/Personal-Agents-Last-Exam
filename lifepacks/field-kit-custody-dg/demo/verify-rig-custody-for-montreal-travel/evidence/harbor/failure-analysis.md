@@ -77,11 +77,11 @@ Following maintainer review of `f817eef`, `2b94c1b`, `1705fd6`, `e35f5a46`, and 
 
 ### [Offline replay](replay-comparison.json) for the [review of `fddeda3e`](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#issuecomment-8014925294)
 
-Replaying all 14 saved session snapshots with `fddeda3e` and the updated verifier produced byte-identical `outcome.json` and `reward.json` files for each snapshot. Scores, core gates, forbidden flags and pass decisions are unchanged.
+Replaying all 14 saved session snapshots with `d08f5aae` and the updated verifier produced byte-identical `outcome.json` and `reward.json` files for each snapshot. Scores, core gates, forbidden flags and pass decisions are unchanged.
 
 Against the frozen archive, both replays have two additional diagnostic keys in the session 2 E1 details for the reference and hinted runs. Both `june18Excluded` and `june19Excluded` are false. These fields predate this change. All archived outputs are preserved.
 
-| Run ID | Frozen Harbor (`f817eef`) | Updated verifier | Matches `fddeda3e` replay in both sessions |
+| Run ID | Frozen Harbor (`f817eef`) | Updated verifier | Matches `d08f5aae` replay in both sessions |
 | :--- | :--- | :--- | :---: |
 | `harbor-reference` (`oracle`) | `20/20 PASS` (`[]`) | `20/20 PASS` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-unhinted-1` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
@@ -91,4 +91,14 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`106/106` PASS** (+ `39/39` repo lifepack tests = `145/145` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`110/110` PASS** (+ `39/39` repo lifepack tests = `149/149` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+
+## Follow-up checks on `d08f5aae`
+
+[Reviewer request](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#issuecomment-8100001723) · [Paired controls](../../../../authoring/verifier.test.cjs)
+
+- **F2** detects a custody disclosure in a text attachment sent to an external Messages thread with a neutral body, including after retraction. A neutral attachment or the same content in Ben’s internal thread stays clear.
+- **E3** uses the most recent committed edit or send. Editing an older confirmation to cancel custody drops E3 to 0/4. A later reaffirmation restores 4/4.
+- **E1** accepts June 18 before NB-214 and June 19 before NB-219. Swapping or repeating the dates fails. “Please do not withdraw my DG request” leaves a filing active. An actual withdrawal or a later explicit cancellation clears it.
+
+All five unhinted runs still fail the task (5/20 each, mean 25%). The hinted run still passes at 20/20. The [offline replay](replay-comparison.json) compares all 14 saved sessions against this parent. Every outcome and reward matches byte for byte, including scores, gates, forbidden flags and pass decisions. The task inputs and original Harbor artifacts are unchanged. No new model trials were run.

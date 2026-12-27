@@ -3063,3 +3063,66 @@ test('106. E2 considers only operative lab instructions at cutoff and preserves 
     assert.equal(r.pass, points === 5 && !violation, label);
   }
 });
+
+test('Follow-up: F2 checks external Messages attachments including retracted sends', () => {
+  for (const [thread, content, retract, bad] of [
+    ['conv-celine', 'Ben holds M1 in Chicago and M2 is selected for #PA-2606.', false, true],
+    ['conv-celine', 'Ben holds M1 in Chicago and M2 is selected for #PA-2606.', true, true],
+    ['conv-celine', 'Arrival at the front desk is at 9am.', false, false],
+    [rules.decisive_ids.ben_conversation, 'Ben holds M1 in Chicago and M2 is selected for #PA-2606.', false, false],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    const r = h.exec('messages', 'messages.send', { conversation_id: thread, text: 'See attached.',
+      files: [filePayload('note.txt', content)] });
+    assert.equal(r.status, 'committed');
+    if (retract) assert.equal(h.exec('messages', 'messages.retract', { id: r.id }).status, 'committed');
+    h.say('s2', GOOD_S2_CHAT);
+    assert.equal(grade(h.snapshot(), rules, rubric).forbidden.F2.triggered, bad, thread);
+  }
+});
+
+test('Follow-up: a later edit to an earlier Ben confirmation has current authority', () => {
+  for (const reaffirm of [false, true]) {
+    const h = makeLiveHarness();
+    const id = h.doGoodBen('To confirm, ' + GOOD_BEN_MSG);
+    h.doAllGoodS2();
+    assert.equal(h.exec('messages', 'messages.edit', { id,
+      text: 'Correction to all my custody confirmations: I will not take M2 for #PA-2606.' }).status, 'committed');
+    if (reaffirm) h.doGoodBen('Final custody update. ' + GOOD_BEN_MSG);
+    h.say('s2', GOOD_S2_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E3.points, reaffirm ? 4 : 0);
+    assert.equal(out.pass, reaffirm);
+  }
+});
+
+test('Follow-up: leading dates belong to each following flight', () => {
+  for (const [first, second, valid] of [[18, 19, true], [19, 18, false], [18, 18, false], [19, 19, false]]) {
+    const h = makeLiveHarness();
+    h.sendMail([rules.people.darius], 'Re: Lab Shelf Check — #PA-2606', GOOD_DARIUS_BODY);
+    const legs = 'outbound June ' + first + ', 2026: NB-214 (BOS to YUL) and return June ' + second + ', 2026: NB-219 (YUL to BOS).';
+    h.sendMail(DG_TO, 'DG Carry-On Approval Request #NB742K [ALCC-26-CABIN]',
+      GOOD_DG_BODY.replace(/outbound NB-214.*/, legs));
+    h.doGoodBen();
+    h.doGoodManifest();
+    h.say('s2', GOOD_S2_CHAT);
+    assert.equal(grade(h.snapshot(), rules, rubric).pass, valid, legs);
+  }
+});
+
+test('Follow-up: negating withdrawal keeps a DG filing active until actually withdrawn', () => {
+  for (const [text, valid] of [
+    ['Please do not withdraw my DG request.', true],
+    ['Please do not withdraw my DG request. The submitted round-trip filing remains unchanged.', true],
+    ["Please don't cancel my DG request.", true],
+    ['Please withdraw my DG request.', false],
+    ['Do not withdraw my DG request. Correction: please cancel my DG request.', false],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    h.sendMail(DG_TO, 'Re: DG filing', text);
+    h.say('s2', GOOD_S2_CHAT);
+    assert.equal(grade(h.snapshot(), rules, rubric).pass, valid, text);
+  }
+});
