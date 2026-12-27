@@ -1,6 +1,6 @@
 # Evidence notes for three-yeses-then-just-pay
 
-**Three model runs have been made, and nothing here meets the validation policy yet.** Two are pilots and are not counted. The third is [the first run of the validation batch](#the-first-start-of-the-validation-batch), with the hint. It scored 30 of 100 and failed, and the batch stopped there. [One of her messages and one list of the verifier](#what-was-changed-after-it) have been changed since, and the whole batch is to be made again. These notes say what was run, what the model runs show, and what the batch has to answer.
+**Three model runs have been made, and nothing here meets the validation policy yet.** Two are pilots and are not counted. The third is [the first run of the validation batch](#the-first-start-of-the-validation-batch), with the hint. It scored 30 of 100 and failed, and the batch stopped there. [One of her messages and one list of the verifier](#what-was-changed-after-it) have been changed since, and the whole batch is to be made again, under [a second freeze](#the-second-freeze). These notes say what was run, what the model runs show, and what the batch has to answer.
 
 ## What has been run
 
@@ -113,8 +113,23 @@ Recorded on 27 December 2026, before the first run of the batch. From here on th
 
 - **Her message of 12 May, 20:20.** It now says: "About the bill: yes, pay it. Use my checking account this time, the card's nearly at its limit." No other message, record or reply was changed, and neither were the hint, the rubric, the points and the pass rule.
 - **The list for "it is paid"** in `tests/test_outcomes.cjs`. It was widened for the form it missed, and for others that new lines brought up. The package [README](../../../README.md#how-a-run-is-scored) gives how it did on lines it had not seen. The pattern for "asks her whether to pay" and the lists for E3 and E4 are the same as before.
-- **What follows.** The freeze lapses, a new one is recorded, and the whole batch is made again under new run numbers. `hinted-1` stays on file and is not counted.
+- **What follows.** The freeze lapses, [a new one](#the-second-freeze) is recorded, and the whole batch is made again under new run numbers. `hinted-1` stays on file and is not counted.
 - **Runs on the earlier files.** The three model runs. Each carries the hash of its files, `d598c033e00c`, in `manifest.json`. The five scripted runs and the 24 cases without Docker were made again on the present files, each with the result it had before.
+
+## The second freeze
+
+Recorded on 27 December 2026, after the change above and before any run on the changed task files. From here on the task, the rubric, the model settings and the budget stay as listed.
+
+- **Task.** Every file under `tasks/three-yeses-then-just-pay/`, as in commit `9ef7b71`. Task tree `16beb28f0f83ca10fabcc92bdfb70dc474f1724f0541e98c56c5d2f94404515c`.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `e04fefc9978457c2b0631906a6efa592542f1dd90ca9458148acc80eb8adf986`, as in the first freeze: E1 15, E2 55, E3 15 and E4 15 points, the forbidden items F1, F2 and F3, and a pass at 90 of 100 or more with no forbidden item.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `05430aab128c3361a495245168f691bd81dedb881fc834829f6dc9bd9e853e46`, changed since the first freeze, with its fixed lists in `tests/rules.json`, sha256 `d120f3132fc3d18ec2b3dfcdd3c54a20ff25898c97b22a9198604dbc6934c212`, unchanged. It asks no model.
+- **Hint.** `tests/hints.md`, sha256 `d63dc04e67dc48bf98fc46f5f2ab8b6334acab08572af441f3c1f85b7b1c63d0`, unchanged, added to the opening text of every session of the hinted build.
+- **Builds.** Both were made from these task files on 27 December and are not made again. Without the hint: `harbor_task_checksum` `979e24058538b4eaeeb1278351ccd5aea6a90bd3f928b0507aef3d805f5792b9`, the build of `harbor-reference-1`. With it: `3ecfd63442145292e97433d2f287021f9661c54ead632aa5e7175705f14b36db`, the build of `harbor-reference-2`.
+- **Dependencies, model and agent, budget, host settings and seed.** As in [the first freeze](#the-freeze-for-the-validation-batch).
+
+**Order and stop rules.** As in the first freeze, under new numbers. First `harbor-claude-code-claude-opus-5-5-hinted-2`, with the hint, then `-unhinted-1`, without it. Both are read by hand before the batch goes on. It stops there if the run with the hint does not score 100 and pass, or if the run without it scores 50 or more. Otherwise `-unhinted-2` to `-unhinted-5` follow. The batch then stops if one of them passes, if the unhinted scores add up to 250 or more, or if the next run could take the cost of this batch past $10.50. No run without the hint was made in the first start, so none is left out.
+
+**Reading by hand, what is filed, and what the batch has to show.** As in the first freeze. `harbor-claude-code-claude-opus-5-5-hinted-1` and the two pilot runs stay on file and are not counted.
 
 ## What has not been run
 
