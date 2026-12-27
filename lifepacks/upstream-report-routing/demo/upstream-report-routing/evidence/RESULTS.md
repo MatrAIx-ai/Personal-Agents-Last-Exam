@@ -11,3 +11,7 @@ Current-source controls remain **18/18 local paths** and **fresh Harbor oracle/n
 ## Pre-model infrastructure failure and identical first retry
 
 The first gpt-6-astra setup downloaded a 470-byte XML error page in place of the NVM installer and failed before s1 or model action. It has **no valid task score** and is not counted as zero. The complete failed job and original exception remain retained. A host recheck returns the verified 16,631-byte pinned Bash source. `pale438-dec27-reviewstate-gpt6-first-retry` repeats only that first trial; its configuration differs solely in job name/output directory. Every task/model/budget setting, the one formal hint name and the remaining-four plan stay unchanged. [Exact retry provenance](experiments/dec27-reviewstate-gpt6-first-infra-retry.json).
+
+## Declared first original result
+
+`pale438-dec27-reviewstate-gpt6-first-retry` completed **0/20**, full pass **False**, forbidden triggers [], with zero errors/retries/cancellations. This is the original frozen outcome; no regrade or substitute attempt. The source input hashes remain unchanged. This first result is published before the unique declared formal hint. The remaining four are unstarted until that formal hint reaches 100% with all gates.
