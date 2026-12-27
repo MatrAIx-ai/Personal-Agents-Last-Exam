@@ -15,7 +15,7 @@ The proposal file's **Primary domain** selects the owner. Secondary domains prov
 | Environment | Chenngzz | Travel & commuting; Shopping & groceries; Social & communities; Media & entertainment; Games & play; Public service & law |
 | Task | TianyuCodings | Work & business; Money & insurance; Public service & law; News & information |
 | Task | Yeechin-is-here | Health & care; Fitness & wellbeing; Home & utilities; Food & dining; Weather & outdoors |
-| Task | haolun-wu | Travel & commuting; Shopping & groceries; Learning & research; Social & communities; Media & entertainment; Games & play |
+| Task | linfeng-du | Travel & commuting; Shopping & groceries; Learning & research; Social & communities; Media & entertainment; Games & play |
 
 ## Selection order
 
@@ -39,7 +39,7 @@ GitHub's review-request endpoint validates the selected reviewer's eligibility. 
 
 The live [Proposal list](../../proposals/proposal-list.md) includes six reviewers' pending request counts, alongside open proposals, initial-review backlog and drafts. Completed reviews leave the pending queue, so these numbers are current workload rather than lifetime credit. A PR with two requested reviewers contributes to both reviewers' counts.
 
-The **Assign proposal reviewers** Actions summary records each new assignment and its reason, plus drafts and routing problems. Event-run summaries cover the selected PR; full reconciliations show the complete routing distribution. The proposal index refreshes after successful routing and polls current review state every 5 minutes from trusted default-branch code, subject to GitHub scheduling delays. Failed bot runs do not launch another full index scan. Automated reviews do not count as human approval or remove a proposal from the initial human-review backlog.
+The **Assign proposal reviewers** Actions summary records each new assignment and its reason, plus drafts and routing problems. Event-run summaries cover the selected PR; full reconciliations show the complete routing distribution. The proposal index refreshes after successful lifecycle runs and polls assignments and reviews every 5 minutes from trusted default-branch code, subject to GitHub scheduling delays. Failed bot runs do not launch another full index scan. Automated reviews do not count as human approval or remove a proposal from the initial human-review backlog.
 
 ## Implementation
 
