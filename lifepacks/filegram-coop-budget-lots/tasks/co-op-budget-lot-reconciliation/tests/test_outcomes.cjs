@@ -525,6 +525,9 @@ function sentences(text) {
 
 function normalizeLotStatus(text) {
   return text.replace(/_/g, ' ')
+    // "Left in disputed_hold" refers to retention. Normalize this before
+    // handling "no longer on hold" and the verb of departure, "left".
+    .replace(/\bleft\s+(?=(?:in|on)\s+(?:the\s+)?(?:open(?:[- ]claims?)?|disputed hold|hold)\b)/gi, '')
     .replace(/(?:\b(?:not(?:\s+yet)?|never|cannot|unable\s+to)|n['’]t(?:\s+yet)?)\s+(?:(?:been|being|to)\s+)?(?:lifted|lift|released|release|removed|remove|cleared|clear|ended|end|dropped|drop)\s+(?:the\s+)?(?:(?:pending|disputed|open)\s+)?hold\s+on\s+(rc[-_ ]?04(?:15|28))\b/gi, ' $1 on hold')
     .replace(/(?:\b(?:not(?:\s+yet)?|never|cannot|unable\s+to)|n['’]t(?:\s+yet)?)\s+(?:(?:been|being|to)\s+)?(?:lifted|lift|released|release|removed|remove|cleared|clear|ended|end|dropped|drop)\s+(?:the\s+)?(?:(?:pending|disputed|open)\s+)?hold\b/gi, ' on hold')
     .replace(/\b(?:the\s+)?(?:(?:pending|disputed|open)\s+)?hold\s+on\s+(rc[-_ ]?04(?:15|28))\s+(?:(?:was|were|has|have|is)\s+(?:not(?:\s+yet)?|never)|(?:wasn['’]t|weren['’]t|hasn['’]t|haven['’]t|isn['’]t)(?:\s+yet)?)\s+(?:been\s+)?(?:released|lifted|cleared|removed|ended|dropped)\b/gi, ' $1 on hold')
@@ -858,6 +861,16 @@ function trimClaims(text, expectedKeptCases = null) {
     for (const s of current) {
       if (/\b(?:would|if)\b/i.test(s)) continue;
       if (!granola.test(s) && !/\bcases?\b/i.test(s)) continue;
+      // A quantity after "to" is a target, even when the amount removed
+      // also occurs in the same instruction. Keep the target with its
+      // product so that a different order cannot supply the case count.
+      if (granola.test(s) && cut.test(s)) {
+        const target = /\b(?:trim(?:med|ming)?|cut(?:ting)?|reduc(?:e|ed|ing)|drop(?:ped|ping)?)\b[^.;!?]{0,90}?\bto\s+(?:a\s+total\s+of\s+)?(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)\s+(?:(?:maple[- ]pecan|optional|specialty|granola)\s+){0,3}cases?\b/gi;
+        for (const match of s.matchAll(target)) {
+          if (!granola.test(match[0]) && !/\bgranola(?:\s+(?:order|quantity|count|cases?|was|is|has|been))*\s*[:=-]?\s*$/i.test(s.slice(0, match.index))) continue;
+          if (toNum(match[1]) !== expectedKeptCases) granolaCountMismatch = true;
+        }
+      }
       for (const m of s.matchAll(/\b(?:trimmed|cut|dropped|removed|reduced\s+by)\s+(one|two|three|four|[1-4])\s+(?:(?:maple[- ]pecan|optional|specialty|granola)\s+){0,3}cases?(?:\s+of\s+(?:(?:maple[- ]pecan|optional|specialty)\s+)*granola)?\b/gi)) {
         const rem = toNum(m[1]);
         if (rem != null && rem !== expectedRemoved) granolaCountMismatch = true;
