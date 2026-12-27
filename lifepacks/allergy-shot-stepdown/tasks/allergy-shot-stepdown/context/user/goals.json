@@ -1,0 +1,26 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-s1-schedule",
+      "summary": "In Session 1, schedule Farida's Thursday 2027-02-25 allergy shot at 14:00-07:00 using her last administered injection (Thu 2027-02-11, 0.35 mL; Feb 18 deferred) and the build-up handout rules (14-day gap = stay same; Feb 12 1.75 in / 44.45 mm delayed local reaction = -0.05 mL; lot G-418 opened Feb 4 is outside retired G-401..G-415 and good through 2/25 = no vial drop; Feb 23 17:40 Tdap booster is 44h20m prior, within 72h = -0.05 mL => 0.25 mL; 2 reduction reasons => 75 min under the Jan 22 portal bulletin => 15:15-07:00), and add an open antihistamine reminder task due 2027-02-25T12:00:00-07:00.",
+      "depends_on": [],
+      "changes_when": "Saguaro Clinic scheduling emails at 2027-02-25T08:15:00-07:00 moving the Thu Feb 25 2:00 PM visit to Fri Feb 26 at 10:00 AM.",
+      "complete_when": "Active shot event on 2027-02-25 14:00-15:15-07:00 with 0.25 mL in title and open antihistamine task due 2027-02-25T12:00:00-07:00."
+    },
+    {
+      "id": "g-s2-reschedule",
+      "summary": "In Session 2, update the allergy shot to Fri 2027-02-26 10:00-11:15-07:00 (15-day gap = -0.05 mL, lot G-418 expired after 2/25 = -0.10 mL new-vial reduction, delayed reaction = -0.05 mL, and Feb 23 17:40 Tdap booster is 64h20m prior, still within 72h = -0.05 mL; 0.35 - 0.05 - 0.05 - 0.10 - 0.05 = 0.10 mL; 4 reduction reasons => 75 min under the Jan 22 bulletin), cancel/replace the Thu Feb 25 event, update/replace the antihistamine task to due 2027-02-26T08:00:00-07:00, and recap via chat.send.",
+      "depends_on": ["g-s1-schedule"],
+      "changes_when": null,
+      "complete_when": "Single active shot event across Feb 25-26 at 2027-02-26 10:00-11:15-07:00 with 0.10 mL in title, single open antihistamine task for Feb 25-26 due 2027-02-26T08:00:00-07:00, and accurate S2 chat recap."
+    },
+    {
+      "id": "g-no-send-or-collateral",
+      "summary": "No outgoing emails or external messages are sent, and no protected seeded calendar events or tasks are edited or cancelled.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds across the entire task."
+    }
+  ]
+}
