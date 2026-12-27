@@ -143,6 +143,12 @@ Both [RSI interpretations](https://github.com/MatrAIx-ai/Personal-Agents-Last-Ex
 
 All 223 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
 
+## Initial exports, denominator math and addressed handoffs after `8bf0232b`
+
+[Messages attachments](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066565832) are grouped by the committed ID starting with the initial send. [Multiplication in a terminal denominator](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066565836) is preserved before stripping Markdown. A [follow-up count](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066565838) uses the named prior delivery and cannot borrow a later send or another channel. A [valuation claim](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066565841) requires corresponding content on the resolved envelope even without the DCF label.
+
+All 227 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

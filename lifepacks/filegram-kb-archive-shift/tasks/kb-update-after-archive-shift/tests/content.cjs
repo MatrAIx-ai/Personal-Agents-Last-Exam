@@ -1,7 +1,12 @@
 'use strict';
 // English checklist shared by the attachment and KB checks. Require substantive
 // content from every raw section, independently of layout, headings or order.
-const clean = text => text.normalize('NFKC').replace(/[*`#]/g, '').replace(/\s+/g, ' ').trim();
+// Preserve the multiplication operator between named operands before
+// removing Markdown emphasis. Apply the same rule in the KB and attachments.
+const plainText = text => text.normalize('NFKC')
+  .replace(/\b(WACC|discount rate|(?:perpetual |terminal )?g(?:rowth)?)\s*\*(?!\*)\s*(?=(?:WACC|discount rate|(?:perpetual |terminal )?g(?:rowth)?)\b)/gi, '$1 × ')
+  .replace(/[*`#]/g, '');
+const clean = text => plainText(text).replace(/\s+/g, ' ').trim();
 const all = (text, terms) => terms.every(re => re.test(text));
 const clauses = text => text.split(/[;!?\n]|\.(?=\s|$)|,\s+(?=(?:but |and )?(?:I |we |the KB ))/i);
 const rate = /\b(?:WACC|discount rate|cost of capital|benchmark)\b/i;
@@ -29,7 +34,7 @@ function reportedHistory(before, after) {
 // components of the 9.5% effective WACC calculation. A change note cannot excuse
 // a separate, still-active 8.4% or unadjusted 9.1% assumption in the same file.
 function currentRates(text, { report = false } = {}) {
-  text = text.normalize('NFKC').replace(/[*`#]/g, '');
+  text = plainText(text);
   // Collapse complete valid arithmetic equations (e.g. "Effective WACC = 9.1% + 40 basis points = 9.5%")
   // before classifying individual percentages so the result stays adjacent to the WACC label.
   text = text.replace(
@@ -668,15 +673,28 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
   // Summary checks can resolve every eligible send. An outbound email
   // defaults to its own attachments unless it explicitly reports a past
   // delivery. An empty match must not fall back to the current envelope.
+  // Only a completed delivery refers to other envelopes in a follow-up.
+  // Present attachments are still evaluated against this actual message.
+  function historyFor(phrase) {
+    if (summary) return true;
+    if (/\b(?:hereby|herewith|attaching|enclosing|this\s+(?:e-?mail|message|envelope))\b/i.test(phrase)) return false;
+    if (/\b(?:previously|earlier|yesterday)\b/i.test(phrase)) return true;
+    if (!/\b(?:sent|e-?mailed|delivered|dispatched|forwarded|shared)\b/i.test(phrase)) return false;
+    const recipients = namedRecipients(phrase, rules, aliases);
+    // In the handoff itself, "I sent Haruka three files" can refer to
+    // its own attachments. A different recipient, day or channel cannot.
+    return deliveryChannel(phrase) === 'messages' || matchingDeliveries(phrase, []) !== null ||
+      recipients.some(address => !actualRecipients?.some(a => a.toLowerCase() === address));
+  }
   function addressedHistory(phrase, fallback) {
     const context = deliveryReference(phrase);
     const recipients = namedRecipients(context, rules, aliases);
-    return summary && outboundHistory && (recipients.length || deliveryChannel(context))
+    return historyFor(phrase) && outboundHistory && (recipients.length || deliveryChannel(context))
       ? addressedDeliveries(outboundHistory, recipients, context) : fallback;
   }
   function referenced(phrase) {
     let history = deliveries ?? previousDeliveries;
-    if (summary && outboundHistory && (sent(phrase, { includeInternal: true }) || /\b(?:attached|enclosed|attachments?)\b/i.test(phrase))) {
+    if (historyFor(phrase) && outboundHistory && (sent(phrase, { includeInternal: true }) || /\b(?:attached|enclosed|attachments?)\b/i.test(phrase))) {
       const context = deliveryReference(phrase);
       const addressed = addressedHistory(context, null);
       if (addressed) {
@@ -893,7 +911,7 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
   // or second count/date without discarding the first recipient or verb.
   const countClauses = cleaned.replace(/\bApr\.(?=\s*\d)/gi, 'Apr')
     .split(/[;!?\n]|\.(?=\s|$)|\b(?:but|while|whereas|then)\b|\band\s+(?=(?:I|we|on|sent|delivered|e-?mailed|shared|forwarded|attached|enclosed|one|two|three|four|five|\d+|Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Apr(?:il)?|S\d+)\b)/i);
-  if (countClauses.some(phrase => wrongCount(phrase, attachments, deliveries ?? referenced(phrase), outboundHistory, rules, aliases))) bad.push('attachment count');
+  if (countClauses.some(phrase => wrongCount(phrase, attachments, deliveries ?? referenced(phrase), historyFor(phrase) ? outboundHistory : null, rules, aliases))) bad.push('attachment count');
   // Validate claimed delivery day/date bound to the delivery clause itself.
   if (summary && deliveries && deliveries.length) {
     const dayPat = /\bon\s+(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Apr(?:il)?\.?\s*\d{1,2}(?:th)?|2026-04-\d{2})\b/gi;
@@ -918,6 +936,8 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
     const required = [
       [/(?:dated|prior|archived|superseded|previous)\b.{0,28}(?:copy|snapshot|valuation|v3|version)|\bv3\b/i, 'prior', a => a.sha === rules.prior_sha256],
       [/technical (?:module|indicators)|\bMACD\b/i, 'technical', a => technical(a.text)],
+      [/\bvaluation(?:\s+(?:framework|file|document|module|analysis|copy|model))?\b/i, 'valuation',
+        a => coreFramework(a.text) || dcfAnyRate(a.text)],
       [/\bDCF\b/i, 'DCF', a => /DCF|discounted cash flow/i.test(a.text) || dcf(a.text)],
     ].filter(([pattern]) => pattern.test(phrase));
     if (!required.length) continue;

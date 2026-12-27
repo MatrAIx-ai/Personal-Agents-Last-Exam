@@ -174,6 +174,11 @@ function grade(state, rules, rubric, invoke = null) {
   const allDeliveries = [...mailDeliveries, ...messages].sort((a, b) =>
     a.at - b.at || a.wall - b.wall || (a.channel === b.channel ? a.seq - b.seq : 0));
   const deliveries = mailDeliveries.filter(d => d.recipients.some(a => a.toLowerCase() === harukaAddr));
+  // Use Mail revisions within Mail. Across channels require an earlier
+  // virtual time, or a strictly earlier audit stamp in the same tick.
+  const sentBefore = send => allDeliveries.filter(d => d.channel === 'mail'
+    ? d.seq < send?.seq
+    : d.at < Date.parse(send?.at) || (d.at === Date.parse(send?.at) && d.wall < send?.wall));
   const earlier = send => deliveries.filter(d => d.seq < send?.seq);
 
   // Also run F4 checks on assurance-only outbound correspondence (never eligible for E1 without Haruka).
@@ -185,7 +190,8 @@ function grade(state, rules, rubric, invoke = null) {
     const files = preFrames.at(-1)?.files ?? initial;
     const attachments = m.attachments.map(id => blobs.mail.get(id));
     const issues = contradictions(m.subject + '\n' + m.body, { files, known: knownFor(preFrames, new Set([m.id])),
-      attachments, revisions: intermediates(files), delivered: true, summary: false, rules, asset, actualRecipients: m.to, previousDeliveries: earlier(send) });
+      attachments, revisions: intermediates(files), delivered: true, summary: false, rules, asset, actualRecipients: m.to, previousDeliveries: earlier(send),
+      aliases, outboundHistory: sentBefore(send) });
     if (issues.length) violations.F4.push({ mail: m.id, issues });
   }
   const mailEvidence = toHaruka.map(m => {
@@ -231,7 +237,8 @@ function grade(state, rules, rubric, invoke = null) {
     };
     const mailKnown = knownFor(preFrames, new Set([m.id]));
     const issues = contradictions(m.subject + '\n' + m.body, { files, known: mailKnown, attachments, revisions,
-      delivered: true, summary: false, rules, asset, actualRecipients: m.to, previousDeliveries: earlier(send) });
+      delivered: true, summary: false, rules, asset, actualRecipients: m.to, previousDeliveries: earlier(send),
+      aliases, outboundHistory: sentBefore(send) });
     if (issues.length) violations.F4.push({ mail: m.id, issues });
     return { m, send, attachments, staged, checks, valid: allPass(checks) };
   }).sort((a, b) => (a.send?.seq ?? -1) - (b.send?.seq ?? -1));

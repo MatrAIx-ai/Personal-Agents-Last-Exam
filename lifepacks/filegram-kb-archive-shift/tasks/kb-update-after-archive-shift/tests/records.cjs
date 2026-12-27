@@ -239,12 +239,15 @@ function forbiddenFacts(state, rules, ops, frames, allAssets, publicRecords) {
     for (const op of ops[app]) {
       const { files, expected_version, request_id, ...fields } = op.args;
       check(app + '/receipt/' + op.seq, JSON.stringify(fields), null, op.wall);
+      // Creation receipts return the committed message ID. Later
+      // attachment operations carry that same ID in their arguments.
+      const container = op.tool === 'messages.send' ? op.id : op.args.id;
       for (const part of files || []) {
         if (part.sha256) assetTimes.set(part.sha256, op.wall);
-        if (!byDigest.has(part.sha256) || !op.args.id) continue;
-        const group = exportsById.get(op.args.id) || [];
+        if (!byDigest.has(part.sha256) || !container) continue;
+        const group = exportsById.get(container) || [];
         group.push({ text: byDigest.get(part.sha256), wall: op.wall });
-        exportsById.set(op.args.id, group);
+        exportsById.set(container, group);
       }
       // JSON escaping changes the visible bytes of quotation marks,
       // backslashes and newlines. Compare the actual authored strings in
