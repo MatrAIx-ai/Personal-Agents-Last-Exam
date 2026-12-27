@@ -6,7 +6,7 @@ const APP = 'ribbonwell', ZONE = 'America/New_York';      // the household's tim
 const VIEWS = [['home', 'Groups', 'people'], ['lists', 'Wish lists', 'list'], ['claims', 'My shopping', 'check'], ['exchanges', 'Gift exchanges', 'gift'], ['notifications', 'Notifications', 'bell']];
 // Where the page is comes from the address: #/home, #/lists/<list>, #/claims, #/exchanges/<exchange>,
 // #/exchanges/new/<group>, #/notifications. Reload, back, forward and a pasted link return the same page.
-const state = {csrf: '', tools: new Set(), view: 'home', list: null, exchange: null, creating: null, asked: null, query: '', top: false, removed: false, sort: 'list', account: null, groups: [], members: new Map(), lists: [], exchanges: []};
+const state = {drafts: {}, csrf: '', tools: new Set(), view: 'home', list: null, exchange: null, creating: null, asked: null, query: '', top: false, removed: false, sort: 'list', account: null, groups: [], members: new Map(), lists: [], exchanges: []};
 const go = path => { say('Loading…'); if (location.hash === '#/' + path) refresh(); else location.hash = '#/' + path; };
 // A link to a page of this App: a real address, so it can be opened in a new tab, and one click handler for all of them.
 const link = (path, attributes, ...children) => el('a', {href: '#/' + path, onclick: event => { if (event.metaKey || event.ctrlKey || event.shiftKey) return; event.preventDefault(); toggleDrawer(false); go(path); }, ...attributes}, ...children);
@@ -88,13 +88,18 @@ const wrong = (f, value) => { const v = value.trim();
   if (v && f.whole && !(Number.isInteger(Number(v)) && Number(v) >= f.whole[0] && Number(v) <= f.whole[1])) return f.whole[2];
   if (v && f.money && !(Number(v) >= 0 && Number(v) <= 100000)) return 'Enter the ' + f.money + ' in dollars, for example 24.50.';
   return null; };
-async function buildForm({heading, note, fields = [], sections = null, submit = 'Save', build, check = null, cancel, done}) {
+// Forms that add a new record (an item, an exchange, a hold, a membership) have no older values to protect: they are sent
+// with the version read at the moment of saving. Every edit keeps the version the page was read at.
+const CREATES = new Set(['items.add', 'exchanges.create', 'claims.reserve', 'exchanges.join']);
+async function buildForm({heading, note, fields = [], sections = null, submit = 'Save', build, check = null, cancel, done, draft = null}) {
   // The version is the one the page was read at, so a form whose values came from an older page is refused, not saved over a newer change.
   const version = state.account?.version ?? (await call('account.get')).version, error = el('p', {role: 'alert', class: 'form-error'}), inputs = new Map(), all = sections ? sections.flatMap(s => s.fields) : fields;
+  const kept = draft ? (state.drafts[draft] ??= {}) : null;
   const field = f => {
+    if (kept && f.name in kept) f = {...f, value: kept[f.name]};
     const input = f.type === 'select' ? el('select', {name: f.name}, f.options.map(([value, label]) => el('option', {value, selected: value === (f.value ?? '')}, label)))
       : f.type === 'textarea' ? el('textarea', {name: f.name, rows: 3}, f.value ?? '') : el('input', {name: f.name, type: f.type || 'text', value: f.value ?? '', placeholder: f.placeholder || '', ...(f.step ? {step: f.step, min: '0'} : {})});
-    inputs.set(f.name, input);
+    inputs.set(f.name, input); if (kept) input.addEventListener('input', () => { kept[f.name] = input.value; });
     // An error about this field goes away as soon as the value is right again; nothing is sent until Save.
     const recheck = () => { if (input.getAttribute('aria-invalid') !== 'true') return; const problem = wrong(f, input.value);
       if (!problem) { input.setAttribute('aria-invalid', 'false'); if (error.dataset.field === f.name) { error.textContent = ''; delete error.dataset.field; } } };
@@ -110,13 +115,18 @@ async function buildForm({heading, note, fields = [], sections = null, submit = 
     try {
       const values = Object.fromEntries([...inputs].map(([name, input]) => [name, input.value]));
       // The form checks what it can before anything is sent: the first field that is wrong is named in plain words.
-      for (const f of all) { const problem = wrong(f, values[f.name]); inputs.get(f.name).setAttribute('aria-invalid', String(Boolean(problem)));
+      for (const f of all) { const box = inputs.get(f.name), name = f.label.replace(/ \(.*/, '');
+        // A value the browser could not read (a date without its time, a number with letters) is refused, not sent as empty.
+        const problem = box.validity?.badInput ? (f.type === 'datetime-local' ? 'Enter both a date and a time for “' + name + '”, or leave it empty.' : 'Enter a number for “' + name + '”.') : wrong(f, values[f.name]); inputs.get(f.name).setAttribute('aria-invalid', String(Boolean(problem)));
         if (problem) { error.textContent = problem; error.dataset.field = f.name; inputs.get(f.name).focus(); return; } }
       delete error.dataset.field;
       const problem = check?.(values); if (problem) { error.textContent = problem; return; }
       const {name, args} = build(values), key = JSON.stringify([name, args]);
-      if (!sent || sent.key !== key) sent = {key, request_id: 'web-' + crypto.randomUUID()};
-      await done(await call(name, {...args, expected_version: version, request_id: sent.request_id}));
+      // A retry of the same values reuses its request ID and its version, so a write whose answer was lost happens once.
+      if (!sent || sent.key !== key) sent = {key, request_id: 'web-' + crypto.randomUUID(), version: CREATES.has(name) ? (await call('account.get')).version : version};
+      const result = await call(name, {...args, expected_version: sent.version, request_id: sent.request_id});
+      if (draft) delete state.drafts[draft];
+      await done(result);
       say('Saved.');
     } catch (e) { error.textContent = e.message; }
     finally { save.disabled = false; }
@@ -211,7 +221,8 @@ async function showLists() {
   side('list', 'Wish lists', memberColumn());
   if (missing) return notFound('list', 'Wish list not found', 'There is no wish list at this address in your groups. It may have been typed wrong.', 'lists', 'Go to wish lists');
   if (!state.list) return put(detail, el('p', {class: 'empty'}, 'No lists.'));
-  const {list: l, items} = await call('lists.get', {id: state.list, include_removed: state.removed});
+  const editable = state.lists.find(x => x.list_id === state.list)?.view !== 'other';   // the checkbox is only on lists you can edit, so it applies only there
+  const {list: l, items} = await call('lists.get', {id: state.list, include_removed: state.removed && editable});
   const edit = l.view !== 'other', group = state.groups.find(g => g.group_id === l.group_id), rank = {high: 0, medium: 1, low: 2}, big = 1e12;
   const order = {list: () => 0, wanted: (a, b) => rank[a.priority] - rank[b.priority], high: (a, b) => (b.price_cents ?? -1) - (a.price_cents ?? -1), low: (a, b) => (a.price_cents ?? big) - (b.price_cents ?? big), name: (a, b) => a.name.localeCompare(b.name)}[state.sort];
   put(detail, banner('teal', avatar(l.owner_name, true), listTitle(l), el('p', {}, group.name + (l.occasion_date ? ' · ' + l.occasion_name + ' on ' + day(l.occasion_date) : ''))),
@@ -299,7 +310,7 @@ async function showExchanges() {
     return put(detail, banner('rose', icon('gift', 44), creating.name, el('p', {}, 'Start a gift exchange')),
       el('div', {class: 'rw-page-form'}, await buildForm({heading: 'Start a gift exchange', note: 'You organize it. Names are drawn later, once at least three people have joined.', sections: exchangeSteps({}, creating), submit: 'Create exchange',
         check: exchangeCheck(),
-        build: v => ({name: 'exchanges.create', args: {id: creating.group_id, exchange: exchangeValues(v)}}), cancel: () => go('exchanges'), done: async result => go('exchanges/' + result.id)})));
+        draft: 'new-exchange-' + creating.group_id, build: v => ({name: 'exchanges.create', args: {id: creating.group_id, exchange: exchangeValues(v)}}), cancel: () => go('exchanges'), done: async result => go('exchanges/' + result.id)})));
   }
   if (missing) return notFound('gift', 'Gift exchange not found', 'There is no gift exchange at this address in your groups. It may have been typed wrong.', 'exchanges', 'Go to gift exchanges');
   if (!state.exchange) return put(detail, banner('rose', icon('gift', 44), 'Gift exchanges'), el('p', {class: 'empty'}, 'No exchanges.'));
@@ -337,12 +348,21 @@ function readAddress() {
   if (state.view === 'lists' && a) state.list = state.asked = a;
   if (state.view === 'exchanges') { if (a === 'new') state.creating = b ?? ''; else if (a) state.exchange = state.asked = a; }
 }
-async function refresh() {
+// One refresh runs at a time; a refresh asked for while one runs is done once right after it, so the page that was
+// asked for last is the one drawn, and two refreshes never add to the same lists.
+let running = null, again = false;
+function refresh() {
+  if (running) { again = true; return running; }
+  running = (async () => { try { do { again = false; await draw(); } while (again); } finally { running = null; } })();
+  return running;
+}
+async function draw() {
   try {
     say('Loading…'); readAddress();
     state.tools = new Set((await request('/api/tools')).tools.map(t => t.name));
     state.account = await call('account.get');
-    state.groups = []; for (const g of (await call('groups.list')).groups) state.groups.push((await call('groups.get', {id: g.group_id})).group);
+    const groups = []; for (const g of (await call('groups.list')).groups) groups.push((await call('groups.get', {id: g.group_id})).group);
+    state.groups = groups;
     state.members = new Map(state.groups.flatMap(g => g.members.map(m => [m.member_id, m.name])));
     state.lists = (await every('lists.list', 'lists')).sort((a, b) => a.owner_name.localeCompare(b.owner_name));
     state.exchanges = (await call('exchanges.list')).exchanges;
@@ -357,8 +377,8 @@ async function refresh() {
     await ({home: showHome, lists: showLists, claims: showClaims, exchanges: showExchanges, notifications: showNotifications, find: showFind})[current[0]]();
     document.title = (state.title ?? current[1]) + ' · Ribbonwell';
     say('Signed in as ' + me + ' · ' + when(state.account.now) + ' ' + zoneName());
-    // A new page starts at its top; a link to one group of the Groups page goes to that group.
-    if (state.top) { const target = state.anchor && document.getElementById(state.anchor); if (target) target.scrollIntoView(); else { scrollTo(0, 0); detail.scrollTop = 0; } state.top = false; state.anchor = null; }
+    // A new page starts at its top (on a phone, where the side column comes first, at its content); a link to one group of the Groups page goes to that group.
+    if (state.top) { const target = state.anchor && document.getElementById(state.anchor); if (target) target.scrollIntoView(); else if (matchMedia('(max-width: 900px)').matches && state.view !== 'home') detail.scrollIntoView(); else { scrollTo(0, 0); detail.scrollTop = 0; } state.top = false; state.anchor = null; }
   } catch (e) { say(e.message, true); }
 }
 // Find a member by name: opens that person's wish list.
