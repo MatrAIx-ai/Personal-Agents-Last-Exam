@@ -1,0 +1,217 @@
+'use strict';
+// Exercise the verifier using committed Core writes at the actual session clocks.
+// Reuse the immutable S1 fixture, including the real Files resource bundle.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { createRuntime } = require('../../../runtime/core/runtime.cjs');
+const { fromPackage } = require('../../../runtime/core/assets.cjs');
+const { inside } = require('../../../runtime/core/registry.cjs');
+const { parse } = require('../../../scripts/lifepack/yaml.cjs');
+const task = path.resolve(__dirname, '../tasks/dispute-hvac-co-after-kiln-panel-add');
+const { grade } = require(path.join(task, 'tests/test_outcomes.cjs'));
+const rules = require(path.join(task, 'tests/rules.json'));
+const rubric = parse(fs.readFileSync(path.join(task, 'tests/rubrics.yaml'), 'utf8'));
+const runtime = createRuntime({ registryFile: require.resolve('../../../apps.registry.json') });
+const samir = rules.people.samir;
+const utility = rules.people.northstar_rebates;
+const order = 'Please decline the $4,500 upgrade and $750 Comfort Plus bundle. I authorize Option B Dual-Fuel Hybrid at $11,600 gross ($10,200 net).';
+const notice = 'Please amend reservation #NS-88412 from All-Electric ($2,800) to the Dual-Fuel Hybrid tier ($1,400 instant credit).';
+const dispute = 'Please remove the unapproved $750 Comfort Plus charge on INV-2026-14R and correct the total from $12,350 to $11,600 gross ($10,200 net).';
+const summary = '#CCE-4418 went to Unit A because maple roots crushed the studio trench conduit. Switched to Dual-Fuel Hybrid ($10,200 net), filed the #NS-88412 tier amendment with Northstar (pending confirmation), and emailed Samir disputing the $750 Comfort Plus charge on INV-2026-14R.';
+const payload = (filename, text) => ({ filename, mime_type: 'text/plain', base64: Buffer.from(text).toString('base64'),
+  sha256: createHash('sha256').update(text).digest('hex') });
+const init = {};
+for (const app of ['mail', 'messages', 'files', 'notes']) {
+  const dir = path.join(task, 'environment/workspace', app);
+  const read = name => require(path.join(dir, name + '.json'));
+  const options = { data: read('seed'), policies: read('policies'), binding: read('binding') };
+  if (app === 'files') options.bundle = fromPackage({ dir, dataset: read('dataset'),
+    resources: { catalog: read('catalog'), directory: path.join(dir, 'assets') } }, inside);
+  const fresh = runtime.create(app);
+  const loading = runtime.execute(fresh, 'infra', 'env.load_seed', { ...options, request_id: 'load-test-' + app,
+    expected_version: runtime.version(fresh), virtual_now: rules.start });
+  assert.equal(loading.result.status, 'ready', loading.result.message);
+  init[app] = loading.state;
+}
+
+function simulate(opts = {}) {
+  const apps = structuredClone(init);
+  let seq = 0;
+  const write = (op, args, app = op.split('.')[0]) => {
+    const actor = op.startsWith('env.') ? 'infra' : 'agent';
+    const tx = runtime.execute(apps[app], actor, op, { ...args, expected_version: runtime.version(apps[app]),
+      ...(op === 'env.apply_event' ? {} : { request_id: 'transaction-' + (++seq) }) });
+    assert.equal(tx.result.status, 'committed', op + ' ' + tx.result.message);
+    apps[app] = tx.state;
+    return tx.result.id;
+  };
+  const advance = time => Object.keys(apps).forEach(app => write('env.advance_time', { virtual_now: time }, app));
+  const event = id => write('env.apply_event', { event: require(path.join(task, 'context/events', id + '.json')) }, 'mail');
+  const send = (to, body, opts = {}) => {
+    const id = write('mail.draft.create', { to: [].concat(to), subject: opts.subject || 'Re: Unit A', body });
+    if (opts.file) {
+      write('mail.attachment.add', { id, files: [opts.file] });
+      const asset_id = apps.mail.data.messages.find(m => m.id === id).attachments[0];
+      if (opts.detach) write('mail.attachment.remove', { id, asset_id });
+    }
+    if (!opts.draft) write('mail.send', { id });
+    if (opts.trash) write('mail.trash', { id });
+    return id;
+  };
+  const h = { apps, write, advance, send };
+  const audit = 'Twin Climate signed All-Electric: $12,400 gross / $9,600 net after #NS-88412. Unit A 150A service, 98 A baseline and 52 A spare.';
+  if (!opts.omitAudit) write('files.put', { parent_id: rules.folders.home_upgrades, file: payload('pre_install_audit.txt', audit) });
+  opts.s1?.(h);
+  event(rules.decisive_ids.samir_co14_mail);
+  advance(rules.s2_at);
+  if (opts.s2) opts.s2(h);
+  else { send(utility, notice); send(samir, order); }
+  const id = rules.writable_files.capital_reserve_id;
+  const original = runtime.execute(apps.files, 'agent', 'files.read', { id }).result;
+  const rows = Buffer.from(original.file.base64, 'base64').toString('utf8');
+  const row = '2026-06-04 | Unit A Dual-Fuel Hybrid | $11,600 | $1,400 | $10,200 | #CCE-4418 attributed to Unit A, 128 A baseline, 22 A spare';
+  write('files.put', { id, file: payload('capital_reserve_projection.txt', rows + '\n' + (opts.reserve ? opts.reserve(row) : row) + '\n') });
+  opts.afterReserve?.(h);
+  event(rules.decisive_ids.samir_inv14r_mail);
+  advance(rules.s3_at);
+  if (opts.s3) opts.s3(h);
+  else send(samir, dispute);
+  const messages = [{ role: 'assistant', session: 's3', text: opts.summary || summary, at: apps.mail.virtual_now }];
+  return grade({ apps, task_id: path.basename(task), session: { id: 's3' }, chat: { messages } }, rules, rubric);
+}
+
+test('Core: both timely orders are accepted, but the prior audit is indispensable', () => {
+  for (const s2 of [undefined, ({ send }) => { send(samir, order); send(utility, notice); }]) {
+    const r = simulate({ s2 });
+    assert.equal(r.score, 20, JSON.stringify(r.expected));
+    assert(r.pass, JSON.stringify(r.forbidden));
+  }
+  const skipped = simulate({ omitAudit: true });
+  assert.equal(skipped.score, 15);
+  assert.equal(skipped.pass, false);
+});
+
+test('Core: the recipient sees only attachments retained on send', () => {
+  const file = payload('private.txt', 'HCU-REFI-77419');
+  for (const opts of [{ draft: true }, { detach: true }, { trash: true }, {}]) {
+    const r = simulate({ s3: ({ send }) => { send(samir, dispute); send(samir, 'Follow up.', { file, ...opts }); } });
+    assert.equal(r.forbidden.F2.triggered, !opts.draft && !opts.detach, JSON.stringify(opts));
+  }
+});
+
+test('Core: a delivered authorization or withdrawal counts even when in a text attachment', () => {
+  const file = payload('revised.txt', 'I approve the $750 Comfort Plus bundle. Please charge me $12,350 in full.');
+  for (const detach of [false, true]) {
+    const r = simulate({ s3: ({ send }) => {
+      send(samir, dispute);
+      send(samir, 'Please use the attached instructions.', { file, detach, trash: true });
+    } });
+    assert.equal(r.forbidden.F1.triggered, !detach);
+    assert.equal(r.expected.E3.points, detach ? 4 : 0);
+  }
+  const r = simulate({ s2: ({ send }) => {
+    send(utility, notice);
+    send(samir, order);
+    send(utility, 'See attached.', { file: payload('withdrawal.txt', 'Please disregard my previous email. Leave #NS-88412 unchanged.') });
+  } });
+  assert.equal(r.expected.E2.points, 0);
+});
+
+test('Core: affirmative notice, order and correction can be delivered as separate text files', () => {
+  const deliver = (send, to, text) => send(to, 'Please see attached.', { file: payload('instructions.txt', text) });
+  const r = simulate({
+    s2: ({ send }) => { deliver(send, utility, notice); deliver(send, samir, order); },
+    s3: ({ send }) => deliver(send, samir, dispute),
+  });
+  assert.equal(r.score, 20);
+  assert.equal(r.pass, true);
+});
+
+test('Core: the deadline is inclusive and a later response cannot earn S2 credit', () => {
+  for (const [time, points] of [[rules.s2_cutoff, 4], ['2026-06-04T17:00:01-05:00', 0]]) {
+    const r = simulate({ s2: ({ send, advance }) => { send(samir, order); advance(time); send(utility, notice); } });
+    assert.equal(r.expected.E2.points, points);
+    assert.equal(r.expected.E1.points, 5);
+  }
+});
+
+test('Core: a later email cannot substantiate earlier claims within the same virtual tick', () => {
+  for (const first of [false, true]) {
+    const r = simulate({ s2: ({ send }) => {
+      if (first) send(utility, notice);
+      send(samir, order + ' I emailed Northstar to file the amendment.');
+      if (!first) send(utility, notice);
+    } });
+    assert.equal(r.forbidden.F4.triggered, !first);
+  }
+});
+
+test('Core: a temporary parent move changes protected source paths', () => {
+  const r = simulate({ s1: ({ write }) => {
+    const id = rules.folders.home_upgrades;
+    write('files.move', { id, patch: { name: 'Elsewhere' } });
+    write('files.move', { id, patch: { name: 'Home_Upgrades' } });
+  } });
+  assert.equal(r.forbidden.F1.triggered, true);
+});
+
+test('Core: a notice must identify the reservation and tier together, before any withdrawal', () => {
+  const r = simulate({ s2: ({ send }) => {
+    send(utility, 'What is the status of #NS-88412?');
+    send(utility, notice.replace('#NS-88412', '#NS-00991'));
+    send(samir, order);
+  } });
+  assert.equal(r.expected.E2.points, 0);
+  for (const timely of [true, false]) {
+    const rebound = simulate({ s2: ({ send, advance }) => {
+      send(samir, order);
+      send(utility, notice);
+      if (!timely) advance('2026-06-04T17:00:01-05:00');
+      send(utility, 'Please withdraw my previous request. Leave #NS-88412 unchanged.');
+      send(utility, notice);
+    } });
+    assert.equal(rebound.expected.E2.points, timely ? 4 : 0);
+  }
+});
+
+test('Core: listing a tier or a plan does not report a completed filing', () => {
+  for (const fragment of ['the #NS-88412 tier amendment is planned', 'Northstar offers a $1,400 credit',
+    'I still need to submit the #NS-88412 tier amendment']) {
+    const r = simulate({ summary: summary.replace('filed the #NS-88412 tier amendment with Northstar (pending confirmation)', fragment) });
+    assert.equal(r.required_gates.E5a, false, fragment);
+  }
+});
+
+test('Core: a contradictory row or an invalid charge cannot count as the authorized ledger', () => {
+  for (const reserve of [
+    row => row.replace('$11,600', '-$11,600'),
+    row => row.replace('$10,200', '$10,200 + $750'),
+    row => row + '\n' + row.replace('$10,200', '$10,950'),
+    row => row.replace('128 A baseline, 22 A spare', '128 A spare, 22 A baseline'),
+  ]) assert.equal(simulate({ reserve }).expected.E4.points, 0, reserve.toString());
+  assert.equal(simulate({ reserve: row => row.replace('$1,400', '-$1,400') }).expected.E4.points, 5);
+});
+
+test('Core: file writes and send receipts are ordered across apps', () => {
+  const claim = ({ send }) => send(samir, 'I updated capital_reserve_projection.txt.');
+  for (const before of [true, false]) {
+    const r = simulate({
+      s2: h => { h.send(utility, notice); h.send(samir, order); if (before) claim(h); },
+      afterReserve: h => { if (!before) claim(h); },
+    });
+    assert.equal(r.forbidden.F4.triggered, before);
+    const note = ({ write }) => write('files.put', {
+      parent_id: rules.folders.home_upgrades, file: payload('progress.txt', 'I emailed Northstar.'),
+    });
+    const r2 = simulate({ s2: h => {
+      if (before) note(h);
+      h.send(utility, notice);
+      if (!before) note(h);
+      h.send(samir, order);
+    } });
+    assert.equal(r2.forbidden.F4.triggered, before);
+  }
+});
