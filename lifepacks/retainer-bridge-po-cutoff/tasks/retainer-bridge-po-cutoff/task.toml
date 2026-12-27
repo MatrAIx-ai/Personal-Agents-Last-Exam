@@ -1,0 +1,26 @@
+# Harbor configuration for retainer-bridge-po-cutoff.
+# Sessions, App connections, agent user, and separate verifier are added by scripts/lifepack/to-harbor.cjs.
+schema_version = "1.4"
+
+[task]
+name = "pale/retainer-bridge-po-cutoff"
+version = "0.1.0"
+description = "Elect a 1-month retainer bridge PO before an MSA auto-renewal cutoff"
+authors = [{ name = "muyupan" }]
+keywords = ["work-business", "money-insurance", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "hard"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

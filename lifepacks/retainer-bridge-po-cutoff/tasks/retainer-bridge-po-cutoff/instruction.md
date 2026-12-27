@@ -1,0 +1,1 @@
+Claire wants to keep me on for the Q3 onboarding redesign. Please reply to Northstar so we keep the engagement going without a gap, loop in Priya if we need extra capacity for their rush request, and keep my calendar and tasks updated.
