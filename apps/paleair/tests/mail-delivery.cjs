@@ -63,7 +63,81 @@ function mailbox() {
   };
 }
 
-async function run() {
+// Use a separate run because a lost acknowledgement halts the router.
+// Mail is real. Only the response to the receiver's successful write is lost,
+// as in runtime/messaging/tests/test_time_trace.cjs.
+async function checkFailures({ configFile, runId, dir, pi, mi, cursorFile }) {
+  const { create } = require(path.join(REPO, 'runtime/messaging/src/router.cjs'));
+  const snapshot = await pi.call('env.snapshot');
+  const before = await mi.call('env.snapshot');
+  const send = (router) => sender.deliver({ snapshot, cursorFile, publish: (args) => router.call('router.publish', args) });
+  const checkCursor = () => assert.equal(fs.existsSync(cursorFile), false, 'no confirmed deliveries yet');
+
+  // Give the publisher a different contract in a disposable copy. The
+  // receiver still has its pinned schema. No tracked files are touched.
+  const artifacts = path.join(REPO, '.artifacts');
+  fs.mkdirSync(artifacts, { recursive: true });
+  const copy = fs.mkdtempSync(path.join(artifacts, 'paleair-mismatch-'));
+  let mismatch;
+  try {
+    for (const folder of ['contribution', 'schemas']) fs.cpSync(path.join(APP, folder), path.join(copy, folder), { recursive: true });
+    const wire = path.join(copy, 'schemas/router-attachments.schema.json');
+    const schema = JSON.parse(fs.readFileSync(wire, 'utf8'));
+    schema.properties.data.properties.content.properties.attachments.maxItems = 7;
+    fs.writeFileSync(wire, JSON.stringify(schema));
+    const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+    config.publishers[0].package_root = path.relative(REPO, copy);
+    const file = path.join(dir, 'mismatch.json');
+    fs.writeFileSync(file, JSON.stringify(config));
+    const router = await create({ config: file, publisher: 'paleair', run: runId, stateDir: dir });
+    try {
+      mismatch = (await send(router)).stopped.receipt;
+      assert.equal(mismatch.code, 'incompatible_contract');
+      checkCursor();
+    } finally { await router.close(); }
+  } finally { fs.rmSync(copy, { recursive: true, force: true }); }
+
+  const router = await create({ config: configFile, publisher: 'paleair', run: runId, stateDir: dir });
+  try {
+    const { message } = notices.messages(snapshot.snapshot.data, { epoch: snapshot.version.epoch })[0];
+    message.data.recipient.id = 'person-unbound';
+    const missing = await router.call('router.publish', { request_id: 'missing-recipient', message });
+    assert.equal(missing.code, 'recipient_unavailable');
+    assert.deepEqual((await mi.call('env.snapshot')).version, before.version);
+    checkCursor();
+
+    const call = Client.prototype.call;
+    let lost;
+    try {
+      Client.prototype.call = async function (name, args) {
+        const result = await call.call(this, name, args);
+        if (this.clientName === 'pale-router-receiver' && name === 'env.apply_event' && result.status === 'committed') {
+          throw new Error('Lost receiver acknowledgement');
+        }
+        return result;
+      };
+      lost = (await send(router)).stopped;
+    } finally { Client.prototype.call = call; }
+    assert.equal(lost.receipt.status, 'unknown');
+    assert.equal(lost.receipt.code, 'receiver_unconfirmed');
+    assert.equal(lost.receipt.committed_at, undefined);
+    assert.equal((await send(router)).stopped.receipt.code, 'run_halted');
+    checkCursor();
+    const event_id = lost.receipt.event_id;
+    const persisted = (await mi.call('env.event_status', { event_id })).receipt;
+    assert.equal(persisted.status, 'committed');
+    const inbox = (await mi.call('env.snapshot')).snapshot.data.messages;
+    assert.deepEqual(inbox.map((m) => m.id), [event_id]);
+    const after = await pi.call('env.snapshot');
+    assert.deepEqual(after.version, snapshot.version);
+    assert.deepEqual(after.snapshot.data, snapshot.snapshot.data);
+    return { run: runId, rejected: [mismatch.code, missing.code], event_id, notice: lost.notification_id,
+      outcome: lost.receipt.status, reason: lost.receipt.code, mail: persisted.status, messages: inbox.length,
+      cursor_advanced: false, retry: 'run_halted', sender_unchanged: true };
+  } finally { await router.close(); }
+}
+
+async function run(failureRun = false) {
   const prepared = prepare(APP);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'paleair-mail-'));
   const runId = 'paleair-mail-' + crypto.randomUUID().slice(0, 8);
@@ -105,8 +179,9 @@ async function run() {
     // 3. Infra's sender: build from its own snapshot, sync Mail's clock, publish in order.
     const configFile = path.join(dir, 'router.json');
     fs.writeFileSync(configFile, JSON.stringify(routerConfig(['channel.email', 'channel.email.attachments'])));
-    const router = await open(null, null, { commandArgs: [path.join(REPO, 'runtime/messaging/service.cjs'), '--config', configFile, '--publisher', 'paleair', '--run', runId, '--state-dir', dir] });
     const cursorFile = path.join(dir, 'paleair-notice-cursor.json');
+    if (failureRun) return await checkFailures({ configFile, runId, dir, pi, mi, cursorFile });
+    const router = await open(null, null, { commandArgs: [path.join(REPO, 'runtime/messaging/service.cjs'), '--config', configFile, '--publisher', 'paleair', '--run', runId, '--state-dir', dir] });
     const syncClock = async (at) => {
       const m = await mi.call('env.snapshot');
       if (Date.parse(at) > Date.parse(m.snapshot.virtual_now)) assert.equal((await mi.call('env.advance_time', { virtual_now: at, expected_version: m.version, request_id: 'mail-clock-' + at })).status, 'committed');
@@ -246,7 +321,8 @@ module.exports = { run };
 
 if (require.main === module) {
   const at = process.argv.indexOf('--output');
-  run().then((report) => {
+  run().then(async (report) => {
+    report.delivery_failures = await run(true);
     const text = JSON.stringify(report, null, 2) + '\n';
     if (at > 0) {
       fs.mkdirSync(path.dirname(path.resolve(process.argv[at + 1])), { recursive: true });

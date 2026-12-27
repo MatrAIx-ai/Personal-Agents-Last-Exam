@@ -18,6 +18,7 @@ test('W5: a voluntary invitation can be limited to the listed alternatives', () 
   for (const limited of [true, false]) {
     const app = fixture();
     const paid = app.trip(TRIPS.pnr).paid_cents;
+    app.call('paleair.services.request', { trip_id: TRIPS.pnr, traveler_id: 'trv-1', service_code: 'WCHR' });
     const offer_id = offerId('of-426', TRIPS.pnr);
     app.ev('paleair.offer.issued', '2027-02-19T08:00:00-07:00', {
       flight_id: 'op-PA218-2027-02-22', offer_id: 'of-426',
@@ -40,6 +41,10 @@ test('W5: a voluntary invitation can be limited to the listed alternatives', () 
     const accepted = accept(limited ? 'PA220-2027-02-23' : 'PA214-2027-02-22');
     assert.equal(accepted.offer.status, 'accepted');
     assert.equal(accepted.trip.paid_cents, paid);
+    const traveler = accepted.trip.travelers[0];
+    assert.equal(traveler.checked_bags, 1);
+    assert.equal(traveler.coupons[0].seat, null);
+    assert.deepEqual(traveler.services[0].segment_ids.sort(), accepted.trip.slices.map((slice) => slice.segments[0].segment_id).sort());
   }
   // Multi-alternative limited offer and non-hub departure timezone (Pine Ridge).
   const multi = fixture();
@@ -193,11 +198,12 @@ test('W5: offer.issued reaches every ticketed trip on the flight; with none it r
 });
 
 test('W5: credit.expiring writes one notice per usable credit before the date, and none otherwise', () => {
-  const app = fixture({ edit: (s) => { s.credits[1].expires_at = '2027-03-12T09:00:00-07:00'; } });
+  const app = fixture({ edit: (s) => { s.credits[1].expires_at = '2027-03-12T02:00:00+00:00'; } });
   app.ev('paleair.credit.expiring', '2027-03-01T09:00:00-07:00', { expires_before: '2027-03-15T00:00:00-07:00' });
   const n = app.notices('credit_expiring');
   assert.deepEqual(n.map((x) => x.credit_id), ['tc-1', 'tc-2']);
   assert.equal(n[0].channel, 'channel.email');
+  assert.match(n[1].text, /Mar 11, 2027 7:00 PM \(Harbor City time\)/);
   const none = fixture();
   const before = none.data;
   none.ev('paleair.credit.expiring', '2027-03-01T09:00:00-07:00', { expires_before: '2027-03-02T00:00:00-07:00' });

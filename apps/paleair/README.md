@@ -1,6 +1,6 @@
 # PaleAir App
 
-PaleAir is an invented airline's booking site for the Environment track: search, booking with a card's preset bank behavior, trip management, changes and cancellations, disruptions with rebooking offers, and check-in. It sells its own flights and flights of a partner airline, Lumora Airways, some of them as PaleAir codeshares. The airline, its airports and its people are invented. Its schedule, fares and fare-brand fees are fitted to values read from public united.com pages on 2026-12-08 ([`data/anchor/`](data/anchor/README.md)), and its web pages follow united.com's page structure; no United name, logo, text or picture is used.
+PaleAir is an invented airline's booking site for the Environment track: search, booking with a card's preset bank behavior, trip management, changes and cancellations, disruptions with rebooking offers, and check-in. It sells its own flights and flights of a partner airline, Lumora Airways, some of them as PaleAir codeshares. The demo network and travelers are fictional. The evaluation dataset also includes flights between real airports. Its schedule, fares and fare-brand fees are fitted to values read from public united.com pages on 2026-12-08 ([`data/anchor/`](data/anchor/README.md)), and its web pages follow united.com's page structure; real carrier names appear in flight records, while the site uses its own branding and copy.
 
 Package version 1.0.0, Core API 1.2.0, runtime 1.6.0. Every person, booking and payment is synthetic; the flights and fares are labeled real, mixed or synthetic in the dataset (see [Evaluation dataset](#evaluation-dataset-2025-to-2026)). See `tools.json` for the 33 Agent tools and their exact inputs and outputs, `schemas/seed.schema.json` for the records, and `schemas/events.schema.json` for the 10 incoming events. The App states every rule on fares, previews and trips, then does what it is told; it never chooses a flight, ranks options or judges whether a trip meets anyone's rules.
 
@@ -67,7 +67,7 @@ The Host prints `Open http://127.0.0.1:8791/#access=...`. Open that link: its ac
 | Cancel | `/trips/{id}/cancel` | Review the refund or credit, then cancel |
 | PaleAir's offer | `/trips/{id}/offer` | After a schedule change or a canceled flight: keep the new time, move to a listed flight, or cancel for a refund |
 | Check-in | `/trips/{id}/checkin` | Check travelers in when the window is open; boarding passes |
-| Flight status | `/status?flight=PA216&date=2027-02-20` | Departure, arrival, gate and delays |
+| Flight status | `/status?flight=PA216&date=2027-02-20` | Departure and arrival in local city time, gate, delays and route map |
 | Account | `/account` | Saved travelers, payment methods, travel credits, notice settings |
 
 The layout, components, wording and interaction rules (two steps for anything that charges or refunds, lost answers, races with an Agent, live updates, focus and accessibility) are specified in [`gui/DESIGN.md`](gui/DESIGN.md).
@@ -76,7 +76,7 @@ The layout, components, wording and interaction rules (two steps for anything th
 
 - **Page states:** captured by `scripts/gui-screenshots.cjs` on a synthetic run at desktop, tablet and phone widths; all files and the manifest (commit, browser, viewport, run and clock) are in [`evidence/gui/`](evidence/gui/).
 - **Ordered workflow sequences:** `scripts/gui-demos.cjs` walks each of the six workflows step by step, with its cancel, refused and stale cases, and records the page's MCP calls and the stored trip after each outcome: [`evidence/demos/`](evidence/demos/README.md).
-- **Layout comparison:** `gui-layout-compare` scores six pages against the matching united.com pages (average 0.70, pass mark 0.50), and records the eight pages united.com shows only after a purchase or sign-in as N/A, compared by hand with its help pages: [`evidence/layout/`](evidence/layout/README.md).
+- **Layout comparison:** `gui-layout-compare` scores six pages against the matching united.com pages (pass mark 0.50), and records the eight pages united.com shows only after a purchase or sign-in as N/A, compared by hand with its help pages: [`evidence/layout/`](evidence/layout/README.md).
 
 | Flight results | Review and pay |
 | --- | --- |
@@ -94,7 +94,7 @@ From `apps/paleair` (needs the repository's `npm ci` for Playwright; set `PALE_B
 npm run test:gui
 ```
 
-It runs the formatting and Host tests (20), the browser workflows (30: booking, the bank hold, races and lost answers, live updates from MCP and events, time passing, every manage page, phone size) and the design rules on every page at three widths. To refresh the screenshots, from the repository root:
+It runs 21 formatting and Host tests, 31 browser workflows and the design audit at three widths. The browser tests cover booking, bank holds, races, lost answers, live updates, trip management, mobile controls and flight maps on both seeds. To refresh the screenshots, from the repository root:
 
 ```sh
 node apps/paleair/scripts/gui-screenshots.cjs --out apps/paleair/evidence/gui
@@ -133,8 +133,13 @@ Overall, **2,302 of 2,910 loaded records (79.1 %)** are `mixed` from real source
     - no repeated value, fixed interval or repeated text above 10 %;
     - generated PaleAir fares and seats left vary by departure time and day.
   - Records dated after 2026-12-31 belong to the three upcoming trips and to anchor observations of January 2027 departures.
-- **Size:** 0.93 MiB (979,653 bytes), under the 1 MiB local bundle limit; no asset files. The 15 photographs the GUI shows are listed as sources in `data/dataset.json`, with their license, author and SHA-256, and live in `gui/public/photos/`, not in the dataset.
-- **Loading:** through Infra, `env.load_seed` with `data` from `data/seed.json` and `virtual_now` from `data/clock.json`. With PaleAir listed in the runtime registry, `node runtime/core/data-cli.cjs pack paleair apps/paleair/data <out.json>` loads it through Core and runs the data-quality checks. `tests/dataset.test.cjs` loads it, lists and opens trips, reads a receipt and credits, and checks in an upcoming traveler; it also checks the labels, the generator checks, the anchor and calibration files and every photograph's bytes and license.
+- **Size:** 0.93 MiB (972,191 bytes), under the 1 MiB local bundle limit; no asset files. The 15 photographs the GUI shows are listed as sources in `data/dataset.json`, with their license, author and SHA-256, and live in `gui/public/photos/`, not in the dataset.
+- **Loading:** through Infra, `env.load_seed` with `data` from `data/seed.json` and `virtual_now` from `data/clock.json`. From the repository root, the following command loads the dataset with the supplied registry and prints the Core quality report. `tests/dataset.test.cjs` loads it, lists and opens trips, reads a receipt and credits, and checks in an upcoming traveler; it also checks the labels, the generator checks, the anchor and calibration files and every photograph's bytes and license.
+
+```sh
+node -e "const runtime = require('./runtime/core/runtime.cjs').createRuntime({registryFile: require('node:path').resolve('apps/paleair.registry.json')}); console.log(require('./runtime/core/data-cli.cjs').pack('paleair', 'apps/paleair/data', runtime).quality)"
+```
+
 - **Shorter histories:** a Task that needs the history to stop earlier can run `node scripts/generate-dataset.cjs --until <time> --out <file>`.
 
 ## State and time
@@ -207,4 +212,6 @@ evidence/                    Review index, the reports of the last runs, page sc
 
 M4 (the united.com anchor, the calibration, the relabeled dataset and the photographs) and M5 (the layout comparison, the N/A records and the ordered workflow sequences) are delivered; see [`evidence/README.md`](evidence/README.md).
 
-The implementation is original PALE code. License: MIT (`LICENSE`), except the photographs in `gui/public/photos/`, which keep their own licenses.
+The flight status maps use two original [NASA Earth Observatory Blue Marble](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/) JPEGs served locally from `gui/public/maps/`. [NASA usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) permit informational use with acknowledgment. The GUI credits NASA on each map. The exact GIBS requests and SHA-256 values are in `data/dataset.json`. [OurAirports](https://ourairports.com/data/) supplies public-domain coordinates for real airports. Fictional airport positions are illustrative, based on regional settings and time zones. The route overlay shows direction only. These GUI sources do not count toward the evaluation seed.
+
+The implementation is original PALE code. License: MIT (`LICENSE`), except for the separately credited photographs, maps and airport coordinates.

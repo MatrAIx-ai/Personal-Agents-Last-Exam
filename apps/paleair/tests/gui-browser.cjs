@@ -658,11 +658,11 @@ test('files: the receipt PDF and the calendar file download from trip details', 
   const trip = (await A.trips()).find((t) => t.status === 'ticketed');
   await visit(page, A, '/trips/' + trip.trip_id);
   const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).first().click()]);
-  check('receipt file name', pdf.suggestedFilename().endsWith('.pdf'));
+  check('receipt file name', pdf.suggestedFilename().endsWith('.pdf') && !/benchmark|synthetic|not valid for travel/i.test(fs.readFileSync(await pdf.path(), 'latin1')));
   check('receipt is a PDF', fs.readFileSync(await pdf.path()).subarray(0, 5).toString() === '%PDF-');
   const seg = trip.slices[0].segments[0];
   const [ics] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Add ' + seg.flight_number + ' to calendar (.ics)' }).click()]);
-  check('calendar file', ics.suggestedFilename().endsWith('.ics') && fs.readFileSync(await ics.path(), 'utf8').includes('BEGIN:VCALENDAR'));
+  check('calendar file', ics.suggestedFilename().endsWith('.ics') && !/seg-|trv-/.test(ics.suggestedFilename()) && fs.readFileSync(await ics.path(), 'utf8').includes('BEGIN:VCALENDAR'));
   noProblems(page);
   await ctx.close();
 });
@@ -1343,7 +1343,7 @@ test('check-in: travelers one at a time, a seat given at check-in, boarding pass
   const cin = (trip, id) => trip.travelers.find((x) => x.traveler_id === id).coupons[0];
   check('only the chosen traveler is checked in', cin(t, 'trv-1').checked_in && !cin(t, 'trv-2').checked_in);
   const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Boarding pass: ' + ana + ', PA214 (PDF)' }).click()]);
-  check('the boarding pass is a PDF', pdf.suggestedFilename().endsWith('.pdf') && fs.readFileSync(await pdf.path()).subarray(0, 5).toString() === '%PDF-');
+  check('the boarding pass is a PDF', pdf.suggestedFilename().endsWith('.pdf') && !/benchmark|synthetic|not valid for travel/i.test(fs.readFileSync(await pdf.path(), 'latin1')) && fs.readFileSync(await pdf.path()).subarray(0, 5).toString() === '%PDF-');
   check('no boarding pass before check-in', (await page.getByRole('button', { name: 'Boarding pass: ' + leo + ', PA214 (PDF)' }).count()) === 0);
   await page.getByRole('checkbox', { name: 'Check in ' + leo }).uncheck();
   const calls = page.calls.length;
@@ -1405,6 +1405,15 @@ test('check-in: travelers one at a time, a seat given at check-in, boarding pass
 });
 
 // ---------- Flight status, account, ticket corrections, splitting a booking ----------
+async function checkMap(page, from, to, region) {
+  const map = page.getByRole('img', { name: 'Route from ' + from + ' to ' + to });
+  await map.waitFor();
+  assert.deepEqual(await map.locator('text').allTextContents(), [from, to]);
+  assert.equal(await map.locator('image').getAttribute('href'), '/maps/' + region + '.jpg');
+  assert.ok(await map.locator('.route-line').evaluate((line) => line.getTotalLength() > 100));
+  assert.ok(await page.getByText(/NASA Earth Observatory/).isVisible());
+}
+
 const badgeOf = (page) => page.locator('.status-card .badge').innerText();
 // Waits until fn() is true, re-reading the page on focus in between.
 async function until(page, fn, what) {
@@ -1430,6 +1439,8 @@ test('flight status: on time, delayed, new time, canceled and departed; gate cha
   await page.getByRole('button', { name: 'Check status' }).click();
   await page.getByRole('region', { name: 'Status of PA214' }).waitFor();
   check('the home page status tab opens the flight\'s status', page.url().endsWith('/status?flight=PA214&date=2027-02-16') && (await badgeOf(page)) === 'On time');
+  await checkMap(page, 'HBC', 'PNR', 'us');
+  for (const city of ['Harbor City', 'Pine Ridge']) assert.ok(await page.getByText('(' + city + ' time)', { exact: true }).isVisible());
   await visit(page, A, '/status');
   check('flight status opens', (await h1(page)) === 'Flight status');
   check('the date starts at the first day of the schedule', (await page.locator('#status-date-input').inputValue()) === '2027-02-15');
@@ -1468,6 +1479,7 @@ test('flight status: on time, delayed, new time, canceled and departed; gate cha
   await A.event('paleair.gate.changed', { flight_id: 'op-PA215-' + date, gate: 'C9' });
   await until(page, () => page.getByRole('cell', { name: 'C9', exact: true }).isVisible(), 'the new gate shows');
   check('a gate change shows on the open page');
+  await checkMap(page, 'PNR', 'HBC', 'us');
 
   const d0 = await st('PA217');
   await visit(page, A, '/status?flight=PA217&date=' + date);
@@ -1486,7 +1498,7 @@ test('flight status: on time, delayed, new time, canceled and departed; gate cha
 
   await A.event('paleair.flight.canceled', { flight_id: 'op-PA221-' + date });
   await visit(page, A, '/status?flight=PA221&date=' + date);
-  check('a canceled flight', (await badgeOf(page)) === 'Canceled' && await page.getByRole('rowheader', { name: 'Was to depart / arrive' }).isVisible());
+  check('a canceled flight', (await badgeOf(page)) === 'Canceled' && await page.getByRole('rowheader', { name: /Was to depart/ }).isVisible() && await page.getByRole('rowheader', { name: /Was to arrive/ }).isVisible());
   check('a canceled flight has no gate and points to My trips', await page.getByRole('cell', { name: '—', exact: true }).isVisible() && await page.locator('.status-card').getByRole('link', { name: 'Go to my trips' }).isVisible());
 
   const cs = await st('PA7402', '2027-02-22');
@@ -2111,6 +2123,10 @@ test('real dataset in browser: Details drawer without aircraft photo never print
     });
     assert.equal(loaded.status, 'ready', 'load real dataset: ' + loaded.message);
 
+    await visit(page, F, '/trips/trip-B73K9E');
+    await see(page, 'Checked bags receipt, Fri, Feb 6, 2026');
+    await see(page, 'Checked bags charge, Fri, Feb 6, 2026');
+
     // 2. Search DEN -> PDX on 2027-01-22 and open Details on UA644 (Airbus A320, no photo).
     await visit(page, F, '/flights?from=DEN&to=PDX&depart=2027-01-22&travelers=1');
     await see(page, 'UA644');
@@ -2119,6 +2135,11 @@ test('real dataset in browser: Details drawer without aircraft photo never print
     await drawer.getByText('Airbus A320').waitFor({ timeout: 10000 });
     const drawerText = await drawer.innerText();
     check('Details drawer without an aircraft photo shows aircraft and never prints null or undefined', drawerText.includes('Airbus A320') && !/\b(null|undefined)\b/.test(drawerText));
+
+    await visit(page, F, '/status?flight=UA644&date=2027-01-22');
+    await checkMap(page, 'DEN', 'PDX', 'us');
+    await visit(page, F, '/status?flight=UA182&date=2026-12-09');
+    await checkMap(page, 'DEN', 'FRA', 'atlantic');
 
     // 3. Real BTS delayed flight status renders cleanly without carrier-reported text or null.
     await visit(page, F, '/status?flight=UA540&date=2026-06-23');

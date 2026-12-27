@@ -39,7 +39,8 @@ test.before(async () => {
 test.after(async () => { await host?.close(); fs.rmSync(stateDir, { recursive: true, force: true }); });
 
 test('page, controller, helper module, style and pictures are served same-origin under the Host CSP', async () => {
-  const want = { '/': 'text/html', '/app.js': 'text/javascript', '/format.mjs': 'text/javascript', '/style.css': 'text/css', '/favicon.svg': 'image/svg+xml', '/logo.svg': 'image/svg+xml' };
+  const want = { '/': 'text/html', '/app.js': 'text/javascript', '/format.mjs': 'text/javascript', '/route-map.mjs': 'text/javascript',
+    '/maps/us.jpg': 'image/jpeg', '/maps/atlantic.jpg': 'image/jpeg', '/style.css': 'text/css', '/favicon.svg': 'image/svg+xml', '/logo.svg': 'image/svg+xml' };
   for (const [route, type] of Object.entries(want)) {
     const r = await fetch(host.url + route);
     assert.equal(r.status, 200, route);
@@ -52,7 +53,8 @@ test('page, controller, helper module, style and pictures are served same-origin
   const html = await (await fetch(host.url + '/')).text();
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/i, 'no inline script');
   assert.doesNotMatch(html, /\sstyle=|<style/i, 'no inline style');
-  assert.doesNotMatch(html + APP_JS, /https?:\/\/(?!127\.0\.0\.1)/, 'no other origin is named');
+  const routeMap = await (await fetch(host.url + '/route-map.mjs')).text();
+  assert.doesNotMatch(html + APP_JS + routeMap, /https?:\/\/(?!127\.0\.0\.1)/, 'no other origin is named');
   assert.doesNotMatch(APP_JS, /localStorage|sessionStorage|indexedDB|document\.cookie|innerHTML|insertAdjacentHTML|eval\(|new Function/, 'nothing kept in the browser, no HTML injection');
   assert.doesNotMatch(APP_JS, /\.replaceChildren\([^;\n]*\?\s*[^:\n]+:\s*null\b/, 'never pass null directly to replaceChildren (use fill())');
 });

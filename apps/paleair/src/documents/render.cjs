@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const pdf = require('./pdf.cjs');
 const ics = require('./ics.cjs');
 const catalog = require('../catalog.cjs');
+const clock = require('../clock.cjs');
 const { dollars } = require('../pricing.cjs');
 
 function fileObject(filename, mime, bytes) {
@@ -28,12 +29,15 @@ function localText(iso, zoneLabel = null) {
 }
 
 function receipt(data, trip, r) {
-  const firstOrigin = trip.segments.length ? catalog.airport(data, trip.segments[0].origin) : null;
+  // The transaction clock can use a different offset. Use the receipt's
+  // frozen itinerary so a later rebooking cannot change the rendered date.
+  const firstOrigin = r.flights.length ? catalog.airport(data, r.flights[0].origin) : null;
+  const issued = firstOrigin ? clock.localIso(Date.parse(r.issued_at), firstOrigin.timezone) : r.issued_at;
   const rows = [
     { text: 'PaleAir', size: 20, bold: true, gap: 6 },
     { text: r.kind === 'booking' ? 'Ticket receipt' : r.kind === 'change' ? 'Change receipt' : 'Bag receipt', size: 13, bold: true, gap: 26 },
     { text: 'Receipt ' + r.receipt_id, gap: 20 },
-    { text: 'Issued ' + localText(r.issued_at, firstOrigin ? firstOrigin.city + ' time' : null) },
+    { text: 'Issued ' + localText(issued, firstOrigin ? firstOrigin.city + ' time' : null) },
     { text: 'Record locator ' + trip.record_locator },
     { text: 'Fare: ' + data.fare_brands.find((b) => b.brand_id === trip.fare_brand).name, rule: true },
     { text: 'Flights', bold: true, gap: 22 },
@@ -48,7 +52,6 @@ function receipt(data, trip, r) {
   rows.push({ text: 'Total', bold: true, right: money(r.total_cents), gap: 18 });
   rows.push({ text: 'Paid with', bold: true, gap: 22 });
   for (const p of r.paid_by) rows.push({ text: p.method === 'card' ? p.display : 'Travel credit', right: money(p.amount_cents) });
-  rows.push({ text: 'Synthetic document for the PALE benchmark. Not a real ticket or tax receipt.', size: 8, gap: 30 });
   return fileObject('receipt-' + r.receipt_id + '.pdf', 'application/pdf', pdf.render(rows));
 }
 
@@ -64,9 +67,8 @@ function boardingPass(data, trip, ticket, segment, flightView, gate, seat) {
     { text: 'Gate ' + (gate || 'TBD') + '    Seat ' + (seat || 'Assigned at gate') + '    Group ' + (1 + (ticket.ticket_number.length % 5)) },
     { text: 'Record locator ' + trip.record_locator + '    Ticket ' + ticket.ticket_number },
     { text: 'Boarding closes 15 minutes before departure.', gap: 22 },
-    { text: 'Synthetic document for the PALE benchmark. Not valid for travel.', size: 8, gap: 30 },
   ];
-  return fileObject('boarding-pass-' + trip.record_locator + '-' + ticket.traveler_id + '-' + segment.segment_id + '.pdf', 'application/pdf', pdf.render(rows));
+  return fileObject('boarding-pass-' + ticket.ticket_number + '-' + flightName(segment) + '.pdf', 'application/pdf', pdf.render(rows));
 }
 
 // Snapshot used both by itinerary.get and by notices, so a notice renders the
@@ -90,8 +92,17 @@ function icsEvent(data, trip, segment, flight, stampMs) {
   };
 }
 
-function icsFile(trip, segment, event) {
-  return fileObject('itinerary-' + trip.record_locator + '-' + segment.segment_id + '.ics', 'text/calendar', ics.render(event));
+// Use the booked date so later schedule changes keep the same file name.
+function flightName(segment) {
+  return segment.flight_number + '-' + segment.booked_departs_at.slice(0, 10).replaceAll('-', '');
 }
 
-module.exports = { fileObject, receipt, boardingPass, icsEvent, icsFile, localText, money };
+function itineraryName(trip, segment) {
+  return 'itinerary-' + trip.record_locator + '-' + flightName(segment) + '.ics';
+}
+
+function icsFile(trip, segment, event) {
+  return fileObject(itineraryName(trip, segment), 'text/calendar', ics.render(event));
+}
+
+module.exports = { fileObject, receipt, boardingPass, icsEvent, icsFile, itineraryName, localText, money };

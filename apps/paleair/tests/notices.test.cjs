@@ -125,7 +125,7 @@ test('W4: a cancellation becomes one text message; an accepted offer\'s change n
   const c = message(app.raw, latest(app, 'change_confirmed'));
   assert.ok(filesValid(c), 'matches router-attachments.schema.json');
   const added = r.trip.slices[0].segments[0];
-  assert.deepEqual(c.data.content.attachments.map((f) => f.filename), ['itinerary-' + r.trip.record_locator + '-' + added.segment_id + '.ics']);
+  assert.deepEqual(c.data.content.attachments.map((f) => f.filename), ['itinerary-' + r.trip.record_locator + '-PA214-20270222.ics']);
   assert.equal(c.data.content.attachments[0].sha256, app.call('paleair.itinerary.get', { trip_id: TRIPS.pnr, segment_id: added.segment_id }).files[0].sha256);
 });
 
@@ -165,14 +165,23 @@ test('every notice type builds a message that matches its Mail wire schema', () 
   assert.doesNotMatch(pdfText, /\btc-\d+\b/, 'receipt PDF never prints internal credit IDs');
   pdfApp.advance('2027-02-23T18:00:00-07:00');
   pdfApp.call('paleair.checkin.complete', { trip_id: creditTrip.trip_id, slice_index: 0, traveler_ids: ['trv-1'] });
-  const bpText = unescapePdf(pdfApp.call('paleair.boardingpass.get', { trip_id: creditTrip.trip_id, traveler_id: 'trv-1', segment_id: creditTrip.slices[0].segments[0].segment_id }).file);
+  const pass = pdfApp.call('paleair.boardingpass.get', { trip_id: creditTrip.trip_id, traveler_id: 'trv-1', segment_id: creditTrip.slices[0].segments[0].segment_id }).file;
+  const bpText = unescapePdf(pass);
+  assert.match(pass.filename, /^boarding-pass-[A-Z0-9]{6}-1-PA216-20270224\.pdf$/);
+  const internal = /\b(?:benchmark|synthetic|simulated|evaluation|PALE|null|undefined)\b|not valid for travel|not a real ticket/i;
+  for (const text of [pdfText, bpText]) assert.doesNotMatch(text, internal);
   assert.match(bpText, /\(Harbor City time\)/, 'boarding pass PDF uses departure city time');
   assert.doesNotMatch(bpText, /\(UTC[+-]\d{2}:\d{2}\)/, 'boarding pass PDF never prints raw UTC offset');
   for (const { notification_id, message: m } of built) {
     const n = app.notices().find((x) => x.notification_id === notification_id);
     const valid = n.channel === 'channel.email.attachments' ? filesValid : textValid;
     assert.ok(valid(m), n.type + ' (' + notification_id + ') matches its wire schema on ' + n.channel);
-    for (const f of m.data.content.attachments || []) assert.equal(sha(f), f.sha256, n.type + ' ' + f.filename);
+    assert.doesNotMatch(n.title + ' ' + n.text, internal);
+    for (const f of m.data.content.attachments || []) {
+      assert.equal(sha(f), f.sha256, n.type + ' ' + f.filename);
+      assert.doesNotMatch(f.filename, /(?:trv|seg|trip|tc|op)-/);
+      assert.doesNotMatch(bytes(f).toString('latin1'), internal);
+    }
   }
 });
 

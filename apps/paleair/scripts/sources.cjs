@@ -162,4 +162,30 @@ function photoSources() {
   }));
 }
 
-module.exports = { btsSource, anchorSource, calibratedSource, photoSources, sourceStats, ROOT };
+// GUI-only sources. The imagery is the original GetMap response, not a
+// generated drawing. The airport points never enter the evaluation seed.
+function mapSources() {
+  const service = 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image/jpeg&LAYERS=BlueMarble_ShadedRelief_Bathymetry&CRS=EPSG:4326&STYLES=&WIDTH=2400&HEIGHT=1200&BBOX=';
+  const maps = [
+    ['us', '20,-135,60,-55', '2026-12-27T08:03:27Z', '17290cb0022f10b7b212929d6aab04bdcf42c40d721e9b0146e1ccd84afbc385'],
+    ['atlantic', '15,-130,90,20', '2026-12-27T08:03:50Z', 'f8a2bb8d2cd8e5c1f84532283e968b75d86d74579b95187bb3c44129381ec69b'],
+  ];
+  return [
+    ...maps.map(([name, bounds, collected_at, hash]) => ({
+      source_id: 'map-' + name, kind: 'reused',
+      description: 'NASA Earth Observatory, Blue Marble via GIBS. Original JPEG (2400 x 1200), gui/public/maps/' + name + '.jpg, SHA-256 ' + hash + '. Credited on Flight status.',
+      uri: service + bounds,
+      license: 'NASA Images and Media Usage Guidelines, informational use with attribution (https://www.nasa.gov/nasa-brand-center/images-and-media/)',
+      usage: 'permitted', collection: { method: 'NASA GIBS WMS GetMap in EPSG:4326.', collected_at }, generation: null,
+    })),
+    {
+      source_id: 'map-airports', kind: 'reused',
+      description: 'OurAirports latitude_deg and longitude_deg by iata_code for real airports in gui/route-map.mjs. The separate illustrative positions for fictional airports are chosen by region and time zone.',
+      uri: 'https://ourairports.com/data/', license: 'Public domain', usage: 'permitted',
+      collection: { method: 'Selected coordinates from airports.csv, SHA-256 ee6189b7f993f706271d5b12b9b8fd867c5676bb1d9d33b992a04985a71e909a.', collected_at: '2026-12-27T08:03:30Z' },
+      generation: null,
+    },
+  ];
+}
+
+module.exports = { mapSources, btsSource, anchorSource, calibratedSource, photoSources, sourceStats, ROOT };

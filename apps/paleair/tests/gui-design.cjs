@@ -75,6 +75,7 @@ function audit() {
   }
   // 7. Words, not raw status names, internal IDs or ids with underscores.
   const text = document.querySelector('main')?.innerText || '';
+  if (/\b(?:benchmark|synthetic|evaluation|PALE|null|undefined)\b/i.test(text)) out.push('environment or missing-value text shown');
   const raw = text.match(/\b[a-z]+_[a-z_]+\b/g);
   if (raw) out.push('raw names shown: ' + [...new Set(raw)].join(', '));
   const internalIds = text.match(/\btc-\d+\b|\b[a-z]*of-\d+\/[A-Z0-9]{6}\b|\b(?:trip|seg|op)-[A-Za-z0-9-]+\b|\b[A-Z0-9]{2}\d+-\d{4}-\d{2}-\d{2}\b/g);

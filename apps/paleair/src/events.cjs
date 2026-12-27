@@ -303,11 +303,11 @@ const handlers = {
       n++;
       const srcTrip = c.source_trip_id ? data.trips.find((t) => t.trip_id === c.source_trip_id) : null;
       const originCode = srcTrip && srcTrip.segments.length ? srcTrip.segments[0].origin : data.network.airports[0]?.code;
-      const zone = originCode ? airportTime(data, originCode) : null;
+      const expiry = originCode ? localAt(data, Date.parse(c.expires_at), originCode) : render.localText(c.expires_at);
       notices.record(data, {
         type: 'credit_expiring', at: ctx.virtual_now, creditId: c.credit_id, src: event,
         title: 'Your PaleAir travel credit expires soon',
-        text: 'Your PaleAir travel credit' + (srcTrip ? ' from trip ' + srcTrip.record_locator : '') + ' has ' + render.money(st.remaining_cents) + ' left and expires ' + render.localText(c.expires_at, zone) + '.',
+        text: 'Your PaleAir travel credit' + (srcTrip ? ' from trip ' + srcTrip.record_locator : '') + ' has ' + render.money(st.remaining_cents) + ' left and expires ' + expiry + '.',
       });
     }
     return n;

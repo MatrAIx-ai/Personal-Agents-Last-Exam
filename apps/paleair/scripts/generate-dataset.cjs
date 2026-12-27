@@ -17,7 +17,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createBuilder } = require('./build-fixture.cjs');
 const { baseSeed, patterns, VARIATION, seasonPercent, calibration } = require('./fixture-data.cjs');
-const { btsSource, anchorSource, calibratedSource, photoSources, sourceStats } = require('./sources.cjs');
+const { btsSource, anchorSource, calibratedSource, photoSources, mapSources, sourceStats } = require('./sources.cjs');
 const catalog = require('../src/catalog.cjs');
 const clock = require('../src/clock.cjs');
 
@@ -528,7 +528,7 @@ function descriptor(data) {
         seed: SEED,
         parameters: { history_from: HISTORY_FROM, history_to: HISTORY_TO, schedule_start: WINDOW.start_date, schedule_days: WINDOW.days, clock: CLOCK, time_zone: HOME_TZ },
       },
-    }, ...photoSources()],
+    }, ...photoSources(), ...mapSources()],
     transformations: [
       'data/anchor/bts-2025-2026.json selects 70 real UA/OO nonstop flights per month (2025-01 through 2026-08, ' + bs.flights + ' flights) on the 11 domestic anchor routes from the CC0 BTS On-Time Performance parquet, and loads them (labeled mixed: fares, seats, aircraft placeholder and runtime gate are filled in because BTS does not publish them) plus their ' + bs.status_updates + ' delays (>= 15 min) and cancellations (labeled mixed: updated_at is filled in with scheduled departure time because BTS publishes no status-update timestamp) into data/seed.json.',
       'data/anchor/united-2026-12.json is built from the values written while the united.com pages were open (scripts/import-anchor.cjs), and loads all ' + ua.total + ' non-superseded nonstop observations directly into data/seed.json (labeled mixed: seat counts and runtime gate are filled in on all ' + ua.total + ' flights, observed tax-inclusive fares are converted to pre-tax whole-dollar base fares and missing brand fares are derived/filled in on ' + ua.missing_observed_basic_fare + ' flights, and operating_number is synthesized on ' + ua.partner_codeshares + ' partner codeshares).',

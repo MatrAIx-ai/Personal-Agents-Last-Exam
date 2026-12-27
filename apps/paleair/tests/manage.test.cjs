@@ -108,6 +108,8 @@ test('W3: saved travelers are added, updated and removed without touching ticket
 
 test('W3: splitting a booking moves travelers with their seats, bags and services', () => {
   const app = fixture();
+  app.call('paleair.services.request', { trip_id: TRIPS.pnr, traveler_id: 'trv-2', service_code: 'WCHR' });
+  app.call('paleair.bags.set', { trip_id: TRIPS.pnr, traveler_id: 'trv-2', checked_bags: 1 });
   const before = app.trip(TRIPS.pnr);
   const r = app.call('paleair.trips.split', { trip_id: TRIPS.pnr, traveler_ids: ['trv-2'] });
   assert.deepEqual(r.original.travelers.map((t) => t.traveler_id), ['trv-1']);
@@ -122,7 +124,15 @@ test('W3: splitting a booking moves travelers with their seats, bags and service
   const p = app.call('paleair.changes.preview', { trip_id: r.new_trip.trip_id, slice_index: 1, listing_ids: ['PA221-2027-02-26'] }).preview;
   app.call('paleair.changes.confirm', { preview_id: p.preview_id });
   assert.equal(app.trip(TRIPS.pnr).slices[1].segments[0].flight_number, 'PA219');
-  assert.equal(app.trip(r.new_trip.trip_id).slices[1].segments[0].flight_number, 'PA221');
+  const changed = app.trip(r.new_trip.trip_id);
+  assert.equal(changed.slices[1].segments[0].flight_number, 'PA221');
+  for (const trip of [detail, changed]) {
+    const traveler = trip.travelers[0];
+    assert.equal(traveler.checked_bags, 1);
+    assert.equal(traveler.coupons[0].seat, '10B');
+    assert.equal(traveler.services[0].code, 'WCHR');
+    assert.deepEqual(traveler.services[0].segment_ids, trip.slices.map((slice) => slice.segments[0].segment_id));
+  }
 });
 
 test('W3: trips list and get, by ID or record locator', () => {
@@ -171,6 +181,7 @@ test('W3: receipts are byte-stable PDFs and a held or unknown trip has none', ()
   const pdf = Buffer.from(a.file.base64, 'base64').toString('latin1');
   assert.match(pdf, /^%PDF-1\.4/);
   assert.match(pdf, /%%EOF\n?$/);
+  assert.doesNotMatch(pdf, /synthetic|benchmark|not a real ticket/i);
   assert.equal(a.receipt.kind, 'bags', 'the latest receipt by default');
   const booking = app.call('paleair.receipts.get', { trip_id: TRIPS.pnr, receipt_id: a.receipt.receipt_id.replace(/R2$/, 'R1') });
   assert.equal(booking.receipt.kind, 'booking');

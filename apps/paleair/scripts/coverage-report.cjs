@@ -406,7 +406,7 @@ function markdown(r) {
   lines.push('- Dataset: `' + r.dataset_id + '` ' + r.dataset_version + '. Window ' + r.window.from + ' to ' + r.window.to + '; every date is the local date in ' + r.time_zone + '. Dataset clock: ' + r.clock + '.');
   const lab = (id, l) => r.labels.find((x) => x.source_id === id && x.label === l);
   const all = (x) => x.in_window + x.before + x.after;
-  lines.push('- Sources: ' + r.sources.map((x) => '`' + x.source_id + '` (' + x.kind + ')').join(', ') + '; the 15 GUI photographs are listed in `data/dataset.json` and are not records. Real-source files verified against `' + r.seed_file + '`: `' + r.bts_file + '` (SHA-256 `' + r.bts_sha256 + '`) and `' + r.anchor_file + '` (SHA-256 `' + r.anchor_sha256 + '`).');
+  lines.push('- Sources: ' + r.sources.map((x) => '`' + x.source_id + '` (' + x.kind + ')').join(', ') + '; GUI photographs, maps and airport coordinates are listed separately in `data/dataset.json` and excluded from record counts. Real-source files verified against `' + r.seed_file + '`: `' + r.bts_file + '` (SHA-256 `' + r.bts_sha256 + '`) and `' + r.anchor_file + '` (SHA-256 `' + r.anchor_sha256 + '`).');
   const btsFlightMix = r.mixed_fields.find((m) => m.source_id === 'bts-ontime' && m.record_kind === 'loaded_flights');
   const btsUpdateMix = r.mixed_fields.find((m) => m.source_id === 'bts-ontime' && m.record_kind === 'flight_updates');
   const uaMix = r.mixed_fields.find((m) => m.source_id === 'united-anchor');

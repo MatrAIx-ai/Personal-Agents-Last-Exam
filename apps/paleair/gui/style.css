@@ -334,10 +334,25 @@ details.notice p { margin: 6px 0 0; white-space: pre-line; }
 /* Flight status */
 .status-card { display: grid; gap: 8px; margin-top: 16px; }
 .status-card h2 { font-size: 22px; margin: 0; }
-.status-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.status-table th, .status-table td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid #eef0f3; }
-.status-table thead th { color: var(--muted); font-weight: 400; }
-.status-table td strong { font-size: 18px; }
+.status-route { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.status-times { display: grid; gap: 12px; overflow-wrap: anywhere; }
+.status-trips { margin-top: 16px; }
+.flight-map { margin: 0; }
+.flight-map svg { display: block; width: 100%; background: var(--navy); overflow: hidden; border-radius: 8px; }
+.flight-map image { opacity: .76; }
+.flight-map .route-line { fill: none; stroke: white; stroke-width: 3; filter: drop-shadow(0 1px 2px var(--navy)); }
+.flight-map .direction, .flight-map circle { fill: var(--blue); stroke: white; stroke-width: 3; }
+.flight-map rect { fill: var(--navy-deep); }
+.flight-map text { fill: white; text-anchor: middle; font-size: 18px; font-weight: 700; }
+@media (max-width: 860px) {
+  .status-route { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+.status-table { width: 100%; border-spacing: 0; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; }
+.status-table th, .status-table td { width: 50%; text-align: left; vertical-align: top; padding: 14px; }
+.status-table td { text-align: right; }
+.status-table tr + tr > * { border-top: 1px solid var(--line); padding-block: 10px; }
+.status-table strong { display: block; font-size: clamp(20px, 2vw, 26px); margin: 6px 0; color: var(--navy); }
+.status-table .panel-note { font-weight: 400; margin: 3px 0; }
 /* One flight per item: its date sits right under its link, and a rule
    separates it from the next flight. ul.plain sets a gap, so the selector
    names the ul to win over it. */

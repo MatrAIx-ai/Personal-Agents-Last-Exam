@@ -32,7 +32,7 @@ function icsFiles(data, trip, segments, now, stampMs) {
     const flight = derive.segmentFlight(data, s, now);
     const e = render.icsEvent(data, trip, s, flight, stampMs);
     return {
-      kind: 'ics', segment_id: s.segment_id, filename: 'itinerary-' + trip.record_locator + '-' + s.segment_id + '.ics',
+      kind: 'ics', segment_id: s.segment_id, filename: render.itineraryName(trip, s),
       event: { uid: e.uid, dtstamp: new Date(e.dtstamp_ms).toISOString(), start: new Date(e.start_ms).toISOString(), end: new Date(e.end_ms).toISOString(), summary: e.summary, location: e.location, sequence: e.sequence, status: e.status },
     };
   });

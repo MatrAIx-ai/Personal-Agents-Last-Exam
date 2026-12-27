@@ -27,7 +27,7 @@ The pages are plain JavaScript (`app.js`), one stylesheet (`style.css`) and pure
 | `/trips/{id}/cancel` | Cancel trip (Cancel booking for a hold) | Flights, travelers, cancellation rules | What you get back, then Review cancellation, Cancel trip | Trip details |
 | `/trips/{id}/offer` | PaleAir's offer | Each open offer: keep, decline, refund or move to a listed flight | Your answer, then Confirm | Trip details banner |
 | `/trips/{id}/checkin` | Check in | Each flight with its check-in window and travelers | About check-in | Trip details |
-| `/status?flight&date` | Flight status | Lookup form, status card | Your flights (one link per upcoming flight) | Header, home tab |
+| `/status?flight&date` | Flight status | Lookup form, departure and arrival cards, upcoming flights below | Local route map with airport markers | Header, home tab |
 | `/account[#travelers\|#payment\|#credits\|#notices]` | Account | Saved travelers, Payment methods, Travel credits, Text and email notices | — | Header avatar and "Account" |
 
 An address with a confirmation number instead of a trip id (`/trips/K7ZQ2M`) is replaced by the trip's own address. An unknown trip shows "Trip not found" with a link to My trips. A malformed query shows a plain explanation, never a script error.
@@ -92,6 +92,8 @@ Type sizes: h1 is 32 px on most pages, 22 px capitals over flight results and 40
 | Tabs | `.tabs` | Switch what the page shows (My trips Upcoming or Past, a seat map per flight). The current tab carries `aria-current`. |
 | Booking-card tabs | `.card-tabs` | The home card follows the ARIA tabs pattern: `role="tablist"`, `tab` and `tabpanel`, arrow keys, Home and End. Each panel is built once, so switching tabs keeps what was typed. |
 | Section links | `.section-links` | Jump within one page that shows every section (Account). They are styled as links, not tabs, because nothing is hidden. |
+
+Flight status places a local NASA Earth Observatory Blue Marble image beside the departure and arrival cards. The map stacks below them at 860 px and narrower. The arrow indicates direction on an illustrative route. It does not track the aircraft. The SVG overlay labels the airports and crops the original JPEG to the route. Missing coordinates leave the flight details available.
 
 Flight status words, used wherever a flight is shown:
 

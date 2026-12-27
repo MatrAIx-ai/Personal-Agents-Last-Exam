@@ -141,6 +141,10 @@ test('the dataset loads at its clock and reads back both PaleAir trips and real 
   const btsStatus = d.call('paleair.status.get', { listing_id: sampleCanceled.flight + '-' + sampleCanceled.date });
   assert.equal(btsStatus.flight.status, 'canceled');
   assert.equal(btsStatus.flight.origin.code, sampleCanceled.origin);
+  // A bag payment made on Feb 5 in Denver falls on Feb 6 in Alvora.
+  const bag = d.call('paleair.receipts.get', { trip_id: 'trip-B73K9E', receipt_id: 'B73K9E-R2' });
+  const pdf = Buffer.from(bag.file.base64, 'base64').toString('latin1').replace(/\\([()])/g, '$1');
+  assert.match(pdf, /Issued Feb 6, 2026 12:34 AM \(Alvora time\)/);
   // Past trips show their operated flights; receipts and credits read back.
   const past = by('completed')[0];
   const trip = d.call('paleair.trips.get', { trip_id: past.trip_id }).trip;
@@ -154,4 +158,32 @@ test('the dataset loads at its clock and reads back both PaleAir trips and real 
   d.advance('2027-01-14T18:00:00-07:00');
   const lisbon = upcoming.find((t) => t.slices[0].segments[0].flight_number === 'PA7402');
   assert.equal(d.call('paleair.checkin.complete', { trip_id: lisbon.trip_id, slice_index: 0 }).checked_in.length, 1);
+});
+
+test('every scheduled route fits on a credited local NASA raster with both labels visible', async () => {
+  const { routeMap } = await import('../gui/route-map.mjs');
+  const { sources } = JSON.parse(read('dataset.json'));
+  const { schedule } = JSON.parse(read('seed.json'));
+  const files = new Set();
+  for (const { origin, destination } of [...schedule.patterns, ...schedule.flights]) {
+    const map = routeMap(origin, destination);
+    assert.ok(map, origin + ' to ' + destination);
+    files.add(map.file);
+    const { from, to, image } = map;
+    for (const { x, y } of [from, to]) {
+      assert.ok(x >= 28 && x <= 452 && y >= 47 && y <= 260, origin + ' to ' + destination);
+    }
+    assert.ok(Math.hypot(to.x - from.x, to.y - from.y) > 100);
+    assert.ok(image.x <= 0 && image.y <= 0 && image.x + image.width >= 479.99 && image.y + image.height >= 299.99);
+  }
+  assert.equal(routeMap('XXX', 'PDX'), null, 'omit the optional map for an unknown airport');
+  assert.deepEqual([...files].sort(), ['atlantic.jpg', 'us.jpg']);
+  for (const file of files) {
+    const data = fs.readFileSync(path.join(ROOT, 'gui/public/maps', file));
+    const source = sources.find((s) => s.source_id === 'map-' + path.parse(file).name);
+    assert.equal(data.readUInt16BE(), 0xffd8);
+    assert.equal(new URL(source.uri).hostname, 'gibs.earthdata.nasa.gov');
+    assert.match(source.license, /NASA/);
+    assert.ok(source.description.includes(require('node:crypto').createHash('sha256').update(data).digest('hex')));
+  }
 });

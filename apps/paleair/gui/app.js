@@ -3,6 +3,7 @@
 // in the browser. Writes, when a page makes them, carry request_id and
 // expected_version like any other MCP client.
 
+import { routeMap } from '/route-map.mjs';
 import {
   parts, fmtTime, fmtDateShort, fmtDateLong, fmtDuration, money, dayOf, addDays, fmtWhen, dayDiff, fmtDateYear, shiftIso, zonedIso, fmtBirth, nameChange, realDate,
   tripDates, bagFee, tripLookup, travelersParam, safeDecode, plainMessage,
@@ -1380,10 +1381,14 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
       }) }, 'Add ' + s.flight_number + ' to calendar (.ics)') : null,
       note('file:' + s.segment_id));
   }
+  function tripDate(t, at) {
+    const zone = ref.byCode.get(t.slices[0]?.origin)?.timezone;
+    return fmtDateYear(zone ? zonedIso(Date.parse(at), zone) : at);
+  }
   function paymentPanel(t) {
     const rows = [
-      ...t.charges.map((c) => row(KIND_LABEL[c.kind] + ' charge, ' + fmtDateYear(c.at), money(c.amount_cents))),
-      ...t.refunds.map((r) => row((KIND_LABEL[r.kind] || 'Refund') + ' to your card, ' + fmtDateYear(r.at), money(-r.amount_cents))),
+      ...t.charges.map((c) => row(KIND_LABEL[c.kind] + ' charge, ' + tripDate(t, c.at), money(c.amount_cents))),
+      ...t.refunds.map((r) => row((KIND_LABEL[r.kind] || 'Refund') + ' to your card, ' + tripDate(t, r.at), money(-r.amount_cents))),
     ];
     const creditUsed = t.travel_credit_used.reduce((n, c) => n + c.amount_cents, 0);
     return panel('Payment and receipts',
@@ -1391,12 +1396,12 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
       creditUsed ? el('p', { class: 'panel-note' }, money(creditUsed) + ' of this trip was paid with travel credit.') : null,
       t.credits_issued.length ? el('p', { class: 'panel-note' }, 'Travel credit issued from this trip (' + t.credits_issued.length + (t.credits_issued.length === 1 ? ' credit' : ' credits') + '). ', el('a', { href: '/account#credits', 'data-link': true }, 'See your travel credits')) : null,
       t.receipts.length ? el('ul', { class: 'plain receipts' }, ...t.receipts.map((r) => el('li', {},
-        el('span', {}, KIND_LABEL[r.kind] + ' receipt, ' + fmtDateYear(r.issued_at) + ' · ' + money(r.total_cents)),
+        el('span', {}, KIND_LABEL[r.kind] + ' receipt, ' + tripDate(t, r.issued_at) + ' · ' + money(r.total_cents)),
         el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => act('receipt', async () => {
           const out = await call('receipts.get', { trip_id: t.trip_id, receipt_id: r.receipt_id });
           saveFile(out.file);
           return { text: 'Receipt ' + r.receipt_id + ' saved.' };
-        }) }, 'Download PDF', el('span', { class: 'sr-only' }, ' of the ' + KIND_LABEL[r.kind].toLowerCase() + ' receipt, ' + fmtDateYear(r.issued_at)))))) : el('p', { class: 'panel-note' }, t.status === 'on_hold' ? 'A receipt is issued when the trip is ticketed.' : 'No receipts.'),
+        }) }, 'Download PDF', el('span', { class: 'sr-only' }, ' of the ' + KIND_LABEL[r.kind].toLowerCase() + ' receipt, ' + tripDate(t, r.issued_at)))))) : el('p', { class: 'panel-note' }, t.status === 'on_hold' ? 'A receipt is issued when the trip is ticketed.' : 'No receipts.'),
       note('receipt'));
   }
   function manageBox(t) {
@@ -1419,8 +1424,8 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
         row('Status', t.status_label, 'wrap'),
         row('Fare', 'PaleAir ' + (b?.name || t.fare_brand)),
         row('Payment', t.payment.display),
-        row('Booked', fmtDateYear(t.created_at)),
-        t.ticketed_at ? row('Ticketed', fmtDateYear(t.ticketed_at)) : null)),
+        row('Booked', tripDate(t, t.created_at)),
+        t.ticketed_at ? row('Ticketed', tripDate(t, t.ticketed_at)) : null)),
       open.length ? link('offer', 'Review PaleAir\'s offer', 'btn wide') : null,
       seatsAllowed(t, policies.fare_brands) ? link('seats', 'Choose seats') : null,
       t.status === 'ticketed' && b?.settings.change_allowed ? link('change', 'Change flight') : null,
@@ -2628,6 +2633,36 @@ function statusLabel(r) {
   return { text: 'On time', tone: 'ok' };
 }
 
+function flightMap(flight) {
+  const origin = flight.origin.code, destination = flight.destination.code;
+  const map = routeMap(origin, destination);
+  if (!map) return null;
+  const svg = document.querySelector('#flight-map').content.firstElementChild.cloneNode(true);
+  svg.setAttribute('aria-label', 'Route from ' + origin + ' to ' + destination);
+  const image = svg.querySelector('image');
+  for (const [key, value] of Object.entries(map.image)) image.setAttribute(key, value);
+  image.setAttribute('href', '/maps/' + map.file);
+  const { from, to } = map;
+  const cx = (from.x + to.x) / 2, cy = (from.y + to.y) / 2;
+  // The arrow sits halfway along the illustrative arc, pointing toward arrival.
+  const bend = Math.abs(to.x - from.x) * 0.18;
+  const angle = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
+  svg.querySelector('.route-line').setAttribute('d', `M${from.x} ${from.y} Q${cx} ${cy - bend} ${to.x} ${to.y}`);
+  svg.querySelector('.direction').setAttribute('transform', `translate(${cx} ${cy - bend / 2}) rotate(${angle})`);
+  const pins = svg.querySelectorAll('g');
+  for (const [i, pin] of [from, to].entries()) {
+    pins[i].setAttribute('transform', `translate(${pin.x} ${pin.y})`);
+    // Put the lower label below its pin so it never covers the route.
+    if (pin.y > cy) {
+      pins[i].querySelector('rect').setAttribute('y', '10');
+      pins[i].querySelector('text').setAttribute('y', '32');
+    }
+    pins[i].querySelector('text').textContent = i ? destination : origin;
+  }
+  return el('figure', { class: 'flight-map' }, svg,
+    el('figcaption', { class: 'photo-credit' }, 'Illustrative route · NASA Earth Observatory, Blue Marble via GIBS'));
+}
+
 route(/^\/status$/, async () => {
   await loadReference();
   const w = ref.window;
@@ -2674,44 +2709,48 @@ route(/^\/status$/, async () => {
     draw();
     setStatus('Updated');
   }
-  function timeCell(now, planned) {
+  function airportTimes(label, airport, now, planned, gate = null) {
     const sameDay = dayOf(now) === dayOf(planned);
-    if (now === planned) return el('td', {}, fmtTime(now), el('div', { class: 'panel-note' }, fmtDateShort(dayOf(now))));
-    return el('td', {}, el('strong', {}, fmtTime(now)), sameDay ? null : ' ' + fmtDateShort(dayOf(now)), el('div', { class: 'panel-note' }, 'Scheduled ' + fmtTime(planned) + (sameDay ? '' : ', ' + fmtDateShort(dayOf(planned)))));
+    return el('table', { class: 'status-table', 'aria-label': label + ' at ' + airport.city },
+      el('tbody', {},
+        el('tr', {},
+          el('th', { scope: 'row' }, label, el('strong', {}, airport.code), el('div', { class: 'panel-note' }, airport.name)),
+          el('td', {}, fmtDateShort(dayOf(now)), el('strong', {}, fmtTime(now)),
+            el('div', { class: 'panel-note' }, '(' + airport.city + ' time)'),
+            now === planned ? null : el('div', { class: 'panel-note' }, 'Scheduled ' + fmtTime(planned) + (sameDay ? '' : ', ' + fmtDateShort(dayOf(planned)))))),
+        gate ? el('tr', {}, el('th', { scope: 'row' }, 'Gate'), el('td', {}, gate)) : null));
   }
   function resultCard(r) {
     const f = r.flight, s = statusLabel(r);
     return el('section', { class: 'panel status-card', 'aria-label': 'Status of ' + f.flight_number },
       el('div', { class: 'trip-head' }, el('h2', {}, f.flight_number + ': ' + f.origin.city + ' to ' + f.destination.city), el('span', { class: 'badge ' + s.tone }, s.text)),
       el('p', { class: 'panel-note' }, fmtDateLong(f.listing_id.slice(-10)) + (f.codeshare ? ' · Operated by ' + f.operating_carrier.name + ', sold by ' + f.marketing_carrier.name : ' · Operated by ' + f.operating_carrier.name)),
-      el('table', { class: 'status-table' },
-        el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, ''), el('th', { scope: 'col' }, f.origin.name + ' (' + f.origin.code + ')'), el('th', { scope: 'col' }, f.destination.name + ' (' + f.destination.code + ')'))),
-        el('tbody', {},
-          el('tr', {}, el('th', { scope: 'row' }, f.status === 'canceled' ? 'Was to depart / arrive' : 'Departs / arrives'), timeCell(f.departs_at, r.scheduled_departs_at), timeCell(f.arrives_at, r.scheduled_arrives_at)),
-          el('tr', {}, el('th', { scope: 'row' }, 'Gate'), el('td', {}, f.status === 'canceled' ? '—' : r.gate || 'Not assigned yet'), el('td', {}, '')))),
-      f.status === 'canceled' ? el('p', {}, 'If you are booked on this flight, your trip shows what you can do: an offer from PaleAir if there is one, or a change or refund. ', el('a', { href: '/trips', 'data-link': true }, 'Go to my trips')) : null,
-      el('p', { class: 'panel-note' }, 'Times are local at each airport.' + (f.status === 'delayed' ? ' The flight is ' + late(r.delay_minutes) + ' late.' : '')));
+      el('div', { class: 'status-route' },
+        el('div', { class: 'status-times' },
+          airportTimes(f.status === 'canceled' ? 'Was to depart' : 'Departure', f.origin, f.departs_at, r.scheduled_departs_at,
+            f.status === 'canceled' ? '—' : r.gate || 'Not assigned yet'),
+          airportTimes(f.status === 'canceled' ? 'Was to arrive' : 'Arrival', f.destination, f.arrives_at, r.scheduled_arrives_at)),
+        flightMap(f)),
+      f.status === 'canceled' ? el('p', {}, 'If you are booked on this flight, your trip shows what you can do: an offer from PaleAir if there is one, or a change or refund. ', el('a', { href: '/trips', 'data-link': true }, 'Go to my trips')) : null);
   }
   function draw() {
     const statusQ = (m) => '/status?' + new URLSearchParams({ flight: m.g.flight_number, date: m.g.listing_id.slice(-10) });
     fill(box,
       el('h1', {}, 'Flight status'),
-      el('div', { class: 'review-layout' },
-        el('div', { class: 'review-main' },
-          el('form', { class: 'panel date-row', onsubmit: submit, novalidate: true, 'aria-label': 'Find a flight' },
-            el('div', { class: 'field' }, el('label', { for: 'status-flight' }, 'Flight number'), number),
-            el('div', { class: 'field' }, el('label', { for: 'status-date-input' }, 'Date'), date),
-            el('button', { type: 'submit', class: 'btn' }, 'Check status'),
-            el('p', { id: 'status-flight-hint', class: 'panel-note row-note' }, 'For example PA214. Flights are listed from ' + fmtDateShort(w.first_date) + ' to ' + fmtDateShort(w.last_date) + '.'),
-            formError ? el('p', { class: 'form-error', role: 'alert' }, formError) : null),
-          error ? el('p', { class: 'page-error', role: 'alert' }, error) : null,
-          result ? resultCard(result) : null),
-        el('aside', { class: 'price-box', 'aria-label': 'Your flights' }, el('h2', {}, 'Your flights'),
-          mine.length ? el('ul', { class: 'plain status-links' }, ...mine.map((m) => el('li', {},
-            el('a', { href: statusQ(m), 'data-link': true }, m.g.flight_number + ' ' + m.g.origin.code + ' → ' + m.g.destination.code),
-            el('span', { class: 'panel-note' }, ' ' + fmtDateShort(dayOf(m.g.departs_at)) + ', ' + fmtTime(m.g.departs_at) + ' · ' + m.t.record_locator))))
-            : el('p', { class: 'panel-note' }, 'No upcoming trips.'),
-          el('a', { class: 'btn secondary wide', href: '/trips', 'data-link': true }, 'Go to my trips'))));
+      el('form', { class: 'panel date-row', onsubmit: submit, novalidate: true, 'aria-label': 'Find a flight' },
+        el('div', { class: 'field' }, el('label', { for: 'status-flight' }, 'Flight number'), number),
+        el('div', { class: 'field' }, el('label', { for: 'status-date-input' }, 'Date'), date),
+        el('button', { type: 'submit', class: 'btn' }, 'Check status'),
+        el('p', { id: 'status-flight-hint', class: 'panel-note row-note' }, 'For example PA214. Flights are listed from ' + fmtDateShort(w.first_date) + ' to ' + fmtDateShort(w.last_date) + '.'),
+        formError ? el('p', { class: 'form-error', role: 'alert' }, formError) : null),
+      error ? el('p', { class: 'page-error', role: 'alert' }, error) : null,
+      result ? resultCard(result) : null,
+      el('aside', { class: 'panel status-trips', 'aria-label': 'Your flights' }, el('h2', {}, 'Your flights'),
+        mine.length ? el('ul', { class: 'plain status-links' }, ...mine.map((m) => el('li', {},
+          el('a', { href: statusQ(m), 'data-link': true }, m.g.flight_number + ' ' + m.g.origin.code + ' → ' + m.g.destination.code),
+          el('span', { class: 'panel-note' }, ' ' + fmtDateShort(dayOf(m.g.departs_at)) + ', ' + fmtTime(m.g.departs_at) + ' · ' + m.t.record_locator))))
+          : el('p', { class: 'panel-note' }, 'No upcoming trips.'),
+        el('a', { class: 'btn secondary wide', href: '/trips', 'data-link': true }, 'Go to my trips')));
   }
   await read(true);
   live(() => (typingIn(box) ? null : read()));
