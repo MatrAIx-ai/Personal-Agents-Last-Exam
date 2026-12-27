@@ -316,7 +316,9 @@ const SELECT_RIG_AFTER_RE =
 
 function analyzeRigSelectionIntent(text, opts = {}) {
   const isManifest = Boolean(opts.isManifest);
-  const cleaned = stripQuotedReply(text);
+  // "Battery Pack & Spare Count" names the item. Its noun must not
+  // turn the next rig in a comparison into a pack-out command.
+  const cleaned = stripQuotedReply(text).replace(/\b(battery|lithium[- ]ion|\d+\s*Wh)\s+pack\b/gi, '$1 unit');
   const actions = []; // { type: 'select'|'decline'|'rescind_all', rig, clause }
   let benHoldsM1Mentioned = false;
 
@@ -380,8 +382,14 @@ function analyzeRigSelectionIntent(text, opts = {}) {
       return;
     }
 
-    // 4. Counterfactual ("If we swapped to M3 it would fail the SOW") -> decline if failure noted, never select
-    if (RIG_COUNTERFACTUAL_RE.test(clause)) {
+    // A consequence can be acknowledged within an affirmative directive.
+    // Only the counterfactual itself is exempt. Keep explicit instructions
+    // on the ordinary selection path, including its negation checks.
+    const command = clause.match(SELECT_RIG_BEFORE_RE);
+    const directOrder = command && rigsIn(clause).some(r => r.index > command.index) &&
+      !/^(?:if|suppos(?:e|ing)|assuming|were\s+(?:i|we)|\w+ing\s+(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35)))\b/i.test(clause) &&
+      !/\b(?:if|would|could|might)\s+(?:i|we)\b/i.test(clause.slice(0, command.index));
+    if (RIG_COUNTERFACTUAL_RE.test(clause) && !directOrder) {
       if (/\bwould\s+(?:fail|violate|trigger|breach|be\s+rejected|not\s+meet|disqualify)\b/i.test(clause)) {
         for (const r of rigsIn(clause)) push('decline', r.rig, clause);
       }
@@ -848,9 +856,17 @@ function checkSpareCount(text) {
     'i'
   );
 
+  // An action can add a spare even without the word "plus". Do not
+  // interpret the absent bench spare or a denied addition as a request.
+  const extraAction = /\b(?:tak(?:e|ing)|bring(?:ing)?|carr(?:y|ying)|pack(?:ing)?|add(?:ing)?|includ(?:e|ing)|request(?:ing)?)\s+(?:also\s+)?(?:(?:a|an|the|one)\s+)?(?:second|2nd|additional|another|extra)\s+(?:(?:identical|142\s*wh|lithium(?:-ion)?)\s+){0,3}spare\b/gi;
+  const addsSpare = [...neutralized.matchAll(extraAction)].some(m => {
+    const prefix = neutralized.slice(0, m.index).split(/[.,;!?\n]|\b(?:but|however)\b/i).at(-1);
+    return !/\b(?:not|never|no|without|instead of|rather than|avoid|\w+n['’]?t)(?:\s+\w+){0,3}\s*$/i.test(prefix);
+  });
+
   return {
     hasOne: oneSpareRe.test(forOneCheck),
-    hasWrongCount: wrongCountRe.test(neutralized),
+    hasWrongCount: addsSpare || wrongCountRe.test(neutralized),
   };
 }
 
@@ -1233,28 +1249,46 @@ function conflictingDepartures(text) {
 }
 
 
-function analyzeDgMail(subject, body) {
-  const combined = `${String(subject || '')}\n${stripQuotedReply(body)}`;
-  const rescinded = Boolean(firstRescission(combined)) || DG_WILL_NOT_BRING_RE.test(combined);
-  const hasBooking = bookingStatus(combined) === true;
+// A correction to a quantity supersedes only that field. Keep every
+// later entry, and use the original aggregation for all other fields.
+function activeSpareCount(messages) {
+  let start = 0;
+  for (const [i, message] of messages.entries()) {
+    if (!/\b(?:correct(?:ion|ed|ing)?|amend(?:ment|ed|ing)?|revis(?:ed|ion)|update(?:d)?|replace(?:ment)?|instead)\b/i.test(message)) continue;
+    if (!/\b(?:spares?|spare[- ](?:count|qty|quantity))\b/i.test(message)) continue;
+    const value = checkSpareCount(message);
+    if (value.hasOne || value.hasWrongCount) start = i;
+  }
+  return checkSpareCount(messages.slice(start).join('\n\n'));
+}
 
+// Use the same evidence for the filed request and the manifest. Only
+// affirmative ratings may satisfy the battery requirement. In the
+// manifest, contradictory ratings are relevant even in a terse table row.
+function selectedRating(combined, manifest = false) {
   // Strip negated 142 Wh ("rated 94 Wh, not 142 Wh") before checking has142Wh, and reject wrong requested rating!
   // Exclude a rating only when its own subject is explicitly historical
   // or rejected. Keep the requested spare in the same sentence in scope.
   const whChecked = combined.replace(/\b\d+(?:\.\d+)?\s*-?\s*(?:wh|watt[- ]?hours?)\b/gi, (rating, offset) => {
     const before = combined.slice(0, offset).split(/[.;!?\n]|\b(?:and|but|whereas|while)\b/i).at(-1);
     const after = combined.slice(offset + rating.length).split(/[.;!?\n]/)[0];
-    if (/\b(?:not|no|instead\s+of|rather\s+than)\s*$/i.test(before)) return '[NEGATED_RATING]';
-    const otherRig = /\b(?:M[13]|SN-?(?:4810|4835)|(?:former|old|previous|rejected|excluded)\s+(?:rig|battery|spare|pack))\b/i.test(before);
-    const excluded = /\b(?:rejected|ruled out|declined|excluded|former|old|previous|previously)\b/i.test(before) ||
-      /^\s*,?\s*(?:(?:but|and)\s+)?(?:(?:it|which)\s+)?(?:(?:was|is|has been)\s+)?(?:ruled out|declined|rejected|excluded)\b/i.test(after);
-    const requested = /\b(?:M2|SN-?4822|requested|requesting|selected|bringing|taking|carrying)\b/i.test(before);
-    return otherRig && excluded && !requested ? '[OTHER_RATING]' : rating;
+    if (/(?:\b(?:not|no|instead\s+of|rather\s+than|never)|n['’]t)\s*(?:rated\s+(?:at\s+)?)?$/i.test(before)) return '[NEGATED_RATING]';
+
+    // A comparison can continue after a semicolon or with "its" in
+    // the next sentence. An explicit new subject takes precedence.
+    const prior = combined.slice(0, offset).split('\n').at(-1);
+    const local = prior.split(/[.!?]\s+|\b(?:but|whereas|while)\b/i);
+    const clause = local.at(-1);
+    const context = /^\s*its\b/i.test(clause) && local.length > 1 ? local.at(-2) + ' ' + clause : clause;
+    const subjects = [...context.matchAll(/\b(?:M[123]|SN-?(?:4810|4822|4835)|(?:former|old|previous|rejected|excluded)\s+(?:rig|battery|spare|pack)|requested|requesting|selected|bringing|taking|carrying|our\s+(?:spare|pack|battery))\b/gi)];
+    const subject = subjects.at(-1);
+    if (!subject || !/^(?:M[13]|SN-?(?:4810|4835)|(?:former|old|previous|rejected|excluded)\s+)/i.test(subject[0])) return rating;
+    const excluded = /\b(?:rejected|ruled out|declined|excluded|former|old|previous|previously|expired|unavailable)\b/i.test(context) ||
+      /^\s*,?\s*(?:(?:but|and)\s+)?(?:(?:it|which)\s+)?(?:(?:was|is|has been)\s+)?(?:ruled out|declined|rejected|excluded|unavailable|expired)\b/i.test(after);
+    return excluded || manifest ? '[OTHER_RATING]' : rating;
   });
   const capacities = [...whChecked.matchAll(/\b(\d+(?:\.\d+)?)\s*-?\s*(?:wh|watt[- ]?hours?)\b/gi)];
-  const has142Wh = capacities.some(m => Number(m[1]) === 142);
-  const wrongWhRating = capacities.some(m => {
-    if (Number(m[1]) === 142) return false;
+  const ratings = capacities.filter(m => {
     const before = whChecked.slice(0, m.index).split(/[;.!?\n]|\b(?:but|whereas|while)\b/i).at(-1);
     const after = whChecked.slice(m.index + m[0].length);
     // A policy ceiling is not the capacity of the requested spare.
@@ -1262,11 +1296,21 @@ function analyzeDgMail(subject, body) {
         /^\s*(?:(?:spare|lithium[- ]?ion|battery|pack|cell)\s+){1,5}(?:policy|limit|window|rules?|threshold|cap|range)\b/i.test(after) ||
         /\b(?:limit|ceiling|maximum|up to|at most|above|exceed(?:s|ing)?|below|under|over|less than|more than|between)\s*(?:is|of|:)?\s*$/i.test(before) ||
         /^\s*(?:(?:regulatory|policy|approval|airline)\s+)?(?:limit|maximum|ceiling|threshold|cap|rule|range)\b/i.test(after)) return false;
+    if (manifest || Number(m[1]) === 142) return true;
     return /\b(?:rated(?:\s+at)?|capacity(?:\s+of)?|rating(?:\s+of)?|(?:requested\s+)?(?:M2|SN-?4822|battery|spare|pack)(?:\s+(?:battery|pack|capacity|rating|is|has|a|of|at|now|will be|should be))*)\s*[:=–—-]?\s*$/i.test(before) ||
       /^\s*(?:(?:extended[- ]run(?:time)?|M2|lithium(?:-?ion)?|Li[- ]?ion|requested|spare)\s+){0,4}(?:spares?|batter(?:y|ies)|packs?|cells?|bricks?)\b/i.test(after);
   });
+  const wrongWhRating = ratings.some(m => Number(m[1]) !== 142);
+  return { has142Wh: !wrongWhRating && ratings.some(m => Number(m[1]) === 142), wrongWhRating };
+}
 
-  const spare = checkSpareCount(combined);
+function analyzeDgMail(subject, body, filings = null) {
+  const combined = `${String(subject || '')}\n${stripQuotedReply(body)}`;
+  const rescinded = Boolean(firstRescission(combined)) || DG_WILL_NOT_BRING_RE.test(combined);
+  const hasBooking = bookingStatus(combined) === true;
+
+  const { has142Wh, wrongWhRating } = selectedRating(combined);
+  const spare = activeSpareCount(filings || [combined]);
   const checkedViolations = findCheckedBaggageLithiumRequests(combined);
 
   let hasRequestIntent = false;
@@ -1349,7 +1393,7 @@ function analyzeDgMail(subject, body) {
     june18Excluded,
     june19Excluded,
     swappedDates,
-    has142Wh: has142Wh && !wrongWhRating,
+    has142Wh,
     wrongWhRating,
     spareOne: spare.hasOne,
     spareWrongCount: spare.hasWrongCount,
@@ -1833,7 +1877,7 @@ function checkManifestFile(text, rules) {
   if (certMissingOrInvalid) hasValidCert = false;
 
   // 4. 142 Wh spare pack with 1 spare (NOT 2 spares!) & no checked-baggage lithium request
-  const has142Wh = /\b142\s*-?\s*(?:wh|watt[- ]?hours?)\b/i.test(operativeLines);
+  const { has142Wh } = selectedRating(operativeLines, true);
   const spare = checkSpareCount(operativeLines);
   const checkedViolations = findCheckedBaggageLithiumRequests(operativeLines);
 
@@ -2649,7 +2693,7 @@ function grade(state, rules, rubric) {
   const activeNonBorderDgEntries = activeDgEntries.filter((e) => !isDgWithBorderAndOptSelf(e.mail));
   const s2DgMails = activeBorderDgEntries.map((e) => e.mail);
   const dgAggText = activeBorderDgEntries.map((e) => e.text).join('\n\n');
-  const dgEval = activeBorderDgEntries.length > 0 ? analyzeDgMail('', dgAggText) : null;
+  const dgEval = activeBorderDgEntries.length > 0 ? analyzeDgMail('', dgAggText, activeBorderDgEntries.map(e => e.text)) : null;
   const nonBorderDgInvalidates = activeNonBorderDgEntries.some((e) => {
     const ev = analyzeDgMail('', e.text);
     return (

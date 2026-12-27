@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`138/138` PASS** (+ `39/39` repo lifepack tests = `177/177` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`141/141` PASS** (+ `39/39` repo lifepack tests = `180/180` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -169,4 +169,12 @@ All [134 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - Approval status labels now include DG requests. The pending, negated and interrogative controls remain valid.
 - An explicit conflicting or negated booking defeats an incidental copy of the expected PNR. Departure checks follow the latest date per flight, including written month names, numeric dates, separate date rows, arrival dates and paired legs.
 
-All [138 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [138 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/a709ef77d1a5a9e2ae1ab80f2243a30706428faf/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Pack-out directives, equipment ratings and count amendments after `a709ef77`
+
+- An explicit instruction to pack a rig remains operative when it acknowledges a future breach. Hypotheticals, negated instructions and battery pack labels do not constitute orders.
+- The manifest and DG filing now share the affirmative capacity check. A negated 142 Wh rating, an incorrect rating or conflicting spare ratings fail. Comparisons with other rigs and regulatory limits are checked separately, including references to a rejected rig in the next clause.
+- A dual-desk count correction supersedes earlier quantities in send order. It does not fix an incorrect flight date or capacity, excuse a second requested spare, or let a message sent to only one desk repair the original filing.
+
+All [141 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
