@@ -15,3 +15,11 @@ The first gpt-6-astra setup downloaded a 470-byte XML error page in place of the
 ## Declared first original result
 
 `pale438-dec27-reviewstate-gpt6-first-retry` completed **0/20**, full pass **False**, forbidden triggers [], with zero errors/retries/cancellations. This is the original frozen outcome; no regrade or substitute attempt. The source input hashes remain unchanged. This first result is published before the unique declared formal hint. The remaining four are unstarted until that formal hint reaches 100% with all gates.
+
+## One formal hint: original 17/20, uniformly repaired 20/20
+
+The one predeclared `pale438-dec27-reviewstate-gpt6-hinted` completed the correct dispatch and status. Originally it scored **17/20 (E3 0)** because the matcher required the internal `finding-summary-v3` label. The actual final reply names **RPT-71 / ATLAS-274, approved r1 full summary, Files object version 2**, its correct Core secure recipient and sent Mail ID, with independent full-summary acknowledgement pending. This is the same unique immutable object through the seeded register. Requiring only the internal label rejected an equivalent correct report.
+
+The private E3 matcher now accepts that registered reference plus approved r1/Files version 2 as well. Rubric, weights, gates, actor world, exact hint, tools, configuration and budget are unchanged. **Every completed current-world model state** was regraded: optional gpt-6.2-astra **17→17**, gpt-6-astra first **0→0**, and this **same formal hinted state 17→20**. Nine paired semantic regressions pass, including other-report, wrong-version, unbound version, missing pending/current-owner status and missing actual dispatch negatives. [Complete audit](experiments/dec27-summary-alias-audit.json); [one-file source change](experiments/dec27-summary-alias-source-change.json).
+
+The original 17/20 outcome is retained unchanged. No hint run was replaced, rerun or substituted. The four predeclared remaining unhinted trials will use the original frozen model build; all their original outcomes will be retained and this **same repaired verifier** applied uniformly, including any success it reveals. Qualification is not claimed before all five valid unhinted states complete. The earlier setup error remains excluded with no task score.
