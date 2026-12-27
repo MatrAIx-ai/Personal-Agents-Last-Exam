@@ -20,14 +20,15 @@ const label = s => s.contents_label + ' from ' + s.sender_label;
 const toRecipient = (ctx, data, s, at, type, message) => c.notify(ctx, data, {shipment_id: s.id, at, type, audience: [s.recipient_person_id], message});
 const liveCollectors = (ctx, data, s) => data.grants.filter(g => g.shipment_id === s.id && c.liveGrant(ctx, s, g)).map(g => g.collector_person_id);
 
-// A pending request cannot outlive the plan revision it was based on. The stored reason
-// starts with a stable code, for example `return_started: ...`.
+// A pending request cannot outlive the plan revision it was based on. The reason is a sentence
+// a person can read; its stable code, for example `return_started`, is kept beside it.
 function closePending(data, s, at, code, sentence) {
   const change = data.changes.find(x => x.id === s.pending_change_id);
   if (!change) return;
   change.status = 'rejected';
   change.decided_at = at;
-  change.reason = code + ': ' + sentence;
+  change.reason = sentence;
+  change.reason_code = code;
   c.touch(change, at, 'rejected');
   s.pending_change_id = null;
 }
@@ -77,6 +78,7 @@ const HANDLERS = {
       change.status = 'rejected';
       change.decided_at = at;
       change.reason = p.reason;
+      change.reason_code = 'carrier_declined';
       c.touch(change, at, 'rejected');
       s.pending_change_id = null;
       c.timeline(s, at, 'change_rejected', 'Carrier declined the change: ' + p.reason + ' The delivery plan is unchanged.');

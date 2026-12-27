@@ -38,7 +38,7 @@ const MESSAGES = {
   too_late: 'The carrier has already decided this change, or it was already withdrawn.',
   no_available_date: 'The delivery policy leaves no date to choose.',
   no_eligible_destination: 'There is no eligible destination to choose.',
-  invalid_time: 'The run clock is earlier than this parcel\'s last update, so nothing can be requested.'
+  invalid_time: 'This parcel\'s last update is dated later than the current time, so nothing can be requested yet.'
 };
 
 // The instant after which the recipient can no longer act on the parcel, or null.
@@ -97,8 +97,10 @@ function target(ctx, data, s, input) {
     case 'reschedule':
       return {reason: input.delivery_date === plan.delivery_date ? 'no_change' : dateReason(input.delivery_date, w.earliestReschedule), target: home(plan.address_id, input.delivery_date)};
     case 'address':
+      // No date asks for the next available delivery day, as a return to home delivery does. The
+      // date of the old plan is never carried over: after a failed attempt it is already past.
       return {reason: addressReason(data, s, input.address_id) ?? (input.address_id === plan.address_id ? 'no_change' : null) ?? dateReason(input.delivery_date),
-        target: home(input.address_id, input.delivery_date ?? plan.delivery_date)};
+        target: home(input.address_id, input.delivery_date ?? null)};
     case 'hold':
       return {reason: !within(input.hold_until, w.earliest, w.latestHold) ? 'date_out_of_range' : input.hold_until === plan.hold_until ? 'no_change' : null,
         target: {mode: 'hold', address_id: plan.address_id, point_id: null, delivery_date: null, hold_until: input.hold_until}};

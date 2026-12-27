@@ -14,12 +14,12 @@ const out = path.resolve(__dirname, '../../evidence');
 const COMPARISON = {
   W1: {implemented: [1, 2, 3, 14, 16],
     reference: 'A recipient changes a delivery that is on its way: another day, another address, or a hold until they are back.',
-    same: 'The same three changes, started from the parcel, each limited by what that delivery allows. Parcels are listed by what is arriving; a parcel has a page of its own that leads with the estimated delivery date, a picture of the stage and a progress bar; each change is a page of its own; a delivered parcel says where it was left or who signed.',
+    same: 'The same three changes, started from the parcel, each limited by what that delivery allows. Parcels are listed by what is arriving; a parcel has a page of its own that leads with the estimated delivery date, a status icon and a progress bar; each change is a page of its own; a delivered parcel says where it was left or who signed.',
     differs: 'A change here is a request that the carrier decides separately: the plan changes only when it is applied, and one request can be pending at a time. A date is chosen from the days the policy allows and can be moved later, not to a time slot. There are no fees, accounts or one-time passcodes; the acting person is set by the environment.'},
   W2: {implemented: [1, 2, 4, 5],
     reference: 'A parcel heading to a home address is redirected to a staffed location and held there to be collected.',
     same: 'Redirecting a parcel that is already on its way to a pickup location the recipient chooses from cards with each location\'s address, distance and opening hours, with a map that has a numbered pin for each. The page that lists the pickup points is laid out as the carrier\'s location finder is: the list lies over the left of a map that fills the page.',
-    differs: 'The map is a drawing of a town that does not exist: it has no search by address or postcode, no zoom and no directions. The cards are ordered by straight-line distance from the delivery address, and say so. The points offered depend on the parcel\'s policy. The applied redirect and the parcel\'s arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline.'},
+    differs: 'The map is one stored picture of a real map, on which the App\'s invented pickup points are placed: it has no search by address or postcode, no zoom and no directions. The cards are ordered by straight-line distance from the delivery address, and say so. The points offered depend on the parcel\'s policy. The applied redirect and the parcel\'s arrival are separate events: arrival starts a pickup deadline and issues a pass. A closed point cannot hand over a parcel and does not extend the deadline.'},
   W3: {implemented: [2, 3, 4, 5],
     reference: 'After a redirect to a pickup location, someone else can collect the package for the recipient with a code instead of the recipient\'s ID. Packages that require an adult signature are excluded.',
     same: 'Another person collects in the recipient\'s place with a code, only at a pickup location, and not where the delivery requires a signature.',
@@ -66,7 +66,7 @@ function write() {
   const na = refs.not_available, naFor = id => na.screens.filter(x => x.implemented.some(([w]) => w === id));
   const L = [];
   const table = (head, rows) => { L.push('| ' + head.join(' | ') + ' |', '| ' + head.map(() => '---').join(' | ') + ' |', ...rows.map(r => '| ' + r.join(' | ') + ' |'), ''); };
-  const core = record.workflows.filter(w => /^W/.test(w.id)), data = record.workflows.filter(w => !/^W/.test(w.id));
+  const core = record.workflows.filter(w => /^W/.test(w.id)), data = record.workflows.filter(w => /^D/.test(w.id)), review = record.workflows.filter(w => /^R/.test(w.id));
   const link = (w, n) => { const s = w.steps.find(x => x.n === n); return '[' + w.id + '.' + n + '](' + s.screenshot + ')'; };
   const stepOf = ([id, n]) => { const w = record.workflows.find(x => x.id === id); assert(w && w.steps.some(x => x.n === n), 'no step ' + id + '.' + n); return {w, s: w.steps.find(x => x.n === n)}; };
 
@@ -109,7 +109,9 @@ function write() {
       'Implemented sequence passed. ' + (inUseFor(w.id).length ? 'Compared with ' + inUseFor(w.id).length + ' screen' + (inUseFor(w.id).length > 1 ? 's' : '') + ' of the products in use and with the service pages.' : 'Compared with the service pages; no screen of the products in use could be captured for it.') +
         (naFor(w.id).length ? ' Behind a sign-in, ' + naFor(w.id).length + ' screen' + (naFor(w.id).length > 1 ? 's are' : ' is') + ' N/A, with an alternative proposed for the reviewer to agree: see "Screens recorded as N/A".' : '')]),
     ...data.map(w => ['**' + w.id + '** ' + w.title, 'Added delivery work; dataset in `fixtures/history`', 'N/A', link(w, 1) + ' to ' + link(w, w.steps.length), '`tests/history.test.cjs`, `tests/mcp/workflows.cjs`', 'N/A',
-      '[docs/data-coverage.md](../docs/data-coverage.md)', 'Passed'])]);
+      '[docs/data-coverage.md](../docs/data-coverage.md)', 'Passed']),
+    ...review.map(w => ['**' + w.id + '** ' + w.title, 'Follow-up to a review: the pages it named, on the catalog seeds it named', 'N/A', link(w, 1) + ' to ' + link(w, w.steps.length) + ', ' + w.steps.length + ' steps',
+      '`' + TESTS + '` (the checks under "The review of 27 December 2026"), `tests/w1-home-delivery.test.cjs`, `tests/w3-delegation.test.cjs`, `tests/business.test.cjs`', 'N/A', 'N/A', 'Passed'])]);
 
   L.push('## Reference comparison', '',
     'The approved proposal cites ' + (refs.manual.pages.length + refs.not_captured.length) + ' public UPS and FedEx pages as its workflow references. ' + refs.manual.pages.length +
@@ -176,7 +178,7 @@ function write() {
 
   for (const w of record.workflows) {
     L.push('## ' + w.id + ' · ' + w.title, '');
-    table(['Item', 'Value'], [['Account', w.account], ['Starting data', '`' + w.seed + '`, run clock `' + w.clock + '`'], ['Runs', [...new Set(w.steps.map(s => '`' + s.run + '`'))].join(', ')]]);
+    table(['Item', 'Value'], [['Account', w.account], ['Starting data', /^R/.test(w.id) ? w.seed + '; run clock: ' + w.clock : '`' + w.seed + '`, run clock `' + w.clock + '`'], ['Runs', [...new Set(w.steps.map(s => '`' + s.run + '`'))].join(', ')]]);
     for (const s of w.steps) {
       L.push('### ' + w.id + '.' + s.n + ' ' + s.title, '', '**Address.** `' + s.address + '`', '', '**Action.** ' + s.action, '', '**Expected.** ' + s.expected, '', '**Observed on the page.**', '', ...s.observed.map(x => '- ' + x), '',
         '**State read independently.**', '', ...s.state.map(x => '- ' + x), '');

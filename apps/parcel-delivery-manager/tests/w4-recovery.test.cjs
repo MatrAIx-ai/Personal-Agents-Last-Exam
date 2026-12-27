@@ -132,7 +132,7 @@ test('W4 a request still pending at the deadline is closed with return_started',
   f.event(deadline('2026-03-06T20:00:00Z', 'S001', 'failure_action'));
   const change = f.call('changes.list', {shipment_id: 'S001'}).items.find(x => x.id === pending);
   assert.equal(change.status, 'rejected');
-  assert.match(change.reason, /^return_started: /);
+  assert.deepEqual([change.reason, change.reason_code], ['The parcel entered return processing before the carrier decided this request.', 'return_started']);
   assert.equal(get(f, 'S001').pending_change, null);
   rejects(f, () => decide(f, '2026-03-06T21:00:00Z', 'S001', pending, 1), 'invalid_event', /only return completion/);
   rejects(f, () => f.call('change.cancel', {id: pending}), 'too_late');
@@ -150,7 +150,7 @@ test('W4 pickup expiry: passes and authorizations end, the parcel returns', () =
   assert.match(s.return_info.reason, /not collected from Larchmere Pharmacy counter by the pickup deadline, Wed 4 Mar 2026, 10:00 Toronto time/);
   assert.deepEqual(f.data.passes.map(p => [p.status, p.end_reason]), [['invalidated', 'return_started'], ['invalidated', 'return_started']]);
   assert.deepEqual(f.call('grants.list', {shipment_id: 'S002'}).items.map(g => [g.status, g.valid_now, g.end_reason]), [['invalidated', false, 'return_started']]);
-  assert.match(f.call('changes.list', {shipment_id: 'S002'}).items.find(x => x.id === pending).reason, /^return_started: /);
+  assert.equal(f.call('changes.list', {shipment_id: 'S002'}).items.find(x => x.id === pending).reason_code, 'return_started');
   rejects(f, () => f.call('pass.get', {id: 'S002'}), 'not_available');
   rejects(f, () => f.event(collect('2026-03-04T15:30:00Z')), 'invalid_event', /only return completion/);
   rejects(f, () => f.event(collect('2026-03-04T15:30:00Z', {collector_person_id: 'person-alex', pass_code: alexCode})), 'invalid_event', /only return completion/);

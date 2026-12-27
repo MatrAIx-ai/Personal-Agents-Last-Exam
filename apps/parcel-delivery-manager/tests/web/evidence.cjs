@@ -149,13 +149,13 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       });
       await w.pick('S001');
       await step(w, {title: 'Start: a parcel on its way home', action: 'Choose "Wool blanket".',
-        expected: 'The parcel has a page of its own. It leads with the estimated delivery date, a picture of the stage and a progress bar of the four stages. Below are the delivery details and the tracking history by day; beside them, the changes its policy allows.',
+        expected: 'The parcel has a page of its own. It leads with the estimated delivery date, a small status icon and a progress bar of the four stages. Below are the delivery details and the tracking history by day; beside them, the changes its policy allows.',
         highlight: [page.locator('[data-hero]'), page.locator('[data-panel=progress]')], tests: ['Detail shows tracking number, plan and timeline', 'The detail leads with the estimated delivery date and where the parcel is',
-          'A progress bar shows the four stages, the ones behind the parcel and the one it is in', 'A picture of the stage stands beside the date', 'Tracking history is grouped by day, newest first, each entry with its time and what happened',
+          'A progress bar shows the four stages, the ones behind the parcel and the one it is in', 'A small status icon stands beside the date', 'Tracking history is grouped by day, newest first, each entry with its time and what happened',
           'Options offer only what the policy and plan allow']}, async ({see, read}) => {
         const text = await w.detail(), s = (await agent.call(T('shipments.get'), {id: 'S001'})).shipment;
-        see(await page.locator('[data-hero-label]').innerText() === 'Estimated delivery' && await page.locator('[data-hero-headline]').innerText() === 'Wed 4 Mar 2026' && await page.locator('[data-hero] img').getAttribute('data-art') === 'transit',
-          'Top of the page: "Estimated delivery — Wed 4 Mar 2026", "In transit to Home — 418 Larchmere Row, Harlow Bay.", beside a picture of a van on the road');
+        see(await page.locator('[data-hero-label]').innerText() === 'Estimated delivery' && await page.locator('[data-hero-headline]').innerText() === 'Wed 4 Mar 2026' && await page.locator('[data-hero] img').getAttribute('data-art') === 'status-transit',
+          'Top of the page: "Estimated delivery — Wed 4 Mar 2026", "In transit to Home — 418 Larchmere Row, Harlow Bay.", beside the icon for a parcel in transit');
         see(await page.locator('[data-stage="In transit"]').getAttribute('data-state') === 'current' && await page.locator('[data-panel=progress] .bar').getAttribute('aria-valuenow') === '2', 'Progress bar at stage 2 of 4: Label created ✓, In transit ●, Out for delivery ○, Delivered ○');
         see(/Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed 4 Mar 2026/.test(text) && /Tracking number NL5728083762/.test(text), 'Tracking number NL5728083762; delivery plan "Home delivery to Home — 418 Larchmere Row, Harlow Bay on Wed 4 Mar 2026"');
         see(await page.locator('[data-panel=timeline] [data-day]').count() === 2 && /Sun 1 Mar 2026 — yesterday/.test(await page.locator('[data-panel=timeline] [data-day]').first().innerText()), 'Tracking history, newest first, a row per event under its day: "Sun 1 Mar 2026 — yesterday", 07:00, In transit, "Departed regional sort facility."; then Fri 27 Feb 2026');
@@ -254,21 +254,25 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         read(!(await w.state()).data.changes.some(c => c.shipment_id === 'S001' && c.status === 'pending'), 'Infra snapshot: no pending change for S001');
       });
       await w.cancel();
-      // --- stale-version conflict ---
+      // --- another parcel changes while the form is open ---
       await page.locator('[data-change=hold]').click(); await w.settle();
       await flow.locator('[data-field=hold_until]').selectOption('2026-03-08');
       await submit.click(); await w.review();
       const other = await agent.call(T('change.preview'), {id: 'S003', kind: 'redirect', point_id: 'P03'});
       await agent.call(T('change.submit'), {id: 'S003', kind: 'redirect', point_id: 'P03', confirmation: other.preview.confirmation, expected_version: other.version, request_id: 'evidence-w1-concurrent'});
-      await submit.click();
-      await flow.locator('.form-error[data-code=stale_version]').waitFor();
-      await step(w, {title: 'Conflict: the run changed while the form was open', action: 'Choose "Hold the parcel" and preview a hold until 8 March. Before confirming, another write is committed through Agent MCP. Then press "Send request to carrier".',
-        expected: 'Core rejects the write with stale_version. The page reports the conflict, keeps the form open and sends nothing.',
-        highlight: flow.locator('.form-error'), tests: ['An open form is not redrawn while the ledger changes under it', 'A stale form shows the conflict and sends nothing']}, async ({see, read}) => {
-        see(/This parcel changed while the form was open/.test(await flow.locator('.form-error').innerText()), 'Error in the form: "This parcel changed while the form was open. Go back to the parcel and start again."');
-        read(!(await w.state()).data.changes.some(c => c.shipment_id === 'S001' && c.status === 'pending'), 'Infra snapshot: no hold request was recorded for S001');
+      await submit.click(); await w.closed();
+      const held = (await w.state()).data.changes.filter(c => c.shipment_id === 'S001' && c.kind === 'hold');
+      await step(w, {title: 'Conflict: another parcel changes while the form is open', action: 'Choose "Hold the parcel" and preview a hold until 8 March. Before confirming, a request for another parcel is committed through Agent MCP. Then press "Send request to carrier".',
+        expected: 'The request is sent. A change to another parcel moves the App\'s version, so Core refuses the first attempt with stale_version; the page then checks the request again and, since nothing about this parcel changed, sends it. The person is not told to start again.',
+        highlight: page.locator('[data-panel=pending]'), tests: ['An open form is not redrawn while the ledger changes under it', 'A reviewed request is sent when only another parcel changed while its form was open',
+          'A reviewed request that the parcel can no longer take is refused with the real reason, and the form is open again']}, async ({see, read}) => {
+        see(w.where() === '/track/S001' && /Request waiting for the carrier/.test(await w.detail()), 'Back on "/track/S001": "Request waiting for the carrier", the hold until Sun 8 Mar 2026');
+        read(held.length === 1 && held[0].status === 'pending' && held[0].target.hold_until === '2026-03-08', 'Infra snapshot: one hold request for S001, pending, hold_until 2026-03-08');
+        read((await w.state()).data.changes.some(c => c.shipment_id === 'S003' && c.status === 'pending'), 'Infra snapshot: the other parcel\'s request (S003) is pending too');
       });
-      await w.cancel();
+      // Withdrawn through MCP, so the delivery below runs on the plan as it stood.
+      await agent.call(T('change.cancel'), {id: held[0].id, expected_version: (await w.state()).version, request_id: 'evidence-w1-hold-back'});
+      await w.gone('[data-panel=pending]');
       // --- the delivery itself ---
       await w.apply(event('transit_update', '2026-03-06T13:00:00Z', {shipment_id: 'S001', plan_revision: 2, status: 'out_for_delivery', estimated_delivery: '2026-03-06'}));
       await w.shows('[data-parcel=S001][data-status=out_for_delivery]');
@@ -282,7 +286,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       });
       await w.pick('S001');
       await step(w, {title: 'On the day: out for delivery', action: 'Choose the parcel.',
-        expected: 'The page leads with today\'s date and a picture of the van at the door. The progress bar is at the third stage, and changes are no longer offered.',
+        expected: 'The page leads with today\'s date and the out-for-delivery icon. The progress bar is at the third stage, and changes are no longer offered.',
         highlight: [page.locator('[data-hero]'), page.locator('[data-panel=progress]')], tests: ['A parcel out for delivery is listed under Arriving today with its stage on the progress bar']}, async ({see, read}) => {
         see(await page.locator('[data-hero-label]').innerText() === 'Arriving' && await page.locator('[data-hero-headline]').innerText() === 'Fri 6 Mar 2026 — today' && await page.locator('[data-stage="Out for delivery"]').getAttribute('data-state') === 'current',
           'Top of the page: "Arriving — Fri 6 Mar 2026 — today"; progress bar at stage 3 of 4, "Out for delivery"');
@@ -317,13 +321,16 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       await w.nav('locations');
       await page.locator('[data-pin=P03]').click(); await w.settle();
       await step(w, {title: 'Start: find a pickup point', action: 'Go to "Pickup points" and choose pin 2 on the map.',
-        expected: 'The points are a list of cards over the left of a map of the town, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on the map, and a pin and its card mark each other.',
+        expected: 'The points are a list of cards over the left of a map, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on the map, and a pin and its card mark each other.',
         highlight: [page.locator('[data-point=P03]'), page.locator('[data-pin=P03]')], tests: ['Pickup-point directory lists hours, access and status',
-          'The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town', 'Pins are placed from the App\'s coordinates', 'A pin and its card choose each other, and the choice is in the address']}, async ({see, read}) => {
+          'The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town', 'Pins are placed from the App\'s coordinates', 'A pin and its card choose each other, and the choice is in the address',
+          'The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site']}, async ({see, read}) => {
         const listed = (await agent.call(T('points.list'), {near_address_id: 'addr-maya-home'})).items;
         const shown = await page.locator('[data-point]').evaluateAll(list => list.map(a => a.dataset.point + ' ' + a.querySelector('[data-distance]').textContent));
         see(JSON.stringify(shown.map(x => x.split(' ')[0])) === JSON.stringify(listed.map(p => p.id)), shown.length + ' cards, nearest first: ' + shown.join(', '));
         see(await page.locator('[data-pin]').count() === listed.length && await page.locator('[data-home]').count() === 1, 'The map shows the same ' + listed.length + ' points as numbered pins, and a house where Home (418 Larchmere Row) is');
+        see(await page.locator('[data-map-credit]').innerText() === 'Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec.',
+          'Under the map: "Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec."');
         see(await page.locator('[data-point=P03]').getAttribute('data-on') === 'true' && await page.locator('[data-pin=P03]').getAttribute('data-on') === 'true' && w.where() === '/locations?point=P03',
           'Pin 2 and card 2, "Quay Street depot counter", are both marked; the address is "/locations?point=P03"');
         see(/30 Quay Street, Harlow Bay/.test(await page.locator('[data-point=P03]').innerText()) && /Mon–Sat 08:00–18:00 \(Toronto time\)/.test(await page.locator('[data-point=P03]').innerText()), 'The card shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 08:00–18:00 (Toronto time)"');
@@ -372,7 +379,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         highlight: [page.locator('[data-hero]'), page.locator('[data-pass]')], tests: ['Arrival shows the pass and the deadline, the same as MCP']}, async ({see, read}) => {
         const text = await w.detail(), pass = (await agent.call(T('pass.get'), {id: 'S001'})).pass;
         code = await page.locator('[data-pass-code]').innerText();
-        see(/Ready for pickup/.test(text) && await page.locator('[data-hero-label]').innerText() === 'Collect by' && /Fri 6 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-hero-headline]').innerText()), 'Status "Ready for pickup"; top of the page "Collect by — Fri 6 Mar 2026, 10:00 Toronto time", beside a picture of a parcel at a counter');
+        see(/Ready for pickup/.test(text) && await page.locator('[data-hero-label]').innerText() === 'Collect by' && /Fri 6 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-hero-headline]').innerText()), 'Status "Ready for pickup"; top of the page "Collect by — Fri 6 Mar 2026, 10:00 Toronto time", beside the icon for a counter');
         see(/Valid at Quay Street depot counter until Fri 6 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-pass]').innerText()), 'Pass card with the code, valid at the point until the deadline');
         read(pass.code === code && pass.valid_now === true && Date.parse(pass.expires_at) === Date.parse('2026-03-06T15:00:00Z'), 'Agent MCP pass.get: the same code as the page, valid_now true, expires_at 2026-03-06T15:00:00Z');
       });
@@ -440,8 +447,8 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         expected: 'The parcel is ready at the pharmacy counter. The page leads with the pickup deadline, shows the recipient\'s own pass, and a collector can be authorized until the deadline at the latest.',
         highlight: [page.locator('[data-pass]'), page.locator('[data-authorize]')], tests: ['Recipient sees their own valid pickup pass', 'Times are shown in the carrier\'s and the point\'s own zone whatever the browser\'s zone is, with no raw timestamp']}, async ({see, read}) => {
         see(await page.locator('[data-pass-code]').innerText() === 'K7QM-4R2X', 'The recipient\'s pass K7QM-4R2X');
-        see(await page.locator('[data-hero-label]').innerText() === 'Collect by' && /Wed 4 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-hero-headline]').innerText()) && await page.locator('[data-hero] img').getAttribute('data-art') === 'counter',
-          'Top of the page: "Collect by — Wed 4 Mar 2026, 10:00 Toronto time", beside a picture of a parcel at a counter');
+        see(await page.locator('[data-hero-label]').innerText() === 'Collect by' && /Wed 4 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-hero-headline]').innerText()) && await page.locator('[data-hero] img').getAttribute('data-art') === 'kind-counter',
+          'Top of the page: "Collect by — Wed 4 Mar 2026, 10:00 Toronto time", beside the icon for a counter');
         see(/Until Wed 4 Mar 2026, 10:00 Toronto time at the latest/.test(await page.locator('[data-panel=collection]').innerText()), '"Authorize a collector — Until Wed 4 Mar 2026, 10:00 Toronto time at the latest."');
         read((await agent.call(T('grants.list'), {shipment_id: 'S002'})).items.length === 0, 'Agent MCP grants.list S002: no authorization yet');
       });
@@ -501,8 +508,9 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       await submit.click(); await w.review();
       await step(w, {title: 'Edit: replace the authorization', action: 'Back in the recipient\'s page, press "Replace" on the authorization, shorten it to 05:00 and press "Preview".',
         expected: 'The form is preselected with the authorization being replaced, and the review says the old pass stops working at once.',
-        highlight: flow.locator('[data-review]'), tests: ['Replace form preselects the authorization being replaced', 'Replacement preview says the old pass stops working']}, async ({see, read}) => {
-        see(/This replaces authorization G001, whose pass stops working at once/.test(await flow.innerText()), 'Review: "This replaces authorization G001, whose pass stops working at once."');
+        highlight: flow.locator('[data-review]'), tests: ['Replace form preselects the authorization being replaced', 'Replacement preview names whose authorization ends and says the old pass stops working, with no internal ID']}, async ({see, read}) => {
+        see(/This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Toronto time\. That pass stops working at once\./.test(await flow.innerText()) && !/\bG0\d\d\b/.test(await flow.innerText()),
+          'Review: "This replaces Alex Rivera\'s authorization, which was valid until Wed 4 Mar 2026, 07:00 Toronto time. That pass stops working at once." The person is named; no authorization ID is shown');
         see(w.where() === '/track/S002/authorize?replace=G001' && await flow.locator('[data-field=replaces_grant_id]').inputValue() === 'G001', 'Address "/track/S002/authorize?replace=G001"; "Replaces authorization" is preselected with Alex Rivera\'s');
         read((await w.state()).data.grants.length === 1, 'Infra snapshot: still one authorization');
       });
@@ -534,7 +542,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         highlight: [page.locator('[data-panel=timeline] [data-event]').first(), page.locator('[data-grant=G003]')], tests: ['The handoff is shown with who collected and where']}, async ({see, read}) => {
         const text = await w.detail(), now = (await w.state()).data;
         see(/Collected at Larchmere Pharmacy counter by Alex Rivera/.test(text), 'History: "Collected at Larchmere Pharmacy counter by Alex Rivera."');
-        see(/Used for collection/.test(await page.locator('[data-grant=G003]').innerText()) && await page.locator('[data-pass]').count() === 0, 'Authorization G003 reads "Used for collection"; no pass is shown any more');
+        see(/Used for collection/.test(await page.locator('[data-grant=G003]').innerText()) && await page.locator('[data-pass]').count() === 0, 'Alex Rivera\'s authorization reads "Used for collection"; no pass is shown any more');
         read(now.shipments.find(s => s.id === 'S002').status === 'collected' && now.grants.find(g => g.id === 'G003').status === 'consumed' && now.passes.every(p => p.shipment_id !== 'S002' || p.status !== 'active'), 'Infra snapshot: S002 collected, G003 consumed, no active pass left for S002');
       });
       // --- denied: read-only profile ---
@@ -563,7 +571,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         expected: 'The page leads with the deadline for choosing what happens next (48 hours for this policy, in the carrier\'s time zone) and the failure reason, and offers the recovery options.',
         highlight: [page.locator('[data-hero]'), page.locator('[data-panel=progress]')], tests: ['Failed delivery shows its reason, the action deadline and the recovery options']}, async ({see, read}) => {
         const text = await w.detail(), s = (await agent.call(T('shipments.get'), {id: 'S001'})).shipment;
-        see(/Delivery failed/.test(text) && /Nobody was available to receive the parcel/.test(text) && await page.locator('[data-hero] img').getAttribute('data-art') === 'failed', 'Status "Delivery failed" with the reason "Nobody was available to receive the parcel.", beside a picture of a missed delivery');
+        see(/Delivery failed/.test(text) && /Nobody was available to receive the parcel/.test(text) && await page.locator('[data-hero] img').getAttribute('data-art') === 'status-failed', 'Status "Delivery failed" with the reason "Nobody was available to receive the parcel.", beside the icon for a failed delivery');
         see(await page.locator('[data-hero-label]').innerText() === 'Choose a new option by' && /Fri 6 Mar 2026, 15:00 Toronto time/.test(await page.locator('[data-hero-headline]').innerText()), 'Top of the page: "Choose a new option by — Fri 6 Mar 2026, 15:00 Toronto time"');
         see(await page.locator('[data-stage="Delivery failed"]').getAttribute('data-state') === 'current' && await page.locator('[data-nav=deliveries] .count').innerText() === '3', 'Progress bar: the third stage reads "Delivery failed"; the navigation counts 3 parcels that need attention');
         see(await page.locator('[data-change]').count() >= 2, 'Manage delivery offers the recovery options: ' + (await page.locator('[data-change]').allInnerTexts()).join(', '));
@@ -672,6 +680,197 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         const now = await v.state(), latest = Math.max(...now.data.shipments.flatMap(s => s.timeline.map(e => Date.parse(e.at))));
         read(Date.parse(now.clock) === Date.parse(moment) && latest <= Date.parse(moment), 'Infra snapshot: run clock ' + moment + '; the latest timeline entry in the ledger is not after it');
         read(now.data.shipments.length < history.counts.shipments, 'Infra snapshot: ' + now.data.shipments.length + ' parcels, fewer than the ' + history.counts.shipments + ' of the full window');
+      });
+    }
+    // ================= R1: the pages the review of 27 December 2026 named =================
+    {
+      const {loadSeed} = require('../../scripts/load-seed.cjs');
+      const step = workflow('R1', 'Review of 27 December 2026: the pages it named', {account: 'the recipient of each seed: pdm-idris, pdm-maya, pdm-chloe', seed: 'fixtures/seeds (01, 02, 05, 06, 07, 08), each loaded with scripts/load-seed.cjs', clock: 'each seed\'s own'});
+      const seeded = (name, seed, actor) => open('evidence-review-' + name, {prepare: () => loadSeed({seed, ...(actor ? {actor} : {}), run: 'evidence-review-' + name, stateDir, registry})});
+      const visit = async (w, address) => { await w.page.goto(new URL(address, w.page.url()).href); await w.settle(); };
+      const narrow = async w => { await w.page.setViewportSize({width: 390, height: 844}); await w.settle(); };
+      const fits = w => w.page.evaluate(() => ({wide: document.documentElement.scrollWidth, tall: Math.max(0, ...[...document.querySelectorAll('#view .tag')].map(t => Math.round(t.getBoundingClientRect().height))), tags: document.querySelectorAll('#view .tag').length}));
+
+      // 1. An address change with no date.
+      const f = await seeded('failed', '06-failed-delivery', 'person-idris');
+      await visit(f, '/track/S116/change/address');
+      await f.submit.click(); await f.review();
+      await step(f, {title: 'Address change with no date: the review', action: 'Seed 06 (failed delivery), as Idris. Open the Cast-iron pan, choose "Change the delivery address", leave the date at "Next available delivery day" and press "Preview".',
+        expected: 'The review asks for the next available delivery day. It does not carry over 2 March, the day of the failed attempt, which has passed.',
+        highlight: f.flow.locator('[data-review]'), tests: ['After a failed attempt the address form offers the next available day and days from tomorrow on, never the day that failed',
+          'With no date chosen the review says the next available delivery day and names no day that has passed']}, async ({see, read}) => {
+        const text = await f.flow.locator('[data-review]').innerText();
+        see(/Requested\s+Home delivery to Office — 240 Tide Street, Harlow Bay \(date to be scheduled\)/.test(text) && /on the next available delivery day/.test(text),
+          'Review: requested "Home delivery to Office — 240 Tide Street, Harlow Bay (date to be scheduled)"; "Deliver to Office (240 Tide Street, Harlow Bay) on the next available delivery day."');
+        const preview = (await f.agent.call(T('change.preview'), {id: 'S116', kind: 'address', address_id: 'addr-idris-office'})).preview;
+        read(preview.allowed === true && preview.proposed_plan.delivery_date === null, 'Agent MCP change.preview with no delivery_date: allowed true, proposed_plan.delivery_date null');
+        const past = (await f.agent.call(T('change.preview'), {id: 'S116', kind: 'address', address_id: 'addr-idris-office', delivery_date: '2026-03-02'})).preview;
+        read(past.allowed === false && past.reason === 'date_out_of_range', 'Agent MCP change.preview with delivery_date 2026-03-02, a day that has passed: allowed false, reason date_out_of_range');
+      });
+      await f.submit.click(); await f.closed();
+      const moved = (await f.state()).data.changes.find(c => c.shipment_id === 'S116' && c.status === 'pending');
+      await f.apply(event('change_resolved', '2026-03-03T15:30:00Z', {shipment_id: 'S116', change_id: moved.id, base_plan_revision: 1, decision: 'applied', reason: null}));
+      await f.shows('[data-parcel=S116][data-status=in_transit]');
+      await step(f, {title: 'Address change with no date: after the carrier applies it', action: 'Press "Send request to carrier". Infra applies carrier.change_resolved (applied).',
+        expected: 'The parcel is on its way to the new address with a date still to be scheduled. No past day is shown as its plan, and every change is still offered.',
+        highlight: [f.page.locator('[data-hero]'), f.page.locator('[data-panel=options]')], tests: ['The request the App holds has no date', 'Once the carrier applies it the parcel shows no past delivery day and every change is still open',
+          'A day that has passed is refused when sent directly, at preview and at submission']}, async ({see, read}) => {
+        see(await f.page.locator('[data-hero-headline]').innerText() === 'To be scheduled' && await f.page.locator('[data-change]').count() === 4 && await f.page.locator('[data-blocked]').count() === 0,
+          'Top of the page: "Estimated delivery — To be scheduled"; "Manage delivery" offers all four changes');
+        const s = (await f.state()).data.shipments.find(x => x.id === 'S116'), options = (await f.agent.call(T('options.get'), {id: 'S116'})).options;
+        read(s.status === 'in_transit' && s.plan.address_id === 'addr-idris-office' && s.plan.delivery_date === null, 'Infra snapshot: S116 in_transit, plan address addr-idris-office, delivery_date null');
+        read(options.reschedule.allowed === true && options.reschedule.earliest_date === '2026-03-04', 'Agent MCP options.get: reschedule allowed, earliest date 2026-03-04');
+      });
+
+      // 6. A request closed by the parcel's return.
+      const g = await seeded('return', '06-failed-delivery', 'person-idris');
+      await visit(g, '/track/S116/change/pickup-point');
+      await g.flow.locator('[data-choice=point_id] button').first().click();
+      await g.submit.click(); await g.review(); await g.submit.click(); await g.closed();
+      const overtaken = (await g.state()).data.changes.find(c => c.shipment_id === 'S116' && c.status === 'pending');
+      await g.apply(event('deadline_reached', '2026-03-04T19:30:00Z', {shipment_id: 'S116', deadline: 'failure_action'}));
+      await g.nav('requests');
+      await g.page.locator('[data-change-id="' + overtaken.id + '"]', {hasText: 'Rejected'}).waitFor(); await g.settle();
+      await step(g, {title: 'Change requests: a reason in words', action: 'Seed 06 again, in a fresh run. Ask to send the Cast-iron pan to a pickup point; before the carrier decides, Infra applies carrier.deadline_reached and the parcel starts its return. Go to "Change requests".',
+        expected: 'The request is rejected and its reason is a sentence. No code stands in front of it.',
+        highlight: g.page.locator('[data-change-id="' + overtaken.id + '"]'), tests: ['A request closed by the parcel\'s return gives its reason as a sentence, with no code in front of it']}, async ({see, read}) => {
+        const line = await g.page.locator('[data-change-id="' + overtaken.id + '"]').innerText();
+        see(/Rejected/.test(line) && line.includes('The parcel entered return processing before the carrier decided this request.') && !/return_started/.test(line),
+          'Row: "Cast-iron pan · requested … · The parcel entered return processing before the carrier decided this request.", tagged "Rejected"; the text "return_started" is nowhere on the page');
+        const stored = (await g.state()).data.changes.find(c => c.id === overtaken.id);
+        read(stored.reason === 'The parcel entered return processing before the carrier decided this request.' && stored.reason_code === 'return_started',
+          'Infra snapshot: the change holds reason "The parcel entered return processing before the carrier decided this request." and, for programs, reason_code return_started');
+      });
+
+      // 4 and 9. Search, and a form that was open while the ledger changed.
+      const m = await seeded('normal', '01-normal-delivery', 'person-maya');
+      await m.page.locator('[data-search]').fill('Two paperback books');
+      await m.shows('[data-elsewhere]');
+      await step(m, {title: 'Search: the match is under another tab', action: 'Seed 01, as Maya. On "My deliveries", with the tab "Active" chosen, type "Two paperback books", a parcel that was delivered.',
+        expected: 'The page says nothing under "Active" matches and shows the parcel that does, instead of saying no parcel matches.',
+        highlight: [m.page.locator('[data-elsewhere]'), m.page.locator('[data-record-id=S102]')], tests: ['A search that matches nothing under the chosen tab shows the match it has under another, and says so',
+          'Under its own tab the match is listed without that note, and a search with no match at all says that none of the parcels matches']}, async ({see, read}) => {
+        see(await m.page.locator('[data-elsewhere]').innerText() === 'Nothing under "Active" matches "Two paperback books". One of your other parcels does:' && await m.page.locator('[data-record-id]').count() === 1,
+          'Note: "Nothing under "Active" matches "Two paperback books". One of your other parcels does:", followed by the row "Two paperback books", delivered');
+        const found = (await m.agent.call(T('shipments.list'), {query: 'Two paperback books', include_closed: true})).items;
+        read(found.length === 1 && found[0].id === 'S102' && found[0].status === 'delivered', 'Agent MCP shipments.list (query, include_closed): one parcel, S102, delivered');
+      });
+      await visit(m, '/track/S101/change/hold');
+      const until = (await m.flow.locator('[data-field=hold_until] option').evaluateAll(list => list.map(o => o.value).filter(Boolean)))[2];
+      await m.flow.locator('[data-field=hold_until]').selectOption(until); await m.submit.click(); await m.review();
+      await m.apply(event('transit_update', '2026-03-02T14:30:00Z', {shipment_id: 'S103', plan_revision: 1, status: 'in_transit', estimated_delivery: '2026-03-05'}));
+      await m.advance('2026-03-02T15:10:00Z');
+      await m.submit.click(); await m.closed();
+      await step(m, {title: 'A reviewed request is sent after another parcel and the clock moved', action: 'Open the Wool blanket, choose "Hold the parcel" and preview a hold. Before sending, Infra applies a carrier update to another parcel (S103) and then moves the clock by 40 minutes. Press "Send request to carrier".',
+        expected: 'The request is sent. Neither change concerns this parcel, so the page does not tell the person that the parcel changed.',
+        highlight: m.page.locator('[data-panel=pending]'), tests: ['Seed 01: a hold reviewed for one parcel is sent although the carrier updated another parcel in the meantime', 'Seed 01: it is sent although only the clock moved in the meantime',
+          'Seed 01: a request is withdrawn although the clock moved while the question was open']}, async ({see, read}) => {
+        see(m.where() === '/track/S101' && /Request waiting for the carrier/.test(await m.detail()), 'Back on "/track/S101": "Request waiting for the carrier"');
+        const holds = (await m.state()).data.changes.filter(c => c.shipment_id === 'S101' && c.kind === 'hold');
+        read(holds.length === 1 && holds[0].status === 'pending' && holds[0].target.hold_until === until, 'Infra snapshot: one hold request for S101, pending, hold_until ' + until);
+        read((await m.state()).clock === '2026-03-02T15:10:00Z', 'Infra snapshot: the clock is at 2026-03-02T15:10:00Z, forty minutes after the form was previewed');
+      });
+      await m.page.locator('[data-withdraw]').click(); await m.page.locator('dialog[open][data-step=confirm]').waitFor(); await m.submit.click(); await m.closed();
+      await visit(m, '/track/S101/change/hold');
+      await m.flow.locator('[data-field=hold_until]').selectOption(until); await m.submit.click(); await m.review();
+      await m.advance((await m.agent.call(T('options.get'), {id: 'S101'})).options.cutoff_at);
+      await m.submit.click();
+      await m.flow.locator('.form-error[data-code=cutoff_passed]').waitFor();
+      await step(m, {title: 'A refused request gives the real reason', action: 'Withdraw that request and preview the same hold again. Before sending, Infra moves the clock past the change cutoff. Press "Send request to carrier".',
+        expected: 'The form says the cutoff has passed, which is why the request cannot be made, and opens for editing again. Nothing is sent.',
+        highlight: m.flow.locator('.form-error'), tests: ['Seed 01: when the clock moved past the change cutoff, the form says so, sends nothing and is open again',
+          'Seed 01: when the parcel itself changed after the preview, the request is shown again before it is sent', 'Seed 01: sending it after that second look has one effect']}, async ({see, read}) => {
+        see(await m.flow.locator('.form-error').innerText() === 'The change cutoff for this delivery has passed.' && await m.flow.getAttribute('data-step') === 'edit', 'Error in the form: "The change cutoff for this delivery has passed."; the form is back at its first step');
+        read(!(await m.state()).data.changes.some(c => c.shipment_id === 'S101' && c.status === 'pending'), 'Infra snapshot: no pending request for S101');
+        read((await m.agent.call(T('options.get'), {id: 'S101'})).options.hold.reason === 'cutoff_passed', 'Agent MCP options.get: hold refused with cutoff_passed');
+      });
+
+      // 5, 2 and 3. A closed pickup point; the map; the wording of the frame.
+      const k = await seeded('closure', '07-closure-relocation', 'person-chloe');
+      await step(k, {title: 'Closed pickup point: the list', action: 'Seed 07 (closure), as Chloé. Open "My deliveries".',
+        expected: 'The row of the parcel waiting at the closed point says the point is closed, that the parcel cannot be collected there now and that the deadline has not moved. It is not presented as ready to collect.',
+        highlight: k.page.locator('[data-record-id=S119]'), tests: ['Seed 07: the row of a parcel waiting at a closed pickup point says the point is closed and that the deadline has not moved']}, async ({see, read}) => {
+        see(await k.page.locator('[data-record-id=S119] [data-row-line]').innerText() === 'Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Toronto time' &&
+          /Pickup point closed/.test(await k.page.locator('[data-record-id=S119]').innerText()),
+          'Row "Linen bedding": "Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Toronto time", tagged "Pickup point closed"');
+        const s = (await k.agent.call(T('shipments.get'), {id: 'S119'})).shipment;
+        read(s.status === 'at_pickup' && s.point.status === 'closed' && s.pickup.deadline === '2026-03-05T15:00:00.000Z', 'Agent MCP shipments.get: status at_pickup, point status closed, pickup deadline 2026-03-05T15:00:00.000Z (unchanged)');
+      });
+      await k.pick('S119');
+      await step(k, {title: 'Closed pickup point: the parcel and its pass', action: 'Choose "Linen bedding".',
+        expected: 'The page leads with the closure and the unchanged deadline, gives the carrier\'s note, and says the pass cannot be used there while the point is closed.',
+        highlight: [k.page.locator('[data-hero]'), k.page.locator('[data-pass]')], tests: ['Seed 07: its page says the point is closed and why, that it cannot be collected there, and that the deadline has not moved',
+          'Seed 07: its pass says it cannot be used while the point is closed, and until when it stays valid', 'Seed 07: the authorized collector is told the same, on the row, the page and their own pass',
+          'Seed 07: when the point reopens the page says ready, collect by and valid at again']}, async ({see, read}) => {
+        see(await k.page.locator('[data-hero-label]').innerText() === 'Pickup point closed — the deadline has not moved' && /Flooding in the market hall; closed until further notice\. It cannot be collected there while the point is closed\./.test(await k.page.locator('[data-hero-line]').innerText()),
+          'Top of the page: "Pickup point closed — the deadline has not moved", "Thu 5 Mar 2026, 10:00 Toronto time", "… is closed: Flooding in the market hall; closed until further notice. It cannot be collected there while the point is closed."');
+        see(await k.page.locator('[data-pass-validity]').innerText() === 'Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Toronto time; the pickup deadline has not moved.',
+          'Pass: "Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Toronto time; the pickup deadline has not moved."');
+        const pass = (await k.agent.call(T('pass.get'), {id: 'S119'})).pass;
+        read(pass.valid_now === true && pass.expires_at === '2026-03-05T15:00:00.000Z', 'Agent MCP pass.get: valid_now true, expires_at 2026-03-05T15:00:00.000Z; the pass is not expired, the point is closed');
+      });
+      await k.nav('locations');
+      await step(k, {title: 'Pickup points: a real map, with its credit', action: 'Go to "Pickup points".',
+        expected: 'The map is a picture of a real map, with the credit its licence asks for under it. The strip at the top and the line at the bottom of the page speak as the product does.',
+        highlight: [k.page.locator('[data-map-credit]'), k.page.locator('.strip')], tests: ['The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site',
+          'The strip, the footer, the map caption and the page description say nothing about the environment']}, async ({see, read}) => {
+        see(await k.page.locator('[data-map] image').getAttribute('href') === '/art/town.png' && await k.page.locator('[data-map-credit]').innerText() === 'Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec.',
+          'The map is the picture "/art/town.png"; under it: "Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec."');
+        see(await k.page.locator('.strip span').first().innerText() === 'Delivery Manager' && /^Northline Parcel · Delivery Manager\. A delivery date is an estimate/.test(await k.page.locator('footer').innerText()),
+          'Strip: "Delivery Manager". Footer: "Northline Parcel · Delivery Manager. A delivery date is an estimate until the parcel is out for delivery; the carrier decides every change request."');
+        const listed = (await k.agent.call(T('points.list'), {})).items;
+        read(listed.length === 6 && await k.page.locator('[data-map] [data-pin]').count() === 6, 'Agent MCP points.list: 6 pickup points, the 6 pins on the map');
+        const town = require('../../gui/site/art/town.json');
+        read(town.sha256 === require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname, '../../gui/site/art', 'town.png'))).digest('hex'), 'gui/site/art/town.json names the stored picture by its SHA-256 ' + town.sha256.slice(0, 16) + '…; its source and licence are in PROVENANCE.md');
+      });
+
+      // 7. Replacing an authorization.
+      const n = await seeded('replace', '05-delegation', 'person-maya');
+      await visit(n, '/track/S113');
+      await n.page.locator('[data-grant=G003] [data-replace]').click(); await n.settle();
+      await n.flow.locator('[data-field=collector_person_id]').selectOption('person-noor');
+      await n.submit.click(); await n.review();
+      await step(n, {title: 'Replacing an authorization: the person is named', action: 'Seed 05 (delegation), as Maya. Open the Knitting yarn, press "Replace" on Alex Rivera\'s authorization, choose Noor Haddad and press "Preview".',
+        expected: 'The review names whose authorization ends and until when it was valid. No internal ID is shown.',
+        highlight: n.flow.locator('[data-review]'), tests: ['Seed 05: replacing an authorization names the person whose authorization ends and when it would have ended',
+          'Seed 05: the parcel\'s history says the same, and the page shows no authorization ID']}, async ({see, read}) => {
+        const text = await n.flow.innerText();
+        see(/This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Toronto time\. That pass stops working at once\./.test(text) && !/\bG0\d\d\b/.test(await n.page.locator('#app').innerText()),
+          'Review: "This replaces Alex Rivera\'s authorization, which was valid until Thu 5 Mar 2026, 07:00 Toronto time. That pass stops working at once." No "G003" anywhere on the page');
+        const expires = await n.flow.locator('[data-field=expires_at]').inputValue();
+        const preview = (await n.agent.call(T('grant.preview'), {id: 'S113', collector_person_id: 'person-noor', expires_at: expires, replaces_grant_id: 'G003'})).preview;
+        read(preview.allowed === true && /This replaces Alex Rivera's authorization, which was valid until/.test(preview.summary) && !/G003/.test(preview.summary), 'Agent MCP grant.preview (replaces_grant_id G003): the summary names Alex Rivera and the time, and does not contain "G003"');
+      });
+
+      // 8. Narrow screens.
+      const e = await seeded('narrow-expiry', '08-expiry-return', 'person-maya');
+      await narrow(e);
+      await step(e, {title: 'At 390 px: My deliveries', action: 'Seed 08 (expiry and return), as Maya, in a window 390 px wide. Open "My deliveries".',
+        expected: 'Every tag stays inside its card, at one line\'s height, and the page does not scroll sideways.',
+        highlight: e.page.locator('[data-record-id=S122]'), tests: ['Seed 08 at 390px: the "Deadline passed" tag stays inside its card and no page scrolls sideways']}, async ({see, read}) => {
+        const size = await fits(e);
+        see(size.wide === 390 && size.tall <= 28 && /Deadline passed/.test(await e.page.locator('[data-record-id=S122]').innerText()), 'The page is 390 px wide with nothing beyond it; "Deadline passed" sits inside the card of "Seed packets"; the tallest of the ' + size.tags + ' tags is ' + size.tall + ' px');
+        read((await e.agent.call(T('shipments.list'), {})).items.length === await e.page.locator('[data-record-id]').count(), 'Agent MCP shipments.list: the same parcels as the rows on the page');
+      });
+      const q = await seeded('narrow-requests', '02-pending-changes');
+      await narrow(q);
+      await q.nav('requests');
+      await step(q, {title: 'At 390 px: Change requests', action: 'Seed 02 (pending changes), as Idris, in a window 390 px wide. Go to "Change requests".',
+        expected: 'A title that runs over several lines no longer stretches the tag beside it; each tag keeps one line\'s height.',
+        highlight: q.page.locator('#view .row').first(), tests: ['Seed 02 at 390px: on Change requests a tag keeps its height beside a title that wraps']}, async ({see, read}) => {
+        const size = await fits(q);
+        see(size.wide === 390 && size.tall <= 28 && size.tags > 0, 'The page is 390 px wide with nothing beyond it; the tallest of the ' + size.tags + ' tags is ' + size.tall + ' px');
+        read((await q.state()).data.changes.length >= await q.page.locator('[data-change-id]').count() && await q.page.locator('[data-change-id]').count() > 0, 'Infra snapshot: the requests on the page are requests of the ledger');
+      });
+      await narrow(n);
+      await n.flow.locator('[data-cancel]').click(); await n.closed();
+      await n.nav('collectors');
+      await step(n, {title: 'At 390 px: Collectors', action: 'Seed 05 again, in a window 390 px wide. Go to "Collectors".',
+        expected: 'Each authorization\'s tag keeps one line\'s height beside its text, and the page does not scroll sideways.',
+        highlight: n.page.locator('#view .row').first(), tests: ['Seed 05 at 390px: on Collectors every tag keeps its height and nothing runs off the side']}, async ({see, read}) => {
+        const size = await fits(n);
+        see(size.wide === 390 && size.tall <= 28 && size.tags >= 5, 'The page is 390 px wide with nothing beyond it; the tallest of the ' + size.tags + ' tags is ' + size.tall + ' px');
+        read((await n.state()).data.grants.length === 3, 'Infra snapshot: 3 authorizations in the ledger, each a row on the page');
       });
     }
     assert.deepEqual(problems, [], 'No script error or content-security violation');

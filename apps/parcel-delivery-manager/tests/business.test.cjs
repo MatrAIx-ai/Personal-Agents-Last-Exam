@@ -44,21 +44,33 @@ test('The page\'s own files are local, static and complete', () => {
   assert.deepEqual([...page.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]), ['/favicon.svg', '/site.css', '/app.js']);
   assert.doesNotMatch(page, /<style|style=|<script(?![^>]*\bsrc=)|\son[a-z]+=/i);
   // Nothing is fetched from another origin: the only absolute addresses are XML namespaces.
-  for (const name of files) assert.deepEqual((text(name).match(/https?:\/\/[^"'\s)]+/g) || []).filter(u => !u.startsWith('http://www.w3.org/')), [], name);
+  for (const name of files.filter(name => !name.endsWith('.png'))) assert.deepEqual((text(name).match(/https?:\/\/[^"'\s)]+/g) || []).filter(u => !u.startsWith('http://www.w3.org/')), [], name);
   assert.deepEqual((controller.match(/https?:\/\/[^"'\s)]+/g) || []).filter(u => !u.startsWith('http://www.w3.org/')), []);
-  // Pictures are plain drawings: no script, no event handler, no link out, no embedded document.
+  // Vector pictures are plain drawings: no script, no event handler, no link out, no embedded document.
   const pictures = files.filter(name => name.endsWith('.svg'));
   for (const name of pictures) assert.doesNotMatch(text(name), /<script|<foreignObject|\son[a-z]+=|href=|<image|<use|url\(/i, name);
-  assert.deepEqual(files.filter(name => !/\.(html|css|svg|json)$/.test(name)), []);
+  // The one picture that is not a vector drawing is the map.
+  assert.deepEqual(files.filter(name => !/\.(html|css|svg|json)$/.test(name)), ['art/town.png']);
   // Every picture the controller or the stylesheet names exists, and every picture is used.
-  const stages = ['label', 'transit', 'hold', 'out', 'failed', 'pickup', 'counter', 'delivered', 'collected', 'return'], kinds = ['counter', 'locker'];
-  for (const stage of stages) assert.ok(controller.includes("'" + stage + "'"), 'Controller names the picture of ' + stage);
-  const named = ['favicon.svg', 'art/logo.svg', 'art/town.svg', 'art/town.json', ...stages.map(x => 'art/stage-' + x + '.svg'), ...kinds.map(x => 'art/kind-' + x + '.svg')];
+  const statuses = ['label', 'transit', 'hold', 'out', 'failed', 'delivered', 'collected', 'return'], kinds = ['counter', 'locker'];
+  for (const name of [...statuses.map(x => 'status-' + x), ...kinds.map(x => 'kind-' + x)]) assert.ok(controller.includes("'" + name + "'"), 'Controller names the icon ' + name);
+  const named = ['favicon.svg', 'art/logo.svg', 'art/town.png', 'art/town.json', ...statuses.map(x => 'art/status-' + x + '.svg'), ...kinds.map(x => 'art/kind-' + x + '.svg')];
   assert.deepEqual(files.filter(name => !['index.html', 'site.css'].includes(name)).sort(), named.slice().sort());
-  for (const name of ['/art/logo.svg', '/art/town.svg', '/art/town.json', '/art/stage-', '/art/kind-']) assert.ok(controller.includes(name), name);
+  for (const name of ['/art/logo.svg', '/art/town.png', '/art/town.json', "'/art/' + art(s) + '.svg'", '/art/kind-']) assert.ok(controller.includes(name), name);
   assert.doesNotMatch(text('site.css'), /url\(|@import/);
-  // The map picture is generated from the catalog's coordinates and is up to date.
-  assert.deepEqual(require('../scripts/build-town-map.cjs').build({check: true}), []);
+  // The status and kind icons are third-party files kept as published, each with its licence notice; the licence text ships with the package.
+  for (const name of named.filter(x => /art\/(status|kind)-/.test(x))) assert.match(text(name), /^<!-- @license lucide-static v[\d.]+ - ISC -->\n<svg\n/, name);
+  assert.match(fs.readFileSync(path.resolve(__dirname, '../licenses/lucide-LICENSE.txt'), 'utf8'), /^ISC License\n\nCopyright \(c\) \d{4} Lucide Icons and Contributors/);
+  // The map is a stored picture of a real map: its index matches the picture byte for byte, covers
+  // every pickup point, and carries the credit its licence asks for, which the page shows.
+  const map = require('../scripts/build-town-map.cjs'), town = JSON.parse(text('art/town.json'));
+  assert.deepEqual(map.build({check: true}), []);
+  assert.equal(town.sha256, require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(site, 'art/town.png'))).digest('hex'));
+  assert.match(town.credit, /^Contains information licensed under the Open Government Licence – Canada\. /);
+  assert.ok(controller.includes('state.town.credit'), 'The page shows the map\'s credit');
+  assert.match(fs.readFileSync(path.resolve(__dirname, '../PROVENANCE.md'), 'utf8'), /open\.canada\.ca\/en\/open-government-licence-canada/);
+  // Pages speak as the product does: nothing on them talks about the environment they run in.
+  for (const [name, body] of [['index.html', page], ['app.js', controller.replace(/^\s*\/\/.*$/gm, '')]]) assert.doesNotMatch(body, /fictional|sample data|invented|synthetic|run clock|not a navigation map|is a drawing/i, name);
   // Each declared route is an address the controller answers.
   assert.deepEqual(gui.routes.map(r => r.path), ['/', '/track', '/locations', '/requests', '/collectors', '/notices']);
   for (const r of gui.routes.slice(1)) assert.ok(controller.includes(r.path), 'Controller answers ' + r.path);

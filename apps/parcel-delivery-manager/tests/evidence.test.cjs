@@ -17,7 +17,7 @@ const acceptance = fs.readFileSync(path.join(__dirname, 'web/acceptance.cjs'), '
 test('the GUI evidence index covers every workflow with ordered steps, their screenshots and their checks', () => {
   assert.equal(record.app_version, require('../app.json').version, 'Evidence was captured from this App version');
   assert.match(record.code_commit, /^[0-9a-f]{40}$/);
-  assert.deepEqual(record.workflows.map(w => w.id), ['W1', 'W2', 'W3', 'W4', 'D1']);
+  assert.deepEqual(record.workflows.map(w => w.id), ['W1', 'W2', 'W3', 'W4', 'D1', 'R1']);
   const files = new Set(fs.readdirSync(path.join(dir, 'screens')));
   const used = new Set();
   for (const w of record.workflows) {
@@ -27,7 +27,7 @@ test('the GUI evidence index covers every workflow with ordered steps, their scr
       assert.ok(files.has(file) && fs.statSync(path.join(dir, s.screenshot)).size > 5000, s.screenshot);
       used.add(file);
       assert.ok(s.action && s.expected && s.observed.length >= 1 && s.state.length >= 1, w.id + '.' + s.n + ' states an action, an expectation, what the page showed and what was read independently');
-      assert.match(s.address, /^\/(\?|track\/|locations|$)/, w.id + '.' + s.n + ' records the address the page was at');
+      assert.match(s.address, /^\/(\?|track\/|locations|requests|collectors|notices|$)/, w.id + '.' + s.n + ' records the address the page was at');
       assert.ok(index.includes('### ' + w.id + '.' + s.n + ' ' + s.title) && index.includes('](' + s.screenshot + ')'), w.id + '.' + s.n + ' is in the index');
       // Each cited acceptance check is a check that the browser acceptance really makes.
       for (const name of s.tests) assert.ok(acceptance.includes("record('" + name.replace(/'/g, "\\'") + "'"), w.id + '.' + s.n + ' cites an acceptance check that exists: ' + name);

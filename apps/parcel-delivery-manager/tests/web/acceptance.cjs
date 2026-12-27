@@ -31,6 +31,8 @@ const registry = path.join(appDir, 'web.registry.json');
 const out = path.resolve(process.argv[2] || process.env.PALE_WEB_REPORT_DIR || '.artifacts/parcel-web');
 // The browser is put in a zone far from the carrier's; the page must still show the App's zones.
 const BROWSER_ZONE = 'Asia/Tokyo';
+// Words a product page has no reason to say: about the environment it runs in, or codes and IDs meant for programs.
+const ENVIRONMENT_WORDS = /fictional|sample data|invented|synthetic|run clock|[a-z]+_[a-z]+: |\bperson-[a-z]+\b|\b[GC]0\d\d\b/i;
 // What a person can act on, apart from the buttons that send a form; those are driven one by one below.
 const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #app [role=button]';
 
@@ -112,6 +114,8 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     for (const address of list) {
       await w.visit(address);
       const first = await w.print(), drawn = await w.pictures(), forms = await w.flow.count();
+      // A page speaks as the product does: nothing on it talks about the environment it runs in or shows an internal code.
+      assert.doesNotMatch(await page.locator('#app').innerText(), ENVIRONMENT_WORDS, 'Wording at ' + address);
       await page.reload(); await w.settle();
       const reloaded = await w.print();
       await w.nav('notices');
@@ -122,6 +126,8 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
       const entry = {run: w.run, address, view: first.view, title: first.title, forms, direct: Boolean(first.view), reload: same(first, reloaded), back: same(first, back) && backAt === address, forward: forward === 'notices', pictures: drawn};
       report.addresses.push(entry);
       assert.ok(entry.direct && entry.reload && entry.back && entry.forward && entry.pictures, 'Address ' + address + ': ' + JSON.stringify(entry));
+      // The walk ends on Notices, so that page is read too.
+      assert.doesNotMatch(await page.locator('#app').innerText(), ENVIRONMENT_WORDS, 'Wording at /notices, after ' + address);
     }
   }
 
@@ -212,7 +218,8 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
       same(await stages.evaluateAll(list => list.map(x => [x.dataset.stage, x.dataset.state])), [['Label created', 'done'], ['In transit', 'current'], ['Out for delivery', 'todo'], ['Delivered', 'todo']]) &&
       gauge.now === '2' && gauge.max === '4' && gauge.words === 'Stage 2 of 4: In transit' && gauge.width > 300 && Math.abs(gauge.width - gauge.room) < 2 &&
       Math.abs(gauge.filled / gauge.width - 1 / 3) < 0.01 && /27 Feb, 11:00/.test(await stages.first().innerText()));
-    record('A picture of the stage stands beside the date', await hero.locator('img').getAttribute('data-art') === 'transit' && await hero.locator('img').evaluate(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width > 150));
+    record('A small status icon stands beside the date', await hero.locator('img').getAttribute('data-art') === 'status-transit' &&
+      await hero.locator('img').evaluate(i => { const b = i.getBoundingClientRect(); return i.complete && i.naturalWidth > 0 && b.width >= 32 && b.width <= 48 && b.height === b.width; }));
     const entries = await page.locator('[data-panel=timeline] .history tbody tr').evaluateAll(rows => rows.map(x => (x.dataset.day ? 'day:' + x.dataset.day : x.querySelector('time').textContent + ' ' + x.dataset.event)));
     record('Tracking history is grouped by day, newest first, each entry with its time and what happened',
       same(entries, ['day:2026-03-01', '07:00 in_transit', 'day:2026-02-27', '11:00 label_created']) && /Sun 1 Mar 2026 — yesterday/.test(await page.locator('[data-day="2026-03-01"]').innerText()) &&
@@ -291,21 +298,46 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     await submit.click(); await w.closed();
     record('Withdrawing in the browser cancels the request in the App', !/Request waiting for the carrier/.test(await w.detail()) && (await w.snapshot()).changes.find(c => c.id === s2.change_id).status === 'cancelled');
 
-    // ---- Stale edit: the App changed after the form was opened ----
+    // ---- A form that was open while the ledger changed ----
+    // The App's version moves with every change in the account. That alone must not refuse a request the
+    // person has reviewed: the request is checked again, and what the page then says is what is true.
+    const holdsOf = async () => (await w.snapshot()).changes.filter(c => c.shipment_id === 'S001' && c.kind === 'hold');
+    const fresh = async () => (await agent.call(T('shipments.list'), {})).version;
+    const otherRedirect = async id => { const p = await agent.call(T('change.preview'), {id: 'S003', kind: 'redirect', point_id: 'P03'});
+      return agent.call(T('change.submit'), {id: 'S003', kind: 'redirect', point_id: 'P03', confirmation: p.preview.confirmation, expected_version: p.version, request_id: id}); };
+    const ownDate = async (id, day) => { const p = await agent.call(T('change.preview'), {id: 'S001', kind: 'reschedule', delivery_date: day});
+      return agent.call(T('change.submit'), {id: 'S001', kind: 'reschedule', delivery_date: day, confirmation: p.preview.confirmation, expected_version: p.version, request_id: id}); };
+    const previewHold = async () => { await flow.locator('[data-field=hold_until]').selectOption('2026-03-08'); await submit.click(); await w.review(); };
     await page.locator('[data-change=hold]').click(); await w.settle();
-    await flow.locator('[data-field=hold_until]').selectOption('2026-03-08');
-    await submit.click(); await w.review();
-    const p3 = await agent.call(T('change.preview'), {id: 'S003', kind: 'redirect', point_id: 'P03'});
-    await agent.call(T('change.submit'), {id: 'S003', kind: 'redirect', point_id: 'P03', confirmation: p3.preview.confirmation, expected_version: p3.version, request_id: 'web-concurrent'});
+    await previewHold();
+    const s3 = await otherRedirect('web-concurrent');
     // Longer than the page waits between two looks at the ledger.
     await page.waitForTimeout(3600);
     record('An open form is not redrawn while the ledger changes under it', await flow.getAttribute('data-step') === 'review' && await flow.locator('[data-field=hold_until]').inputValue() === '2026-03-08' && w.where() === '/track/S001/change/hold');
+    await submit.click(); await w.closed();
+    let holds = await holdsOf();
+    record('A reviewed request is sent when only another parcel changed while its form was open', s3.status === 'committed' && holds.length === 1 && holds[0].status === 'pending' &&
+      holds[0].target.hold_until === '2026-03-08' && /Request waiting for the carrier/.test(await w.detail()));
+    await w.shot('4-sent-after-another-parcel-changed');
+    // The same holds for a question with no preview: the dialog is open while another parcel changes.
+    await page.locator('[data-withdraw]').click(); await page.locator('dialog[open][data-step=confirm]').waitFor();
+    const s3back = await agent.call(T('change.cancel'), {id: s3.change_id, expected_version: await fresh(), request_id: 'web-concurrent-back'});
+    await submit.click(); await w.closed();
+    record('A request is withdrawn when only another parcel changed while the question was open', s3back.status === 'committed' && (await holdsOf())[0].status === 'cancelled' && !/Request waiting for the carrier/.test(await w.detail()));
+    // When the parcel itself can no longer take the request, the page gives the App's reason for that.
+    await page.locator('[data-change=hold]').click(); await w.settle();
+    await previewHold();
+    const mine = await ownDate('web-own-pending', '2026-03-07');
     await submit.click();
-    await flow.locator('.form-error[data-code=stale_version]').waitFor();
-    record('A stale form shows the conflict and sends nothing', /changed/i.test(await flow.locator('.form-error').innerText()) && await flow.isVisible() &&
-      !(await w.snapshot()).changes.some(c => c.shipment_id === 'S001' && c.status === 'pending'));
-    await w.shot('4-stale-conflict');
+    await flow.locator('.form-error[data-code=change_pending]').waitFor();
+    record('A reviewed request that the parcel can no longer take is refused with the real reason, and the form is open again', mine.status === 'committed' &&
+      /Another change for this parcel is still waiting for the carrier/.test(await flow.locator('.form-error').innerText()) && !/changed while the form was open/.test(await flow.innerText()) &&
+      await flow.getAttribute('data-step') === 'edit' && (await holdsOf()).length === 1);
+    await w.shot('4-refused-with-the-real-reason');
+    await agent.call(T('change.cancel'), {id: mine.change_id, expected_version: await fresh(), request_id: 'web-own-pending-back'});
     await w.cancel();
+    // The other parcel is left as the checks below expect it: with a request waiting.
+    record('The other parcel has a request waiting again', (await otherRedirect('web-concurrent-again')).status === 'committed');
     await w.refresh();
 
     // ---- Lost response: the write committed but the browser never heard back ----
@@ -322,13 +354,13 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     record('A lost response is shown as a failure, not as success', dropped === 1 && await flow.isVisible());
     await page.unroute('**/api/call');
     await submit.click(); await w.closed();
-    const holds = (await w.snapshot()).changes.filter(c => c.shipment_id === 'S001' && c.kind === 'hold');
-    record('Retrying after a lost response has exactly one effect', holds.length === 1 && holds[0].status === 'pending' && /Request waiting for the carrier/.test(await w.detail()));
+    const after = await holdsOf();
+    record('Retrying after a lost response has exactly one effect', after.length === holds.length + 1 && after.filter(c => c.status === 'pending').length === 1 && /Request waiting for the carrier/.test(await w.detail()));
 
     // ---- View 5: pass and collector authorization ----
     await w.select('S002');
     record('Recipient sees their own valid pickup pass', await page.locator('[data-pass-code]').innerText() === 'K7QM-4R2X' &&
-      /Valid at Larchmere Pharmacy counter until Wed 4 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-pass]').innerText()) && await hero.locator('img').getAttribute('data-art') === 'counter');
+      /Valid at Larchmere Pharmacy counter until Wed 4 Mar 2026, 10:00 Toronto time/.test(await page.locator('[data-pass]').innerText()) && await hero.locator('img').getAttribute('data-art') === 'kind-counter');
     text = await w.detail();
     record('Times are shown in the carrier\'s and the point\'s own zone whatever the browser\'s zone is, with no raw timestamp',
       await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone) === BROWSER_ZONE && /Collect by\s+Wed 4 Mar 2026, 10:00 Toronto time/.test(text) &&
@@ -360,7 +392,8 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
       await flow.locator('[data-field=collector_person_id]').inputValue() === 'person-alex');
     await flow.locator('[data-field=expires_at]').selectOption('2026-03-04T10:00:00Z');
     await submit.click(); await w.review();
-    record('Replacement preview says the old pass stops working', /replaces authorization G001/.test(await flow.innerText()));
+    record('Replacement preview names whose authorization ends and says the old pass stops working, with no internal ID',
+      /This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Toronto time\. That pass stops working at once\./.test(await flow.innerText()) && !/\bG0\d\d\b/.test(await flow.innerText()));
     await submit.click(); await w.closed();
     const swapped = (await w.snapshot()).grants.map(g => [g.id, g.status, g.expires_at, g.replaces_grant_id]);
     record('Replacing in the browser swaps the authorization in one step', /Replaced/.test(await page.locator('[data-grant=G001]').innerText()) && /Current/.test(await page.locator('[data-grant=G002]').innerText()) &&
@@ -457,7 +490,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     const acted = report.controls.filter(c => c.run === 'recipient');
     record('Every link, button, list and map pin on every page does something: it opens an address, changes the page, asks before acting or reads the App again',
       acted.length >= 140 && acted.every(c => c.effect) && ['opens ', 'changes the page', 'asks before acting', 'reads the App again', 'stays on this page'].every(kind => acted.some(c => c.effect.startsWith(kind))));
-    record('Every picture the pages name arrived', w.missing.length === 0 && w.asked.some(u => u.endsWith('/art/town.svg')) && w.asked.some(u => u.endsWith('/art/stage-transit.svg')) && w.asked.some(u => u.endsWith('/art/kind-locker.svg')));
+    record('Every picture the pages name arrived', w.missing.length === 0 && w.asked.some(u => u.endsWith('/art/town.png')) && w.asked.some(u => u.endsWith('/art/status-transit.svg')) && w.asked.some(u => u.endsWith('/art/kind-locker.svg')));
 
     // ---- Business-only access: forbidden requests sent directly from the page ----
     await w.visit('/');
@@ -527,7 +560,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     text = await v.detail();
     record('Failed delivery shows its reason, the action deadline and the recovery options', /Delivery failed/.test(text) && /Nobody was available to receive the parcel/.test(text) &&
       /Choose a new option by\s+Fri 6 Mar 2026, 15:00 Toronto time/.test(text) && await v.page.locator('[data-change=reschedule]').count() === 1 && await v.page.locator('[data-change=redirect]').count() === 1 &&
-      await v.page.locator('[data-hero] img').getAttribute('data-art') === 'failed' && await v.page.locator('[data-panel=progress]').getAttribute('data-tone') === 'bad');
+      await v.page.locator('[data-hero] img').getAttribute('data-art') === 'status-failed' && await v.page.locator('[data-panel=progress]').getAttribute('data-tone') === 'bad');
     await v.shot('1-delivery-failed');
     // Recover a second failed parcel through the page: choose a new date, the carrier applies it.
     await v.applyEvent({event_id: 'web-failed-2', at: '2026-03-04T20:05:00Z', operation: 'carrier.delivery_failed',
@@ -558,7 +591,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     await v.refresh(); await v.select('S001');
     text = await v.detail();
     record('Return in progress is shown with its reason and no change is offered', /Returning to sender/.test(text) && /No delivery option was chosen/.test(text) &&
-      await v.page.locator('[data-blocked=return_started]').count() === 1 && await v.page.locator('[data-change]').count() === 0 && await v.page.locator('[data-hero] img').getAttribute('data-art') === 'return');
+      await v.page.locator('[data-blocked=return_started]').count() === 1 && await v.page.locator('[data-change]').count() === 0 && await v.page.locator('[data-hero] img').getAttribute('data-art') === 'status-return');
     const forcedChange = await v.direct(T('change.submit'), {id: 'S001', kind: 'redirect', point_id: 'P01', confirmation: 'cf-guess', expected_version: (await v.infra.call('env.snapshot')).version, request_id: 'web-forced'});
     record('A change sent directly for a returning parcel is refused', forcedChange.body.status === 'return_started');
     await v.shot('3-returning');
@@ -574,7 +607,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     await v.select('S003');
     record('A parcel out for delivery is listed under Arriving today with its stage on the progress bar', arriving &&
       await v.page.locator('[data-hero-headline]').innerText() === 'Sat 7 Mar 2026 — today' && await v.page.locator('[data-stage="Out for delivery"]').getAttribute('data-state') === 'current' &&
-      await v.page.locator('[data-panel=progress] .bar').getAttribute('aria-valuenow') === '3' && await v.page.locator('[data-hero] img').getAttribute('data-art') === 'out');
+      await v.page.locator('[data-panel=progress] .bar').getAttribute('aria-valuenow') === '3' && await v.page.locator('[data-hero] img').getAttribute('data-art') === 'status-out');
     await v.applyEvent({event_id: 'web-delivered', at: '2026-03-07T18:30:00Z', operation: 'carrier.delivered', payload: {shipment_id: 'S003', plan_revision: 2, signed_by: 'M. Chen'}});
     await v.refresh(); await v.list('closed');
     const signed = await line('S003');
@@ -650,7 +683,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     await u.select('S001', 'closed');
     text = await u.detail();
     record('The handoff is shown with who collected and where', /Collected/.test(text) && /Collected at Quay Street depot counter by Maya Chen/.test(text) && await u.page.locator('[data-pass]').count() === 0 &&
-      await u.page.locator('[data-hero] img').getAttribute('data-art') === 'collected');
+      await u.page.locator('[data-hero] img').getAttribute('data-art') === 'status-collected');
 
     // ================= Restricted profile: reads only =================
     const r = await open('read-only', 'scenario');
@@ -741,6 +774,199 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     record('Back from a parcel returns to the same search and the same rows', await h.rows().count() === 24 && await h.page.locator('[data-search]').inputValue() === 'book box');
     await addresses(h, ['/', '/?show=closed', '/requests', '/collectors', '/track/' + firstBox.id]);
     record('With two years of history every address still shows the same view on a direct visit, after a reload, and going back', report.addresses.filter(x => x.run === 'history').length === 5);
+
+    // ================= The review of 27 December 2026: each point as it describes it, on the seed it names =================
+    const seeded = (run, seed, actor) => open(run, 'sandbox', () => loadSeed({seed, ...(actor ? {actor} : {}), run, stateDir, registry}));
+    const carrier = (operation, at, payload) => ({event_id: 'web-review-' + operation + '-' + at, at, operation: 'carrier.' + operation, payload});
+    const moveClock = async (x, at) => x.infra.call('env.advance_time', {request_id: 'web-review-' + at, expected_version: (await x.infra.call('env.snapshot')).version, virtual_now: at});
+    const words = x => x.page.locator('#app').innerText();
+    const fits = x => x.page.evaluate(() => ({wide: document.documentElement.scrollWidth, window: document.documentElement.clientWidth,
+      tall: [...document.querySelectorAll('#view .tag')].filter(t => t.getBoundingClientRect().height > 28).length,
+      outside: [...document.querySelectorAll('#view .tag')].filter(t => { const card = t.closest('.parcel, .row, .card, .place'); return card && t.getBoundingClientRect().right > card.getBoundingClientRect().right + 1; }).length}));
+
+    // -- 1. An address change with no date asks for the next available day and never plans a past one --
+    const f = await seeded('review-failed', '06-failed-delivery', 'person-idris');
+    await f.visit('/track/S116/change/address');
+    record('After a failed attempt the address form offers the next available day and days from tomorrow on, never the day that failed',
+      same((await f.flow.locator('[data-field=delivery_date] option').allInnerTexts()).slice(0, 2), ['Next available delivery day', 'Wed 4 Mar 2026 — tomorrow']) &&
+      !(await f.flow.locator('[data-field=delivery_date] option').evaluateAll(list => list.map(o => o.value))).includes('2026-03-02'));
+    await f.submit.click(); await f.review();
+    text = await f.flow.locator('[data-review]').innerText();
+    record('With no date chosen the review says the next available delivery day and names no day that has passed', /on the next available delivery day/.test(text) && /Requested\s+Home delivery to Office — 240 Tide Street, Harlow Bay \(date to be scheduled\)/.test(text) &&
+      !/2 Mar/.test(text.split('Requested')[1]));
+    await f.submit.click(); await f.closed();
+    const moved = (await f.snapshot()).changes.find(c => c.shipment_id === 'S116' && c.status === 'pending');
+    record('The request the App holds has no date', same(moved.target, {mode: 'home', address_id: 'addr-idris-office', point_id: null, delivery_date: null, hold_until: null}));
+    await f.applyEvent(carrier('change_resolved', '2026-03-03T15:30:00Z', {shipment_id: 'S116', change_id: moved.id, base_plan_revision: 1, decision: 'applied', reason: null}));
+    await f.refresh();
+    text = await f.detail();
+    record('Once the carrier applies it the parcel shows no past delivery day and every change is still open', await f.page.locator('[data-hero-headline]').innerText() === 'To be scheduled' &&
+      !/2 Mar|yesterday/.test(await f.page.locator('[data-hero]').innerText() + await f.page.locator('[data-panel=details]').innerText()) && /Delivery plan\s+Home delivery to Office — 240 Tide Street, Harlow Bay/.test(text) &&
+      await f.page.locator('[data-blocked]').count() === 0 && await f.page.locator('[data-change]').count() === 4 && (await f.agent.call(T('options.get'), {id: 'S116'})).options.reschedule.allowed === true);
+    await f.shot('1-address-change-without-a-date');
+    const past = await f.direct(T('change.preview'), {id: 'S116', kind: 'address', address_id: 'addr-idris-home', delivery_date: '2026-03-02'});
+    const pastSent = await f.direct(T('change.submit'), {id: 'S116', kind: 'address', address_id: 'addr-idris-home', delivery_date: '2026-03-02', confirmation: 'cf-guess',
+      expected_version: (await f.infra.call('env.snapshot')).version, request_id: 'web-review-past'});
+    record('A day that has passed is refused when sent directly, at preview and at submission', past.body.preview.allowed === false && past.body.preview.reason === 'date_out_of_range' && pastSent.body.status === 'date_out_of_range');
+
+    // -- 6. A request closed by the parcel's return gives its reason as a sentence, with no code --
+    const g = await seeded('review-return', '06-failed-delivery', 'person-idris');
+    await g.visit('/track/S116/change/pickup-point');
+    await g.flow.locator('[data-choice=point_id] button').first().click();
+    await g.submit.click(); await g.review(); await g.submit.click(); await g.closed();
+    const overtaken = (await g.snapshot()).changes.find(c => c.shipment_id === 'S116' && c.status === 'pending');
+    await g.applyEvent(carrier('deadline_reached', '2026-03-04T19:30:00Z', {shipment_id: 'S116', deadline: 'failure_action'}));
+    await g.refresh(); await g.nav('requests');
+    const closedRow = await g.page.locator('[data-change-id="' + overtaken.id + '"]').innerText(), stored = (await g.snapshot()).changes.find(c => c.id === overtaken.id);
+    record('A request closed by the parcel\'s return gives its reason as a sentence, with no code in front of it', /Rejected/.test(closedRow) &&
+      closedRow.includes(' · The parcel entered return processing before the carrier decided this request.') && !/return_started/.test(closedRow) &&
+      stored.reason === 'The parcel entered return processing before the carrier decided this request.' && stored.reason_code === 'return_started');
+    await g.shot('6-reason-as-a-sentence');
+    await addresses(g, ['/requests', '/track/S116']);
+
+    // -- 4. A search says where its match is --
+    const m = await seeded('review-normal', '01-normal-delivery', 'person-maya');
+    await m.page.locator('[data-search]').fill('Two paperback books');
+    await m.page.locator('[data-elsewhere]').waitFor(); await m.settle();
+    record('A search that matches nothing under the chosen tab shows the match it has under another, and says so', m.where() === '/?q=Two+paperback+books' &&
+      await m.page.locator('[data-elsewhere]').innerText() === 'Nothing under "Active" matches "Two paperback books". One of your other parcels does:' &&
+      same(await m.rows().evaluateAll(list => list.map(x => x.dataset.recordId)), ['S102']) && await m.page.locator('#view .empty').count() === 0);
+    await m.shot('4-search-shows-the-match');
+    await m.visit('/?show=closed&q=Two+paperback+books');
+    const inItsTab = await m.page.locator('[data-elsewhere]').count() === 0 && same(await m.rows().evaluateAll(list => list.map(x => x.dataset.recordId)), ['S102']);
+    await m.visit('/?q=zzzz');
+    record('Under its own tab the match is listed without that note, and a search with no match at all says that none of the parcels matches', inItsTab &&
+      await m.rows().count() === 0 && /None of your parcels matches "zzzz"/.test(await m.page.locator('#view .empty').innerText()));
+
+    // -- 9. A hold reviewed for one parcel, while another parcel changes or only the clock moves --
+    await m.visit('/track/S101/change/hold');
+    const until = (await m.flow.locator('[data-field=hold_until] option').evaluateAll(list => list.map(o => o.value).filter(Boolean)))[2];
+    const reviewHold = async () => { await m.visit('/track/S101/change/hold'); await m.flow.locator('[data-field=hold_until]').selectOption(until); await m.submit.click(); await m.review(); };
+    const holdsOn = async () => (await m.snapshot()).changes.filter(c => c.shipment_id === 'S101' && c.kind === 'hold').map(c => c.status);
+    const current = async () => (await m.agent.call(T('shipments.list'), {})).version;
+    await reviewHold();
+    const elsewhere = await m.applyEvent(carrier('transit_update', '2026-03-02T14:30:00Z', {shipment_id: 'S103', plan_revision: 1, status: 'in_transit', estimated_delivery: '2026-03-05'}));
+    await m.submit.click(); await m.closed();
+    record('Seed 01: a hold reviewed for one parcel is sent although the carrier updated another parcel in the meantime', elsewhere.status === 'committed' && same(await holdsOn(), ['pending']) &&
+      m.where() === '/track/S101' && /Request waiting for the carrier/.test(await m.detail()));
+    await m.page.locator('[data-withdraw]').click(); await m.page.locator('dialog[open][data-step=confirm]').waitFor(); await m.submit.click(); await m.closed();
+    await reviewHold();
+    const later = await moveClock(m, '2026-03-02T15:10:00Z');
+    await m.submit.click(); await m.closed();
+    record('Seed 01: it is sent although only the clock moved in the meantime', later.status === 'committed' && same(await holdsOn(), ['cancelled', 'pending']) &&
+      /Up to date as of Mon 2 Mar 2026, 10:10 Toronto time/.test(await m.page.locator('#status').innerText()));
+    await m.shot('9-sent-after-the-clock-moved');
+    // The question was open when the clock moved: the request is withdrawn all the same.
+    await m.page.locator('[data-withdraw]').click(); await m.page.locator('dialog[open][data-step=confirm]').waitFor();
+    await moveClock(m, '2026-03-02T15:20:00Z');
+    await m.submit.click(); await m.closed();
+    record('Seed 01: a request is withdrawn although the clock moved while the question was open', same(await holdsOn(), ['cancelled', 'cancelled']));
+    // The parcel itself changed after the preview, and the request is still possible: the person looks again before it goes.
+    await reviewHold();
+    await moveClock(m, '2026-03-02T15:30:00Z');
+    const day = (await m.agent.call(T('options.get'), {id: 'S101'})).options.reschedule.earliest_date;
+    const between = await m.agent.call(T('change.preview'), {id: 'S101', kind: 'reschedule', delivery_date: day});
+    const came = await m.agent.call(T('change.submit'), {id: 'S101', kind: 'reschedule', delivery_date: day, confirmation: between.preview.confirmation, expected_version: between.version, request_id: 'web-review-own'});
+    const went = await m.agent.call(T('change.cancel'), {id: came.change_id, expected_version: await current(), request_id: 'web-review-own-back'});
+    await m.submit.click();
+    await m.flow.locator('.form-error[data-code=review_again]').waitFor();
+    record('Seed 01: when the parcel itself changed after the preview, the request is shown again before it is sent', came.status === 'committed' && went.status === 'committed' &&
+      /This parcel changed after you previewed the request/.test(await m.flow.locator('.form-error').innerText()) && await m.flow.getAttribute('data-step') === 'review' &&
+      await m.flow.locator('[data-review]').isVisible() && same(await holdsOn(), ['cancelled', 'cancelled']));
+    await m.submit.click(); await m.closed();
+    record('Seed 01: sending it after that second look has one effect', same(await holdsOn(), ['cancelled', 'cancelled', 'pending']));
+    await m.page.locator('[data-withdraw]').click(); await m.page.locator('dialog[open][data-step=confirm]').waitFor(); await m.submit.click(); await m.closed();
+    await reviewHold();
+    const cutoff = (await m.agent.call(T('options.get'), {id: 'S101'})).options.cutoff_at;
+    await moveClock(m, cutoff);
+    await m.submit.click();
+    await m.flow.locator('.form-error[data-code=cutoff_passed]').waitFor();
+    record('Seed 01: when the clock moved past the change cutoff, the form says so, sends nothing and is open again',
+      await m.flow.locator('.form-error').innerText() === 'The change cutoff for this delivery has passed.' && !/changed while the form was open/.test(await m.flow.innerText()) &&
+      await m.flow.getAttribute('data-step') === 'edit' && same(await holdsOn(), ['cancelled', 'cancelled', 'cancelled']));
+    await m.shot('9-the-real-reason');
+    await m.cancel();
+
+    // -- 5. A parcel waiting at a pickup point that is closed --
+    const k = await seeded('review-closure', '07-closure-relocation', 'person-chloe');
+    const closedLine = 'Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Toronto time';
+    let rowText = await k.page.locator('[data-record-id=S119]').innerText();
+    record('Seed 07: the row of a parcel waiting at a closed pickup point says the point is closed and that the deadline has not moved',
+      await k.page.locator('[data-record-id=S119] [data-row-line]').innerText() === closedLine && /Pickup point closed/.test(rowText) && !/Collect by/.test(rowText));
+    await k.select('S119', 'action');
+    text = await k.detail();
+    record('Seed 07: its page says the point is closed and why, that it cannot be collected there, and that the deadline has not moved',
+      await k.page.locator('[data-hero-label]').innerText() === 'Pickup point closed — the deadline has not moved' && (await k.page.locator('[data-hero-headline]').innerText()).startsWith('Thu 5 Mar 2026, 10:00 Toronto time') &&
+      (await k.page.locator('[data-hero-line]').innerText()).startsWith('Waiting at Wexcombe Market service desk — 2 Wexcombe Market, Harlow Bay. Wexcombe Market service desk is closed: Flooding in the market hall; closed until further notice. ' +
+        'It cannot be collected there while the point is closed. The pickup deadline has not moved') &&
+      !/Ready at/.test(text) && await k.page.locator('.page-head .tag.bad').innerText() === 'Pickup point closed');
+    record('Seed 07: its pass says it cannot be used while the point is closed, and until when it stays valid',
+      await k.page.locator('[data-pass]').getAttribute('data-point-open') === 'false' && await k.page.locator('[data-pass]').getAttribute('data-valid') === 'true' && !/Valid at/.test(text) &&
+      await k.page.locator('[data-pass-validity]').innerText() === 'Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Toronto time; the pickup deadline has not moved.');
+    await k.shot('5-closed-pickup-point');
+    const kc = await seeded('review-closure-collector', '07-closure-relocation', 'person-alex');
+    rowText = await kc.page.locator('[data-record-id=S119]').innerText();
+    await kc.select('S119', 'action');
+    record('Seed 07: the authorized collector is told the same, on the row, the page and their own pass', /is closed\. It cannot be collected there now\. The deadline has not moved/.test(rowText) && /Pickup point closed/.test(rowText) &&
+      await kc.page.locator('[data-hero-label]').innerText() === 'Pickup point closed — the deadline has not moved' && /It cannot be collected there while the point is closed/.test(await kc.page.locator('[data-hero-line]').innerText()) &&
+      /This pass cannot be used there while the point is closed/.test(await kc.page.locator('[data-pass-validity]').innerText()));
+    await k.applyEvent(carrier('point_status', '2026-03-03T16:30:00Z', {point_id: 'P04', status: 'open', note: null}));
+    await k.refresh();
+    text = await k.detail();
+    record('Seed 07: when the point reopens the page says ready, collect by and valid at again', await k.page.locator('[data-hero-label]').innerText() === 'Collect by' &&
+      /Ready at Wexcombe Market service desk/.test(await k.page.locator('[data-hero-line]').innerText()) && !/Pickup point closed/.test(text) &&
+      /^Valid at Wexcombe Market service desk until Thu 5 Mar 2026, 10:00 Toronto time\.?$/.test(await k.page.locator('[data-pass-validity]').innerText()) && await k.page.locator('[data-pass]').getAttribute('data-point-open') === 'true');
+
+    // -- 2 and 3. The map is a real map with its credit; pages speak as the product does --
+    await k.nav('locations');
+    const picture = await k.page.evaluate(async () => { const i = new Image(); i.src = '/art/town.png'; await i.decode(); return [i.naturalWidth, i.naturalHeight, document.querySelector('[data-map] image').getAttribute('href')]; });
+    record('The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site', same(picture, [2179, 1040, '/art/town.png']) &&
+      await k.page.locator('[data-map-credit]').innerText() === 'Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec.' &&
+      k.missing.length === 0 && k.asked.every(u => new URL(u).origin === k.origin) && !k.asked.some(u => /town\.svg|\/stage-/.test(u)) &&
+      await k.page.locator('[data-map] [data-pin]').count() === 6);
+    await k.shot('2-real-map-with-credit');
+    const frameWords = await k.page.evaluate(() => [document.querySelector('.strip').textContent, document.querySelector('footer').textContent, document.querySelector('meta[name=description]').content, document.querySelector('[data-points-note]').textContent]);
+    record('The strip, the footer, the map caption and the page description say nothing about the environment', frameWords.every(x => x.trim().length > 10 && !ENVIRONMENT_WORDS.test(x) && !/drawing|navigation map|no real parcel|does not exist/i.test(x)));
+    await addresses(k, ['/', '/locations', '/locations?point=P04', '/track/S119', '/track/S120']);
+
+    // -- 7. Replacing an authorization names the person, never the authorization's ID --
+    const n = await seeded('review-replace', '05-delegation', 'person-maya');
+    await n.select('S113', 'action');
+    await n.page.locator('[data-grant=G003] [data-replace]').click(); await n.settle();
+    await n.flow.locator('[data-field=collector_person_id]').selectOption('person-noor');
+    await n.submit.click(); await n.review();
+    text = await n.flow.innerText();
+    record('Seed 05: replacing an authorization names the person whose authorization ends and when it would have ended',
+      /This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Toronto time\. That pass stops working at once\./.test(text) && !/\bG0\d\d\b/.test(text));
+    await n.submit.click(); await n.closed();
+    record('Seed 05: the parcel\'s history says the same, and the page shows no authorization ID',
+      /Noor Haddad authorized to collect at Larchmere Pharmacy counter until [^.]+\. This replaced Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Toronto time\./.test(await n.detail()) && !/\bG0\d\d\b/.test(await words(n)));
+    await n.shot('7-replacement-names-the-person');
+    await addresses(n, ['/', '/collectors', '/track/S113']);
+
+    // -- 8. At 390px every tag stays inside its card and keeps its height, and no page scrolls sideways --
+    const narrowPages = async (x, list) => { const out = []; for (const address of list) { await x.visit(address); out.push({address, ...(await fits(x))}); } return out; };
+    const fitsAll = list => list.every(x => x.wide <= 390 && x.window === 390 && x.tall === 0 && x.outside === 0);
+    const e = await seeded('review-narrow-expiry', '08-expiry-return', 'person-maya');
+    await e.page.setViewportSize({width: 390, height: 844}); await e.settle();
+    const expiry = await narrowPages(e, ['/', '/?show=action', '/?show=closed', '/requests', '/notices', '/locations', '/track/S122', '/track/S123']);
+    await e.visit('/');
+    record('Seed 08 at 390px: the "Deadline passed" tag stays inside its card and no page scrolls sideways', fitsAll(expiry) && /Deadline passed/.test(await e.page.locator('[data-record-id=S122] .side').innerText()) &&
+      await e.page.locator('[data-record-id=S122] .side').evaluate(x => [...x.children].every(c => c.getBoundingClientRect().right <= x.closest('.parcel').getBoundingClientRect().right)));
+    await e.shot('8-narrow-deadline-passed');
+    const q = await seeded('review-narrow-requests', '02-pending-changes');
+    await q.page.setViewportSize({width: 390, height: 844}); await q.settle();
+    const requestPages = await narrowPages(q, ['/', '/?show=waiting', '/?show=closed', '/requests', '/notices']);
+    await q.visit('/requests');
+    // A title that runs over several lines no longer stretches the tag beside it.
+    const wrapped = await q.page.evaluate(() => [...document.querySelectorAll('.row')].filter(r => r.querySelector('h3').getBoundingClientRect().height > 40).map(r => Math.round(r.querySelector('.tag').getBoundingClientRect().height)));
+    record('Seed 02 at 390px: on Change requests a tag keeps its height beside a title that wraps', fitsAll(requestPages) && wrapped.length > 0 && wrapped.every(h => h <= 28));
+    await q.shot('8-narrow-change-requests');
+    await n.page.setViewportSize({width: 390, height: 844}); await n.settle();
+    const collectorPages = await narrowPages(n, ['/', '/collectors', '/requests', '/track/S113']);
+    await n.visit('/collectors');
+    record('Seed 05 at 390px: on Collectors every tag keeps its height and nothing runs off the side', fitsAll(collectorPages) && await n.page.locator('#view .tag').count() >= 5);
+    await n.shot('8-narrow-collectors');
 
     record('No script error or content-security violation in any run', problems.length === 0);
     record('Package files are unchanged by the run', digestTree(appDir) === packageHash);

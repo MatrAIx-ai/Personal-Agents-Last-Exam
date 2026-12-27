@@ -30,7 +30,7 @@ Generation: `scripts/build-history.cjs`, deterministic replay of App operations 
 
 | File | Role | sha256 |
 | --- | --- | --- |
-| `fixtures/history/ledger.json` | evaluation dataset, 570020 bytes | `5692c83a726044a9968a3767a646a2c526a8003d832f3a5ae104eedb21451c1c` |
+| `fixtures/history/ledger.json` | evaluation dataset, 572224 bytes | `df337218bd5733e70c2bc80915fdfcf4cf6d2ebe2b493d4f37757b0f7cf9cbe6` |
 | `fixtures/binding.json` | people and accounts the ledger is loaded with | `10193ac464d11678ec1d51d9cc4da8056814419f0e8c1facc390b108f3559abc` |
 
 Loading: ledger.json is the `data` argument of env.load_seed without transformation; account_id and owner_person_id select the acting person. scripts/load-seed.cjs history loads it; --as-of loads the ledger as it stood at an earlier instant.
@@ -53,7 +53,7 @@ Global count: 491 distinct dates after removing duplicates across all sources.
 
 | Field | Reason | Values | After the window |
 | --- | --- | --- | --- |
-| `shipments[].plan.delivery_date, plan.hold_until, estimated_delivery` | Planned or estimated days, not occurrences; some lie after the window for parcels still open at its end. | 295 | 11 |
+| `shipments[].plan.delivery_date, plan.hold_until, estimated_delivery` | Planned or estimated days, not occurrences; some lie after the window for parcels still open at its end. | 290 | 11 |
 | `shipments[].pickup.deadline, attempt.action_deadline; grants[].expires_at; passes[].expires_at` | Deadlines and expiry times: limits on the future, not occurrences. | 135 | 7 |
 | `pickup_points[].updated_at` | Directory metadata. A point's closures and reopenings reach people as notices, which are counted. | 6 | 0 |
 | `created_at, updated_at, completed_at, decided_at, ready_at and similar fields` | Copies of a timeline or history entry that is already counted. | 0 | 0 |
@@ -216,15 +216,15 @@ Small seeds for tests and the verifier. They cover a few weeks each by design an
 
 | File | Parcels | Distinct dates | Earliest | Latest | sha256 |
 | --- | --- | --- | --- | --- | --- |
-| `fixtures/minimal.json` | 3 | 5 | 2026-02-25 | 2026-03-01 | `d638a23eb01065a5…` |
-| `fixtures/seeds/01-normal-delivery.json` | 3 | 6 | 2026-01-08 | 2026-03-01 | `9000633b8b87e6f2…` |
-| `fixtures/seeds/02-pending-changes.json` | 3 | 11 | 2026-02-20 | 2026-03-03 | `d5a5ace1ae61d7cd…` |
-| `fixtures/seeds/03-restricted-changes.json` | 3 | 5 | 2026-02-26 | 2026-03-02 | `dce8ba7d1ae4896d…` |
-| `fixtures/seeds/04-redirect-readiness.json` | 3 | 8 | 2026-02-24 | 2026-03-03 | `8170883c5822a061…` |
-| `fixtures/seeds/05-delegation.json` | 3 | 10 | 2026-02-05 | 2026-03-03 | `f502593303e1840b…` |
-| `fixtures/seeds/06-failed-delivery.json` | 3 | 8 | 2026-02-10 | 2026-03-02 | `86105f8713f50b11…` |
-| `fixtures/seeds/07-closure-relocation.json` | 2 | 6 | 2026-02-24 | 2026-03-03 | `1dd246eca193ef21…` |
-| `fixtures/seeds/08-expiry-return.json` | 4 | 11 | 2026-01-12 | 2026-03-03 | `97f42ec8976ab637…` |
+| `fixtures/minimal.json` | 3 | 5 | 2026-02-25 | 2026-03-01 | `f2bb96ebf8dd580d…` |
+| `fixtures/seeds/01-normal-delivery.json` | 3 | 6 | 2026-01-08 | 2026-03-01 | `f821544016cc3d96…` |
+| `fixtures/seeds/02-pending-changes.json` | 3 | 11 | 2026-02-20 | 2026-03-03 | `86764f10bff426b2…` |
+| `fixtures/seeds/03-restricted-changes.json` | 3 | 5 | 2026-02-26 | 2026-03-02 | `132ae3954099bdcd…` |
+| `fixtures/seeds/04-redirect-readiness.json` | 3 | 8 | 2026-02-24 | 2026-03-03 | `18ff46457cb0e0f2…` |
+| `fixtures/seeds/05-delegation.json` | 3 | 10 | 2026-02-05 | 2026-03-03 | `5d1f9e28048b1a0f…` |
+| `fixtures/seeds/06-failed-delivery.json` | 3 | 8 | 2026-02-10 | 2026-03-02 | `12b95ce4cde67ff3…` |
+| `fixtures/seeds/07-closure-relocation.json` | 2 | 6 | 2026-02-24 | 2026-03-03 | `e267c5b5c8eb4464…` |
+| `fixtures/seeds/08-expiry-return.json` | 4 | 11 | 2026-01-12 | 2026-03-03 | `efbfe68856f866e8…` |
 
 ## Reproduce
 

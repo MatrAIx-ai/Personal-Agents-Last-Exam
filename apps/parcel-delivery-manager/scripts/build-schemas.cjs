@@ -84,11 +84,15 @@ const shipment = obj({
   timeline: list(timelineEntry), history
 });
 const target = obj({mode: oneOf(MODES), address_id: nullable(id), point_id: nullable(id), delivery_date: nullable(day), hold_until: nullable(day)});
-const change = obj({
+// `reason` is a sentence for people. `reason_code` says in one stable word why a request was closed
+// without the carrier deciding it (`return_started`, `hold_ended`, `delivered`, `relocated`, `collected`),
+// or `carrier_declined` when the carrier declined it. A record written before this field existed has none.
+const changeProperties = {
   id, shipment_id: id, kind: oneOf(CHANGE_KINDS), requested_by_person_id: id,
   created_at: time, updated_at: time, base_plan_revision: int(1), target,
-  status: oneOf(CHANGE_STATUS), decided_at: nullable(time), reason: nullable(text(300)), history
-});
+  status: oneOf(CHANGE_STATUS), decided_at: nullable(time), reason: nullable(text(300)), reason_code: nullable(text(40)), history
+};
+const change = obj(changeProperties, Object.keys(changeProperties).filter(k => k !== 'reason_code'));
 const grant = obj({
   id, shipment_id: id, collector_person_id: id, point_id: id, pickup_epoch: int(1),
   created_at: time, expires_at: time, status: oneOf(GRANT_STATUS), ended_at: nullable(time),

@@ -135,7 +135,7 @@ test('W2 relocation: the old pass dies at once and the new one needs arrival at 
   // The request based on the old plan was closed and cannot be applied later.
   const superseded = f.call('changes.list', {shipment_id: 'S002'}).items.find(x => x.id === pending);
   assert.equal(superseded.status, 'rejected');
-  assert.match(superseded.reason, /^relocated: /);
+  assert.deepEqual([superseded.reason, superseded.reason_code], ['The carrier moved the parcel to another pickup point before deciding this request.', 'relocated']);
   rejects(f, () => decide(f, '2026-03-02T16:00:00Z', 'S002', pending, 2), 'invalid_event');
 
   // Nothing can be collected at either point until the parcel actually arrives.
@@ -189,7 +189,8 @@ test('W2 collecting while a change is pending closes that request', () => {
   assert.equal(get(f, 'S002').status, 'collected');
   const change = f.call('changes.list', {shipment_id: 'S002'}).items.find(x => x.id === id);
   assert.equal(change.status, 'rejected');
-  assert.match(change.reason, /^collected: /);
+  assert.equal(change.reason_code, 'collected');
+  assert.match(change.reason, /^The parcel was collected before /);
   rejects(f, () => decide(f, '2026-03-02T16:00:00Z', 'S002', id, 2), 'invalid_event');
 });
 

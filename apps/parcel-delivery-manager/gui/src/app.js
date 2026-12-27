@@ -5,7 +5,7 @@
 // Every view has an address of its own, so a reload, back, forward and a direct visit show the
 // same view. Everything shown comes from the App's tools. The browser clock and the browser's
 // time zone are never used: validity and deadlines are the flags the App returns, "today" is
-// the run clock the App reports (as_of) read in the zone the App names, and every time is shown
+// the time the App reports (as_of) read in the zone the App names, and every time is shown
 // in that zone. The page asks the App again every few seconds and when its window gets the
 // focus, so a change made through MCP or by the carrier shows with nothing clicked.
 
@@ -32,8 +32,10 @@ const WHY = {
   cutoff_passed: 'The change cutoff has passed.', deadline_passed: 'The deadline has passed.',
   not_applicable: 'Does not apply to the current delivery plan.', not_permitted: 'Not permitted for this parcel.',
   not_ready: 'The parcel is not waiting at a pickup point.', no_available_date: 'No date can be chosen for this parcel.',
-  no_eligible_destination: 'There is nowhere eligible to choose.', invalid_time: 'The run clock is earlier than this parcel\'s history.'
+  no_eligible_destination: 'There is nowhere eligible to choose.', invalid_time: 'This parcel\'s last update is dated later than the current time.'
 };
+// What is said when the App gives a reason this page has no sentence for; a code is never shown.
+const UNAVAILABLE = 'Not available for this parcel now.';
 const DEADLINE = {pickup: 'Collect by', failure_action: 'Choose a new option by', hold_end: 'Hold ends'};
 const GRANT = {active: 'Current', revoked: 'Revoked', replaced: 'Replaced', expired: 'Expired', invalidated: 'Ended', consumed: 'Used for collection'};
 const NOTICE = {pickup_ready: 'Ready for pickup', change_applied: 'Change applied', change_rejected: 'Change declined', delivered: 'Delivered',
@@ -81,7 +83,7 @@ const when = (value, zone) => (value ? parts(value, zone).weekday + ' ' + clock(
 const day = value => { const d = new Date(value + 'T00:00:00Z'); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
 const localDay = (value, zone) => { const p = parts(value, zone); return p.year + '-' + p.month + '-' + p.day; };
 const addDays = (value, n) => new Date(Date.parse(value + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
-// "today", "tomorrow" or "yesterday" against the run clock the App reported with this record.
+// "today", "tomorrow" or "yesterday" against the time the App reported with this record.
 const today = s => localDay(s.as_of, s.time_zone);
 const near = (value, s) => ({[today(s)]: 'today', [addDays(today(s), 1)]: 'tomorrow', [addDays(today(s), -1)]: 'yesterday'})[value] || null;
 const dayAnd = (value, s) => day(value) + (near(value, s) ? ' — ' + near(value, s) : '');
@@ -99,23 +101,40 @@ async function request(url, method = 'GET', value) {
 async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', {name, arguments: args});
   if (!['ok', 'committed', 'ready'].includes(r.status)) {
-    const message = {stale_version: 'This parcel changed while the form was open. Go back to the parcel and start again.',
-      permission_denied: 'This operation is not allowed for the current account and policy.'}[r.status] || r.message || r.status;
-    throw Object.assign(Error(message), {code: r.status});
+    // An older version alone is never shown as the reason: the two ways of sending below look for
+    // the real one. This sentence is what is left when the account kept changing through every try.
+    const message = {stale_version: 'Your parcels were being updated while this was sent, so nothing was sent. Try again.',
+      permission_denied: 'This operation is not allowed for the current account and policy.'}[r.status] || r.message || 'The request could not be completed.';
+    throw Object.assign(Error(message), {code: r.status, current: r.current_version || null});
   }
   return r;
 }
 const has = name => tools.some(t => t.name === name);
-// A write carries the version the page it was started from was read at, so a form that has gone
-// stale is refused instead of overwriting. An unchanged request keeps its request ID after a
-// lost answer, so a retry has one effect.
+// A write carries the version of the reading it rests on. An unchanged request keeps its request
+// ID after a lost answer, so a retry has one effect; an answer from the App ends that.
 const pendingWrites = new Map();
 async function perform(name, args, readAt) {
   const payload = {...args, expected_version: readAt}, key = name + JSON.stringify(payload);
   if (!pendingWrites.has(key)) pendingWrites.set(key, 'web-' + crypto.randomUUID());
-  const result = await call(name, {...payload, request_id: pendingWrites.get(key)});
-  pendingWrites.delete(key);
-  return result;
+  try {
+    const result = await call(name, {...payload, request_id: pendingWrites.get(key)});
+    pendingWrites.delete(key);
+    return result;
+  } catch (e) { if (e.code) pendingWrites.delete(key); throw e; }
+}
+// The App's version moves whenever anything in the account changes: this parcel, another parcel,
+// or only the time. A write that names one record and has no preview (withdraw a request, revoke an
+// authorization) is refused by the App itself when that record can no longer be withdrawn or
+// revoked, with the reason. So an older version alone does not stop it: it is sent again with
+// the version the App has now, and whatever the App then answers is the true answer.
+const TRIES = 4;
+async function performCurrent(name, args, readAt) {
+  for (let version = readAt, attempt = 1; ; attempt++) {
+    try { return await perform(name, args, version); } catch (e) {
+      if (e.code !== 'stale_version' || attempt === TRIES) throw e;
+      version = e.current || (await call(TOOL.list, {})).version;
+    }
+  }
 }
 
 // ---------- what the App says, read again whenever it changes ----------
@@ -135,11 +154,15 @@ async function read() {
   Object.assign(state, {parcels: listed.items, addresses, home, points, changes, grants, notices, collectors, key: keyOf(listed)});
 }
 const pointOf = id => state.points.find(p => p.id === id);
-const pointName = id => pointOf(id)?.name || id;
+const pointName = id => pointOf(id)?.name || 'the pickup point';
+// Whether the pickup point a parcel is planned for is closed: from the record itself, or else from the directory.
+const pointShut = s => (s.point || pointOf(s.point_id))?.status === 'closed';
+const ended = text => (/[.!?]$/.test(text) ? text : text + '.');
 const carrierZone = () => state.parcels[0]?.time_zone || state.points[0]?.time_zone || 'UTC';
 const pointZone = id => pointOf(id)?.time_zone || carrierZone();
-const addressLabel = id => { const a = state.addresses.find(x => x.id === id); return a ? a.label + ' — ' + a.line1 + ', ' + a.city : id; };
-const parcelName = id => state.parcels.find(s => s.id === id)?.contents_label || id;
+const addressLabel = id => { const a = state.addresses.find(x => x.id === id); return a ? a.label + ' — ' + a.line1 + ', ' + a.city : 'another address'; };
+const parcelName = id => state.parcels.find(s => s.id === id)?.contents_label || 'A parcel';
+const collectorName = x => x.collector_name || x.name || 'A collector';
 // A plan in words. A plan without a date says so only while a date can still be set.
 function planText(plan, open = true) {
   if (!plan) return '—';
@@ -169,7 +192,7 @@ function keyDate(s) {
   if (s.status === 'collected') return {label: 'Collected', day: localDay(s.completed_at, s.time_zone)};
   if (s.status === 'returned') return {label: 'Returned to sender', day: localDay(s.completed_at, s.time_zone)};
   if (s.status === 'returning') return {label: 'Returning to sender', day: null, none: 'On its way back'};
-  if (s.status === 'at_pickup') return {label: 'Collect by', day: localDay(due('pickup').at, zone), at: due('pickup').at, zone, passed: due('pickup').passed};
+  if (s.status === 'at_pickup') return {label: pointShut(s) ? 'Pickup point closed — the deadline has not moved' : 'Collect by', day: localDay(due('pickup').at, zone), at: due('pickup').at, zone, passed: due('pickup').passed};
   if (s.status === 'attempt_failed') return {label: 'Choose a new option by', day: localDay(due('failure_action').at, s.time_zone), at: due('failure_action').at, zone: s.time_zone, passed: due('failure_action').passed};
   if (due('hold_end')) return {label: 'On hold until', day: localDay(due('hold_end').at, s.time_zone)};
   if (s.estimated_delivery) return {label: s.status === 'out_for_delivery' ? 'Arriving' : 'Estimated delivery', day: s.estimated_delivery};
@@ -188,13 +211,20 @@ function rowLine(s) {
   if (s.status === 'collected') return 'Collected ' + dayAnd(k.day, s);
   if (s.status === 'returned') return 'Returned to the sender ' + dayAnd(k.day, s);
   if (s.status === 'returning') return 'On its way back to the sender';
-  if (s.status === 'at_pickup') return (k.passed ? 'Pickup deadline passed: ' : 'Collect by ') + when(k.at, k.zone) + ' at ' + pointName(s.point_id);
+  if (s.status === 'at_pickup') {
+    if (k.passed) return 'Pickup deadline passed: ' + when(k.at, k.zone) + ' at ' + pointName(s.point_id);
+    // A closure blocks collection and never moves the deadline: the row says both.
+    return pointShut(s) ? ended(pointName(s.point_id) + ' is closed') + ' It cannot be collected there now. The deadline has not moved: ' + when(k.at, k.zone)
+      : 'Collect by ' + when(k.at, k.zone) + ' at ' + pointName(s.point_id);
+  }
   if (s.status === 'attempt_failed') return (k.passed ? 'Deadline passed: ' : 'Choose a new delivery option by ') + when(k.at, k.zone);
   if (k.label === 'On hold until') return 'On hold until ' + dayAnd(k.day, s);
   if (k.day) return (s.status === 'out_for_delivery' ? 'Out for delivery, arriving ' : 'Arriving ') + (near(k.day, s) || day(k.day));
-  return s.point_id ? 'On its way to ' + pointName(s.point_id) : 'Delivery date to be scheduled';
+  return s.point_id ? 'On its way to ' + pointName(s.point_id) + (pointShut(s) ? ', which is closed now' : '') : 'Delivery date to be scheduled';
 }
 const tone = s => (['attempt_failed', 'returning', 'returned'].includes(s.status) ? 'bad' : ['delivered', 'collected'].includes(s.status) ? 'good' : null);
+// Said on a parcel that is at, or on its way to, a pickup point that is closed.
+const shutTag = s => (['in_transit', 'at_pickup'].includes(s.status) && pointShut(s) ? tag('Pickup point closed', 'bad') : null);
 
 // ---------- the frame: account strip, banner with the navigation, the view, the footer ----------
 const app = document.querySelector('#app');
@@ -210,11 +240,11 @@ const end = () => { pending = Math.max(0, pending - 1); if (!pending) app.setAtt
 function showError(error) { status.textContent = error.message; status.dataset.error = 'true'; }
 function frame() {
   app.replaceChildren(
-    el('div', {class: 'strip'}, el('div', {class: 'wrap'}, el('span', {}, 'Sample data for a fictional carrier. No real parcel is moved.'),
+    el('div', {class: 'strip'}, el('div', {class: 'wrap'}, el('span', {}, 'Delivery Manager'),
       el('button', {type: 'button', 'data-refresh': 'true', onclick: () => refresh().catch(showError)}, 'Refresh'), who)),
     el('header', {class: 'banner'}, el('div', {class: 'wrap'}, link('/', {class: 'logo', 'aria-label': 'Northline Parcel, my deliveries'}, el('img', {src: '/art/logo.svg', alt: 'Northline Parcel', width: 202, height: 44})), nav)),
     el('div', {class: 'wrap'}, status), view,
-    el('footer', {}, el('div', {class: 'wrap'}, el('p', {}, 'Northline Parcel is a fictional carrier in a fictional town. Names, addresses, tracking numbers and the map are invented.'))));
+    el('footer', {}, el('div', {class: 'wrap'}, el('p', {}, 'Northline Parcel · Delivery Manager. A delivery date is an estimate until the parcel is out for delivery; the carrier decides every change request.'))));
 }
 function chrome(r) {
   const section = {tracking: 'deliveries', change: 'deliveries', authorize: 'deliveries'}[r.name] || r.name;
@@ -325,13 +355,16 @@ function parcelRow(s) {
       el('p', {class: 'line', 'data-row-line': 'true'}, rowLine(s))),
     el('div', {class: 'side'}, tag(STATUS[s.status], tone(s)),
       el('span', {class: 'dots', 'data-tone': tone(s), role: 'img', 'aria-label': 'Stage ' + segments(s) + ' of 4'}, [1, 2, 3, 4].map(i => el('i', {'data-on': String(i <= segments(s))}))),
-      s.has_pending_change ? tag('Change pending', 'warn') : null, s.deadline_passed ? tag('Deadline passed', 'bad') : null));
+      shutTag(s), s.has_pending_change ? tag('Change pending', 'warn') : null, s.deadline_passed ? tag('Deadline passed', 'bad') : null));
 }
 let typing = null;
 async function deliveries(r) {
   // A search is answered by the App, over everything this person may see.
   const found = r.q ? (await call(TOOL.list, {include_closed: true, query: r.q})).items : state.parcels;
-  const shown = found.filter(SHOW.find(x => x[0] === r.show)[2]).sort(byArrival);
+  const [, tabLabel, inTab] = SHOW.find(x => x[0] === r.show), under = found.filter(inTab);
+  // A search that matches nothing under the chosen tab shows what it matches under the others, and says so.
+  const elsewhere = Boolean(r.q) && !under.length && found.length > 0;
+  const shown = (elsewhere ? [...found] : under).sort(byArrival);
   const here = q => url('/', {show: r.show === 'active' ? null : r.show, q});
   const search = el('input', {type: 'search', name: 'q', value: r.q, placeholder: 'Tracking number, sender or contents', 'aria-label': 'Find a parcel', autocomplete: 'off', 'data-search': 'true',
     oninput: () => { clearTimeout(typing); typing = setTimeout(() => go(here(search.value.trim()), {replace: true}).catch(showError), 250); }});
@@ -347,28 +380,35 @@ async function deliveries(r) {
     el('form', {class: 'finder', role: 'search', onsubmit: event => track(event).catch(showError)}, search, el('button', {type: 'submit', class: 'button primary-action'}, 'Track')),
     el('nav', {class: 'tabs', 'aria-label': 'Which parcels'}, SHOW.map(([id, label, test]) => link(url('/', {show: id === 'active' ? null : id, q: r.q}), {'aria-current': String(id === r.show), 'data-show': id},
       label + ' (' + found.filter(test).length + ')'))),
+    elsewhere ? el('p', {class: 'note', 'data-elsewhere': String(found.length)}, 'Nothing under "' + tabLabel + '" matches "' + r.q + '". ' +
+      (found.length === 1 ? 'One of your other parcels does:' : found.length + ' of your other parcels do:')) : null,
     groups.length ? groups.map(({group, rows}) => el('section', {class: 'group', 'data-group': group.id},
       el('h2', {}, group.title, el('span', {class: 'count'}, rows.length)), el('div', {class: 'parcels'}, rows.map(parcelRow))))
-      : el('div', {class: 'card empty'}, el('h2', {}, 'No parcels here'), el('p', {}, r.q ? 'Nothing matches "' + r.q + '". Try a tracking number, a sender or what the parcel contains.' : 'Parcels appear here when the carrier has them.')));
+      : el('div', {class: 'card empty'}, el('h2', {}, r.q ? 'No parcel matches' : 'No parcels here'),
+        el('p', {}, r.q ? 'None of your parcels matches "' + r.q + '". Try a tracking number, a sender or what the parcel contains.' : 'Parcels appear here when the carrier has them.')));
 }
 
 // ---------- one parcel: the date, the stage, the plan, what can be done, the history ----------
-// The picture that goes with where the parcel stands.
+// The small icon that goes with where the parcel stands.
 function art(s) {
   const moving = s.timeline.some(e => ['in_transit', 'out_for_delivery', 'pickup_ready', 'delivery_failed'].includes(e.kind));
-  return {in_transit: s.plan?.mode === 'hold' ? 'hold' : s.access === 'delegate' || moving ? 'transit' : 'label', out_for_delivery: 'out', attempt_failed: 'failed', at_pickup: s.point?.kind === 'locker' ? 'pickup' : 'counter',
-    delivered: 'delivered', collected: 'collected', returning: 'return', returned: 'return'}[s.status];
+  return {in_transit: s.plan?.mode === 'hold' ? 'status-hold' : s.access === 'delegate' || moving ? 'status-transit' : 'status-label', out_for_delivery: 'status-out', attempt_failed: 'status-failed',
+    at_pickup: s.point?.kind === 'locker' ? 'kind-locker' : 'kind-counter', delivered: 'status-delivered', collected: 'status-collected', returning: 'status-return', returned: 'status-return'}[s.status];
 }
 function hero(s) {
   // The fields a row uses are on the full record too, except the pickup point's ID.
   const k = keyDate({...s, point_id: s.point?.id ?? null}), recipient = s.access === 'recipient', where = recipient && s.plan?.address_id ? addressLabel(s.plan.address_id) : null;
-  const point = s.point ? s.point.name + ' — ' + s.point.address_text : null;
+  const point = s.point ? s.point.name + ' — ' + s.point.address_text : null, shut = pointShut(s);
+  // A closed point blocks collection and never moves the deadline; what else can be done is under "Manage delivery".
+  const closure = shut ? ended(s.point.name + ' is closed' + (s.point.status_note ? ': ' + s.point.status_note : '')) : '';
   const line = {
     in_transit: s.plan?.mode === 'hold' ? 'The carrier is holding the parcel. Delivery to ' + where + ' resumes after the hold.'
-      : point ? 'On its way to ' + point + '. It can be collected once it is ready there.' : 'In transit to ' + where + '.',
+      : point ? 'On its way to ' + point + '. ' + (shut ? closure + ' The parcel cannot be received there while the point is closed.' : 'It can be collected once it is ready there.') : 'In transit to ' + where + '.',
     out_for_delivery: 'Out for delivery to ' + where + '.',
     attempt_failed: 'Delivery failed: ' + s.attempt?.reason + ' Choose a new delivery option, or the parcel will be returned.',
-    at_pickup: 'Ready at ' + point + '. Bring the pass shown on this page.' + (k.passed ? ' The pickup deadline has passed.' : ''),
+    at_pickup: shut ? 'Waiting at ' + point + '. ' + closure + ' It cannot be collected there while the point is closed. ' +
+      (k.passed ? 'The pickup deadline has passed.' : 'The pickup deadline has not moved' + (recipient ? '; "Manage delivery" shows where else the parcel can go.' : '.'))
+      : 'Ready at ' + point + '. Bring the pass shown on this page.' + (k.passed ? ' The pickup deadline has passed.' : ''),
     delivered: 'Delivered to ' + where + '.' + (receivedText(s.received) ? ' ' + receivedText(s.received) + '.' : ''),
     collected: 'Collected at ' + (point || 'the pickup point') + '.',
     returning: 'The parcel is on its way back to the sender and can no longer be changed or collected.',
@@ -378,7 +418,7 @@ function hero(s) {
   const headline = k.day ? day(k.day) + (k.at ? ', ' + hm(k.at, k.zone) + ' ' + zoneName(k.zone) : '') + (near(k.day, s) ? ' — ' + near(k.day, s) : '') : k.none;
   return el('div', {class: 'hero', 'data-hero': s.status, 'data-hero-date': k.day || ''}, tile(k.day, true),
     el('div', {}, el('p', {class: 'label', 'data-hero-label': 'true'}, k.label), el('p', {class: 'headline', 'data-hero-headline': 'true'}, headline), el('p', {class: 'line', 'data-hero-line': 'true'}, line)),
-    el('figure', {}, el('img', {src: '/art/stage-' + art(s) + '.svg', alt: '', width: 220, height: 138, 'data-art': art(s)})));
+    el('figure', {'data-tone': tone(s)}, el('img', {src: '/art/' + art(s) + '.svg', alt: '', width: 40, height: 40, 'data-art': art(s)})));
 }
 // Stage progress: a bar and the four stages under it, with the time each was reached.
 function tracker(s) {
@@ -419,14 +459,14 @@ function optionsPanel(s, options) {
   // When one condition blocks every change (a pending request, a passed deadline, a return), say it once.
   const reasons = new Set(Object.keys(KIND).map(kind => options[kind].reason));
   const blocked = reasons.size === 1 && !reasons.has(null) ? [...reasons][0] : null;
-  if (blocked) rows.push(el('div', {class: 'off', 'data-blocked': blocked}, el('strong', {}, 'No changes available'), el('small', {}, WHY[blocked] || blocked)));
+  if (blocked) rows.push(el('div', {class: 'off', 'data-blocked': blocked}, el('strong', {}, 'No changes available'), el('small', {}, WHY[blocked] || UNAVAILABLE)));
   for (const kind of blocked ? [] : Object.keys(KIND)) {
     const o = options[kind];
     if (o.reason === 'not_applicable') continue;
     // An unavailable option is shown as text with its reason, never as a control.
     rows.push(o.allowed && canWrite
       ? link(trackUrl(s.id) + '/change/' + SLUG[kind], {class: 'button', 'data-change': kind, 'data-option': kind, 'data-allowed': 'true'}, KIND[kind])
-      : el('div', {class: 'off', 'data-option': kind, 'data-allowed': String(o.allowed)}, el('strong', {}, KIND[kind]), el('small', {}, o.allowed ? 'Read-only access.' : WHY[o.reason] || o.reason)));
+      : el('div', {class: 'off', 'data-option': kind, 'data-allowed': String(o.allowed)}, el('strong', {}, KIND[kind]), el('small', {}, o.allowed ? 'Read-only access.' : WHY[o.reason] || UNAVAILABLE)));
   }
   return panel('options', 'Manage delivery', options.cutoff_at ? el('p', {class: 'muted small', 'data-cutoff': 'true'}, 'Changes close ' + when(options.cutoff_at, options.time_zone) + '.') : null, el('div', {class: 'actions'}, rows));
 }
@@ -435,28 +475,31 @@ function pendingPanel(s, readAt) {
   return panel('pending', 'Request waiting for the carrier', el('dl', {class: 'facts'}, fact('Requested', planText(change.target)), fact('Sent', when(change.created_at, s.time_zone))),
     el('p', {class: 'note warn'}, 'The current delivery plan stays in effect until the carrier applies this request.'),
     has(TOOL.cancel) ? el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'button', 'data-withdraw': change.id, onclick: () => confirm({operation: TOOL.cancel, title: 'Withdraw this request?', confirmLabel: 'Withdraw request',
-      intro: 'The carrier will not act on it and the delivery plan stays as it is.', commit: () => perform(TOOL.cancel, {id: change.id}, readAt)})}, 'Withdraw request')) : null);
+      intro: 'The carrier will not act on it and the delivery plan stays as it is.', commit: () => performCurrent(TOOL.cancel, {id: change.id}, readAt)})}, 'Withdraw request')) : null);
 }
 function collectionPanel(s, options, pass, readAt) {
   const recipient = s.access === 'recipient', zone = s.point?.time_zone || s.time_zone;
-  const grants = recipient ? state.grants.filter(g => g.shipment_id === s.id) : [], content = [];
+  const grants = recipient ? state.grants.filter(g => g.shipment_id === s.id) : [], content = [], shut = pointShut(s);
   if (pass) {
-    content.push(el('div', {class: 'pass', 'data-pass': pass.id, 'data-valid': String(pass.valid_now)},
+    // A pass stays valid through a closure, but it cannot be used while the point is closed.
+    content.push(el('div', {class: 'pass', 'data-pass': pass.id, 'data-valid': String(pass.valid_now), 'data-point-open': String(!shut)},
       el('p', {}, pass.role === 'delegate' ? 'Your pass as authorized collector' : 'Your pickup pass'), el('p', {class: 'code', 'data-pass-code': 'true'}, pass.code),
-      el('p', {'data-pass-validity': 'true'}, (pass.valid_now ? 'Valid at ' : 'Expired. It was valid at ') + pass.point_name + ' until ' + when(pass.expires_at, zone) + '.')));
+      el('p', {'data-pass-validity': 'true'}, !pass.valid_now ? 'Expired. It was valid at ' + pass.point_name + ' until ' + when(pass.expires_at, zone) + '.'
+        : shut ? ended(pass.point_name + ' is closed') + ' This pass cannot be used there while the point is closed. It stays valid until ' + when(pass.expires_at, zone) + '; the pickup deadline has not moved.'
+        : 'Valid at ' + pass.point_name + ' until ' + when(pass.expires_at, zone) + '.')));
   } else if (s.status === 'at_pickup') content.push(el('p', {class: 'muted'}, 'No current pass.'));
   const rows = [];
   for (const g of grants) {
     const label = g.status === 'active' && !g.valid_now ? 'Expired' : GRANT[g.status];
-    rows.push(el('div', {class: 'person', 'data-grant': g.id}, el('strong', {}, g.collector_name || g.collector_person_id), tag(label, g.status === 'active' && g.valid_now ? 'good' : null),
+    rows.push(el('div', {class: 'person', 'data-grant': g.id}, el('strong', {}, collectorName(g)), tag(label, g.status === 'active' && g.valid_now ? 'good' : null),
       el('small', {}, 'until ' + when(g.expires_at, zone)),
       g.status === 'active' && has(TOOL.grantRevoke) ? el('button', {type: 'button', class: 'button plain', 'data-revoke': g.id, onclick: () => confirm({operation: TOOL.grantRevoke, title: 'Revoke this authorization?', confirmLabel: 'Revoke authorization',
-        intro: (g.collector_name || g.collector_person_id) + ' will no longer be able to collect this parcel. Their pass stops working at once.', commit: () => perform(TOOL.grantRevoke, {id: g.id}, readAt)})}, 'Revoke') : null,
+        intro: collectorName(g) + ' will no longer be able to collect this parcel. Their pass stops working at once.', commit: () => performCurrent(TOOL.grantRevoke, {id: g.id}, readAt)})}, 'Revoke') : null,
       g.status === 'active' && options?.delegation.allowed && has(TOOL.grantCreate) ? link(url(trackUrl(s.id) + '/authorize', {replace: g.id}), {class: 'button plain', 'data-replace': g.id}, 'Replace') : null));
   }
   if (recipient && options) {
     const d = options.delegation, can = d.allowed && has(TOOL.grantPreview) && has(TOOL.grantCreate) && state.collectors.length > 0;
-    const note = d.allowed ? (state.collectors.length ? (can ? 'Until ' + when(d.latest_expires_at, zone) + ' at the latest.' : 'Read-only access.') : 'No saved collectors.') : WHY[d.reason] || d.reason;
+    const note = d.allowed ? (state.collectors.length ? (can ? 'Until ' + when(d.latest_expires_at, zone) + ' at the latest.' : 'Read-only access.') : 'No saved collectors.') : WHY[d.reason] || UNAVAILABLE;
     rows.push(el('div', {class: 'person', 'data-option': 'delegation', 'data-allowed': String(d.allowed)},
       can ? link(trackUrl(s.id) + '/authorize', {class: 'button', 'data-authorize': 'true'}, 'Authorize a collector') : el('strong', {}, 'Authorize a collector'), el('small', {}, note)));
   }
@@ -504,7 +547,7 @@ async function tracking(r) {
   return el('article', {'data-title': s.contents_label, 'data-parcel': s.id, 'data-status': s.status},
     el('p', {class: 'crumbs'}, link('/', {}, 'My deliveries'), ' › ', s.contents_label),
     el('div', {class: 'page-head'}, el('h1', {}, s.contents_label), el('p', {'data-tracking': 'true'}, recipient ? 'Tracking number ' + s.tracking_number : 'Authorized pickup'),
-      tag(STATUS[s.status], tone(s)), s.pending_change ? tag('Change pending', 'warn') : null, s.deadlines.some(d => d.passed) ? tag('Deadline passed', 'bad') : null),
+      tag(STATUS[s.status], tone(s)), shutTag(s), s.pending_change ? tag('Change pending', 'warn') : null, s.deadlines.some(d => d.passed) ? tag('Deadline passed', 'bad') : null),
     el('section', {class: 'card'}, hero(s), tracker(s)),
     el('div', {class: 'columns'}, el('div', {}, el('section', {class: 'card', 'data-panel': 'details', 'data-ready': 'true'}, el('h2', {}, 'Delivery details'), details), history),
       side.length ? el('aside', {'aria-label': 'What you can do'}, side) : null));
@@ -531,6 +574,7 @@ function field({name, label, required = false, options, cards, value, help, empt
   return el('label', {class: 'field'}, el('span', {}, label + (required ? ' *' : '')), help ? el('small', {}, help) : null, input);
 }
 // The App checks the request and returns a confirmation, the person reviews the effect, then the confirmed request is sent.
+// `preview` answers with what the App said and the version it said it at; `commit` sends with that version.
 function flow({operation, title, intro, back, fields, beside, confirmLabel, preview, reviewLines, commit}) {
   const inputs = el('div', {class: 'fields'}, fields.map(field)), review = el('div', {});
   const error = el('p', {role: 'alert', class: 'form-error'});
@@ -555,23 +599,43 @@ function flow({operation, title, intro, back, fields, beside, confirmLabel, prev
         checked = result;
         form.dataset.step = 'review';
         for (const control of controls()) control.disabled = true;
-        review.replaceChildren(el('div', {class: 'review', 'data-review': 'true'}, el('h3', {}, 'Review before sending'),
-          el('dl', {class: 'facts'}, (reviewLines(result) || []).map(([label, value]) => fact(label, value))), el('p', {}, result.summary)));
+        show(result);
         submit.textContent = confirmLabel;
         cancel.after(edit);
       } else {
-        await commit(args, checked.confirmation);
+        await send();
         // The form is done: read the ledger again and go back to the parcel.
         begin();
         try { form.removeAttribute('data-flow'); await load(); await go(back); } finally { end(); }
       }
     } catch (e) { fail(e.message, e.code); } finally { working = false; submit.disabled = false; }
   }}, el('p', {class: 'intro'}, intro), inputs, review, error, el('div', {class: 'form-actions'}, cancel, submit));
-  edit.addEventListener('click', () => {
+  const show = result => review.replaceChildren(el('div', {class: 'review', 'data-review': 'true'}, el('h3', {}, 'Review before sending'),
+    el('dl', {class: 'facts'}, (reviewLines(result) || []).map(([label, value]) => fact(label, value))), el('p', {}, result.summary)));
+  const reopen = () => {
     checked = null; form.dataset.step = 'edit'; review.replaceChildren();
     for (const control of controls()) control.disabled = false;
     submit.textContent = 'Preview'; edit.remove();
-  });
+  };
+  // The reviewed request is sent with the version of its preview. The App's version moves whenever
+  // anything in the account changes (another parcel, or only the time), so an older version alone
+  // says nothing about this request. The request is then checked again. The same confirmation
+  // means the parcel is as it was reviewed and the outcome is the one reviewed: it is sent with
+  // the current version. Otherwise the person is told what is true: why it can no longer be
+  // asked for, or that the parcel changed and the request has to be looked at again.
+  async function send() {
+    for (let attempt = 1; ; attempt++) {
+      try { return await commit(args, checked.confirmation, checked.version); } catch (e) {
+        if (e.code !== 'stale_version' || attempt === TRIES) throw e;
+        const again = await preview(args);
+        if (!again.allowed) { reopen(); throw Object.assign(Error(again.summary), {code: again.reason}); }
+        const same = again.confirmation === checked.confirmation;
+        checked = again;
+        if (!same) { show(again); throw Object.assign(Error('This parcel changed after you previewed the request. Check the request again, then send it.'), {code: 'review_again'}); }
+      }
+    }
+  }
+  edit.addEventListener('click', reopen);
   return beside ? el('div', {class: 'finder-layout'}, form, beside(inputs)) : form;
 }
 const flowPage = (s, title, body) => el('div', {'data-title': title + ' · ' + s.contents_label, 'data-flow-page': s.id},
@@ -596,8 +660,9 @@ const pointCard = (p, n) => [
       tag(p.status === 'closed' ? 'Closed' : p.open_now ? 'Open now' : 'Closed at this hour', p.status === 'closed' ? 'bad' : p.open_now ? 'good' : 'warn'), p.accepts_redirects ? null : tag('No redirects', 'warn')),
     el('span', {class: 'hours'}, hoursText(p) + (p.status_note ? ' — ' + p.status_note : ''))),
   el('img', {src: '/art/kind-' + p.kind + '.svg', alt: p.kind === 'locker' ? 'Locker' : 'Counter', width: 48, height: 48})];
-// The town is a picture; the pins are placed on it from the coordinates the App gives. How a
-// coordinate maps onto the picture is read once, from the file generated with the picture.
+// The map is a picture of a real topographic map; the pins are placed on it from the coordinates the
+// App gives. How a coordinate maps onto the picture, and the credit its source asks for, are read
+// once, from the file kept with the picture.
 async function town() { if (!state.town) state.town = await (await fetch('/art/town.json')).json(); }
 function townMap(points, {from, chosen, onPick, wide = false}) {
   const {bounds: b, width, height, town: t} = state.town;
@@ -612,9 +677,10 @@ function townMap(points, {from, chosen, onPick, wide = false}) {
   const home = from && inside(from.location) ? svg('g', {class: 'home-pin', 'data-home': from.id, transform: 'translate(' + at(from.location).join(' ') + ')'}, svg('title', {}, from.label), svg('path', {d: 'M0 -26 L22 -6 H14 V18 H-14 V-6 H-22 Z'})) : null;
   const key = (mark, label) => el('li', {'data-key': mark}, el('i', {}), label);
   return el('figure', {class: 'map', 'data-map': 'true', 'data-wide': String(wide)},
-    svg('svg', {viewBox: left + ' 0 ' + shown + ' ' + height, role: 'group', 'aria-label': 'Map of Harlow Bay with ' + points.length + ' pickup points'}, svg('image', {href: '/art/town.svg', width, height}), home, pins),
+    svg('svg', {viewBox: left + ' 0 ' + shown + ' ' + height, role: 'group', 'aria-label': 'Map with ' + points.length + ' pickup points'}, svg('image', {href: '/art/town.png', width, height}), home, pins),
     el('ul', {class: 'key', 'aria-label': 'What the marks mean'}, key('open', 'In service'), key('closed', 'Closed'), key('chosen', 'Chosen'), home ? key('home', from.label) : null),
-    el('figcaption', {'data-points-note': 'true'}, (from ? (home ? 'The house marks ' : 'Outside this map: ') + from.label + ' (' + from.line1 + '). Distances are straight-line from there. ' : '') + 'Harlow Bay is a fictional town; the map is a drawing, not a navigation map.'));
+    el('figcaption', {'data-points-note': 'true'}, from ? el('span', {}, (home ? 'The house marks ' : 'Outside this map: ') + from.label + ' (' + from.line1 + '). Distances are straight-line from there. ') : null,
+      el('span', {class: 'credit', 'data-map-credit': 'true'}, state.town.credit)));
 }
 // Laid out as a carrier's location finder is: the map fills the page from edge to edge, the list
 // of points lies over its left side and scrolls there, and the filters are a bar over its top.
@@ -644,7 +710,7 @@ async function locations(r) {
 
 // ---------- change the delivery ----------
 async function change(r) {
-  const {s, readAt} = await parcel(r.id), kind = r.kind;
+  const {s} = await parcel(r.id), kind = r.kind;
   if (!s || !kind || s.access !== 'recipient' || !has(TOOL.options)) return s && kind ? lost(r.id) : s ? missing() : lost(r.id);
   const options = (await call(TOOL.options, {id: s.id})).options, o = options[kind], title = KIND[kind];
   if (!o.allowed) return flowPage(s, title, refused(s, WHY[o.reason] || 'This change is not available for this parcel.', o.reason));
@@ -680,9 +746,9 @@ async function change(r) {
   return flowPage(s, title, flow({
     operation: TOOL.submit, title, back: trackUrl(s.id), fields, beside, confirmLabel: 'Send request to carrier',
     intro: 'The carrier decides each request. The delivery plan changes only after the carrier applies it.',
-    preview: async args => (await call(TOOL.preview, {id: s.id, kind, ...args})).preview,
+    preview: async args => { const got = await call(TOOL.preview, {id: s.id, kind, ...args}); return {...got.preview, version: got.version}; },
     reviewLines: result => [['Current plan', planText(result.current_plan)], ['Requested', planText(result.proposed_plan)]],
-    commit: (args, confirmation) => perform(TOOL.submit, {id: s.id, kind, ...args, confirmation}, readAt)
+    commit: (args, confirmation, version) => perform(TOOL.submit, {id: s.id, kind, ...args, confirmation}, version)
   }));
 }
 
@@ -698,7 +764,7 @@ function expiryChoices(options, zone) {
   return out;
 }
 async function authorize(r) {
-  const {s, readAt} = await parcel(r.id);
+  const {s} = await parcel(r.id);
   if (!s || s.access !== 'recipient' || !has(TOOL.options)) return lost(r.id);
   const options = (await call(TOOL.options, {id: s.id})).options, d = options.delegation;
   const current = state.grants.filter(g => g.shipment_id === s.id && g.status === 'active'), replace = current.find(g => g.id === r.replace) || null;
@@ -712,15 +778,15 @@ async function authorize(r) {
     intro: 'The collector gets their own pass for this parcel only. They cannot change the parcel or authorize anyone else.',
     fields: [
       {name: 'collector_person_id', label: 'Collector', required: true, value: replace?.collector_person_id,
-        options: state.collectors.map(c => ({value: c.person_id, label: (c.name || c.person_id) + ' (' + c.relationship + ')'}))},
+        options: state.collectors.map(c => ({value: c.person_id, label: collectorName(c) + ' (' + c.relationship + ')'}))},
       {name: 'expires_at', label: 'Valid until (' + zoneName(zone) + ')', required: true, options: expiryChoices(options, zone), value: stamp(Date.parse(d.latest_expires_at)),
         help: 'No later than ' + when(d.latest_expires_at, zone) + '.'},
       ...(current.length ? [{name: 'replaces_grant_id', label: 'Replaces authorization', value: replace?.id,
-        options: current.map(g => ({value: g.id, label: (g.collector_name || g.collector_person_id) + ', until ' + when(g.expires_at, zone)}))}] : [])
+        options: current.map(g => ({value: g.id, label: collectorName(g) + ', until ' + when(g.expires_at, zone)}))}] : [])
     ],
-    preview: async args => (await call(TOOL.grantPreview, {id: s.id, ...args})).preview,
+    preview: async args => { const got = await call(TOOL.grantPreview, {id: s.id, ...args}); return {...got.preview, version: got.version}; },
     reviewLines: result => [['Pickup point', pointName(result.point_id)], ['Valid until', when(result.expires_at, zone)]],
-    commit: (args, confirmation) => perform(TOOL.grantCreate, {id: s.id, ...args, confirmation}, readAt)
+    commit: (args, confirmation, version) => perform(TOOL.grantCreate, {id: s.id, ...args, confirmation}, version)
   }));
 }
 
@@ -739,13 +805,13 @@ const requests = () => listPage('changes', 'Change requests', 'A request changes
     el('p', {}, parcelName(c.shipment_id) + ' · requested ' + when(c.created_at, carrierZone()) + (c.reason ? ' · ' + c.reason : ''))))]],
   ['No change requests', 'Requests you send to the carrier appear here with their decisions.']);
 const collectors = () => listPage('collectors', 'Collectors', 'A collector can collect one parcel at its pickup point with their own pass, until the authorization ends.',
-  [['People you can authorize', state.collectors.map(c => el('div', {class: 'row', 'data-collector': c.person_id}, el('h3', {}, c.name || c.person_id), tag('Saved collector'), el('p', {}, c.relationship)))],
-    ['Authorizations', [...state.grants].reverse().map(g => about(g.shipment_id, {'data-grant-id': g.id}, el('h3', {}, (g.collector_name || g.collector_person_id) + ' — ' + parcelName(g.shipment_id)),
+  [['People you can authorize', state.collectors.map(c => el('div', {class: 'row', 'data-collector': c.person_id}, el('h3', {}, collectorName(c)), tag('Saved collector'), el('p', {}, c.relationship)))],
+    ['Authorizations', [...state.grants].reverse().map(g => about(g.shipment_id, {'data-grant-id': g.id}, el('h3', {}, collectorName(g) + ' — ' + parcelName(g.shipment_id)),
       tag(g.status === 'active' && !g.valid_now ? 'Expired' : GRANT[g.status], g.status === 'active' && g.valid_now ? 'good' : null),
       el('p', {}, 'At ' + pointName(g.point_id) + ' until ' + when(g.expires_at, pointZone(g.point_id)))))]],
   ['No collectors', 'Saved collectors and the authorizations you give them appear here.']);
 const notices = () => listPage('notices', 'Notices', 'What the carrier has told you about the parcels you can see.',
-  [[null, [...state.notices].reverse().map(n => about(n.shipment_id, {'data-notice-id': n.id}, el('h3', {}, NOTICE[n.type] || n.type), el('time', {}, clock(n.at, carrierZone())), el('p', {}, n.message)))]],
+  [[null, [...state.notices].reverse().map(n => about(n.shipment_id, {'data-notice-id': n.id}, el('h3', {}, NOTICE[n.type] || 'Notice'), el('time', {}, clock(n.at, carrierZone())), el('p', {}, n.message)))]],
   ['No notices', 'Carrier notices for your parcels appear here.']);
 const missing = () => el('div', {class: 'card empty', 'data-title': 'Page not found', 'data-missing': 'page'}, el('h2', {}, 'There is no page at this address'), el('p', {}, 'Go to ', link('/', {}, 'My deliveries'), '.'));
 const VIEWS = {deliveries, tracking, change, authorize, locations, requests, collectors, notices, missing};

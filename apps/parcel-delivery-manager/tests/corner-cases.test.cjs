@@ -100,7 +100,9 @@ test('names from the binding may be missing, empty or very long', () => {
     assert.equal(f.call('collectors.list').items[0].name, expected);
     const grant = authorize(f, 'S002', {collector_person_id: 'person-alex', expires_at: '2026-03-04T12:00:00Z'});
     assert.equal(f.call('grants.list').items.find(g => g.id === grant.grant_id).collector_name, expected);
-    assert.match(get(f, 'S002').timeline.at(-1).summary, expected ? /authorized to collect/ : /^person-alex authorized to collect/);
+    // A collector with no name is called the collector; an internal ID is never put into a sentence.
+    assert.match(get(f, 'S002').timeline.at(-1).summary, expected ? /authorized to collect/ : /^The collector authorized to collect/);
+    assert.doesNotMatch(JSON.stringify([get(f, 'S002').timeline, f.call('notices.list').items]), /person-alex [a-z]/);
   }
 });
 
@@ -158,7 +160,7 @@ test('a request that is still pending follows the parcel through delivery, failu
   const first = submit(delivered, 'S001', {kind: 'reschedule', delivery_date: '2026-03-06'});
   delivered.event(ev('delivered', '2026-03-04T15:00:00Z', {shipment_id: 'S001', plan_revision: 1}));
   const closed = delivered.call('changes.list', {shipment_id: 'S001'}).items.find(c => c.id === first);
-  assert.deepEqual([closed.status, closed.reason.split(':')[0], get(delivered, 'S001').pending_change], ['rejected', 'delivered', null]);
+  assert.deepEqual([closed.status, closed.reason_code, closed.reason, get(delivered, 'S001').pending_change], ['rejected', 'delivered', 'The parcel was delivered before the carrier decided this request.', null]);
   rejects(delivered, () => delivered.call('change.cancel', {id: first}), 'too_late');
 
   // Requested before a failed attempt, applied after it: the failure is cleared.
@@ -184,7 +186,7 @@ test('the carrier can move a parcel that has not reached its pickup point yet', 
   f.event(ev('relocated', '2026-03-02T16:00:00Z', {shipment_id: 'S001', plan_revision: 2, to_point_id: 'P01', reason: 'The depot is full.'}));
   const s = get(f, 'S001');
   assert.deepEqual([s.status, s.plan.revision, s.plan.point_id, s.pending_change, f.data.passes.filter(p => p.shipment_id === 'S001').length], ['in_transit', 3, 'P01', null, 0]);
-  assert.match(f.call('changes.list', {shipment_id: 'S001'}).items.find(c => c.id === pending).reason, /^relocated: /);
+  assert.equal(f.call('changes.list', {shipment_id: 'S001'}).items.find(c => c.id === pending).reason_code, 'relocated');
   rejects(f, () => ready(f, '2026-03-03T15:00:00Z', 'S001', 2, 'P03'), 'invalid_event', /superseded/);
   rejects(f, () => ready(f, '2026-03-03T15:00:00Z', 'S001', 3, 'P03'), 'invalid_event', /not planned for that pickup point/);
   ready(f, '2026-03-03T15:00:00Z', 'S001', 3, 'P01');

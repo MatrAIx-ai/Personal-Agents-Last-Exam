@@ -102,10 +102,62 @@ test('W1 destination, date and argument rules', () => {
   rejects(f, () => preview(f, 'S001', reschedule('2026-02-30')), 'invalid_arguments');
   rejects(f, () => f.call('change.submit', {id: 'S001', kind: 'address', address_id: 'addr-maya-pobox', confirmation: 'cf-any'}), 'restricted_destination');
 
-  // A verified address of the recipient is accepted and keeps the planned date.
+  // A verified address of the recipient is accepted. With no date it asks for the next available
+  // delivery day, as a return to home delivery does: the old plan's date is not carried over.
+  const quoted = preview(f, 'S001', {kind: 'address', address_id: 'addr-maya-work'});
+  assert.equal(quoted.proposed_plan.delivery_date, null);
+  assert.match(quoted.summary, /on the next available delivery day/);
   const id = submit(f, 'S001', {kind: 'address', address_id: 'addr-maya-work'});
   decide(f, '2026-03-02T15:00:00Z', 'S001', id, 1);
-  assert.deepEqual(get(f, 'S001').plan, {revision: 2, mode: 'home', address_id: 'addr-maya-work', point_id: null, delivery_date: '2026-03-04', hold_until: null});
+  assert.deepEqual(get(f, 'S001').plan, {revision: 2, mode: 'home', address_id: 'addr-maya-work', point_id: null, delivery_date: null, hold_until: null});
+  // A date given with the address is used as given.
+  const dated = fixture();
+  decide(dated, '2026-03-02T15:00:00Z', 'S001', submit(dated, 'S001', {kind: 'address', address_id: 'addr-maya-work', delivery_date: '2026-03-05'}), 1);
+  assert.equal(get(dated, 'S001').plan.delivery_date, '2026-03-05');
+});
+
+test('W1 an address change after a failed attempt never plans a day that has passed', () => {
+  // The attempt of 4 March failed; the recipient acts on 5 March, when the old plan's date is yesterday.
+  const failedThenNextDay = () => {
+    const f = fixture();
+    f.event(ev('delivery_failed', '2026-03-04T20:00:00Z', {shipment_id: 'S001', plan_revision: 1, reason: 'Nobody was available to receive the parcel.'}));
+    f.advance('2026-03-05T14:00:00Z');
+    assert.equal(get(f, 'S001').plan.delivery_date, '2026-03-04');
+    return f;
+  };
+  const f = failedThenNextDay();
+  const other = {kind: 'address', address_id: 'addr-maya-work'};
+  const quoted = preview(f, 'S001', other);
+  assert.deepEqual([quoted.allowed, quoted.proposed_plan.delivery_date], [true, null]);
+  assert.match(quoted.summary, /on the next available delivery day/);
+  assert.doesNotMatch(quoted.summary, /4 Mar/);
+  decide(f, '2026-03-05T15:00:00Z', 'S001', submit(f, 'S001', other), 1);
+  const s = get(f, 'S001');
+  assert.deepEqual([s.status, s.attempt, s.plan.delivery_date, s.estimated_delivery], ['in_transit', null, null, null]);
+  // The parcel is not locked: with no planned day there is no cutoff, and a further change is accepted.
+  const options = f.call('options.get', {id: 'S001'}).options;
+  assert.deepEqual([options.cutoff_at, options.reschedule.allowed, options.address.allowed, options.hold.allowed], [null, true, true, true]);
+  assert.equal(submit(f, 'S001', reschedule('2026-03-07')), 'C003');
+
+  // A past day, or today, is refused whichever request carries it: at preview and at submission.
+  for (const change of [
+    {kind: 'address', address_id: 'addr-maya-work', delivery_date: '2026-03-04'},
+    {kind: 'address', address_id: 'addr-maya-work', delivery_date: '2026-03-05'},
+    {kind: 'reschedule', delivery_date: '2026-03-03'},
+    {kind: 'reschedule', delivery_date: '2026-03-05'},
+    {kind: 'hold', hold_until: '2026-03-04'}
+  ]) {
+    const g = failedThenNextDay();
+    assert.deepEqual([preview(g, 'S001', change).allowed, preview(g, 'S001', change).reason], [false, 'date_out_of_range'], JSON.stringify(change));
+    rejects(g, () => g.call('change.submit', {id: 'S001', ...change, confirmation: 'cf-any'}), 'date_out_of_range');
+    assert.equal(get(g, 'S001').pending_change, null);
+  }
+  // Asking again for the day that failed is refused too, as a request that changes nothing.
+  assert.deepEqual([preview(failedThenNextDay(), 'S001', reschedule('2026-03-04')).allowed, preview(failedThenNextDay(), 'S001', reschedule('2026-03-04')).reason], [false, 'no_change']);
+  // The same rule holds for a parcel sent back from a pickup point to an address.
+  const back = fixture();
+  assert.equal(preview(back, 'S002', {kind: 'home_delivery', address_id: 'addr-maya-home', delivery_date: '2026-03-02'}).reason, 'date_out_of_range');
+  assert.equal(preview(back, 'S002', {kind: 'home_delivery', address_id: 'addr-maya-home'}).proposed_plan.delivery_date, null);
 });
 
 test('W1 cancel first: a later approval cannot apply', () => {
@@ -208,7 +260,7 @@ test('W1 a hold can be ended early, and a request still pending at hold end is c
   f.event(ev('deadline_reached', '2026-03-08T06:00:00Z', {shipment_id: 'S001', deadline: 'hold_end'}));
   const change = f.call('changes.list', {shipment_id: 'S001'}).items.find(x => x.id === pending);
   assert.equal(change.status, 'rejected');
-  assert.match(change.reason, /^hold_ended: /);
+  assert.deepEqual([change.reason, change.reason_code], ['The hold ended before the carrier decided this request.', 'hold_ended']);
   assert.equal(get(f, 'S001').pending_change, null);
   // The old request can no longer be applied over the newer plan.
   rejects(f, () => decide(f, '2026-03-08T07:00:00Z', 'S001', pending, 2), 'invalid_event');

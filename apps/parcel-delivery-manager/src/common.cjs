@@ -8,7 +8,7 @@ const TERMINAL = ['delivered', 'collected', 'returned'];
 const ms = value => Date.parse(value);
 const now = ctx => {
   const at = ms(ctx.virtual_now);
-  if (!Number.isFinite(at)) fail('invalid_time', 'The run clock is not a valid time.');
+  if (!Number.isFinite(at)) fail('invalid_time', 'The current time is not a valid time.');
   return at;
 };
 const iso = value => new Date(value).toISOString();
@@ -67,7 +67,7 @@ function nextId(list, prefix) {
 }
 
 function touch(record, at, action) {
-  if (ms(at) < ms(record.updated_at)) fail('invalid_time', 'The run clock must not precede the last record update.');
+  if (ms(at) < ms(record.updated_at)) fail('invalid_time', 'The current time must not precede the last record update.');
   record.updated_at = at;
   record.history.push({at, action});
 }

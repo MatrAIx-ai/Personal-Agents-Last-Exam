@@ -19,7 +19,7 @@ const deliver = (f, fields = {}) => {
 };
 
 test('distance is straight-line, symmetric, zero at the same place and rounded to ten metres', () => {
-  const home = {lat: 45.9012, lon: -74.6031}, counter = {lat: 45.9006, lon: -74.6009}, lake = {lat: 46.1204, lon: -74.6422};
+  const home = {lat: 45.8748, lon: -72.5001}, counter = {lat: 45.8742, lon: -72.4979}, lake = {lat: 46.094, lon: -72.5392};
   assert.deepEqual([distance(home, home), distance(home, counter), distance(counter, home), distance(home, lake)], [0, 180, 180, 24560]);
   // One degree of latitude is about 111.2 km everywhere; one degree of longitude shrinks with latitude.
   assert.deepEqual([distance({lat: 0, lon: 0}, {lat: 1, lon: 0}), distance({lat: 0, lon: 0}, {lat: 0, lon: 1}), distance({lat: 60, lon: 0}, {lat: 60, lon: 1})], [111190, 111190, 55600]);
@@ -37,8 +37,8 @@ test('pickup points are listed nearest first from one of the person\'s own addre
   assert.deepEqual(points(f, {near_address_id: 'addr-maya-home', accessible_only: true}).map(p => p.id), ['P01', 'P03']);
   assert.deepEqual(points(f, {near_address_id: 'addr-maya-home', query: 'locker'}).map(p => [p.id, p.distance_m]), [['P02', 1480]]);
   // Every point carries its coordinates, and the address book carries the addresses' own.
-  assert.deepEqual(points(f)[0].location, {lat: 45.9006, lon: -74.6009});
-  assert.deepEqual(f.call('addresses.list').items.find(a => a.id === 'addr-maya-home').location, {lat: 45.9012, lon: -74.6031});
+  assert.deepEqual(points(f)[0].location, {lat: 45.8742, lon: -72.4979});
+  assert.deepEqual(f.call('addresses.list').items.find(a => a.id === 'addr-maya-home').location, {lat: 45.8748, lon: -72.5001});
   // Somebody else's address, or none at all, is refused the same way and changes nothing.
   for (const id of ['addr-alex-home', 'addr-nobody']) rejects(f, () => points(f, {near_address_id: id}), 'not_found', /does not exist in this account/);
   // A collector measures from their own address, never from the recipient's.

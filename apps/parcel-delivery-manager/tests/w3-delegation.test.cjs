@@ -169,11 +169,16 @@ test('W3 replacement swaps the authorization atomically', () => {
   authorize(f, 'S002', alex('2026-03-04T12:00:00Z'));
   const oldCode = passOf(f, 'person-alex').code;
   const swap = {collector_person_id: 'person-sam', expires_at: '2026-03-03T20:00:00Z', replaces_grant_id: 'G001'};
-  assert.match(preview(f, 'S002', swap).summary, /replaces authorization G001/);
+  // The earlier authorization is named by whose it is and when it would have ended, never by its ID.
+  assert.match(preview(f, 'S002', swap).summary, /This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Toronto time\. That pass stops working at once\./);
+  assert.doesNotMatch(preview(f, 'S002', swap).summary, /G001/);
   assert.equal(authorize(f, 'S002', swap).grant_id, 'G002');
   assert.deepEqual(grants(f).map(g => [g.id, g.collector_person_id, g.status, g.replaces_grant_id]),
     [['G001', 'person-alex', 'replaced', null], ['G002', 'person-sam', 'active', 'G001']]);
   assert.equal(passOf(f, 'person-alex'), undefined);
+  const said = f.call('shipments.get', {id: 'S002'}).shipment.timeline.at(-1).summary;
+  assert.match(said, /^Sam [A-Z]\S+ authorized to collect at .* This replaced Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Toronto time\.$/);
+  assert.doesNotMatch(said, /G00\d/);
   rejects(f, () => f.event(collect('2026-03-03T15:00:00Z', {collector_person_id: 'person-alex', pass_code: oldCode})), 'invalid_event', /No valid collection pass/);
   assert.equal(actAs(f, 'person-alex').call('shipments.list').items.length, 0);
   assert.equal(actAs(f, 'person-sam').call('pass.get', {id: 'S002'}).pass.expires_at, '2026-03-03T20:00:00Z');
