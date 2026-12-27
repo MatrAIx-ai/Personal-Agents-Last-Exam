@@ -124,7 +124,7 @@ The seed holds 3 plans; 1 account on `standard` with 4 profiles (Sana, the accou
 
 `gui/index.html`, `gui/src/app.js` and `gui/style.css` are the business page, declared in `contribution/gui.json` (`pale.web`) and served by the shared Web Host over the Agent MCP bridge. It is shaped like the streaming site it follows: a top bar, a billboard and rails of pictures, with a page and an address for the catalog, a title, a profile, plan and billing, the plans side by side, notifications and credits. Every picture is a frame of the film itself, served as a file from `gui/public/pics/`. The measured comparison with the original is in [`evidence/layout/`](evidence/layout/README.md). Times are shown in New York time, positions as minutes:seconds, and charges, notices and reasons in words. See [`gui/README.md`](gui/README.md).
 
-**Evidence.** [`evidence/README.md`](evidence/README.md) is the index: 34 screenshots of the page (`evidence/screens/`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` in the same run as the browser checks), the pairing of each page with the original and its measured layout score ([`evidence/layout/`](evidence/layout/README.md)), and the ordered sequence of every workflow with its empty, refused, confirmation and stale states.
+**Evidence.** [`evidence/README.md`](evidence/README.md) is the index: 35 screenshots of the page (`evidence/screens/`, written by `node apps/lanternbox/tests/web.browser.cjs --evidence` in the same run as the browser checks), the pairing of each page with the original and its measured layout score ([`evidence/layout/`](evidence/layout/README.md)), and the ordered sequence of every workflow with its empty, refused, confirmation and stale states.
 
 ## Plan and implementation
 
@@ -157,6 +157,14 @@ Re-review of 12 December 2026, as handled:
 1. **"Keep" and messages.** The plans page offers "Keep" only when the card says the move is possible, so not while a cancellation is pending. A plan change during a pending cancellation now says "Undo the cancellation on Plan and billing first." Messages that can reach a form name the plan, give times in words with the zone ("Dec 10, 2026, 12:00 AM Eastern Time") and carry no tool name or stored value. A stale ID shows the page's own sentence; the Agent still gets the hint naming the read tool.
 2. **"All".** The lowest maturity rating reads "All" on cards, title lines, badges, profile lines and the rating picker.
 3. **Viewing history.** "Show more" has no cap: the page reads 100 rows at a time until every row asked for is shown.
+
+Re-review of 27 December 2026, as handled:
+
+1. **Typed search kept.** Text typed in the search box and not yet searched stays in the box when "Viewing as" changes or Refresh is pressed, and a change of the kind or availability filter applies it (`#/browse?q=keaton&kind=film`). Leaving the page clears it (`gui/src/app.js`).
+2. **Order of rows changed at one clock time.** My List lists titles in the order they were added, and Continue Watching puts the position set last first, also when the clock does not move between two actions. Ties between equal times follow the order of the changes, and a progress row that changes moves to the end of the stored list (`src/operations.cjs`, `src/events.cjs`). The rebuilt seed holds the same 195 progress rows in a different stored order; nothing else in it changed, and the schedule is unchanged.
+3. **New profile keeps a chosen ceiling.** Changing Kind no longer replaces a ceiling the person chose: "All" stays when Kind becomes Kids, and 13+ stays when Kind goes back to Adult. A ceiling above 7+ is lowered to 7+ for a kids profile, and an untouched ceiling still follows Kind (7+ for Kids, 18+ for Adult) (`gui/src/app.js`).
+4. **"Show hidden viewings" beside its label.** Checkboxes are no longer stretched to the full width by the shared stylesheet (`gui/style.css`).
+5. **Checks.** Business tests 26 (T21 added: three titles added to My List at one time, and positions set at one time, keep the order of the changes; it fails on the previous code). Browser 124 checks (eight new: the typed search with a filter change, Viewing as, Refresh and leaving the page; the ceiling when Kind changes, chosen and untouched; the checkbox beside its label). With the previous page the first new check fails, and with the previous style the checkbox check fails. `w3-08-history-toggle.png` is new; `w3-04`, `w3-05`, `w3-06` and `w3-07` are retaken.
 
 Re-review of 26 December 2026, as handled (page only; no tool, rule or record changed):
 

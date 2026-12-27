@@ -12,7 +12,7 @@ Written by `node scripts/coverage.cjs`; `node scripts/coverage.cjs --check` reco
 
 | File | SHA-256 |
 | --- | --- |
-| `fixtures/minimal.json` | `15516ea69807957a32dd9dd8556bdc08413fe8ce4f81e298f159eab843fe936f` |
+| `fixtures/minimal.json` | `d03ed03a961e173200db8abd279a7040c895db264e9ae86bf95f64c289d93d82` |
 | `fixtures/schedules/late-2026.json` | `c238d536fb4bf4ebffbd2f9304883c782d8acd67a8111bc77619aeb950d8e039` |
 | `fixtures/clock.json` | `91175196e63e32a9fe2b1659daf1456822c237edd6c5358e2dba5eea8e20b963` |
 | `data/catalog/catalog.json` | `c8546deac9c4b4242ae3f68bb6cb9e52d7a1239a0a26731b18430bbc99e9e3a0` |
