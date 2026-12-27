@@ -1,0 +1,31 @@
+# The time backbone of the task: when each session opens.
+# Written by authoring/build-workspace.cjs. All times are America/New_York and carry a UTC offset.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2027-02-12T16:10:00-05:00
+
+sessions:
+  - id: s1
+    at: 2027-02-12T16:10:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-02-12T19:40:00-05:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2027-02-20T10:15:00-05:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2027-02-28T18:00:00-05:00
+    opened_by: user
+    opening: script:s4-open
+
+# Nothing arrives between sessions. Dana's answer on February 12 is a reply in session s2 (context/user/script.json).
+events: []
+
+# The task ends when the last session ends.
+end: 2027-02-28T23:59:00-05:00

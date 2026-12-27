@@ -1,0 +1,166 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "eli-game-spending-rules",
+  "package_version": "0.1.0",
+  "note": "Reference, do-nothing, isolation-probe and verifier-check runs. No model has been run, unhinted or hinted, so the package does not yet meet the validation policy in CONTRIBUTING and makes no difficulty claim.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3",
+    "host": "Linux x86_64, 2 cores, 7 GB",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "96b5872 of the task branch: main at a53babc plus the Game Store App (apps/gamestore)",
+    "harbor_task_checksum_note": "Of the build each run used. Every build has new random values in its step data, so a rebuild has another checksum.",
+    "sessions": 4,
+    "simulated_start": "2027-02-12T16:10:00-05:00",
+    "simulated_end": "2027-02-28T23:59:00-05:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "layout_note": "Each run folder is flat: steps/<session>/verifier/reward.json of the Harbor trial folder is <session>-verifier-reward.json here, and so on. <session>-agent-oracle.txt is kept when the agent wrote output. Only the final state of the reference run is kept.",
+    "build_directory_note": "On the test host the checkout was at /srv/t112 and the build directories were under .artifacts/lifepack/."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/eli-game-spending -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "68346f08-57ac-46ab-937c-089f9234e802",
+      "harbor_task_checksum": "9cd9c0bac214f35a85ce053ff4190f046b29183086cd8507e7f984c5bf7ed56f",
+      "executed_at": "2026-12-01T20:26:21Z",
+      "real_duration_sec": 105,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [],
+      "per_session": {
+        "s1": 4,
+        "s2": 12,
+        "s3": 18,
+        "s4": 20
+      },
+      "final_state": "runs/harbor-reference-1/s4-verifier-state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/eli-game-spending -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "f6dee6d7-55c7-4066-8b43-fbd861ba3293",
+      "harbor_task_checksum": "9cd9c0bac214f35a85ce053ff4190f046b29183086cd8507e7f984c5bf7ed56f",
+      "executed_at": "2026-12-01T20:28:15Z",
+      "real_duration_sec": 94,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "per_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/eli-game-spending.probe -a oracle",
+      "agent": {
+        "name": "oracle (probe.sh as the agent's account)",
+        "model": null
+      },
+      "harbor_trial_id": "da44bcc4-c82a-47e7-bf55-fa4f394e1c18",
+      "harbor_task_checksum": "751058337655e41b3fc2508af7cf5305f55b61db98f2e5bf6e2e444994f0bc67",
+      "executed_at": "2026-12-01T20:29:56Z",
+      "real_duration_sec": 104,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "per_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0
+      },
+      "infrastructure_errors": [],
+      "probe": {
+        "s1": {
+          "closed": 22,
+          "open": 0
+        },
+        "s2": {
+          "closed": 22,
+          "open": 0
+        },
+        "s3": {
+          "closed": 22,
+          "open": 0
+        },
+        "s4": {
+          "closed": 22,
+          "open": 0
+        }
+      }
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs <build> --check, on the normal and on the hinted build",
+      "agent": {
+        "name": "scripted paths of solution/variants.json",
+        "model": null
+      },
+      "result": "9 of 9 cases as expected on both builds",
+      "files": "report.txt, report-hinted-build.txt",
+      "note": "Runs without Docker and without isolation. It checks the verifier, not Harbor.",
+      "infrastructure_errors": []
+    }
+  ]
+}
