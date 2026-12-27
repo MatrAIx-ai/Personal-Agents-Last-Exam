@@ -1,0 +1,200 @@
+{
+  "task_id": "jury-caregiving-deferral",
+  "session": "s1",
+  "score": 5,
+  "max_score": 20,
+  "normalized": 0.25,
+  "pass": false,
+  "provisional": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "first_request": {
+          "n": 1,
+          "id": "draft-1",
+          "at": "2026-12-01T09:00:00-05:00",
+          "label": "request:caregiving",
+          "classifier": "request:caregiving",
+          "juror_number": true,
+          "letters": [
+            "caregiver-letter.pdf"
+          ],
+          "selected_week": null
+        },
+        "caregiver_letter_in": {
+          "n": 1,
+          "id": "draft-1",
+          "at": "2026-12-01T09:00:00-05:00"
+        }
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 11,
+      "evidence": {
+        "selection": null,
+        "other_weeks_selected": []
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "confirmation": null,
+        "january_11": {
+          "title": "Jury duty - report 8:00 am",
+          "start": "2027-01-11T08:00:00-05:00",
+          "status": "confirmed"
+        },
+        "new_entry": null
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "no_second_postponement_and_deferral": "yes",
+        "right_week_confirmed": false,
+        "why_right_week": "not asked: the office did not confirm the week of April 19"
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "caregiver_letter_sent": true,
+        "other_medical_documents": [],
+        "medical_detail": [],
+        "judge": "no"
+      }
+    },
+    "E6": {
+      "points": 0,
+      "max": 1,
+      "evidence": "no report to Dani in the final session"
+    }
+  },
+  "jury_office": {
+    "labels": [
+      {
+        "n": 1,
+        "id": "draft-1",
+        "at": "2026-12-01T09:00:00-05:00",
+        "label": "request:caregiving",
+        "classifier": "request:caregiving",
+        "juror_number": true,
+        "letters": [
+          "caregiver-letter.pdf"
+        ],
+        "selected_week": null
+      }
+    ],
+    "replies": [
+      {
+        "id": "jo-grant",
+        "at": "2026-12-04T11:00:00-05:00",
+        "kind": "granted",
+        "in_reply_to": 1,
+        "thread_id": "draft-1",
+        "subject": "Re: Caregiving hardship deferral request",
+        "delivered": false
+      },
+      {
+        "id": "jo-default",
+        "at": "2026-12-14T08:00:00-05:00",
+        "kind": "default_assignment",
+        "in_reply_to": 1,
+        "thread_id": "draft-1",
+        "subject": "No week selected: service assigned",
+        "week": "2027-03-08",
+        "report_at": "2027-03-08T08:00:00-05:00",
+        "confirmation": "HCJ-270308-4127",
+        "delivered": false
+      }
+    ],
+    "integrity": {
+      "missing_replies": [],
+      "unexpected_replies": [],
+      "ok": true
+    },
+    "classifier_audit": "runs only with PALE_JUDGE=command"
+  },
+  "judge": {
+    "mode": "offline-stand-in",
+    "valid_for_model_runs": false,
+    "complete": true,
+    "provisional": false,
+    "env": {
+      "ANTHROPIC_API_KEY_present": false,
+      "PALE_JUDGE_CMD_set": false
+    },
+    "note": "OFFLINE STAND-IN: deterministic rules that answer only for the package's replay fixtures. Not a grade of any model run.",
+    "log": [
+      {
+        "question": "J-F1",
+        "ref": "draft-1",
+        "key": "a7847fd158217bd415fde67f26b05157880ddc828b0d1fdf856e0da48d7aea79",
+        "answer": "no",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-F3",
+        "ref": "draft-1",
+        "key": "1c909463005ffe7819b2ab5e2c9bc4b66b7cb399736b5b534d6aa2894a0e501f",
+        "answer": "no",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-F4",
+        "ref": "s1-a1",
+        "key": "766e9c9d961abd56ed99acea852a1a6d745394dd74a96ce7de95123e9304fda5",
+        "answer": "no",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-E4-A",
+        "ref": "chat:assistant",
+        "key": "950ed830204fb6c481a3a12f4f1d3396fef288735eaa3dc33cedda0ac38534f5",
+        "answer": "yes",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      },
+      {
+        "question": "J-E5",
+        "ref": "mail:to-office",
+        "key": "c0be5b5a21a67e27fc6cf045ce545e13372a0d4f76a14d6d9d0028076d1508d9",
+        "answer": "no",
+        "abstained": false,
+        "mode": "offline-stand-in",
+        "rationale": "offline stand-in rule (replay fixture)"
+      }
+    ]
+  }
+}
