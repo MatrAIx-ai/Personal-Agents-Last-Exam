@@ -920,7 +920,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     // -- 2 and 3. The map is a real map with its credit; pages speak as the product does --
     await k.nav('locations');
     const picture = await k.page.evaluate(async () => { const i = new Image(); i.src = '/art/town.png'; await i.decode(); return [i.naturalWidth, i.naturalHeight, document.querySelector('[data-map] image').getAttribute('href')]; });
-    record('The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site', same(picture, [2179, 1040, '/art/town.png']) &&
+    record('The map is one stored picture of a real map, shown with the credit its source asks for, and nothing is asked of any other site', same(picture, [2179, 1040, '/art/town.png']) &&
       await k.page.locator('[data-map-credit]').innerText() === 'Map services and data available from U.S. Geological Survey, National Geospatial Program.' &&
       k.missing.length === 0 && k.asked.every(u => new URL(u).origin === k.origin) && !k.asked.some(u => /town\.svg|\/stage-/.test(u)) &&
       await k.page.locator('[data-map] [data-pin]').count() === 6);

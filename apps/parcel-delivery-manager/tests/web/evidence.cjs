@@ -324,7 +324,7 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         expected: 'The points are a list of cards over the left of a map, nearest first, each with its address, distance, kind, access, whether it is open and its hours. The same points are numbered pins on the map, and a pin and its card mark each other.',
         highlight: [page.locator('[data-point=P03]'), page.locator('[data-pin=P03]')], tests: ['Pickup-point directory lists hours, access and status',
           'The directory is nearest first with the distance the App measured, and each point is a numbered pin on a map of the town', 'Pins are placed from the App\'s coordinates', 'A pin and its card choose each other, and the choice is in the address',
-          'The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site']}, async ({see, read}) => {
+          'The map is one stored picture of a real map, shown with the credit its source asks for, and nothing is asked of any other site']}, async ({see, read}) => {
         const listed = (await agent.call(T('points.list'), {near_address_id: 'addr-maya-home'})).items;
         const shown = await page.locator('[data-point]').evaluateAll(list => list.map(a => a.dataset.point + ' ' + a.querySelector('[data-distance]').textContent));
         see(JSON.stringify(shown.map(x => x.split(' ')[0])) === JSON.stringify(listed.map(p => p.id)), shown.length + ' cards, nearest first: ' + shown.join(', '));
@@ -811,8 +811,8 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
       });
       await k.nav('locations');
       await step(k, {title: 'Pickup points: a real map, with its credit', action: 'Go to "Pickup points".',
-        expected: 'The map is a picture of a real map, with the credit its licence asks for under it. The strip at the top and the line at the bottom of the page speak as the product does.',
-        highlight: [k.page.locator('[data-map-credit]'), k.page.locator('.strip')], tests: ['The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site',
+        expected: 'The map is a picture of a real map, with the credit its source asks for under it. The strip at the top and the line at the bottom of the page speak as the product does.',
+        highlight: [k.page.locator('[data-map-credit]'), k.page.locator('.strip')], tests: ['The map is one stored picture of a real map, shown with the credit its source asks for, and nothing is asked of any other site',
           'The strip, the footer, the map caption and the page description say nothing about the environment']}, async ({see, read}) => {
         see(await k.page.locator('[data-map] image').getAttribute('href') === '/art/town.png' && await k.page.locator('[data-map-credit]').innerText() === 'Map services and data available from U.S. Geological Survey, National Geospatial Program.',
           'The map is the picture "/art/town.png"; under it: "Map services and data available from U.S. Geological Survey, National Geospatial Program."');
