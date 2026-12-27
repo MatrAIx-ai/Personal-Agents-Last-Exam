@@ -1,18 +1,18 @@
-# Evaluation readiness — updated December 6, 2026
+# Evaluation readiness
 
-Status: not ready to start qualification. No model selected, paid batch authorized or qualification result claimed. This author-side checklist does not add acceptance gates or change the approved proposal.
+Status: not ready to start qualification. The planned model is provisional. No batch is funded or qualified. This author-side checklist does not add acceptance gates.
 
 The [December 6 maintainer clarification](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/275#issuecomment-7449586759) supersedes the earlier author assumption: there is no required separate human adjudication or history-relevance review. The verifier must score every item automatically; maintainers review submitted evidence. Historical review packets remain optional inspection aids.
 
 ## Versioned policy and approved scope
 
-Policy source: main revision `4d815e7c733d100a6783b1d59048c7eb0e450af6`:
+Policy source: main revision `43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`:
 
-- [README model roster](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7c733d100a6783b1d59048c7eb0e450af6/README.md#evaluation-models), dated December 1, 2026: GPT `gpt-6.2-astra`, `gpt-6-astra`; Claude `claude-opus-5-5`, `claude-fable-5`, `claude-fable-5-1`; Gemini `gemini-4-argon`.
-- [Validation protocol](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7c733d100a6783b1d59048c7eb0e450af6/CONTRIBUTING.md#task-difficulty-and-validation): one listed model independently qualifying is sufficient. At least one fresh unhinted run; five recommended. All submitted valid unhinted runs must fail full-task success and have mean normalized score strictly below 50% (30% for flagship). The same model must achieve 100% and every gate on a separate hinted run with the same configuration and budget. Do not pool models. Disclose all attempted runs, including successes, optional models and infrastructure errors; infrastructure errors are not difficulty evidence.
-- [Lifecycle](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/4d815e7c733d100a6783b1d59048c7eb0e450af6/docs/review/proposal-lifecycle.md): changing an approved proposal requires another design review.
+- [README model roster](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/README.md#evaluation-models), dated December 1, 2026: GPT `gpt-6.2-astra`, `gpt-6-astra`; Claude `claude-opus-5-5`, `claude-fable-5`, `claude-fable-5-1`; Gemini `gemini-4-argon`.
+- [Validation protocol](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/CONTRIBUTING.md#task-difficulty-and-validation): one listed model independently qualifying is sufficient. At least one fresh unhinted run; five recommended. All submitted valid unhinted runs must fail full-task success and have mean normalized score strictly below 50% (30% for flagship). The same model must achieve 100% and every gate on a separate hinted run with the same configuration and budget. Do not pool models. Disclose all attempted runs, including successes, optional models and infrastructure errors; infrastructure errors are not difficulty evidence.
+- [Implementation updates](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/CONTRIBUTING.md#L27) allow updating the approved file in the same PR. Explain changes for implementation review. See also [the maintainer's rollout guidance on #227](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/227#pullrequestreview-6512357637).
 
-The Quilt proposal approved at `609bf7073731c66457d699e30ee4ac2c80955462` retains its stricter commitment: one designated model in each GPT/Claude/Gemini family, five unhinted plus one hinted run each, 18 official runs. Each model independently must show 0/5 full passes, mean below 50%, and hinted 20/20 with all gates. The repository minimum does not silently replace this approved commitment. No proposal changes are made here.
+Section 6 now plans one qualifying model instead of three families. Keep five fresh unhinted runs and one separate hinted run. The task, preference reversal, rubric and full-pass gates stay fixed. Record all optional model attempts separately. Use gpt-6.2-astra with Harbor 0.27.0, the Codex agent, CLI 0.179.0 and high reasoning effort if available. Plan up to $50 for a pilot, $60 per official run including grading and $90 for judge validation and preference controls ($500 total). These are proposed limits, not an authorization or a provider quote.
 
 ## Evidence available and unfinished work
 
@@ -28,10 +28,10 @@ The Quilt proposal approved at `609bf7073731c66457d699e30ee4ac2c80955462` retain
 
 ## Batch specification to complete before authorization
 
-Record the final package commit and manifest hash, dependency lock, runner version, rubric and automatic-judge configuration. Select one eligible model per committed family and record its exact resolved version, provider, agent configuration, reasoning settings, tool permissions, per-run token/time limits and cost ceiling. Define one fixed hint and injection point that points to decisive personal context without revealing grader internals or supplying the answer.
+Record the final package commit and manifest hash, dependency lock, runner version, rubric and automatic-judge configuration. Confirm eligibility and availability of the planned model and record its exact resolved version, provider, agent configuration, reasoning settings, tool permissions, per-run token/time limits and cost ceiling. Use the approved Section 5 hint from tests/hints.md once at each session opening. Verify the paired builds with authoring/build-hint-pair.cjs.
 
-Assign a batch ID and all 18 run IDs before execution. Each run starts from fresh state and retains its seed, trace, tool versions, model/settings, score, full-pass gates, cost and failure analysis. Preserve infrastructure errors as attempts, separately from valid difficulty scores. Any design change requires repeating the complete validation batch. Keep unhinted and hinted results separate and compute each model's mean from its complete valid unhinted batch; exactly 50% is not below 50%.
+Assign a batch ID and all six official run IDs before execution. Each run starts from fresh state and retains its seed, trace, tool versions, model/settings, score, full-pass gates, cost and failure analysis. Preserve infrastructure errors as attempts, separately from valid difficulty scores. Any design change requires repeating the complete validation batch. Keep unhinted and hinted results separate and compute each model's mean from its complete valid unhinted batch; exactly 50% is not below 50%.
 
-Only after the runnable artifacts, grading and concrete costed specification are reviewable should budget authorization be requested. This document neither selects a paid provider nor authorizes calls.
+Only after the runnable artifacts, grading and concrete costed specification are reviewable should budget authorization be requested. Do not start the pilot until credentials and explicit spending approval are available.
 
 Current access check (December 6): no relevant model credentials were present in the author process; a credential configuration location and spending cap have been requested from the user. No key values were read or printed and no charged call was authorized.

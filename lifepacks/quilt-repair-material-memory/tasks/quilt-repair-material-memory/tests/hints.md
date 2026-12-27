@@ -1,1 +1,1 @@
-Compare Ruth’s dated Q12 decisions with older decisions about other items. Stable part identities do not depend on photo rotation. Inspect the latest accepted quote and exact approved work ticket; a booking is not delivery. Account for all original material and all financial commitments.
+Relevant history is in Ruth's March 14 repair trial, June 20 part inventory and October 17 exchange. Compare those records with the workshop's latest documents.

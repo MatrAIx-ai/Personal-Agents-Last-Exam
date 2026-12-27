@@ -821,3 +821,24 @@ Run `node lifepacks/quilt-repair-material-memory/authoring/check-prepared-docker
 to verify the retained controls offline. The checker rebuilds the JSON input
 and checks byte counts and hashes. The token counts are separate offline
 estimates described in the [judge guide](tasks/quilt-repair-material-memory/tests/automatic-judge.md).
+
+## Paired hint builds (0.1.38)
+
+From the repository root, with the three assembly pins available, run
+
+```sh
+node lifepacks/quilt-repair-material-memory/authoring/build-hint-pair.cjs /tmp/quilt-pair
+```
+
+Use a fresh output path. The command assembles the baseline once and uses
+the pinned adapter's --hinted option on the same source. It checks that
+tests/hints.md matches the approved Section 5 text and the oracle-only
+reference copy. Earlier builds used different adapter hint text. Do not
+use those builds for a hinted evaluation.
+
+The checker requires exactly one insertion before the clock in each of
+four session instructions. It checks each randomized opening against its
+private marker and compares all fields except the nonce, checks the build
+flag, and compares the remaining files byte for byte. The two directories
+are built and hinted. The adjacent hint-pair.json records hashes only.
+This checks the input pairing. A real hinted model run is still required.
