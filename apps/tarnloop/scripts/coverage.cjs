@@ -101,7 +101,7 @@ const months = []; for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m
       const s = rows.filter(r => r.month === m && r.part === 'seed'), l = rows.filter(r => r.month === m && r.part === 'schedule');
       return [m, ...TYPES.map(t => s.filter(r => r.type === t[0]).length), s.length, distinct(s), l.length, distinct(l), distinct([...s, ...l])]; })), '');
     out.push('## By source', '');
-    out.push('A challenge is **real** when its name, goal and dates are those of a card on the original\'s public list, with the sponsor removed. It is **filled** when it repeats one of the four monthly totals of that list (Run 100K, Ride 200K, Elevation, 400-minute) for an earlier month; its label names the record it is based on. **Mixed** is not used. ' +
+    out.push('A challenge is **real** when its name, goal and dates are those of a card on the original\'s public list (business names as published). It is **filled** when it repeats one of the four monthly totals of that list (Run 100K, Ride 200K, Elevation, 400-minute) for an earlier month; its label names the record it is based on. **Mixed** is not used. ' +
       'A challenge\'s `created_at` (the date counted in the tables above) is the time Tarnloop\'s history publishes it and is not an observed time; the table below also counts challenges by the month they run in. ' +
       'The log, the people, the comments, the tags and the notifications are one athlete\'s own records, which the original does not publish; they are synthetic. Earlier months of the challenge list cannot be retrieved as kept pages (see `not_retrievable` in the source file).', '');
     const sourced = (type, label) => rows.filter(r => r.type === type && r.label === label);

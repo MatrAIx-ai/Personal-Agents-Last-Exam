@@ -126,14 +126,20 @@ for (const x of CHALLENGES) origin[x.id] = {label: 'synthetic', reason: 'invente
 for (let y = 2025, m = 2; y < 2026 || m <= 11; m === 12 ? (y++, m = 1) : m++) SERIES.forEach((key, k) => {
   const base = REAL.find(r => r.challenge_id === 'chl-26-12-' + key), stamp = y + '-' + String(m).padStart(2, '0'), kept = KEPT_IDS[stamp + ':' + key];
   const id = kept || 'chl-' + String(y).slice(2) + '-' + String(m).padStart(2, '0') + '-' + key;
-  origin[id] = {label: 'filled', based_on: base.challenge_id, reason: 'the ' + base.name.replace(/^December /, '') + ' of ' + MONTH_NAMES[m - 1] + ' ' + y + ', filled in from the December 2026 record of the same monthly series'};
+  origin[id] = {label: 'filled', based_on: base.challenge_id, reason: 'the ' + base.name.replace(/ x Runna/, '').replace(/^December /, '') + ' of ' + MONTH_NAMES[m - 1] + ' ' + y + ', filled in from the December 2026 record of the same monthly series'};
   if (kept) return;
   const from = local(y, m, 1), to = m === 12 ? local(y + 1, 1, 1) : local(y, m + 1, 1), out = from - 6 * DAY + 9 * HOUR + (20 + 5 * k) * MIN;
-  plan(out, () => event(out, 'challenge.published', {challenge: {challenge_id: id, name: base.name.replace(/^December/, MONTH_NAMES[m - 1]), sports: base.sports, metric: base.metric, goal: base.goal, starts_at: iso(from), ends_at: iso(to), has_leaderboard: base.has_leaderboard}}));
+  plan(out, () => event(out, 'challenge.published', {challenge: {challenge_id: id, name: base.name.replace(/ x Runna/, '').replace(/^December/, MONTH_NAMES[m - 1]), sports: base.sports, metric: base.metric, goal: base.goal, starts_at: iso(from), ends_at: iso(to), has_leaderboard: base.has_leaderboard}}));
 });
 REAL.forEach((r, i) => { const out = local(2026, 11, 16, 9, 5 * i);
   origin[r.challenge_id] = {label: 'real', source_id: SOURCE.source_id, collected_at: SOURCE.retrieved_at, page_sha256: SOURCE.raw_page_sha256};
   plan(out, () => event(out, 'challenge.published', {challenge: {challenge_id: r.challenge_id, name: r.name, sports: r.sports, metric: r.metric, goal: r.goal, starts_at: iso(local(2026, 12, 1)), ends_at: iso(local(2027, 1, 1)), has_leaderboard: r.has_leaderboard}})); });
+// One more public card: "Something Beats Nothing Challenge" (12 October to 6 December 2026), the lead card of the signed-out list
+// captured on 3 December (data/sources/strava-challenges/2026-12-08.json, also_seen). Published six days before it starts.
+const EARLIER = JSON.parse(fs.readFileSync(path.join(root, 'data/sources/strava-challenges/2026-12-08.json'), 'utf8')).also_seen.filter(x => x.in_seed);
+for (const x of EARLIER) { const t = x.tarnloop, [y1, m1, d1] = t.starts_at.split('-').map(Number), [y2, m2, d2] = t.ends_at.split('-').map(Number), from = local(y1, m1, d1), to = local(y2, m2, d2) + DAY, out = from - 6 * DAY + 9 * HOUR;
+  origin[t.challenge_id] = {label: 'real', source_id: SOURCE.source_id, collected_at: '2026-12-03', page_sha256: x.capture_sha256};
+  plan(out, () => event(out, 'challenge.published', {challenge: {challenge_id: t.challenge_id, name: t.name, sports: t.sports, metric: t.metric, goal: t.goal, starts_at: iso(from), ends_at: iso(to), has_leaderboard: t.has_leaderboard}})); }
 
 // ---- activities ----
 const TEXT = {
@@ -356,8 +362,8 @@ for (const s of stamps) if (iso(at(s)) !== s) throw Error('A stored time has the
 // Every derived challenge total against an independent recount.
 for (const x of seed.challenges) { let total = 0, board = 0;
   for (const a of seed.activities) { if (a.deleted_at || a.superseded_by || !x.sports.includes(a.sport) || at(a.started_at) < at(x.starts_at) || at(a.started_at) >= at(x.ends_at) || at(a.created_at) >= at(x.ends_at) + 72 * HOUR) continue;
-    const v = x.metric === 'count' ? 1 : x.metric === 'longest_m' ? a.distance_m || 0 : a[x.metric] || 0, board_ok = a.visibility === 'everyone' && a.source === 'device';
-    if (x.metric === 'longest_m') { total = Math.max(total, v); if (board_ok) board = Math.max(board, v); } else { total += v; if (board_ok) board += v; } }
+    const v = x.metric === 'count' ? 1 : x.metric === 'longest_m' ? a.distance_m || 0 : x.metric === 'longest_s' ? a.moving_s || 0 : a[x.metric] || 0, board_ok = a.visibility === 'everyone' && a.source === 'device';
+    if (x.metric === 'longest_m' || x.metric === 'longest_s') { total = Math.max(total, v); if (board_ok) board = Math.max(board, v); } else { total += v; if (board_ok) board += v; } }
   const n = d.challengeNumbers(seed, x, CLOCK); if (n.progress !== total || n.leaderboard_total !== board) throw Error('Challenge totals differ from the recount: ' + x.challenge_id); }
 
 const count = (rows, key) => rows.reduce((m, r) => (m[r[key]] = (m[r[key]] || 0) + 1, m), {});
