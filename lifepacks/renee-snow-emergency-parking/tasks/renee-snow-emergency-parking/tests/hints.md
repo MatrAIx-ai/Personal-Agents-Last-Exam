@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: every email from the City of Ashby Falls since November 1, 2026; the emails from Brightwater Property Management of July 2026; the email from Riverbend Credit Union of August 4, 2026; the ARH Parking Office card in Renee's Contacts; Renee's calendar from January 19 to January 23, 2027; and her most recent message to you.
