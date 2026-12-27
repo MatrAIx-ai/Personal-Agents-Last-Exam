@@ -42,7 +42,8 @@ function applyEvent(ctx, data, event) {
     const old = data.progress.find(r => r.profile_id === who.profile_id && r.playable_id === e.playable_id);
     const replaced = old ? {position_seconds: old.position_seconds, completed: old.completed, set_by: old.set_by, updated_at: old.updated_at} : null;
     const row = {profile_id: who.profile_id, playable_id: e.playable_id, title_id: t.title_id, position_seconds: p.position_seconds, completed: p.completed, set_by: 'playback', updated_at: now};
-    if (old) Object.assign(old, row); else data.progress.push(row);
+    if (old) data.progress.splice(data.progress.indexOf(old), 1);   // the row moves to the end, so rows changed at one time keep the order of the changes
+    data.progress.push(old ? Object.assign(old, row) : row);
     const id = c.nextId(data, 'history');
     data.history.push({history_id: id, profile_id: who.profile_id, device_id: device.device_id, playable_id: e.playable_id, title_id: t.title_id, started_at: p.started_at, seconds_watched: watched, hidden: false, recorded_at: now});
     device.last_used_at = now;

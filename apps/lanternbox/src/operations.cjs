@@ -63,7 +63,7 @@ function read(s, data, name, args) {
   const visible = (p, titleId) => d.canSee(p, data.titles.find(t => t.title_id === titleId));
   if (name === 'progress.list') { const p = s.profile(args.id);
     const rows = data.progress.filter(r => r.profile_id === p.profile_id && visible(p, r.title_id) && (!args.state || (args.state === 'completed' ? r.completed : !r.completed && r.position_seconds > 0)))
-      .sort((a, b) => ms(b.updated_at) - ms(a.updated_at) || a.playable_id.localeCompare(b.playable_id));
+      .sort((a, b) => ms(b.updated_at) - ms(a.updated_at) || data.progress.indexOf(b) - data.progress.indexOf(a));   // same time: the later change first
     return {progress: page(rows, args, 50).map(r => { const w = s.where(r.playable_id); return {profile_id: r.profile_id, ...w.fields, runtime_seconds: w.playable.runtime_seconds, position_seconds: r.position_seconds, completed: r.completed, set_by: r.set_by, updated_at: r.updated_at}; }), total: rows.length}; }
   if (name === 'history.list') { const p = s.profile(args.id);
     if (args.from && args.to && ms(args.to) < ms(args.from)) fail('invalid_window', 'The window ends before it starts.');
@@ -73,7 +73,7 @@ function read(s, data, name, args) {
     return {history: page(rows, args, 50).map(h => ({history_id: h.history_id, profile_id: h.profile_id, device_id: h.device_id, device_name: names.get(h.device_id), ...s.where(h.playable_id).fields, started_at: h.started_at,
       seconds_watched: h.seconds_watched, hidden: h.hidden, recorded_at: h.recorded_at})), total: rows.length}; }
   if (name === 'watchlist.list') { const p = s.profile(args.id);
-    return {watchlist: data.watchlist.filter(w => w.profile_id === p.profile_id && visible(p, w.title_id)).sort((a, b) => ms(a.added_at) - ms(b.added_at) || a.title_id.localeCompare(b.title_id))
+    return {watchlist: data.watchlist.filter(w => w.profile_id === p.profile_id && visible(p, w.title_id)).sort((a, b) => ms(a.added_at) - ms(b.added_at) || data.watchlist.indexOf(a) - data.watchlist.indexOf(b))   // same time: the order of adding
       .map(w => ({...copy(w), title: s.summary(data.titles.find(t => t.title_id === w.title_id))}))}; }
   if (name === 'devices.list') return {devices: data.devices.map(copy)};
   if (name === 'notifications.list') { const rows = data.notifications.filter(n => !args.since || ms(n.at) >= ms(args.since)); return {notifications: page(rows, args, 50).map(copy), total: rows.length}; }
@@ -113,7 +113,8 @@ function write(ctx, s, data, name, args) {
       const old = data.progress.find(r => r.profile_id === p.profile_id && r.playable_id === e.playable_id);
       const replaced = old ? {position_seconds: old.position_seconds, completed: old.completed, set_by: old.set_by, updated_at: old.updated_at} : {position_seconds: null, completed: null, set_by: null, updated_at: null};
       const row = {profile_id: p.profile_id, playable_id: e.playable_id, title_id: t.title_id, position_seconds: position, completed, set_by: 'agent', updated_at: now};
-      if (old) Object.assign(old, row); else data.progress.push(row);
+      if (old) data.progress.splice(data.progress.indexOf(old), 1);   // the row moves to the end, so rows changed at one time keep the order of the changes
+    data.progress.push(old ? Object.assign(old, row) : row);
       // No history row: what was marked stays apart from what was watched.
       done(name, {object_id: e.playable_id, profile_id: p.profile_id, replaced}); return {id: p.profile_id, playable_id: e.playable_id, position_seconds: position, completed};
     }
