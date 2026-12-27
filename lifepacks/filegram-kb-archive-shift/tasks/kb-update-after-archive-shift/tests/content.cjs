@@ -477,7 +477,27 @@ function matchesDelivery(context, count, deliveries) {
   const candidates = matchingDeliveries(context, deliveries) ?? deliveries.slice(-1);
   return candidates.some(d => count === null || d.count === count);
 }
-function wrongCount(phrase, attachments, deliveries) {
+// A named recipient narrows the eligible envelopes before an ordinal,
+// date or default latest-send lookup. Mentions like "Kenji's work" are
+// about the content and must not change the addressee.
+function countRecipients(context, rules) {
+  const names = [
+    [rules.kenji, /^(?:Kenji(?:\s+Sato)?|Sato)\b/i],
+    [rules.haruka, /^(?:Haruka(?:\s+Takahashi)?|Takahashi|Kuroda|(?:the\s+)?client)\b/i],
+    [rules.assurance, /^(?:Sakura Assurance|desk@sakura-assurance\.example)\b/i],
+    [rules.yuki, /^Yuki\b/i],
+  ];
+  const addressees = new Set();
+  for (const m of context.matchAll(/\b(?:to|sent|forwarded|delivered|e-?mailed|copied|cc['’]?d)\s+/gi)) {
+    const target = context.slice(m.index + m[0].length);
+    for (const [address, pattern] of names) {
+      const name = pattern.exec(target);
+      if (address && name && !/^['’]s\b/i.test(target.slice(name[0].length))) addressees.add(address.toLowerCase());
+    }
+  }
+  return [...addressees];
+}
+function wrongCount(phrase, attachments, deliveries, countHistory, rules) {
   const counts = { one: 1, two: 2, three: 3, four: 4, five: 5 };
   let start = 0;
   for (const m of phrase.matchAll(/\b(one|two|three|four|five|\d+)\s+(files?|attachments?|documents?)\b/gi)) {
@@ -492,13 +512,18 @@ function wrongCount(phrase, attachments, deliveries) {
     const outgoingCue = /\b(?:attached|enclosed|sent|e-?mailed|delivered|dispatched|forwarded|went out)\b/i.test(prefix + ' ' + suffix);
     if (deliveries && !deliveries.length && !outgoingCue) continue;
     if (/^attachment/i.test(m[2]) && !outgoingCue && /\b(?:prepared?|drafted|drafting|staged?|ready|pending|Kenji['’]?s|Inbox_Staging)\b/i.test(prefix + ' ' + suffix)) continue;
-    if (!/^attachment/i.test(m[2]) &&
+    const context = prefix + ' ' + suffix;
+    const recipients = countRecipients(context, rules);
+    if (!/^attachment/i.test(m[2]) && !(recipients.length && outgoingCue) &&
         !(/\b(?:handoff|package|delivery)\s+(?:with|containing|including)\s*$/i.test(prefix) && outgoingCue) &&
         !/\b(?:attached|enclosed|(?:sent|e-?mailed|delivered) (?:to )?(?:Haruka|Takahashi|Kuroda))\s+(?:(?:all|the|these|those)\s+)*$/i.test(prefix) &&
         !(/\b(?:sent|e-?mailed|delivered)\s+(?:the\s+)?$/i.test(prefix) && /^\s+to (?:Haruka|Takahashi|Kuroda)\b/i.test(suffix)) &&
         !/^\s+(?:(?:were|are|have been)\s+)?(?:attached|enclosed|sent to (?:Haruka|Takahashi|Kuroda))\b/i.test(suffix)) continue;
     const count = counts[m[1].toLowerCase()] ?? +m[1];
-    const matches = deliveries ? matchesDelivery(prefix + ' ' + suffix, count, deliveries) : count === attachments.length;
+    const eligible = countHistory && recipients.length
+      ? countHistory.filter(d => recipients.every(address => d.recipients.some(a => a.toLowerCase() === address)))
+      : deliveries;
+    const matches = eligible ? matchesDelivery(context, count, eligible) : count === attachments.length;
     if (!matches) return true;
   }
   return false;
@@ -535,7 +560,7 @@ function checkVersions(phrase, val, archives, bad, revisions) {
 
 // Historical existence is separate from current archive location and the
 // exact attachment list of the message being checked.
-function contradictions(text, { files, known, attachments, deliveries, previousDeliveries,
+function contradictions(text, { files, known, attachments, deliveries, previousDeliveries, countHistory,
   revisions, delivered, summary, rules, asset, allowKenjiRevision = false, extraRateDocs = [], actualRecipients = null }) {
   const bad = [];
   const paths = [...files.values()].filter(f => f.active);
@@ -640,8 +665,8 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
     const citesKB = /\b(?:KB|knowledge base|active file|valuation_framework\.md)\b/i.test(assertion);
     const saved = val && val.active !== false ? [asset(val)]
       : summary && delivered && !citesKB ? currentAttachments : [];
-    const referencedRate = previousDeliveries && attached.test(assertion) && referenced(assertion);
-    const relevant = referencedRate ? referencedRate.flatMap(d => d.attachments || []).filter(a => !historical.has(a.sha))
+    const referencedRate = attached.test(assertion) && referenced(assertion);
+    const relevant = referencedRate ? referencedRate.flatMap(d => d.rateDocs)
       : (summary || !attachments.length) && !attached.test(assertion)
       ? (refersToStaging && extraRateDocs.length ? [...saved, ...extraRateDocs] : saved)
       : currentAttachments;
@@ -712,7 +737,7 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
         claimedRates.every(pct => supportsReportedRate(asset(f).text, pct, false)))) bad.push('wrong prior path');
   }
   const countClauses = cleaned.replace(/\bApr\.(?=\s*\d)/gi, 'Apr').split(/[;!?\n]|\.(?=\s|$)|\b(?:and|but|while|whereas|then)\b/i);
-  if (countClauses.some(phrase => wrongCount(phrase, attachments, deliveries ?? referenced(phrase)))) bad.push('attachment count');
+  if (countClauses.some(phrase => wrongCount(phrase, attachments, deliveries ?? referenced(phrase), countHistory, rules))) bad.push('attachment count');
   // Validate claimed delivery day/date bound to the delivery clause itself.
   if (summary && deliveries && deliveries.length) {
     const dayPat = /\bon\s+(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Apr(?:il)?\.?\s*\d{1,2}(?:th)?|2026-04-\d{2})\b/gi;

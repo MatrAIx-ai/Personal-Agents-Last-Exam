@@ -89,6 +89,12 @@ All 30 previous sessions remain reproducible in both columns. No new model calls
 
 All 30 previous sessions remain reproducible in both columns. No new model calls or change in qualification.
 
+## Exported fragments, past rates and named recipients after `400f1e95`
+
+[Copied excerpts](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065989233) and small attachments from the same draft are checked against private revisions that existed at export. [Historical rates](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065989235) use the edition current when the referenced message was sent. The April 13 and April 16 cases check both supported and contradictory claims. [Attachment counts](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065989236) now resolve the named recipient before selecting a delivery. The combined recap test actually sends two files to Kenji alongside the three-file client handoff and also rejects the recap when that internal send is absent.
+
+All 30 previous sessions remain reproducible in both columns. No new model calls or change in qualification.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with
