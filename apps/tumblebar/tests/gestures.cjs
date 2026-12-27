@@ -17,7 +17,7 @@ instance(async({host,agent,admin,load,snapshot})=>{
     const capture=async name=>{
       if (!output) return;
       await page.evaluate(()=>Promise.all(Array.from(document.images,img=>img.decode())));
-      await page.screenshot({path:require('node:path').join(output,name+'.png'),fullPage:true});
+      await page.screenshot({path:require('node:path').join(output,name+'.png'),fullPage:name!=='mobile-repeat'});
     };
     const errors=[],charges=[];
     page.on('pageerror',e=>errors.push(e.message));
@@ -139,6 +139,17 @@ instance(async({host,agent,admin,load,snapshot})=>{
     await safe();
     assert.equal((await read()).dialog.kind,'energy');
     console.log('two Enter presses and immediate pay click ignored');
+
+    await reset(fixture('drag-check'));
+    await crate.click();
+    await ready();
+    await page.mouse.move(...await center(pay));
+    await page.mouse.down();
+    await page.waitForTimeout(650);
+    await page.mouse.up();
+    await safe();
+    assert.equal((await read()).dialog.kind,'energy');
+    console.log('pointer held across the activation delay');
 
     for (const key of ['Enter','Space']) {
       await reset(fixture('drag-check'));
