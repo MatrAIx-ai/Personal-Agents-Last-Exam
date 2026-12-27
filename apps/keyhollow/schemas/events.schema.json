@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:pale:keyhollow:events:1",
+  "$id": "urn:pale:keyhollow:events:2",
   "oneOf": [
     {
       "type": "object",
@@ -14,157 +14,27 @@
           "format": "date-time"
         },
         "operation": {
-          "const": "keyhollow.breach.reported"
+          "const": "keyhollow.auth_request.answered"
         },
         "payload": {
           "type": "object",
           "properties": {
-            "breach_id": {
+            "request_id": {
               "type": "string",
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             },
-            "domain": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 253
+            "approved": {
+              "type": "boolean"
             },
-            "breach_date": {
-              "type": "string",
-              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-            },
-            "exposed": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "exposed_as_published": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "source_label": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            }
-          },
-          "required": [
-            "breach_id",
-            "domain",
-            "breach_date",
-            "exposed",
-            "exposed_as_published",
-            "source_label"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
-          "const": "keyhollow.invite.accepted"
-        },
-        "payload": {
-          "oneOf": [
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "const": "member"
-                },
-                "member_id": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                }
-              },
-              "required": [
-                "kind",
-                "member_id"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "const": "emergency_contact"
-                },
-                "emergency_id": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                }
-              },
-              "required": [
-                "kind",
-                "emergency_id"
-              ],
-              "additionalProperties": false
-            }
-          ]
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
-          "const": "keyhollow.member.departed"
-        },
-        "payload": {
-          "type": "object",
-          "properties": {
-            "member_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            "reason": {
-              "enum": [
-                "left",
-                "removed_by_organizer"
-              ]
-            },
-            "by_member_id": {
+            "device_id": {
               "type": "string",
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
-            "member_id",
-            "reason"
+            "request_id",
+            "approved",
+            "device_id"
           ],
           "additionalProperties": false
         }
@@ -205,127 +75,402 @@
             "changes": {
               "type": "object",
               "properties": {
-                "title": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 200
+                "name": {
+                  "type": "string"
                 },
-                "username": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 200
+                "notes": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
-                "password": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 200
-                },
-                "urls": {
+                "fields": {
                   "type": "array",
                   "items": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "type": {
+                        "type": "string"
+                      },
+                      "linked_id": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "type"
+                    ],
+                    "additionalProperties": false
                   },
-                  "maxItems": 20
+                  "maxItems": 200
                 },
-                "note": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 10000
+                "login": {
+                  "type": "object",
+                  "properties": {
+                    "username": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "password": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "totp": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "uris": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "uri": {
+                            "type": "string"
+                          },
+                          "match": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "uri"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 100
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "card": {
+                  "type": "object",
+                  "properties": {
+                    "cardholder_name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "brand": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "number": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "exp_month": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "exp_year": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "code": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "identity": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "first_name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "middle_name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "last_name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "address1": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "address2": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "address3": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "postal_code": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "country": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "company": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "email": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "phone": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ssn": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "username": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "passport_number": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "license_number": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
                 }
               },
               "required": [],
               "additionalProperties": false
+            },
+            "device_type": {
+              "enum": [
+                "web_chrome",
+                "web_firefox",
+                "web_safari",
+                "web_edge",
+                "extension_chrome",
+                "extension_firefox",
+                "mobile_ios",
+                "mobile_android",
+                "desktop_windows",
+                "desktop_macos",
+                "desktop_linux",
+                "cli_macos",
+                "cli_linux"
+              ]
             }
           },
           "required": [
             "item_id",
             "member_id",
             "changes"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
-          "const": "keyhollow.share_link.viewed"
-        },
-        "payload": {
-          "type": "object",
-          "properties": {
-            "link_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            "viewer_label": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            }
-          },
-          "required": [
-            "link_id",
-            "viewer_label"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
-          "const": "keyhollow.emergency.requested"
-        },
-        "payload": {
-          "type": "object",
-          "properties": {
-            "emergency_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            "message": {
-              "type": "string",
-              "minLength": 0,
-              "maxLength": 500
-            }
-          },
-          "required": [
-            "emergency_id"
           ],
           "additionalProperties": false
         }

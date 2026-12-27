@@ -2,8 +2,10 @@
 // App-only transaction simulator. Real permissions, persistence and MCP are
 // checked by the public runtime; this harness keeps the same contract: input
 // and output schemas, seed validation after every commit, read-only reads,
-// rollback on failure, and a clock that never moves backwards.
+// rollback on failure, and a clock that never moves backwards. Its file store
+// stands in for Core's ctx.assets and checks hashes the way Core does.
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const path = require('node:path');
 const {compile} = require('./schema-validator.cjs');
 const plugin = require('../plugin.cjs');
@@ -15,11 +17,31 @@ const eventValid = compile(require('../schemas/events.schema.json'), path.join(r
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, root)]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, root)]));
 
+function fileStore(accountId) {
+  const files = new Map();
+  const fail = (code, message) => { throw Object.assign(new Error(message), {code}); };
+  return {files,
+    add({object_type, object_id, files:list}) {
+      return list.map(f => {
+        const bytes = Buffer.from(f.base64, 'base64'), sha = crypto.createHash('sha256').update(bytes).digest('hex');
+        if (sha !== f.sha256) fail('invalid_attachment', 'Attachment hash or format mismatch');
+        const id = 'att-' + crypto.createHash('sha256').update(JSON.stringify([app, accountId, object_type, object_id, f.filename, sha])).digest('hex').slice(0, 40);
+        files.set(id, {...f});
+        return id;
+      });
+    },
+    read(id) {
+      const f = files.get(id);
+      if (!f) fail('not_available', 'Attachment is not available to this caller');
+      return {filename:f.filename, mime_type:f.mime_type, base64:f.base64, sha256:f.sha256, media:{}};
+    }};
+}
+
 function fixture({logging = true, seed, binding, now} = {}) {
   let data = structuredClone(seed || require('../fixtures/minimal.json'));
   const logs = [];
   const ctx = {app_id:app, role:'agent', virtual_now:now || require('../fixtures/minimal.clock.json').initial_time,
-    binding:structuredClone(binding || require('../fixtures/binding.json'))};
+    binding:structuredClone(binding || require('../fixtures/binding.json')), assets:fileStore(data.account_id)};
   if (logging) ctx.log = (step, details = {}) => logs.push({step, details:structuredClone(details)});
   function validate(value) {
     assert.ok(seedValid(value), 'Seed schema');
@@ -35,7 +57,7 @@ function fixture({logging = true, seed, binding, now} = {}) {
     },
     call(name, args = {}) {
       const tool = tools.find(t => t.name === name);
-      assert.ok(tool, 'Known tool');
+      assert.ok(tool, 'Known tool: ' + name);
       const full = tool.read_only ? args : {expected_version:{epoch:1, revision:seq}, request_id:'local-' + (++seq), ...args};
       assert.ok(input.get(name)(full), 'Input schema: ' + name);
       const before = JSON.stringify(data);
