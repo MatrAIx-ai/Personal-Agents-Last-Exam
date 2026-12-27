@@ -124,3 +124,31 @@ test('duplicate diamond purchase persists once and replayed event ID cannot chan
     changed.payload.max_taps=5;
     assert.equal((await admin('apply_event',{event:changed})).status,'idempotency_conflict');
   }));
+
+test('two visits around a noon phone round preserve the desktop merge and partial refill',()=>instance(
+  async({load,admin,agent,snapshot})=>{
+    const data=structuredClone(drag),binding=structuredClone(require('../fixtures/binding.json'));
+    const id='tumblebar-avery';
+    data.account_id=data.accounts[0].account_id=binding.accounts[0].account_id=id;
+    binding.objects.tumblebar=[id];
+    data.accounts[0].counters.stamina_updated_at='2026-05-16T08:57:00-04:00';
+    const loaded=await load(data,'2026-05-16T09:10:00-04:00',{binding});
+    assert.equal(loaded.status,'ready');
+    const r=await write(agent,'board.move',loaded.version,'morning',pair);
+    assert.equal(r.stamina,0);
+    assert.equal(r.next_refill,'2026-05-16T13:12:00.000Z');
+    assert.equal(r.receipt.args.from_item.name,r.receipt.args.to_item.name);
+    const play=phone('2026-05-16T12:03:00-04:00');
+    Object.assign(play.payload,{account_id:id,max_taps:12,max_merges:5});
+    assert.equal((await admin('apply_event',{event:play})).status,'committed');
+    assert.equal((await admin('advance_time',{virtual_now:'2026-05-16T12:15:00-04:00',request_id:'afternoon'})).status,'committed');
+    const s=await read(agent);
+    assert.equal(s.stamina,0);
+    assert.equal(s.next_refill,'2026-05-16T16:18:00.000Z');
+    const a=account(await snapshot());
+    assert.equal(a.event_log[0].item_after.name,'rowing machine Lv2');
+    assert.equal(a.event_log[1].detail.crate_taps,12);
+    assert.equal(a.event_log[1].detail.merges,5);
+    assert.equal(a.activity.at(-1).device,'phone');
+    assert.equal(a.activity.at(-1).stamina_spent,12);
+  }));
