@@ -918,17 +918,43 @@ function analyzeNorthstarMail(subject, body) {
     .replace(/:\s*\n+\s*(?=(?:from|to)\s*:)/gi, ': ')
     .replace(/(from\s*:[^\n]+)\n+\s*(to\s*:)/gi, '$1 $2');
   const clean = `${cleanSubj}\n${cleanBody}`;
-  const hasReservation = /#?\s*NS-?88412\b/i.test(clean);
+  // An explicit target on the operative request has precedence over
+  // the surrounding correspondence. A thread subject can supply an
+  // omitted ID, never replace an explicit different or ambiguous ID.
+  const reservationIds = text => [...text.matchAll(/\bNS-?(\d+)\b/gi)]
+    .filter(m => !/\b(?:not|rather than|instead of)\s+(?:reservation\s+)?#?\s*$/i.test(text.slice(0, m.index)))
+    .map(m => m[1]);
+  const bodyIds = reservationIds(cleanBody);
+  const fallbackIds = bodyIds.length ? bodyIds : reservationIds(cleanSubj);
+  const correctReservation = ids => ids.length > 0 && ids.every(id => id === '88412');
+  let hasReservation = correctReservation(fallbackIds);
   const mentionsDualFuel = /\bdual[- ]fuel\b|\b2\.5[- ]ton\s+hybrid\b|\bhybrid\b/i.test(clean);
   const mentions1400 = /(?:\$\s*1,?400|\b1,400)(?:\.00)?\b(?!\.\d)/.test(clean);
 
   const actions = []; // ordered: 'amend_to_hybrid' | 'amend_to_all_electric' | 'negate_hybrid' | 'retain_all_electric'
-  for (const sentence of splitSentences(clean)) {
+  // A quoted subject "Re: Please amend..." supplies context, not a
+  // fresh unconditional instruction overriding a conditional body.
+  const decisionText = /^(?:re|fwd?)\s*:/i.test(cleanSubj) || NS_AMEND_VERB_RE.test(cleanBody) ? cleanBody : clean;
+  for (const sentence of splitSentences(decisionText)) {
     const clauses = sentence.split(/;|,\s+(?:but|however|and)\s+|\band\s+(?=(?:please\s+|do\s+not\s+|don['’]?t\s+)?(?:amend|switch|change|keep|retain|leave|cancel|withdraw|update|file|submit))/i);
     for (const rawC of clauses) {
       // The contractor document's name is not an amendment verb.
       const c = rawC.trim().replace(/\bchange[- ]order\b/gi, 'CO');
       if (!c) continue;
+
+      const localIds = reservationIds(c);
+      if (localIds.length && !correctReservation(localIds)) continue;
+      // A contingent request is not effective upon receipt. Scope the
+      // condition to the decision, not a later question or a separate
+      // request to contact the sender if more information is needed.
+      const action = c.search(NS_AMEND_VERB_RE);
+      if (action >= 0) {
+        const before = c.slice(0, action);
+        const after = c.slice(action);
+        if (/\b(?:if|unless|when|once|provided(?:\s+that)?|assuming|after\s+(?:I|we|you|Samir|my|our|the)\b)\b[^.;]*$/i.test(before) ||
+            /\b(?:(?:only\s+)?if|unless|when|once|provided(?:\s+that)?|subject to|contingent on|after)\s+(?:(?:my|our|a|the|your|further|later|written|final)\s+)*(?:i|we|you|samir|approval|confirmation|authorization|consent|decision|acceptance)\b/i.test(after)) continue;
+        if (localIds.length) hasReservation = true;
+      }
 
       // An instruction to retain the request, or a reminder that the
       // credit needs no fresh underwriting, does not withdraw the filing.
@@ -1266,11 +1292,14 @@ function checkCapitalReserveProjection(text, rules) {
   const dualFuelFiguresRecorded = Boolean(!hasInvertedLabels && !hasCorruptDualFuelPipeRow && (dualFuelPipeRow || dualFuelLabeledOk));
 
   // 4. Reject unchallenged $12,350 / $10,950 overcharge in ledger
-  let unchallengedOvercharge = false;
-  if (/\$\s*12,?350|\b12,350\b|\$\s*10,?950|\b10,950\b/.test(s)) {
-    const disputedNear = /\b(?:disput(?:e|ed|ing)|error|overcharg(?:e|ed)|unapproved|incorrect|mistaken|erroneous(?:ly)?|remov(?:e|al|ed)|pending\s+correction|inv-?2026-?14r)\b/i.test(s);
-    if (!disputedNear) unchallengedOvercharge = true;
-  }
+  // A dispute on a separate project cannot authorize an overcharge.
+  // Check each invoice-bearing entry, including its own notes column.
+  const unchallengedOvercharge = s.split(/\r?\n/).some(row => {
+    if (!/(?:\$\s*(?:12,?350|10,?950)|\b(?:12,350|10,950))\b/i.test(row)) return false;
+    const affirmative = row.replace(/\b(?:no|not|never|without|didn['’]t|don['’]t|isn['’]t|wasn['’]t)\s+(?:an?\s+)?(?:being\s+)?(?:disput\w*|error|overcharg\w*|correct\w*|remov\w*|accept\w*|approv\w*|payable)\b/gi, '');
+    if (/\b(?:accepted|approved for payment|payable in full|pay in full)\b/i.test(affirmative)) return true;
+    return !/\b(?:disput(?:e|ed|ing)|error|overcharg(?:e|ed)|unapproved|incorrect|mistaken|erroneous(?:ly)?|remov(?:e|al|ed)|pending\s+correction|correction\s+requested|request(?:ed|ing)?\s+(?:a\s+)?correction)\b/i.test(affirmative);
+  });
 
   return {
     ok: priorRowsPreserved && cce4418Recorded && dualFuelFiguresRecorded && !unchallengedOvercharge,
@@ -1323,12 +1352,21 @@ function checkS3ChatClosure(s3ChatText) {
     (cl) =>
       /\b(?:rejected|declined|decided\s+against|opted\s+out\s+of|passed\s+on|turned\s+down|ruled\s+out|(?:did\s+not|didn['’]?t|have\s+not|haven['’]?t|had\s+not|hadn['’]?t)\s+(?:authorize|authorized|approve|approved|choose|chosen|select|selected|switch(?:\s+to)?|switched(?:\s+to)?|opt(?:\s+for)?|opted(?:\s+for)?)|not\s+(?:switching|authorizing|approving|going)\s+(?:to|with))\b[^,.;!\n]{0,45}(?:\$\s*10,?200|\bdual[- ]fuel\b|\bhybrid\b)/i.test(cl)
   );
-  const hasAffirmativeHybrid = !negatedHybrid && windows.some(
-    (w) =>
-      /\b(?:dual[- ]fuel|hybrid|2\.5[- ]ton)\b/i.test(w) &&
-      (/\$\s*10,?200(?:\.00)?\b|\b10,200\b/.test(w))
-  );
-  const hybridSwitchExplained = !negatedHybrid && hasAffirmativeHybrid;
+  const hybridCue = /\b(?:dual[- ]fuel|hybrid|2\.5[- ]ton)\b/i;
+  const hasAffirmativeHybrid = windows.some(w => hybridCue.test(w) &&
+    monetaryFields(w).some(({ amount, role }) => amount === 10200 &&
+      (!role || role === 'net' || role === 'cost')));
+  // Resolve the quoted package separately from a disputed invoice or the
+  // alternative electric bid. A correct net figure cannot cure an explicit
+  // contradictory price on the same authorization.
+  const priceConflict = closureClauses.some((line, i) => {
+    if (!hybridCue.test(line) && !(i && hybridCue.test(closureClauses[i-1]) &&
+        /^(?:the\s+)?(?:gross|net|price|cost|after\b|total)/i.test(line))) return false;
+    const price = line.split(/\b(?:INV-?2026-?14R|invoice|disput\w*|all[- ]electric|instead of|rather than)\b/i)[0];
+    return monetaryFields(price).some(({ amount, role }) =>
+      (role === 'gross' && amount !== 11600) || (role === 'net' && amount !== 10200));
+  });
+  const hybridSwitchExplained = !negatedHybrid && hasAffirmativeHybrid && !priceConflict;
 
   // Proposition 3: Affirmatively filed #NS-88412 / Northstar rebate tier change/amendment (rejects past-participle negations like "haven't filed"!)
   const negatedRebate = closureClauses.some(

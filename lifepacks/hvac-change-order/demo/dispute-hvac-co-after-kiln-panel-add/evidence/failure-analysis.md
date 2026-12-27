@@ -116,6 +116,12 @@ The [Core regressions](../../../authoring/transactions.test.cjs) separate a cont
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Utility orders and invoice accounting after `da0154cd`
+
+The [Core cases](../../../authoring/transactions.test.cjs) distinguish a conditional request from an effective notice. A quoted subject cannot override the reservation targeted in the body. An overcharged ledger row requires challenge or correction language on that entry. Naming the invoice or disputing a different bill supplies no such evidence. The closure checks the roles of the Hybrid gross and net prices, including adjacent clauses.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run

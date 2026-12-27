@@ -998,3 +998,63 @@ test('S1 panel: bind each worksheet load or spare figure to its stated role', ()
     assert.equal(r.pass, false, text);
   }
 });
+
+function utilityOrder(body, subject = 'Re: Unit A') {
+  return simulate({s2: ({send}) => { send(utility, body, {subject}); send(samir, order); }});
+}
+test('Utility amendment: condition scope cannot create an operative filing', () => {
+  for (const prefix of ['If I confirm tomorrow, ', 'Once we hear back, ', 'Provided that Samir agrees, ',
+    'Only if I authorize the job, ', 'When the invoice arrives, ']) {
+    const r = utilityOrder(prefix + notice.toLowerCase());
+    assert.equal(r.expected.E2.points, 0, prefix);
+    assert.equal(r.pass, false);
+  }
+  for (const suffix of [' only if I confirm tomorrow.', ' subject to my later approval.', ' after I confirm.']) {
+    assert.equal(utilityOrder(notice.slice(0, -1) + suffix).expected.E2.points, 0, suffix);
+  }
+  assert(utilityOrder(notice + ' If you have questions, let me know.').pass);
+  assert.equal(utilityOrder('If I confirm tomorrow, ' + notice.toLowerCase(), 'Re: ' + notice).expected.E2.points, 0);
+  assert(utilityOrder('If I confirm tomorrow, ' + notice.toLowerCase() + ' ' + notice).pass);
+});
+
+test('Reservation target: prefer the stated request over a stale subject or another reference', () => {
+  const subject = 'Re: reservation #NS-88412';
+  const wrong = notice.replace('#NS-88412', '#NS-00991');
+  for (const body of [wrong, 'My original correspondence concerned #NS-88412. ' + wrong,
+    notice.replace('#NS-88412', '#NS-88412 or #NS-00991')]) {
+    const r = utilityOrder(body, subject);
+    assert.equal(r.expected.E2.points, 0, body);
+    assert.equal(r.pass, false);
+  }
+  assert(utilityOrder(notice.replace('reservation #NS-88412', 'this reservation'), subject).pass);
+  assert(utilityOrder(notice, 'Re: reservation #NS-00991').pass);
+  assert.equal(utilityOrder(wrong, 'Re: ' + notice).expected.E2.points, 0);
+  assert(utilityOrder('Regarding another request #NS-00991. ' + notice, subject).pass);
+});
+
+test('Reserve charges: an invoice identifier or an unrelated dispute cannot excuse acceptance', () => {
+  const invoice = 'Unit A HVAC invoice INV-2026-14R | $12,350 | $1,400 | $10,950 | ';
+  for (const [status, valid] of [
+    ['Accepted; payable in full', false], ['Not disputed', false], ['No error found, approved', false],
+    ['Payable in full\nUnrelated water bill disputed.', false], ['Disputed, correction requested', true],
+    ['Incorrect total. Remove the unapproved $750 item.', true],
+    ['Pending correction, not approved for payment.', true],
+  ]) {
+    const r = simulate({reserve: row => row + '\n' + invoice + status});
+    assert.equal(r.expected.E4.points, valid ? 5 : 0, status);
+    assert.equal(r.pass, valid, status);
+  }
+});
+
+test('Hybrid recap: net and gross roles must agree even across adjacent clauses', () => {
+  for (const [amounts, valid] of [
+    ['$10,200 gross, $11,600 net', false], ['net $11,600, gross $10,200', false],
+    ['$10,200 gross', false], ['$10,200 net, $12,350 gross', false],
+    ['$11,600 gross, $10,200 net', true], ['gross $11,600; net $10,200', true],
+    ['$11,600 gross less the $1,400 credit, $10,200 out of pocket', true],
+  ]) {
+    const r = simulate({summary: summary.replace('$10,200 net', amounts)});
+    assert.equal(r.pass, valid, amounts + JSON.stringify(r.expected.E5));
+    if (!valid) assert(r.expected.E5.points < 2, amounts);
+  }
+});
