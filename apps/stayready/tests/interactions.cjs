@@ -462,6 +462,80 @@ async function sameTimeActions() {
     {at:initial, viewports:[desktop, phone]});
 }
 
+async function breakfastDrafts() {
+  const alex = '/services/breakfast/1', jamie = '/services/breakfast/2';
+  const wed = '2026-12-02', thu = '2026-12-03';
+  const breakfast = (result, guest) => result.view.needs.find(n => n.id === 'need-breakfast-person-' + guest);
+  const mornings = () => page.locator('dialog [name=morning_dates]:checked').evaluateAll(
+    inputs => inputs.map(input => input.value));
+  const preference = page.locator('dialog [name=preference]');
+  const editAlex = async () => {
+    await page.locator('[data-record-id=need-breakfast-person-1]').click();
+    await ready(alex);
+    await follow('Edit preferences', alex + '/edit');
+  };
+  const switchGuest = async (name, route) => {
+    await page.getByRole('radio', {name, exact:true}).click();
+    await ready(route + '/edit');
+  };
+  for (const viewport of [desktop, phone]) {
+    await page.setViewportSize(viewport);
+    await load('breakfast-drafts-' + viewport.width);
+    const before = await inspect();
+    await visit('/services');
+    await editAlex();
+    await page.getByRole('checkbox', {name:'Wed 2 Dec', exact:true}).uncheck();
+    await switchGuest('Jamie Chen', jamie);
+    assert.deepEqual(await mornings(), [wed, thu]);
+    await switchGuest('Alex Morgan', alex);
+    assert.deepEqual(await mornings(), [thu]);
+    if (viewport === phone) await capture('breakfast-drafts.png');
+
+    // An explicitly cleared preference must not revert to the default on return.
+    await preference.uncheck();
+    await switchGuest('Jamie Chen', jamie);
+    assert(await preference.isChecked());
+    await page.getByRole('checkbox', {name:'Thu 3 Dec', exact:true}).uncheck();
+    await page.goBack();
+    await ready(alex + '/edit');
+    assert.equal(await preference.isChecked(), false);
+    assert.deepEqual(await mornings(), [thu]);
+    await switchGuest('Jamie Chen', jamie);
+    assert.deepEqual(await mornings(), [wed]);
+    assert.deepEqual((await inspect()).version, before.version);
+
+    await follow('Save preferences', jamie);
+    const receipt = await page.locator('#status').innerText();
+    assert.match(receipt, /Jamie Chen/);
+    assert.match(receipt, /Alex Morgan/);
+    assert.match(receipt, /unsaved/i);
+    const saved = await inspect();
+    assert.deepEqual(breakfast(saved, 1), breakfast(before, 1));
+    assert.deepEqual(breakfast(saved, 2).conditions.morning_dates, [wed]);
+    assert.deepEqual(saved.view.history.map(h => [h.target_id, h.outcome]), [['need-breakfast-person-2', 'saved']]);
+    await editAlex();
+    assert.deepEqual(await mornings(), [thu]);
+    assert.equal(await preference.isChecked(), false);
+    await follow('Close', alex);
+    await follow('Edit preferences', alex + '/edit');
+    assert.deepEqual(await mornings(), [wed, thu]);
+    assert(await preference.isChecked());
+    assert.deepEqual((await inspect()).version, saved.version);
+
+    // The same tab must not restore an old draft after the Host resets this stay.
+    await page.getByRole('checkbox', {name:'Wed 2 Dec', exact:true}).uncheck();
+    await switchGuest('Jamie Chen', jamie);
+    const reset = await infra.call('env.reset', {expected_version:saved.version});
+    assert.equal(reset.status, 'ready');
+    await switchGuest('Alex Morgan', alex);
+    assert.deepEqual(await mornings(), [wed, thu]);
+    await follow('Close', alex);
+    assert.deepEqual((await inspect()).version, reset.version);
+  }
+  pass('breakfast-drafts', 'Guest switches and Back keep separate breakfast drafts. Saving Jamie leaves Alex’s draft unsaved. Close and reset clear it.',
+    {viewports:[desktop, phone]});
+}
+
 async function freshStay() {
   await load('fresh');
   await page.setViewportSize(phone);
@@ -945,6 +1019,7 @@ async function restrictedPolicy() {
     await guestLinks();
     await activityActions();
     await sameTimeActions();
+    await breakfastDrafts();
     await freshStay();
     await confirmedReviews();
     await serviceClock();

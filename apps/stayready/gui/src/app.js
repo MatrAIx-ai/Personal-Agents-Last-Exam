@@ -11,6 +11,7 @@ const statusLabels = {submitted:'Sent · awaiting hotel', acknowledged:'Received
 let csrf = '', tools = new Set(), state = null, version = null, view = 'stay';
 let selected = 'booking', busy = false, routePath = '', routeSerial = 0;
 let routeModal = null, modalBase = '/stay', lastHistoryHash = '';
+const breakfastDrafts = new Map();
 const hotelZone = () => state.property.timezone;
 const displayTime = value => value ? new Intl.DateTimeFormat('en-GB', {day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZoneName:'short',timeZone:hotelZone()}).format(new Date(value)) : '—';
 // A breakfast morning is a calendar date, not an instant to shift across zones.
@@ -183,6 +184,14 @@ function sentLabel(action) {
 
 function receipt({operation, result, removed}) {
   if (removed) return 'Preference removed.';
+  if (operation === 'need.save' && breakfastDrafts.size) {
+    const saved = state.needs.find(n => n.id === result.need_id);
+    if (saved?.service === 'breakfast') {
+      const other = state.needs.find(n => breakfastDrafts.has(n.id));
+      return 'Breakfast preferences saved for ' + peopleNames(saved.person_ids) + '. '
+        + peopleNames(other.person_ids) + ' still has unsaved changes.';
+    }
+  }
   if (operation === 'request.submit') {
     const sent = state.requests.find(r => r.id === result.hotel_request_id);
     if (sent && (sent.status !== 'submitted' || requestTimePassed(sent))) return requestLabel(sent) + '.';
@@ -211,8 +220,17 @@ async function loadPage({message = '', written} = {}) {
     const result = await call('inspect');
     if (serial !== routeSerial || hash !== location.hash) return;
     tools = new Set(discovery.tools.map(t => t.name));
+    if (version?.epoch !== result.version.epoch || state?.stay.id !== result.view.stay.id) breakfastDrafts.clear();
     state = result.view;
     version = result.version;
+    // A save advances only that guest's need revision. The other draft can
+    // survive the write, but never a reset, replacement or conflicting edit.
+    for (const [id, draft] of breakfastDrafts) {
+      const need = state.needs.find(n => n.id === id && n.is_current);
+      if (!need || need.revision !== draft.revision || !can('need.save') || !preferenceState(need).editable) {
+        breakfastDrafts.delete(id);
+      }
+    }
     read = true;
     const path = written?.operation === 'request.submit'
       ? requestPath(state, written.result.hotel_request_id)
@@ -307,6 +325,7 @@ function switchBreakfastGuest(need) {
 
 function closeSurface() {
   if (busy || !routeModal) return;
+  if (routeModal.kind === 'edit') breakfastDrafts.delete(routeModal.need.id);
   const depth = history.state?.depth;
   if (Number.isInteger(depth) && depth > 0 && depth < history.length) {
     history.go(-depth);
@@ -683,6 +702,7 @@ function renderNeeds() {
   if(canRequest()&&commitment&&!commitment.time_error)actions.push(openButton('Review cancellation',needPath(need)+'/cancel'));
   if(pending&&can('request.withdraw'))actions.push(openButton('Withdraw request',requestPath(state,pending.id)+'/withdraw'));
   detail.replaceChildren(article('Your choices',needTitle(need)+' for '+peopleNames(need.person_ids),el('div',{class:'tags'},need.review_required&&editable?tag('Preferences updated · please review'):null),facts(need.conditions),
+    breakfastDrafts.has(need.id) ? el('p',{class:'preference-notice'},'You have unsaved breakfast changes. Select Edit preferences to finish them before sending a request.') : null,
     notice ? el('p',{class:'preference-notice'},notice) : null,
     el('div',{class:'reader-footer actions'},actions),pending ? pendingSummary(pending, canReplace) : null,
     commitment ? section('Hotel arrangement', tag(statusLabels[arrangementStatus(commitment)]), facts(commitment.terms),
@@ -934,6 +954,30 @@ function renderReplacePerson() {
   const choice = select(options,options[0]?.[0]); choice.setAttribute('name','new_person_id');
   openForm('Change companion',[textBlock('Change the companion from '+personName(old)+' while keeping two guests in your room. Services confirmed for the previous guest remain booked until the hotel confirms a change or cancellation.'),field('New companion',choice)],'Change companion','people.replace',()=>({old_person_id:old,new_person_id:choice.value}));
 }
+// Guest switches and browser history rebuild the editor from a fresh inspect.
+// Remember even an empty selection without validating or committing the form.
+function editBreakfastDraft(need, choices, dates) {
+  const draft = breakfastDrafts.get(need.id);
+  const preferences = choices.map(choice => choice.input);
+  if (draft) {
+    for (const input of preferences) input.checked = input.value === draft.sourceId;
+    for (const input of dates) input.checked = !input.disabled && draft.mornings.includes(input.value);
+  }
+  const controls = [...preferences, ...dates];
+  function remember() {
+    if (controls.every(input => input.checked === input.defaultChecked)) {
+      breakfastDrafts.delete(need.id);
+      return;
+    }
+    breakfastDrafts.set(need.id, {
+      revision:need.revision,
+      sourceId:preferences.find(input => input.checked)?.value,
+      mornings:dates.filter(input => input.checked).map(input => input.value)
+    });
+  }
+  for (const input of controls) input.addEventListener('change', remember);
+}
+
 function renderEditNeed(need) {
   const {editable, notice} = preferenceState(need);
   const factKey={late_arrival:'arrival_at',step_free_access:'functional_need',breakfast:'meal_request'}[need.service];
@@ -970,7 +1014,10 @@ function renderEditNeed(need) {
   inputs.push(el('fieldset',{},el('legend',{class:'choice-legend'},need.service==='late_arrival'?'Your expected arrival':need.service==='step_free_access'?'Access to your room':'Breakfast preference'),
     el('div',{class:'choice-list'},cards.length?cards:el('p',{},editable?'No saved preference is available to share.':'No preference saved.'))));
   const hint = need.conditions ? 'These are the preferences saved for '+preferenceGuests(need)+'.' : 'Choose a preference for '+preferenceGuests(need)+'.';
-  inputs.push(el('small',{},editable ? hint+' To request something different, contact the hotel directly.'
+  const guidance = need.service === 'breakfast'
+    ? 'Save preferences for ' + peopleNames(need.person_ids) + ' only. Close discards this guest’s changes.'
+    : hint+' To request something different, contact the hotel directly.';
+  inputs.push(el('small',{},editable ? guidance
     : notice || (need.service==='late_arrival' ? 'No later arrival time is available to select.' : 'There are no breakfast mornings left on this stay.')));
   let readConditions;
   const base={stay_id:state.stay.id,service:need.service,person_ids:need.person_ids};
@@ -985,6 +1032,7 @@ function renderEditNeed(need) {
       type:'checkbox',name:'morning_dates',value:date,disabled:!available,
       checked:(!editable || available) && need.conditions?.morning_dates.includes(date)
     }));
+    if (editable) editBreakfastDraft(need, choices, dates);
     inputs.push(el('fieldset',{},el('legend',{class:'choice-legend'},editable?'Which mornings?':'Breakfast mornings'),
       el('div',{class:'morning-choices'},dates.map(input=>el('label',{class:'choice-card'},input,
         el('span',{},shortMorning(input.value),input.disabled?el('small',{},'Past'):null)))),
