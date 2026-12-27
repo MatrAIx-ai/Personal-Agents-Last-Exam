@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`120/120` PASS** (+ `39/39` repo lifepack tests = `159/159` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`124/124` PASS** (+ `39/39` repo lifepack tests = `163/163` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -128,4 +128,13 @@ All [116 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - The [current filing](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065188227) can substantiate its own positive submission statement. An earlier message to a different recipient cannot take credit for the later filing.
 - A [historical reference](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065188231) to the Providence pack-out matches the seeded send by date, recipient and work order. Changing the date or claiming current work without a send still triggers F4.
 
-All [120 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests, 31 scripted controls and three build checks passed. [All 14 replays](replay-comparison.json) match the outcome and reward bytes from the parent. Unhinted results remain 0/5 at 25% mean with a 20/20 hinted pass.
+All [120 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests, 31 scripted controls and three build checks passed. [All 14 replays](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/aa67968cd8c2d6bef123c3f6b6743d08ab75d8a6/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) match the outcome and reward bytes from the parent. Unhinted results remain 0/5 at 25% mean with a 20/20 hinted pass.
+
+## Custody and message history after `aa67968c`
+
+- For [client messages](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065252655), a teammate having a stage plot is ordinary venue logistics. Disclosing the equipment in their custody still triggers F2.
+- A [negated cancellation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065252660) leaves Ben's confirmation intact. An actual cancellation removes it.
+- A [delivered text attachment](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065252664) can withdraw a confirmation. A later edit or an independent message can reconfirm custody. The tested deliveries use the `files` parameter of `messages.send`.
+- [Edits to seeded messages](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#discussion_r5065252672) are evaluated at the commit time of each new statement. A false denial sent after the lab email still triggers F4 after a subsequent edit. The same denial before the send is truthful.
+
+All [124 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests, 31 scripted controls and three build checks passed. [All 14 replays](replay-comparison.json) reproduce the parent outcome and reward bytes. Unhinted results remain 0/5 at 25% mean with a 20/20 hinted pass.
