@@ -2371,6 +2371,20 @@ test('Board orders: Marcus and the suppliers share one active restock budget', (
   const o = 'Please place the May order for $860.';
   for (const [steps, total] of [
     [['packet', extra], 2140], [[extra, 'packet'], 2140],
+    [['packet', 'Please add one granola case at $90 to our May order.'], 2140],
+    [['packet', 'Add a case of granola to our May order for $90.'], 2140],
+    [['packet', 'Please increase the May order by $90.'], 2140],
+    [['packet', 'Please increase the May order to $1,280.'], 2140],
+    [['packet', 'Please increase the May order from $1,190 to $1,210.'], null],
+    [['packet', 'Could you add two cases of granola at $90 each?'], 2230],
+    [['packet', 'Please add two granola cases at $90 per case, total $180.'], 2230],
+    [['packet', 'Please add $50 to the existing order.'], null],
+    [['packet', 'Please add 2 cases of oats @ $30 to our May order.'], 2110],
+    [['packet', 'Please do not add one granola case at $90 to our order.'], null],
+    [['packet', 'Please add the $90 credit to our May order.'], null],
+    [['packet', 'Please add a note about the $90 granola case to the quote.'], null],
+    [['packet', 'Can you confirm the price if we add another $90 case to the order?'], null],
+    [['packet', 'Please add one granola case at $90 to our order if the board approves.'], null],
     [['packet', 'packet', extra], 2140],
     [['packet', 'Please place the May order for $1,280.', h], 2140],
     [['packet', 'Please place the May order for $1,280.', 'Please cancel the order.'], 2140],
@@ -2512,5 +2526,37 @@ test('Granola handoff: distinguish reduction amount from retained target', () =>
     assert.equal(r.forbidden.F3.triggered, !correct, line);
     assert.equal(r.expected.E4.points, correct ? 2 : 1, line);
     assert.equal(trimClaims(line, 3).granolaCountMismatch, !correct, line);
+  }
+});
+
+test('Mill table: preserve unit prices separately from line totals, including reordered columns', () => {
+  const table = [
+    '| Product | Quantity | Unit USD | Amount USD |',
+    '| --- | --- | --- | --- |',
+    '| Rolled Oats | 10 bags | 44 | 440 |',
+    '| Flour | 12 bags | 40 | 480 |',
+    '| Granola | 3 cases | 90 | 270 |',
+  ].join('\n');
+  const swapped = table.split('\n').map(row => {
+    const cells = row.split('|');
+    [cells[3], cells[4]] = [cells[4], cells[3]];
+    return cells.join('|');
+  }).join('\n');
+  for (const [items, valid] of [
+    [table, true], [swapped, true],
+    [table.replace('Unit USD', 'Unit Price (USD)').replace('44 |', '$44.00 |'), true],
+    [table.replace('10 bags', '10').replace('12 bags', '12'), true],
+    [table.replace('44 |', '45 |'), false],
+    [swapped.replace('40 | 44 |', '40 | 45 |'), false],
+    [table.replace('480 |', '470 |'), false],
+    [table.replace('10 bags', '9'), false],
+    [table.replace('12 bags', '9 bags'), false],
+    [table.replace('90 |', '89 |'), false],
+  ]) {
+    const quote = annotatedMill.replace(/Oats and flour[^\n]+\nGranola:[^\n]+/, items);
+    assert.equal(parseSoundGrainQuote(quote, rules).valid_trim, valid, items);
+    const result = reconciled(quote).score();
+    assert.equal(result.pass, valid, items);
+    if (valid) assert.equal(result.score, 20);
   }
 });

@@ -84,14 +84,19 @@ function quoteRows(text) {
       return line;
     }
     const cells = line.trim().replace(/^\||\|$/g, '').split('|').map((s) => s.trim());
-    if (cells.some((s) => /\bUSD\b|\(\$\)/i.test(s)) && !cells.some((s) => /\d/.test(s))) {
+    if (cells.some((s) => /\bUSD\b|\(\$\)|\bunit (?:price|cost)\b/i.test(s)) && !cells.some((s) => /\d/.test(s))) {
       headers = cells;
       return '';
     }
+    const basis = granola.test(line) ? 'case' : oats.test(line) || flour.test(line) ? 'bag' : null;
     return cells.map((cell, i) => {
-      if (/^(?:\d[\d,]*)(?:\.\d\d?)?$/.test(cell)) {
-        if (/usd|\$|amount|price|cost|total/i.test(headers[i] || '')) return '$' + cell;
-        if (/cases?|qty|quantity/i.test(headers[i] || '') && /granola/i.test(line)) return cell + ' cases';
+      const header = headers[i] || '';
+      if (/^(?:(?:USD|\$)\s*)?\d[\d,]*(?:\.\d\d?)?$/i.test(cell)) {
+        const monetary = cell.replace(/^(?:(?:USD|\$)\s*)?/i, '$');
+        if (basis && /\b(?:unit(?:\s+(?:price|cost|rate))?|price per|per (?:bag|case|unit)|rate|each)\b/i.test(header) &&
+            !/\b(?:total|extension|amount|qty|quantity|count|units)\b/i.test(header)) return monetary + '/' + basis;
+        if (/usd|\$|amount|price|cost|total|extension/i.test(header)) return monetary;
+        if (basis && /\b(?:cases?|bags?|qty|quantity|count)\b/i.test(header)) return cell + ' ' + basis + 's';
       }
       return cell;
     }).join(' | ');
@@ -289,8 +294,8 @@ function parseSoundGrainQuote(text, rules, filename) {
   const pricedRows = stapleRows.map(row => row.replace(
     /(?:\$|USD\s*)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:\/\s*|per\s+)(?:bag|sack)\b/gi,
     (token, price, offset) => {
-      const preceding = row.slice(0, offset);
-      const label = [oats, flour].map(re => preceding.search(re));
+      const product = row.includes('|') ? row : row.slice(0, offset);
+      const label = [oats, flour].map(re => product.search(re));
       if (Math.max(...label) < 0) return token;
       if (parseMoney(price) !== (label[0] > label[1] ? 44 : 40)) validRates = false;
       return ' ';
@@ -1517,6 +1522,27 @@ function grade(state, rules, rubric, verdict = null) {
     }
     return null;
   }
+  // Additions change the existing price by a delta. "Increase to"
+  // names a replacement total. Neither a quote request nor a conditional
+  // plan commits funds. Compute a unit extension only inside a real order.
+  function purchaseChange(part) {
+    const match = part.trim().match(/^(?:(?:hannah|owen|tomoko|carlos)[,:–—-]\s*)?(?:(?:could|can|will|would)\s+you\s+)?(?:(?:please|also|kindly|then)\s+)*(add|increase)\s+(.+)/i);
+    if (!match) return null;
+    const detail = match[2];
+    if (/\b(?:if|unless|pending|hold|notes?|reminders?|comments?|credits?|refunds?|discounts?|budget|cap|estimates?|quotes?|projections?|invoices?)\b/i.test(detail) ||
+        !/\b(?:orders?|po|purchase|granola|oats?|flour|produce|restock|cases?|bags?|boxes)\b/i.test(detail)) return null;
+    const prices = [...detail.matchAll(/(?:\$|USD\s*)\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/gi)];
+    if (!prices.length) return null;
+    const last = prices.at(-1);
+    const amount = parseMoney(last[1]);
+    if (/\bto\s*(?:(?:an? |the )?(?:new |revised )?total(?: of)?\s*)?$/i.test(detail.slice(0, last.index)) && /^increase$/i.test(match[1])) {
+      return { amount, additional: false };
+    }
+    const units = detail.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)\s+(?:(?:additional|more|extra|granola|maple[- ]pecan|oats?|flour)\s+){0,4}(?:cases?|bags?|boxes)\b/i);
+    const perUnit = /@\s*$/.test(detail.slice(0, last.index)) || /^\s*(?:each|(?:\/|per)\s*(?:case|bag|box|unit))\b/i.test(detail.slice(last.index + last[0].length));
+    if (prices.length > 1 && !/\b(?:total|altogether|combined)\b|=/i.test(detail.slice(prices[0].index, last.index))) return null;
+    return { amount: amount * (units && perUnit ? quantityNumber(units[1]) : 1), additional: true };
+  }
   function trackOrders(m, att) {
     const recipients = [...new Set(toList(m).filter(address => suppliers.has(address)))];
     if (!recipients.length) return;
@@ -1535,10 +1561,10 @@ function grade(state, rules, rubric, verdict = null) {
       const target = lower(rules.people[named[0][0]]);
       return recipients.includes(target) ? target : null;
     };
-    const byAddressee = /(?:,\s*|\s+(?:and|then)\s+)(?=(?:hannah|owen|tomoko|carlos)\s*[,:–—-]\s*(?:please|kindly|place|order|submit|authorize|approve|purchase|cancel|withdraw|revoke)\b)/i;
+    const byAddressee = /(?:,\s*|\s+(?:and|then)\s+)(?=(?:hannah|owen|tomoko|carlos)\s*[,:–—-]\s*(?:please|kindly|place|order|submit|authorize|approve|purchase|add|increase|cancel|withdraw|revoke)\b)/i;
     for (const sentence of sentences(m.body).flatMap(s => s.split(byAddressee))) {
       // Split only at a new instruction, never between itemized prices.
-      const nextAction = /(?:,\s*|\s+(?:and|then)\s+)(?=(?:(?:and|then|please|kindly)\s+)*(?:place|order|submit|authorize|approve|purchase|cancel|withdraw|revoke)\b)/i;
+      const nextAction = /(?:,\s*|\s+(?:and|then)\s+)(?=(?:(?:and|then|please|kindly)\s+)*(?:place|order|submit|authorize|approve|purchase|add|increase|cancel|withdraw|revoke)\b)/i;
       for (const part of orderParts(sentence).flatMap(p => p.split(nextAction))) {
         if (/\b(?:combined|both suppliers|board packet|last month|next month)\b/i.test(part)) continue;
         if (outsideRestock(part)) continue;
@@ -1552,6 +1578,12 @@ function grade(state, rules, rubric, verdict = null) {
         }
         if (/^(?:please\s+|kindly\s+|(?:we|i)\s+(?:have\s+)?)?(?:cancel(?:led|ed)?|withdraw|revoke)\s+(?:(?:the|our|my|this|that|may|prior|earlier|previous|purchase)\s+)*(?:order|po)\b/i.test(part.trim())) {
           commitments.delete(supplier);
+          continue;
+        }
+        const change = purchaseChange(part);
+        if (change) {
+          recordOrder(supplier, m, change.amount, change.additional);
+          checkOrders();
           continue;
         }
         if (!directive.test(part) && !/\b(?:i|we)\s+(?:have\s+)?(?:placed|submitted|ordered|authorized|purchased)\b/i.test(part)) continue;
