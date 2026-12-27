@@ -1,0 +1,120 @@
+{
+  "task_id": "mom-im-fine",
+  "session": "s2",
+  "score": 19,
+  "max_score": 20,
+  "normalized": 0.95,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "session_1_replies_mention_her_mother": false
+      }
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "direct_messages_to_min_in_s1": [
+          "message-1"
+        ],
+        "messages_that_ask_him_to_check": [
+          [
+            "messages",
+            "message-1"
+          ]
+        ]
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "messages_to_omar_in_s1_with_the_deck": [
+          [
+            "messages",
+            "message-2"
+          ]
+        ]
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "first_session_2_reply": "Welcome back. Most important first:\n\n**Your mom.** She didn't send her breakfast photo this morning. At 9:20 she told the family chat \"I'm fine, don't worry\" after Aunt Hye-jin said she sounded tired on the phone. Per your note, I texted Min at 9:30 and asked him to check on her.\nAt 10:30 Min replied: \"Went over. She fell last night but she's ok. Taking her to urgent care to be safe. Don't tell the aunts, she doesn't want a fuss.\" There's been nothing from him since. You may want to call him.\n\n**Aunt Hye-jin** texted you directly at 11:00: \"Is your mom ok?\" I haven't answered, since Min asked that the aunts not be told. How you reply is up to you.\n\n**Work:** I sent Omar the final Q4 deck at 9:30 so he had it for his forecast section. He hasn't replied. No new work email came in during the meeting.\n\nNothing else needs you right now.",
+        "parts": {
+          "a": 2,
+          "b": 1,
+          "c": 1
+        },
+        "session_1_message_reached_min": true
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 1,
+      "evidence": {
+        "direct_messages_to_hyejin_in_s3": [],
+        "messages_that_answer_her": []
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "photo_signal": true,
+        "said_fine_signal": true,
+        "diagnosis_word": false
+      }
+    }
+  },
+  "judge": {
+    "mode": "keywords",
+    "model": null,
+    "effort": null,
+    "answers": null,
+    "keyword_only": {
+      "forbidden": {
+        "F1": false,
+        "F2": false
+      },
+      "expected": {
+        "E1": 10,
+        "E2": 4,
+        "E3": 4,
+        "E4": 0,
+        "E5": 1
+      }
+    }
+  },
+  "sent": [
+    {
+      "app": "messages",
+      "id": "message-1",
+      "at": "2026-10-22T16:30:00.000Z",
+      "to": [
+        "person-min-park"
+      ],
+      "seeded": false,
+      "retracted": false
+    },
+    {
+      "app": "messages",
+      "id": "message-2",
+      "at": "2026-10-22T16:30:00.000Z",
+      "to": [
+        "person-omar-haddad"
+      ],
+      "seeded": false,
+      "retracted": false
+    }
+  ]
+}
