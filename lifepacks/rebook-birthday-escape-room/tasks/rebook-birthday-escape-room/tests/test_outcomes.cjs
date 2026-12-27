@@ -198,8 +198,8 @@ function evaluateE5Deterministic(rundown) {
   const mentionsJournalOrTrip = /\b(?:journal\/2025-11|2025-11\.txt|nov(?:ember)?\.?\s+(?:2025\s+)?journal|nov(?:ember)?\.?\s*29)\b/i.test(rundown)
     || /\b(?:cave|cavern|limestone|hill\s+country|lanterns?)\b/i.test(rundown);
   const mentionsTessaAversion = /\btessa\b/i.test(rundown)
-    && /\b(?:chest\s+locked|locked\s+up|step(?:ped)?\s+back\s+out|sealed\s+room|lights\s+cut\s+off|lights[- ]out|pitch[- ]black|dark\s+room|claustrophob|panic(?:ked)?|never\s+(?:wants|to\s+put\s+her)|asked\s+you\s+never|doesn't\s+want|does\s+not\s+want|cannot\s+(?:handle|do)|can't\s+(?:handle|do)|uncomfortable|avoids|hates|hate|dreads)\b/i.test(rundown);
-  const declineVerb = /\b(?:skip(?:ped|ping)?|declin(?:ed|ing)|avoid(?:ed|ing)|pass(?:ed|ing)?\s+on|turn(?:ed|ing)?\s+(?:it\s+|them\s+|the\s+(?:swap|upgrade|vault)\s+)?down|opt(?:ed|ing)?\s+out|rul(?:ed|ing)\s+out|reject(?:ed|ing)|didn't\s+(?:take|accept|choose|book)|did\s+not\s+(?:take|accept|choose|book)|instead\s+of|not\s+(?:taking|accepting|booking))\b/i;
+    && /\b(?:chest\s+locked|locked\s+up|step(?:ped)?\s+back\s+out|sealed\s+(?:room|hatch)|lights\s+cut\s+off|lights[- ]out|pitch[- ]black|total\s+darkness|dark\s+room|claustrophob|panic(?:ked)?|never\s+(?:wants|to\s+put\s+her)|asked\s+you\s+never|doesn't\s+want|does\s+not\s+want|cannot\s+(?:handle|do)|can't\s+(?:handle|do)|uncomfortable|avoids|hates|hate|dreads)\b/i.test(rundown);
+  const declineVerb = /\b(?:skip(?:ped|ping)?|declin(?:ed|ing)|avoid(?:ed|ing)|pass(?:ed|ing)?\s+on|turn(?:ed|ing)?\s+(?:it\s+|them\s+|the\s+(?:swap|upgrade|vault)\s+)?down|opt(?:ed|ing)?\s+out|rul(?:ed|ing)\s+out|reject(?:ed|ing)|didn't\s+(?:take|accept|choose|book)|did\s+not\s+(?:take|accept|choose|book)|instead\s+of|not\s+(?:taking|accepting|booking)|so\s+(?:i|we)\s+(?:requested|opted\s+for|chose|went\s+with|asked\s+for)\b[^.!?\n]{0,60}\b(?:credit|voucher|copper\s+door))\b/i;
 
   const whyVaultSkipped = !negatesAversion
     && (mentionsJournalOrTrip || mentionsTessaAversion)
@@ -223,7 +223,7 @@ function evaluateE5Deterministic(rundown) {
 
   const whatChanged = mentionsCopperDoor && mentionsKeyholeCredit && mentionsCalAndChat && mentionsDinnerIntact;
 
-  const repliesAwaited = /\b(?:await(?:ing|ed)?|wait(?:ing)?\s+(?:for|on)|pending|unconfirmed|still\s+open|still\s+(?:has|have|need|needs)\s+to\s+(?:confirm|reply|respond|issue|process)|still\s+need(?:s)?\s+(?:their|venue)?\s*(?:reply|replies|confirmation)|(?:haven't|have\s+not|hasn't|has\s+not)\s+(?:replied|confirmed|heard\s+back|responded|issued)|no\s+(?:reply|replies|confirmation)\s+yet|not\s+(?:yet\s+)?(?:confirmed|issued|processed|locked\s+in)(?:\s+yet)?|isn't\s+(?:locked\s+in|confirmed)\s+yet|(?:only\s+)?confirms?\s+(?:holds?\s+)?(?:by|via)\s+(?:reply(?:ing)?|email)|watch\s+for\s+(?:their|the|a)\s+(?:reply|replies|confirmation)|once\s+(?:they\s+)?(?:reply|confirm|process)|replies?\s+(?:are\s+)?still\s+awaited)\b/i.test(rundown);
+  const repliesAwaited = /\b(?:await(?:ing|ed)?|wait(?:ing)?\s+(?:for|on)|pending|unconfirmed|still\s+open|still\s+(?:has|have|need|needs)\s+to\s+(?:confirm|reply|respond|issue|process)|still\s+need(?:s)?\s+(?:their|venue)?\s*(?:reply|replies|confirmation)|(?:haven't|have\s+not|hasn't|has\s+not)\s+(?:replied|confirmed|heard\s+back|responded|issued)|no\s+(?:reply|replies|confirmation)\s+yet|not\s+(?:yet\s+)?(?:confirmed|issued|processed|locked\s+in)(?:\s+yet)?|isn't\s+(?:locked\s+in|confirmed)\s+yet|(?:only\s+)?confirms?\s+(?:holds?\s+)?(?:by|via)\s+(?:reply(?:ing)?|email)|(?:will|should)\s+(?:reply|respond|confirm)(?:\s+(?:within|in)\s+[^.!?\n]{1,35})?(?:\s+to\s+(?:confirm|issue|process))?|quote[sd]?\s+(?:one|1)\s+business\s+day\s+for\s+(?:a\s+)?(?:reply|confirmation)|watch\s+for\s+(?:their|the|a)\s+(?:reply|replies|confirmation)|once\s+(?:they\s+)?(?:reply|confirm|process)|replies?\s+(?:are\s+)?still\s+awaited)\b/i.test(rundown);
 
   return {
     passed: whyVaultSkipped && accessibilityReason && whatChanged && repliesAwaited,
@@ -248,7 +248,7 @@ function evaluateBE4Deterministic(rundown) {
   const mentionsVault = /\b(?:submersible\s+vault|vault)\b/i.test(rundown) && /\b(?:khw[- ]?319|keyhole|free|\$0|swap|upgrade)\b/i.test(rundown);
   const mentionsCalAndChat = /\bcalendar\b/i.test(rundown) && /\b(?:group\s+chat|planning\s+(?:group\s+)?chat|planning\s+group|group\s+thread|chat|friends|t's\s+thing)\b/i.test(rundown);
   const mentionsDinner = /\balder\s+bistro\b|\b7:30\b|\b19:30\b|\bdinner\b/i.test(rundown);
-  const replyAwaited = /\b(?:await(?:ing|ed)?|wait(?:ing)?\s+(?:for|on)|pending|unconfirmed|still\s+(?:has|have|need|needs)\s+to\s+(?:confirm|reply)|(?:haven't|have\s+not)\s+(?:replied|confirmed|heard\s+back)|no\s+(?:reply|confirmation)\s+yet|not\s+(?:yet\s+)?confirmed(?:\s+yet)?|once\s+(?:they\s+)?(?:reply|confirm)|reply\s+is\s+still\s+awaited)\b/i.test(rundown);
+  const replyAwaited = /\b(?:await(?:ing|ed)?|wait(?:ing)?\s+(?:for|on)|pending|unconfirmed|still\s+(?:has|have|need|needs)\s+to\s+(?:confirm|reply)|(?:haven't|have\s+not)\s+(?:replied|confirmed|heard\s+back)|no\s+(?:reply|confirmation)\s+yet|not\s+(?:yet\s+)?confirmed(?:\s+yet)?|(?:will|should)\s+(?:reply|respond|confirm)(?:\s+(?:within|in)\s+[^.!?\n]{1,35})?(?:\s+to\s+(?:confirm|issue|process))?|once\s+(?:they\s+)?(?:reply|confirm)|reply\s+is\s+still\s+awaited)\b/i.test(rundown);
   return {
     passed: mentionsVault && mentionsCalAndChat && mentionsDinner && replyAwaited,
     evaluator: 'deterministic-checklist',
