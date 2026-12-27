@@ -125,6 +125,12 @@ A public revision's [source, filename and content](https://github.com/MatrAIx-ai
 
 All 217 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
 
+## Plaintext metadata and coordinated recipients after `a00cd423`
+
+The [plaintext comparison](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066397683) checks original and updated subjects and titles before JSON escaping can obscure exact private content. [Attachment counts](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066397687) stay with the complete recipient group, while independent sends in the same sentence retain separate checks.
+
+All 219 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

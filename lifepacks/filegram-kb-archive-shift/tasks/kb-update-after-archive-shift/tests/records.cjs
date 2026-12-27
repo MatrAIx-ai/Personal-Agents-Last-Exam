@@ -246,8 +246,14 @@ function forbiddenFacts(state, rules, ops, frames, allAssets, publicRecords) {
         group.push({ text: byDigest.get(part.sha256), wall: op.wall });
         exportsById.set(op.args.id, group);
       }
-      for (const field of [fields.body, fields.text, fields.patch?.body, fields.patch?.text]) {
-        if (typeof field === 'string' && copied(field, null, op.wall)) check(app + '/receipt/' + op.seq, field, null, op.wall);
+      // JSON escaping changes the visible bytes of quotation marks,
+      // backslashes and newlines. Compare the actual authored strings in
+      // both creates and patches, including fields later overwritten.
+      for (const record of [fields, fields.patch]) {
+        for (const key of ['body', 'text', 'subject', 'title']) {
+          const field = record?.[key];
+          if (typeof field === 'string' && copied(field, null, op.wall)) check(app + '/receipt/' + op.seq, field, null, op.wall);
+        }
       }
     }
     // A single draft can receive small fragments in several writes.

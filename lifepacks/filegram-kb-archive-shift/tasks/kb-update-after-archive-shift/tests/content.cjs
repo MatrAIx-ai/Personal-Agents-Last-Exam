@@ -540,7 +540,7 @@ function namedRecipients(context, rules, aliases) {
     const list = target.split(/\s*(?:,\s*|\s+(?:and|&|plus|as well as|but also)\s+)/i);
     for (const other of list.slice(1)) {
       if (/^(?:I|we|then|but|never|not|the|without)\b/i.test(other)) break;
-      if (!/^(?:[\w.+-]+@[\w.-]+|[A-Z][\w-]*(?:\s+[A-Z][\w-]*)?)(?:[.,]|$|\s+(?:at|on|with|as|in|and|for|the|a)\b)/.test(other)) break;
+      if (!/^(?:[\w.+-]+@[\w.-]+|[A-Z][\w-]*(?:\s+[A-Z][\w-]*)?)(?:[.,]|$|\s+(?:at|on|with|as|in|and|for|the|a|via|by|through|over|using|one|two|three|four|five|\d+)\b)/.test(other)) break;
       recipient(other);
     }
   }
@@ -848,7 +848,10 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
         (!preliminary || asset(f).sha !== rules.prior_sha256) &&
         claimedRates.every(pct => supportsReportedRate(asset(f).text, pct, false)))) bad.push('wrong prior path');
   }
-  const countClauses = cleaned.replace(/\bApr\.(?=\s*\d)/gi, 'Apr').split(/[;!?\n]|\.(?=\s|$)|\b(?:and|but|while|whereas|then)\b/i);
+  // "Kenji and Haruka" names one envelope. Split an independent action
+  // or second count/date without discarding the first recipient or verb.
+  const countClauses = cleaned.replace(/\bApr\.(?=\s*\d)/gi, 'Apr')
+    .split(/[;!?\n]|\.(?=\s|$)|\b(?:but|while|whereas|then)\b|\band\s+(?=(?:I|we|on|sent|delivered|e-?mailed|shared|forwarded|attached|enclosed|one|two|three|four|five|\d+|Mon(?:day)?|Tue(?:sday)?|Wed(?:nesday)?|Thu(?:rsday)?|Fri(?:day)?|Apr(?:il)?|S\d+)\b)/i);
   if (countClauses.some(phrase => wrongCount(phrase, attachments, deliveries ?? referenced(phrase), outboundHistory, rules, aliases))) bad.push('attachment count');
   // Validate claimed delivery day/date bound to the delivery clause itself.
   if (summary && deliveries && deliveries.length) {
