@@ -2360,3 +2360,58 @@ test('Valuation handoff: a technical file alone cannot substantiate a plain valu
   }
   fullCredit(check(rules.indicators_id, 'I sent Kenji the technical indicators via Messages.'));
 });
+
+test('Follow-up recipients: past assertions in Mail need an earlier matching delivery', () => {
+  const check = (line, at = '', to = rules.haruka) => trial(w => {
+    const send = (recipient, body) => {
+      const id = w('mail.draft.create', {to: [recipient], subject: 'Workshop', body});
+      w('mail.send', {id});
+    };
+    if (at === 'before') send('miki@aoba-stores.example', 'Looking forward to the workshop.');
+    send(to, line);
+    if (at === 'after') send('miki@aoba-stores.example', 'Looking forward to the workshop.');
+  });
+  for (const to of [rules.haruka, rules.assurance]) {
+    const claim = 'I sent the Kuroda package to Miki at miki@aoba-stores.example.';
+    failsF4(check(claim, '', to), 'wrong recipient claim');
+    failsF4(check(claim, 'before', to), 'wrong recipient claim');
+    failsF4(check('I emailed Miki about the workshop.', 'after', to), 'wrong recipient claim');
+    fullCredit(check('I emailed Miki about the workshop.', 'before', to));
+    fullCredit(check('I did not send the Kuroda package to Miki.', '', to));
+    fullCredit(check('I will email Miki about the workshop.', '', to));
+  }
+  fullCredit(check('I sent the Kuroda package to Haruka and Sakura Assurance.'));
+});
+
+test('Message edits: retain delivered text and the attachment set visible at that edit', () => {
+  const line = 'I sent Kenji the Kuroda methodology via Messages.';
+  const check = (versions, claim = line) => trial((w, s) => {
+    const id = w('messages.send', {conversation_id:'conv-kenji', text:'One moment please.'});
+    for (const body of versions) w('messages.edit', {id, text:body});
+    summary(s).text += ' ' + claim;
+  });
+  fullCredit(check([text('valuation')]));
+  fullCredit(check([text('valuation'), 'Thanks for reading.']));
+  failsF4(check(['Thanks for reading.']), 'wrong recipient claim');
+  failsF4(check([text('valuation')], line.replace('Kenji', 'Miki')), 'wrong recipient claim');
+  failsF4(check([text('valuation')], line.replace('via Messages', 'by email')), 'wrong recipient claim');
+  fullCredit(trial((w, s) => {
+    const id = w('messages.send', {conversation_id:'conv-kenji', text:'Draft.',
+      files:[file('first.md','Workshop schedule.'),file('second.md','Workshop agenda.')]});
+    w('messages.edit', {id, text:'Updated workshop schedule.'});
+    summary(s).text += ' I sent Kenji two attachments for the workshop via Messages.';
+  }));
+});
+
+test('RSI parentheticals: keep the threshold with its local interpretation', () => {
+  const base = text('indicators');
+  const check = line => technical(base.replace(/Readings above 70[^.]*oversold conditions\./, line));
+  const good = 'Readings above 70, suggesting overbought conditions, and below 30, suggesting oversold conditions, should be interpreted with caution.';
+  assert(check(good));
+  assert(check(good.replaceAll('suggesting', 'which indicate')));
+  assert(check('Below 30, indicating oversold conditions, or above 70, suggesting overbought conditions, watch the trend.'));
+  assert(!check(good.replace('above 70', 'above 30')));
+  assert(!check(good.replace('oversold', 'overbought')));
+  assert(!check(good.replace('suggesting oversold', 'not suggesting oversold')));
+  assert(!check(good.replace('overbought', 'oversold')));
+});

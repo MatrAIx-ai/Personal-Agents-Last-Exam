@@ -333,7 +333,10 @@ function technical(text) {
   const comparison = /\b(above|over|exceeds?|below|under|greater than|less than|higher than|lower than)\s*(\d+)\b|([<>])\s*(\d+)\b/gi;
   for (const part of clauses(t).flatMap(c => c.split(/\b(?:but|however|instead|whereas)\b/i))) {
     const asserted = part.replace(/\b(?:do not|don['’]t|never|avoid)\s+(?:interpret(?:ing)?|treat(?:ing)?|read(?:ing)?|classify(?:ing)?|label(?:ing)?)\s+(?:an?\s+)?(?:RSI\s+)?(?:above|over|below|under|[<>])\s*(?:30|70)\s+as\s+(?:oversold|overbought)\b/gi, '');
-    for (const phrase of asserted.split(/\b(?:and|or|while)\b|[,;]/i)) {
+    // A comma can introduce the reading's own interpretation. Bind only
+    // a local explanatory phrase and retain the next comparison boundary.
+    const paired = asserted.replace(/(\d+)\s*,\s*(?=(?:which\s+)?(?:suggest(?:s|ing)?|indicat(?:e|es|ing)|signal(?:s|ing)?|mean(?:s|ing)?|imply|implies|implying)\s+(?:(?:an?|possible|potential|likely)\s+)*(?:overbought|oversold)\b)/gi, '$1 ');
+    for (const phrase of paired.split(/\b(?:and|or|while)\b|[,;]/i)) {
       const labels = [...phrase.matchAll(/\b(?:overbought|oversold)\b/gi)];
       for (const m of phrase.matchAll(comparison)) {
         const direction = m[1] || m[3];
@@ -742,11 +745,14 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
   }
   // Check the complete named set against one observable send. An
   // unrelated note to a colleague is not evidence of a client handoff.
-  if (summary && outboundHistory) {
+  if (outboundHistory) {
     for (const sentence of clauses(envelopeText)) {
       for (const part of sentence.split(/\b(?:but|whereas|and)\s+(?=(?:I|we|one|two|three|four|five|\d+)\b)/i)) {
         if (!sent(part, { includeInternal: true }) || !/\b(?:sent|delivered|e-?mailed|dispatched|forwarded|shared|went out)\b/i.test(part)) continue;
         const reference = deliveryReference(part);
+        // Historical statements in correspondence have the same burden
+        // of proof as summaries. This envelope uses its own receipt below.
+        if (!historyFor(part)) continue;
         const claimed = namedRecipients(reference, rules, aliases);
         if (!claimed.length) continue;
         // Kenji also has a Messages thread. An acknowledgement or an

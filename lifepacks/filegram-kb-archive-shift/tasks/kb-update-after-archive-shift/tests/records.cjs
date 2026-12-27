@@ -38,7 +38,7 @@ function messageDeliveries(app, ops, rules, bundled) {
   const visible = new Map();
   const seeded = new Map((app.initial_data?.messages || []).map(m => [m.id, m]));
   for (const op of ops) {
-    if (!['messages.send', 'messages.attachment.add'].includes(op.tool)) continue;
+    if (!['messages.send', 'messages.edit', 'messages.attachment.add'].includes(op.tool)) continue;
     const id = op.tool === 'messages.send' ? op.id : op.args.id;
     const channel = op.args.conversation_id || byId.get(id)?.conversation_id;
     const recipients = participants.get(channel);
@@ -47,10 +47,13 @@ function messageDeliveries(app, ops, rules, bundled) {
       const bytes = Buffer.from(f.base64, 'base64');
       return { filename: f.filename, sha: sha(bytes), text: bytes.toString() };
     });
+    // A committed edit exposes the replacement body at the edit time.
+    // Keep the attachments already delivered on this message and never
+    // recover its earlier text from the final, mutable message record.
     // Adding a file exposes the cumulative set on this message only.
     // Keep prior arrays immutable so an earlier receipt never gains it.
     let prior = visible.get(id);
-    if (!prior && op.tool === 'messages.attachment.add' && seeded.has(id)) {
+    if (!prior && op.tool !== 'messages.send' && seeded.has(id)) {
       prior = (seeded.get(id).attachments || []).map(k => bundled.get(k)).filter(Boolean);
     }
     const attachments = op.tool === 'messages.send' ? added : [...(prior || []), ...added];

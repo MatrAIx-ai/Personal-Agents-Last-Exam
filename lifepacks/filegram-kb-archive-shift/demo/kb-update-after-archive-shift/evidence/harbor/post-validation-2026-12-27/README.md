@@ -149,6 +149,12 @@ All 223 tests passed. The 30 archived outcomes and rewards and all 33 scripted c
 
 All 227 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
 
+## Historical correspondence and threshold interpretation after `70a79b9a`
+
+[Prior delivery claims](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066637669) in Mail now check the named recipients against the committed prefix, including the channel and any client-package or attachment requirement. Each [committed Messages edit](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066637672) preserves its text and the attachments visible at that time. A subsequent edit cannot erase an earlier delivery. [RSI comparisons](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066637675) retain a comma-introduced explanation next to its own threshold. Inverted and contradictory interpretations still fail.
+
+All 230 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with
