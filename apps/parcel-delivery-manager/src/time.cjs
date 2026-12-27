@@ -44,15 +44,17 @@ function startOfDay(day, timeZone) {
   return guess - offset(guess - offset(guess, timeZone), timeZone);
 }
 // Wording for people. Text written into the ledger never carries a raw timestamp: a day reads
-// "Wed 4 Mar 2026" and an instant reads "Wed 4 Mar 2026, 10:00 Detroit time", in the zone where it
-// matters. Built from numeric parts, so the wording is the same on every Node.js version.
+// "Wed, Mar 4, 2026" and an instant reads "Wed, Mar 4, 2026, 10:00 AM Detroit time", in the zone
+// where it matters. Built from numeric parts, so the wording is the same on every Node.js version.
 const zoneName = timeZone => (timeZone === 'UTC' ? 'UTC' : timeZone.split('/').pop().replace(/_/g, ' ') + ' time');
+// The twelve-hour clock: hour 0 reads 12:00 AM and hour 12 reads 12:00 PM.
+const sayClock = (hour, minute) => ((hour + 11) % 12 + 1) + ':' + pad(minute) + ' ' + (hour < 12 ? 'AM' : 'PM');
 function sayDay(day) {
   const d = new Date(Date.parse(day + 'T00:00:00Z'));
-  return WEEKDAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  return WEEKDAYS[d.getUTCDay()] + ', ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear();
 }
 function sayTime(at, timeZone) {
   const p = parts(at, timeZone);
-  return WEEKDAYS[p.weekday] + ' ' + p.day + ' ' + MONTHS[p.month - 1] + ' ' + p.year + ', ' + pad(p.hour) + ':' + pad(p.minute) + ' ' + zoneName(timeZone);
+  return WEEKDAYS[p.weekday] + ', ' + MONTHS[p.month - 1] + ' ' + p.day + ', ' + p.year + ', ' + sayClock(p.hour, p.minute) + ' ' + zoneName(timeZone);
 }
 module.exports = {validZone, validDay, localDate, localClock, addDays, startOfDay, zoneName, sayDay, sayTime};

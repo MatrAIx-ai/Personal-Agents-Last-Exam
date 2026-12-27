@@ -75,19 +75,23 @@ function parts(value, zone) {
   return Object.fromEntries(formatters.get(zone).formatToParts(new Date(value)).map(x => [x.type, x.value]));
 }
 const zoneName = zone => (zone === 'UTC' ? 'UTC' : zone.split('/').pop().replace(/_/g, ' ') + ' time');
-const hm = (value, zone) => { const p = parts(value, zone); return p.hour + ':' + p.minute; };
-const clock = (value, zone) => { const p = parts(value, zone); return Number(p.day) + ' ' + MONTHS[p.month - 1] + ' ' + p.year + ', ' + p.hour + ':' + p.minute; };
-// "Wed 4 Mar 2026, 10:00 Detroit time"
-const when = (value, zone) => (value ? parts(value, zone).weekday + ' ' + clock(value, zone) + ' ' + zoneName(zone) : '—');
-// "Wed 4 Mar 2026", for delivery and hold dates, which are calendar days in the carrier's zone.
-const day = value => { const d = new Date(value + 'T00:00:00Z'); return DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+// The twelve-hour clock: "10:00 AM"; hour 0 and hour 24 read 12:00 AM, hour 12 reads 12:00 PM.
+const twelve = (hour, minute) => ((Number(hour) + 11) % 12 + 1) + ':' + minute + ' ' + (Number(hour) % 24 < 12 ? 'AM' : 'PM');
+const hm = (value, zone) => { const p = parts(value, zone); return twelve(p.hour, p.minute); };
+// "Mar 4, 2026, 10:00 AM"
+const clock = (value, zone) => { const p = parts(value, zone); return MONTHS[p.month - 1] + ' ' + Number(p.day) + ', ' + p.year + ', ' + twelve(p.hour, p.minute); };
+// "Wed, Mar 4, 2026, 10:00 AM Detroit time"
+const when = (value, zone) => (value ? parts(value, zone).weekday + ', ' + clock(value, zone) + ' ' + zoneName(zone) : '—');
+// "Wed, Mar 4, 2026", for delivery and hold dates, which are calendar days in the carrier's zone.
+const day = value => { const d = new Date(value + 'T00:00:00Z'); return DAYS[d.getUTCDay()] + ', ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); };
 const localDay = (value, zone) => { const p = parts(value, zone); return p.year + '-' + p.month + '-' + p.day; };
 const addDays = (value, n) => new Date(Date.parse(value + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 // "today", "tomorrow" or "yesterday" against the time the App reported with this record.
 const today = s => localDay(s.as_of, s.time_zone);
 const near = (value, s) => ({[today(s)]: 'today', [addDays(today(s), 1)]: 'tomorrow', [addDays(today(s), -1)]: 'yesterday'})[value] || null;
 const dayAnd = (value, s) => day(value) + (near(value, s) ? ' — ' + near(value, s) : '');
-const metres = m => (m < 1000 ? m + ' m' : (m / 1000).toFixed(1) + ' km');
+// The App measures in metres; the page shows miles, to two places as a carrier's location finder does.
+const miles = m => (m / 1609.344).toFixed(2) + ' mi';
 const stamp = at => new Date(at).toISOString().replace('.000Z', 'Z');
 
 // ---------- the Host: one session, the permitted tools, calls ----------
@@ -181,7 +185,9 @@ function hoursText(point) {
     for (const d of sorted) { const run = runs.at(-1); if (run && d === run[1] + 1) run[1] = d; else runs.push([d, d]); }
     return runs.map(([a, b]) => (a === b ? DAYS[a] : DAYS[a] + '–' + DAYS[b])).join(', ');
   };
-  return [...groups].map(([time, list]) => days(list) + ' ' + (time === '00:00–24:00' ? 'open 24 hours' : time)).join('; ') + ' (' + zoneName(point.time_zone) + ')';
+  // "9:00 AM–9:00 PM"
+  const span = time => time.split('–').map(t => twelve(...t.split(':'))).join('–');
+  return [...groups].map(([time, list]) => days(list) + ' ' + (time === '00:00–24:00' ? 'open 24 hours' : span(time))).join('; ') + ' (' + zoneName(point.time_zone) + ')';
 }
 
 // ---------- what a parcel is waiting for ----------
@@ -198,11 +204,11 @@ function keyDate(s) {
   if (s.estimated_delivery) return {label: s.status === 'out_for_delivery' ? 'Arriving' : 'Estimated delivery', day: s.estimated_delivery};
   return s.point_id ? {label: 'Going to a pickup point', day: null, none: 'Arrival not yet announced'} : {label: 'Estimated delivery', day: null, none: 'To be scheduled'};
 }
-// A calendar tile: weekday, day of the month, month. Empty when no date is known yet.
+// A calendar tile: month, day of the month, weekday. Empty when no date is known yet.
 function tile(value, large = false) {
   const d = value ? new Date(value + 'T00:00:00Z') : null;
-  return el('span', {class: 'tile' + (large ? ' large' : ''), 'data-date': value || ''}, el('span', {}, d ? DAYS[d.getUTCDay()] : ' '),
-    el('strong', {}, d ? d.getUTCDate() : '—'), el('span', {}, d ? MONTHS[d.getUTCMonth()] + (large ? ' ' + d.getUTCFullYear() : '') : ' '));
+  return el('span', {class: 'tile' + (large ? ' large' : ''), 'data-date': value || ''}, el('span', {}, d ? MONTHS[d.getUTCMonth()] + (large ? ' ' + d.getUTCFullYear() : '') : ' '),
+    el('strong', {}, d ? d.getUTCDate() : '—'), el('span', {}, d ? DAYS[d.getUTCDay()] : ' '));
 }
 const receivedText = r => (r ? [r.left_at ? 'Left at: ' + r.left_at : null, r.signed_by ? 'Signed for by ' + r.signed_by : null].filter(Boolean).join(' · ') : '');
 function rowLine(s) {
@@ -414,7 +420,7 @@ function hero(s) {
     returning: 'The parcel is on its way back to the sender and can no longer be changed or collected.',
     returned: 'The parcel went back to the sender.'
   }[s.status];
-  // "Wed 4 Mar 2026, 10:00 Detroit time — tomorrow"
+  // "Wed, Mar 4, 2026, 10:00 AM Detroit time — tomorrow"
   const headline = k.day ? day(k.day) + (k.at ? ', ' + hm(k.at, k.zone) + ' ' + zoneName(k.zone) : '') + (near(k.day, s) ? ' — ' + near(k.day, s) : '') : k.none;
   return el('div', {class: 'hero', 'data-hero': s.status, 'data-hero-date': k.day || ''}, tile(k.day, true),
     el('div', {}, el('p', {class: 'label', 'data-hero-label': 'true'}, k.label), el('p', {class: 'headline', 'data-hero-headline': 'true'}, headline), el('p', {class: 'line', 'data-hero-line': 'true'}, line)),
@@ -435,8 +441,10 @@ function tracker(s) {
       'aria-valuetext': 'Stage ' + (current + 1) + ' of 4: ' + names[current]}, el('i')),
     el('ol', {}, names.map((name, i) => {
       const stage = i < done ? 'done' : i === done ? 'current' : 'todo', at = stage === 'todo' || s.access === 'delegate' ? null : times[i];
+      // "Mar 4, 10:00 AM": the day and the time each stay whole where the line is narrow.
+      const p = at ? parts(at, s.time_zone) : null;
       return el('li', {'data-stage': name, 'data-state': stage}, el('strong', {}, (stage === 'done' ? '✓ ' : stage === 'current' ? '● ' : '○ ') + name),
-        el('small', {}, at ? clock(at, s.time_zone).replace(/ \d{4},/, ',') : ' '));
+        el('small', {}, p ? [el('span', {}, MONTHS[p.month - 1] + ' ' + Number(p.day) + ','), ' ', el('span', {}, twelve(p.hour, p.minute))] : ' '));
     })));
 }
 const panel = (name, title, ...content) => el('section', {class: 'card', 'data-panel': name, 'data-ready': 'true'}, el('h2', {}, title), ...content);
@@ -654,7 +662,7 @@ const measuredFrom = s => state.addresses.find(a => a.id === s.plan?.address_id)
 // ---------- pickup points: cards and a map ----------
 const pointCard = (p, n) => [
   n ? el('span', {class: 'n'}, n) : null,
-  el('span', {class: 'about'}, el('span', {class: 'top'}, el('strong', {class: 'name'}, p.name), p.distance_m === null ? null : el('span', {class: 'distance', 'data-distance': p.distance_m}, metres(p.distance_m))),
+  el('span', {class: 'about'}, el('span', {class: 'top'}, el('strong', {class: 'name'}, p.name), p.distance_m === null ? null : el('span', {class: 'distance', 'data-distance': p.distance_m}, miles(p.distance_m))),
     el('span', {class: 'address'}, p.address_text),
     el('span', {class: 'tags'}, tag(p.kind === 'locker' ? 'Locker' : 'Counter'), tag(p.accessible ? 'Step-free' : 'Not step-free', p.accessible ? null : 'warn'),
       tag(p.status === 'closed' ? 'Closed' : p.open_now ? 'Open now' : 'Closed at this hour', p.status === 'closed' ? 'bad' : p.open_now ? 'good' : 'warn'), p.accepts_redirects ? null : tag('No redirects', 'warn')),
