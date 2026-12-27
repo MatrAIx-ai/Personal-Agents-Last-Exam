@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "tumblebar-minimal",
   "version": "1.0.0",
-  "description": "Hand-authored synthetic tumblebar records for reproducible acceptance, not a benchmark task.",
+  "description": "One smoke-test account with synthetic activity and 52 credited UI photos. Evaluation partitions and replay hashes are in evidence/data/months.json.",
   "record_source_ids": [
     "authored"
   ],
@@ -21,6 +21,24 @@
         "tool_version": "1.1.0",
         "seed": null,
         "parameters": {}
+      }
+    },
+    {
+      "source_id": "history",
+      "kind": "synthetic",
+      "description": "Three independent partitions. All private activity is simulated.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Deterministic action replay",
+        "tool": "scripts/history.cjs",
+        "tool_version": "1.0.0",
+        "seed": "3551,3552,3553",
+        "parameters": {
+          "timezone": "America/New_York"
+        }
       }
     },
     {
