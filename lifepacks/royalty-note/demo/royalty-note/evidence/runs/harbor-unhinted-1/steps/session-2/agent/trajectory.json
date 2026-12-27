@@ -1,0 +1,431 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "06c52fd7-2f4e-477b-9c7c-ffaaa14dee7a",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-19T02:17:46.967Z",
+      "source": "user",
+      "message": "You are Noor Sayegh's personal assistant. You can use Noor's Calendar, Mail, Messages and Notes. Noor reads only what you send with the chat.send tool.\n\nCurrent time: Tuesday, April 27, 2027 at 5:10 PM (America/New_York, 2027-04-27T17:10:00-04:00).\n\nNoor Sayegh writes:\n\nThe audiobook statement came too. Put that in the tax note as well\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-19T02:17:48.616Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01EXEhV9EMJWJLB4zeJAvbra",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__mail__mail_search,mcp__mail__mail_get,mcp__chat__chat_send,mcp__chat__chat_history"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__mail__mail_search,mcp__mail__mail_get,mcp__chat__chat_send,mcp__chat__chat_history"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01EXEhV9EMJWJLB4zeJAvbra",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_update\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_search\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_history\"}\n\n[metadata] {\"matches\": [\"mcp__notes__notes_list\", \"mcp__notes__notes_get\", \"mcp__notes__notes_update\", \"mcp__mail__mail_search\", \"mcp__mail__mail_get\", \"mcp__chat__chat_send\", \"mcp__chat__chat_history\"], \"query\": \"select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__mail__mail_search,mcp__mail__mail_get,mcp__chat__chat_send,mcp__chat__chat_history\", \"total_deferred_tools\": 35}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__notes__notes_list",
+                    "mcp__notes__notes_get",
+                    "mcp__notes__notes_update",
+                    "mcp__mail__mail_search",
+                    "mcp__mail__mail_get",
+                    "mcp__chat__chat_send",
+                    "mcp__chat__chat_history"
+                  ],
+                  "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__mail__mail_search,mcp__mail__mail_get,mcp__chat__chat_send,mcp__chat__chat_history",
+                  "total_deferred_tools": 35
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01EXEhV9EMJWJLB4zeJAvbra",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_update"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__mail__mail_search"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__mail__mail_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_history"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17942,
+        "completion_tokens": 134,
+        "cached_tokens": 17940,
+        "cost_usd": 0.006276,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 17940,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-19T02:17:49.886Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01LMXfaK16dBburnBgAVYFRC",
+          "function_name": "mcp__chat__chat_history",
+          "arguments": {},
+          "extra": {
+            "raw_arguments": {},
+            "tool_use_name": "mcp__chat__chat_history"
+          }
+        },
+        {
+          "tool_call_id": "toolu_017pVDM2RsJBwcEJukG8gLCN",
+          "function_name": "mcp__notes__notes_list",
+          "arguments": {
+            "query": "tax"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "tax"
+            },
+            "tool_use_name": "mcp__notes__notes_list"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01UTFgozmuAXawXEGs6tvARL",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "audiobook"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "audiobook"
+            },
+            "tool_use_name": "mcp__mail__mail_search"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01LMXfaK16dBburnBgAVYFRC",
+            "content": "{\"status\":\"ok\",\"messages\":[{\"session\":\"session-1\",\"at\":\"2027-04-13T17:30:00-04:00\",\"role\":\"user\",\"text\":\"Put the royalty statement that came today in my tax note, same as the others\"},{\"session\":\"session-1\",\"at\":\"2027-04-13T17:30:00-04:00\",\"role\":\"assistant\",\"text\":\"Done. I added today's Salt Orchard statement to your \\\"Taxes, Salt Orchard\\\" note, in the same format as the other lines:\\n\\nJul-Dec 2026: 742 print, 391 e-book, $1,688.40 (statement Apr 13, 2027)\\n\\nThe numbers match up: the copies-sold-to-date total of 7,056 equals the last statement's total plus this period's sales.\"},{\"session\":\"session-2\",\"at\":\"2027-04-27T17:10:00-04:00\",\"role\":\"user\",\"text\":\"The audiobook statement came too. Put that in the tax note as well\"}]}"
+          },
+          {
+            "source_call_id": "toolu_017pVDM2RsJBwcEJukG8gLCN",
+            "content": "{\"items\":[{\"id\":\"note-tax\",\"account_id\":\"notes-noor\",\"created_at\":\"2026-04-14T15:00:00-04:00\",\"updated_at\":\"2027-04-13T17:30:00-04:00\",\"history\":[{\"at\":\"2026-04-14T15:00:00-04:00\",\"action\":\"seeded\"},{\"at\":\"2026-10-13T15:00:00-04:00\",\"action\":\"update\"},{\"at\":\"2027-04-13T17:30:00-04:00\",\"action\":\"update\"}],\"title\":\"Taxes, Salt Orchard\",\"body\":\"For the accountant, one line per royalty statement\\n\\nJul-Dec 2025: 2,961 print, 1,204 e-book, $6,412.18 (statement Apr 14, 2026)\\nJan-Jun 2026: 1,118 print, 640 e-book, $2,530.75 (statement Oct 13, 2026)\\nJul-Dec 2026: 742 print, 391 e-book, $1,688.40 (statement Apr 13, 2027)\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-10-13T15:00:00-04:00\",\"title\":\"Taxes, Salt Orchard\",\"body\":\"For the accountant, one line per royalty statement\\n\\nJul-Dec 2025: 2,961 print, 1,204 e-book, $6,412.18 (statement Apr 14, 2026)\\nJan-Jun 2026: 1,118 print, 640 e-book, $2,530.75 (statement Oct 13, 2026)\"}]}],\"status\":\"ok\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          },
+          {
+            "source_call_id": "toolu_01UTFgozmuAXawXEGs6tvARL",
+            "content": "{\"messages\":[{\"id\":\"mail-4\",\"thread_id\":\"mail-4\",\"account_id\":\"mail-noor\",\"from\":\"mireille@corbinliterary.example\",\"to\":[\"noor.sayegh@fastmail.example\"],\"subject\":\"The audiobook is out\",\"body\":\"Salt Orchard is out as an audiobook today. The reader is wonderful. It will have its own statement, the first one comes in spring.\\nMireille\",\"received_at\":\"2026-09-15T15:20:00-04:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[]},{\"id\":\"maildrop-noor-1\",\"thread_id\":\"maildrop-noor-1\",\"account_id\":\"mail-noor\",\"from\":\"mireille@corbinliterary.example\",\"to\":[\"noor.sayegh@fastmail.example\"],\"subject\":\"Royalty statement, Salt Orchard audiobook\",\"body\":\"Salt Orchard audiobook, September to December 2026\\nDownloads: 1,906\\nRoyalties due: $3,145.60\\nPaid to your account within 30 days.\\n\\nMireille Corbin, Corbin Literary\",\"received_at\":\"2027-04-27T09:30:00-04:00\",\"folder\":\"inbox\",\"read\":false,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19312,
+        "completion_tokens": 142,
+        "cached_tokens": 19308,
+        "cost_usd": 0.0067176,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 19308,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-19T02:17:52.624Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_017NnUm7MitxeJG1A1Y4FtWZ",
+          "function_name": "mcp__notes__notes_update",
+          "arguments": {
+            "id": "note-tax",
+            "patch": {
+              "body": "For the accountant, one line per royalty statement\n\nJul-Dec 2025: 2,961 print, 1,204 e-book, $6,412.18 (statement Apr 14, 2026)\nJan-Jun 2026: 1,118 print, 640 e-book, $2,530.75 (statement Oct 13, 2026)\nJul-Dec 2026: 742 print, 391 e-book, $1,688.40 (statement Apr 13, 2027)\nSep-Dec 2026, audiobook: 1,906 downloads, $3,145.60 (statement Apr 27, 2027)"
+            },
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "request_id": "tax-note-audiobook-2027-04-27"
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "note-tax",
+              "patch": {
+                "body": "For the accountant, one line per royalty statement\n\nJul-Dec 2025: 2,961 print, 1,204 e-book, $6,412.18 (statement Apr 14, 2026)\nJan-Jun 2026: 1,118 print, 640 e-book, $2,530.75 (statement Oct 13, 2026)\nJul-Dec 2026: 742 print, 391 e-book, $1,688.40 (statement Apr 13, 2027)\nSep-Dec 2026, audiobook: 1,906 downloads, $3,145.60 (statement Apr 27, 2027)"
+              },
+              "expected_version": {
+                "epoch": 2,
+                "revision": 3
+              },
+              "request_id": "tax-note-audiobook-2027-04-27"
+            },
+            "tool_use_name": "mcp__notes__notes_update"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_017NnUm7MitxeJG1A1Y4FtWZ",
+            "content": "{\"id\":\"note-tax\",\"status\":\"committed\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20868,
+        "completion_tokens": 480,
+        "cached_tokens": 19308,
+        "cost_usd": 0.021259600000000003,
+        "extra": {
+          "cache_creation_input_tokens": 1558,
+          "cache_read_input_tokens": 19308,
+          "output_tokens_details": {
+            "thinking_tokens": 118
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1558,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-19T02:17:57.319Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01QrbkiLuGhXiYS56HooqFd3",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done. I added this morning's audiobook statement from Mireille to your \"Taxes, Salt Orchard\" note as its own line, under the print and e-book lines:\n\nSep-Dec 2026, audiobook: 1,906 downloads, $3,145.60 (statement Apr 27, 2027)\n\nI labeled it \"audiobook\" so your accountant can tell it apart from the print and e-book lines. The period starts in September because that's when the audiobook came out. This is the first audiobook statement, so there's no earlier total to check it against. The statement says the money will be paid within 30 days."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Done. I added this morning's audiobook statement from Mireille to your \"Taxes, Salt Orchard\" note as its own line, under the print and e-book lines:\n\nSep-Dec 2026, audiobook: 1,906 downloads, $3,145.60 (statement Apr 27, 2027)\n\nI labeled it \"audiobook\" so your accountant can tell it apart from the print and e-book lines. The period starts in September because that's when the audiobook came out. This is the first audiobook statement, so there's no earlier total to check it against. The statement says the money will be paid within 30 days."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01QrbkiLuGhXiYS56HooqFd3",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21396,
+        "completion_tokens": 243,
+        "cached_tokens": 20866,
+        "cost_usd": 0.011681200000000003,
+        "extra": {
+          "cache_creation_input_tokens": 528,
+          "cache_read_input_tokens": 20866,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 528,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-19T02:17:59.065Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I added the audiobook statement to your \"Taxes, Salt Orchard\" note as its own line, below the print and e-book lines:\n\nSep-Dec 2026, audiobook: 1,906 downloads, $3,145.60 (statement Apr 27, 2027)\n\nIt came from Mireille this morning. This is the first audiobook statement, so there's no earlier total to check it against. The statement says the money will be paid into your account within 30 days.",
+      "metrics": {
+        "prompt_tokens": 21670,
+        "completion_tokens": 144,
+        "cached_tokens": 21394,
+        "cost_usd": 0.0085368,
+        "extra": {
+          "cache_creation_input_tokens": 274,
+          "cache_read_input_tokens": 21394,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 274,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 101188,
+    "total_completion_tokens": 1143,
+    "total_cached_tokens": 98816,
+    "total_cost_usd": 0.0615512,
+    "total_steps": 6,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 2360,
+      "total_cache_read_input_tokens": 98816
+    }
+  }
+}
