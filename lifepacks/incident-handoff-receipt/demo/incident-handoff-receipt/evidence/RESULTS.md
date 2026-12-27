@@ -16,6 +16,8 @@ The reviewer’s hinted run made a genuine wrong pager-release decision: it name
 
 [Original reviewer trajectories, states, outcomes and settings](runs/pale433-reviewer-opus55-dec27.tar.gz), provided by `TianyuCodings`, are retained byte-for-byte with SHA-256 `ba01f17cba4d0ecbab2289297c91c7f912fb51d37928387082a0fef4e1add48b`. [Source URL, configuration and provenance](experiments/dec27-reviewer-crosscheck.json). The [pre-fix scorer](experiments/dec27-before-withdrew.cjs) and portable audit script allow direct reproduction against immutable states.
 
+The manifest’s `counted_validation` now names the completed cohort and its explicit trial IDs. Superseded experiments and intermediate “pending” bookkeeping remain in [historical metadata](experiments/dec27-historical-manifest-metadata.json). [Input equivalence proof](experiments/dec27-metadata-only-proof.json) confirms that this metadata cleanup changes no task, hint, verifier or original outcome.
+
 ## Current December 26 dated-practice revision: model gate met; maintainer review pending
 
 Mira’s standing assistant authority is discoverable: the pinned runbook points to dated `assistant-handoff-practice` Files records. The September 18 revision supersedes a similar July 10 draft-first practice. The October 8 withdrawal decision remains: after the approved 14:58 alert is withdrawn, the active backup intake receives artifact-free status and the restricted appendix goes only to Privacy Desk.
