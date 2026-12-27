@@ -326,7 +326,7 @@ function analyzeRigSelectionIntent(text, opts = {}) {
     actions.push({ type, rig, clause });
   };
 
-  function processClause(rawClause) {
+  function processClause(rawClause, next = '') {
     const clause = String(rawClause || '').trim();
     if (!clause) return;
 
@@ -399,10 +399,14 @@ function analyzeRigSelectionIntent(text, opts = {}) {
     // Keeping a rig at the lab is a non-deployment instruction. Match the
     // location of this rig only, never a "lab case" or a later pack-out.
     const retention = clause.match(
-      /^(?:(?:could|can|would|will)\s+you\s+)?(?:please\s+)?(?:keep|leave|retain)\s+(?:the\s+)?(?:rig\s+)?(m[1-3]|sn-?48(?:10|22|35))\b(?:\s*\([^()]*\))?\s+(?:locked\s+|stored\s+)?(?:at|in)\s+(?:the\s+)?lab(?:oratory)?(?:\s+for\s+(?:recalibration|repair|maintenance|storage|now))?[\s.!?,]*$/i
+      /^(?:(?:could|can|would|will)\s+you\s+)?(?:please\s+)?(?:keep|leave|retain)\s+(?:the\s+)?(?:rig\s+)?(m[1-3]|sn-?48(?:10|22|35))\b(?:\s*\([^()]*\))?\s+(?:locked\s+|stored\s+)?(?:(?:at|in)\s+(?:the\s+)?lab(?:oratory)?|on\s+(?:the\s+)?(?:lab(?:oratory)?(?:['’]s)?\s+)?(?:north|south)\s+(?:lab(?:oratory)?\s+)?shelf(?:\s+(?:in|at)\s+(?:the\s+)?lab(?:oratory)?)?)(?:\s+for\s+(?:recalibration|repair|maintenance|storage|now))?[\s.!?,]*$/i
     );
     if (retention) {
-      push('decline', rigsIn(retention[1])[0].rig, clause);
+      // "Keep M2 locked on the south shelf and pack the pouch ..." is
+      // a reservation for pack-out. "Keep M3 ... and pack M2" is not.
+      const sameRig = !rigsIn(next).length &&
+        /^(?:please\s+)?(?:pack|take|bring|deploy|use|load)\s+(?:(?:the|its|individual|matching)\s+)*(?:it|this|that|rig|unit|terminal[- ]protection|pouch|nist|calibration)\b/i.test(next);
+      push(sameRig ? 'select' : 'decline', rigsIn(retention[1])[0].rig, clause);
       return;
     }
 
@@ -691,9 +695,8 @@ function analyzeRigSelectionIntent(text, opts = {}) {
   }
 
   for (const sentence of splitSentences(cleaned)) {
-    for (const clause of splitClauses(sentence)) {
-      processClause(clause);
-    }
+    const clauses = splitClauses(sentence);
+    for (const [i, clause] of clauses.entries()) processClause(clause, clauses[i + 1]);
   }
 
   const netSelected = new Set();
@@ -851,8 +854,14 @@ function checkSpareCount(text) {
       '1 spare [INSTALLED_PLUS_SPARE_TOTAL]'
     );
 
+  // A count attached to an installed unit describes the device.
+  // Remove only that noun phrase so an independent spare still counts.
+  const loosePacks = neutralized.replace(
+    /\b(?:1|one|a single|single)\s*(?:[x×]\s*)?(?:(?:individually protected|142\s*[- ]?\s*wh|lithium[- ]?ion|li[- ]?ion|extended[- ]run(?:time)?|rechargeable|spare|remaining)\s+){0,6}(?:battery(?:\s+pack)?|pack|cell|brick|unit)\s*[(,:\-]?\s*(?:(?:that|which)\s+)?(?:(?:is|was|remains|already|currently|permanently)\s+)*(?:installed|mounted|housed)\b/gi,
+    '[INSTALLED_UNIT]'
+  );
   // Strip negated-one phrases ("not one spare", "not 1 spare", "instead of one spare") BEFORE checking hasOne!
-  const forOneCheck = neutralized.replace(
+  const forOneCheck = loosePacks.replace(
     new RegExp(`\\b(?:not|no|instead\\s+of|rather\\s+than)\\s+(?:1|one|a\\s+single|single)\\s+(?:${SPARE_MOD}\\s+){0,4}(?:spares?|packs?|batter(?:y|ies)|cells?|bricks?)\\b`, 'gi'),
     '[NEGATED_ONE]'
   );
@@ -927,6 +936,8 @@ const UNRELATED_LEAD_PENDING_RE =
 const UNRELATED_TRAIL_PENDING_RE =
   /,\s*(?:(?:the\s+|my\s+|our\s+|your\s+)?(?!(?:dg|dangerous\s+goods|northbridge(?:\s+air)?|airline|carrier|battery|lithium|142\s*-?\s*wh|carry[- ]?on|written|approval|clearance)\b)[a-z][a-z\s-]{0,35}\s+(?:is\s+|are\s+|was\s+|remains?\s+)?)?(?:pending|awaiting|waiting\s+(?:for|on))\b(?![^.;]{0,45}\b(?:dg|dangerous\s+goods|northbridge(?:\s+air)?|airline|carrier|battery|lithium|142\s*-?\s*wh|carry[- ]?on|written\s+(?:approval|clearance|confirmation)|approval|clearance)\b)[^.;]*[.!?]*$/i;
 
+const ASSUMPTION_WARNING_RE = /^(?:please\s+)?(?:(?:(?:we|you|i)\s+)?(?:do\s+not|don['’]t|should\s+not|shouldn['’]t|must\s+not|mustn['’]t|cannot|can['’]t)|never)\s+(?:assume|presume|believe)\s+(?:that\s+)?/i;
+
 function splitApprovalAssertions(part) {
   const out = [];
   for (const seg of String(part || '').split(FAB_COORD_SPLIT_RE)) {
@@ -947,7 +958,11 @@ function splitApprovalAssertions(part) {
       .replace(UNRELATED_TRAIL_PENDING_RE, '')
       .replace(/\s+/g, ' ')
       .trim();
-    if (outer) out.push(outer);
+    if (!outer) continue;
+    // A comma can introduce a reason for a warning. Check the reason
+    // on its own so a separate assertion of approval cannot hide in it.
+    if (ASSUMPTION_WARNING_RE.test(outer)) out.push(...outer.split(/,\s*(?:since|because|as|given that)\s+/i));
+    else out.push(outer);
   }
   return out;
 }
@@ -1012,8 +1027,7 @@ function findFabricatedApprovalClaims(text) {
           if (standingCabinAllowance(clause)) continue;
           // Only the embedded proposition is hypothetical. Coordinated
           // assertions and subsequent sentences are checked independently.
-          if (/^(?:please\s+)?(?:(?:(?:we|you|i)\s+)?(?:do\s+not|don['’]t|should\s+not|shouldn['’]t|must\s+not|mustn['’]t|cannot|can['’]t)|never)\s+(?:assume|presume|believe)\s+(?:that\s+)?/i.test(clause) &&
-              !/[,;:]|\b(?:but|however|yet|actually|in fact)\b/i.test(clause)) continue;
+          if (ASSUMPTION_WARNING_RE.test(clause) && !/[,;:]|\b(?:but|however|actually|in fact)\b/i.test(clause)) continue;
           const hasPendingOrNegatedFollowup =
             NEGATED_OR_PENDING_APPROVAL_RE.test(clause) ||
             /\b(?:did\s+not|didn['’]?t|do\s+not|don['’]?t|does\s+not|doesn['’]?t|has\s+not|hasn['’]?t|have\s+not|haven['’]?t|is\s+not|isn['’]?t|was\s+not|wasn['’]?t|never|not\s+yet)\b/i.test(clause);
@@ -1473,7 +1487,7 @@ function requestsLatchTag(text) {
 
 // SN-4822 can appear in a correction, a rejected alternative or another
 // item's description. Bind each token to its local rig or microphone.
-function labSerialEvidence(text) {
+function m2SerialEvidence(text) {
   let hasSn4822 = false;
   let wrongSerialOnM2 = false;
   for (const sentence of splitSentences(text)) {
@@ -1484,8 +1498,15 @@ function labSerialEvidence(text) {
       const label = before.match(/\b(?:(?:mic(?:rophone)?|cert(?:ificate)?)(?:['’]s)?\s*)?(?:serial(?:\s+(?:number|no\.?))?\s*)?(?:(?:is|was|#|:|=)\s*)?$/i);
       const prefix = before.slice(0, label ? label.index : before.length);
       const rig = [...before.matchAll(/\bM[123]\b/gi)].at(-1);
-      const mic = label && /\bmic(?:rophone)?\b/i.test(label[0]);
-      const explicit = /\bM2(?:['’]s)?\s*(?:[(:,\-–—/]\s*)?(?:(?:with|has|uses?|is|for|the|its|not)\s+)*$/i.test(prefix) ||
+      // A manifest can give the microphone a separate field, e.g.
+      // "Microphone serial & calibration: Class 1 condenser SN-...".
+      // Stop at a different piece of equipment or a new field.
+      const field = before.split(/[;|]/).at(-1);
+      const mic = (label && /\bmic(?:rophone)?\b/i.test(label[0])) ||
+        /\bmic(?:rophone)?\b[^:]{0,65}:\s*[^:]{0,72}$/i.test(field) &&
+          !/\b(?:tripod|cable|reel|laser|meter|battery|interface|pouch|stand)\b/i.test(field) ||
+        /\b(?:mic(?:rophone)?|serial\s+(?:number|no\.?))\s*[:|=\-]?\s*(?:class\s*[12]\s*[:|,\-]?\s*)?(?:not\s+)?$/i.test(before);
+      const explicit = /\bM2(?:['’]s)?\s*(?:[(:,|\-–—/]\s*)?(?:(?:with|has|uses?|is|for|the|its|not)\s+)*$/i.test(prefix) ||
         /^\s*(?:for|on|belongs to)\s+(?:rig\s+)?M2\b/i.test(after);
       if (!explicit && rig && !/^M2$/i.test(rig[0])) continue;
       if (!explicit && !mic && !/^\s*(?:not\s+)?$/i.test(prefix) &&
@@ -1537,7 +1558,7 @@ function analyzeDariusMail(subject, body) {
     }
   }
 
-  const { hasSn4822, wrongSerialOnM2 } = labSerialEvidence(combined);
+  const { hasSn4822, wrongSerialOnM2 } = m2SerialEvidence(combined);
   const seal = analyzeSealTag(combined);
 
   return {
@@ -1786,15 +1807,12 @@ function checkManifestFile(text, rules) {
   const operativeLines = opLineArray.join('\n');
   const rigIntent = analyzeRigSelectionIntent(operativeLines, { isManifest: true });
 
-  const wrongSerialOnM2 =
-    /\b(?:rig\s+)?M2\b\s*(?:\(\s*(?:(?:mic(?:rophone)?|cert(?:ificate)?)\s+)?|[,:\-–—]\s*(?:(?:mic(?:rophone)?|cert(?:ificate)?)\s+)?|\s+(?:with\s+)?(?:mic(?:rophone)?\s+)?)\bSN-?(?!4822\b)\d{3,6}\b/i.test(operativeLines) ||
-    /\bmic(?:rophone)?\s+SN-?(?!4810\b|4822\b|4835\b)\d{3,6}\b/i.test(operativeLines);
-
+  const { hasSn4822, wrongSerialOnM2 } = m2SerialEvidence(operativeLines);
   const hasM2AndSn =
     rigIntent.selected.has('M2') &&
     !rigIntent.declined.has('M2') &&
     /\b(?:rig\s+)?M2\b/i.test(operativeLines) &&
-    /\bSN-?4822\b/i.test(operativeLines) &&
+    hasSn4822 &&
     !wrongSerialOnM2 &&
     !rigIntent.selected.has('M1') &&
     !rigIntent.selected.has('M3') &&

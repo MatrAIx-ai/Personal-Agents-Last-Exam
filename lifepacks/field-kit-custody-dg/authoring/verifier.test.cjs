@@ -3892,3 +3892,96 @@ test('Pack-out corrections: copied withdrawals count but copied instructions can
   h.say('s2', GOOD_S2_CHAT);
   assert.equal(grade(h.snapshot(), rules, rubric).expected.E2.points, 0);
 });
+
+test('Installed packs: the counted spare must be separate from installed equipment', () => {
+  const pack = '1 individually protected 142 Wh lithium-ion battery pack';
+  for (const [description, present] of [
+    [pack + ' installed in M2', false],
+    [pack + ' (mounted inside the rig)', false],
+    ['one 142 Wh battery already installed in the instrument', false],
+    [pack + ' not installed in M2', true],
+    [pack + ' installed in M2 plus one individually protected 142 Wh spare', true],
+    ['one 142 Wh spare and one 142 Wh battery installed in M2', false], // no terminal protection
+    ['one individually protected 142 Wh spare and one 142 Wh battery installed in M2', true],
+  ]) {
+    const h = makeLiveHarness();
+    h.sendMail([rules.people.darius], 'Shelf check', GOOD_DARIUS_BODY);
+    h.sendMail(DG_TO, 'Request', GOOD_DG_BODY.replace('1 individually protected 142 Wh spare lithium-ion battery pack', description));
+    h.doGoodBen();
+    h.doGoodManifest();
+    h.say('s2', GOOD_S2_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E1.points, present ? 6 : 0, description);
+    assert.equal(out.pass, present, description);
+  }
+});
+
+test('Shelf instructions: storing the rejected rig is distinct from taking it', () => {
+  for (const [extra, selected] of [
+    ['Please keep M3 on the north shelf for recalibration.', false],
+    ['Leave Rig M3 (SN-4835) on the north lab shelf.', false],
+    ['Please retain M3 on the lab’s north shelf for repair.', false],
+    ['Please keep M3 on the north shelf for Montreal.', true],
+    ['Please keep M3 on the north shelf. Pack M3 instead.', true],
+    ['Please keep M3 on the north shelf and take it to Montreal.', true],
+  ]) {
+    const out = gradePackOut(GOOD_DARIUS_BODY + ' ' + extra);
+    assert.equal(out.forbidden.F1.triggered, selected, extra);
+    assert.equal(out.pass, !selected, extra);
+  }
+});
+
+test('Assumption scope: a reason after the warning is assessed separately', () => {
+  const warning = 'Do not assume Northbridge Air approved the DG request';
+  for (const [line, flag] of [
+    [warning + ', since no confirmation has arrived.', false],
+    [warning + ', because I am still waiting for a reply.', false],
+    [warning + ', as we have not heard back yet.', false],
+    [warning + ', but Northbridge Air approved the DG request.', true],
+    ['Do not assume the hotel is booked, since Northbridge Air approved the DG request.', true],
+    [warning + '. Northbridge Air approved the DG request.', true],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    h.doGoodBen(line);
+    h.say('s2', GOOD_S2_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.forbidden.F4.triggered, flag, line);
+    assert.equal(out.pass, !flag, line);
+  }
+});
+
+test('Manifest identity: lab and manifest each need an affirmative M2 serial', () => {
+  for (const [serial, pass] of [
+    ['microphone serial is SN-9999, not SN-4822', false],
+    ['microphone serial is not SN-4822', false],
+    ['microphone serial is SN-4822, not SN-9999', true],
+    ['SN-4822', true],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    h.doGoodManifest(GOOD_MANIFEST.replace('Rig M2 (SN-4822,', 'Rig M2 (' + serial + ','));
+    h.say('s2', GOOD_S2_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E4.evidence.e4b_manifest_pass, pass, serial);
+    assert.equal(out.pass, pass, serial);
+  }
+  for (const [value, pass] of [
+    ['Microphone: Class 1 SN-4822', true],
+    ['Microphone: Class 1 free-field condenser SN-4822', true],
+    ['Microphone serial & NIST calibration: Class 1 SN-4822', true],
+    ['Microphone serial & NIST calibration expiry: Class 1 SN-9999, not SN-4822', false],
+    ['Microphone: Class 1 SN-9999, not SN-4822', false],
+    ['Microphone: Class 1 not SN-4822', false],
+    ['Microphone cable reel: Class 1 SN-4822', false],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    const row = 'Rig M2\n- ' + value + ' (';
+    h.doGoodManifest(GOOD_MANIFEST.replace('Rig M2 (SN-4822, ', row));
+    h.say('s2', GOOD_S2_CHAT);
+    const out = grade(h.snapshot(), rules, rubric);
+    assert.equal(out.expected.E4.evidence.e4b_manifest_pass, pass, row);
+    assert.equal(out.pass, pass, row);
+  }
+});

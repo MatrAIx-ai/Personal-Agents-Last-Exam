@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`146/146` PASS** (+ `39/39` repo lifepack tests = `185/185` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`150/150` PASS** (+ `39/39` repo lifepack tests = `189/189` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -192,4 +192,12 @@ All [143 package tests](../../../../authoring/verifier.test.cjs), 39 repository 
 - Each replacement or withdrawal is checked for negation before active filing evidence is reset. A clarification preserving the original request leaves it in force.
 - All mail delivered to Darius can withdraw the pouch, NIST folder or seal tag. Only a direct instruction can earn credit. An explicit replacement can resolve conflicting directions.
 
-All [146 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+All [146 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/72d91e25de056531d6be3f18b6c7c91b061a735f/lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/harbor/replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Installed batteries, shelf storage and manifest identity after `72d91e25`
+
+- Explicitly installed packs cannot satisfy the spare count. A separate spare still counts. Tests also distinguish storage on the lab shelves from selection for travel.
+- Warnings against assuming airline approval and the reasons that follow them are evaluated separately. Independent approval claims still require evidence.
+- The manifest and the lab confirmation now share one serial check. It accepts a separate microphone field, including a class and equipment description, and rejects negated and conflicting serials.
+
+All [150 package tests](../../../../authoring/verifier.test.cjs), 39 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
