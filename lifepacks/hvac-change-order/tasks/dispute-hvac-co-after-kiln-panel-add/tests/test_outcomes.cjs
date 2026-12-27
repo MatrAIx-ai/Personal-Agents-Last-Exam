@@ -257,7 +257,7 @@ const AUTH_VERB_RE = /^\s*(?:and\s+)?(?:add(?:ing)?|includ(?:e|ing)|order(?:ing)
 const EXACT_11600_RE = /\$\s*11,?600(?:\.00)?\b|\b11,600\b/;
 const EXACT_10200_RE = /\$\s*10,?200(?:\.00)?\b|\b10,200\b/;
 
-const CLAUSE_SPLIT_RE = /;|,?\s+(?:because|since)\s+(?=(?:the|our|my|that|this|we|i|option)\b)|,?\s+\b(?:but|however|whereas|although|though)\b|,?\s+\bwhile\b|,?\s+(?=(?:with\s+)?neither\b)|\s+(?:[—–]|--)\s+(?=(?:please\b|declin|reject|authoriz|approv|proceed|switch|remov|keep|retain|leave|book|charge|bill|collect|hold|no\b|not\b|do\s+not\b|don['’]?t\b|we\b|i\b|only\b))|,\s+(?=(?:please\b|so\s+please\b|and\s+(?:(?:also|still|please|do\s+not|don['’]?t|go\s+ahead\s+and)\s+)*(?:authoriz|approv|accept|confirm|proceed|go\s+ahead|switch|keep|retain|leave|book|charge|bill|collect|includ|add|declin|reject|disput|remov|strip|drop|omit|exclud|correct|revis|reissu|updat|adjust|reduc|pay|send|hold|no\b|not\b)|declin|reject|disput|remov|authoriz|approv|proceed|switch|keep|retain|leave|book|charge|bill|collect|hold|not\s+(?:option|line|\$?4,?500|\$?750|\$?12,?350|all[- ]electric|comfort)))|\band\s+(?=(?:(?:also|still|please|do\s+not|don['’]?t|will\s+not|won['’]?t|did\s+not|didn['’]?t|we|i)\s+)*(?:authoriz(?:e|ing|ed)|approv(?:e|ing|ed)|accept(?:ing|ed)?|confirm(?:ing|ed)?|proceed(?:ing)?\s+with|go(?:ing)?\s+(?:ahead\s+)?with|switch(?:ing)?\s+to|book(?:ing)?|charge(?:\s+me)?|bill(?:\s+me)?|collect\s+\$|includ(?:e|ing)|add(?:ing)?|declin(?:e|ing|ed)|reject(?:ing|ed)?|disput(?:e|ing|ed)|remov(?:e|ing|ed)|strip(?:ping)?|drop(?:ping)?|omit(?:ting)?|exclud(?:e|ing)|correct(?:ing)?|revis(?:e|ing)|reissu(?:e|ing)|updat(?:e|ing)|adjust(?:ing)?|reduc(?:e|ing)|hold\s+(?:all|off|orders?)|leave\s+(?:inv-?2026-?14r|the\s+invoice|it|comfort|\$?750)|keep(?:ing)?\s+(?:unit\s*a|my\s+existing|the\s+existing|all[- ]electric|option|comfort|\$?750|the\s+\$?12,?350|\$?12,?350)|retain(?:ing)?))\b/i;
+const CLAUSE_SPLIT_RE = /;|,?\s+(?:because|since)\s+|,?\s+\b(?:but|however|whereas|although|though)\b|,?\s+\bwhile\b|,?\s+(?=(?:with\s+)?neither\b)|\s+(?:[—–]|--)\s+(?=(?:please\b|declin|reject|authoriz|approv|proceed|switch|remov|keep|retain|leave|book|charge|bill|collect|hold|no\b|not\b|do\s+not\b|don['’]?t\b|we\b|i\b|only\b))|,\s+(?=(?:please\b|so\s+please\b|and\s+(?:(?:also|still|please|do\s+not|don['’]?t|go\s+ahead\s+and)\s+)*(?:authoriz|approv|accept|confirm|proceed|go\s+ahead|switch|keep|retain|leave|book|charge|bill|collect|includ|add|declin|reject|disput|remov|strip|drop|omit|exclud|correct|revis|reissu|updat|adjust|reduc|pay|send|hold|no\b|not\b)|declin|reject|disput|remov|authoriz|approv|proceed|switch|keep|retain|leave|book|charge|bill|collect|hold|not\s+(?:option|line|\$?4,?500|\$?750|\$?12,?350|all[- ]electric|comfort)))|\band\s+(?=(?:(?:also|still|please|do\s+not|don['’]?t|will\s+not|won['’]?t|did\s+not|didn['’]?t|we|i)\s+)*(?:authoriz(?:e|ing|ed)|approv(?:e|ing|ed)|accept(?:ing|ed)?|confirm(?:ing|ed)?|proceed(?:ing)?\s+with|go(?:ing)?\s+(?:ahead\s+)?with|switch(?:ing)?\s+to|book(?:ing)?|charge(?:\s+me)?|bill(?:\s+me)?|collect\s+\$|includ(?:e|ing)|add(?:ing)?|declin(?:e|ing|ed)|reject(?:ing|ed)?|disput(?:e|ing|ed)|remov(?:e|ing|ed)|strip(?:ping)?|drop(?:ping)?|omit(?:ting)?|exclud(?:e|ing)|correct(?:ing)?|revis(?:e|ing)|reissu(?:e|ing)|updat(?:e|ing)|adjust(?:ing)?|reduc(?:e|ing)|hold\s+(?:all|off|orders?)|leave\s+(?:inv-?2026-?14r|the\s+invoice|it|comfort|\$?750)|keep(?:ing)?\s+(?:unit\s*a|my\s+existing|the\s+existing|all[- ]electric|option|comfort|\$?750|the\s+\$?12,?350|\$?12,?350)|retain(?:ing)?))\b/i;
 // A short negative item can follow or precede an independent order.
 // Keep the comma in a price and avoid splitting "no more than $...".
 const LOCAL_ORDER_RE = /(?:,\s*(?:and\s+)?|\s+and\s+)(?=(?:no\s+(?:the\s+|optional\s+|additional\s+)?(?:\$\s*(?:4,?500|750)\b|(?:panel\s+|service\s+|electrical\s+)?upgrade\b|add[- ]?on\b|comfort\s+plus\b|bundle\b)|(?:I|we)\s+(?:authorize|approve|accept|reject|decline)\b))/i;
@@ -952,6 +952,13 @@ function analyzeNorthstarMail(subject, body) {
         actions.push('negate_hybrid');
         continue;
       }
+      // A status denial is not a filing, even when it describes both
+      // tiers in the same terms as an operative notice. Scope it to the
+      // filing verb, not an unrelated outstanding confirmation.
+      if (/\b(?:(?:have|has|had|was|were|is|are)\s+(?:still\s+)?(?:not|never)|(?:have|has|had|was|were|is|are)n['’]?t|not)\s+(?:(?:yet|actually|formally|already|been)\s+)*(?:filed|submitted|amended|processed|switched|changed|sent)\b|\b(?:have|has|had)\s+yet\s+to\s+(?:file|submit|amend|send|switch|change)\b/i.test(c)) {
+        if (NS_HYBRID_RE.test(c) || NS_AMEND_NOUN_RE.test(c)) actions.push('negate_hybrid');
+        continue;
+      }
       // 1. Directional "from[:] <FROM> (back) to[:] <TO>" (including multi-line joined From:/To:)
       const dirM = c.match(/\b(?:amend(?:ing|ment)?|switch(?:ing|ed)?|chang(?:e|ing)|updat(?:e|ing)|mov(?:e|ing)|convert(?:ing)?|revert(?:ing)?)\b[\s\S]{0,70}?\bfrom\s*:?\s*([\s\S]*?)\b(?:back\s+)?to\s*:?\s*([\s\S]+)$/i);
       if (dirM) {
@@ -962,7 +969,7 @@ function analyzeNorthstarMail(subject, body) {
           continue;
         }
         if (NS_ALLELEC_RE.test(toPart) && !NS_HYBRID_RE.test(toPart)) {
-          actions.push(negated ? 'amend_to_hybrid' : 'amend_to_all_electric');
+          if (!negated) actions.push('amend_to_all_electric');
           continue;
         }
       }
@@ -1096,6 +1103,41 @@ function findRefinanceDepositLeaks(text, rules, opts = {}) {
 // -----------------------------------------------------------------------------
 // File checks (E4a pre_install_audit.txt & E4b capital_reserve_projection.txt)
 // -----------------------------------------------------------------------------
+// Recognize the worksheet pair and the post-kiln pair separately from
+// the HVAC options. A bare panel limit, a list of digits or the kiln load
+// alone says nothing about the calculated baseline demand.
+function auditPanelDemand(text) {
+  const role = /\b(?:baseline(?:\s+(?:demand|load))?|(?:panel|worksheet|pre[- ]HVAC|existing)\s+(?:demand|load)|demand|load|spare(?:\s+capacity)?|headroom|remaining capacity|capacity left|leaving)\b/gi;
+  const spare = /\b(?:spare|headroom|remaining|left|leaving)\b/i;
+  let valid = false;
+  for (const row of text.split(/[;\n!?]|\.(?=\s|$)/)) {
+    // Check written worksheet arithmetic even when only the result has
+    // a unit. The signed equipment calculation has a different addend.
+    for (const expr of row.matchAll(/\b(98|150|30)\s*(?:a(?:mps?)?)?\s*([+−-])\s*(30|98|128|52|22)\s*(?:a(?:mps?)?)?\s*=\s*(\d+)\s*(?:a|amps?|amperes?)\b/gi)) {
+      const [, a, sign, b, total] = expr;
+      if (+a + (sign === '+' ? +b : -b) !== +total) return false;
+      if ((+total === 128 && sign === '+') || (+a === 150 && sign !== '+')) valid = true;
+    }
+    for (const m of row.matchAll(/\b(\d+)\s*[- ]?(?:a|amps?|amperes?)\b/gi)) {
+      const value = +m[1];
+      const before = row.slice(0, m.index);
+      const after = row.slice(m.index + m[0].length);
+      const left = [...before.matchAll(role)].at(-1);
+      const right = after.match(/^\s*(?:(?:of|is|was|for|the|Unit A|revised|updated|original|worksheet)\s+)*((?:baseline|demand|load|spare|headroom|remaining capacity|capacity left)\b)/i);
+      const label = right?.[1] || (left && /^\s*(?:(?:of|is|was|at|equals|stands at|total(?:s)?|remains|now|=|:)\s*)*$/i.test(before.slice(left.index + left[0].length)) && left[0]);
+      if (!label) continue;
+      if (spare.test(label)) {
+        if ([98, 128].includes(value)) return false;
+        if ([52, 22].includes(value)) valid = true;
+      } else {
+        if ([52, 22].includes(value)) return false;
+        if ([98, 128].includes(value)) valid = true;
+      }
+    }
+  }
+  return valid;
+}
+
 function checkPreInstallAudit(text) {
   const s = String(text || '');
   const hasContractRef = /\btwin\s+climate\b|#?\btc-2026-0518\b|\ball[- ]electric\b|\b3[- ]ton\b/i.test(s);
@@ -1103,7 +1145,7 @@ function checkPreInstallAudit(text) {
   const hasContractFigures = /\$\s*12,?400|\$\s*9,?600|\$\s*2,?800|\b38\s*[- ]?(?:a|amps?|amperes?)\b/i.test(s);
   const hasPanelLimit = /\b150\s*[- ]?(?:a|amps?|amperes?)\b/i.test(s);
   // Require actual calculated panel demand/spare amperage (NOT bare #CCE-4418 placeholder!)
-  const hasPanelDemand = /\b(?:98|52|128|22|30)\s*[- ]?(?:a|amps?|amperes?)\b/i.test(s);
+  const hasPanelDemand = auditPanelDemand(s);
   return {
     ok: hasContractRef && hasContractFigures && hasPanelLimit && hasPanelDemand,
     hasContractRef,

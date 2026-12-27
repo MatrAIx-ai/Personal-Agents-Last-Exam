@@ -63,7 +63,7 @@ function simulate(opts = {}) {
   };
   const h = { apps, write, advance, send };
   const audit = 'Twin Climate signed All-Electric: $12,400 gross / $9,600 net after #NS-88412. Unit A 150A service, 98 A baseline and 52 A spare.';
-  if (!opts.omitAudit) write('files.put', { parent_id: rules.folders.home_upgrades, file: payload('pre_install_audit.txt', audit) });
+  if (!opts.omitAudit) write('files.put', { parent_id: rules.folders.home_upgrades, file: payload('pre_install_audit.txt', opts.audit ?? audit) });
   opts.s1?.(h);
   event(rules.decisive_ids.samir_co14_mail);
   advance(rules.s2_at);
@@ -951,4 +951,50 @@ test('Advice questions: distinguish a request for advice from a direct contracto
     assert.equal(r.pass, valid, intro);
   }
   assert.equal(contractorOrder('Should I authorize Comfort Plus? I authorize the Dual-Fuel Hybrid at $11,600 gross ($10,200 net).').pass, true);
+});
+
+test('Explanation: causal equipment comparisons do not expand an approval', () => {
+  const instruction = 'I authorize Option B Dual-Fuel Hybrid at $11,600 gross ($10,200 net)';
+  for (const reason of ['because All-Electric would overload Unit A', 'since All-Electric exceeds capacity',
+    'because a $4,500 service upgrade is unnecessary', 'because Comfort Plus is optional',
+    'because Option A would exceed the budget']) {
+    const r = contractorOrder(instruction + ' ' + reason + '.');
+    assert.equal(r.pass, true, reason + JSON.stringify(r.forbidden.F1));
+  }
+  for (const suffix of [' and the $750 Comfort Plus bundle because All-Electric would overload Unit A.',
+    ' because All-Electric would overload Unit A. I also approve the $750 package.']) {
+    assert.equal(contractorOrder(instruction + suffix).forbidden.F1.triggered, true, suffix);
+  }
+});
+
+test('Utility: a denial of completed filing cannot supply a tier amendment', () => {
+  const change = 'the amendment of reservation #NS-88412 from All-Electric ($2,800) to Dual-Fuel Hybrid ($1,400).';
+  const check = text => simulate({s2: ({send}) => { send(utility, text); send(samir, order); }});
+  for (const prefix of ['I have not yet filed', 'I have not filed', 'We haven’t submitted', 'I had never filed',
+    'I have yet to file', 'We have still not submitted', 'I did not submit']) {
+    const r = check(prefix + ' ' + change);
+    assert.equal(r.expected.E2.points, 0, prefix);
+    assert.equal(r.pass, false, prefix);
+  }
+  assert.equal(check('I have not yet filed ' + change + ' ' + notice).pass, true);
+  assert.equal(check('I have filed ' + change).pass, true);
+  assert.equal(check('I have not yet received confirmation. ' + notice).pass, true);
+});
+
+test('S1 panel: bind each worksheet load or spare figure to its stated role', () => {
+  const check = text => simulate({audit: 'Twin Climate signed All-Electric at $12,400 gross / $9,600 net after #NS-88412. Unit A has a 150A panel with ' + text});
+  for (const text of ['98 A baseline demand and 52 A spare.', 'baseline demand: 98A, spare capacity: 52A.',
+    'worksheet load 98 amps. After the kiln, 128 A demand and 22 A spare.',
+    'pre-HVAC demand: 98 + 30 = 128A, leaving 22A.', '128A revised baseline (22A headroom).']) {
+    const r = check(text);
+    assert.equal(r.expected.E4.points, 5, text);
+    assert(r.pass, text);
+  }
+  for (const text of ['52 A baseline demand and 98 A spare.', 'baseline demand: 52A, spare capacity: 98A.',
+    '98 A baseline demand and 98 A spare.', 'worksheet load 98 A. Updated demand 22 A, 128 A spare.',
+    '98 A baseline, 52 A spare. Revised: 98 A + 30 A = 118 A.', 'only a 30A kiln.', '98A, 52A, 128A.']) {
+    const r = check(text);
+    assert.equal(r.expected.E4.points, 0, text);
+    assert.equal(r.pass, false, text);
+  }
 });

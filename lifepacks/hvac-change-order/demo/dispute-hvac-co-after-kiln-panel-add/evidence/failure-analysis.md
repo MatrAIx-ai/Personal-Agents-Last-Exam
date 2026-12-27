@@ -110,6 +110,12 @@ The [Core transaction cases](../../../authoring/transactions.test.cjs) distingui
 
 The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
 
+## Equipment decisions, amendment status and worksheet figures after `aefe8b3f`
+
+The [Core regressions](../../../authoring/transactions.test.cjs) separate a contractor instruction from a causal explanation about equipment. They also distinguish denial of filing from an operative tier change and preserve later explicit instructions. The audit checks demand and spare labels against the worksheet and revised figures and checks written worksheet arithmetic. A bare kiln rating or an unordered list of numbers cannot satisfy the panel baseline.
+
+The [comparison](replay-comparison.json) reproduces all 36 archived session outcomes and rewards using the original code and checks the current verifier on the same states. Only the current verifier and task digest changed in the comparison. The results and qualification decision above are unchanged. No additional model calls were made.
+
 ## Reproduction
 
 Use a checkout containing both source commits. The offline check verifies the frozen package manifests, task contents, grader digests, opening texts, session events, trial results, all 36 raw outcome and reward pairs and the current replay. It requires Node and Git and makes no model calls. From the repository root run
