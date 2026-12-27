@@ -21,6 +21,8 @@ function refuse(code, message) {
   return error;
 }
 
+const RECORD_ID = /\b(?:lst|mem|thr|off|ord|pku|msg|spot|pay|ntf)-[A-Za-z0-9]+/;
+
 function fixture({ seed = require('../fixtures/minimal.json'), now = require('../fixtures/clock.json').initial_time, logging = true } = {}) {
   let data = structuredClone(seed), requests = 0;
   const logs = [];
@@ -29,6 +31,10 @@ function fixture({ seed = require('../fixtures/minimal.json'), now = require('..
   const check = value => {
     if (!seedValid(value)) throw refuse('invalid_seed', 'Data does not match schemas/seed.schema.json');
     plugin.validateSeed(ctx, value);
+    // What Porchswap writes for the account holder names records as a person does, never by their IDs.
+    for (const n of value.notifications || []) for (const k of ['title', 'body']) {
+      if (RECORD_ID.test(n[k] || '')) throw new Error('Notification ' + n.notification_id + ' names a record by its ID in its ' + k + ': ' + n[k]);
+    }
   };
   check(data);
   return {

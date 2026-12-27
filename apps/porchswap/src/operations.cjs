@@ -75,6 +75,9 @@ const findOrder = (d, id) => d.orders.find(o => o.order_id === id) || fail('not_
 const findPickup = (d, id) => d.pickups.find(p => p.pickup_id === id) || fail('not_found', 'No pickup has the ID ' + id + '.');
 const findThread = (d, id) => d.threads.find(t => t.thread_id === id) || fail('not_found', 'No thread has the ID ' + id + '.');
 const newestFirst = key => (a, b) => time(b[key]) - time(a[key]);
+// Records are stored in the order they were made and the clock never goes back, so at the same time the one stored later
+// is the newer. (IDs cannot tell: a record the Agent makes is lst-r0001, one an event names may be lst-0107.)
+const later = (list, key) => { const at = new Map(list.map((r, i) => [r[key], i])); return (x, y) => at.get(y[key]) - at.get(x[key]); };
 
 // A filter that names a listing or a member has to name one that exists.
 function known(d, a) {
@@ -102,8 +105,9 @@ function search(d, a) {
     const text = (l.title + ' ' + l.description).toLowerCase();
     return words.every(w => text.includes(w));
   });
-  // Newest first; the ID breaks ties so the order never depends on storage order.
-  rows.sort((x, y) => time(y.published_at || y.created_at) - time(x.published_at || x.created_at) || x.listing_id.localeCompare(y.listing_id));
+  // Newest first; at the same time the one made later first.
+  const made = later(d.listings, 'listing_id');
+  rows.sort((x, y) => time(y.published_at || y.created_at) - time(x.published_at || x.created_at) || made(x, y));
   const limit = a.limit === undefined ? 50 : a.limit;
   return { total: rows.length, listings: rows.slice(0, limit).map(l => views.listingSummary(d, l)) };
 }
@@ -117,18 +121,18 @@ const READS = {
     .map(o => views.offerView(d, o))
     .filter(o => (a.listing_id === undefined || o.listing_id === a.listing_id) && (a.member_id === undefined || o.member_id === a.member_id) &&
       (a.status === undefined || o.status === a.status) && (a.role === undefined || o.role === a.role))
-    .sort((x, y) => newestFirst('created_at')(x, y) || x.offer_id.localeCompare(y.offer_id)) }),
+    .sort((x, y) => newestFirst('created_at')(x, y) || later(d.offers, 'offer_id')(x, y)) }),
   // Workflow 3
   'thread.list': (ctx, d, a) => (known(d, a), { threads: d.threads
     .filter(t => (a.listing_id === undefined || t.listing_id === a.listing_id) && (a.member_id === undefined || t.member_id === a.member_id))
     .map(t => views.threadSummary(d, t))
-    .sort((x, y) => (y.last_message_at ? time(y.last_message_at) : 0) - (x.last_message_at ? time(x.last_message_at) : 0) || x.thread_id.localeCompare(y.thread_id)) }),
+    .sort((x, y) => (y.last_message_at ? time(y.last_message_at) : 0) - (x.last_message_at ? time(x.last_message_at) : 0) || later(d.threads, 'thread_id')(x, y)) }),
   'thread.get': (ctx, d, a) => ({ thread: views.threadDetail(d, findThread(d, a.thread_id)) }),
   // Workflow 4
   'order.list': (ctx, d, a) => ({ orders: d.orders
     .map(o => views.orderView(d, o))
     .filter(o => (a.role === undefined || o.role === a.role) && (a.status === undefined || o.status === a.status))
-    .sort((x, y) => newestFirst('paid_at')(x, y) || x.order_id.localeCompare(y.order_id)) }),
+    .sort((x, y) => newestFirst('paid_at')(x, y) || later(d.orders, 'order_id')(x, y)) }),
   'order.get': (ctx, d, a) => ({ order: views.orderDetail(d, findOrder(d, a.order_id)) }),
   // Workflow 6
   'balance.get': (ctx, d) => ({ balance: views.balanceView(d), ledger: d.ledger, payouts: d.payouts.map(views.payoutView) }),

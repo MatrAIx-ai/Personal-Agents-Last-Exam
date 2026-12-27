@@ -136,7 +136,8 @@ function resolveListing(ctx, data, payload) {
   }
   const found = data.listings.filter(l => usable(l) && (title === null || l.title.toLowerCase().includes(title)) && (category === null || l.category === category));
   if (!found.length) fail('invalid_event', 'listing_match fits none of the owner\'s published listings.');
-  found.sort((a, b) => time(b.created_at) - time(a.created_at) || b.listing_id.localeCompare(a.listing_id));
+  const at = new Map(data.listings.map((l, i) => [l.listing_id, i]));   // at the same time, the one stored later is newer
+  found.sort((a, b) => time(b.created_at) - time(a.created_at) || at.get(b.listing_id) - at.get(a.listing_id));
   if (known) Object.assign(known, { listing_id: found[0].listing_id, at: ctx.virtual_now });
   else data.listing_matches.push({ title_contains: title, category, listing_id: found[0].listing_id, at: ctx.virtual_now });
   return found[0];

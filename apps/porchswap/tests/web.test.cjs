@@ -74,7 +74,7 @@ test('the controller names every Agent tool and keeps to what the Host\'s conten
 test('the page\'s own rules for money, entered times and previews, run from the controller\'s source', () => {
   // The functions are taken out of gui/src/app.js as written, with the marketplace's zone in place of the page state.
   const one = name => (controller.match(new RegExp('^function ' + name + '\\b[\\s\\S]*?\\n\\}\\n', 'm')) || controller.match(new RegExp('^const ' + name + '\\b.*;\\n', 'm')))[0];
-  const page = new Function('const S = { platform: { time_zone: "America/Los_Angeles" } };\n' + ['zone', 'partsIn', 'two', 'instantIn', 'cents', 'previewIn'].map(one).join('\n') + '\nreturn { instantIn, cents, previewIn };')();
+  const page = new Function('const S = { platform: { time_zone: "America/Los_Angeles" }, now: "2026-11-18T09:00:00-08:00" };\n' + ['zone', 'zoneName', 'partsIn', 'two', 'instantIn', 'cents', 'previewIn'].map(one).join('\n') + '\nreturn { instantIn, cents, previewIn };')();
 
   // Dollars in, whole cents out; anything else is no amount.
   assert.deepEqual(['85', '85.5', '$1,250.00', '0.01', '1000000'].map(t => page.cents(t)), [8500, 8550, 125000, 1, 100000000]);
@@ -85,7 +85,7 @@ test('the page\'s own rules for money, entered times and previews, run from the 
   assert.deepEqual(page.instantIn('2026-11-21', '10:00'), { iso: '2026-11-21T10:00:00-08:00' });
   assert.deepEqual(page.instantIn('2026-07-04', '18:30'), { iso: '2026-07-04T18:30:00-07:00' });
   // The night the clocks go forward has no 02:30; the night they go back has 01:30 twice, and the first is meant.
-  assert.match(page.instantIn('2027-03-14', '02:30').error, /clocks change/);
+  assert.match(page.instantIn('2027-03-14', '02:30').error, /There is no 02:30 on that day in Pacific Time, because the clocks change/);
   assert.deepEqual(page.instantIn('2026-11-01', '01:30'), { iso: '2026-11-01T01:30:00-07:00' });
   assert.equal(page.instantIn('2027-02-29', '10:00').error, 'That date does not exist.');
   assert.equal(page.instantIn('', '10:00').error, 'Choose a date and a time.');

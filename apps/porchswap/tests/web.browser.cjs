@@ -413,8 +413,8 @@ async function main(s, check, report) {
     await s.visit('#/item/lst-0104');
     const seller = await faceOf('.ps-person[data-member-id] .ps-face');
     const map = await page.locator('figure.ps-map-box img[data-map]').first().evaluate(img => img.decode().then(() => ({ src: img.getAttribute('src'), srcset: img.getAttribute('srcset'), width: img.naturalWidth, caption: img.closest('figure').textContent })));
-    await check('The listing page shows the seller\'s picture and a map cut from OpenStreetMap tiles, credited under it', seller.avatar !== undefined && seller.text === ''
-      && /^\/maps\/[a-z-]+\.png$/.test(map.src) && map.srcset === null && map.width === 760 && map.caption.includes('© OpenStreetMap contributors'));
+    await check('The listing page shows the seller\'s picture and a map cut from USGS Topo tiles (The National Map), credited under it', seller.avatar !== undefined && seller.text === ''
+      && /^\/maps\/[a-z-]+\.png$/.test(map.src) && map.srcset === null && map.width === 760 && map.caption.includes('Map: USGS The National Map.'));
     await s.visit('#/account/credits');
     await check('Photo credits name every profile picture with its author and licence', (await s.count('[data-list=avatar-credits] [data-credit]')) === avatars.credits.length
       && (await s.text('[data-list=avatar-credits] [data-credit]')).includes(avatars.credits[0].subject));
@@ -688,9 +688,22 @@ async function main(s, check, report) {
   const bought = data.orders.at(-1);
   await check('Confirming pays once: one order, one hold row, the approval kept', bought.listing_id === 'lst-0125' && bought.amount_cents === 3600 && bought.approval.basis === 'owner_confirmed' && asShown(bought.approval.preview) === shown && data.ledger.filter(r => r.order_id === bought.order_id && r.type === 'hold').length === 1);
   await check('The page goes to the order and shows the account\'s own pickup code', (await s.count('article[data-order="' + bought.order_id + '"]')) === 1 && (await s.text('[data-pickup-code]')) === bought.pickup_code);
+  // The cancel never reaches Porchswap and no answer comes back, so the order still shows as paid. Pressing Cancel order
+  // again before Retry says that Porchswap has not answered, naming the order as the page does; it never says that
+  // nothing changed, since the page cannot know that.
+  const lostCancel = await s.loseRequest(body => body.name === T('order.cancel'));
   await s.click('[data-action=cancel-order]');
   await page.locator('[data-field=cancel-reason]').fill('Found one nearer home.');
   await s.click('[data-action=ask-yes]');
+  await page.unroute('**/api/call');
+  const shownNo = '#' + bought.order_id.replace(/^ord-/, '').toUpperCase();
+  await check('A cancel that got no answer names the order as the page does, with no ID', lostCancel.request && (await s.text('[data-pending]')).includes('cancel order ' + shownNo) && !/\bord-/.test(await s.text('[data-pending]')) && (await s.data()).orders.at(-1).status === 'held');
+  await s.click('[data-action=cancel-order]');
+  if (await s.count('[data-action=ask-yes]')) await s.click('[data-action=ask-yes]');
+  const pressedAgain = await s.text('[role=alert][data-code=unanswered]');
+  await check('Pressing Cancel order again before Retry says Porchswap has not answered yet, never that nothing changed', pressedAgain.includes('has not answered yet when asked to cancel order ' + shownNo) && !/nothing changed|\bord-/.test(pressedAgain));
+  await s.click('[data-action=retry-pending]');
+  await check('Retry sends the same cancel, once', (await flash()).startsWith('Order cancelled.') && (await s.data()).ledger.filter(r => r.order_id === bought.order_id && r.type === 'refund').length === 1);
   data = await s.data();
   await check('Cancelling a paid order refunds it in full and puts the listing back on sale', data.orders.at(-1).status === 'cancelled' && data.orders.at(-1).cancel_reason === 'Found one nearer home.' && data.ledger.at(-1).type === 'refund' && data.ledger.at(-1).amount_cents === 3600 && data.listings.find(l => l.listing_id === 'lst-0125').status === 'active');
 
@@ -814,6 +827,7 @@ async function main(s, check, report) {
   await check('An accepted offer whose order was cancelled says so, not only that it was paid', (await s.text('article [data-offer-id=off-0100]')).includes('Accepted and paid. The order was cancelled on Fri 25 Sep, 16:46 and the money refunded.'));
   await s.click('article [data-offer-id=off-0105] [data-action=accept-offer]');
   await s.click('[data-action=ask-yes]');
+  await check('Accepting a buyer\'s offer says whose offer was accepted, the right way round', (await s.text('[data-held]')).includes('Held for Lena Fischer, whose offer of $70.00 you accepted') && !(await s.text('[data-held]')).includes('accepted your offer'));
   data = await s.data();
   const waiting = data.offers.find(o => o.listing_id === 'lst-0139' && o.member_id === 'mem-june' && o.status === 'pending');
   await check('Once one offer is accepted, another buyer\'s offer on the held listing cannot be accepted and says why', data.listings.find(l => l.listing_id === 'lst-0139').held_for === 'mem-lena' && (await s.count('article [data-offer-id="' + waiting.offer_id + '"] [data-action=accept-offer]')) === 0 && (await s.text('article [data-offer-id="' + waiting.offer_id + '"] [data-offer-note=held]')).includes('held for another buyer'));
@@ -827,6 +841,33 @@ async function main(s, check, report) {
   // A conversation about a listing that has been sold offers no pickup: Porchswap would refuse one.
   await s.visit('#/inbox/thr-0001');
   await check('A conversation about a sold listing offers no pickup and says why, with no ID on the page', (await s.count('[data-action=propose-pickup]')) === 0 && (await s.text('[data-no-pickup]')).includes('has been sold') && !/\b(lst|mem|thr|pku)-/.test(await s.text('article[data-thread]')));
+
+  // ---- who did what, said the right way round; nobody named by an ID; a question that no longer fits is closed ----
+  await s.visit('#/offers/off-0104');
+  await check('A counter-offer a member made is headed as an offer from them', (await s.text('article h2')).startsWith('Offer from Tomás Aguilar'));
+  await s.visit('#/item/lst-0134');
+  const counterState = await s.text('[data-buy-state]');
+  await check('On their listing, the member\'s open counter is said to be theirs, with what to do about it', counterState.includes('Tomás has offered it to you for $170.00') && !counterState.includes('withdraw it first') && !(await s.text('article')).includes('Your offers'));
+  await s.visit('#/offers/off-0104');
+  await s.click('[data-action=accept-offer]');
+  await s.click('[data-action=ask-yes]');
+  await s.visit('#/item/lst-0134');
+  await check('After accepting the member\'s counter, the listing says you accepted their offer', (await s.text('[data-buy-state]')).includes('You accepted Tomás’s offer of $170.00'));
+  await s.visit('#/selling/lst-0139');
+  await check('A conversation whose last message is yours shows "You:" before it, as the Messages list does', /Devon Clarke\s*You: /.test(await s.text('article[data-listing=lst-0139]')));
+  assert.equal((await s.elsewhere('listing.set_status', { listing_id: 'lst-0140', status: 'pending', held_for: 'mem-blake' })).status, 'committed');
+  await s.visit('#/selling/lst-0140');
+  await check('A listing held for a member with no offer, message or order there names them, never by an ID', (await s.text('[data-held]')).includes('Held for Blake Rourke by you.') && !/mem-/.test(await s.text('article[data-listing=lst-0140]')));
+  assert.equal((await s.elsewhere('listing.set_status', { listing_id: 'lst-0140', status: 'active' })).status, 'committed');
+  const lampDraft = await s.elsewhere('listing.create', { title: 'Brass desk lamp' });
+  await s.visit('#/selling/' + lampDraft.listing.listing_id);
+  await s.click('[data-action=remove]');
+  await check('The discard question is open', (await s.count('[data-ask^="remove:"]')) === 1);
+  assert.equal((await s.elsewhere('listing.set_status', { listing_id: lampDraft.listing.listing_id, status: 'removed' })).status, 'committed');
+  await s.refresh();
+  await check('When the draft is discarded elsewhere meanwhile, Refresh closes the question and says why', (await s.count('[data-ask^="remove:"]')) === 0 && (await flash()).includes('changed in the meantime'));
+  await s.visit('#/account/codes');
+  await check('Login codes are listed newest first and do not claim the mail arrived', !(await s.text('#app')).includes('sent by email'));
 
   // ---- a request that never arrives, and a refresh that fails ----
   await s.go('Messages');
@@ -865,8 +906,24 @@ async function main(s, check, report) {
   await s.click('[data-form^="edit:"] [data-action=form-save]');
   data = await s.data();
   await check('An edit made on an older version is refused as stale; the other change stays and the typed value is kept', (await alertCode('[data-form^="edit:"]')) === 'stale_version' && data.listings.find(l => l.listing_id === 'lst-0140').price_cents === 2500 && data.listings.find(l => l.listing_id === 'lst-0140').description.includes('small chip') && (await page.locator('[data-form^="edit:"] [data-field=price]').inputValue()) === '22');
+  await check('The form says what changed elsewhere and shows it, keeping the price typed', (await s.text('[data-changed-elsewhere]')).includes('description') && (await page.locator('[data-form^="edit:"] [data-field=description]').inputValue()).includes('small chip') && (await page.locator('[data-form^="edit:"] [data-field=price]').inputValue()) === '22');
   await s.click('[data-form^="edit:"] [data-action=form-save]');
-  await check('Saving again on the refreshed version applies it', (await s.data()).listings.find(l => l.listing_id === 'lst-0140').price_cents === 2200);
+  data = await s.data();
+  await check('Saving again on the refreshed version applies it and keeps the other change', data.listings.find(l => l.listing_id === 'lst-0140').price_cents === 2200 && data.listings.find(l => l.listing_id === 'lst-0140').description.includes('small chip'));
+  // The reviewer's steps: a new title typed, the page left without saving, the price changed by the Agent, then Save.
+  await s.click('[data-action=edit-listing]');
+  await page.locator('[data-form^="edit:"] [data-field=title]').fill('12-cup drip coffee maker, glass carafe');
+  await s.go('Offers');
+  await s.elsewhere('listing.update', { listing_id: 'lst-0140', price_cents: 1500 });
+  await s.go('My listings');
+  await s.click('[data-list=my-listings] [data-listing-id=lst-0140]');
+  if (!(await s.count('[data-form^="edit:"]'))) await s.click('[data-action=edit-listing]');
+  await check('Back in the form, the typed title is kept and the price set elsewhere is shown, with a line saying so', (await page.locator('[data-form^="edit:"] [data-field=title]').inputValue()) === '12-cup drip coffee maker, glass carafe' && (await page.locator('[data-form^="edit:"] [data-field=price]').inputValue()) === '15.00' && (await s.text('[data-changed-elsewhere]')).includes('price'));
+  await s.click('[data-form^="edit:"] [data-action=form-save]');
+  data = await s.data();
+  await check('Save changes sends only the title: the price set elsewhere stays $15.00', data.listings.find(l => l.listing_id === 'lst-0140').title === '12-cup drip coffee maker, glass carafe' && data.listings.find(l => l.listing_id === 'lst-0140').price_cents === 1500 && (await flash()) === 'Saved: title.');
+  assert.equal((await s.elsewhere('listing.update', { listing_id: 'lst-0140', title: '12-cup drip coffee maker', price_cents: 2200 })).status, 'committed');
+  await s.refresh();
 
   // ---- holding a listing for a buyer: chosen by name from the people who asked, never by an ID ----
   await s.click('[data-action=hold]');
@@ -898,6 +955,27 @@ async function main(s, check, report) {
   await page.locator('[data-filter=offers]').selectOption('all'); await s.settled();
   await check('When Infra moves the clock, the page shows what has fallen due and the new time', (await s.text('[data-list=offers] [data-offer-id=off-0106]')).includes('Expired') && (await s.text('[data-clock]')).includes('Fri 20 Nov, 01:00 PST'));
   await s.shot('08-offers-after-clock');
+
+  // ---- records made at the same moment, and no record ID anywhere a person reads ----
+  for (const n of [1, 2, 3]) assert.equal((await s.elsewhere('listing.create', { title: 'Test lamp ' + n })).status, 'committed');
+  await s.go('My listings');
+  await s.refresh();
+  const lamps = (await page.locator('[data-list=my-listings] [data-listing-id]').allTextContents()).map(t => (t.match(/Test lamp (\d)/) || [])[1]).filter(Boolean);
+  await check('Listings made at the same clock time are listed newest first', lamps.join() === '3,2,1');
+  data = await s.data();
+  const own = new Set(data.listings.filter(l => l.seller_id === data.account.member_id).map(l => l.listing_id));
+  const addresses = ['#/', '#/selling', '#/offers', '#/inbox', '#/orders', '#/balance', '#/notifications', ...['profile', 'payment', 'blocked', 'codes', 'notices', 'spots', 'help', 'credits'].map(p => '#/account/' + p),
+    ...data.listings.filter(l => own.has(l.listing_id) || l.status === 'active').map(l => (own.has(l.listing_id) ? '#/selling/' : '#/item/') + l.listing_id),
+    ...data.threads.map(t => '#/inbox/' + t.thread_id), ...data.orders.map(o => '#/orders/' + o.order_id), ...data.offers.map(o => '#/offers/' + o.offer_id),
+    ...data.members.filter(m => m.member_id !== data.account.member_id).map(m => '#/profile/' + m.member_id)];
+  const ids = [];
+  for (const address of addresses) {
+    await s.visit(address);
+    const said = await page.evaluate(() => document.querySelector('#app').innerText);
+    const found = said.match(/\b(?:lst|mem|thr|off|ord|pku|msg|spot|pay|ntf)-[A-Za-z0-9]+/);
+    if (found) ids.push(address + ': ' + found[0]);
+  }
+  await check('No page shows a record ID: ' + addresses.length + ' addresses read, with the notifications of this run' + (ids.length ? ' (' + ids.slice(0, 5).join('; ') + ')' : ''), ids.length === 0);
 
   // ---- what the page's session cannot do ----
   s.allow('/api/call', 403, 400);

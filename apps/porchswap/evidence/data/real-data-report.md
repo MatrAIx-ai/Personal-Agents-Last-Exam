@@ -1,6 +1,6 @@
 # Real data: porchswap mirroring OfferUp (the shape of the pages and workflows); listings come from GSA Auctions and Public Surplus, with real Seattle events for tickets
 
-Collected sources (dataset.json): gsa-auctions-wa (2026-12-12), gsa-auctions-us (2026-12-12), public-surplus (2026-12-12), wikipedia-events (2026-12-12), pnb-nutcracker (2026-12-12), spl-pages (2026-12-12), seattle-gov-pages (2026-12-12), osm-overpass (2026-12-12), listing-photos (2026-12-12)
+Collected sources (dataset.json): gsa-auctions-wa (2026-12-12), gsa-auctions-us (2026-12-12), public-surplus (2026-12-12), wikipedia-events (2026-12-12), pnb-nutcracker (2026-12-12), spl-pages (2026-12-12), seattle-gov-pages (2026-12-12), osm-overpass (2026-12-12), listing-photos (2026-12-12), profile-pictures (2026-12-24), usgs-topo (2026-12-27)
 
 | Record kind | Month | real | mixed | filled | synthetic | Check |
 | --- | --- | ---: | ---: | ---: | ---: | --- |

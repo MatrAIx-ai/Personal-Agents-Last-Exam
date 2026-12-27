@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | Result, 1280 by 900 | **average 0.91 over 5 pairs, pass** (pass mark 0.5; every expected pair scored) |
-| Result, 390 by 844 | **average 0.89 over 3 pairs, pass** ([`phone/`](phone/)) |
+| Result, 390 by 844 | **average 0.90 over 3 pairs, pass** ([`phone/`](phone/)) |
 | Report pages | [`report/index.html`](report/index.html) and [`phone/report/index.html`](phone/report/index.html): each pair's two pictures side by side, its score and its structure table. GitHub shows an HTML file as source; open them from a checkout |
 | Skill | `skills/env/skills/gui-layout-compare/` of `main` at `4d815e7` (PR #319; facts version 9), ceiling 0.97, pass mark 0.5 |
 | App | the commit that holds this file. The package was measured with `main` at `4d815e7`, whose Host serves an App's web root (the listing photos, PR #331); the branch has held that `main` since it was merged in on 4 December 2026 |
@@ -30,7 +30,7 @@
 | --- | --- | --- | ---: | --- |
 | home | https://offerup.com/ | `#/`, the start page | 0.92 | picture share 0.459 / 0.674; top bar height 117 / 165 |
 | search | https://offerup.com/search?q=pair | `#/search?q=pair`, results for "pair" | 0.93 | picture share 0.48 / 0.76; top bar height 117 / 138 |
-| item | the first listing on https://offerup.com/c/furniture (its address withheld) | `#/item/lst-0104`, a listing: waterproof commuter panniers | 0.83 | top bar height 117 / 57; card height 268 / 148 |
+| item | the first listing on https://offerup.com/c/furniture (its address withheld) | `#/item/lst-0104`, a listing: waterproof commuter panniers | 0.83 | top bar height 117 / 57; card height 248 / 148 |
 
 The lowest rows say where the pages still differ, and why:
 

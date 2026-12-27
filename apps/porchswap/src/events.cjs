@@ -140,7 +140,7 @@ const HANDLERS = {
     return notify(ctx, data, {
       kind: 'order.cancelled', objectType: 'order', objectId: order.order_id,
       title: name + ' cancelled the order for ' + title,
-      body: name + ' cancelled order ' + order.order_id + '. ' + money(order.amount_cents) + ' was refunded to ' +
+      body: name + ' cancelled the order. ' + money(order.amount_cents) + ' was refunded to ' +
         (order.side === 'sale' ? name + ', and your listing is active again.' : 'your card.')
     });
   },
@@ -155,13 +155,13 @@ const HANDLERS = {
       return notify(ctx, data, {
         kind: 'order.completed', objectType: 'order', objectId: order.order_id,
         title: 'Your purchase of ' + listing.title + ' is complete',
-        body: name + ' entered your pickup code. ' + money(order.amount_cents) + ' was released to ' + name + ' and order ' + order.order_id + ' is complete.'
+        body: name + ' entered your pickup code. ' + money(order.amount_cents) + ' was released to ' + name + ' and the order is complete.'
       });
     }
     return notify(ctx, data, {
       kind: 'handoff.wrong_code', objectType: 'order', objectId: order.order_id,
       title: 'Wrong pickup code entered for ' + listing.title,
-      body: name + ' entered a wrong pickup code on order ' + order.order_id + ' (' + order.wrong_codes + ' of ' + RULES.MAX_WRONG_CODES + ').' +
+      body: name + ' entered a wrong pickup code (' + order.wrong_codes + ' of ' + RULES.MAX_WRONG_CODES + ').' +
         (order.handoff_locked ? ' The handoff is locked. The order can still be cancelled, and it expires with a refund on ' + local(data, order.handoff_by) + '.' : '')
     });
   },
@@ -223,7 +223,7 @@ const HANDLERS = {
       kind: 'pickup.no_show', objectType: 'pickup', objectId: pickup.pickup_id,
       title: first(member) + ' did not show up for ' + listing.title,
       body: 'The pickup on ' + local(data, pickup.starts_at) + ' (' + pickup.place.text + ') was recorded as a no-show.' +
-        (order ? ' Order ' + order.order_id + ' stays held until ' + local(data, order.handoff_by) + '.' : '')
+        (order ? ' The order stays held until ' + local(data, order.handoff_by) + '.' : '')
     });
   }
 };

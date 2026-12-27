@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Make the map pictures of the web pages (gui/public/maps/) from OpenStreetMap's standard map tiles.
+"""Make the map pictures of the web pages (gui/public/maps/) from the USGS Topo base map of The National Map.
 
     python3 scripts/build-maps.py --fetch DIR                 download the tiles the plan needs into DIR (once)
     python3 scripts/build-maps.py --tiles DIR                 make the pictures from the tiles in DIR
     python3 scripts/build-maps.py --check [--tiles DIR]       the pictures agree with gui/public/maps/index.json
 
-Each picture is a piece of the OpenStreetMap standard map (https://tile.openstreetmap.org/{z}/{x}/{y}.png, the map
-on openstreetmap.org), cut from the tiles at the tiles' own zoom and size, so nothing on the map is redrawn or
-scaled. On top of it this script draws only what the page adds: an approximate area as a soft circle around a
-neighbourhood's OSM place node (the way a marketplace shows where a seller is without showing the house), or the
-meetup spots as numbered pins, and the credit "© OpenStreetMap contributors" in the corner. The plan is
-scripts/maps-plan.json.
+Each picture is a piece of USGS Topo, the topographic base map of The National Map (U.S. Geological Survey), cut from
+its Web Mercator tiles (https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}) at
+the tiles' own zoom and size, so nothing on the map is redrawn or scaled. USGS states that the data and information it
+authors or produces are in the U.S. public domain, and the base map is built from public-domain data; the tiles are
+kept as page files, which the tile policy of tile.openstreetmap.org (used before) does not allow. On top of the map this
+script draws only what the page adds: an approximate area as a soft circle around a neighbourhood's centre (the way a
+marketplace shows where a seller is without showing the house), or the meetup spots as numbered pins, and the credit
+"USGS The National Map" in the corner. The plan is scripts/maps-plan.json.
 
 The tiles are fetched once, one at a time, with a User-Agent naming this script, and kept outside the package in DIR
 with DIR/tiles.json (each tile's address, SHA-256, size and time of retrieval). The index lists every tile a picture
@@ -33,17 +35,39 @@ APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(APP, 'gui', 'public', 'maps')
 PLAN = os.path.join(APP, 'scripts', 'maps-plan.json')
 SCHEMA = 'porchswap.maps.v2'
-CREDIT = '© OpenStreetMap contributors'
-SOURCE = 'https://www.openstreetmap.org/copyright'
-TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
-USER_AGENT = 'porchswap-map-pictures/2.0 (a few static map pictures for a test package)'
-LICENCE = ('Map data © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0). '
-           'The map tiles are the OpenStreetMap standard map, whose cartography is licensed CC BY-SA 2.0 by the '
-           'OpenStreetMap Foundation.')
+CREDIT = 'USGS The National Map'
+SOURCE = 'https://www.usgs.gov/programs/national-geospatial-program/national-map'
+TILES = 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}'
+USER_AGENT = 'porchswap-map-pictures/3.0 (a few static map pictures for a test package)'
+LICENCE = ('USGS Topo base map from The National Map, U.S. Geological Survey. USGS-authored or produced data and '
+           'information are in the U.S. public domain (https://www.usgs.gov/information-policies-and-instructions/'
+           'copyrights-and-credits). The base map combines The National Map\'s data with other public-domain data: '
+           'National Boundaries Dataset, 3DEP Elevation Program, Geographic Names Information System, National '
+           'Hydrography Dataset, National Land Cover Database, National Structures Dataset and National Transportation '
+           'Dataset; USGS Global Ecosystems; U.S. Census Bureau TIGER/Line data; USFS Road data; Natural Earth Data; '
+           'U.S. Department of State HIU; NOAA National Centers for Environmental Information.')
 FONTS = '/usr/share/fonts/truetype/dejavu/'
 SS = 4                      # the circle and the pins are drawn at SS times the size, then scaled down
 ACCENT = (180, 68, 28)      # #b4441c, the App's rust
 TILE = 256
+
+
+def tile_size(data):
+    """The size of a PNG or JPEG tile, read from its header."""
+    if data[:8] == b'\x89PNG\r\n\x1a\n':
+        return png_size(data)
+    if data[:2] != b'\xff\xd8':
+        return None
+    i = 2
+    while i + 9 < len(data):
+        if data[i] != 0xFF:
+            return None
+        marker, length = data[i + 1], struct.unpack('>H', data[i + 2:i + 4])[0]
+        if marker in (0xC0, 0xC1, 0xC2):
+            h, w = struct.unpack('>HH', data[i + 5:i + 9])
+            return [w, h]
+        i += 2 + length
+    return None
 
 
 def png_size(data):
@@ -106,7 +130,7 @@ def fetch(plan, folder):
     wanted = sorted({t for m in plan['maps'] for t in window(m)[5]})
     got = 0
     for t in wanted:
-        path = os.path.join(folder, key(t) + '.png')
+        path = os.path.join(folder, key(t) + '.tile')
         if key(t) in log and os.path.exists(path) and sha(open(path, 'rb').read()) == log[key(t)]['sha256']:
             continue
         url = TILES.format(z=t[0], x=t[1], y=t[2])
@@ -114,14 +138,15 @@ def fetch(plan, folder):
         with urllib.request.urlopen(req, timeout=30) as res:
             data = res.read()
             headers = res.headers
-        if png_size(data) != [TILE, TILE]:
-            raise SystemExit(url + ' did not answer with a 256x256 PNG')
+        if tile_size(data) != [TILE, TILE]:
+            raise SystemExit(url + ' did not answer with a 256x256 tile')
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'wb') as fh:
             fh.write(data)
         log[key(t)] = {'url': url, 'sha256': sha(data), 'bytes': len(data),
                        'retrieved_at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
-                       'last_modified': headers.get('Last-Modified'), 'user_agent': USER_AGENT}
+                       'content_type': headers.get('Content-Type'), 'last_modified': headers.get('Last-Modified'),
+                       'user_agent': USER_AGENT}
         got += 1
         time.sleep(0.5)     # one at a time, slowly
     with open(log_path, 'w', encoding='utf-8') as fh:
@@ -132,7 +157,7 @@ def fetch(plan, folder):
 
 def tile_image(folder, log, t):
     from PIL import Image
-    path = os.path.join(folder, key(t) + '.png')
+    path = os.path.join(folder, key(t) + '.tile')
     if key(t) not in log or not os.path.exists(path):
         raise SystemExit(key(t) + ' is not in ' + folder + '; run --fetch first')
     data = open(path, 'rb').read()
@@ -284,11 +309,11 @@ def make(plan, folder):
             fh.write(data)
     times = sorted(log[k]['retrieved_at'] for k in used)
     index = {'schema': SCHEMA,
-             'note': 'Map pictures of the web pages: pieces of the OpenStreetMap standard map, cut from its tiles, with '
+             'note': 'Map pictures of the web pages: pieces of USGS Topo (The National Map), cut from its tiles, with '
                      'the approximate area or the numbered meetup spots drawn on top by scripts/build-maps.py. Page '
                      'files, not App data: no tool reads them.',
              'credit': CREDIT, 'source': SOURCE, 'licence': LICENCE, 'made_by': 'scripts/build-maps.py',
-             'plan': 'scripts/maps-plan.json', 'tile_server': TILES, 'map_style': 'OpenStreetMap standard (OpenStreetMap Carto)',
+             'plan': 'scripts/maps-plan.json', 'tile_server': TILES, 'map_style': 'USGS Topo (The National Map base map)',
              'user_agent': USER_AGENT, 'tiles_retrieved': {'first': times[0], 'last': times[-1], 'count': len(used)},
              'drawn_on_top': 'the approximate area (a circle in the App\'s colour, 18% fill) or numbered pins, and the '
                              'credit; drawn at 4x and scaled down (Lanczos). The tiles themselves are not scaled.',
@@ -313,8 +338,8 @@ def check(folder=None):
         problems.append('the credit is not "' + CREDIT + '"')
     if index.get('source') != SOURCE:
         problems.append('the source is not ' + SOURCE)
-    if 'Open Database License' not in index.get('licence', '') or 'CC BY-SA 2.0' not in index.get('licence', ''):
-        problems.append('the licence does not name the Open Database License and CC BY-SA 2.0')
+    if 'public domain' not in index.get('licence', ''):
+        problems.append('the licence does not say the map is in the public domain')
     if index.get('tile_server') != TILES:
         problems.append('the tile server is not ' + TILES)
     files = {f for f in os.listdir(OUT) if f.endswith('.png')}
@@ -364,7 +389,7 @@ def main():
         n = len(index['maps']) if index else 0
         made = ', each made again from the tiles and the same' if a.tiles else ''
         print(f'{len(problems)} problems' if problems else
-              f'gui/public/maps agrees with its index: {n} map pictures from OpenStreetMap standard tiles{made}')
+              f'gui/public/maps agrees with its index: {n} map pictures from USGS Topo tiles (The National Map){made}')
         sys.exit(1 if problems else 0)
     plan = json.load(open(PLAN, encoding='utf-8'))
     if a.fetch:

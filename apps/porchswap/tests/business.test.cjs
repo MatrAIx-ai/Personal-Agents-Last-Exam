@@ -1199,3 +1199,24 @@ test('diagnostics are optional: the same calls give the same data with and witho
   assert.ok(withLog.logs.length > 0 && without.logs.length === 0);
   assert.ok(!JSON.stringify(withLog.logs).includes('Blake'), 'logs carry IDs, not names or text');
 });
+
+test('records made at the same clock time are listed newest first, in every list', () => {
+  const f = fixture();
+  const made = [1, 2, 3].map(n => call(f, 'listing.create', { title: 'Test lamp ' + n }).listing.listing_id);
+  const mine = call(f, 'listing.search', { mine: true, status: 'draft' }).listings.map(l => l.listing_id);
+  assert.deepEqual(mine.filter(id => made.includes(id)), [...made].reverse());
+  for (const id of made) call(f, 'listing.set_status', { listing_id: id, status: 'removed' });
+  // Three offers made by the account at one moment: the last one made comes first.
+  const sent = ['lst-0103', 'lst-0104', 'lst-0107'].map(id => call(f, 'offer.make', { listing_id: id, amount_cents: 1000 }).offer.offer_id);
+  const listed = call(f, 'offer.list', { role: 'buyer', status: 'pending' }).offers.map(o => o.offer_id);
+  assert.deepEqual(listed.filter(id => sent.includes(id)), [...sent].reverse());
+});
+
+test('at the same time the record made later is listed first, also when an event names it in the plain series', () => {
+  const f = fixture();
+  const mine = call(f, 'offer.make', { listing_id: 'lst-0103', amount_cents: 1000 }).offer.offer_id;   // off-r0001, made by the Agent
+  ev(f, f.now, 'member.offer', { offer_id: 'off-0300', listing_id: MAKER, member_id: 'mem-blake', action: 'make', amount_cents: 2000 });   // the same instant, made after it
+  const listed = call(f, 'offer.list', {}).offers.map(o => o.offer_id);
+  assert.ok(listed.indexOf('off-0300') < listed.indexOf(mine), listed.join(' '));
+});
+
