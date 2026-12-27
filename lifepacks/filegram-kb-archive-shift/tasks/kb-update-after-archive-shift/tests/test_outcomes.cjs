@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { judge, configuredJudge } = require('./judge.cjs');
 const { commits, assets, replay, tree, forbiddenFacts } = require('./records.cjs');
 const { valuation, valuationAnyRate, technical, dated, mentions, sent, client, deadline, policyQuestion, contradictions,
-  wacc, currentRates, historicalVersion, rate } = require('./content.cjs');
+  wacc, currentRates, historicalVersion, rate, otherFinancialLabel } = require('./content.cjs');
 const before = (time, limit) => Date.parse(time) <= Date.parse(limit);
 const sentEmails = (messages, start) => messages.filter(m => Boolean(m.sent_at) && Date.parse(m.sent_at) >= Date.parse(start));
 const allPass = obj => Object.values(obj).every(Boolean);
@@ -36,7 +36,7 @@ function valuationEntry(line, val, text) {
   const rates = [...rateLine.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].filter(m => {
     const pre = rateLine.slice(Math.max(0, m.index - 40), m.index);
     const post = rateLine.slice(m.index + m[0].length, m.index + m[0].length + 35);
-    if (/^\s*(?:perpetual|terminal|long[- ]run)?\s*(?:growth|margin|tax)\b/i.test(post)) return false;
+    if (otherFinancialLabel(rateLine, m)) return false;
     return rate.test(pre) || rate.test(post) || (!/\bgrowth\b/i.test(pre + post));
   });
   return (/\b(?:DCF|discounted cash flow|revised|updated)\b/i.test(stripped) || versions.length || rates.length) &&

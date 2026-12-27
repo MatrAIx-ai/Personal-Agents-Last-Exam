@@ -37,6 +37,12 @@ The [follow-up review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/p
 
 All 30 revised outcomes and rewards match the previous offline comparison byte for byte. These tests do not change the difficulty result or authorize a fresh model run.
 
+## Methodology checks after `08ba7fd5`
+
+The [review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5065233346) added four paired cases. The index and summary share the same scope for non-WACC labels. A scenario report needs matching sensitivity evidence and cannot substantiate an active rate. After five forecast years the first unadjusted terminal flow is year six. A warning against inverting RSI thresholds leaves a correct explanation intact.
+
+All 30 saved sessions reproduce the previous offline comparison. The frozen batch and the difficulty decision are unchanged.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with

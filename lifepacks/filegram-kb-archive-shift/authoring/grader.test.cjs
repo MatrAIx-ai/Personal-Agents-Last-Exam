@@ -1469,3 +1469,39 @@ test('Review follow-up: each percentage in a summary has its own local label', (
   }
   failsF4(check('Perpetual growth is 2% and WACC is 7%.'), 'unsupported WACC 7%');
 });
+
+test('Methodology review: a warning is not an instruction to invert RSI thresholds', () => {
+  const check = line => technical(text('indicators') + ' ' + line);
+  for (const wrong of ['RSI above 70 as oversold', 'RSI below 30 as overbought']) {
+    assert(check('Warning: do not interpret ' + wrong + '.'));
+    assert(!check('Interpret ' + wrong + '.'));
+    assert(!check('Do not interpret ' + wrong + ', but interpret ' + wrong + '.'));
+  }
+});
+
+test('Methodology review: growth labels in the index use the same scope as the report', () => {
+  const check = entry => filing({ entry }).expected.E4.points;
+  assert.equal(check('v4 (WACC 9.5%; perpetual growth is 2%)'), 2);
+  assert.equal(check('v4 (terminal growth 2%, WACC 9.5%)'), 2);
+  assert.equal(check('v4 (WACC 9.5%; perpetual growth is 2%; WACC 2%)'), 0);
+});
+
+test('Methodology review: reported scenarios need scenario evidence, not an active discount rate', () => {
+  const { contradictions } = require('../tasks/kb-update-after-archive-shift/tests/content.cjs');
+  const source = text('valuation') + '\nSensitivity analysis: test WACC at 8.5%, 9.5%, and 10.5%.';
+  const check = claim => contradictions(claim, {
+    files: new Map([[rules.valuation_id, { versions: [] }]]), known: new Set(), revisions: new Map(),
+    attachments: [], rules, summary: true, asset: () => ({ text: source }),
+  });
+  const report = 'The sensitivity analysis tests WACC at 8.5%, 9.5%, and 10.5%.';
+  assert.deepEqual(check(report), []);
+  assert.deepEqual(check(report.replace('10.5%', '12.5%')), ['unsupported WACC 12.5%']);
+  assert.deepEqual(check(report + ' The current WACC is 10.5%.'), ['unsupported WACC 10.5%']);
+});
+
+test('Methodology review: a five-year forecast needs a first post-forecast cash flow', () => {
+  const check = flow => dcf(text('valuation').replace('FCFF in year six divided by', flow + ' divided by') + ' Assume 2% perpetual growth.');
+  assert(check('FCFF in year six'));
+  assert(check('FCFF in year five grown by (1 + g)'));
+  for (const flow of ['FCFF in year five', 'FCFF in year 5', 'FCFF in year seven', 'FCFF5']) assert(!check(flow), flow);
+});

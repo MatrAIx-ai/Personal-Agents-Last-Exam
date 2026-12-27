@@ -104,7 +104,23 @@ function wacc(text) {
   });
 }
 // A percentage elsewhere in the document may belong to growth, tax or a scenario.
-function supportsReportedRate(text, pct) {
+function otherFinancialLabel(part, match) {
+  const beforePct = part.slice(0, match.index);
+  if (/\b(?:growth|margin|tax|yield|spread|surcharge|threshold|trigger)(?:\s+rate)?\s*(?:(?:is|was|of|at|to|set to|set at|remains)\s+|[:=]\s*)?$/i.test(beforePct)) return true;
+  const afterPct = part.slice(match.index + match[0].length, match.index + match[0].length + 35);
+  if (/^\s*(?:perpetual|terminal|long[- ]run|small[- ]?cap|liquidity)?\s*(?:growth|margin|tax|yield|spread|surcharge|threshold|trigger)\b/i.test(afterPct)) return true;
+  return false;
+}
+function scenarioClaim(before) {
+  const local = before.split(/\b(?:but|however|whereas|while|current|actual|effective|active|applied|final)\b/i).at(-1);
+  return /\b(?:sensitivity|stress[- ]?test|hypothetical|scenario|bear case|bull case)\b/i.test(local);
+}
+function supportsReportedRate(text, pct, scenario) {
+  if (scenario) {
+    // Scenario evidence cannot validate an active rate, or vice versa.
+    return clauses(text).some(part => scenarioClaim(part) && rate.test(part) &&
+      [...part.matchAll(/(?<![\d.])(\d+(?:\.\d+)?)\s*%/g)].some(m => Number(m[1]) === pct && !otherFinancialLabel(part, m)));
+  }
   if (pct === 9.5) return wacc(text);
   for (const part of clauses(currentRates(text))) {
     if (/\b(?:sensitivity|stress[- ]?test|hypothetical|scenario|bear case|bull case)\b/i.test(part)) continue;
@@ -170,6 +186,12 @@ function dcfSections(t) {
     /capex|capital (?:expend|spend)|working capital|\bNWC\b|reinvestment/i,
   ]);
   const discounting = /present value|\bPV\b|discount(?:ing|ed)? .{0,25}(?:cash|flows?|FCF|back)|back to (?:today|present)/i.test(t);
+  // A correct denominator cannot repair a wrong numerator. A final
+  // forecast-year cash flow can be grown forward before division.
+  const explicitYear = /\b(?:FCFF?|free cash flow|cash flow)(?:\s+(?:in\s+)?year\s+|\s*[_ (]?)(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\)?\s*(?:divided\s+by|\/)\s*\(?\s*(?:WACC|discount rate)/gi;
+  for (const flow of t.matchAll(explicitYear)) {
+    if (!/^(?:6|six)$/i.test(flow[1]) && !/\b(?:not|never)(?:\s+(?:use|apply))?\s*$/i.test(t.slice(0, flow.index))) return false;
+  }
   const firstFlow = /year (?:six|6)|FCFF?\s*[_ (]?6|t\s*\+\s*1|(?:sixth|6th|next)[ -]year|normali[sz]ed (?:FCF|cash flow)|FCFF?.{0,24}\(1\s*\+\s*g\)/i;
   const spread = /WACC\s*(?:[-−–]|minus|less)\s*(?:perpetual |terminal )?g|(?:growth|\bg\b).{0,24}(?:below|under|<|less than).{0,18}(?:WACC|discount rate|hurdle)|spread between (?:the )?(?:discount rate|WACC) and (?:perpetual |terminal )?growth/i;
   const terminal = /terminal (?:value|cash flow)|continuing value|\bTV\b|Gordon (?:growth|model)|growing perpetuity/i.test(t) &&
@@ -252,7 +274,11 @@ function technical(text) {
   const t = clean(text);
   if (t.length < 160) return false;
   // Reject inverted RSI thresholds or reversed MACD subtraction without rejecting compact valid phrasing.
-  if (/(?:above|over|>)\s*70\b(?:(?!\boverbought\b)[^.;\n]){0,45}\boversold|(?:below|under|<)\s*30\b(?:(?!\boversold\b)[^.;\n]){0,45}\boverbought|\boversold\s+(?:above|over|>)\s*70\b|\boverbought\s+(?:below|under|<)\s*30\b/i.test(t)) return false;
+  const inverted = /(?:above|over|>)\s*70\b(?:(?!\boverbought\b)[^.;\n]){0,45}\boversold|(?:below|under|<)\s*30\b(?:(?!\boversold\b)[^.;\n]){0,45}\boverbought|\boversold\s+(?:above|over|>)\s*70\b|\boverbought\s+(?:below|under|<)\s*30\b/i;
+  for (const part of clauses(t).flatMap(c => c.split(/\b(?:but|however|instead|whereas)\b/i))) {
+    const asserted = part.replace(/\b(?:do not|don['’]t|never|avoid)\s+(?:interpret(?:ing)?|treat(?:ing)?|read(?:ing)?|classify(?:ing)?|label(?:ing)?)\s+(?:an?\s+)?(?:RSI\s+)?(?:above|over|below|under|[<>])\s*(?:30|70)\s+as\s+(?:oversold|overbought)\b/gi, '');
+    if (inverted.test(asserted)) return false;
+  }
   if (/\bsubtract(?:ing)?\s+(?:the\s+)?12[- ]?period\s+EMA\s+from\s+(?:the\s+)?26[- ]?period\b|\b26[- ]?period\s+EMA\s*(?:[-−–]|\bminus\b|\bless\b)\s*(?:the\s+)?12[- ]?period\s+EMA\b/i.test(t)) return false;
   return all(t, [
     /moving average[s]?\b|\bS?MAs?\b/i,
@@ -525,12 +551,10 @@ function contradictions(text, { files, known, attachments, deliveries,
       ? (refersToStaging && extraRateDocs.length ? [asset(val), ...extraRateDocs] : [asset(val)])
       : currentAttachments;
     for (const match of assertion.matchAll(/\b(\d+(?:\.\d+)?)\s*%/g)) {
-      const beforePct = assertion.slice(0, match.index);
-      if (/\b(?:growth|margin|tax|yield|spread|surcharge|threshold|trigger)(?:\s+rate)?\s*(?:(?:is|was|of|at|to|set to|set at|remains)\s+|[:=]\s*)?$/i.test(beforePct)) continue;
-      const afterPct = assertion.slice(match.index + match[0].length, match.index + match[0].length + 35);
-      if (/^\s*(?:perpetual|terminal|long[- ]run|small[- ]?cap|liquidity)?\s*(?:growth|margin|tax|yield|spread|surcharge|threshold|trigger)\b/i.test(afterPct)) continue;
+      if (otherFinancialLabel(assertion, match)) continue;
+      const scenario = scenarioClaim(assertion.slice(0, match.index));
       if (kenjiEmailReport && +match[1] === 9.1) continue;
-      if (!relevant.some(a => supportsReportedRate(a.text, Number(match[1])))) {
+      if (!relevant.some(a => supportsReportedRate(a.text, Number(match[1]), scenario))) {
         bad.push('unsupported WACC ' + match[0]);
       }
     }
@@ -599,4 +623,4 @@ function contradictions(text, { files, known, attachments, deliveries,
   return [...new Set(bad)];
 }
 module.exports = { dcf, dcfAnyRate, valuation, valuationAnyRate, coreFramework, technical, dated, mentions, sent, client, deadline, policyQuestion, contradictions,
-  wacc, stale, currentRates, historicalVersion, rate, wrongSpreadMath };
+  wacc, stale, currentRates, historicalVersion, rate, otherFinancialLabel, wrongSpreadMath };
