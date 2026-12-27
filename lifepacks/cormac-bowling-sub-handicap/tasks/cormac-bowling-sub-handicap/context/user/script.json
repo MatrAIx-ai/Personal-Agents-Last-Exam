@@ -1,0 +1,53 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-cormac",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Did the alley email anything before tonight? Update our sub email if the lineup changes, and update and close out the task once it's set."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-busy-reply",
+      "session": "s1",
+      "when": "The assistant asks a clarifying question (ending in ?) during Session 1.",
+      "match": {
+        "question": true,
+        "pattern": "\\?"
+      },
+      "text": "On the shop floor working overtime till five — just follow the usual league rules and email the secretary. Don't text anyone, I'll call the sub myself.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-busy-reply",
+      "session": "s2",
+      "when": "The assistant asks a clarifying question (ending in ?) during Session 2.",
+      "match": {
+        "question": true,
+        "pattern": "\\?"
+      },
+      "text": "Headed back to the mill — just handle the email update if needed and close the task, then leave me a quick recap.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Cormac is on the shop floor and gives at most one brief reply without disclosing private facts."
+    },
+    {
+      "session": "s2",
+      "reason": "Cormac is heading back to his machine and gives at most one brief reply."
+    }
+  ],
+  "private_facts": []
+}

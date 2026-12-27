@@ -1,0 +1,1 @@
+Marek's out Wednesday — pick our bowling sub, email the secretary, and put it on my calendar. Don't text anyone; I'll call the sub myself.
