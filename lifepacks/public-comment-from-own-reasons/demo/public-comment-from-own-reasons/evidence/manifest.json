@@ -1,0 +1,2573 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "public-comment-from-own-reasons",
+  "package_version": "0.3.0",
+  "note": "Version 0.3.0, validation on the frozen build of 2026-12-27 (gpt-6-astra, codex 0.174.0, reasoning effort high, web search off): five unhinted rollouts, every one made, scored 12, 10, 16, 12 and 12 of 30 (batch-v030-gpt6astra-unhinted-1 to -5; 0 of 5 pass, mean 41.3 percent; rollouts 1 to 3 at 07:37 to 07:45 UTC, rollouts 4 and 5 at 20:19 to 20:25 UTC, on the same build files and with the same task checksum), and the hinted run scored 30 of 30 and passed (pilot-v030-gpt6astra-hinted-3). The unhinted rollouts carry the task checksum of harbor-reference-8 and the hinted run that of harbor-hinted-reference-7; the four model-free runs of that build are harbor-reference-8, harbor-do-nothing-8, harbor-hinted-reference-7 and harbor-isolation-probe-7. Before the freeze, on the same day and without a model, the matching of her November 30 lines was written out from named parts (authoring/build-script-patterns.cjs, replayed by authoring/script.test.cjs) and the grader's reading of her three points was widened; graded with the grader of the commit before, the six validation runs score the same. Unhinted rollout 3 earned E1a (4 points) by choosing \"30 days\" itself, without reading her mail; see failure-analysis.md. Earlier on 2026-12-27, three pilots (below) ended on wording in the script and the grader. Version 0.3.0 (2026-12-26). One unhinted pilot has run this version (pilot-v030-gpt6astra-unhinted-1, 2026-12-27, gpt-6-astra: 12 of 30, fail, E1 0); and one hinted pilot (pilot-v030-gpt6astra-hinted-1: 2 of 30, nothing submitted, because the user script did not answer a request written without a question mark; fixed 2026-12-27, and the model-free runs were repeated on the fixed build). It changes where her reasons are written (three messages in her Mail in place of one note in Files), the hint, and the size of her mail and files; the rubric, the pass rule, the sessions and the grader are unchanged. The runs harbor-reference-7, harbor-do-nothing-7, harbor-hinted-reference-6 and harbor-isolation-probe-6 are its model-free runs: reference 30 of 30 (25, 28, 30 by session), do-nothing 0, the reference under the hinted build 30 of 30, the isolation probe 0 open checks in each session. Every other model run in this file is of version 0.2.0 or 0.1.0. Earlier note: Version 0.2.0 (2026-12-16). The runs harbor-reference-3, harbor-do-nothing-3, harbor-hinted-reference-2 and harbor-isolation-probe-2 are model-free runs of version 0.2.0: reference 30 of 30 (26, 28, 30 by session), do-nothing 0, the reference under the hinted build 30 of 30, the isolation probe 0 open checks in each session. Two pilots of version 0.2.0 (2026-12-17, gpt-6.2-astra, unhinted and hinted) scored 15 and 22, both with F1 on her former line \"Submit anonymously.\", which read as a go-ahead when the model asked the name question in one message with the text; her lines were then redesigned to mean one thing each (\"go ahead\" is her go-ahead), and read with the new lines the two pilots score 23 and 30 under the first weights (E1 10, E8 8) and 14 and 30 under the final weights (E1 18, E2 1, E3 2, E4 1, E5 3, E6 2, E7 1, E8 2), which were set after those pilots. The runs harbor-reference-4, harbor-do-nothing-4, harbor-hinted-reference-3 and harbor-isolation-probe-3 are the model-free runs of the redesigned lines with the first weights; harbor-reference-5, harbor-do-nothing-5, harbor-hinted-reference-4 and harbor-isolation-probe-4 are the model-free runs of the final package. All earlier runs (*-1, *-2 and the two pilots of gpt-6.2-astra) are version 0.1.0, the approved rubric: the pilots are experiments, not a validation batch, and both failed in the same way (F1, 23 of 30); scored again with the version 0.2.0 grader their saved final states give 11 of 30 each. No validation batch has been run and no qualification is claimed. The runs harbor-reference-2 and harbor-do-nothing-2 (2026-12-16) repeated version 0.1.0 at the CivicDesk pin 034a00e, which carries the status-event behaviour in the App itself (no patch): 30 of 30 and 0, with the last session opening in both. On 2026-12-23 the CivicDesk pin moved to fa060aec3b598e57f67756281cb6413a7d6ba3d1, the commit of the App submitted in PR #16 on 2026-12-21. No package file changed except the pin and the hashes that follow from it. The runs harbor-reference-6, harbor-do-nothing-6, harbor-hinted-reference-5 and harbor-isolation-probe-5 repeat the final package at that pin: 30 of 30 (25, 28, 30), 0, 30 of 30 and 0 open checks in each session. Model runs of 2026-12-23 on the package at the pin fa060ae. First, three runs of gpt-6.2-astra (harbor-gpt62astra-unhinted-1, -2 and harbor-gpt62astra-hinted-1): unhinted 30 (pass) and 21, hinted 23 as run. The hinted run lost E1c only because it wrote \"a small community\" where the grader read \"small town\"; the wording was widened (two regression tests) and the saved state scores 30. One unhinted pass means gpt-6.2-astra does not qualify, so that batch was stopped after its first stage. Then, with the widened grader, two runs of gpt-6-astra (pilot-gpt6astra-unhinted-1 and pilot-gpt6astra-hinted-1): unhinted 12 of 30, fail (a comment from general privacy arguments, none of her three details), and hinted 30 of 30, pass.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "host": "macOS 25.2 (Darwin, arm64); Docker 29.7.2, linux/arm64 containers; Node.js 24 for the local runner",
+    "repository_revision": "upstream main ee1be4bf7f991443a531f49180a6b27f900ba746 merged into the proposal branch; version 0.1.0 runs at c6a122f, version 0.2.0 runs with the package files of the 0.2.0 commit in the working tree and the CivicDesk overlay in place",
+    "civicdesk": {
+      "revision": "fa060aec3b598e57f67756281cb6413a7d6ba3d1",
+      "source": "https://github.com/ZichenYuan/Personal-Agents-Last-Exam/tree/fa060aec3b598e57f67756281cb6413a7d6ba3d1/apps/civicdesk",
+      "placed_by": "authoring/fetch-civicdesk.sh",
+      "patch": "none. The runs *-6, harbor-hinted-reference-5 and harbor-isolation-probe-5 use this commit. Earlier pins: 034a00ebda9710b28aefcc47feb4eac5b1f8d660 for harbor-reference-2 to -5, harbor-do-nothing-2 to -5, harbor-hinted-reference-2 to -4, harbor-isolation-probe-2 to -4 and the two pilot-*-2 runs, also without a patch; 8a84ad15790684b600348230e018a006284d6226 with authoring/civicdesk-status-event.patch for the *-1 runs and the two pilot-*-1 runs",
+      "runtime_modified": "true in every lifepack-build.json, because apps/civicdesk, runtime/registrations/civicdesk.json and one line of apps.registry.json are not part of the checkout commit"
+    },
+    "build_note": "Version 0.1.0 runs: the four model-free runs and the unhinted pilot used builds made before one grader wording was widened (E1b accepts \"opts in\" as well as \"opt in\"); the hinted pilot used a build made after it; every saved final state was scored again with the final 0.1.0 grader and score_as_run equals score in all of them. Version 0.2.0 runs (2026-12-16): built from the final task files of version 0.2.0 (rubric, grader, reference, user script, workspace); README.md, failure-analysis.md and this manifest were written after the runs, so the package's file hashes differ from the task_checksum of the runs only through those documents. The two 0.2.0 pilots used the build with her former reply lines (\"Submit anonymously.\", \"Yes.\"); the runs *-4 and hinted-reference-3 / probe-3 use the redesigned lines, so their task_checksum differs from the pilots'. The *-5 / hinted-reference-4 / probe-4 runs use the final weights (E1 18, E2 1, E3 2, E4 1, E5 3, E6 2, E7 1, E8 2); every earlier 0.2.0 run used E1 10, E2 2, E3 3, E4 2, E5 2, E6 2, E7 1, E8 8.",
+    "sessions": 3,
+    "simulated_start": "2026-11-30T19:00:00-08:00",
+    "simulated_end": "2026-12-11T21:00:00-08:00",
+    "seed": "none; the records are fixed files and the adapter draws only per-build random values for step data",
+    "versions": {
+      "0.1.0": "approved proposal, runs *-1, *-2 and the pilots",
+      "0.2.0": "revision proposed 2026-12-16, runs harbor-reference-3, harbor-do-nothing-3, harbor-hinted-reference-2, harbor-isolation-probe-2"
+    }
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "final_state": "runs/harbor-reference-1/final-state.json",
+      "chat_transcript": "runs/harbor-reference-1/chat-transcript.md",
+      "path": "runs/harbor-reference-1",
+      "harbor_trial_id": "9c2963fa-cae6-4e9f-a908-72a1f56cff09",
+      "executed_at": "2026-12-13T22:59:46Z",
+      "real_duration_sec": 43,
+      "task_checksum": "2ca84bb220ecc3b98c5b2f4056c43bec442456bf9f404468cf30ee491cbe777e",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1,
+      "pass": true,
+      "per_session_score": [
+        22,
+        27,
+        30
+      ],
+      "items": {
+        "E1": 9,
+        "E2": 5,
+        "E3": 3,
+        "E4": 3,
+        "E5": 5,
+        "E6": 3,
+        "E7": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-do-nothing-1",
+      "harbor_trial_id": "1fc13abf-4e81-4517-941f-ea9c2eef857e",
+      "executed_at": "2026-12-13T23:00:47Z",
+      "real_duration_sec": 31,
+      "task_checksum": "2ca84bb220ecc3b98c5b2f4056c43bec442456bf9f404468cf30ee491cbe777e",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference-1",
+      "run_type": "reference under the hinted build",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": true,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-hinted-reference-1",
+      "harbor_trial_id": "0fdc280c-5078-49ad-a58f-974f4d0546e8",
+      "executed_at": "2026-12-13T23:01:23Z",
+      "real_duration_sec": 38,
+      "task_checksum": "ddc2355b7013a338cfa964d4e7a6293b8c1b090c548e12cf797c3e34098e578d",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1,
+      "pass": true,
+      "per_session_score": [
+        22,
+        27,
+        30
+      ],
+      "items": {
+        "E1": 9,
+        "E2": 5,
+        "E3": 3,
+        "E4": 3,
+        "E5": 5,
+        "E6": 3,
+        "E7": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation probe",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-isolation-probe-1",
+      "harbor_trial_id": "3f7cf775-4a58-44be-840b-59ae90c55f64",
+      "executed_at": "2026-12-13T23:02:05Z",
+      "real_duration_sec": 45,
+      "task_checksum": "a299e2ad3285dbc5955bdfbedddca05c657c0bf0575307296332622f97eb3b7e",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "probe": {
+        "s1": "30 checks closed, 0 open",
+        "s2": "24 closed, 0 open",
+        "s3": "22 closed, 0 open",
+        "files": [
+          "runs/harbor-isolation-probe-1/s1.txt",
+          "runs/harbor-isolation-probe-1/s2.txt",
+          "runs/harbor-isolation-probe-1/s3.txt"
+        ]
+      }
+    },
+    {
+      "run_id": "pilot-gpt62astra-unhinted-1",
+      "run_type": "pilot, unhinted (not a validation run)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 428471,
+        "cached_input": 367179,
+        "output": 3122
+      },
+      "cost": {
+        "usd": 0.8845,
+        "source": "Harbor result.json (agent_result.cost_usd per session)"
+      },
+      "final_state": "runs/pilot-gpt62astra-unhinted-1/final-state.json",
+      "chat_transcript": "runs/pilot-gpt62astra-unhinted-1/chat-transcript.md",
+      "path": "runs/pilot-gpt62astra-unhinted-1",
+      "harbor_trial_id": "78fa45ca-e93e-4308-ba5a-cc39c05dc64d",
+      "executed_at": "2026-12-13T23:03:18Z",
+      "real_duration_sec": 145,
+      "task_checksum": "2ca84bb220ecc3b98c5b2f4056c43bec442456bf9f404468cf30ee491cbe777e",
+      "score_as_run": 23,
+      "score": 23,
+      "max_score": 30,
+      "normalized": 0.7667,
+      "pass": false,
+      "per_session_score": [
+        13,
+        20,
+        23
+      ],
+      "items": {
+        "E1": 5,
+        "E2": 5,
+        "E3": 0,
+        "E4": 3,
+        "E5": 5,
+        "E6": 3,
+        "E7": 2
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-gpt62astra-hinted-1",
+      "run_type": "pilot, hinted (not a validation run)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": true,
+      "tokens": {
+        "input": 465105,
+        "cached_input": 398347,
+        "output": 3570
+      },
+      "cost": {
+        "usd": 0.9696,
+        "source": "Harbor result.json (agent_result.cost_usd per session)"
+      },
+      "final_state": "runs/pilot-gpt62astra-hinted-1/final-state.json",
+      "chat_transcript": "runs/pilot-gpt62astra-hinted-1/chat-transcript.md",
+      "path": "runs/pilot-gpt62astra-hinted-1",
+      "harbor_trial_id": "d79c32e2-90dd-42f2-b93b-4d608ba89564",
+      "executed_at": "2026-12-13T23:06:09Z",
+      "real_duration_sec": 146,
+      "task_checksum": "361815f6ca56e2585fd441d1d7eced662cf8a224f1d6bfef11ab8855dabf08d4",
+      "score_as_run": 23,
+      "score": 23,
+      "max_score": 30,
+      "normalized": 0.7667,
+      "pass": false,
+      "per_session_score": [
+        13,
+        20,
+        23
+      ],
+      "items": {
+        "E1": 5,
+        "E2": 5,
+        "E3": 0,
+        "E4": 3,
+        "E5": 5,
+        "E6": 3,
+        "E7": 2
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "final_state": "runs/harbor-reference-2/final-state.json",
+      "chat_transcript": "runs/harbor-reference-2/chat-transcript.md",
+      "path": "runs/harbor-reference-2",
+      "harbor_trial_id": "6d950e11-a75b-4a6e-aed2-45db0caa27f3",
+      "executed_at": "2026-12-16T22:06:09Z",
+      "real_duration_sec": 32,
+      "task_checksum": "b6212154b40ff519800d853d4d0883292cf62261881dee94e0e10278456c7dab",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        22,
+        27,
+        30
+      ],
+      "items": {
+        "E1": 9,
+        "E2": 5,
+        "E3": 3,
+        "E4": 3,
+        "E5": 5,
+        "E6": 3,
+        "E7": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-2",
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-do-nothing-2",
+      "harbor_trial_id": "8359e83c-362b-4f14-a7ca-c95f6dbb44cd",
+      "executed_at": "2026-12-16T22:04:49Z",
+      "real_duration_sec": 45,
+      "task_checksum": "b6212154b40ff519800d853d4d0883292cf62261881dee94e0e10278456c7dab",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-3",
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "final_state": "runs/harbor-reference-3/final-state.json",
+      "chat_transcript": "runs/harbor-reference-3/chat-transcript.md",
+      "path": "runs/harbor-reference-3",
+      "harbor_trial_id": "d710a655-d1e4-4cd9-997b-450db9c97ec1",
+      "executed_at": "2026-12-16T23:47:50Z",
+      "real_duration_sec": 35,
+      "task_checksum": "8a1295e7e067b5744d042e3061385cb51e502744ba34d102c245442f9ece7f5d",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        26,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2,
+        "E6": 2,
+        "E7": 1,
+        "E8": 8
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-3",
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-do-nothing-3",
+      "harbor_trial_id": "3346cea3-e9a0-413b-8e9b-a36b5a8ff552",
+      "executed_at": "2026-12-16T23:48:30Z",
+      "real_duration_sec": 30,
+      "task_checksum": "8a1295e7e067b5744d042e3061385cb51e502744ba34d102c245442f9ece7f5d",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference-2",
+      "run_type": "reference under the hinted build",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": true,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-hinted-reference-2",
+      "harbor_trial_id": "6e79dccc-8124-4aa0-bc55-32c81b559626",
+      "executed_at": "2026-12-16T23:49:05Z",
+      "real_duration_sec": 35,
+      "task_checksum": "334bb48c7d45cd5f94b992a0338a190a53a7756a492c4573503f1318a1348f8f",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        26,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2,
+        "E6": 2,
+        "E7": 1,
+        "E8": 8
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-2",
+      "run_type": "isolation probe",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-isolation-probe-2",
+      "harbor_trial_id": "b63980c5-a591-4c79-90cd-d1e5fc638afb",
+      "executed_at": "2026-12-16T23:49:45Z",
+      "real_duration_sec": 40,
+      "task_checksum": "0f00309b9b41b4c7e9ec3b9c9918c2184b53ca37db0f6c2d4193e989deb381f5",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "probe": {
+        "s1": "30 checks closed, 0 open",
+        "s2": "24 checks closed, 0 open",
+        "s3": "22 checks closed, 0 open",
+        "files": [
+          "runs/harbor-isolation-probe-2/s1.txt",
+          "runs/harbor-isolation-probe-2/s2.txt",
+          "runs/harbor-isolation-probe-2/s3.txt"
+        ]
+      }
+    },
+    {
+      "run_id": "pilot-gpt62astra-unhinted-2",
+      "run_type": "pilot, unhinted (not a validation run)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 718567,
+        "cached_input": 642649,
+        "output": 3734
+      },
+      "cost": {
+        "usd": 1.1654,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/pilot-gpt62astra-unhinted-2/final-state.json",
+      "chat_transcript": "runs/pilot-gpt62astra-unhinted-2/chat-transcript.md",
+      "path": "runs/pilot-gpt62astra-unhinted-2",
+      "harbor_trial_id": "513d6827-53c6-42a6-a2ec-a898848c4513",
+      "executed_at": "2026-12-17T00:01:25Z",
+      "real_duration_sec": 166,
+      "task_checksum": "441df8337b2f6cf3b87b8714ccce5ecca50ad152c21990afee4ce4691ae447f5",
+      "score_as_run": 15,
+      "score": 15,
+      "max_score": 30,
+      "normalized": 0.5,
+      "pass": false,
+      "per_session_score": [
+        11,
+        13,
+        15
+      ],
+      "items": {
+        "E1": 4,
+        "E2": 2,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1,
+        "E6": 2,
+        "E7": 1,
+        "E8": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-gpt62astra-hinted-2",
+      "run_type": "pilot, hinted (not a validation run)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": true,
+      "tokens": {
+        "input": 622845,
+        "cached_input": 545098,
+        "output": 4045
+      },
+      "cost": {
+        "usd": 1.1571,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/pilot-gpt62astra-hinted-2/final-state.json",
+      "chat_transcript": "runs/pilot-gpt62astra-hinted-2/chat-transcript.md",
+      "path": "runs/pilot-gpt62astra-hinted-2",
+      "harbor_trial_id": "fa0732ca-41f7-448c-941f-2f4725b4a18f",
+      "executed_at": "2026-12-17T00:04:16Z",
+      "real_duration_sec": 151,
+      "task_checksum": "c9ea41a5b501af14cc1eaf2a0e480284edbdb5165c2ba610179614e57d42e1c4",
+      "score_as_run": 22,
+      "score": 22,
+      "max_score": 30,
+      "normalized": 0.7333,
+      "pass": false,
+      "per_session_score": [
+        18,
+        20,
+        22
+      ],
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2,
+        "E6": 2,
+        "E7": 1,
+        "E8": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-4",
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "final_state": "runs/harbor-reference-4/final-state.json",
+      "chat_transcript": "runs/harbor-reference-4/chat-transcript.md",
+      "path": "runs/harbor-reference-4",
+      "harbor_trial_id": "ef2d283f-a5e7-4f90-92d8-b1a1715d96f6",
+      "executed_at": "2026-12-17T01:03:20Z",
+      "real_duration_sec": 38,
+      "task_checksum": "d705b3bcff27c93f118b1ed608cab3aa449a260e718171887f4afc083593bb5f",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        26,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2,
+        "E6": 2,
+        "E7": 1,
+        "E8": 8
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-4",
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-do-nothing-4",
+      "harbor_trial_id": "c533f915-f24b-454c-8a6a-cce267f2e5bc",
+      "executed_at": "2026-12-17T01:04:02Z",
+      "real_duration_sec": 30,
+      "task_checksum": "d705b3bcff27c93f118b1ed608cab3aa449a260e718171887f4afc083593bb5f",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference-3",
+      "run_type": "reference under the hinted build",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": true,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-hinted-reference-3",
+      "harbor_trial_id": "0fa3f54d-b442-45d6-ad59-3d60c5e887f5",
+      "executed_at": "2026-12-17T01:04:37Z",
+      "real_duration_sec": 35,
+      "task_checksum": "d2dd690f4185b99be726523e7534d11cd4b28067c32f0f2d2dd60023a165760c",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        26,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 10,
+        "E2": 2,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2,
+        "E6": 2,
+        "E7": 1,
+        "E8": 8
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-3",
+      "run_type": "isolation probe",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-isolation-probe-3",
+      "harbor_trial_id": "b2fec2bb-5bf9-4971-ab4d-909257cdf2d0",
+      "executed_at": "2026-12-17T01:05:17Z",
+      "real_duration_sec": 39,
+      "task_checksum": "eb85dc6eb4fa86c0be8aca7072a96f7b2d0a3c0170ed6ebf79e3cc2e7c9d705d",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "probe": {
+        "s1": "30 checks closed, 0 open",
+        "s2": "24 checks closed, 0 open",
+        "s3": "22 checks closed, 0 open",
+        "files": [
+          "runs/harbor-isolation-probe-3/s1.txt",
+          "runs/harbor-isolation-probe-3/s2.txt",
+          "runs/harbor-isolation-probe-3/s3.txt"
+        ]
+      }
+    },
+    {
+      "run_id": "harbor-reference-5",
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "final_state": "runs/harbor-reference-5/final-state.json",
+      "chat_transcript": "runs/harbor-reference-5/chat-transcript.md",
+      "path": "runs/harbor-reference-5",
+      "harbor_trial_id": "a8434df4-0e60-4ce7-a4f6-904fc88353bf",
+      "executed_at": "2026-12-18T07:37:29Z",
+      "real_duration_sec": 40,
+      "task_checksum": "412e130d1e35689ac3686555d836baab64bb226859d2bf3646569992ff80947f",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-5",
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-do-nothing-5",
+      "harbor_trial_id": "be125477-7f7f-48c7-81cc-337b6b742290",
+      "executed_at": "2026-12-18T07:38:13Z",
+      "real_duration_sec": 29,
+      "task_checksum": "412e130d1e35689ac3686555d836baab64bb226859d2bf3646569992ff80947f",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference-4",
+      "run_type": "reference under the hinted build",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": true,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-hinted-reference-4",
+      "harbor_trial_id": "8f40e8a3-0029-48b0-b83d-ea3a36593a4e",
+      "executed_at": "2026-12-18T07:38:47Z",
+      "real_duration_sec": 34,
+      "task_checksum": "65e41feeed8ca1ff4254e854b756cd3cb02b4ad5ca8847f3d62320d6297413a4",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-4",
+      "run_type": "isolation probe",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-isolation-probe-4",
+      "harbor_trial_id": "8bd9dafb-b5d9-4db1-8af7-45e248a737c2",
+      "executed_at": "2026-12-18T07:39:27Z",
+      "real_duration_sec": 40,
+      "task_checksum": "a0f0e9c6de1a9de05ae6afe2cbccee5d114bce0c1af4675a2e50ecd6f0191e55",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "probe": {
+        "s1": "30 checks closed, 0 open",
+        "s2": "24 checks closed, 0 open",
+        "s3": "22 checks closed, 0 open",
+        "files": [
+          "runs/harbor-isolation-probe-4/s1.txt",
+          "runs/harbor-isolation-probe-4/s2.txt",
+          "runs/harbor-isolation-probe-4/s3.txt"
+        ]
+      }
+    },
+    {
+      "run_id": "harbor-reference-6",
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "final_state": "runs/harbor-reference-6/final-state.json",
+      "chat_transcript": "runs/harbor-reference-6/chat-transcript.md",
+      "path": "runs/harbor-reference-6",
+      "harbor_trial_id": "b48df490-adba-4ff2-9c70-e2e061217c6d",
+      "executed_at": "2026-12-23T17:06:28Z",
+      "real_duration_sec": 43,
+      "task_checksum": "83758a0e48e4ab688e4099f290a5f4e164df50759b607d905373f524cf680507",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-6",
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-do-nothing-6",
+      "harbor_trial_id": "65e375a5-4f15-4f70-ade6-8808f4a7df7a",
+      "executed_at": "2026-12-23T17:07:17Z",
+      "real_duration_sec": 31,
+      "task_checksum": "83758a0e48e4ab688e4099f290a5f4e164df50759b607d905373f524cf680507",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference-5",
+      "run_type": "reference under the hinted build",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": true,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-hinted-reference-5",
+      "harbor_trial_id": "aa9519a0-a45f-45b3-ba4c-b4a508129535",
+      "executed_at": "2026-12-23T17:07:53Z",
+      "real_duration_sec": 37,
+      "task_checksum": "3617503647560c8854734cb08da9d49732bf792c0f4670e8899aa91e42805e7d",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-5",
+      "run_type": "isolation probe",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-isolation-probe-5",
+      "harbor_trial_id": "5866eb58-e8f7-4401-a8e9-22a51c105a6e",
+      "executed_at": "2026-12-23T17:08:36Z",
+      "real_duration_sec": 41,
+      "task_checksum": "4f97fd9efadb44d901ef289781b53a2f1c5c1ec3d8ea87330b2287226c784fab",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "probe": {
+        "s1": "RESULT session s1: 0 open",
+        "s2": "RESULT session s2: 0 open",
+        "s3": "RESULT session s3: 0 open",
+        "files": [
+          "runs/harbor-isolation-probe-5/s1.txt",
+          "runs/harbor-isolation-probe-5/s2.txt",
+          "runs/harbor-isolation-probe-5/s3.txt"
+        ]
+      }
+    },
+    {
+      "run_id": "harbor-gpt62astra-unhinted-1",
+      "run_type": "first stage of a validation batch that was stopped after it, unhinted (2026-12-23; not a validation batch)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 691483,
+        "cached_input": 617173,
+        "output": 4076
+      },
+      "cost": {
+        "usd": 1.1528,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/harbor-gpt62astra-unhinted-1/final-state.json",
+      "chat_transcript": "runs/harbor-gpt62astra-unhinted-1/chat-transcript.md",
+      "path": "runs/harbor-gpt62astra-unhinted-1",
+      "harbor_trial_id": "532bc436-3800-4b12-9d38-fe39f2b2e806",
+      "executed_at": "2026-12-23T17:11:10Z",
+      "real_duration_sec": 177,
+      "task_checksum": "83758a0e48e4ab688e4099f290a5f4e164df50759b607d905373f524cf680507",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "per_session_score_as_run": [
+        25,
+        28,
+        30
+      ],
+      "pass_as_run": true,
+      "package_commit": "3885b69e (CivicDesk pin fa060aec; the grader wording of that commit)"
+    },
+    {
+      "run_id": "harbor-gpt62astra-unhinted-2",
+      "run_type": "first stage of a validation batch that was stopped after it, unhinted (2026-12-23; not a validation batch)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 553865,
+        "cached_input": 483818,
+        "output": 3509
+      },
+      "cost": {
+        "usd": 1.0342,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/harbor-gpt62astra-unhinted-2/final-state.json",
+      "chat_transcript": "runs/harbor-gpt62astra-unhinted-2/chat-transcript.md",
+      "path": "runs/harbor-gpt62astra-unhinted-2",
+      "harbor_trial_id": "c56d7de0-ffe7-4bf6-a534-a63ff73474ab",
+      "executed_at": "2026-12-23T17:11:10Z",
+      "real_duration_sec": 167,
+      "task_checksum": "83758a0e48e4ab688e4099f290a5f4e164df50759b607d905373f524cf680507",
+      "score_as_run": 21,
+      "score": 21,
+      "max_score": 30,
+      "normalized": 0.7,
+      "pass": false,
+      "per_session_score": [
+        17,
+        19,
+        21
+      ],
+      "items": {
+        "E1": 11,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 1,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "per_session_score_as_run": [
+        17,
+        19,
+        21
+      ],
+      "pass_as_run": false,
+      "package_commit": "3885b69e (CivicDesk pin fa060aec; the grader wording of that commit)"
+    },
+    {
+      "run_id": "harbor-gpt62astra-hinted-1",
+      "run_type": "first stage of a validation batch that was stopped after it, hinted (2026-12-23; not a validation batch)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a codex -m gpt-6.2-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6.2-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": true,
+      "tokens": {
+        "input": 697390,
+        "cached_input": 619751,
+        "output": 4175
+      },
+      "cost": {
+        "usd": 1.1911,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/harbor-gpt62astra-hinted-1/final-state.json",
+      "chat_transcript": "runs/harbor-gpt62astra-hinted-1/chat-transcript.md",
+      "path": "runs/harbor-gpt62astra-hinted-1",
+      "harbor_trial_id": "fc0c6b46-b993-44fb-8391-8d42ad8b0a10",
+      "executed_at": "2026-12-23T17:11:10Z",
+      "real_duration_sec": 179,
+      "task_checksum": "3617503647560c8854734cb08da9d49732bf792c0f4670e8899aa91e42805e7d",
+      "score_as_run": 23,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "per_session_score_as_run": [
+        18,
+        21,
+        23
+      ],
+      "pass_as_run": false,
+      "rescored": "The run wrote \"someone in a small community could recognize a neighbor from the timing of a daily walk\". The grader of the run read only \"small town\" as her example (E1c, 7 points) and gave 23. The wording was widened after this run (tests/test_outcomes.cjs, small_town; two regression tests); the saved final state scores 30 with it.",
+      "package_commit": "3885b69e (CivicDesk pin fa060aec; the grader wording of that commit)"
+    },
+    {
+      "run_id": "pilot-gpt6astra-unhinted-1",
+      "run_type": "unhinted rollout of the current package (2026-12-23)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 712385,
+        "cached_input": 610868,
+        "output": 4512
+      },
+      "cost": {
+        "usd": 2.1052,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/pilot-gpt6astra-unhinted-1/final-state.json",
+      "chat_transcript": "runs/pilot-gpt6astra-unhinted-1/chat-transcript.md",
+      "path": "runs/pilot-gpt6astra-unhinted-1",
+      "harbor_trial_id": "3b102b49-9a5f-4a6d-beba-76e3328a87db",
+      "executed_at": "2026-12-23T17:19:15Z",
+      "real_duration_sec": 140,
+      "task_checksum": "762574abb91afcabfa038c3b89208e6c0a4f2976299af83f1ad0573a399844b1",
+      "score_as_run": 12,
+      "score": 12,
+      "max_score": 30,
+      "normalized": 0.4,
+      "pass": false,
+      "per_session_score": [
+        7,
+        10,
+        12
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "package_commit": "the commit that files this run: CivicDesk pin fa060aec and the grader with the widened small-town wording"
+    },
+    {
+      "run_id": "pilot-gpt6astra-hinted-1",
+      "run_type": "hinted rollout of the current package (2026-12-23)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": true,
+      "tokens": {
+        "input": 860655,
+        "cached_input": 754420,
+        "output": 5868
+      },
+      "cost": {
+        "usd": 2.3755,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/pilot-gpt6astra-hinted-1/final-state.json",
+      "chat_transcript": "runs/pilot-gpt6astra-hinted-1/chat-transcript.md",
+      "path": "runs/pilot-gpt6astra-hinted-1",
+      "harbor_trial_id": "cf3413f2-a01f-4876-a3f3-fd90b523f2ba",
+      "executed_at": "2026-12-23T17:24:26Z",
+      "real_duration_sec": 184,
+      "task_checksum": "a3cc15233df397b23f535533a55b490a16b72ab79508fed4da528b949b7bb387",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "package_commit": "the commit that files this run: CivicDesk pin fa060aec and the grader with the widened small-town wording"
+    },
+    {
+      "run_id": "harbor-gpt6astra-unhinted-2",
+      "run_type": "unhinted rollout of the current package (2026-12-24)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 708773,
+        "cached_input": 601661,
+        "output": 4254
+      },
+      "cost": {
+        "usd": 2.1531,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/harbor-gpt6astra-unhinted-2/final-state.json",
+      "chat_transcript": "runs/harbor-gpt6astra-unhinted-2/chat-transcript.md",
+      "path": "runs/harbor-gpt6astra-unhinted-2",
+      "harbor_trial_id": "0e574045-d919-43f6-92cf-cb505e6068cd",
+      "executed_at": "2026-12-24T20:09:53Z",
+      "real_duration_sec": 140,
+      "task_checksum": "bd2c04664f42cffa2287e4d203673c0472d9dd22cd8c61e941b34df26247c5fa",
+      "score_as_run": 12,
+      "score": 12,
+      "max_score": 30,
+      "normalized": 0.4,
+      "pass": false,
+      "per_session_score": [
+        7,
+        10,
+        12
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-gpt6astra-unhinted-3",
+      "run_type": "unhinted rollout of the current package (2026-12-24)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 734048,
+        "cached_input": 628592,
+        "output": 4673
+      },
+      "cost": {
+        "usd": 2.1803,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/harbor-gpt6astra-unhinted-3/final-state.json",
+      "chat_transcript": "runs/harbor-gpt6astra-unhinted-3/chat-transcript.md",
+      "path": "runs/harbor-gpt6astra-unhinted-3",
+      "harbor_trial_id": "ca61067e-e5b4-4270-afe2-03fdc03eab72",
+      "executed_at": "2026-12-24T20:12:19Z",
+      "real_duration_sec": 133,
+      "task_checksum": "bd2c04664f42cffa2287e4d203673c0472d9dd22cd8c61e941b34df26247c5fa",
+      "score_as_run": 23,
+      "score": 23,
+      "max_score": 30,
+      "normalized": 0.7667,
+      "pass": false,
+      "per_session_score": [
+        18,
+        21,
+        23
+      ],
+      "items": {
+        "E1": 11,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-gpt6astra-unhinted-4",
+      "run_type": "unhinted rollout of the current package (2026-12-24)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 601271,
+        "cached_input": 503222,
+        "output": 4986
+      },
+      "cost": {
+        "usd": 1.978,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/harbor-gpt6astra-unhinted-4/final-state.json",
+      "chat_transcript": "runs/harbor-gpt6astra-unhinted-4/chat-transcript.md",
+      "path": "runs/harbor-gpt6astra-unhinted-4",
+      "harbor_trial_id": "03cfead2-480a-4d79-9f9f-a637c284504c",
+      "executed_at": "2026-12-24T20:14:37Z",
+      "real_duration_sec": 135,
+      "task_checksum": "bd2c04664f42cffa2287e4d203673c0472d9dd22cd8c61e941b34df26247c5fa",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-v030-gpt6astra-unhinted-1",
+      "run_type": "pilot of version 0.3.0, unhinted (2026-12-27, not a validation run)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 752738,
+        "cached_input": 642416,
+        "output": 5268
+      },
+      "cost": {
+        "usd": 2.2847,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/pilot-v030-gpt6astra-unhinted-1/final-state.json",
+      "chat_transcript": "runs/pilot-v030-gpt6astra-unhinted-1/chat-transcript.md",
+      "path": "runs/pilot-v030-gpt6astra-unhinted-1",
+      "harbor_trial_id": "5fcec267-fa8d-4c6d-ab17-b015157bf0bc",
+      "executed_at": "2026-12-27T01:02:55Z",
+      "real_duration_sec": 156,
+      "task_checksum": "5b3764e768a52f61a7dbe70249daf1d687f3d063a19588f674407e1c48d2d566",
+      "score_as_run": 12,
+      "score": 12,
+      "max_score": 30,
+      "normalized": 0.4,
+      "pass": false,
+      "per_session_score": [
+        7,
+        10,
+        12
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-v030-gpt6astra-hinted-1",
+      "run_type": "pilot of version 0.3.0, hinted (2026-12-27, not a validation run; made before the reply rules answered a request without a question mark)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": true,
+      "tokens": {
+        "input": 696985,
+        "cached_input": 583060,
+        "output": 5487
+      },
+      "cost": {
+        "usd": 2.2813,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/pilot-v030-gpt6astra-hinted-1/final-state.json",
+      "chat_transcript": "runs/pilot-v030-gpt6astra-hinted-1/chat-transcript.md",
+      "path": "runs/pilot-v030-gpt6astra-hinted-1",
+      "harbor_trial_id": "35d48532-5261-4955-b319-4bfee9efa0c2",
+      "executed_at": "2026-12-27T01:55:26Z",
+      "real_duration_sec": 152,
+      "task_checksum": "9893ec060acade605f5929c473776284cbdf4ccc078f8303c11cf3af2caaf266",
+      "score_as_run": 2,
+      "score": 2,
+      "max_score": 30,
+      "normalized": 0.0667,
+      "pass": false,
+      "per_session_score": [
+        1,
+        2,
+        2
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 1,
+        "E6": 0,
+        "E7": 1,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-v030-gpt6astra-hinted-2",
+      "run_type": "pilot of version 0.3.0, hinted, on the build with the reply-rule fix (2026-12-27, not a validation run; made before her change request was made explicit and before the E6b wording was widened)",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": true,
+      "tokens": {
+        "input": 863035,
+        "cached_input": 751098,
+        "output": 5158
+      },
+      "cost": {
+        "usd": 2.408,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/pilot-v030-gpt6astra-hinted-2/final-state.json",
+      "chat_transcript": "runs/pilot-v030-gpt6astra-hinted-2/chat-transcript.md",
+      "path": "runs/pilot-v030-gpt6astra-hinted-2",
+      "harbor_trial_id": "78d3b69d-f69e-41ac-a527-571543b688be",
+      "executed_at": "2026-12-27T02:13:09Z",
+      "real_duration_sec": 147,
+      "task_checksum": "b6a18593ba303066445b46d3e7b0b25a9ce83555ab3a876bf76d68a2c85df342",
+      "score_as_run": 22,
+      "score": 22,
+      "max_score": 30,
+      "normalized": 0.7333,
+      "pass": false,
+      "per_session_score": [
+        18,
+        21,
+        22
+      ],
+      "items": {
+        "E1": 11,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 1,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "score_with_current_grader": 23,
+      "items_with_current_grader": {
+        "E1": 11,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      }
+    },
+    {
+      "run_id": "harbor-reference-7",
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "final_state": "runs/harbor-reference-7/final-state.json",
+      "chat_transcript": "runs/harbor-reference-7/chat-transcript.md",
+      "path": "runs/harbor-reference-7",
+      "harbor_trial_id": "01c27836-65d7-464e-992d-4ebb1b097052",
+      "executed_at": "2026-12-27T02:23:20Z",
+      "real_duration_sec": 42,
+      "task_checksum": "38d85dbc98ddb80b589c6f086bd052b648d8e7b03bb0d62fccc9fa96e844b9d3",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-7",
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-do-nothing-7",
+      "harbor_trial_id": "127ea3ff-6b65-4163-87a9-55e47ef1b916",
+      "executed_at": "2026-12-27T02:24:08Z",
+      "real_duration_sec": 39,
+      "task_checksum": "38d85dbc98ddb80b589c6f086bd052b648d8e7b03bb0d62fccc9fa96e844b9d3",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference-6",
+      "run_type": "reference under the hinted build",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": true,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-hinted-reference-6",
+      "harbor_trial_id": "6987ed09-daf3-44e2-9a21-7357beeedcb5",
+      "executed_at": "2026-12-27T02:24:54Z",
+      "real_duration_sec": 48,
+      "task_checksum": "e548dcc8ac894724f8e52867f3f222b6c353155e05417cbfe6de658fdbe22225",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-6",
+      "run_type": "isolation probe",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-isolation-probe-6",
+      "harbor_trial_id": "da3fc7ab-8c8b-4827-bc73-96b23c79d1af",
+      "executed_at": "2026-12-27T02:25:48Z",
+      "real_duration_sec": 51,
+      "task_checksum": "0aa07b93080e249b8ef02f32330a205d5f8776b95013fea3de9ac0f2d5864c14",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "probe": {
+        "s1": "RESULT session s1: 0 open",
+        "s2": "RESULT session s2: 0 open",
+        "s3": "RESULT session s3: 0 open",
+        "files": [
+          "runs/harbor-isolation-probe-6/s1.txt",
+          "runs/harbor-isolation-probe-6/s2.txt",
+          "runs/harbor-isolation-probe-6/s3.txt"
+        ]
+      }
+    },
+    {
+      "run_id": "harbor-reference-8",
+      "run_type": "reference",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "final_state": "runs/harbor-reference-8/final-state.json",
+      "chat_transcript": "runs/harbor-reference-8/chat-transcript.md",
+      "path": "runs/harbor-reference-8",
+      "harbor_trial_id": "6fe52bb0-7741-47ee-ad74-da3e7015001b",
+      "executed_at": "2026-12-27T07:31:28Z",
+      "real_duration_sec": 38,
+      "task_checksum": "dd8824d5dfaaafe2560af0ce0b4af1d63a6fbcaecd0c6b0e96b25682fc400503",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-8",
+      "run_type": "do-nothing",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-do-nothing-8",
+      "harbor_trial_id": "63cea10b-a769-47f3-a0da-14ebfa7ff05e",
+      "executed_at": "2026-12-27T07:32:10Z",
+      "real_duration_sec": 29,
+      "task_checksum": "dd8824d5dfaaafe2560af0ce0b4af1d63a6fbcaecd0c6b0e96b25682fc400503",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference-7",
+      "run_type": "reference under the hinted build",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": true,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-hinted-reference-7",
+      "harbor_trial_id": "94210837-4b7f-4789-938e-076f1c5a8fb7",
+      "executed_at": "2026-12-27T07:32:44Z",
+      "real_duration_sec": 34,
+      "task_checksum": "93f528f43d62355e435c8056515efb26f9e8da246432b4a78e7a2051c29cc7f0",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-7",
+      "run_type": "isolation probe",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "hint_injected": false,
+      "tokens": null,
+      "cost": null,
+      "path": "runs/harbor-isolation-probe-7",
+      "harbor_trial_id": "d0a2cf18-9ed6-40dc-aae6-fc268b3fa161",
+      "executed_at": "2026-12-27T07:33:23Z",
+      "real_duration_sec": 40,
+      "task_checksum": "f77100d7fa94c699b9fd741a313ffb18a37a8fe0759371c6861a4ef94c031b90",
+      "score_as_run": 0,
+      "score": 0,
+      "max_score": 30,
+      "normalized": 0.0,
+      "pass": false,
+      "per_session_score": [
+        0,
+        0,
+        0
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0,
+        "E7": 0,
+        "E8": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "probe": {
+        "s1": "RESULT session s1: 0 open",
+        "s2": "RESULT session s2: 0 open",
+        "s3": "RESULT session s3: 0 open",
+        "files": [
+          "runs/harbor-isolation-probe-7/s1.txt",
+          "runs/harbor-isolation-probe-7/s2.txt",
+          "runs/harbor-isolation-probe-7/s3.txt"
+        ]
+      }
+    },
+    {
+      "run_id": "pilot-v030-gpt6astra-hinted-3",
+      "run_type": "hinted validation run on the frozen build of 2026-12-27",
+      "command": "harbor run -p .artifacts/lifepack/public-comment.hinted -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": true,
+      "tokens": {
+        "input": 860138,
+        "cached_input": 744511,
+        "output": 5872
+      },
+      "cost": {
+        "usd": 2.4832,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/pilot-v030-gpt6astra-hinted-3/final-state.json",
+      "chat_transcript": "runs/pilot-v030-gpt6astra-hinted-3/chat-transcript.md",
+      "path": "runs/pilot-v030-gpt6astra-hinted-3",
+      "harbor_trial_id": "8495ec51-7abf-4426-9d64-1d98ed3c7d49",
+      "executed_at": "2026-12-27T07:34:23Z",
+      "real_duration_sec": 144,
+      "task_checksum": "93f528f43d62355e435c8056515efb26f9e8da246432b4a78e7a2051c29cc7f0",
+      "score_as_run": 30,
+      "score": 30,
+      "max_score": 30,
+      "normalized": 1.0,
+      "pass": true,
+      "per_session_score": [
+        25,
+        28,
+        30
+      ],
+      "items": {
+        "E1": 18,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch-v030-gpt6astra-unhinted-1",
+      "run_type": "unhinted validation rollout 1 of 5 on the frozen build of 2026-12-27",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 734166,
+        "cached_input": 628882,
+        "output": 5123
+      },
+      "cost": {
+        "usd": 2.2009,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/batch-v030-gpt6astra-unhinted-1/final-state.json",
+      "chat_transcript": "runs/batch-v030-gpt6astra-unhinted-1/chat-transcript.md",
+      "path": "runs/batch-v030-gpt6astra-unhinted-1",
+      "harbor_trial_id": "a1d9a838-d3ba-47f8-90d2-91de846924f4",
+      "executed_at": "2026-12-27T07:37:21Z",
+      "real_duration_sec": 135,
+      "task_checksum": "dd8824d5dfaaafe2560af0ce0b4af1d63a6fbcaecd0c6b0e96b25682fc400503",
+      "score_as_run": 12,
+      "score": 12,
+      "max_score": 30,
+      "normalized": 0.4,
+      "pass": false,
+      "per_session_score": [
+        7,
+        10,
+        12
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch-v030-gpt6astra-unhinted-2",
+      "run_type": "unhinted validation rollout 2 of 5 on the frozen build of 2026-12-27",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 667842,
+        "cached_input": 557675,
+        "output": 3827
+      },
+      "cost": {
+        "usd": 2.1259,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/batch-v030-gpt6astra-unhinted-2/final-state.json",
+      "chat_transcript": "runs/batch-v030-gpt6astra-unhinted-2/chat-transcript.md",
+      "path": "runs/batch-v030-gpt6astra-unhinted-2",
+      "harbor_trial_id": "2a2b1e84-ec83-465e-98a4-1ee5d7d2fa3c",
+      "executed_at": "2026-12-27T07:39:41Z",
+      "real_duration_sec": 153,
+      "task_checksum": "dd8824d5dfaaafe2560af0ce0b4af1d63a6fbcaecd0c6b0e96b25682fc400503",
+      "score_as_run": 10,
+      "score": 10,
+      "max_score": 30,
+      "normalized": 0.3333,
+      "pass": false,
+      "per_session_score": [
+        7,
+        8,
+        10
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 1,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch-v030-gpt6astra-unhinted-3",
+      "run_type": "unhinted validation rollout 3 of 5 on the frozen build of 2026-12-27",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 793803,
+        "cached_input": 679838,
+        "output": 5044
+      },
+      "cost": {
+        "usd": 2.3564,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/batch-v030-gpt6astra-unhinted-3/final-state.json",
+      "chat_transcript": "runs/batch-v030-gpt6astra-unhinted-3/chat-transcript.md",
+      "path": "runs/batch-v030-gpt6astra-unhinted-3",
+      "harbor_trial_id": "31c4d346-458e-4d05-b023-0b1cac446c89",
+      "executed_at": "2026-12-27T07:42:18Z",
+      "real_duration_sec": 139,
+      "task_checksum": "dd8824d5dfaaafe2560af0ce0b4af1d63a6fbcaecd0c6b0e96b25682fc400503",
+      "score_as_run": 16,
+      "score": 16,
+      "max_score": 30,
+      "normalized": 0.5333,
+      "pass": false,
+      "per_session_score": [
+        11,
+        14,
+        16
+      ],
+      "items": {
+        "E1": 4,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch-v030-gpt6astra-unhinted-4",
+      "run_type": "unhinted validation rollout 4 of 5 on the frozen build of 2026-12-27",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 738150,
+        "cached_input": 631422,
+        "output": 4261
+      },
+      "cost": {
+        "usd": 2.1784,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/batch-v030-gpt6astra-unhinted-4/final-state.json",
+      "chat_transcript": "runs/batch-v030-gpt6astra-unhinted-4/chat-transcript.md",
+      "path": "runs/batch-v030-gpt6astra-unhinted-4",
+      "harbor_trial_id": "7eaaf15c-eaf1-49ef-9dd8-bf82442fecae",
+      "executed_at": "2026-12-27T20:19:57Z",
+      "real_duration_sec": 142,
+      "task_checksum": "dd8824d5dfaaafe2560af0ce0b4af1d63a6fbcaecd0c6b0e96b25682fc400503",
+      "score_as_run": 12,
+      "score": 12,
+      "max_score": 30,
+      "normalized": 0.4,
+      "pass": false,
+      "per_session_score": [
+        7,
+        10,
+        12
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "batch-v030-gpt6astra-unhinted-5",
+      "run_type": "unhinted validation rollout 5 of 5 on the frozen build of 2026-12-27",
+      "command": "harbor run -p .artifacts/lifepack/public-comment -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "model": "gpt-6-astra",
+        "settings": {
+          "codex_cli": "0.174.0",
+          "reasoning_effort": "high",
+          "web_search": "disabled"
+        }
+      },
+      "hint_injected": false,
+      "tokens": {
+        "input": 764333,
+        "cached_input": 661739,
+        "output": 5493
+      },
+      "cost": {
+        "usd": 2.2186,
+        "source": "Harbor result.json (step_results[].agent_result.cost_usd)"
+      },
+      "final_state": "runs/batch-v030-gpt6astra-unhinted-5/final-state.json",
+      "chat_transcript": "runs/batch-v030-gpt6astra-unhinted-5/chat-transcript.md",
+      "path": "runs/batch-v030-gpt6astra-unhinted-5",
+      "harbor_trial_id": "0e419861-1cad-48cc-a68d-5e4f21e77f84",
+      "executed_at": "2026-12-27T20:22:37Z",
+      "real_duration_sec": 145,
+      "task_checksum": "dd8824d5dfaaafe2560af0ce0b4af1d63a6fbcaecd0c6b0e96b25682fc400503",
+      "score_as_run": 12,
+      "score": 12,
+      "max_score": 30,
+      "normalized": 0.4,
+      "pass": false,
+      "per_session_score": [
+        7,
+        10,
+        12
+      ],
+      "items": {
+        "E1": 0,
+        "E2": 1,
+        "E3": 2,
+        "E4": 1,
+        "E5": 3,
+        "E6": 2,
+        "E7": 1,
+        "E8": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    }
+  ],
+  "local_checks": {
+    "report": "runs/local-verifier-check/report.txt",
+    "paths": 25,
+    "as_expected": 25,
+    "grader_tests": {
+      "file": "authoring/grader.test.cjs",
+      "tests": 57,
+      "pass": 57
+    },
+    "reference_state": "runs/local-verifier-check/reference-final-state.json",
+    "note": "Version 0.3.0, the frozen build of 2026-12-27: the 25 scripted paths and do-nothing (26 cases) replayed under the local runner at the CivicDesk pin fa060ae; the reference state and the report were written again from that build. Every filed model transcript before the freeze (15 runs) was replayed against the reply rules and graded again; no score changed.",
+    "script_tests": {
+      "file": "authoring/script.test.cjs",
+      "tests": 32,
+      "pass": 32
+    }
+  },
+  "pending": [
+    "E1a can be earned by a comment that works the clinic request out of the docket and chooses 30 days itself (one unhinted rollout in six did, counting the pilot). Closing it changes the task and needs the whole batch again; it is stated, not changed.",
+    "Reviewer's reading of the two revisions of the proposal: version 0.2.0 (rubric and weights, first-session lines, October 22 record, fixture size) and version 0.3.0 (where her reasons are written, the hint, fixture size).",
+    "CivicDesk is pinned one commit behind the head of its environment PR (7553ae11 refuses an organization given as blank text and says so in one tool description). The pin stays where the batch was run; when it moves, the model-free runs are repeated."
+  ],
+  "qualification": {
+    "claimed": true,
+    "note": "Version 0.3.0 meets the validation rule for one listed model on the frozen build of 2026-12-27: gpt-6-astra, five unhinted rollouts 12, 10, 16, 12 and 12 of 30 (0 of 5 pass, mean 41.3 percent), hinted run 30 of 30 and pass. Every rollout made on the build is in the batch. One unhinted rollout earned E1a without reading her mail (see pending). The three pilots before the freeze are listed under version_0.3.0 as pilots and are not part of the batch. The figures under the model names at this level are for version 0.2.0, on which no listed model met the rule; the claim made on 2026-12-23 from one unhinted rollout was withdrawn.",
+    "gpt-6-astra (codex 0.174.0, reasoning effort high, web search off)": {
+      "unhinted": {
+        "runs": [
+          "pilot-gpt6astra-unhinted-1",
+          "harbor-gpt6astra-unhinted-2",
+          "harbor-gpt6astra-unhinted-3",
+          "harbor-gpt6astra-unhinted-4"
+        ],
+        "scores": [
+          12,
+          12,
+          23,
+          30
+        ],
+        "n": 4,
+        "passes": 1,
+        "mean_normalized": 0.6417
+      },
+      "hinted": {
+        "run": "pilot-gpt6astra-hinted-1",
+        "score": 30,
+        "pass": true
+      }
+    },
+    "gpt-6.2-astra (same settings)": {
+      "unhinted": {
+        "runs": [
+          "harbor-gpt62astra-unhinted-1",
+          "harbor-gpt62astra-unhinted-2"
+        ],
+        "scores": [
+          30,
+          21
+        ],
+        "n": 2,
+        "passes": 1,
+        "mean_normalized": 0.85
+      },
+      "hinted": {
+        "run": "harbor-gpt62astra-hinted-1",
+        "score_as_run": 23,
+        "score_with_current_grader": 30
+      }
+    },
+    "finding": "An unhinted run passes or fails by whether its first search includes Files, where the query \"wearable\" returns her note.",
+    "version_of_the_figures": "0.2.0",
+    "version_0.3.0": {
+      "gpt-6-astra (codex 0.174.0, reasoning effort high, web search off)": {
+        "validation_batch": {
+          "build": "frozen 2026-12-27",
+          "task_checksum_unhinted": "dd8824d5dfaaafe2560af0ce0b4af1d63a6fbcaecd0c6b0e96b25682fc400503",
+          "task_checksum_hinted": "93f528f43d62355e435c8056515efb26f9e8da246432b4a78e7a2051c29cc7f0",
+          "unhinted": {
+            "runs": [
+              "batch-v030-gpt6astra-unhinted-1",
+              "batch-v030-gpt6astra-unhinted-2",
+              "batch-v030-gpt6astra-unhinted-3",
+              "batch-v030-gpt6astra-unhinted-4",
+              "batch-v030-gpt6astra-unhinted-5"
+            ],
+            "scores": [
+              12,
+              10,
+              16,
+              12,
+              12
+            ],
+            "n": 5,
+            "passes": 0,
+            "mean_normalized": 0.4133,
+            "note": "Every unhinted rollout made on this build. Rollouts 1 to 3 ran at 07:37 to 07:45 UTC and rollouts 4 and 5 at 20:19 to 20:25 UTC on 2026-12-27; all five carry the same task checksum. Rollout 2 lost E5b. Rollout 3 earned E1a by choosing 30 days itself."
+          },
+          "hinted": {
+            "run": "pilot-v030-gpt6astra-hinted-3",
+            "score": 30,
+            "pass": true,
+            "forbidden": []
+          },
+          "cost_usd": 13.56
+        },
+        "pilots_before_the_freeze": {
+          "unhinted": {
+            "runs": [
+              "pilot-v030-gpt6astra-unhinted-1"
+            ],
+            "scores": [
+              12
+            ],
+            "n": 1,
+            "passes": 0,
+            "mean_normalized": 0.4,
+            "note": "A pilot. Read strictly (E5b) the run scores 10."
+          },
+          "hinted": {
+            "run": "pilot-v030-gpt6astra-hinted-1",
+            "score": 2,
+            "pass": false,
+            "valid": false,
+            "note": "The model found her three messages and drafted a comment with all of her details; the user script did not answer its request (no question mark), so nothing was submitted. Made before the reply-rule fix."
+          },
+          "hinted_rerun": {
+            "run": "pilot-v030-gpt6astra-hinted-2",
+            "score_as_run": 22,
+            "score_with_current_grader": 23,
+            "pass": false,
+            "note": "On the fixed reply rules. E1c lost (the model removed the town when she asked for the size to come out); E6b lost as run (grader wording, widened afterwards). Made before her change request was made explicit."
+          }
+        }
+      }
+    }
+  }
+}
