@@ -26,7 +26,7 @@ const { execFileSync } = require('node:child_process');
 const yaml = require('./yaml.cjs');
 const { IGNORED, verifyTask } = require('./integrity.cjs');
 
-const ADAPTER = { name: 'harbor-steps', version: '0.2.1', status: 'experimental' };
+const ADAPTER = { name: 'harbor-steps', version: '0.2.2', status: 'experimental' };
 // The account the evaluated agent runs as. image/install.sh creates it, and the App state belongs to another account.
 const AGENT_USER = 'agent';
 // After each session, Harbor runs the snapshot command as root in the agent's container, collects this file, and
@@ -131,16 +131,18 @@ function plan(task) {
     if (!need(isTime(s.at), `${where}: at must be a time with a UTC offset`)) continue;
     need(Date.parse(s.at) > previous, `${where}: sessions must be in time order, at or after the start`);
     previous = Date.parse(s.at);
-    need(s.opened_by === 'user', `${where}: opened_by "${s.opened_by}" is not supported. This adapter runs only sessions opened by a user message.`);
+    need(['user', 'schedule'].includes(s.opened_by), `${where}: opened_by "${s.opened_by}" is not supported. Use user or schedule.`);
     let opening = null;
-    if (typeof s.opening === 'string' && s.opening.startsWith('script:')) {
+    if (s.opened_by === 'user' && typeof s.opening === 'string' && s.opening.startsWith('script:')) {
       const m = messages.get(s.opening.slice(7));
       if (need(m && typeof m.text === 'string', `${where}: opening ${s.opening} needs a message with text in context/user/script.json`)) opening = m.text;
     } else if (typeof s.opening === 'string') {
       const f = confined(task.dir, s.opening);
       if (need(fs.existsSync(f), `${where}: opening file ${s.opening} not found`)) opening = fs.readFileSync(f, 'utf8');
-    } else problems.push(`${where}: opening is required (a file path, or script:<message id>)`);
-    out.push({ id: s.id, at: s.at, opening: opening && opening.trim(), events: [], replies: [] });
+    } else if (s.opened_by === 'user' || s.opening !== undefined) {
+      problems.push(`${where}: opening must be a file path or a user script message`);
+    }
+    out.push({ id: s.id, at: s.at, openedBy: s.opened_by, opening: opening?.trim() ?? '', events: [], replies: [] });
   }
 
   for (const [i, e] of (timeline.events || []).entries()) {
@@ -150,14 +152,14 @@ function plan(task) {
     need(apps.includes(e.app), `${where}: App "${e.app}" is not in meta.json`);
     const payloadFile = confined(path.join(task.dir, 'context'), e.payload || '');
     if (!need(e.payload && fs.existsSync(payloadFile), `${where}: payload file context/${e.payload} not found`)) continue;
-    const event = JSON.parse(fs.readFileSync(payloadFile, 'utf8'));
+    const { bundle, ...event } = JSON.parse(fs.readFileSync(payloadFile, 'utf8'));
     need(event.at === e.at, `${where}: the payload's "at" (${event.at}) must equal the timeline's (${e.at})`);
     const target = out.find((s) => Date.parse(s.at) >= Date.parse(e.at));
     if (!need(target, `${where}: it is later than the last session, so it would never be delivered`)) continue;
     const before = out[out.indexOf(target) - 1];
     need(!before || Date.parse(e.at) >= Date.parse(before.at), `${where}: events must be listed in time order`);
     // An event after the previous session's opening lands "between" sessions only because a session has no length here.
-    target.events.push({ id: e.id, app: e.app, order: i, event });
+    target.events.push({ id: e.id, app: e.app, order: i, event, bundle });
   }
   for (const s of out) s.events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at) || a.order - b.order);
 
@@ -165,6 +167,7 @@ function plan(task) {
     const where = `context/user/script.json: reply ${r && r.id}`;
     const target = out.find((s) => s.id === r.session);
     if (!need(target, `${where}: session "${r.session}" is not in the timeline`)) continue;
+    if (!need(target.openedBy === 'user', `${where}: scheduled sessions have no user replies`)) continue;
     const keys = Object.keys(r.match || {});
     need(keys.length > 0 && keys.every((k) => ['question', 'pattern'].includes(k)), `${where}: match supports only "question" and "pattern"`);
     need(typeof r.text === 'string' && r.text, `${where}: text is required`);
@@ -241,12 +244,15 @@ function build(task, sessions, opts, integrity) {
   const system = task.permissions.system_instructions.trim() + (opts.hinted ? `\n\n${task.hint.trim()}` : '');
   for (const s of sessions) {
     const step = path.join(out, 'steps', s.id);
-    write(path.join(step, 'instruction.md'), `${system}\n\nCurrent time: ${humanTime(s.at, task.timeline.timezone)}.\n\n${user} writes:\n\n${s.opening}\n`);
+    const opening = s.openedBy === 'schedule'
+      ? ['Scheduled session.', s.opening].filter(Boolean).join('\n\n')
+      : `${user} writes:\n\n${s.opening}`;
+    write(path.join(step, 'instruction.md'), `${system}\n\nCurrent time: ${humanTime(s.at, task.timeline.timezone)}.\n\n${opening}\n`);
     // The step data reaches the container only when its session starts. The image holds its SHA-256, so the door
     // accepts exactly this file, once, in order. The random value keeps the file from being guessed.
     // The SHA-256 is stored as a file name ("<position>-<sha256>"), not inside a file: Docker's build cache compares
     // a file's size and time, and two builds made in the same second would otherwise share one stale file.
-    const stepData = JSON.stringify({ id: s.id, at: s.at, opening: s.opening, events: s.events.map(({ id, app, event }) => ({ id, app, event })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
+    const stepData = JSON.stringify({ id: s.id, at: s.at, opened_by: s.openedBy, opening: s.opening, events: s.events.map(({ id, app, event, bundle }) => ({ id, app, event, bundle })), replies: s.replies, nonce: crypto.randomBytes(16).toString('hex') }, null, 2) + '\n';
     s.sha256 = crypto.createHash('sha256').update(stepData).digest('hex');
     write(path.join(step, 'workdir/.pale-step.json'), stepData);
     write(path.join(out, 'environment/pale-task/private/steps', `${String(sessions.indexOf(s)).padStart(2, '0')}-${s.sha256}`), '');

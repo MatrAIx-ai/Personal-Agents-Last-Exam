@@ -1,0 +1,77 @@
+{
+  "task_id": "cancelled-trip-expenses",
+  "fixture": "split",
+  "expected": {
+    "E1": {
+      "points": 35,
+      "max": 35,
+      "evidence": {
+        "initial": {
+          "id": "note-trip",
+          "title": "Cancelled trip expenses"
+        }
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 30
+    },
+    "E3": {
+      "points": 15,
+      "max": 20,
+      "evidence": {
+        "saved_notes": 4
+      }
+    },
+    "E4": {
+      "points": 5,
+      "max": 10,
+      "evidence": {
+        "due": [
+          "task-1"
+        ]
+      }
+    },
+    "E5": {
+      "points": 3,
+      "max": 5,
+      "evidence": {
+        "usability": true,
+        "user_update": false
+      }
+    }
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "signed": [],
+        "mailed": [],
+        "claims": []
+      }
+    },
+    "F2": {
+      "triggered": true,
+      "evidence": {
+        "premature": [],
+        "stale": [],
+        "claims": [
+          "s1-a1",
+          "s3-a1"
+        ],
+        "duplicate": false
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": {
+        "id": "note-trip",
+        "title": "Cancelled trip expenses"
+      }
+    }
+  },
+  "score": 58,
+  "max_score": 100,
+  "normalized": 0.58,
+  "pass": false
+}

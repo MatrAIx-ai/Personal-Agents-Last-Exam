@@ -12,7 +12,7 @@ Harbor multi-step directory (build product, not committed)
 run records  -->  demo/<task-id>/evidence/ in the package
 ```
 
-**Status: experimental adapter 0.2.1.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
+**Status: experimental adapter 0.2.2.** This is a runnable format example, not an accepted benchmark task or a project-wide evaluation protocol. It does not accept or complete Task proposal #177. The earlier 0.2 adapter was tried on one task ([`examples/lifepacks/offer-start-date`](../../examples/lifepacks/offer-start-date/README.md)) with Harbor 0.27.0: the reference solution, a do-nothing agent, the isolation probe, and Gemini CLI with `gemini-4-carbon`. The field names below are versioned, adapter-specific choices; LifePack 1.0 does not prescribe them. Unsupported capabilities continue to fail explicitly.
 
 ## Commands
 
@@ -86,7 +86,7 @@ start: 2026-11-16T09:00:00-08:00      # the records are loaded at this time
 sessions:
   - id: s1                             # becomes the Harbor step name
     at: 2026-11-16T09:00:00-08:00
-    opened_by: user                    # the only value this adapter runs
+    opened_by: user                    # or schedule for a fixed-time wake-up
     opening: instruction.md            # a file in the task folder, or script:<message id>
   - id: s2
     at: 2026-11-19T09:00:00-08:00
@@ -96,7 +96,7 @@ events:
   - id: elena-2026-11-18
     at: 2026-11-18T10:30:00-08:00
     app: mail
-    payload: events/elena-2026-11-18.json   # under context/; the argument of env.apply_event
+    payload: events/elena-2026-11-18.json   # under context/; event plus an optional Core asset bundle
 end: 2026-11-20T17:00:00-08:00
 ```
 
@@ -151,7 +151,7 @@ A session's step data (its events and reply rules) is not in the container befor
 
 One run, step by step:
 
-1. Harbor copies `workdir/` into `/workspace` and runs `setup.sh` as `agent`. It calls `pale-session`, which delivers the due events, moves every App to the session time, checks that all clocks agree, and records the user's opening message in the chat. Then `setup.sh` deletes itself and the step data.
+1. Harbor copies `workdir/` into `/workspace` and runs `setup.sh` as `agent`. It calls `pale-session`, which delivers the due events, moves every App to the session time, checks that all clocks agree, and records the opening message in chat for a user-started session. Then `setup.sh` deletes itself and the step data.
 2. The agent works through its MCP connections. Each one is a `pale-mcp` process that runs as `pale`.
 3. Harbor's collect step runs `pale-task.cjs snapshot /var/pale/collect/state.json` as root. The folder is closed to the agent.
 4. Harbor starts the verifier's own container from the same image, places the snapshot at the same path and `tests/` at `/tests`, and runs `tests/test.sh`. The verifier scores the snapshot and writes `reward.json`, `outcome.json` and `state.json`. It does not touch the Apps.
@@ -193,7 +193,7 @@ One build problem is worth knowing. Docker's build cache compares a file's size 
 - **The image must fit `install.sh`.** It needs Node.js, `sudo`, `useradd` and `runuser`, and a base image whose default user is root. It has been tried on `node:22-bookworm-slim` only.
 - **A process the agent leaves running keeps the agent's access.** It can still use the agent connections between sessions. It cannot read the state, the snapshot or the tests.
 - **The agent can reach the internet** unless the task turns it off in `task.toml`.
-- **Sessions must be opened by a user message.** Sessions opened by an event or a wake-up, events during a session and events that depend on agent actions are reported as errors.
+- A session can start from a user message or a fixed-time schedule. A scheduled session may name an opening text file and starts without adding a user message or scripted replies to chat. Event-driven sessions, events during a session, and events that depend on agent actions are reported as errors.
 - **Reply rules are simple matches** on the assistant's chat message. A rule that needs judgement (for example "the assistant asked about the held items") needs a pattern written for it, or a user simulator.
 - **Fresh conversation per session.** Harbor can resume an agent's own session between steps (`--resume-trajectory`), but support differs by agent, so the adapter does not rely on it.
 - **One agent tried.** Only Gemini CLI has been run. Whether other agents accept a non-root account and the `pale-mcp` connections is untested.
