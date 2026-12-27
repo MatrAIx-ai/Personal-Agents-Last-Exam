@@ -22,7 +22,7 @@ bash "$pkg/tools/manifest.sh" --check
 rubric=$(jq -r .rubric.file "$freeze")
 [[ $(sha256sum "$pkg/$rubric" | cut -d' ' -f1) == "$(jq -r .rubric.sha256 "$freeze")" ]]
 pin=$(jq -r .judge.pin "$freeze")
-jq -e --slurpfile pinned "$pkg/$pin" '.judge | .model==$pinned[0].model and .temperature==$pinned[0].temperature and .version==$pinned[0].version' "$freeze" >/dev/null
+jq -e --slurpfile pinned "$pkg/$pin" '.judge | .model==$pinned[0].model and .temperature==$pinned[0].temperature and .version==$pinned[0].version and .temperature=="default" and .reads==3 and .aggregation=="majority" and .store_reads==true and .reads==$pinned[0].reads and .aggregation==$pinned[0].aggregation and .store_reads==$pinned[0].store_reads' "$freeze" >/dev/null
 if ! jq -e '.status == "ready" and .model_batch_ready == true' "$freeze" >/dev/null; then
   echo "The model batch is blocked. See freeze.json and README.md." >&2
   exit 1

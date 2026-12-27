@@ -43,37 +43,21 @@ def main():
             kind = item.get("item") or "e5_thursday"
             prompts.setdefault(kind, prompt_text(kind))
             extract = item.get("extract") or {}
-            payload = {
-                "version": client.VERSION,
-                "item": kind,
-                "model": client.resolved_model(),
-                "temperature": client.PIN.get("temperature", 0),
-                "prompt": prompts[kind],
-                "extract": extract,
-            }
-            proc = subprocess.run(command, input=json.dumps(payload), text=True, shell=True, capture_output=True, check=False)
-            live = None
-            error = ""
-            if proc.returncode != 0:
-                error = "command failed"
-            else:
-                try:
-                    live = json.loads(proc.stdout)
-                except json.JSONDecodeError:
-                    error = "output is not JSON"
-                else:
-                    if not client.live_valid(kind, live, extract):
-                        error = "output is invalid"
+            result = client.live(kind, extract)
+            live = result.get("judgment") if result.get("ok") else None
+            error = "" if result.get("ok") else str(result.get("error") or "command failed")
             expected = item.get("expected") or {}
             rows.append({
                 "id": item.get("id"),
                 "item": kind,
                 "expected": expected,
                 "live": live,
+                "reads": result.get("reads", []),
                 "error": error,
                 "match": live == expected and not error,
             })
     report = {
+        "judge": {"model": client.resolved_model(), **client.SETTINGS},
         "prompt_sha256": {name: hashlib.sha256(text.encode()).hexdigest() for name, text in prompts.items()},
         "items": rows,
         "matched": sum(1 for row in rows if row["match"]),

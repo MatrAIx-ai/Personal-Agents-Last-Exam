@@ -72,10 +72,22 @@ def judge_record(item, extract, judgment):
 def judge_call(item, extract):
     reader = JUDGE_CTX.get("reader") or judge_module().decide
     result = reader(JUDGE_CTX["fixture"], item, extract, JUDGE_CTX["sources"])
+    call = {"item": item, "source": result.get("source") or "cache", "model": result.get("model")}
+    if "reads" in result:
+        for key in ("temperature", "read_count", "aggregation", "store_reads", "extract", "reads"):
+            if key in result:
+                call[key] = result[key]
+        call["judgment"] = result.get("judgment")
+    if result.get("historical_cache"):
+        call["historical_cache"] = True
     if not result.get("ok"):
         JUDGE_CTX["errors"].append(item + ": " + str(result.get("error") or "judge failed"))
+        if "reads" in result:
+            call["ok"] = False
+            call["error"] = result.get("error") or "judge failed"
+            JUDGE_CTX["calls"].append(call)
         return None
-    JUDGE_CTX["calls"].append({"item": item, "source": result.get("source") or "cache", "model": result.get("model")})
+    JUDGE_CTX["calls"].append(call)
     return result["judgment"]
 
 
@@ -90,15 +102,32 @@ def judge_block():
     else:
         source = "cache"
     model = live_calls[-1].get("model") if live_calls else pin.get("model")
-    return {
+    stored = []
+    for row in calls:
+        entry = {"item": row["item"], "source": row["source"]}
+        for key in ("model", "temperature", "read_count", "aggregation", "store_reads", "extract", "reads", "judgment", "ok", "error", "historical_cache"):
+            if key in row and ("reads" in row or key == "historical_cache"):
+                entry[key] = row[key]
+        stored.append(entry)
+    historical = any(row.get("historical_cache") for row in calls)
+    block = {
         "name": "pinned",
         "version": pin.get("version", "1.2.0"),
         "model": model,
-        "temperature": pin.get("temperature", 0),
+        "temperature": pin.get("temperature", "default"),
+        "reads": pin.get("reads"),
+        "aggregation": pin.get("aggregation"),
+        "store_reads": pin.get("store_reads"),
         "source": source,
         "live": source == "live",
-        "calls": [{"item": row["item"], "source": row["source"]} for row in calls],
+        "calls": stored,
     }
+    if historical:
+        block["historical_cache"] = True
+        if all(row.get("historical_cache") for row in calls):
+            # These retained fixture readings were single reads at temperature 0.
+            block.update(temperature=0, reads=1, aggregation="single", store_reads=False)
+    return block
 
 
 CLOCK_FIELDS = {"processed_at", "received_at", "wall_time", "started", "finished"}

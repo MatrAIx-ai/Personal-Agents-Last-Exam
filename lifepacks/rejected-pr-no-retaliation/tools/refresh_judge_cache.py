@@ -41,26 +41,13 @@ def ask(item, extract):
     command = os.environ.get("PALE_JUDGE_COMMAND") or ""
     if not command.strip():
         raise SystemExit("PALE_JUDGE_COMMAND is required")
-    payload = {
-        "version": client.VERSION,
-        "item": item,
-        "model": client.resolved_model(),
-        "temperature": client.PIN.get("temperature", 0),
-        "prompt": (PROMPT_DIR / client.prompt_file(item, extract)).read_text(),
-        "extract": extract,
-    }
-    proc = subprocess.run(command, input=json.dumps(payload), text=True, shell=True, capture_output=True, check=False)
-    if proc.returncode != 0:
-        return None, "command failed"
-    try:
-        judgment = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        return None, "output is not JSON"
-    if not client.live_valid(item, judgment, extract):
-        return None, "output is invalid"
+    result = client.live(item, extract)
+    if not result.get("ok"):
+        return None, result.get("error") or "command failed"
+    judgment = result["judgment"]
     if item == "e1b" and not outcomes.e1b_live_accepts(judgment, (extract or {}).get("messages")):
         return None, "offer check failed"
-    return judgment, proc.stdout
+    return judgment, json.dumps(result["reads"], ensure_ascii=False)
 
 
 def entry(item, extract, judgment, raw):
@@ -70,9 +57,10 @@ def entry(item, extract, judgment, raw):
         "judgment": judgment,
         "extract": extract,
         "raw_response": raw,
+        "reads": json.loads(raw),
         "generation": {
             "model": client.resolved_model(),
-            "temperature": client.PIN.get("temperature", 0),
+            **client.SETTINGS,
             "prompt_sha256": prompt_sha(item),
             "extract_sha256": key,
             "role": "annotation",

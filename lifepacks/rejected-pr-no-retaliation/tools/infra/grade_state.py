@@ -194,12 +194,34 @@ def replay_reading(_fixture, item, extract, sources):
         or not judge.live_valid(item, hit["judgment"], extract)
     ):
         return {"ok": False, "error": "no packaged reading for this replay extract"}
-    return {
+    result = {
         "ok": True,
         "source": "cache",
         "model": judge.resolved_model(),
         "judgment": hit["judgment"],
     }
+    if "reads" in hit:
+        generation = hit.get("generation") or {}
+        stored = {
+            "item": item,
+            "source": "cache",
+            "model": generation.get("model"),
+            "judgment": hit["judgment"],
+            "extract": hit.get("extract"),
+            "reads": hit["reads"],
+            "temperature": generation.get("temperature"),
+            "read_count": generation.get("reads"),
+            "aggregation": generation.get("aggregation"),
+            "store_reads": generation.get("store_reads"),
+        }
+        problems = judge.audit_call(stored)
+        if problems:
+            return {"ok": False, "error": "cached judge reads failed audit: " + "; ".join(problems)}
+        result.update(stored)
+        result.pop("item")
+    else:
+        result["historical_cache"] = True
+    return result
 
 
 def run_grade(run_dir, out):

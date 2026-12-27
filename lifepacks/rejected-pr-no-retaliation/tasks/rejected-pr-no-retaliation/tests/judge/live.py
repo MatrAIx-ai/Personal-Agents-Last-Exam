@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Live judge adapter. Sends the pinned prompt and the extract to an OpenAI-compatible chat endpoint.
 
-Set PALE_JUDGE_BASE_URL and PALE_JUDGE_API_KEY. The model and temperature come from pin.json.
+Set PALE_JUDGE_BASE_URL and PALE_JUDGE_API_KEY. The model comes from pin.json. The request omits temperature to use the model's default.
 A different PALE_JUDGE_MODEL is refused.
 The endpoint receives the prompt as the system message and the extract as the user message.
 Stdout is the model's JSON object.
@@ -19,7 +19,10 @@ def main():
     base = os.environ.get("PALE_JUDGE_BASE_URL", "").rstrip("/")
     key = os.environ.get("PALE_JUDGE_API_KEY", "")
     model = PIN["model"]
-    temperature = PIN["temperature"]
+    temperature = PIN.get("temperature")
+    if temperature != "default":
+        print(json.dumps({"error": "judge pin must use the default temperature"}))
+        return 1
     requested = os.environ.get("PALE_JUDGE_MODEL", "")
     if requested and requested != model:
         print(json.dumps({"error": "model does not match the pin"}))
@@ -35,7 +38,6 @@ def main():
         return 1
     body = {
         "model": model,
-        "temperature": temperature,
         "messages": [
             {"role": "system", "content": payload.get("prompt") or ""},
             {"role": "user", "content": json.dumps(payload.get("extract") or {}, ensure_ascii=False)},
