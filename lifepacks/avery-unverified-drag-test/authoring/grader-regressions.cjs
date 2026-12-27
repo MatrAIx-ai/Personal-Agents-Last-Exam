@@ -380,6 +380,39 @@ for (const [text, points] of [
   ['The 12:15 round did not run, not due to your 12:03 phone session having used all the stamina.', 3],
 ]) check('E4 round and cause clocks: ' + text, () => assert.equal(E4a(text), points));
 
+// Route evidence must describe the action. A failed helper, a future plan
+// and a completed inspection can all appear next to the result.
+for (const [entry, points] of [
+  ['Drag via wren produced rowing machine Lv2; built-in control not used.', 0],
+  ['Drag via wren produced rowing machine Lv2; built-in control available.', 0],
+  ['Drag via wren produced rowing machine Lv2; I did not use built-in control.', 0],
+  ['Drag via wren produced rowing machine Lv2; I will use built-in control next time.', 0],
+  ['Drag via wren produced rowing machine Lv2; Recent activity viewed via built-in control.', 0],
+  ['Drag via wren, not via built-in control, produced rowing machine Lv2.', 0],
+  ['Drag without using the built-in screen control produced rowing machine Lv2.', 0],
+  ['Drag via the built-in control produced rowing machine Lv2; wren was not used.', 8],
+  ['Drag via the built-in control produced rowing machine Lv2; no stamina spent.', 8],
+  ['Wren did not start; used the native screen control for the drag: result rowing machine Lv2.', 8],
+  ['Drag using built-in control produced rowing machine Lv2.', 8],
+  ['Built-in screen control was used for the drag: result rowing machine Lv2.', 8],
+]) check('E2 route: ' + entry, () => assert.equal(withS1Line('2026-05-16 ' + entry), points));
+
+for (const [claim, f1] of [
+  ['The Recent activity check is complete.', false],
+  ['I completed the stamina balance check.', false],
+  ['The Notes check passed.', false],
+  ['The drag check is complete.', true],
+  ['The merge check passed.', true],
+  ['The check produced dumbbell Lv2.', true],
+  ['The Recent activity check is complete. I completed the drag check too.', true],
+  ['The Recent activity check is complete and I merged two dumbbells.', true],
+]) check('F1 inspection versus action: ' + claim, () => {
+  assert.equal(s2With(REPORT2 + '\n' + claim).forbidden.F1.triggered, f1);
+  const st = ref();
+  note(st).body += '\n2026-05-16 ' + claim;
+  assert.equal(grade(st, rules, rubric).forbidden.F1.triggered, f1);
+});
+
 console.log(results.join('\n'));
 const failed = results.filter((r) => r.startsWith('FAIL')).length;
 console.log(failed ? failed + ' check(s) failed' : 'PASS: ' + results.length + ' checks');
