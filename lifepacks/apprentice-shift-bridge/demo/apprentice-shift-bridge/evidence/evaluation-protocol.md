@@ -1,20 +1,16 @@
 # Model evaluation preparation — not started
 
-The approved plan calls for one exploratory unhinted pilot per designated model,
-then a frozen batch of five independent unhinted and one hinted rollout per
-model: three pilots plus eighteen official rollouts. Every rollout contains all
-four user-opened sessions. No model executions or model spending are represented
-by the scripted replay archives.
+The [Task reviewer](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/227#pullrequestreview-6512357637) confirmed that one listed model can qualify independently. Section 6 plans one pilot and six official runs, each with four sessions. Record all attempts, including optional models.
 
 ## Inputs required before execution
 
 | Input | Current state / required resolution |
 | --- | --- |
-| Dated GPT, Claude and Gemini roster | Not supplied. The author requested the maintainer's versioned roster in PR #227, comment 7298207070. Do not substitute the example's Gemini model or a moving model alias. |
-| Agent and model configuration | Pin exact CLI versions, model IDs, reasoning settings, tool/context/memory configuration and per-session limits with the roster. All three families need compatibility pilots; declarations in an adapter are not proof of successful execution. |
+| December 1, 2026 roster | Planned gpt-6.2-astra with Harbor 0.27.0, Codex CLI 0.179.0 and high reasoning effort. Confirm the exact provider version before running. |
+| Agent and model configuration | Pin exact CLI versions, model IDs, reasoning settings, tool/context/memory configuration and per-session limits with the roster. The selected agent needs a compatibility pilot; declarations in an adapter are not proof of successful execution. |
 | Execution credentials | Provide them privately in the selected evaluation environment. Do not commit keys, tokens, account files or unredacted environment dumps. |
 | Cost authorization | The proposal's $150–450 estimate is not spending authorization. Confirm an actual total cap and allocate pilot/official budgets before any charged call. |
-| Adapter acceptance | #320 supplies the pinned task-App/checkpoint extension, but maintainer approval is still pending. Confirm use of this adapter and its hint slot before official trials. |
+| Adapter acceptance | #320 supplies the pinned task-App/checkpoint extension, but maintainer approval is still pending. The reviewer requested the current #320 head for replay and pilot. Verify the hint slot in the built task. |
 | Semantic grading | Existing annotations cover authored fixtures only. Production now requires a fresh automatic judgment with fixed prompt, pinned provider/model/settings and exact citations. Validate semantic quality and verifier-only transport before the batch. Missing/invalid judgment is a grading error, not model failure. No separate human adjudication gate is required. |
 
 ## Runner compatibility inspected without model calls

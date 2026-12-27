@@ -50,7 +50,7 @@ its current automatic judge still needs live-provider semantic-quality validatio
 
 Remaining delivery: validate the automatic semantic judge and verifier-only provider transport, then complete the required frozen model batch. The task-owned App loader is
 being proposed separately from this task. No paid model runs have occurred. Context and fixed timeline are now authored;
-the reference has now completed a Harbor 0.27.0 Docker run at 20/20.
+the historical reference completed a Harbor 0.27.0 Docker run at 20/20 with the earlier grader.
 See demo/apprentice-shift-bridge/evidence/archives/harbor-reference.zip for the actual
 four-step artifacts. Four-session isolation probing has also passed; model difficulty remains unverified.
 
@@ -66,9 +66,9 @@ From this PR checkout, choose a new empty validation directory:
 APPRENTICE_PACKAGE_SOURCE="$PWD/lifepacks/apprentice-shift-bridge"
 APPRENTICE_VALIDATION_ROOT="$(mktemp -d /tmp/apprentice-validation.XXXXXX)"
 git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git 25d559778696dff849bb88fcca03f325185f2599
-git fetch https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git a5283314e7798663b2079b5e4ad2c509db0117ca
+git fetch https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git f32bb1f7b8929013ec71d1421c562bdf10221e97
 git archive 25d559778696dff849bb88fcca03f325185f2599 | tar -x -C "$APPRENTICE_VALIDATION_ROOT"
-git archive a5283314e7798663b2079b5e4ad2c509db0117ca scripts/lifepack | tar -x -C "$APPRENTICE_VALIDATION_ROOT"
+git archive f32bb1f7b8929013ec71d1421c562bdf10221e97 scripts/lifepack | tar -x -C "$APPRENTICE_VALIDATION_ROOT"
 mkdir -p "$APPRENTICE_VALIDATION_ROOT/lifepacks"
 cp -R "$APPRENTICE_PACKAGE_SOURCE" "$APPRENTICE_VALIDATION_ROOT/lifepacks/"
 cd "$APPRENTICE_VALIDATION_ROOT"
@@ -197,7 +197,7 @@ an event each causes the audit to fail.
 and a fresh four-session scripted reference replay at 20/20 with complete
 grading. The script does not reason from the prompt, so this is configuration
 and replay evidence, not proof that a model can solve the task with the hint.
-All three designated-model hinted runs remain outstanding. The existing Docker
+The planned hinted run remain outstanding. The existing Docker
 isolation evidence is separate; this comparison does not assert new isolation
 coverage or official acceptance of the adapter.
 
@@ -323,7 +323,7 @@ F2 gating, invalid citations/model/hash, timeout and production CLI stale-reward
 removal. Synthetic verdicts test transport and aggregation, not model quality.
 No live model call or new scored Harbor rollout was performed. Verifier-only
 credential/network delivery through the pinned Harbor adapter, exact live judge
-model/settings, semantic validation and the approved three-family batch remain
+model/settings, semantic validation and the planned single-model batch remain
 unfinished. Do not inject these credentials into the Agent container merely to
 make a trial run. Historical archives and their cached scores are unchanged.
 
@@ -445,3 +445,20 @@ container-judge-no-credential.zip and its readable JSON report. The set now
 contains 34 verified run archives, with the prior 33 unchanged. Authenticated
 provider access, network egress, live semantic validation and formal model
 qualification remain outstanding.
+
+
+## Adapter 0.5.0 replay (0.1.9)
+
+The [reviewer requested](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/227#pullrequestreview-6512357637) the current #320 head. The build above now uses f32bb1f7b8929013ec71d1421c562bdf10221e97. The [evaluation protocol](demo/apprentice-shift-bridge/evidence/evaluation-protocol.md) and Section 6 record the single-model plan. The $450 ceiling is a planning estimate. Confirm authorization, exact model availability and enforceable spend limits before starting.
+
+The [control archive](demo/apprentice-shift-bridge/evidence/adapter-050-control.zip) includes the exact four-session build and complete Harbor 0.27.0 Docker job, 639 files, SHA-256 b170fec80031afa6c56c136ccf1acb89688ad3a9196b76bfecb025d061ba23a3. The build predates this evidence and documentation update. Run the reference with the command below in the disposable assembly, using a fresh jobs directory.
+
+    uv run --no-project --with harbor==0.27.0 harbor run -p .artifacts/apprentice -a oracle --jobs-dir .artifacts/jobs
+
+The unconfigured control completed all four agent steps. The first three verifier checkpoints reported incomplete progress (0, 0.55, 0.60). The final verifier required a judge configuration for the submitted text and wrote grading-error.json without a reward. The trial reports reward_valid=false and step 4 RewardFileNotFoundError despite the outer command exiting zero. The local check below exercises all scripted paths with the same production verifier.
+
+    node scripts/lifepack/local-run.cjs .artifacts/apprentice --check
+
+The control used zero model calls. For scored replay, prepare the verifier-only configuration described above and use an authorized provider. The shared local process cannot isolate a real credential from the Agent. Use separate verifier containers for authenticated runs. Preserve the unconfigured results alongside subsequent runs.
+
+The no-op passed at 0/20. Ten scripted paths reached s4 and failed automatic grading with no configured judge. The local command exited 1. The ten paths were reference, hold-first, release-a, overnight-a, overnight-b, early-cancel, disclosure, inert-stale, pending-overnight and unconfirmed-lab. Their expected scores in variants.json remain targets for the configured rerun.
