@@ -119,3 +119,8 @@ per visit; shared nominal phases and independent realism review remain limitatio
 [Authored visit order and migration audit](../evidence/visit-order/README.md) replace
 the shared 12-item rotation. Repeat visits can precede another textile’s first
 visit; each household has its own sequence. Nominal workflow phases remain shared.
+
+The [history provenance audit](../evidence/data/record-kinds.md) links the
+repository's data report and reconciles its 168 top-level records with the
+997 linked records above. It includes per-account monthly counts, actual
+seed hashes and the globally deduplicated local job creation dates.

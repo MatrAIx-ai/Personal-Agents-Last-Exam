@@ -1,0 +1,50 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "mendline",
+  "product": "a fictional textile repair workshop",
+  "timezone": "America/New_York",
+  "seed_files": [
+    "dataset/partitions/ruth/seed.json",
+    "dataset/partitions/devin/seed.json",
+    "dataset/partitions/cam/seed.json",
+    "dataset/partitions/lee/seed.json"
+  ],
+  "clocks": {
+    "dataset/partitions/ruth/seed.json": "2026-12-31T23:59:59-05:00",
+    "dataset/partitions/devin/seed.json": "2026-12-31T23:59:59-05:00",
+    "dataset/partitions/cam/seed.json": "2026-12-31T23:59:59-05:00",
+    "dataset/partitions/lee/seed.json": "2026-12-31T23:59:59-05:00"
+  },
+  "labels": "evidence/data/labels.json",
+  "selection": "All saved textiles and all requests in all four authored histories, including cancelled and unresolved visits.",
+  "pictures": {
+    "policy": "Original diagrams and generated initial-condition images. See dataset/photos/provenance.json.",
+    "licence": "MIT"
+  },
+  "kinds": [
+    {
+      "kind": "items",
+      "path": "items",
+      "id_field": "id",
+      "public": false,
+      "date_field": null,
+      "people": "invented",
+      "people_fields": [
+        "owner_ref"
+      ],
+      "picture_fields": [
+        "attachments"
+      ],
+      "reason": "A private inventory of owned or entrusted textiles and their original parts."
+    },
+    {
+      "kind": "jobs",
+      "path": "jobs",
+      "id_field": "id",
+      "public": false,
+      "date_field": "created_at",
+      "people": "invented",
+      "reason": "Account-specific damage descriptions, offers, tickets, payments and remedies."
+    }
+  ]
+}
