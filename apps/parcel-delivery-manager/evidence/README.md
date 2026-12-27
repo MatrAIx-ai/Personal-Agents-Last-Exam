@@ -11,7 +11,7 @@ Screenshots do not prove that controls work. The same flows are asserted, withou
 | Item | Value |
 | --- | --- |
 | App | `parcel-delivery-manager` 0.4.0 |
-| App code | commit `de1249f4de6aac6b4565be5a75b446fbff13b460`; the App's code, page and data are unchanged since |
+| App code | commit `47a65b0b6b6ee02d52733a1625d5cdced8d55a33`; the App's code, page and data are unchanged since |
 | Host | runtime/web/server.cjs (shared Web Host), public runtime 1.6.0 |
 | Browser | Chromium 159.0.8154.112 (Playwright), Node.js v22.24.0 |
 | Viewport | 1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px); device scale factor 1 |
@@ -617,9 +617,9 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 - 3 cards, nearest first: P01 180 m, P03 870 m, P02 1.5 km
 - The map shows the same 3 points as numbered pins, and a house where Home (418 Larchmere Row) is
-- Under the map: "Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec."
+- Under the map: "Map services and data available from U.S. Geological Survey, National Geospatial Program."
 - Pin 2 and card 2, "Quay Street depot counter", are both marked; the address is "/locations?point=P03"
-- The card shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 08:00–18:00 (Toronto time)"
+- The card shows "30 Quay Street, Harlow Bay", Counter, Step-free, Open now, "Mon–Sat 08:00–18:00 (Detroit time)"
 
 **State read independently.**
 
@@ -704,7 +704,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Status "Ready for pickup"; top of the page "Collect by — Fri 6 Mar 2026, 10:00 Toronto time", beside the icon for a counter
+- Status "Ready for pickup"; top of the page "Collect by — Fri 6 Mar 2026, 10:00 Detroit time", beside the icon for a counter
 - Pass card with the code, valid at the point until the deadline
 
 **State read independently.**
@@ -818,8 +818,8 @@ A page is left out of both measurement lists when its counterpart cannot be open
 **Observed on the page.**
 
 - The recipient's pass K7QM-4R2X
-- Top of the page: "Collect by — Wed 4 Mar 2026, 10:00 Toronto time", beside the icon for a counter
-- "Authorize a collector — Until Wed 4 Mar 2026, 10:00 Toronto time at the latest."
+- Top of the page: "Collect by — Wed 4 Mar 2026, 10:00 Detroit time", beside the icon for a counter
+- "Authorize a collector — Until Wed 4 Mar 2026, 10:00 Detroit time at the latest."
 
 **State read independently.**
 
@@ -840,12 +840,12 @@ A page is left out of both measurement lists when its counterpart cannot be open
 **Observed on the page.**
 
 - Choices from "Mon 2 Mar 2026, 10:00" to "Wed 4 Mar 2026, 10:00 — latest allowed", one per hour
-- "Valid until (Toronto time)": "Wed 4 Mar 2026, 07:00" is chosen
+- "Valid until (Detroit time)": "Wed 4 Mar 2026, 07:00" is chosen
 - Address "/track/S002/authorize"
 
 **State read independently.**
 
-- Agent MCP options.get: delegation latest_expires_at 2026-03-04T15:00:00Z (10:00 in Toronto), as_of 2026-03-02T14:00:00Z
+- Agent MCP options.get: delegation latest_expires_at 2026-03-04T15:00:00Z (10:00 in Detroit), as_of 2026-03-02T14:00:00Z
 
 **Acceptance checks.** "Authorization form offers saved collectors and defaults to the latest allowed time"; "The end of an authorization is chosen from full hours in the pickup point's zone, from the next hour to the latest allowed" in `tests/web/acceptance.cjs`.
 
@@ -861,7 +861,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Review: "Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Toronto time with their own pass."
+- Review: "Alex Rivera will be able to collect Two paperback books at Larchmere Pharmacy counter until Wed 4 Mar 2026, 07:00 Detroit time with their own pass."
 - The form says the collector cannot change the parcel or authorize anyone else
 
 **State read independently.**
@@ -882,11 +882,11 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Back on "/track/S002": row "Alex Rivera — Current — until Wed 4 Mar 2026, 07:00 Toronto time" with Revoke and Replace
+- Back on "/track/S002": row "Alex Rivera — Current — until Wed 4 Mar 2026, 07:00 Detroit time" with Revoke and Replace
 
 **State read independently.**
 
-- Agent MCP grants.list: G001 for person-alex, valid_now true, expires_at 2026-03-04T12:00:00Z (07:00 in Toronto)
+- Agent MCP grants.list: G001 for person-alex, valid_now true, expires_at 2026-03-04T12:00:00Z (07:00 in Detroit)
 - Infra snapshot: two active passes for S002, the recipient's and the collector's
 
 **Acceptance checks.** "Authorization appears as current"; "Agent MCP sees the authorization and the collector's pass" in `tests/web/acceptance.cjs`.
@@ -906,7 +906,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 - My deliveries listed one parcel; its page is headed "Authorized pickup" where the recipient sees a tracking number
 - Alex's own pass, with a different code from the recipient's
 - No tracking number, sender, home address, delivery plan, change control or tracking history anywhere on the page
-- Top of the page: "Collect by Wed 4 Mar 2026, 10:00 Toronto time"; progress bar at "Ready for pickup", with no times of the delivery
+- Top of the page: "Collect by Wed 4 Mar 2026, 10:00 Detroit time"; progress bar at "Ready for pickup", with no times of the delivery
 
 **State read independently.**
 
@@ -927,7 +927,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Review: "This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Toronto time. That pass stops working at once." The person is named; no authorization ID is shown
+- Review: "This replaces Alex Rivera's authorization, which was valid until Wed 4 Mar 2026, 07:00 Detroit time. That pass stops working at once." The person is named; no authorization ID is shown
 - Address "/track/S002/authorize?replace=G001"; "Replaces authorization" is preselected with Alex Rivera's
 
 **State read independently.**
@@ -1039,7 +1039,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 **Observed on the page.**
 
 - Status "Delivery failed" with the reason "Nobody was available to receive the parcel.", beside the icon for a failed delivery
-- Top of the page: "Choose a new option by — Fri 6 Mar 2026, 15:00 Toronto time"
+- Top of the page: "Choose a new option by — Fri 6 Mar 2026, 15:00 Detroit time"
 - Progress bar: the third stage reads "Delivery failed"; the navigation counts 3 parcels that need attention
 - Manage delivery offers the recovery options: Change delivery date, Deliver to another address, Hold the parcel, Send to a pickup point
 
@@ -1142,7 +1142,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Status "Returning to sender"; reason "No delivery option was chosen by Fri 6 Mar 2026, 15:00 Toronto time after the failed delivery attempt …"
+- Status "Returning to sender"; reason "No delivery option was chosen by Fri 6 Mar 2026, 15:00 Detroit time after the failed delivery attempt …"
 - "No changes available — The parcel is being returned to the sender."; the progress bar now ends in "Returned to sender"
 
 **State read independently.**
@@ -1227,7 +1227,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Address.** `/locations`
 
-**Action.** In another run, Infra loads the ledger as it stood on 26 Nov 2025 at 11:00 Toronto time (scripts/load-seed.cjs history --as-of 2025-11-26T16:00:00Z). Go to "Pickup points".
+**Action.** In another run, Infra loads the ledger as it stood on 26 Nov 2025 at 11:00 Detroit time (scripts/load-seed.cjs history --as-of 2025-11-26T16:00:00Z). Go to "Pickup points".
 
 **Expected.** The run holds only what had happened by then, and that moment falls inside a pickup-point incident: the Foundry Lane lockers are closed, on their card and on the map.
 
@@ -1387,7 +1387,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Row "Linen bedding": "Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Toronto time", tagged "Pickup point closed"
+- Row "Linen bedding": "Wexcombe Market service desk is closed. It cannot be collected there now. The deadline has not moved: Thu 5 Mar 2026, 10:00 Detroit time", tagged "Pickup point closed"
 
 **State read independently.**
 
@@ -1407,8 +1407,8 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Top of the page: "Pickup point closed — the deadline has not moved", "Thu 5 Mar 2026, 10:00 Toronto time", "… is closed: Flooding in the market hall; closed until further notice. It cannot be collected there while the point is closed."
-- Pass: "Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Toronto time; the pickup deadline has not moved."
+- Top of the page: "Pickup point closed — the deadline has not moved", "Thu 5 Mar 2026, 10:00 Detroit time", "… is closed: Flooding in the market hall; closed until further notice. It cannot be collected there while the point is closed."
+- Pass: "Wexcombe Market service desk is closed. This pass cannot be used there while the point is closed. It stays valid until Thu 5 Mar 2026, 10:00 Detroit time; the pickup deadline has not moved."
 
 **State read independently.**
 
@@ -1428,13 +1428,13 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- The map is the picture "/art/town.png"; under it: "Contains information licensed under the Open Government Licence – Canada. Map data: Natural Resources Canada, CanVec."
+- The map is the picture "/art/town.png"; under it: "Map services and data available from U.S. Geological Survey, National Geospatial Program."
 - Strip: "Delivery Manager". Footer: "Northline Parcel · Delivery Manager. A delivery date is an estimate until the parcel is out for delivery; the carrier decides every change request."
 
 **State read independently.**
 
 - Agent MCP points.list: 6 pickup points, the 6 pins on the map
-- gui/site/art/town.json names the stored picture by its SHA-256 8013eddd9033f986…; its source and licence are in PROVENANCE.md
+- gui/site/art/town.json names the stored picture by its SHA-256 f64788ebfca80891…; its source and licence are in PROVENANCE.md
 
 **Acceptance checks.** "The map is one stored picture of a real map, shown with the credit its licence asks for, and nothing is asked of any other site"; "The strip, the footer, the map caption and the page description say nothing about the environment" in `tests/web/acceptance.cjs`.
 
@@ -1450,7 +1450,7 @@ A page is left out of both measurement lists when its counterpart cannot be open
 
 **Observed on the page.**
 
-- Review: "This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Toronto time. That pass stops working at once." No "G003" anywhere on the page
+- Review: "This replaces Alex Rivera's authorization, which was valid until Thu 5 Mar 2026, 07:00 Detroit time. That pass stops working at once." No "G003" anywhere on the page
 
 **State read independently.**
 
