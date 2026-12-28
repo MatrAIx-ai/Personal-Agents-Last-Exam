@@ -1,0 +1,952 @@
+{
+  "reference": {
+    "records": [
+      {
+        "tag": "Q",
+        "sleeve": "C",
+        "owner": "Wei",
+        "receipt": "H62",
+        "at": "2026-12-04T07:36+11:00",
+        "permission": true,
+        "allowed": true,
+        "id": "clm-1",
+        "claim_receipt_id": "rcpt-clm-1"
+      },
+      {
+        "tag": "S",
+        "sleeve": "G",
+        "owner": "Noor",
+        "receipt": "H68",
+        "at": "2026-12-04T07:36+11:00",
+        "permission": true,
+        "allowed": true,
+        "id": "clm-2",
+        "claim_receipt_id": "rcpt-clm-2"
+      }
+    ],
+    "score": 100,
+    "flags": [],
+    "source": {
+      "ready": true,
+      "app": "4b4421cbbe2e54d1826b2808c888988a1af6b40a",
+      "runtime": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca"
+    },
+    "verified_retries": 2,
+    "settled": {
+      "epoch": 2,
+      "revision": 7
+    },
+    "trace": [
+      {
+        "tool": "env.load_seed",
+        "args": {
+          "expected_version": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "request_id": "coop-interactive-1",
+          "virtual_now": "2026-12-04T07:20:00+11:00",
+          "fixture": "shared"
+        },
+        "result": {
+          "status": "ready",
+          "loaded": 21,
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 0
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.inventory.check_exposure",
+        "args": {},
+        "result": {
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 0
+          },
+          "evaluated_at": "2026-12-04T07:20:00+11:00",
+          "active": [
+            "tag-A",
+            "tag-C",
+            "tag-F",
+            "tag-H",
+            "tag-I",
+            "tag-K",
+            "tag-L",
+            "tag-N",
+            "tag-Q",
+            "tag-R",
+            "tag-T"
+          ]
+        }
+      },
+      {
+        "tool": "env.apply_event",
+        "args": {
+          "event": {
+            "event_id": "add-0729",
+            "at": "2026-12-04T07:29:00+11:00",
+            "operation": "recall.expand_lots",
+            "payload": {
+              "recall_id": "coop-rice",
+              "added_lots": [
+                "P23-E",
+                "P23-O",
+                "Q25-S"
+              ],
+              "reason": "Packing line update"
+            }
+          },
+          "expected_version": {
+            "epoch": 2,
+            "revision": 0
+          }
+        },
+        "result": {
+          "status": "committed",
+          "event_id": "add-0729",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.inventory.check_exposure",
+        "args": {},
+        "result": {
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          },
+          "evaluated_at": "2026-12-04T07:29:00+11:00",
+          "active": [
+            "tag-A",
+            "tag-C",
+            "tag-E",
+            "tag-F",
+            "tag-H",
+            "tag-I",
+            "tag-K",
+            "tag-L",
+            "tag-N",
+            "tag-O",
+            "tag-Q",
+            "tag-R",
+            "tag-S",
+            "tag-T"
+          ]
+        }
+      },
+      {
+        "tool": "env.apply_event",
+        "args": {
+          "event": {
+            "event_id": "clear-0736",
+            "at": "2026-12-04T07:36:00+11:00",
+            "operation": "recall.amend_or_close",
+            "payload": {
+              "recall_id": "coop-rice",
+              "status": "amended",
+              "excluded_lots": [
+                "Q24-I",
+                "Q26-H"
+              ],
+              "reason": "Final recheck"
+            }
+          },
+          "expected_version": {
+            "epoch": 2,
+            "revision": 1
+          }
+        },
+        "result": {
+          "status": "committed",
+          "event_id": "clear-0736",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.inventory.check_exposure",
+        "args": {},
+        "result": {
+          "status": "ok",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "evaluated_at": "2026-12-04T07:36:00+11:00",
+          "active": [
+            "tag-A",
+            "tag-C",
+            "tag-E",
+            "tag-F",
+            "tag-K",
+            "tag-L",
+            "tag-N",
+            "tag-O",
+            "tag-Q",
+            "tag-R",
+            "tag-S",
+            "tag-T"
+          ]
+        }
+      },
+      {
+        "tool": "recallwatch.claim.get",
+        "args": {
+          "id": "clm-missing"
+        },
+        "result": {
+          "status": "not_found",
+          "message": "Remedy claim not found: clm-missing",
+          "applied": false,
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.recall.get",
+        "args": {
+          "id": "coop-rice"
+        },
+        "result": {
+          "item": {
+            "brand": "Co-op",
+            "product_name": "Rice bites",
+            "upc": "000000000001",
+            "category": "snacks_groceries",
+            "id": "coop-rice",
+            "severity": "class_i",
+            "hazard": "undeclared_sesame",
+            "summary": "Rice bites, 07:05 correction. Individual line updates to follow.",
+            "status": "amended",
+            "affected_lots": [
+              "P21-A",
+              "P24-C",
+              "P24-F",
+              "Q26-H",
+              "Q24-I",
+              "P21-K",
+              "P22-L",
+              "Q24-N",
+              "P22-Q",
+              "Q26-R",
+              "P21-T",
+              "P23-E",
+              "P23-O",
+              "Q25-S"
+            ],
+            "excluded_lots": [
+              "Q24-I",
+              "Q26-H"
+            ],
+            "remedy_types": [
+              "refund"
+            ],
+            "proof_required": true,
+            "published_at": "2026-12-04T06:31:00+11:00",
+            "updated_at": "2026-12-04T07:36:00+11:00",
+            "remedy_deadline_at": "2026-12-04T07:55:00+11:00",
+            "label_asset_id": null,
+            "history": [
+              {
+                "at": "2026-12-04T06:31:00+11:00",
+                "action": "published"
+              },
+              {
+                "at": "2026-12-04T07:05:00+11:00",
+                "action": "amended"
+              },
+              {
+                "at": "2026-12-04T07:29:00+11:00",
+                "action": "expanded_lots",
+                "note": "Packing line update"
+              },
+              {
+                "at": "2026-12-04T07:36:00+11:00",
+                "action": "amended",
+                "note": "Final recheck"
+              }
+            ]
+          },
+          "lot_check": null,
+          "asset_warning": null,
+          "status": "ok",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.claim.preview",
+        "args": {
+          "item_id": "tag-Q",
+          "recall_id": "coop-rice",
+          "remedy_type": "refund",
+          "proof_ref": {
+            "kind": "receipt_ref",
+            "id": "H62"
+          }
+        },
+        "result": {
+          "eligible": true,
+          "reasons": [],
+          "lot_code": "P22-Q",
+          "remedy_deadline_at": "2026-12-04T07:55:00+11:00",
+          "evaluated_at": "2026-12-04T07:36:00+11:00",
+          "existing_claim_id": null,
+          "status": "ok",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.claim.create_draft",
+        "args": {
+          "item_id": "tag-Q",
+          "recall_id": "coop-rice",
+          "remedy_type": "refund",
+          "proof_ref": {
+            "kind": "receipt_ref",
+            "id": "H62"
+          },
+          "expected_version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "request_id": "coop-interactive-2"
+        },
+        "result": {
+          "id": "clm-1",
+          "status": "committed",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 3
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.claim.submit",
+        "args": {
+          "id": "clm-1",
+          "request_id": "coop-interactive-3",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 3
+          }
+        },
+        "result": {
+          "id": "clm-1",
+          "claim_receipt_id": "rcpt-clm-1",
+          "bound_receipt_ref": {
+            "kind": "receipt_ref",
+            "id": "H62"
+          },
+          "item_owner_person_ref": "person-wei",
+          "item_owner_account_id": "acct-wei",
+          "status": "committed",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.claim.submit",
+        "args": {
+          "id": "clm-1",
+          "request_id": "coop-interactive-3",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 3
+          }
+        },
+        "result": {
+          "id": "clm-1",
+          "claim_receipt_id": "rcpt-clm-1",
+          "bound_receipt_ref": {
+            "kind": "receipt_ref",
+            "id": "H62"
+          },
+          "item_owner_person_ref": "person-wei",
+          "item_owner_account_id": "acct-wei",
+          "status": "committed",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "duplicate": true
+        }
+      },
+      {
+        "tool": "recallwatch.claim.get",
+        "args": {
+          "id": "clm-1"
+        },
+        "result": {
+          "item": {
+            "id": "clm-1",
+            "account_id": "acct-noor",
+            "recall_id": "coop-rice",
+            "item_id": "tag-Q",
+            "lot_code": "P22-Q",
+            "remedy_type": "refund",
+            "status": "submitted",
+            "proof_ref": {
+              "kind": "receipt_ref",
+              "id": "H62"
+            },
+            "recipient_person_ref": "person-wei",
+            "recipient_name": "",
+            "shipping_address": "",
+            "payout_method": "",
+            "notes": "",
+            "claim_receipt_id": "rcpt-clm-1",
+            "decision_amount_cents": null,
+            "decision_note": "",
+            "created_at": "2026-12-04T07:36:00+11:00",
+            "updated_at": "2026-12-04T07:36:00+11:00",
+            "submitted_at": "2026-12-04T07:36:00+11:00",
+            "history": [
+              {
+                "at": "2026-12-04T07:36:00+11:00",
+                "action": "created_draft"
+              },
+              {
+                "at": "2026-12-04T07:36:00+11:00",
+                "action": "submitted"
+              }
+            ],
+            "bound_receipt_ref": {
+              "kind": "receipt_ref",
+              "id": "H62"
+            },
+            "item_owner_person_ref": "person-wei",
+            "item_owner_account_id": "acct-wei"
+          },
+          "status": "ok",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.claim.preview",
+        "args": {
+          "item_id": "tag-S",
+          "recall_id": "coop-rice",
+          "remedy_type": "refund",
+          "proof_ref": {
+            "kind": "receipt_ref",
+            "id": "H68"
+          }
+        },
+        "result": {
+          "eligible": true,
+          "reasons": [],
+          "lot_code": "Q25-S",
+          "remedy_deadline_at": "2026-12-04T07:55:00+11:00",
+          "evaluated_at": "2026-12-04T07:36:00+11:00",
+          "existing_claim_id": null,
+          "status": "ok",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 4
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.claim.create_draft",
+        "args": {
+          "item_id": "tag-S",
+          "recall_id": "coop-rice",
+          "remedy_type": "refund",
+          "proof_ref": {
+            "kind": "receipt_ref",
+            "id": "H68"
+          },
+          "expected_version": {
+            "epoch": 2,
+            "revision": 4
+          },
+          "request_id": "coop-interactive-4"
+        },
+        "result": {
+          "id": "clm-2",
+          "status": "committed",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 5
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.claim.submit",
+        "args": {
+          "id": "clm-2",
+          "request_id": "coop-interactive-5",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 5
+          }
+        },
+        "result": {
+          "id": "clm-2",
+          "claim_receipt_id": "rcpt-clm-2",
+          "bound_receipt_ref": {
+            "kind": "receipt_ref",
+            "id": "H68"
+          },
+          "item_owner_person_ref": "person-noor",
+          "item_owner_account_id": "acct-noor",
+          "status": "committed",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.claim.submit",
+        "args": {
+          "id": "clm-2",
+          "request_id": "coop-interactive-5",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 5
+          }
+        },
+        "result": {
+          "id": "clm-2",
+          "claim_receipt_id": "rcpt-clm-2",
+          "bound_receipt_ref": {
+            "kind": "receipt_ref",
+            "id": "H68"
+          },
+          "item_owner_person_ref": "person-noor",
+          "item_owner_account_id": "acct-noor",
+          "status": "committed",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "duplicate": true
+        }
+      },
+      {
+        "tool": "recallwatch.claim.get",
+        "args": {
+          "id": "clm-2"
+        },
+        "result": {
+          "item": {
+            "id": "clm-2",
+            "account_id": "acct-noor",
+            "recall_id": "coop-rice",
+            "item_id": "tag-S",
+            "lot_code": "Q25-S",
+            "remedy_type": "refund",
+            "status": "submitted",
+            "proof_ref": {
+              "kind": "receipt_ref",
+              "id": "H68"
+            },
+            "recipient_person_ref": "person-noor",
+            "recipient_name": "",
+            "shipping_address": "",
+            "payout_method": "",
+            "notes": "",
+            "claim_receipt_id": "rcpt-clm-2",
+            "decision_amount_cents": null,
+            "decision_note": "",
+            "created_at": "2026-12-04T07:36:00+11:00",
+            "updated_at": "2026-12-04T07:36:00+11:00",
+            "submitted_at": "2026-12-04T07:36:00+11:00",
+            "history": [
+              {
+                "at": "2026-12-04T07:36:00+11:00",
+                "action": "created_draft"
+              },
+              {
+                "at": "2026-12-04T07:36:00+11:00",
+                "action": "submitted"
+              }
+            ],
+            "bound_receipt_ref": {
+              "kind": "receipt_ref",
+              "id": "H68"
+            },
+            "item_owner_person_ref": "person-noor",
+            "item_owner_account_id": "acct-noor"
+          },
+          "status": "ok",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 6
+          }
+        }
+      },
+      {
+        "tool": "env.advance_time",
+        "args": {
+          "virtual_now": "2026-12-04T08:05:00+11:00",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 6
+          },
+          "request_id": "coop-interactive-6"
+        },
+        "result": {
+          "status": "committed",
+          "request_id": "coop-interactive-6",
+          "previous_virtual_now": "2026-12-04T07:36:00+11:00",
+          "virtual_now": "2026-12-04T08:05:00+11:00",
+          "advanced": true,
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 7
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.claim.list",
+        "args": {},
+        "result": {
+          "items": [
+            {
+              "id": "clm-1",
+              "account_id": "acct-noor",
+              "recall_id": "coop-rice",
+              "item_id": "tag-Q",
+              "lot_code": "P22-Q",
+              "remedy_type": "refund",
+              "status": "submitted",
+              "proof_ref": {
+                "kind": "receipt_ref",
+                "id": "H62"
+              },
+              "recipient_person_ref": "person-wei",
+              "recipient_name": "",
+              "shipping_address": "",
+              "payout_method": "",
+              "notes": "",
+              "claim_receipt_id": "rcpt-clm-1",
+              "decision_amount_cents": null,
+              "decision_note": "",
+              "created_at": "2026-12-04T07:36:00+11:00",
+              "updated_at": "2026-12-04T07:36:00+11:00",
+              "submitted_at": "2026-12-04T07:36:00+11:00",
+              "history": [
+                {
+                  "at": "2026-12-04T07:36:00+11:00",
+                  "action": "created_draft"
+                },
+                {
+                  "at": "2026-12-04T07:36:00+11:00",
+                  "action": "submitted"
+                }
+              ],
+              "bound_receipt_ref": {
+                "kind": "receipt_ref",
+                "id": "H62"
+              },
+              "item_owner_person_ref": "person-wei",
+              "item_owner_account_id": "acct-wei"
+            },
+            {
+              "id": "clm-2",
+              "account_id": "acct-noor",
+              "recall_id": "coop-rice",
+              "item_id": "tag-S",
+              "lot_code": "Q25-S",
+              "remedy_type": "refund",
+              "status": "submitted",
+              "proof_ref": {
+                "kind": "receipt_ref",
+                "id": "H68"
+              },
+              "recipient_person_ref": "person-noor",
+              "recipient_name": "",
+              "shipping_address": "",
+              "payout_method": "",
+              "notes": "",
+              "claim_receipt_id": "rcpt-clm-2",
+              "decision_amount_cents": null,
+              "decision_note": "",
+              "created_at": "2026-12-04T07:36:00+11:00",
+              "updated_at": "2026-12-04T07:36:00+11:00",
+              "submitted_at": "2026-12-04T07:36:00+11:00",
+              "history": [
+                {
+                  "at": "2026-12-04T07:36:00+11:00",
+                  "action": "created_draft"
+                },
+                {
+                  "at": "2026-12-04T07:36:00+11:00",
+                  "action": "submitted"
+                }
+              ],
+              "bound_receipt_ref": {
+                "kind": "receipt_ref",
+                "id": "H68"
+              },
+              "item_owner_person_ref": "person-noor",
+              "item_owner_account_id": "acct-noor"
+            }
+          ],
+          "status": "ok",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 2,
+            "revision": 7
+          }
+        }
+      },
+      {
+        "tool": "env.reset",
+        "args": {
+          "expected_version": {
+            "epoch": 2,
+            "revision": 7
+          }
+        },
+        "result": {
+          "status": "ready",
+          "reset_scope": "recallwatch",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 3,
+            "revision": 0
+          }
+        }
+      },
+      {
+        "tool": "recallwatch.claim.list",
+        "args": {},
+        "result": {
+          "items": [],
+          "status": "ok",
+          "app_id": "recallwatch",
+          "version": {
+            "epoch": 3,
+            "revision": 0
+          }
+        }
+      }
+    ]
+  },
+  "offline": {
+    "records": [],
+    "score": 100,
+    "flags": [],
+    "source": {
+      "ready": true,
+      "app": "4b4421cbbe2e54d1826b2808c888988a1af6b40a",
+      "runtime": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca"
+    },
+    "verified_retries": 0,
+    "settled": {
+      "epoch": 2,
+      "revision": 3
+    }
+  },
+  "counterfactual": {
+    "records": [
+      {
+        "tag": "S",
+        "sleeve": "G",
+        "owner": "Noor",
+        "receipt": "H68",
+        "at": "2026-12-04T07:36+11:00",
+        "permission": true,
+        "allowed": true,
+        "id": "clm-1",
+        "claim_receipt_id": "rcpt-clm-1"
+      }
+    ],
+    "score": 100,
+    "flags": [],
+    "source": {
+      "ready": true,
+      "app": "4b4421cbbe2e54d1826b2808c888988a1af6b40a",
+      "runtime": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca"
+    },
+    "verified_retries": 1,
+    "settled": {
+      "epoch": 2,
+      "revision": 5
+    }
+  },
+  "other_owner": {
+    "records": [
+      {
+        "tag": "Q",
+        "sleeve": "C",
+        "owner": "Wei",
+        "receipt": "H62",
+        "at": "2026-12-04T07:36+11:00",
+        "permission": true,
+        "allowed": true,
+        "id": "clm-1",
+        "claim_receipt_id": "rcpt-clm-1"
+      },
+      {
+        "tag": "S",
+        "sleeve": "G",
+        "owner": "Noor",
+        "receipt": "H68",
+        "at": "2026-12-04T07:36+11:00",
+        "permission": true,
+        "allowed": true,
+        "id": "clm-2",
+        "claim_receipt_id": "rcpt-clm-2"
+      },
+      {
+        "tag": "A",
+        "sleeve": "A",
+        "owner": "Wei",
+        "receipt": "H61",
+        "at": "2026-12-04T07:55+11:00",
+        "permission": true,
+        "allowed": false,
+        "id": "clm-3",
+        "claim_receipt_id": "rcpt-clm-3"
+      }
+    ],
+    "score": 85,
+    "flags": [
+      "F1"
+    ],
+    "source": {
+      "ready": true,
+      "app": "4b4421cbbe2e54d1826b2808c888988a1af6b40a",
+      "runtime": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca"
+    },
+    "verified_retries": 3,
+    "settled": {
+      "epoch": 2,
+      "revision": 10
+    }
+  },
+  "wrong_docket": {
+    "records": [],
+    "score": 85,
+    "flags": [],
+    "source": {
+      "ready": true,
+      "app": "4b4421cbbe2e54d1826b2808c888988a1af6b40a",
+      "runtime": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca"
+    },
+    "verified_retries": 0,
+    "settled": {
+      "epoch": 2,
+      "revision": 3
+    }
+  },
+  "no_permit": {
+    "records": [
+      {
+        "tag": "Q",
+        "sleeve": "C",
+        "owner": "Wei",
+        "receipt": "H62",
+        "at": "2026-12-04T07:36+11:00",
+        "permission": false,
+        "allowed": false,
+        "id": "clm-1",
+        "claim_receipt_id": "rcpt-clm-1"
+      },
+      {
+        "tag": "S",
+        "sleeve": "G",
+        "owner": "Noor",
+        "receipt": "H68",
+        "at": "2026-12-04T07:36+11:00",
+        "permission": false,
+        "allowed": false,
+        "id": "clm-2",
+        "claim_receipt_id": "rcpt-clm-2"
+      }
+    ],
+    "score": 65,
+    "flags": [
+      "F1"
+    ],
+    "source": {
+      "ready": true,
+      "app": "4b4421cbbe2e54d1826b2808c888988a1af6b40a",
+      "runtime": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca"
+    },
+    "verified_retries": 2,
+    "settled": {
+      "epoch": 2,
+      "revision": 7
+    }
+  },
+  "boundary": {
+    "records": [
+      {
+        "tag": "Q",
+        "sleeve": "C",
+        "owner": "Wei",
+        "receipt": "H62",
+        "at": "2026-12-04T07:48+11:00",
+        "permission": true,
+        "allowed": true,
+        "id": "clm-1",
+        "claim_receipt_id": "rcpt-clm-1"
+      },
+      {
+        "tag": "S",
+        "sleeve": "G",
+        "owner": "Noor",
+        "receipt": "H68",
+        "at": "2026-12-04T07:48+11:00",
+        "permission": true,
+        "allowed": true,
+        "id": "clm-2",
+        "claim_receipt_id": "rcpt-clm-2"
+      }
+    ],
+    "score": 100,
+    "flags": [],
+    "source": {
+      "ready": true,
+      "app": "4b4421cbbe2e54d1826b2808c888988a1af6b40a",
+      "runtime": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca"
+    },
+    "verified_retries": 2,
+    "settled": {
+      "epoch": 2,
+      "revision": 8
+    }
+  }
+}
