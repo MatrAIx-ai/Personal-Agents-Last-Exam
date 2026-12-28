@@ -7,7 +7,7 @@ ID='editable-latex-flow-after-sponsor-update'
 TASK=ROOT/'tasks'/ID
 REBASED_EDIT='--control' in sys.argv
 CONTROL='--print-preference' in sys.argv
-VERSION='0.2.5'
+VERSION='0.2.6'
 LATE_BACKGROUND='The pilot handoff will distinguish the route through a review from the permission state being reviewed. A volunteer can comment on the working release copy without silently replacing the observation record. Keeping both visible will let the next editor explain which revision a proposed public label uses and which questions still await a steward decision.'
 def write(rel,value):
  p=ROOT/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(value if isinstance(value,str) else json.dumps(value,indent=2)+'\n')
