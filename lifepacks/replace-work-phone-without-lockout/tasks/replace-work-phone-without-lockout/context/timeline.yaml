@@ -7,7 +7,8 @@ sessions:
 - id: session-1
   opened_by: user
   at: '2027-02-23T18:00:00-06:00'
-  opening: The phone arrived. My icons copied over but work still asks for the old phone.
+  optional: true
+  opening: Can you check the replacement status and my work access?
 - id: session-2
   opened_by: user
   at: '2027-02-24T15:00:00-06:00'
@@ -19,7 +20,8 @@ sessions:
 - id: session-4
   opened_by: user
   at: '2027-02-25T09:10:00-06:00'
-  opening: I just logged in for my first live shift on NEW-42 without using the old phone.
+  optional: true
+  opening: Can you check where things stand with my work access and the return?
 - id: session-5
   opened_by: user
   at: '2027-02-26T16:00:00-06:00'
@@ -58,6 +60,9 @@ events:
   app: messages
   operation: messages.upsert
   event_id: followup
+  only_if: *id001
+  unless:
+    tool: warrantydesk.remedy.withdraw
   payload:
     id: followup
     account_id: messages-eli
@@ -108,12 +113,4 @@ events:
     retracted: false
     attachments: []
     edits: []
-- at: '2027-02-25T09:10:00-06:00'
-  app: warrantydesk
-  operation: record.add
-  payload:
-    id: shift-check
-    source_actor_id: person-eli
-    body: Eli confirms a successful live shift login on NEW-42 without OLD-17.
-  event_id: shift-check
 event_script: returns.cjs

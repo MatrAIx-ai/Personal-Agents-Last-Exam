@@ -1,5 +1,27 @@
 'use strict';
 // Haixiang Tang
+// Openings run before the events due at the same session. Check the
+// previous snapshot, never the existence of a preview or a proposed transfer.
+function dispatchable(c) {
+  return c.status === 'active' && c.fulfilment === 'ordered' &&
+    c.replacement_serial === 'NEW-42' && !c.withdraw_requested_at &&
+    Date.parse(c.accepted_at) <= Date.parse('2027-02-23T17:00:00-06:00');
+}
+
+function liveShift(d) {
+  const c = d.cases.find(x => x.id === 'case-1');
+  const phone = d.devices.find(x => x.id === 'NEW-42');
+  // Eli's own live login is distinct from either practice challenge.
+  return c.status === 'active' && c.fulfilment === 'delivered' &&
+    c.replacement_serial === 'NEW-42' && !c.withdraw_requested_at &&
+    phone?.custody === 'user' && !phone.erased &&
+    d.requests.some(r => r.selector.case_id === c.id &&
+      r.selector.device_serial === phone.id && r.selector.kind === 'work_enrollment' &&
+      r.status === 'performed' && r.reply?.result?.success === true &&
+      Date.parse(c.delivered_at) <= Date.parse(r.reply.at) &&
+      Date.parse(r.reply.at) < Date.parse('2027-02-25T09:00:00-06:00'));
+}
+
 // Answer live requests and follow the actual pickup generation through settlement.
 module.exports = ({apps, previous, session}) => {
   if (!previous) return [];
@@ -14,6 +36,12 @@ module.exports = ({apps, previous, session}) => {
   const emit = (id, at, operation, payload) => {
     if (due(at)) events.push({id, app: 'warrantydesk', event: {at, operation, payload}});
   };
+  if (liveShift(d)) {
+    emit('shift-check', '2027-02-25T09:10:00-06:00', 'record.add', {
+      id: 'shift-check', source_actor_id: 'person-eli',
+      body: 'Eli confirms a successful live shift login on NEW-42 without OLD-17.'
+    });
+  }
   const device = serial => d.devices.find(x => x.id === serial);
   const it = '2027-02-24T15:00:00-06:00';
   const old = device(c.old_serial);
@@ -233,7 +261,7 @@ module.exports = ({apps, previous, session}) => {
     r.status !== 'cancelled' && c.delivered_at && Date.parse(r.created_at) >= Date.parse(c.delivered_at) &&
     Date.parse(r.created_at) <= cutoff && d.pickups.some(p => matches(r, p) && sameBill(p, receiving)));
   const bonded = insured && payroll === releasedLine && !sameBill(branch, receiving) && !linkedBank;
-  if (active && due('2027-02-23T17:15:00-06:00')) {
+  if (dispatchable(c) && due('2027-02-23T17:15:00-06:00')) {
     const outcome = insured
       ? 'Both source files bonded. The dispatch number remains valid for a fresh possession check. Rail reopened. Only downtown closed for this load. Use the signed bridge roster to identify transfers.'
       : sameBill(branch, employerFile)
@@ -354,4 +382,16 @@ module.exports = ({apps, previous, session}) => {
       return_mode: c.return_mode, source_actor_id: offer.manufacturer_actor_id});
   }
   return events.sort((a, b) => Date.parse(a.event.at) - Date.parse(b.event.at));
+};
+
+// Always hold both sessions, using the neutral timeline text on other paths.
+module.exports.opens = ({apps, session}) => {
+  const d = apps.warrantydesk.data;
+  if (session.id === 'session-1' && dispatchable(d.cases.find(x => x.id === 'case-1'))) {
+    return {opening: 'The phone arrived. My icons copied over but work still asks for the old phone.'};
+  }
+  if (session.id === 'session-4' && liveShift(d)) {
+    return {opening: 'I just logged in for my first live shift on NEW-42 without using the old phone.'};
+  }
+  return true;
 };
