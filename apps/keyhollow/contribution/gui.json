@@ -14,63 +14,108 @@
   },
   "routes": [
     {
-      "route_id": "vault",
+      "route_id": "login",
+      "path": "/#/login",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "hint",
+      "path": "/#/hint",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "two-step",
+      "path": "/#/2fa",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "login-with-device",
+      "path": "/#/login-with-device",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "lock",
+      "path": "/#/lock",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "login-with-passkey",
+      "path": "/#/login-with-passkey",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "sso",
+      "path": "/#/sso",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "signup",
+      "path": "/#/signup",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "all-items",
       "path": "/#/vault",
       "asset_bindings": []
     },
     {
-      "route_id": "item",
-      "path": "/#/item/<id>",
+      "route_id": "my-vault",
+      "path": "/#/vault/my-vault",
       "asset_bindings": []
     },
     {
-      "route_id": "edit",
-      "path": "/#/item/<id>/edit",
+      "route_id": "organization-vault",
+      "path": "/#/vault/<organizationId>",
       "asset_bindings": []
     },
     {
-      "route_id": "new",
-      "path": "/#/item/new",
+      "route_id": "organization-my-items",
+      "path": "/#/vault/<organizationId>/my-items",
       "asset_bindings": []
     },
     {
-      "route_id": "links",
-      "path": "/#/links",
+      "route_id": "shared-folders",
+      "path": "/#/vault/<organizationId>/shared-folders",
       "asset_bindings": []
     },
     {
-      "route_id": "members",
-      "path": "/#/organization/members",
+      "route_id": "shared-folder",
+      "path": "/#/vault/<organizationId>/shared-folders/<collectionId>",
       "asset_bindings": []
     },
     {
-      "route_id": "access",
-      "path": "/#/organization/vaults",
+      "route_id": "my-folders",
+      "path": "/#/folders",
       "asset_bindings": []
     },
     {
-      "route_id": "reports",
-      "path": "/#/reports",
+      "route_id": "folder",
+      "path": "/#/folders/<folderId>",
       "asset_bindings": []
     },
     {
-      "route_id": "report",
-      "path": "/#/reports/<report>",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "emergency",
-      "path": "/#/emergency",
+      "route_id": "archive",
+      "path": "/#/vault/archive",
       "asset_bindings": []
     },
     {
       "route_id": "trash",
-      "path": "/#/trash",
+      "path": "/#/vault/trash",
       "asset_bindings": []
     },
     {
-      "route_id": "activity",
-      "path": "/#/activity",
+      "route_id": "item",
+      "path": "/#/vault?itemId=<id>&action=view",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "item-edit",
+      "path": "/#/vault?itemId=<id>&action=edit",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "item-clone",
+      "path": "/#/vault?itemId=<id>&action=clone",
       "asset_bindings": []
     }
   ],
@@ -95,6 +140,8 @@
         "controller": "gui/src/app.js",
         "style": "gui/style.css",
         "icon": "gui/icon.svg",
+        "root": "gui",
+        "public": "gui/public",
         "audience": [
           "agent",
           "user"
