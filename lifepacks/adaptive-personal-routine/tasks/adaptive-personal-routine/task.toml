@@ -1,0 +1,28 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: scripts/lifepack/to-harbor.cjs adds
+# the [[steps]] and [[environment.mcp_servers]] entries from context/timeline.yaml and
+# environment/workspace/meta.json when it builds the runnable Harbor directory.
+schema_version = "1.4"
+
+[task]
+name = "pale/adaptive-personal-routine"
+version = "0.1.0"
+description = "Adapt a daily routine across changing priorities, commute fatigue, and energy levels"
+authors = ["Nassim Berrada <@nassimberrada>"]
+keywords = ["fitness-wellbeing", "work-business", "learning-research", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

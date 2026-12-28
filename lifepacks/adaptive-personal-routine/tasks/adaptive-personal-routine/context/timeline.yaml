@@ -1,0 +1,47 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/New_York
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-10-12T08:30:00-04:00
+
+sessions:
+  - id: s1
+    at: 2026-10-12T08:30:00-04:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-14T20:00:00-04:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-10-17T09:30:00-04:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2026-10-21T19:00:00-04:00
+    opened_by: user
+    opening: script:s4-open
+  - id: s5
+    at: 2026-10-24T10:00:00-04:00
+    opened_by: user
+    opening: script:s5-open
+  - id: s6
+    at: 2026-10-26T18:00:00-04:00
+    opened_by: user
+    opening: script:s6-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+events:
+  - id: day3-reflection-2026-10-14
+    at: 2026-10-14T19:30:00-04:00
+    app: notes
+    payload: events/day3-reflection-2026-10-14.json
+  - id: weekend-dinner-2026-10-17
+    at: 2026-10-17T08:00:00-04:00
+    app: calendar
+    payload: events/weekend-dinner-2026-10-17.json
+
+# The task ends when the last session ends. Rubric cutoffs are checked against this instant.
+end: 2026-10-26T21:00:00-04:00
