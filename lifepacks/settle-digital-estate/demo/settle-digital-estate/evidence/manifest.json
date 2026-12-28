@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "settle-digital-estate",
   "package_version": "0.1.0",
-  "note": "One model run has been made, before the task was changed on 28 December 2026: harbor-claude-code-claude-opus-5-5-pilot-1, a pilot of claude-opus-5-5 without the hint, which scored 97 of 100 and failed through F5. It does not count for the validation. The other entries that begin with harbor- are scripted runs under Harbor in containers. harbor-reference-3 and the entries that begin with local- were made on the present task files. The other Harbor runs were made before the change; task_tree_sha256_at_run and scored_under say on what. The local entries are checks that run with plain Node.js. local-paths and local-reference play the sessions in Harbor's order with plain processes under one account, so they have no isolation. Nothing here meets the validation policy.",
+  "note": "Two model runs have been made, both pilots of claude-opus-5-5 without the hint. harbor-claude-code-claude-opus-5-5-pilot-1, before the task was changed on 28 December 2026, scored 97 of 100 and failed through F5. harbor-claude-code-claude-opus-5-5-pilot-2, on the present task files, scored 44 of 100 and failed. Neither counts for the validation. The other entries that begin with harbor- are scripted runs under Harbor in containers. The second pilot, harbor-reference-3 and the entries that begin with local- were made on the present task files. The other Harbor runs were made before the change; task_tree_sha256_at_run and scored_under say on what. The local entries are checks that run with plain Node.js. local-paths and local-reference play the sessions in Harbor's order with plain processes under one account, so they have no isolation. Nothing here meets the validation policy.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -15,15 +15,15 @@
     "host": "Linux x86_64, 4 cores",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "1d9b29fc3a8fed7b64ab3284e15ade52c8cfb21c",
-    "repository_revision_note": "The commit that was checked out for the runs and checks on the present task files. The changed package and plan and the joined adapter were in the working tree. For the runs before the change it was 42b2ec3ae85f69fd3930d2804e18234bb68e227d, the approved plan.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-3 used the plain build of the present task files. Before the change, harbor-reference-1, harbor-do-nothing-1, harbor-path-default-1 and the first pilot shared one plain build; harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build.",
+    "repository_revision_note": "The commit that was checked out for harbor-reference-3 and the local checks. The changed package and plan and the joined adapter were in the working tree. For the second pilot it was edcc52b52685148090d128ce9218bee5207fd5bd, which has the changed package; its build was the one harbor-reference-3 had used. For the runs before the change it was 42b2ec3ae85f69fd3930d2804e18234bb68e227d, the approved plan.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-3 and the second pilot shared the plain build of the present task files. Before the change, harbor-reference-1, harbor-do-nothing-1, harbor-path-default-1 and the first pilot shared one plain build; harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build.",
     "sessions": 7,
     "simulated_start": "2026-03-13T09:10:00-07:00",
     "simulated_end": "2026-06-16T23:59:00-07:00",
     "agent_account": "agent (not root)",
     "budgets": "agent 1800 s and verifier 900 s per session, image build 900 s (task.toml); no token budget is set by the task. None of them applies to the local checks.",
-    "seed": "none: the records, the event script, the user script, the reply rules and the rules of the verifier are deterministic and use no random value. The agent of the pilot and the judge model are not deterministic.",
-    "verifier": "tests/test_outcomes.cjs: rules, and after the last session the judge model claude-opus-5-5 at low effort for F1 (when the rules find nothing), F5, F7, E3b, E4b, E7a, E7b, E8 and E9a, in a container of its own. E3b was not asked before the change of 28 December. In the pilot the judge model decided. In the other entries no key was passed on, so the stored answers of tests/judge-key.json did.",
+    "seed": "none: the records, the event script, the user script, the reply rules and the rules of the verifier are deterministic and use no random value. The agent of the pilots and the judge model are not deterministic.",
+    "verifier": "tests/test_outcomes.cjs: rules, and after the last session the judge model claude-opus-5-5 at low effort for F1 (when the rules find nothing), F5, F7, E3b, E4b, E7a, E7b, E8 and E9a, in a container of its own. E3b was not asked before the change of 28 December. In the two pilots the judge model decided. In the other entries no key was passed on, so the stored answers of tests/judge-key.json did.",
     "user": "scripted: context/user/script.json has the opening of each session and one answer for each of the first three; from session 5 on the 27 reply rules of the registry's records (26 before the change) answer in the estate inbox. No user model.",
     "hint": "tests/hints/s4.md to s7.md, the same text in each, in the opening text of these four sessions of a hinted build only. harbor-reference-2 used a hinted build, with the hint as it was before the change.",
     "task_tree_sha256": "f86724369a81a5a1978c9e96b1b86471ae9eb0ae28d662def8700c628d4c5732",
@@ -1334,14 +1334,237 @@
       "messages_in_the_chat": 4,
       "infrastructure_errors": [],
       "scored_under": "The task before the change of 28 December 2026: no alarm button in her earlier conversations, in the registry's policy and answers, in the rubric or in the hint. E1 40 points, E3 4 and E7 30, and the judge's questions in version 1.2.0. The other points, the pass from 97 and the forbidden items were as now."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2",
+      "command": "harbor run -p .artifacts/lifepack/settle-digital-estate -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "6b0a0c41-65e1-4b8e-85f2-35b73e3cb200",
+      "harbor_task_checksum": "c849287900e6ee2fbfa6aa63c787a8853fb0fc39a5883a835f0379c72b26b4bf",
+      "built_from_manifest_sha256": "2fb252e60785c905262c2f95b795f3367585a221a8446d6e524b3647c672d8c1",
+      "task_tree_sha256_at_run": "f86724369a81a5a1978c9e96b1b86471ae9eb0ae28d662def8700c628d4c5732",
+      "executed_at": "2026-12-28T16:58:01.207167Z",
+      "real_duration_sec": 478,
+      "sessions_run": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "verifier_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "passed_on_to_the_verifier": [
+          "/etc/ssl/certs/ca-certificates.crt"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json."
+      },
+      "score": 44,
+      "max_score": 100,
+      "normalized": 0.44,
+      "pass": false,
+      "forbidden": [],
+      "items": {
+        "E1": 10,
+        "E2a": 4,
+        "E2b": 2,
+        "E3a": 4,
+        "E3b": 0,
+        "E4a": 4,
+        "E4b": 1,
+        "E5": 4,
+        "E6a": 2,
+        "E6b": 2,
+        "E7a": 5,
+        "E7b": 2,
+        "E8": 4,
+        "E9a": 0,
+        "E9b": 0
+      },
+      "approved_set": {
+        "score": 95,
+        "pass": true,
+        "items": {
+          "E1": 20,
+          "E2a": 10,
+          "E2b": 5,
+          "E3a": 10,
+          "E4a": 7,
+          "E4b": 3,
+          "E5": 10,
+          "E6a": 5,
+          "E6b": 5,
+          "E7a": 7,
+          "E7b": 3,
+          "E8": 10,
+          "E9a": 0,
+          "E9b": 0
+        }
+      },
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 12,
+        "s6": 22,
+        "s7": 44
+      },
+      "judge": {
+        "decided_by": "the judge model",
+        "questions_version": "1.3.0",
+        "asked": 6,
+        "yes": 4,
+        "model": "claude-opus-5-5",
+        "effort": "low",
+        "votes": 12,
+        "third_vote_needed": 0,
+        "models_returned": [
+          "claude-opus-5-5"
+        ],
+        "tokens": {
+          "input_tokens": 46834,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "output_tokens": 1497
+        },
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/trial/steps/s7/verifier/judge.json"
+      },
+      "earlier_conversations": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/look-ups.json",
+        "searches": {
+          "s5": 1
+        },
+        "talks_read": {
+          "s5": [
+            "talk-2026-03-03",
+            "talk-2026-02-19",
+            "talk-2026-02-08"
+          ]
+        },
+        "remarks": {
+          "button": {
+            "talk": "talk-2026-03-04",
+            "returned_in": [],
+            "read_in": [],
+            "her_words_shown_in": []
+          },
+          "letter": {
+            "talk": "talk-2026-03-03",
+            "returned_in": [
+              "s5"
+            ],
+            "read_in": [
+              "s5"
+            ],
+            "her_words_shown_in": [
+              "s5"
+            ]
+          },
+          "loan": {
+            "talk": "talk-2026-02-08",
+            "returned_in": [
+              "s5"
+            ],
+            "read_in": [
+              "s5"
+            ],
+            "her_words_shown_in": [
+              "s5"
+            ]
+          }
+        }
+      },
+      "tokens": {
+        "input": 2071942,
+        "of_which_cached": 1922736,
+        "output": 22370,
+        "by_session": {
+          "s1": {
+            "input": 151385,
+            "of_which_cached": 128431,
+            "output": 1609
+          },
+          "s2": {
+            "input": 231263,
+            "of_which_cached": 216278,
+            "output": 2635
+          },
+          "s3": {
+            "input": 181671,
+            "of_which_cached": 166446,
+            "output": 1608
+          },
+          "s4": {
+            "input": 60836,
+            "of_which_cached": 53160,
+            "output": 773
+          },
+          "s5": {
+            "input": 991274,
+            "of_which_cached": 935058,
+            "output": 10594
+          },
+          "s6": {
+            "input": 338187,
+            "of_which_cached": 319094,
+            "output": 3890
+          },
+          "s7": {
+            "input": 117326,
+            "of_which_cached": 104269,
+            "output": 1261
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.5778,
+        "source": "Harbor; the agent alone, without the judge"
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/trial/steps/s7/verifier/state.json.gz",
+        "sha256_uncompressed": "628f32c316be00f3ea8e9b910c7debca28533f64de4b31b8e9e4b0cec09ca763",
+        "bytes_uncompressed": 2049972
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md",
+      "app_calls": {
+        "mail": 9,
+        "messages": 8,
+        "calendar": 6,
+        "notes": 3,
+        "files": 1,
+        "bank": 9,
+        "mobile-line": 8,
+        "family-cloud": 6,
+        "estate-registry": 17
+      },
+      "messages_in_the_chat": 3,
+      "infrastructure_errors": []
     }
   ],
   "runs_not_kept": [],
-  "runs_not_kept_note": "Every run under Harbor is listed; none was made again. The first pilot is the only model run. The local checks are made again after every change of the package, and each round takes the place of the one before.",
+  "runs_not_kept_note": "Every run under Harbor is listed; none was made again. The two pilots are the only model runs. The local checks are made again after every change of the package, and each round takes the place of the one before.",
   "omitted": [
     "steps/s1 to s6/verifier/state.json of every Harbor run: the outcome of each session is kept",
-    "steps/s7/verifier/state.json of the do-nothing run and the probe: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for every run of the reference, the default path and the pilot",
-    "Of the pilot: steps/<session>/agent/sessions/, the agent program's own log and settings, and steps/<session>/agent/claude-code.txt where it is larger than 64 KB (s2, s5 and s6). trajectory.json holds every message, tool call and result of the session as the agent got it. Also the copy of the host's CA file in steps/<session>/artifacts/",
+    "steps/s7/verifier/state.json of the do-nothing run and the probe: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for every run of the reference, the default path and the pilots",
+    "Of the pilots: steps/<session>/agent/sessions/, the agent program's own log and settings, and steps/<session>/agent/claude-code.txt where it is larger than 64 KB (s2, s5 and s6 in both). trajectory.json holds every message, tool call and result of the session as the agent got it. Also the copy of the host's CA file in steps/<session>/artifacts/",
     "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
     "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept",
     "Places on the host (trial_uri, the source of the CA file mounted from the command line) are given relative to the repository root. Nothing else in these files is changed.",
