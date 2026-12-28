@@ -11,7 +11,7 @@ Screenshots do not prove that controls work. The same flows are asserted, withou
 | Item | Value |
 | --- | --- |
 | App | `parcel-delivery-manager` 0.4.0 |
-| App code | commit `698f3e2809c2d91e8f44eefd93242c6b5c9f7d64`; the App's code, page and data are unchanged since |
+| App code | commit `bd6977d39c1c6f1a40c20fdfe73de2e2456a608a`; the App's code, page and data are unchanged since |
 | Host | runtime/web/server.cjs (shared Web Host), public runtime 1.6.0 |
 | Browser | Chromium 159.0.8154.112 (Playwright), Node.js v22.24.0 |
 | Viewport | 1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px); device scale factor 1 |
