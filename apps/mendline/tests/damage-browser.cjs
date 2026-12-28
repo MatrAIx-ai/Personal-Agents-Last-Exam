@@ -37,7 +37,7 @@ async function run(){
       await page.getByText(/cannot be opened/).waitFor();
       await click('Create repair');assert.equal((await jobs()).length,32);
       await click('Remove photo');
-      await upload.setInputFiles(path.join(__dirname,'../assets/Q12-locator.png'));
+      await upload.setInputFiles({name:'preview.png',mimeType:'image/png',buffer:await page.locator('.damage-picker').screenshot()});
       await preview.waitFor();
       await click('Remove photo');assert.equal(await preview.count(),0);
       await upload.setInputFiles(path.join(__dirname,'../assets/Q12-photo.jpg'));
@@ -87,21 +87,25 @@ async function run(){
       await page.close();await host.close();host=await launch(options);
       assert.equal((await read(item_id)).sha256,actual.sha256);
       if(persona==='devin'){
-        // This account's initial bundle has 25,902 bytes free. Reusing the
-        // same test source in different requests still consumes the byte budget.
-        const uploadAgain=async n=>{
-          const version=(await host.client.call('mendline.jobs.list')).version;
-          return host.client.call('mendline.intake.create',{...request,item_id:persona+'-item-'+n,
-            request_id:'additional-'+n,expected_version:version});
-        };
-        const second=await uploadAgain(2);
-        assert.equal(second.status,'committed',second.message);
-        assert.notEqual(second.job.damage_asset_id,j.damage_asset_id);
-        const prior=await jobs();
-        const over=await uploadAgain(3);
-        assert.equal(over.status,'invalid_bundle',over.message);
-        assert.match(over.message,/bundle_size/);
-        assert.deepEqual(await jobs(),prior);
+        // Fill the real remaining budget. Different visits must receive distinct IDs.
+        const quota=new Set([j.damage_asset_id]);
+        const capacity=Math.floor(require('../dataset/media-coverage.json').bundles.find(b=>b.partition===persona).free_bytes/expected.length);
+        assert.ok(capacity>=2&&capacity<=40);
+        for(let n=1;n<=capacity;n++){
+          const prior=await host.client.call('mendline.jobs.list');
+          const result=await host.client.call('mendline.intake.create',{...request,item_id:persona+'-item-2',
+            request_id:'additional-'+n,expected_version:prior.version});
+          if(n===capacity){
+            assert.equal(result.status,'invalid_bundle',result.message);
+            assert.match(result.message,/bundle_size/);
+            assert.deepEqual(await jobs(),prior.jobs);
+          }else{
+            assert.equal(result.status,'committed',result.message);
+            assert.ok(!quota.has(result.job.damage_asset_id));quota.add(result.job.damage_asset_id);
+            const cancel=await host.client.call('mendline.ticket.cancel',{job_id:result.job.id,expected_version:result.version,request_id:'cancel-'+n});
+            assert.equal(cancel.status,'committed',cancel.message);
+          }
+        }
       }
       const infra=new Client('mendline','infra',host.run,dir,'damage-review',{registry:path.resolve(__dirname,'../registry.json')});
       try{
@@ -114,7 +118,7 @@ async function run(){
       reports.push({persona,job:j.id,item_id,bytes:expected.length,sha256:actual.sha256,...dimensions(actual.base64)});
       await host.close();host=null;
     }
-    console.log(JSON.stringify({passed:true,browser:browser.version(),fixture:'Synthetic Q12 image used to test transfer only',reports},null,2));
+    console.log(JSON.stringify({passed:true,browser:browser.version(),fixture:'Licensed Q12 reference used to test transfer only',reports},null,2));
   }finally{await browser?.close();await host?.close();fs.rmSync(dir,{recursive:true,force:true});}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

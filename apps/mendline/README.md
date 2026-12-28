@@ -253,14 +253,14 @@ replacements retain separate identities through return/recovery. Treatment withi
 one part is atomic; this is a per-part workflow, not a fractional labor estimator.
 Unallocated legacy offers support whole-scope completion but not staged treatment.
 
-Original PNG identity maps are exposed through `mendline.attachment.describe` and
+[Licensed textile and detail photographs](dataset/photos/README.md) are exposed through `mendline.attachment.describe` and
 standard MCP resources. Both paths enforce Core parent-item read permissions;
 the GUI renders authorized bytes as local blobs with equivalent descriptions.
 The proposed `runtime/registrations/mendline.json` mapping needs Infra maintainer
 review. Four evaluation bundles contain 24 views each (96 total), plus two smoke
-views. Each bundle is under 1 MiB; exact bytes and generator version are recorded
-in `dataset/media-coverage.json`. These are schematic identity records, not
-photographs, current-condition evidence or a damage classifier. Reproduce with
+views. Each bundle is under 1 MiB; decoded sizes and remaining capacity are recorded
+in `dataset/media-coverage.json`. These examples illustrate similar textiles, wear or construction.
+The customer’s own damage photo is stored separately on their repair. Reproduce with
 `node dataset/build.cjs` and `python3 dataset/build_media.py` from this App directory
 (Pillow version pinned in `dataset/requirements-media.txt`). Run
 `node apps/mendline/tests/media.cjs` from the repository root for byte/hash,

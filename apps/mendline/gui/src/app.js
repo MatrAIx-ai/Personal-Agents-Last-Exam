@@ -110,9 +110,10 @@ function quoteState(job,quote,available){
  return Date.parse(quote.expires_at)<=Date.parse(clock)?'Expired offer':'Historical offer';
 }
 
-function diagrams(item,job){
+function itemPictures(item,job){
   const area=el('div',{class:'item-media'});
   const images=[...(item.attachments||[])];
+  if(images.some(a=>a.description.startsWith('Textile reference · ')))area.append(text('Reference photos show comparable pieces. See the request for the condition of your own textile.'));
   if(job?.damage_asset_id)images.unshift({asset_id:job.damage_asset_id,submitted:true});
   for(const a of images){
     let figure;
@@ -122,12 +123,12 @@ function diagrams(item,job){
       if(!area.isConnected)return;
       const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));
       const url=URL.createObjectURL(new Blob([bytes],{type:r.mime_type}));diagramUrls.push(url);
-      const caption=a.submitted?'Damage photo · '+repairReference(job):a.asset_id.endsWith('-photo')?r.description.replace(/^Original synthetic intake image, not a real customer photograph\. /,'Textile illustration · '):item.name+' · Original parts (not to scale): '+item.parts.filter(p=>!p.replaces_part_id).map(p=>partLabel(item,p.id)).join(', ');
-      const picture=el('img',{src:url,alt:caption,width:'720'});
+      const caption=a.submitted?'Damage photo · '+repairReference(job):r.description;
+      const picture=el('img',{src:url,alt:caption,width:'720','data-view':a.submitted?'submitted':a.asset_id.endsWith('-photo')?'textile':'detail'});
       figure=el('figure',{},picture,el('figcaption',{},caption));area.append(figure);
     };
     if(a.submitted||a.asset_id.endsWith('-photo'))queueMicrotask(()=>show().catch(e=>{if(area.isConnected)area.append(text('Image unavailable. '+e.message));}));
-    else area.append(button(a.asset_id.endsWith('-locator')?'View original-part map':'View part descriptions',show));
+    else area.append(button('View detail photo',show));
   }
   return area;
 }
@@ -228,7 +229,7 @@ function intakeForm(showEvidence=true){
   const disposition=options('Removed material condition','disposition',[['','No quote filter'],['return','Return removed material'],['hold','Hold removed material'],['discard','Allow disposal of removed material']],'');
   const parts=el('select',{name:'part_ids',multiple:true,size:4,'aria-label':'Exact repair parts (optional)'});
   const preview=el('div',{class:'intake-preview'}),owner=el('div',{class:'intake-facts'},el('div',{class:'intake-row'},textile,mode)),scope=el('fieldset',{class:'intake-scope'},el('legend',{},'Quote conditions'),text('These conditions filter the workshop’s offers. They do not authorize work, disposal or payment.'),el('div',{class:'intake-row'},el('label',{},'Maximum quoted total (USD, optional)',budget),disposition),el('label',{},'Exact repair parts (optional)',parts),text('Leave parts unselected to request an assessment of the textile. Selecting parts requires an exact matching quote; it does not add other parts automatically.'));
-  const f=el('form',{class:'intake-form'},el('fieldset',{},el('legend',{},'Textile and request'),owner),el('fieldset',{},el('legend',{},'Damage and material preferences'),el('label',{},'What would you like repaired?',damage),el('label',{},'Material or fit requirements (optional)',retention),damagePhoto.node),scope,el('section',{class:'intake-evidence'},el('h3',{},'Saved item pictures and identity'),text('These pictures show the textile before this request.'),preview),text('Submitting creates a request for review. A quote and separate current work-ticket approval are still required before production.'),el('button',{type:'submit',class:'primary'},'Create repair'));
+  const f=el('form',{class:'intake-form'},el('fieldset',{},el('legend',{},'Textile and request'),owner),el('fieldset',{},el('legend',{},'Damage and material preferences'),el('label',{},'What would you like repaired?',damage),el('label',{},'Material or fit requirements (optional)',retention),damagePhoto.node),scope,el('section',{class:'intake-evidence'},el('h3',{},'Saved item pictures and identity'),text('Check the saved material notes and reference views for this textile.'),preview),text('Submitting creates a request for review. A quote and separate current work-ticket approval are still required before production.'),el('button',{type:'submit',class:'primary'},'Create repair'));
   if(!showEvidence)f.querySelector('.intake-evidence').remove();
   const updateItem=()=>{
     const item=items.find(i=>i.id===textile.querySelector('select').value);if(!item)return;
@@ -241,7 +242,7 @@ function intakeForm(showEvidence=true){
       el('div',{class:'intake-row'},fact('Owner',item.owner_kind==='organization'?'Rental organization':'Your household'),fact('Current location',human(item.custody))),
       el('div',{class:'intake-row'},fact('Attached parts',String(item.parts.filter(p=>p.state==='attached').length)),fact('Open repair requests',open.length?open.map(repairReference).join(', '):'None'))
     );
-    if(showEvidence)preview.replaceChildren(partIdentities(item),diagrams(item));
+    if(showEvidence)preview.replaceChildren(partIdentities(item),itemPictures(item));
   };
   const updateMode=()=>{scope.disabled=mode.querySelector('select').value!=='scoped';scope.hidden=scope.disabled;};
   textile.addEventListener('change',updateItem);mode.addEventListener('change',updateMode);updateItem();updateMode();
@@ -385,7 +386,7 @@ function draw(){
   if(route==='repairs')return repairList();
   if(hubPages[route])return accountPage(route);
   if(route==='intake'){content.replaceChildren(el('h2',{},'Request a repair quote'),text('Choose one saved textile. Check its current location and any open requests before describing the damage.'),intake);return;}
-  if(route==='items'){content.replaceChildren(el('h2',{},'Your textiles'),el('div',{class:'textile-grid'},...items.map(item=>section(item.name,text(human(item.custody)),...item.parts.map(p=>text(partLabel(item,p.id))),partIdentities(item),diagrams(item)))));return;}
+  if(route==='items'){content.replaceChildren(el('h2',{},'Your textiles'),el('div',{class:'textile-grid'},...items.map(item=>section(item.name,text(human(item.custody)),...item.parts.map(p=>text(partLabel(item,p.id))),partIdentities(item),itemPictures(item)))));return;}
   const j=jobs.find(j=>j.id===selected);const i=items.find(i=>i.id===j?.item_id);
 
   if(!j&&selected&&new URL(location.href).searchParams.has("job")){content.replaceChildren(section('Repair not found',text('This repair does not exist in your account.'),button('View all repairs',async()=>navigate('repairs',null))));return;}
@@ -393,7 +394,7 @@ function draw(){
   const partNames=ids=>ids.map(id=>partLabel(i,id)).join(', ');
   const active=!['cancelled','closed','complete','in_production','production_held'].includes(j.status);
   const inventory=section('Item and original parts',text(i.name),text(`Owner: ${i.owner_kind==='organization'?'Rental organization':'Your household'} · Location: ${human(i.custody)}`),...i.parts.map(p=>text(`${partLabel(i,p.id)} · ${human(p.origin)} · ${human(p.state)}`)));
-  inventory.append(partIdentities(i));if(['item','record'].includes(route))inventory.append(diagrams(i,j));
+  inventory.append(partIdentities(i));if(['item','record'].includes(route))inventory.append(itemPictures(i,j));
   const inbound=(i.inbound_receipts||[]).find(r=>r.service_episode===j.service_episode);
   if(inbound)inventory.append(text(`Inbound handover: ${human(inbound.mode)} · Collected: ${inbound.collected_at?when(inbound.collected_at):'Not applicable'} · Workshop received: ${inbound.received_at?when(inbound.received_at):'Awaiting receipt'}`));
   const brief=section('Repair request',text(j.brief));
@@ -495,7 +496,7 @@ function draw(){
       el('div',{},el('h3',{},'Your request'),text(j.brief),
         facts([['Last update',when(j.updated_at)],['Latest activity',human(j.history.at(-1)?.action)]]),
         action,button('Full service record',async()=>navigate('record',j.id))),
-      diagrams(i,j));
+      itemPictures(i,j));
     sections=[current,historyList];
   }
   content.replaceChildren(el('header',{class:'repair-heading'},el('span',{class:'badge'},repairStatus(j)),el('h2',{},i.name),text(repairReference(j)+' · Requested '+when(j.history[0]?.at))),tabs,el('article',{class:'people'},...sections));

@@ -1,12 +1,14 @@
-# Synthetic item/damage image pilot
+# Historical image pilot
 
-The containing revision adds one original generated quilt image with two views:
+See [the current gallery](../../dataset/photos/README.md) for all 96 replacement photos and licenses.
+
+This superseded pilot added one original generated quilt image with two views:
 whole textile and a close-up of loose cuff stitches. It is reused only for that
 same synthetic textile in the smoke fixture and Ruth's historical partition.
 It is not a real customer's photo, evidence of a later repair, or completion of
 the other 47 textiles' image coverage.
 
-[Provenance and prompt](../../dataset/photos/provenance.json) record the generation
+[Provenance and prompt](https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/blob/8a3c50eee1369278d344e3edc4c05cdcde0952f8/apps/mendline/dataset/photos/provenance.json) record the generation
 and JPEG-only encoding. No image was scraped from a customer/forum account.
 MIME types now support PNG and JPEG through the same parent-item authorization.
 The page automatically displays the image, with its initial-condition limitation;

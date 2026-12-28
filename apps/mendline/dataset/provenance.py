@@ -64,7 +64,7 @@ manifest = {
     "timezone": str(zone), "seed_files": list(clocks), "clocks": clocks,
     "labels": "evidence/data/labels.json",
     "selection": "All saved textiles and all requests in all four authored histories, including cancelled and unresolved visits.",
-    "pictures": {"policy": "Original diagrams and generated initial-condition images. See dataset/photos/provenance.json.", "licence": "MIT"},
+    "pictures": {"policy": "96 licensed textile and detail photographs. See dataset/photos/licensed.json for each file.", "licence": "CC BY, CC BY-SA or CC0, per file"},
     "kinds": [
         dict(kind="items", path="items", id_field="id", public=False, date_field=None,
              people="invented", people_fields=["owner_ref"], picture_fields=["attachments"],

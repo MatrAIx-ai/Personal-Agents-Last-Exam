@@ -1,6 +1,6 @@
 # Real data: mendline mirroring a fictional textile repair workshop
 
-Collected sources (dataset.json): none
+Collected sources (dataset.json): ref-Q12-locator (2026-12-27), ref-Q12-photo (2026-12-27)
 
 | Record kind | Month | real | mixed | filled | synthetic | Check |
 | --- | --- | ---: | ---: | ---: | ---: | --- |

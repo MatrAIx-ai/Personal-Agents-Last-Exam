@@ -61,11 +61,10 @@ listed in the approved proposal inform workflow design only; none of these dates
 prices, customer records or outcomes were scraped or observed at those businesses.
 
 `build_media.py` packages 24 views per persona, plus two separate smoke views.
-Each household item has one original 720×440 PNG locator map and one distinct
-generated JPEG intake photograph with an overall view and damage detail, both
-with accessible text descriptions. No external customer photographs are downloaded.
-Diagrams, descriptions and generated imagery are MIT. The
-static maps identify original parts only, never current custody or treatment.
+Each textile has a pair of [licensed photographs](photos/README.md) from Wikimedia Commons or Flickr.
+The gallery identifies the author, license and source of each file. Some details illustrate a
+construction or repair technique on a comparable piece. The written request describes the
+specific job. The separate upload control can attach an actual visit photo.
 Run the history builder before the media builder when changing item inventory.
 Committed `bundle.json` files contain the catalog, provenance and exact bytes
 for `env.load_seed`; `media.json` keeps attachment references stable on history
@@ -80,37 +79,19 @@ the 48 textiles. Prices depend on the physical repair rather than a persona
 income multiplier. Rental stock offers conservation only; selected woven/soft
 items also offer visible support. Every visit has an explicit request in `history-briefs.json`; repeat requests
 do not automatically assert that the prior visit completed a mend. Household schedules vary request dates, time of day, quote refusals and
-carrier use. Addresses use explicitly fictional localities and non-deliverable
-ZIP 00000; they are never represented as real customer locations.
+carrier use. Return addresses are authored examples using an Albany postal area.
 
 These changes improve the former repeating template, but historical realism is
 still under review. `history-schedules.json` now supplies 120 explicit textile identities and intake dates across independent
 household calendars, varied phase pacing and separate timestamps for successive
 operations. The builder shares business operation implementations and parts of the nominal phase structure, but special cases now have separate explicit assignments and combinations in `history-cases.json`. Historical appointments now use Monday–Saturday 09:00–17:00 Eastern hours, with Sunday/closing-time deferral and DST handling; holidays remain unmodeled. This is fixture authoring, not a runtime restriction. See
-[historical timing evidence](../evidence/history-timing/README.md). The PNGs remain part diagrams, **not damage photography**. All forty-eight household textiles now have
-generated item/damage images, completing authored photo coverage. Independent
-realism review and public-reference layout requirements remain outstanding.
+[historical timing evidence](../evidence/history-timing/README.md).
 
-## Generated intake photographs
+## Media verification
 
-`photos/provenance.json` records all 48 original images, exact source prompts,
-accessible descriptions, original/output hashes, dimensions and encoding settings.
-Each JPEG is encoded from its retained original PNG without cropping, resizing
-or semantic edits. Full-resolution PNGs remain in the local generation output
-directory; the delivered JPEGs are committed here and in each account bundle.
-The smoke fixture reuses Ruth's quilt photograph and is not counted as a 49th item.
-
-`build_media.py` records exact bytes, MIME type, dimensions, hash and parent-item
-authorization. Each photograph is at most 65,536 bytes; all four complete bundles
-remain below the unchanged 1,048,576-byte account limit. `media-coverage.json`
-derives coverage and capacity from the actual delivered inventory.
-
-Images represent synthetic initial damage, not later repair or custody facts.
-GUI captions and Agent descriptions state that limitation. All source images and
-delivery JPEGs were visually inspected. Real browser display, reload, narrow/wide
-layout and MCP media authorization evidence for all 48 items is documented in
-[household photo evidence](../evidence/household-photos/README.md). These checks do
-not substitute for independent visual realism review or final acceptance.
+Run `python3 dataset/build_media.py` from the app directory to rebuild catalog entries and bundles from committed JPEGs.
+The builder checks the local delivery hashes. [Provenance](photos/licensed.json) preserves separate source hashes.
+The [household browser replay](../evidence/household-photos/README.md) covers the attachment controls.
 
 [Visit-specific request evidence](../evidence/history-briefs/README.md) records
 the 120-field change audit and real MCP readback/reset. Request wording is authored

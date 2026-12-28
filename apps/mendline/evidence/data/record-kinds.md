@@ -35,8 +35,7 @@ The [public observations](../../research/public-sources.json) from around
 November 2026 inform workflow design. There is no public catalogue in the
 fictional workshop. No provider's private orders, prices, terms or customers
 were collected. All stored text and transactions come from the authored
-source in [dataset metadata](../../contribution/dataset.json). The generated
-initial-condition images have [separate provenance](../../dataset/photos/provenance.json).
+source in [dataset metadata](../../contribution/dataset.json). The licensed photographs have [separate provenance](../../dataset/photos/README.md).
 There are no public records to sample or fill. Automated checks cannot establish
 human realism, copyright clearance or the absence of every identifier.
 Independent review remains open.

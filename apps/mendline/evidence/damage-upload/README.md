@@ -6,7 +6,7 @@ The customer can select one JPEG or PNG (up to 12 MiB), check the compressed pre
 | --- | --- |
 | ![Optional photo preview](preview.png) | ![Submitted image on repair 033](saved.png) |
 
-These are transfer tests using the same synthetic Q12 fixture in every account. They do not establish the realism or provenance of the historical photos. The native file chooser follows the browser locale.
+These are transfer tests using the same [licensed Q12 textile reference](../../dataset/photos/README.md#ruth) in every account. They do not establish the realism or provenance of the historical photos. The native file chooser follows the browser locale.
 
 ## Readback
 
@@ -16,4 +16,4 @@ The optional `damage_photo` argument on `mendline.intake.create` takes canonical
 
 From the app directory, run `PALE_MENDLINE_DAMAGE_SCREENSHOTS=/tmp/mendline-upload node tests/damage-browser.cjs` with Chrome configured as for the other browser checks. See [four-account results](replay.json).
 
-The 390 px browser test rejects a broken file, selects then removes a PNG, and submits a JPEG. It compares the transmitted bytes with the Agent read, compares the preview pixels with the displayed repair after reload and checks the digest again after server restart. A repeated request creates no second job. A wrong digest leaves the job list intact. Reading through another item fails. Reset removes the new job and its picture. In the fullest partition, a second attachment fits and the third exceeds the budget without creating a repair.
+The 390 px browser test rejects a broken file, selects then removes a PNG, and submits a JPEG. It compares the transmitted bytes with the Agent read, compares the preview pixels with the displayed repair after reload and checks the digest again after server restart. A repeated request creates no second job. A wrong digest leaves the job list intact. Reading through another item fails. Reset removes the new job and its picture. In Devin’s account, the replay submits additional photos on separate visits until the next image would exceed the actual free space. That submission must fail without creating a repair.

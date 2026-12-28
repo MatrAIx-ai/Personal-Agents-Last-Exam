@@ -48,10 +48,10 @@ async function run() {
         await focus(page.getByLabel('What would you like repaired?', { exact: true }));
         await page.keyboard.insertText('Keep the worn original cuff and pocket in use.');
         await activate('Create repair'); assert.equal((await snapshot()).snapshot.data.jobs.length, 1); checks.push('keyboard intake persists');
-        await activate('Full service record');await activate('View original-part map'); await page.waitForFunction(() => document.querySelector('img[alt*="not to scale"]')?.naturalWidth === 720);
-        assert.ok(await page.locator('img[alt*="not to scale"]').getAttribute('alt')); await noOverflow('part diagram');
-        const imageSize = await page.locator('img[alt*="not to scale"]').evaluate(e => ({ width: e.getBoundingClientRect().width, height: e.getBoundingClientRect().height }));
-        assert.ok(Math.abs(imageSize.width / imageSize.height - 720 / 440) < 0.01, 'Diagram aspect ratio preserved');
+        await activate('Full service record');await activate('View detail photo'); await page.waitForFunction(() => document.querySelector('img[alt*="Detail reference ·"]')?.naturalWidth === 515);
+        assert.ok(await page.locator('img[alt*="Detail reference ·"]').getAttribute('alt')); await noOverflow('detail photo');
+        const imageSize = await page.locator('img[alt*="Detail reference ·"]').evaluate(e => ({ width: e.getBoundingClientRect().width, height: e.getBoundingClientRect().height }));
+        assert.ok(Math.abs(imageSize.width / imageSize.height - 515 / 386) < 0.01, 'Detail photo aspect ratio preserved');
         if (process.env.PALE_MENDLINE_ACCESSIBILITY_SCREENSHOTS) {
           fs.mkdirSync(process.env.PALE_MENDLINE_ACCESSIBILITY_SCREENSHOTS, { recursive: true });
           await page.screenshot({ path: path.join(process.env.PALE_MENDLINE_ACCESSIBILITY_SCREENSHOTS, `diagram-${width}.png`), fullPage: true });
@@ -69,7 +69,7 @@ async function run() {
         assert.deepEqual(errors, []); checks.push('no browser exceptions'); results.push({ width, height: 900, checks });
       } finally { await page?.close(); await infra?.close(); await host?.close(); }
     }
-    return { passed: true, browser: browser.version(), scope: 'Keyboard-only intake, quote/approval/hold; responsive intake, diagram and ticket at four widths. Not a complete WCAG or assistive-technology audit.', results };
+    return { passed: true, browser: browser.version(), scope: 'Keyboard-only intake, quote/approval/hold; responsive intake, detail photo and ticket at four widths. Not a complete WCAG or assistive-technology audit.', results };
   } finally { await browser?.close(); fs.rmSync(temp, { recursive: true, force: true }); }
 }
 module.exports = { run };
