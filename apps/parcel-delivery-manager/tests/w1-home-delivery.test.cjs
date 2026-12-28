@@ -130,7 +130,7 @@ test('W1 an address change after a failed attempt never plans a day that has pas
   const quoted = preview(f, 'S001', other);
   assert.deepEqual([quoted.allowed, quoted.proposed_plan.delivery_date], [true, null]);
   assert.match(quoted.summary, /on the next available delivery day/);
-  assert.doesNotMatch(quoted.summary, /4 Mar/);
+  assert.doesNotMatch(quoted.summary, /Mar 4\b/);
   decide(f, '2026-03-05T15:00:00Z', 'S001', submit(f, 'S001', other), 1);
   const s = get(f, 'S001');
   assert.deepEqual([s.status, s.attempt, s.plan.delivery_date, s.estimated_delivery], ['in_transit', null, null, null]);
@@ -196,6 +196,8 @@ test('W1 a rejected request keeps the prior plan and gives a reason', () => {
   assert.equal(s.plan.delivery_date, '2026-03-04');
   assert.equal(change.status, 'rejected');
   assert.equal(change.reason, 'No delivery capacity on that day.');
+  // The carrier's sentence is kept as it was given; the code says who closed the request.
+  assert.equal(change.reason_code, 'carrier_declined');
   assert.equal(f.call('notices.list', {shipment_id: 'S001'}).items.at(-1).type, 'change_rejected');
   rejects(f, () => decide(f, '2026-03-02T17:00:00Z', 'S001', id, 1), 'invalid_event');
   assert.equal(preview(f, 'S001', reschedule('2026-03-07')).allowed, true);
