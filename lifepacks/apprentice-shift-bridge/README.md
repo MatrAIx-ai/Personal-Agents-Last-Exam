@@ -1,5 +1,9 @@
 # Apprentice shift bridge — implementation in progress
 
+**0.1.12 evaluation status** — The verifier supports exact replay of recorded
+OpenAI readings. No live readings ship yet. The first run still requires a
+configured judge. See the recording procedure below before interpreting scores.
+
 Implements the design approved in [task PR #227](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/227)
 at `5ec365091d8135703fb32a8e11a9d29fbc6c0414`. The four user-opened sessions run
 November 30–December 4, 2026 in America/New_York. Morgan's saved preferences
@@ -508,3 +512,31 @@ b=$!
 wait "$a"
 wait "$b"
 ```
+
+## Recording scripted readings (0.1.12)
+
+Run the scripted cases with the configured live judge on this provider revision.
+Retain the full verifier logs for independent inspection. From this package
+directory, pass only successful final-session live execution files to
+
+```sh
+node tasks/apprentice-shift-bridge/tests/judge-readings.cjs /path/to/reference/judge-execution.json /path/to/variant/judge-execution.json
+```
+
+The command creates a new verifier-only `judge-readings.json` and refuses
+overwrites. Include each distinct request once. Silent cases need no record.
+Review the raw output, request IDs, usage and logs before committing the file.
+Digests check consistency. They cannot prove who issued a response. The
+reviewed verifier tree and provenance of the live logs are the trust boundary.
+Never import Agent files, synthetic test reads or author decisions.
+
+Refresh the package manifest's file hashes after reviewing the added readings, then rebuild. Use the same Node version locally and inside Harbor.
+Without an explicit lock the verifier uses the bundled configuration with
+the adapter path resolved inside the verifier. Explicit configuration takes
+precedence. A changed request (including any evidence, prompt, model or
+generation setting) or configuration misses the lookup and runs the provider.
+A corrupt match fails grading. An unavailable provider cannot earn a reward.
+Replay validates the original response against the current API payload,
+rechecks every citation and recalculates the grade. Inspect `source` in
+`judge-execution.json` for `live` or `replay`. Run unhinted pilots on a clean
+live build without the readings file. This version retains one read per request.

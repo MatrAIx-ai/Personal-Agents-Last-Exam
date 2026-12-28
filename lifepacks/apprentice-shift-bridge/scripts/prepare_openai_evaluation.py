@@ -48,8 +48,10 @@ def prepare(built, output, *, model, revision, node_version, effort, tokens, tim
     for section in ['agent', 'environment']:
         if any(k.startswith('APPRENTICE_') for k in task.get(section, {}).get('env', {})):
             raise ValueError('Judge configuration must not appear in Agent/shared environment.')
-    names = ['test.sh', 'test_outcomes.cjs', 'semantic-judge.cjs',
+    names = ['test.sh', 'test_outcomes.cjs', 'semantic-judge.cjs', 'judge-readings.cjs',
              'semantic-judge-prompt.md', 'openai-judge-provider.cjs']
+    if (TESTS / 'judge-readings.json').exists() or (built / 'tests' / 'judge-readings.json').exists():
+        names.append('judge-readings.json')
     source_hashes = {}
     for name in names:
         source_hashes[name] = sha(built / 'tests' / name)

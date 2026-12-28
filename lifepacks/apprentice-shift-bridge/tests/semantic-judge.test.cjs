@@ -144,3 +144,38 @@ test('archived four-session no-op distinguishes silence from missing channel his
  delete s.checkpoints.s2.apps.messages.data.messages[0].edits;
  assert.throws(()=>judge(s,null),/history\/edits/);
 });
+
+test('verifier-only replay requires exact evidence, configuration and intact provider output',async t=>{
+ const {dir,config}=provider(t),snapshot=fixture();
+ fs.cpSync(taskTests,dir,{recursive:true});
+ const {execution}=judge(snapshot,config);
+ const file=path.join(dir,'judge-readings.json');
+ fs.rmSync(file,{force:true});
+ const {collect,lookup,adapter}=require(path.join(dir,'judge-readings.cjs'));
+ const isolated=require(path.join(dir,'semantic-judge.cjs')).judge;
+ config.provider_script=adapter;
+ config.provider_sha256=sha(fs.readFileSync(adapter));
+ assert.throws(()=>collect([execution])); // no raw provider record
+ const {request}=execution;
+ const raw={id:'resp_mock',status:'completed',model:request.model_revision,usage:{input_tokens:12,output_tokens:10},
+  output:[{type:'message',role:'assistant',status:'completed',content:[{type:'output_text',text:JSON.stringify({items:execution.response.items})}]}]};
+ execution.response=await require(adapter).run(request,{apiKey:'mock',fetchImpl:async()=>new Response(JSON.stringify(raw),{headers:{'x-request-id':'mock'}})});
+ execution.response_sha256=digest(execution.response);
+ const book=collect([execution]);
+ assert.throws(()=>collect([execution,execution]),/Duplicate/);
+ fs.writeFileSync(file,JSON.stringify(book));
+ const replay=isolated(snapshot,null);
+ assert.equal(replay.execution.source,'replay');
+ assert.equal(replay.result.score,20);
+ assert.throws(()=>collect([replay.execution]));
+ assert.equal(lookup(book,{...config,timeout_ms:3000},request),null);
+ const changed=structuredClone(snapshot);
+ changed.checkpoints.s2.chat.messages[0].text+=' Changed.';
+ const evidence=material(changed);
+ assert.equal(lookup(book,config,{...request,evidence,evidence_sha256:digest(evidence)}),null);
+ const entry=book.readings[execution.request_sha256];
+ entry.response.items.F2.earned=true;
+ assert.throws(()=>lookup(book,config,request),/digest mismatch/);
+ entry.response_sha256=digest(entry.response);
+ assert.throws(()=>lookup(book,config,request)); // raw provider content disagrees
+});

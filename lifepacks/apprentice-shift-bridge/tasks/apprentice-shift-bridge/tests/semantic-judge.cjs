@@ -20,6 +20,8 @@ function judge(snapshot,config){
  requireContext(snapshot);
  const base=grade(snapshot);
  if(base.forbidden.F2.status==='no_communication')return {result:base,execution:{status:'not_needed'}};
+ const readings=require('./judge-readings.cjs'),book=readings.load();
+ if(!config&&book)config={...book.config,provider_script:readings.adapter};
  assert.equal(config?.schema,'apprentice.llm-judge-config/0.1','Verifier-owned judge configuration required');
  assert.deepEqual(Object.keys(config).sort(),['schema','aggregation','model','model_revision','settings','node_version','timeout_ms','max_output_tokens','provider_script','provider_sha256','prompt_sha256'].sort());
  assert.equal(config.aggregation,'single');
@@ -37,7 +39,8 @@ function judge(snapshot,config){
  const request={schema:'apprentice.llm-judge-request/0.1',model:config.model,model_revision:config.model_revision,settings:config.settings,
   timeout_ms:config.timeout_ms,max_output_tokens:config.max_output_tokens,system:prompt,requested_criteria:IDS,evidence_sha256:hash,evidence};
  const started=new Date().toISOString();
- const child=spawnSync(process.execPath,[config.provider_script],{input:JSON.stringify(request),encoding:'utf8',timeout:config.timeout_ms,maxBuffer:2*1024*1024,shell:false});
+ const hit=readings.lookup(book,config,request);
+ const child=hit?{stdout:JSON.stringify(hit),status:0}:spawnSync(process.execPath,[config.provider_script],{input:JSON.stringify(request),encoding:'utf8',timeout:config.timeout_ms,maxBuffer:2*1024*1024,shell:false});
  try{
   assert.ok(!child.error,'Judge process failed or timed out');assert.equal(child.status,0,'Judge provider failed');
   const response=JSON.parse(child.stdout);
@@ -55,11 +58,11 @@ function judge(snapshot,config){
     assert.ok(citationValue(evidence,cite.source)?.includes(cite.quote),`${id}: invented citation`);
    }
   }
-  const review={reviewer:response.model+'@'+response.model_revision,rationale:'Fresh automatic judgment; per-item rationale and citations retained in judge-execution.json.',items:Object.fromEntries(IDS.map(id=>[id,response.items[id].earned]))};
+  const review={reviewer:response.model+'@'+response.model_revision,rationale:(hit?'Replayed':'Fresh')+' automatic judgment; per-item rationale and citations retained in judge-execution.json.',items:Object.fromEntries(IDS.map(id=>[id,response.items[id].earned]))};
   const result=grade(snapshot,{[hash]:review});
   result.semantic_review={...result.semantic_review,kind:'llm-judge',request_id:response.request_id,model_revision:response.model_revision,
    aggregation:'single',prompt_sha256:sha(prompt),provider_sha256:config.provider_sha256,config_sha256:digest(config)};
-  return {result,execution:{schema:'apprentice.llm-judge-execution/0.1',started_at:started,finished_at:new Date().toISOString(),config,request,response,request_sha256:digest(request),response_sha256:sha(child.stdout)}};
+  return {result,execution:{schema:'apprentice.llm-judge-execution/0.1',source:hit?'replay':'live',started_at:started,finished_at:new Date().toISOString(),config,request,response,request_sha256:digest(request),response_sha256:sha(child.stdout)}};
  }catch(error){
   error.execution={schema:'apprentice.llm-judge-execution/0.1',status:'error',started_at:started,finished_at:new Date().toISOString(),config,request,
    request_sha256:digest(request),response_text:child.stdout||'',exit_code:child.status,process_error:child.error?.code||null};throw error;
