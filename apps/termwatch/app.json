@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "app_id": "termwatch",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "PALE issue tagged app:termwatch or the Termwatch pull request"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "termwatch.peer_edit",
+    "termwatch.peer_patrol"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "Business Web Host via the Agent MCP bridge",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Only the recorded labels and descriptions are tracked. Omitted terms are unknown.",
+    "Each simulation has one private watchlist. Other editors act through Infra events.",
+    "Peer patrol can target an original seeded revision only. No interaction with the live site."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

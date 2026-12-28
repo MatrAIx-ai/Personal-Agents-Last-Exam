@@ -1,0 +1,70 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "termwatch",
+  "version": "1.0.0",
+  "description": "The package starts with a synthetic exercise. Evaluation replaces the record counts and loads the selected Wikidata history with invented participants and simulated activity.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "The smoke exercise, participant names, rights, watches and patrol choices are fictional.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Authored examples and deterministic selection by revision ID",
+        "tool": "Termwatch",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "wd-places",
+      "kind": "collected",
+      "description": "QIDs and English labels for 24 places.",
+      "uri": "https://www.wikidata.org/w/api.php?action=wbgetentities&ids=Q90%7CQ60%7CQ84%7CQ64%7CQ85%7CQ1490%7CQ1156%7CQ8686%7CQ406%7CQ174%7CQ641%7CQ31487%7CQ1489%7CQ1353%7CQ65%7CQ1748%7CQ2807%7CQ220%7CQ172%7CQ3130%7CQ1867%7CQ1486%7CQ3870%7CQ3624&props=labels&languages=en&format=json&formatversion=2&maxlag=5",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikibase wbgetentities for an explicit list of 24 items",
+        "collected_at": "2026-12-28T05:30:02Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wd-terms",
+      "kind": "collected",
+      "description": "Selected single-term revisions with public provenance. No actor identities or comments.",
+      "uri": "https://www.wikidata.org/w/api.php?action=help&modules=query%2Brevisions%7Ccompare",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Read-only Action API revisions and parent comparisons, checking both IDs and both sides",
+        "collected_at": "2026-12-28T05:29:44Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Use stable QIDs. Substitute fictional identities. Keep watch and patrol history separate from term changes."
+  ],
+  "expected_counts": {
+    "records": 11,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

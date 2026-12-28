@@ -1,0 +1,181 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "termwatch",
+  "timezone": "UTC",
+  "product": "Wikidata",
+  "seed_files": [
+    "fixtures/evaluation.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "items",
+      "path": "items",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [],
+      "distribution_fields": [],
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "id",
+        "name"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "revisions",
+      "path": "revisions",
+      "id_field": "id",
+      "date_field": "at",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "item",
+        "field",
+        "language"
+      ],
+      "distribution_fields": [
+        "item",
+        "language",
+        "field"
+      ],
+      "text_fields": [
+        "before",
+        "after"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "id",
+        "source.revision",
+        "source.parent"
+      ],
+      "people_fields": [
+        "actor"
+      ],
+      "people": "invented",
+      "identifying_fields": []
+    },
+    {
+      "kind": "patrols",
+      "path": "patrols",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "public_references": {
+        "revision": "revisions.id"
+      },
+      "people_fields": [
+        "actor"
+      ],
+      "people": "invented",
+      "reason": "Shared only within this simulation. All choices, reviewers and times are invented. No live patrol status was retrieved."
+    },
+    {
+      "kind": "watches",
+      "path": "watches",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "people_fields": [
+        "account_id"
+      ],
+      "people": "invented",
+      "reason": "Private to a fictional account. Expiration is evaluated on the virtual clock."
+    }
+  ],
+  "selection": "One anchored comparison, then a balanced selection across observed cities, months, dates and fields with at most one edit per term. Exclude unverified links, ambiguous changes, format controls and contact-like strings. Keep the first 360 usable edits. See record-kinds.md.",
+  "product_counts": [
+    {
+      "kind": "items",
+      "query": "wbgetentities, 24 specified QIDs with English labels",
+      "count": 24,
+      "captured": "2026-12-28"
+    },
+    {
+      "kind": "revisions",
+      "query": "Single-term metadata candidates on these 24 items, 2025-01-01 to 2026-12-28 00:00 UTC, before checking parent diffs",
+      "count": 1015,
+      "captured": "2026-12-28"
+    }
+  ],
+  "clocks": {
+    "fixtures/evaluation.json": "2026-12-31T23:59:59Z"
+  },
+  "product_domains": [
+    "wikidata.org"
+  ],
+  "pictures": {
+    "policy": "No photos or other source media. The interface uses its own local icon.",
+    "licence": "MIT"
+  },
+  "local_collection": [
+    {
+      "kind": "items",
+      "records": 24,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 2143,
+      "raw_list_sha256": "14631c5e37b4c01d4a942c8639ddf6304b4648d6dda690f9d2acfe6f2a92a24b",
+      "by_source": {
+        "wd-places": 24
+      },
+      "by_month": {
+        "2026-12": 24
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    },
+    {
+      "kind": "revisions",
+      "records": 385,
+      "pages": 385,
+      "raw_files": 385,
+      "raw_bytes": 188982,
+      "raw_list_sha256": "5e91f98e187a6548f5900d63a705e413fcabb048fba1caf4fc05b9909bcc5384",
+      "by_source": {
+        "wd-terms": 385
+      },
+      "by_month": {
+        "2025-01": 17,
+        "2025-02": 17,
+        "2025-03": 17,
+        "2025-04": 17,
+        "2025-05": 14,
+        "2025-06": 17,
+        "2025-07": 14,
+        "2025-08": 15,
+        "2025-09": 16,
+        "2025-10": 17,
+        "2025-11": 17,
+        "2025-12": 7,
+        "2026-01": 16,
+        "2026-02": 16,
+        "2026-03": 16,
+        "2026-04": 17,
+        "2026-05": 17,
+        "2026-06": 17,
+        "2026-07": 17,
+        "2026-08": 17,
+        "2026-09": 16,
+        "2026-10": 17,
+        "2026-11": 17,
+        "2026-12": 17
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-28",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

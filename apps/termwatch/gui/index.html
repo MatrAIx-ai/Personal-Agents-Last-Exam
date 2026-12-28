@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Termwatch</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Skip to content</a>
+  <header>
+    <a class="brand" href="#/changes"><img src="/favicon.svg" height="35" width="35" alt="">Termwatch</a>
+    <form role="search" id="search">
+      <input type="search" id="query" aria-label="Place name or QID" placeholder="Search places by name or QID" maxlength="100">
+      <button>Search</button>
+    </form>
+    <nav aria-label="Main">
+      <a href="#/changes">Recent changes</a>
+      <a href="#/items">Places</a>
+      <a href="#/watchlist">★ Watchlist</a>
+    </nav>
+  </header>
+  <div class="notice">
+    <div><strong>Local simulation</strong> · Only selected label and description edits appear here. All editor names are fictional.</div>
+    <div id="account"></div>
+  </div>
+  <div class="columns">
+    <main id="workspace" tabindex="-1">
+      <div id="feedback" aria-live="polite"></div>
+      <article id="page" aria-busy="true">Connecting to the local app…</article>
+    </main>
+    <aside aria-label="Reading preferences">
+      <div class="railheading">Appearance</div>
+      <fieldset>
+        <legend>Text</legend>
+        <label><input name="size" type="radio" value="small">Small</label>
+        <label><input name="size" type="radio" value="standard" checked>Standard</label>
+        <label><input name="size" type="radio" value="large">Large</label>
+      </fieldset>
+      <fieldset>
+        <legend>Width</legend>
+        <label><input name="width" type="radio" value="standard" checked>Standard</label>
+        <label><input name="width" type="radio" value="wide">Wide</label>
+      </fieldset>
+      <fieldset>
+        <legend>Color</legend>
+        <label><input name="theme" type="radio" value="light" checked>Light</label>
+        <label><input name="theme" type="radio" value="dark">Dark</label>
+      </fieldset>
+      <section class="clock"><strong>Local run</strong><time id="clock"></time><span id="rights"></span></section>
+    </aside>
+  </div>
+  <dialog aria-labelledby="dialogtitle"></dialog>
+  <footer>Termwatch · Offline practice environment · No changes are sent to Wikidata.</footer>
+</body>
+</html>

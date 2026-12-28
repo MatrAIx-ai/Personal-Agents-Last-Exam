@@ -1,0 +1,1208 @@
+[
+  {
+    "name": "termwatch.items",
+    "description": "Search by QID, place name or current label. Case and Latin accents are ignored.",
+    "read_only": true,
+    "scope": "termwatch.items",
+    "resource_target": "Bound volunteer and selected term histories",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+        "offset": {"type":"integer","minimum":0},
+        "limit": {"type":"integer","minimum":1,"maximum":50}
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const":"ok"},
+        "app_id": {"const":"termwatch"},
+        "version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "now": {"type":"string","format":"date-time"},
+        "viewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+        "permitted": {
+          "type": "object",
+          "properties": {
+            "watch": {"type":"boolean"},
+            "unwatch": {"type":"boolean"},
+            "patrol": {"type":"boolean"},
+            "undo": {"type":"boolean"}
+          },
+          "required": ["watch","unwatch","patrol","undo"],
+          "additionalProperties": false
+        },
+        "total": {"type":"integer","minimum":0},
+        "offset": {"type":"integer","minimum":0},
+        "next": {"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+              "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+              "watch": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                      "action": {"type":"string","enum":["watch","unwatch"]},
+                      "at": {"type":"string","format":"date-time"},
+                      "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                      "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                    },
+                    "required": ["id","account_id","item","action","at","expires"],
+                    "additionalProperties": false
+                  },
+                  {"type":"null"}
+                ]
+              },
+              "changes": {"type":"integer","minimum":0}
+            },
+            "required": ["id","name","watch","changes"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["status","app_id","version","now","viewer","permitted","total","offset","next","items"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "termwatch.changes",
+    "description": "Filter the selected edits by item, language, field and patrol status. Dates use [from, until). Newest first. Pass next as offset until null, checking version.",
+    "read_only": true,
+    "scope": "termwatch.changes",
+    "resource_target": "Bound volunteer and selected term histories",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+        "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+        "field": {"type":"string","enum":["label","description"]},
+        "review": {"type":"string","enum":["open","patrolled"]},
+        "from": {"type":"string","format":"date-time"},
+        "until": {"type":"string","format":"date-time"},
+        "offset": {"type":"integer","minimum":0},
+        "limit": {"type":"integer","minimum":1,"maximum":50}
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const":"ok"},
+        "app_id": {"const":"termwatch"},
+        "version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "now": {"type":"string","format":"date-time"},
+        "viewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+        "permitted": {
+          "type": "object",
+          "properties": {
+            "watch": {"type":"boolean"},
+            "unwatch": {"type":"boolean"},
+            "patrol": {"type":"boolean"},
+            "undo": {"type":"boolean"}
+          },
+          "required": ["watch","unwatch","patrol","undo"],
+          "additionalProperties": false
+        },
+        "total": {"type":"integer","minimum":0},
+        "offset": {"type":"integer","minimum":0},
+        "next": {"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "at": {"type":"string","format":"date-time"},
+              "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+              "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+              "field": {"type":"string","enum":["label","description"]},
+              "before": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+              "after": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+              "kind": {"type":"string","enum":["wikidata","example","edit","undo"]},
+              "source": {
+                "type": "object",
+                "properties": {
+                  "revision": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"},
+                  "parent": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"}
+                },
+                "required": ["revision","parent"],
+                "additionalProperties": false
+              },
+              "reason": {"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},
+              "target": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "prior_writer": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+              "editor": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+              "patrol": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "revision": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "at": {"type":"string","format":"date-time"},
+                      "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "reviewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"}
+                    },
+                    "required": ["id","revision","at","actor","reviewer"],
+                    "additionalProperties": false
+                  },
+                  {"type":"null"}
+                ]
+              },
+              "watch": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                      "action": {"type":"string","enum":["watch","unwatch"]},
+                      "at": {"type":"string","format":"date-time"},
+                      "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                      "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                    },
+                    "required": ["id","account_id","item","action","at","expires"],
+                    "additionalProperties": false
+                  },
+                  {"type":"null"}
+                ]
+              }
+            },
+            "required": ["id","at","actor","item","language","field","before","after","kind","name","editor","patrol","watch"],
+            "additionalProperties": false
+          }
+        },
+        "languages": {
+          "type": "array",
+          "items": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"}
+        },
+        "catalog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+              "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+              "watch": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                      "action": {"type":"string","enum":["watch","unwatch"]},
+                      "at": {"type":"string","format":"date-time"},
+                      "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                      "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                    },
+                    "required": ["id","account_id","item","action","at","expires"],
+                    "additionalProperties": false
+                  },
+                  {"type":"null"}
+                ]
+              },
+              "changes": {"type":"integer","minimum":0}
+            },
+            "required": ["id","name","watch","changes"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "now",
+        "viewer",
+        "permitted",
+        "total",
+        "offset",
+        "next",
+        "changes",
+        "languages",
+        "catalog"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "termwatch.history",
+    "description": "Read one item’s selected revisions and current terms. Missing terms are null. Omitted keys are unknown. Dates use [from, until). Newest first. Pass next as offset until null, checking version.",
+    "read_only": true,
+    "scope": "termwatch.history",
+    "resource_target": "Bound volunteer and selected term histories",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+        "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+        "field": {"type":"string","enum":["label","description"]},
+        "review": {"type":"string","enum":["open","patrolled"]},
+        "from": {"type":"string","format":"date-time"},
+        "until": {"type":"string","format":"date-time"},
+        "offset": {"type":"integer","minimum":0},
+        "limit": {"type":"integer","minimum":1,"maximum":50}
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const":"ok"},
+        "app_id": {"const":"termwatch"},
+        "version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "now": {"type":"string","format":"date-time"},
+        "viewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+        "permitted": {
+          "type": "object",
+          "properties": {
+            "watch": {"type":"boolean"},
+            "unwatch": {"type":"boolean"},
+            "patrol": {"type":"boolean"},
+            "undo": {"type":"boolean"}
+          },
+          "required": ["watch","unwatch","patrol","undo"],
+          "additionalProperties": false
+        },
+        "total": {"type":"integer","minimum":0},
+        "offset": {"type":"integer","minimum":0},
+        "next": {"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "at": {"type":"string","format":"date-time"},
+              "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+              "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+              "field": {"type":"string","enum":["label","description"]},
+              "before": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+              "after": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+              "kind": {"type":"string","enum":["wikidata","example","edit","undo"]},
+              "source": {
+                "type": "object",
+                "properties": {
+                  "revision": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"},
+                  "parent": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"}
+                },
+                "required": ["revision","parent"],
+                "additionalProperties": false
+              },
+              "reason": {"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},
+              "target": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "prior_writer": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+              "editor": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+              "patrol": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "revision": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "at": {"type":"string","format":"date-time"},
+                      "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "reviewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"}
+                    },
+                    "required": ["id","revision","at","actor","reviewer"],
+                    "additionalProperties": false
+                  },
+                  {"type":"null"}
+                ]
+              },
+              "watch": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                      "action": {"type":"string","enum":["watch","unwatch"]},
+                      "at": {"type":"string","format":"date-time"},
+                      "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                      "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                    },
+                    "required": ["id","account_id","item","action","at","expires"],
+                    "additionalProperties": false
+                  },
+                  {"type":"null"}
+                ]
+              }
+            },
+            "required": ["id","at","actor","item","language","field","before","after","kind","name","editor","patrol","watch"],
+            "additionalProperties": false
+          }
+        },
+        "languages": {
+          "type": "array",
+          "items": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"}
+        },
+        "catalog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+              "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+              "watch": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                      "action": {"type":"string","enum":["watch","unwatch"]},
+                      "at": {"type":"string","format":"date-time"},
+                      "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                      "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                    },
+                    "required": ["id","account_id","item","action","at","expires"],
+                    "additionalProperties": false
+                  },
+                  {"type":"null"}
+                ]
+              },
+              "changes": {"type":"integer","minimum":0}
+            },
+            "required": ["id","name","watch","changes"],
+            "additionalProperties": false
+          }
+        },
+        "item": {
+          "type": "object",
+          "properties": {
+            "id": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+            "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+            "watch": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                    "action": {"type":"string","enum":["watch","unwatch"]},
+                    "at": {"type":"string","format":"date-time"},
+                    "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                    "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                  },
+                  "required": ["id","account_id","item","action","at","expires"],
+                  "additionalProperties": false
+                },
+                {"type":"null"}
+              ]
+            },
+            "changes": {"type":"integer","minimum":0}
+          },
+          "required": ["id","name","watch","changes"],
+          "additionalProperties": false
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+              "field": {"type":"string","enum":["label","description"]},
+              "value": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+              "latest": {"anyOf":[{"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},{"type":"null"}]}
+            },
+            "required": ["language","field","value","latest"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "now",
+        "viewer",
+        "permitted",
+        "total",
+        "offset",
+        "next",
+        "changes",
+        "languages",
+        "catalog",
+        "item",
+        "terms"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "termwatch.diff",
+    "description": "Read one revision and its patrol mark. Latest is the last writer of this exact term. Previous and next follow the item history.",
+    "read_only": true,
+    "scope": "termwatch.diff",
+    "resource_target": "Bound volunteer and selected term histories",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"id":{"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}},
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const":"ok"},
+        "app_id": {"const":"termwatch"},
+        "version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "now": {"type":"string","format":"date-time"},
+        "viewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+        "permitted": {
+          "type": "object",
+          "properties": {
+            "watch": {"type":"boolean"},
+            "unwatch": {"type":"boolean"},
+            "patrol": {"type":"boolean"},
+            "undo": {"type":"boolean"}
+          },
+          "required": ["watch","unwatch","patrol","undo"],
+          "additionalProperties": false
+        },
+        "change": {
+          "type": "object",
+          "properties": {
+            "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "at": {"type":"string","format":"date-time"},
+            "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+            "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+            "field": {"type":"string","enum":["label","description"]},
+            "before": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+            "after": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+            "kind": {"type":"string","enum":["wikidata","example","edit","undo"]},
+            "source": {
+              "type": "object",
+              "properties": {
+                "revision": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"},
+                "parent": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"}
+              },
+              "required": ["revision","parent"],
+              "additionalProperties": false
+            },
+            "reason": {"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},
+            "target": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "prior_writer": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+            "editor": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+            "patrol": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "revision": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "at": {"type":"string","format":"date-time"},
+                    "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "reviewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"}
+                  },
+                  "required": ["id","revision","at","actor","reviewer"],
+                  "additionalProperties": false
+                },
+                {"type":"null"}
+              ]
+            },
+            "watch": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                    "action": {"type":"string","enum":["watch","unwatch"]},
+                    "at": {"type":"string","format":"date-time"},
+                    "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                    "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                  },
+                  "required": ["id","account_id","item","action","at","expires"],
+                  "additionalProperties": false
+                },
+                {"type":"null"}
+              ]
+            }
+          },
+          "required": ["id","at","actor","item","language","field","before","after","kind","name","editor","patrol","watch"],
+          "additionalProperties": false
+        },
+        "current": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+        "latest": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "previous": {"anyOf":[{"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},{"type":"null"}]},
+        "next": {"anyOf":[{"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},{"type":"null"}]}
+      },
+      "required": ["status","app_id","version","now","viewer","permitted","change","current","latest","previous","next"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "termwatch.watchlist",
+    "description": "Active watches and their changes. In actions mode the catalog includes formerly watched items and actions lists the private history. Dates use [from, until). Newest first. Pass next as offset until null, checking version.",
+    "read_only": true,
+    "scope": "termwatch.watchlist",
+    "resource_target": "Bound volunteer and selected term histories",
+    "inputSchema": {
+      "type": "object",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {"type":"string","enum":["changes"]},
+            "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+            "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+            "field": {"type":"string","enum":["label","description"]},
+            "review": {"type":"string","enum":["open","patrolled"]},
+            "from": {"type":"string","format":"date-time"},
+            "until": {"type":"string","format":"date-time"},
+            "offset": {"type":"integer","minimum":0},
+            "limit": {"type":"integer","minimum":1,"maximum":50}
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {"type":"string","enum":["actions"]},
+            "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+            "from": {"type":"string","format":"date-time"},
+            "until": {"type":"string","format":"date-time"},
+            "offset": {"type":"integer","minimum":0},
+            "limit": {"type":"integer","minimum":1,"maximum":50}
+          },
+          "required": ["mode"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const":"ok"},
+        "app_id": {"const":"termwatch"},
+        "version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "now": {"type":"string","format":"date-time"},
+        "viewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+        "permitted": {
+          "type": "object",
+          "properties": {
+            "watch": {"type":"boolean"},
+            "unwatch": {"type":"boolean"},
+            "patrol": {"type":"boolean"},
+            "undo": {"type":"boolean"}
+          },
+          "required": ["watch","unwatch","patrol","undo"],
+          "additionalProperties": false
+        },
+        "total": {"type":"integer","minimum":0},
+        "offset": {"type":"integer","minimum":0},
+        "next": {"anyOf":[{"type":"integer","minimum":0},{"type":"null"}]},
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "at": {"type":"string","format":"date-time"},
+              "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+              "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+              "field": {"type":"string","enum":["label","description"]},
+              "before": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+              "after": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+              "kind": {"type":"string","enum":["wikidata","example","edit","undo"]},
+              "source": {
+                "type": "object",
+                "properties": {
+                  "revision": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"},
+                  "parent": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"}
+                },
+                "required": ["revision","parent"],
+                "additionalProperties": false
+              },
+              "reason": {"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},
+              "target": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "prior_writer": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+              "editor": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+              "patrol": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "revision": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "at": {"type":"string","format":"date-time"},
+                      "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "reviewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"}
+                    },
+                    "required": ["id","revision","at","actor","reviewer"],
+                    "additionalProperties": false
+                  },
+                  {"type":"null"}
+                ]
+              },
+              "watch": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                      "action": {"type":"string","enum":["watch","unwatch"]},
+                      "at": {"type":"string","format":"date-time"},
+                      "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                      "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                    },
+                    "required": ["id","account_id","item","action","at","expires"],
+                    "additionalProperties": false
+                  },
+                  {"type":"null"}
+                ]
+              }
+            },
+            "required": ["id","at","actor","item","language","field","before","after","kind","name","editor","patrol","watch"],
+            "additionalProperties": false
+          }
+        },
+        "languages": {
+          "type": "array",
+          "items": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"}
+        },
+        "catalog": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+              "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+              "watch": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                      "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                      "action": {"type":"string","enum":["watch","unwatch"]},
+                      "at": {"type":"string","format":"date-time"},
+                      "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                      "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                    },
+                    "required": ["id","account_id","item","action","at","expires"],
+                    "additionalProperties": false
+                  },
+                  {"type":"null"}
+                ]
+              },
+              "changes": {"type":"integer","minimum":0}
+            },
+            "required": ["id","name","watch","changes"],
+            "additionalProperties": false
+          }
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+              "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+              "action": {"type":"string","enum":["watch","unwatch"]},
+              "at": {"type":"string","format":"date-time"},
+              "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+              "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+            },
+            "required": ["id","account_id","item","action","at","expires"],
+            "additionalProperties": false
+          }
+        },
+        "mode": {"type":"string","enum":["changes","actions"]}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "now",
+        "viewer",
+        "permitted",
+        "total",
+        "offset",
+        "next",
+        "changes",
+        "languages",
+        "catalog",
+        "actions",
+        "mode"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "termwatch.preview_undo",
+    "description": "Preview a single inverse. A superseded term cannot be undone. Review the inverse and pass it unchanged with the returned version.",
+    "read_only": true,
+    "scope": "termwatch.preview_undo",
+    "resource_target": "Bound volunteer and selected term histories",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"id":{"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}},
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const":"ok"},
+        "app_id": {"const":"termwatch"},
+        "version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "now": {"type":"string","format":"date-time"},
+        "viewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+        "permitted": {
+          "type": "object",
+          "properties": {
+            "watch": {"type":"boolean"},
+            "unwatch": {"type":"boolean"},
+            "patrol": {"type":"boolean"},
+            "undo": {"type":"boolean"}
+          },
+          "required": ["watch","unwatch","patrol","undo"],
+          "additionalProperties": false
+        },
+        "change": {
+          "type": "object",
+          "properties": {
+            "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "at": {"type":"string","format":"date-time"},
+            "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+            "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+            "field": {"type":"string","enum":["label","description"]},
+            "before": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+            "after": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+            "kind": {"type":"string","enum":["wikidata","example","edit","undo"]},
+            "source": {
+              "type": "object",
+              "properties": {
+                "revision": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"},
+                "parent": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"}
+              },
+              "required": ["revision","parent"],
+              "additionalProperties": false
+            },
+            "reason": {"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},
+            "target": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "prior_writer": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+            "editor": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+            "patrol": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "revision": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "at": {"type":"string","format":"date-time"},
+                    "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "reviewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"}
+                  },
+                  "required": ["id","revision","at","actor","reviewer"],
+                  "additionalProperties": false
+                },
+                {"type":"null"}
+              ]
+            },
+            "watch": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                    "action": {"type":"string","enum":["watch","unwatch"]},
+                    "at": {"type":"string","format":"date-time"},
+                    "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                    "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                  },
+                  "required": ["id","account_id","item","action","at","expires"],
+                  "additionalProperties": false
+                },
+                {"type":"null"}
+              ]
+            }
+          },
+          "required": ["id","at","actor","item","language","field","before","after","kind","name","editor","patrol","watch"],
+          "additionalProperties": false
+        },
+        "current": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+        "latest": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "previous": {"anyOf":[{"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},{"type":"null"}]},
+        "next": {"anyOf":[{"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},{"type":"null"}]},
+        "inverse": {
+          "type": "object",
+          "properties": {
+            "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+            "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+            "field": {"type":"string","enum":["label","description"]},
+            "before": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+            "after": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]}
+          },
+          "required": ["item","language","field","before","after"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "now",
+        "viewer",
+        "permitted",
+        "change",
+        "current",
+        "latest",
+        "previous",
+        "next",
+        "inverse"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "termwatch.patrol",
+    "description": "Mark this exact revision once. Confirm explicitly. Never changes text or private watches.",
+    "read_only": false,
+    "scope": "termwatch.patrol",
+    "resource_target": "Bound volunteer and selected term histories",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "confirm": {"const":true},
+        "expected_version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "request_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+      },
+      "required": ["id","confirm","expected_version","request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const":"committed"},
+        "app_id": {"const":"termwatch"},
+        "version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "request_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "patrol": {
+          "type": "object",
+          "properties": {
+            "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "revision": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "at": {"type":"string","format":"date-time"},
+            "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "reviewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"}
+          },
+          "required": ["id","revision","at","actor","reviewer"],
+          "additionalProperties": false
+        },
+        "duplicate": {"type":"boolean"}
+      },
+      "required": ["status","app_id","version","id","request_id","patrol"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "termwatch.undo",
+    "description": "Append the exact previewed inverse with a nonblank reason, explicit confirmation and the preview version. No other term changes.",
+    "read_only": false,
+    "scope": "termwatch.undo",
+    "resource_target": "Bound volunteer and selected term histories",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "inverse": {
+          "type": "object",
+          "properties": {
+            "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+            "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+            "field": {"type":"string","enum":["label","description"]},
+            "before": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+            "after": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]}
+          },
+          "required": ["item","language","field","before","after"],
+          "additionalProperties": false
+        },
+        "reason": {"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},
+        "confirm": {"const":true},
+        "expected_version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "request_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+      },
+      "required": ["id","inverse","reason","confirm","expected_version","request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const":"committed"},
+        "app_id": {"const":"termwatch"},
+        "version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "request_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "change": {
+          "type": "object",
+          "properties": {
+            "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "at": {"type":"string","format":"date-time"},
+            "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+            "language": {"type":"string","minLength":1,"maxLength":35,"pattern":"^[a-z]{2,12}(-[a-z0-9]{1,8})*$"},
+            "field": {"type":"string","enum":["label","description"]},
+            "before": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+            "after": {"anyOf":[{"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},{"type":"null"}]},
+            "kind": {"type":"string","enum":["wikidata","example","edit","undo"]},
+            "source": {
+              "type": "object",
+              "properties": {
+                "revision": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"},
+                "parent": {"type":"string","minLength":1,"maxLength":14,"pattern":"^[1-9][0-9]+$"}
+              },
+              "required": ["revision","parent"],
+              "additionalProperties": false
+            },
+            "reason": {"type":"string","minLength":1,"maxLength":300,"pattern":"\\S"},
+            "target": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "prior_writer": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "name": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+            "editor": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"},
+            "patrol": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "revision": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "at": {"type":"string","format":"date-time"},
+                    "actor": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "reviewer": {"type":"string","minLength":1,"maxLength":100,"pattern":"\\S"}
+                  },
+                  "required": ["id","revision","at","actor","reviewer"],
+                  "additionalProperties": false
+                },
+                {"type":"null"}
+              ]
+            },
+            "watch": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+                    "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+                    "action": {"type":"string","enum":["watch","unwatch"]},
+                    "at": {"type":"string","format":"date-time"},
+                    "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+                    "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+                  },
+                  "required": ["id","account_id","item","action","at","expires"],
+                  "additionalProperties": false
+                },
+                {"type":"null"}
+              ]
+            }
+          },
+          "required": ["id","at","actor","item","language","field","before","after","kind","name","editor","patrol","watch"],
+          "additionalProperties": false
+        },
+        "duplicate": {"type":"boolean"}
+      },
+      "required": ["status","app_id","version","id","request_id","change"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "termwatch.watch",
+    "description": "Start or change a private watch. Set expires to a future instant, or null for a permanent watch.",
+    "read_only": false,
+    "scope": "termwatch.watch",
+    "resource_target": "Bound volunteer and selected term histories",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+        "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+        "expected_version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "request_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+      },
+      "required": ["id","expires","expected_version","request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const":"committed"},
+        "app_id": {"const":"termwatch"},
+        "version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "request_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "action": {
+          "type": "object",
+          "properties": {
+            "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+            "action": {"type":"string","enum":["watch","unwatch"]},
+            "at": {"type":"string","format":"date-time"},
+            "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+            "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+          },
+          "required": ["id","account_id","item","action","at","expires"],
+          "additionalProperties": false
+        },
+        "duplicate": {"type":"boolean"}
+      },
+      "required": ["status","app_id","version","id","request_id","action"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "termwatch.unwatch",
+    "description": "Remove a currently active private watch, preserving the item, revisions and patrols.",
+    "read_only": false,
+    "scope": "termwatch.unwatch",
+    "resource_target": "Bound volunteer and selected term histories",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+        "expected_version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "request_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+      },
+      "required": ["id","expected_version","request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {"const":"committed"},
+        "app_id": {"const":"termwatch"},
+        "version": {
+          "type": "object",
+          "properties": {"epoch":{"type":"integer","minimum":1},"revision":{"type":"integer","minimum":0}},
+          "required": ["epoch","revision"],
+          "additionalProperties": false
+        },
+        "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "request_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+        "action": {
+          "type": "object",
+          "properties": {
+            "id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "account_id": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"},
+            "item": {"type":"string","minLength":1,"maxLength":20,"pattern":"^Q[1-9][0-9]*$"},
+            "action": {"type":"string","enum":["watch","unwatch"]},
+            "at": {"type":"string","format":"date-time"},
+            "expires": {"anyOf":[{"type":"string","format":"date-time"},{"type":"null"}]},
+            "previous_action": {"type":"string","minLength":1,"maxLength":80,"pattern":"^[a-zA-Z0-9_-]+$"}
+          },
+          "required": ["id","account_id","item","action","at","expires"],
+          "additionalProperties": false
+        },
+        "duplicate": {"type":"boolean"}
+      },
+      "required": ["status","app_id","version","id","request_id","action"],
+      "additionalProperties": false
+    }
+  }
+]

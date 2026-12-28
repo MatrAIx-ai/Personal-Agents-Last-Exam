@@ -1,0 +1,84 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "termwatch-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "termwatch"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "changes",
+      "path": "#/changes",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "items",
+      "path": "#/items",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "history",
+      "path": "#/history",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "diff",
+      "path": "#/diff",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "watchlist",
+      "path": "#/watchlist",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "undo",
+      "path": "#/undo",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "style": "gui/style.css",
+        "icon": "gui/icon.svg",
+        "root": "gui/src"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/app.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}
