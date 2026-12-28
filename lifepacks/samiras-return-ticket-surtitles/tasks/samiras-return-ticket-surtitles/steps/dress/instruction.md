@@ -1,0 +1,1 @@
+The Ticket Between Us is doing the envelope matinee. Could you run the four-page invited dress on the workroom wall? A reader can lend a memory, play it as one of our games, or take it home. Jo and Nel will act the whole passage either way. Use the two-handed book we agreed and keep their prompt rail for them. — Samira

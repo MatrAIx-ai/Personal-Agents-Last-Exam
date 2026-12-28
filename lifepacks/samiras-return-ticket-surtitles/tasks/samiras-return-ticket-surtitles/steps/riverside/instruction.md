@@ -1,0 +1,1 @@
+The envelopes are coming round again at Riverside with the touring desk and its own return box. Please run the six-page house performance. Let people change their minds right up to handing the slip back. The actors are keeping their usual prompt feed. — Samira
