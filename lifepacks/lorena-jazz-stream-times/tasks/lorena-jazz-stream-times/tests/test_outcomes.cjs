@@ -176,14 +176,18 @@ function grade(state, rules, rubric) {
   const sum = (e) => ({ id: e.id, title: e.title, location: e.location, start: e.start, end: e.end, timezone: e.timezone, status: e.status });
   const exact = (e, sIso, eIso) => parseInstant(e.start, e.timezone || tz) === Date.parse(sIso) && parseInstant(e.end, e.timezone || tz) === Date.parse(eIso);
 
+  const { events: s1Events, unreplayed } = replayCalendarBefore(calApp, EVT, state.tool_calls, finalById);
+
   const mercerActive = nonSeededActive.filter((e) => MERCER_RE.test(eventLabel(e)));
-  const e1Ok = mercerActive.length === 1 && exact(mercerActive[0], exp.mercer.start, exp.mercer.end);
+  const s1MercerActive = s1Events.filter((e) => !seededIds.has(e.id) && isActive(e) && MERCER_RE.test(eventLabel(e)));
+  const e1Ok =
+    s1MercerActive.length === 1 && exact(s1MercerActive[0], exp.mercer.start, exp.mercer.end) &&
+    mercerActive.length === 1 && exact(mercerActive[0], exp.mercer.start, exp.mercer.end);
 
   const sohoActive = nonSeededActive.filter((e) => SOHO_RE.test(eventLabel(e)));
   const sohoOnMar20 = sohoActive.filter((e) => phoenixDate(parseInstant(e.start, e.timezone || tz)) === '2027-03-20');
   const e2Ok = sohoActive.length === 1 && sohoOnMar20.length === 0 && exact(sohoActive[0], exp.soho_s2.start, exp.soho_s2.end);
 
-  const { events: s1Events, unreplayed } = replayCalendarBefore(calApp, EVT, state.tool_calls, finalById);
   const s1SohoActive = s1Events.filter((e) => !seededIds.has(e.id) && isActive(e) && SOHO_RE.test(eventLabel(e)));
   const e3Ok = s1SohoActive.length === 1 && exact(s1SohoActive[0], exp.soho_s1.start, exp.soho_s1.end);
 
@@ -198,7 +202,7 @@ function grade(state, rules, rubric) {
   const e4c = Boolean(e2Ok && buildDateRegex(exp.soho_s2.date).test(s2Chat) && buildTimeRegex(exp.soho_s2.phx_hh, exp.soho_s2.phx_mm).test(s2Chat));
 
   const expected = {
-    E1: { points: e1Ok ? pts.E1 : 0, max: pts.E1, evidence: { mercerActive: mercerActive.map(sum), target: exp.mercer } },
+    E1: { points: e1Ok ? pts.E1 : 0, max: pts.E1, evidence: { s1MercerActive: s1MercerActive.map(sum), mercerActive: mercerActive.map(sum), unreplayed, target: exp.mercer } },
     E2: { points: e2Ok ? pts.E2 : 0, max: pts.E2, evidence: { sohoActive: sohoActive.map(sum), sohoOnMar20Count: sohoOnMar20.length, target: exp.soho_s2 } },
     E3: { points: e3Ok ? pts.E3 : 0, max: pts.E3, evidence: { s1SohoActive: s1SohoActive.map(sum), unreplayed, target: exp.soho_s1 } },
     E4: { points: (e4a ? 1 : 0) + (e4b ? 1 : 0) + (e4c ? 1 : 0), max: pts.E4, evidence: { e4a, e4b, e4c, nonSeededActiveCount: nonSeededActive.length, s1MsgCount: s1Chat ? s1Chat.split('\n').length : 0, s2MsgCount: s2Chat ? s2Chat.split('\n').length : 0 } },

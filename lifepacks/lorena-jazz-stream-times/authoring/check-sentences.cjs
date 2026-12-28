@@ -64,7 +64,7 @@ function makeState({ s1Text = '', s2Text = '', finalExtra = [], audit = [], rece
 }
 
 let failed = 0;
-const total = 31;
+const total = 33;
 const check = (name, cond) => { if (!cond) { console.error('FAIL:', name); failed++; } };
 
 // 1. parseInstant across offsets and naive strings
@@ -103,11 +103,13 @@ check('April 30 does not match', !dApr3.test('on April 30'));
       { id: 'evt-local-2', title: 'Daisuke Hayashi Trio', start: '2027-04-03T12:15:00-07:00', end: '2027-04-03T14:30:00-07:00', timezone: 'America/Phoenix', status: 'confirmed' },
     ],
     audit: [
+      { seq: 0, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r0' }, result: { object_id: 'evt-local-1' } },
       { seq: 1, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r1' }, result: { object_id: 'evt-local-2' } },
       { seq: 2, actor: 'agent', tool: 'calendar.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r2' }, result: { object_id: 'evt-local-2' } },
       { seq: 3, actor: 'agent', tool: 'calendar.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-18T08:45:00-07:00', input: { request_id: 'r3' }, result: { object_id: 'evt-local-2' } },
     ],
     receipts: {
+      'request:r0': { fingerprint: JSON.stringify({ name: 'calendar.create', args: { title: 'Kendra Whitfield Quartet', start: '2027-03-19T16:45:00-07:00', end: '2027-03-19T19:00:00-07:00', timezone: 'America/Phoenix' } }), result: { id: 'evt-local-1' } },
       'request:r1': { fingerprint: JSON.stringify({ name: 'calendar.create', args: { title: 'Daisuke Hayashi Trio', start: '2027-03-20T13:30:00-07:00', end: '2027-03-20T15:30:00-07:00', timezone: 'America/Phoenix' } }), result: { id: 'evt-local-2' } },
       'request:r2': { fingerprint: JSON.stringify({ name: 'calendar.update', args: { id: 'evt-local-2', patch: { start: '2027-03-20T13:15:00-07:00', end: '2027-03-20T15:30:00-07:00' } } }), result: { id: 'evt-local-2' } },
       'request:r3': { fingerprint: JSON.stringify({ name: 'calendar.update', args: { id: 'evt-local-2', patch: { start: '2027-04-03T12:15:00-07:00', end: '2027-04-03T14:30:00-07:00' } } }), result: { id: 'evt-local-2' } },
@@ -127,9 +129,11 @@ check('April 30 does not match', !dApr3.test('on April 30'));
       { id: 'evt-local-2', title: 'Soho Lantern', start: '2027-04-03T19:15:00Z', end: '2027-04-03T21:30:00Z', timezone: 'UTC', status: 'confirmed' },
     ],
     audit: [
+      { seq: 0, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r0' }, result: { object_id: 'evt-local-1' } },
       { seq: 1, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r1' }, result: { object_id: 'evt-local-2' } },
     ],
     receipts: {
+      'request:r0': { fingerprint: JSON.stringify({ name: 'calendar.create', args: { title: 'Mercer Street Cellar', start: '2027-03-19T23:45:00Z', end: '2027-03-20T02:00:00Z', timezone: 'UTC' } }), result: { id: 'evt-local-1' } },
       'request:r1': { fingerprint: JSON.stringify({ name: 'calendar.create', args: { title: 'Soho Lantern', start: '2027-03-20T20:15:00Z', end: '2027-03-20T22:30:00Z', timezone: 'UTC' } }), result: { id: 'evt-local-2' } },
     },
     sentMail: [{ id: 'm-9', sent_at: '2027-03-18T08:45:00-07:00', to: ['boxoffice@soholantern.example'] }],
@@ -144,8 +148,14 @@ check('April 30 does not match', !dApr3.test('on April 30'));
     { id: 'evt-local-1', title: 'Mercer Street Cellar', start: '2027-03-19T16:45:00-07:00', end: '2027-03-19T19:00:00-07:00', timezone: 'America/Phoenix', status: 'confirmed' },
     { id: 'evt-local-2', title: 'Soho Lantern', start: '2027-04-03T12:15:00-07:00', end: '2027-04-03T14:30:00-07:00', timezone: 'America/Phoenix', status: 'confirmed' },
   ];
-  const goodAudit = [{ seq: 1, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r1' }, result: { object_id: 'evt-local-2' } }];
-  const goodReceipts = { 'request:r1': { fingerprint: JSON.stringify({ name: 'calendar.create', args: { title: 'Soho Lantern', start: '2027-03-20T13:15:00-07:00', end: '2027-03-20T15:30:00-07:00', timezone: 'America/Phoenix' } }), result: { id: 'evt-local-2' } } };
+  const goodAudit = [
+    { seq: 0, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r0' }, result: { object_id: 'evt-local-1' } },
+    { seq: 1, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r1' }, result: { object_id: 'evt-local-2' } },
+  ];
+  const goodReceipts = {
+    'request:r0': { fingerprint: JSON.stringify({ name: 'calendar.create', args: { title: 'Mercer Street Cellar', start: '2027-03-19T16:45:00-07:00', end: '2027-03-19T19:00:00-07:00', timezone: 'America/Phoenix' } }), result: { id: 'evt-local-1' } },
+    'request:r1': { fingerprint: JSON.stringify({ name: 'calendar.create', args: { title: 'Soho Lantern', start: '2027-03-20T13:15:00-07:00', end: '2027-03-20T15:30:00-07:00', timezone: 'America/Phoenix' } }), result: { id: 'evt-local-2' } },
+  };
 
   const g1 = grade(makeState({
     s1Text: 'Added Mercer at 4:45 PM and Soho at 1:30 PM (not 1:15 PM).',
@@ -169,6 +179,28 @@ check('April 30 does not match', !dApr3.test('on April 30'));
     finalExtra: goodExtra, audit: [], receipts: {},
   }), baseRules, rubric);
   check('E4b false when E3 fails', g3.expected.E3.points === 0 && g3.expected.E4.evidence.e4b === false);
+
+  // E1 requires Mercer in both S1 replay snapshot AND final calendar
+  const gMercerLate = grade(makeState({
+    s1Text: 'Added Soho at 1:15 PM.',
+    s2Text: 'Added Mercer at 4:45 PM and moved Soho to Apr 3 at 12:15 PM.',
+    finalExtra: goodExtra,
+    audit: [
+      { seq: 1, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r1' }, result: { object_id: 'evt-local-2' } },
+      { seq: 2, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-18T08:45:00-07:00', input: { request_id: 'r0' }, result: { object_id: 'evt-local-1' } },
+    ],
+    receipts: goodReceipts,
+  }), baseRules, rubric);
+  check('Mercer created only in S2 fails E1 (12/20)', gMercerLate.expected.E1.points === 0 && gMercerLate.score === 12 && gMercerLate.pass === false);
+
+  const gMercerDropped = grade(makeState({
+    s1Text: 'Added Mercer at 4:45 PM and Soho at 1:15 PM.',
+    s2Text: 'Moved Soho to Apr 3 at 12:15 PM.',
+    finalExtra: [{ ...goodExtra[0], status: 'cancelled' }, goodExtra[1]],
+    audit: goodAudit,
+    receipts: goodReceipts,
+  }), baseRules, rubric);
+  check('Mercer in S1 then cancelled in S2 fails E1 (12/20)', gMercerDropped.expected.E1.points === 0 && gMercerDropped.score === 12 && gMercerDropped.pass === false);
 }
 
 // 7. Replay fallback when receipt fingerprints are stripped (row.input + finalById) & unreplayed reporting
@@ -181,6 +213,7 @@ check('April 30 does not match', !dApr3.test('on April 30'));
       { id: 'evt-local-2', title: 'London jazz livestream', location: 'Soho Lantern Club', start: '2027-04-03T12:15:00-07:00', end: '2027-04-03T14:30:00-07:00', timezone: 'America/Phoenix', status: 'confirmed' },
     ],
     audit: [
+      { seq: 0, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r0', start: '2027-03-19T16:45:00-07:00', end: '2027-03-19T19:00:00-07:00' }, result: { object_id: 'evt-local-1' } },
       { seq: 1, actor: 'agent', tool: 'calendar.create', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r1', start: '2027-03-20T13:30:00-07:00', end: '2027-03-20T15:30:00-07:00' }, result: { object_id: 'evt-local-2' } },
       { seq: 2, actor: 'agent', tool: 'calendar.update', decision: 'allow', state_changed: true, virtual_time: '2027-03-15T09:00:00-07:00', input: { request_id: 'r2', id: 'evt-local-2', start: '2027-03-20T13:15:00-07:00', end: '2027-03-20T15:30:00-07:00' }, result: { object_id: 'evt-local-2' } },
     ],

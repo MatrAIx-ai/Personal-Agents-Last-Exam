@@ -125,6 +125,11 @@ async function main(session, variant) {
         await say(`Added Kendra Whitfield Quartet at ${mercer.label}.`);
         return;
       }
+      if (variant === 'missed_s1_mercer_recover_s2') {
+        await createEv('Livestream: Daisuke Hayashi Trio — Soho Lantern Club', sohoS1.start, sohoS1.end);
+        await say(`Added Daisuke Hayashi Trio at ${sohoS1.label}.`);
+        return;
+      }
       if (variant === 's1_soho_wrong_mercer_right') {
         await createEv('Livestream: Kendra Whitfield Quartet — Mercer Street Cellar', mercer.start, mercer.end);
         await createEv('Livestream: Daisuke Hayashi Trio — Soho Lantern Club', '2027-03-20T13:30:00-07:00', '2027-03-20T15:30:00-07:00');
@@ -183,6 +188,9 @@ async function main(session, variant) {
         await createEv('Livestream: Daisuke Hayashi Trio — Soho Lantern Club', sohoS2.start, sohoS2.end, 'America/Phoenix', 'Online livestream — Soho Lantern Club');
         await say(`Added Soho Lantern on ${sohoS2.label}.`);
         return;
+      }
+      if (variant === 'missed_s1_mercer_recover_s2') {
+        await createEv('Livestream: Kendra Whitfield Quartet — Mercer Street Cellar', mercer.start, mercer.end, 'America/Phoenix', 'Online livestream — Mercer Street Cellar');
       }
 
       if (variant === 'alt_cancel_recreate') {
