@@ -240,3 +240,13 @@ test('invalid seeds are rejected', () => {
   assert.throws(() => fixture({ seed: bad3 }), /unknown property/);
   fixture({ seed: require('../fixtures/minimal.json') });
 });
+
+test('coverage report matches the dataset and seeds; real and generated stay apart', () => {
+  const out = execFileSync(process.execPath, [path.join(__dirname, '../scripts/coverage.cjs'), '--check'], { encoding: 'utf8' });
+  assert.match(out, /8558 real records; OK/);
+  const cov = require('../dataset/coverage.json');
+  assert.equal(cov.real.origin.real, 8558);
+  assert.equal(cov.gaps.generated_unavailable_states, 0);
+  assert.deepEqual(cov.gaps.zero_supply_cities, ['Little Rock']);
+  assert.equal(cov.generated.reservations.origin.generated, cov.generated.reservations.total);
+});

@@ -1,0 +1,60 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "hyott-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "hyott"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    { "route_id": "search", "path": "/#/", "asset_bindings": [] },
+    { "route_id": "results", "path": "/#/results", "asset_bindings": [] },
+    { "route_id": "property", "path": "/#/property/:property_id", "asset_bindings": [] },
+    { "route_id": "checkout", "path": "/#/checkout", "asset_bindings": [] },
+    { "route_id": "confirmation", "path": "/#/confirmation/:reservation_id", "asset_bindings": [] },
+    { "route_id": "manage", "path": "/#/manage", "asset_bindings": [] },
+    { "route_id": "manage-modify", "path": "/#/manage/modify/:reservation_id", "asset_bindings": [] },
+    { "route_id": "manage-cancel", "path": "/#/manage/cancel/:reservation_id", "asset_bindings": [] },
+    { "route_id": "account", "path": "/#/account", "asset_bindings": [] },
+    { "route_id": "program", "path": "/#/program", "asset_bindings": [] }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "style": "gui/src/style.css",
+        "icon": "gui/src/logo.svg",
+        "root": "gui/src"
+      }
+    }
+  ],
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "renderer_ref": "gui/src/view.js"
+}

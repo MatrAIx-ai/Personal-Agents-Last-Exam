@@ -54,6 +54,26 @@ cancel in full or move to another property in the same city at the booked total.
 points for later nights on the captured award chart at the same award level. Existing reservations keep their
 booked totals.
 
+## Web pages
+
+`node runtime/web/server.cjs --app hyott --registry apps/hyott/registry.json --run web-demo` (from the repository
+root) serves the Hyott pages on the shared Web Host: search, results, property rates, checkout, confirmation,
+manage (find, change with preview, cancel with preview), My Account and Hyott Rewards. Every value comes from a
+Hyott MCP read and every change is a Hyott MCP write; the pages hold no copy of the data. Routes and files:
+`gui/README.md`.
+
+No hotel photographs are included. None of the images in the materials is a photograph licensed for
+redistribution (the earlier mirror's crawled hotel photos are not), so every image slot reads "Photo not
+included". The logo (`gui/src/logo.svg`) is the App's own. To add photos: openly licensed photographs (for
+example Wikimedia Commons, CC BY or CC BY-SA, or public domain) per property or per tier and room type, each
+listed in `contribution/assets.catalog.json` with source URL, author, license and retrieval date.
+
+## Coverage
+
+`node scripts/coverage.cjs [--check]` writes `dataset/coverage.json`: real records by month and by status,
+record level, points state and city or fallback list; generated accounts, reservations (by month and payment)
+and ledger entries (by month and kind); and the gaps by name. Summary in `evidence/README.md`.
+
 ## Mail
 
 None: the approved proposal defers the reservation-confirmation link to Mail.
@@ -62,6 +82,7 @@ None: the approved proposal defers the reservation-confirmation link to Mail.
 
 ```sh
 node --test apps/hyott/tests/*.test.cjs
+node apps/hyott/tests/browser.test.cjs      # Playwright; screenshots and report to .artifacts/web/hyott/
 node apps/hyott/examples/run.cjs
 npm run app:verify -- --app apps/hyott
 ```

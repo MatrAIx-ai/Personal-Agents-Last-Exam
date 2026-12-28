@@ -1,0 +1,106 @@
+{
+  "app": "hyott",
+  "passed": true,
+  "checks": [
+    "Home shows the search panel and 80 destinations",
+    "Signed-in member line shows the generated account",
+    "Search opens Chicago results for Jan 13, 2027",
+    "The usual hotel shows its recorded rate and points",
+    "No hotel photograph is shown; image slots say so",
+    "Little Rock returns zero results with the real reason",
+    "An unsampled date lists the sampled dates instead of inventing rates",
+    "Points-unavailable property refuses points with the retest reason",
+    "Property page lists the cash rate plans",
+    "Checkout shows the total excluding taxes",
+    "Booking writes through MCP and opens the confirmation",
+    "Reload keeps the confirmation page",
+    "Points + Cash booking deducts 2,250 points",
+    "Points booking deducts 4,500 points",
+    "Wrong last name finds nothing",
+    "Confirmation number and last name find the reservation",
+    "Modify preview shows the $26 difference",
+    "Modify writes through MCP under the same confirmation number",
+    "Stale write is refused and explained",
+    "An independent MCP change shows after refresh",
+    "Cancel writes through MCP and returns the points",
+    "Closed property shows as closed without rates",
+    "The affected reservation is flagged",
+    "Move after closure keeps the booked total",
+    "Account shows the points balance from App state",
+    "Account lists past stays and points activity",
+    "Program page shows the award chart",
+    "Back returns to the previous page",
+    "Phone width has no horizontal scroll",
+    "No page errors",
+    "No request leaves the local Host",
+    "The page never loads the dataset files"
+  ],
+  "sequences": [
+    {
+      "workflow": "search",
+      "start": "Home",
+      "action": "Destination Chicago, check-in Jan 13, 2027, Search",
+      "result": "9 results"
+    },
+    {
+      "workflow": "zero-supply city",
+      "start": "Results",
+      "action": "Search Little Rock, Jan 13",
+      "result": "The reference site returned no properties for Little Rock, AR on every sampled date (real search outcome, recorded by the crawl). There is no Hyott property in this city."
+    },
+    {
+      "workflow": "points unavailable",
+      "start": "Property page, Albuquerque Uptown, Jan 16",
+      "action": "Open rates",
+      "result": "Points: The rates page showed points as unavailable for this date (re-tested by the crawl), although the search list showed 6,000 points."
+    },
+    {
+      "workflow": "book with cash",
+      "start": "Property page, Jan 13",
+      "action": "Member Rate Select, card last 4, Book now",
+      "result": "reservation HY80074284, $113, Member Rate"
+    },
+    {
+      "workflow": "book with Points + Cash",
+      "start": "Property page",
+      "action": "Points + Cash, Book with points",
+      "result": "reservation HY32966204, 2,250 pts + $70"
+    },
+    {
+      "workflow": "book with points",
+      "start": "Property page",
+      "action": "Free Night Award, Book with points",
+      "result": "reservation HY17858857, 4,500 pts"
+    },
+    {
+      "workflow": "lookup with wrong last name",
+      "start": "Manage reservations",
+      "action": "Confirmation HY80074284, last name Smith",
+      "result": "No reservation matches that confirmation number and last name."
+    },
+    {
+      "workflow": "modify",
+      "start": "Change reservation",
+      "action": "Rate plan Standard Rate, Preview, Confirm change",
+      "result": "$139, difference +$26, same confirmation number"
+    },
+    {
+      "workflow": "stale version",
+      "start": "Cancel page loaded before another change",
+      "action": "Cancel this reservation",
+      "result": "This page changed since it was loaded. Refresh the page before trying again."
+    },
+    {
+      "workflow": "cancel",
+      "start": "Cancel reservation (points stay)",
+      "action": "Cancel this reservation",
+      "result": "cancelled, 4,500 points returned"
+    },
+    {
+      "workflow": "closed property",
+      "start": "Reservation flagged by hyott.property.closed",
+      "action": "Move to Hyott Centric The Loop Chicago, Preview, Confirm",
+      "result": "moved at $113 (booked total)"
+    }
+  ]
+}

@@ -1,0 +1,299 @@
+// Hyott pages, ported from the earlier Hyott mirror's layout (search panel, destination list, results list,
+// property rates table, review and book, confirmation, My Account) onto the shared Web Host. Each page reads
+// through Hyott MCP tools only. Routes live in the URL hash so reload, back/forward and direct visits work.
+import { T, el, money, cents, pts, day, when, addDays, stars, photo, state, call, route, qs, field } from './ui.js';
+
+const PAY_WORDS = { cash: 'Cash', points: 'Points', points_cash: 'Points + Cash' };
+const STATUS_WORDS = { available: 'Available', unavailable: 'Hotel Not Available', 'temp-unavailable': 'Temporarily not available', opening: 'Coming soon', closed: 'Closed' };
+const RES_WORDS = { upcoming: 'Upcoming', completed: 'Completed', cancelled: 'Cancelled' };
+const back = (href, label) => el('a', { class: 'back', href }, '\u2190 ', label);
+const title = text => el('h1', { class: 'page-title display' }, text);
+
+// The stay search panel (home and results).
+function stayForm(cities, q, today) {
+  const city = el('select', { name: 'city', 'aria-label': 'Destination city' }, cities.map(c => el('option', { value: c.city_id }, `${c.name}, ${c.state}`)));
+  city.value = q.get('city') || 'chicago';
+  const checkIn = el('input', { type: 'date', name: 'check_in', 'aria-label': 'Check-in date', min: today, value: q.get('check_in') || '2027-01-13' });
+  const nights = el('select', { name: 'nights', 'aria-label': 'Nights' }, [1, 2, 3, 4, 5, 6, 7].map(n => el('option', { value: n }, `${n} night${n === 1 ? '' : 's'}`)));
+  nights.value = q.get('nights') || '1';
+  const usePoints = el('input', { type: 'checkbox', name: 'points', 'aria-label': 'Use Hyott Rewards points' });
+  usePoints.checked = q.get('points') === '1';
+  return el('form', { class: 'stay-form', role: 'search', onsubmit: e => { e.preventDefault(); location.hash = '#/results?' + qs({ city: city.value, check_in: checkIn.value, nights: nights.value, points: usePoints.checked ? 1 : '' }); } },
+    field('Destination', city), field('Check-in', checkIn), field('Length of stay', nights),
+    el('div', { class: 'guests' }, el('span', { class: 'label' }, 'Guests'), el('span', {}, '1 room, 2 adults')),
+    el('label', { class: 'check' }, usePoints, ' Use points'),
+    el('button', { class: 'btn gold', type: 'submit' }, 'Search'));
+}
+
+export async function home({ query }) {
+  const cat = await call(T('catalog.get'), { section: 'cities' });
+  const acct = (await call(T('account.get'))).account;
+  const today = acct.as_of.slice(0, 10);
+  return el('div', {},
+    el('section', { class: 'hero' }, el('div', { class: 'wrap' },
+      title('Find your stay'),
+      el('p', { class: 'sub' }, 'Rates as recorded from the reference site in December 2026 for one-night stays on sampled dates (Wednesdays and Saturdays, December 2026 to March 2027). Totals exclude taxes.'),
+      stayForm(cat.cities, query, today),
+      el('p', { class: 'member-line' }, `Signed in as ${acct.member.display_name} \u00b7 ${acct.member.tier_name} \u00b7 `, el('strong', {}, pts(acct.member.points_balance)), ` \u00b7 Member #${acct.member.member_number}`, el('span', { class: 'dim' }, ' (generated account)')))),
+    el('section', { class: 'wrap' },
+      el('h2', { class: 'display' }, 'Destinations'),
+      el('p', { class: 'dim' }, `${cat.cities.length} cities in the data. Each city has its own sampled stay dates; other dates return no rates.`),
+      el('ul', { class: 'dest-list' }, cat.cities.map(c => el('li', {}, el('a', { href: '#/results?' + qs({ city: c.city_id, check_in: c.stay_dates.find(d => d >= today) || c.stay_dates[c.stay_dates.length - 1] || '' }), 'data-city': c.city_id },
+        el('span', { class: 'display' }, `${c.name}, ${c.state}`),
+        el('span', { class: 'dim' }, c.zero_supply ? 'No properties (real search result)' : `${c.properties} ${c.properties === 1 ? 'property' : 'properties'} \u00b7 ${c.stay_dates.length} sampled dates`)))))));
+}
+
+function resultRow(r, q) {
+  const href = '#/property/' + encodeURIComponent(r.property_id) + '?' + qs({ city: q.get('city'), check_in: q.get('check_in'), nights: q.get('nights') });
+  const price = r.status !== 'available' ? el('div', { class: 'price muted' }, STATUS_WORDS[r.status] || r.status, r.status_note && r.status !== 'unavailable' ? el('small', {}, r.status_note) : null)
+    : el('div', { class: 'price' },
+      r.lowest_rate != null ? [el('small', {}, 'from'), el('strong', {}, money(r.lowest_rate)), el('small', {}, 'per night')]
+        : r.list_rate != null ? [el('small', {}, 'Rates from (search list)'), el('strong', {}, money(r.list_rate)), el('small', { class: 'warn' }, 'Room rates not recorded')] : el('small', {}, 'No rate recorded'),
+      r.points != null ? el('div', { class: 'pts' }, pts(r.points)) : r.points_state === 'unavailable' ? el('div', { class: 'pts muted' }, 'Points unavailable') : null,
+      r.points_cash ? el('div', { class: 'dim small' }, `${pts(r.points_cash.points)} + ${money(r.points_cash.cash)}`) : null);
+  return el('li', { class: 'result', 'data-property-id': r.property_id },
+    photo(r.tier, 'thumb'),
+    el('div', { class: 'info' },
+      el('h3', { class: 'display' }, el('a', { href }, r.name)),
+      el('div', { class: 'dim small' }, [r.tier, r.category ? `Category ${r.category}` : 'No award category', r.distance_mi != null ? `${r.distance_mi} mi` : null].filter(Boolean).join(' \u00b7 ')),
+      r.rating != null ? el('div', { class: 'small' }, stars(r.rating), r.reviews ? ` ${r.reviews} reviews` : '') : null,
+      r.fee_per_night ? el('div', { class: 'small warn' }, `${r.fee_label || 'Fee'}: ${money(r.fee_per_night)} per night`) : null,
+      r.events_applied.length ? el('div', { class: 'small note-inline' }, 'Updated since the crawl (environment event)') : null),
+    price);
+}
+
+export async function results({ query: q }) {
+  const acct = (await call(T('account.get'))).account;
+  const cat = await call(T('catalog.get'), { section: 'cities' });
+  const args = { city: q.get('city') || 'chicago', check_in: q.get('check_in') || '2027-01-13', nights: Number(q.get('nights') || 1) };
+  if (q.get('points') === '1') args.payment = 'points';
+  if (q.get('sort')) args.sort = q.get('sort');
+  const s = await call(T('hotels.search'), { ...args, limit: 100 });
+  const sort = el('select', { 'aria-label': 'Sort by', onchange: e => { q.set('sort', e.target.value); location.hash = '#/results?' + q.toString(); } },
+    [['distance', 'Distance'], ['price_asc', 'Price: low to high'], ['price_desc', 'Price: high to low'], ['points_asc', 'Points: low to high'], ['category', 'Award category']].map(([v, l]) => el('option', { value: v }, l)));
+  sort.value = q.get('sort') || 'distance';
+  return el('div', { class: 'wrap page' },
+    back('#/', 'All destinations'),
+    title(`${s.city.name}, ${s.city.state}`),
+    el('p', { class: 'dim' }, `${day(s.check_in)} \u2192 ${day(s.check_out)} \u00b7 ${s.nights} night${s.nights === 1 ? '' : 's'} \u00b7 2 adults \u00b7 1 room${args.payment ? ' \u00b7 paying with points' : ''}`),
+    el('div', { class: 'panel accent' }, stayForm(cat.cities, q, acct.as_of.slice(0, 10))),
+    s.multi_night_note ? el('p', { class: 'note' }, s.multi_night_note) : null,
+    s.fallback_note ? el('p', { class: 'note' }, s.fallback_note) : null,
+    s.total === 0 ? el('div', { class: 'empty', 'data-empty': 'true' }, el('p', {}, s.empty_reason),
+      s.sampled_dates && s.sampled_dates.length ? el('p', { class: 'dim' }, 'Sampled dates: ', s.sampled_dates.map((d, i) => [i ? ' \u00b7 ' : '', el('a', { href: '#/results?' + qs({ city: s.city.city_id, check_in: d }) }, day(d))])) : null)
+      : [el('div', { class: 'toolbar' }, el('span', {}, `${s.total} propert${s.total === 1 ? 'y' : 'ies'}`), field('Sort by', sort)),
+        el('ul', { class: 'results' }, s.results.map(r => resultRow(r, q))),
+        el('p', { class: 'dim small' }, s.list_note)]);
+}
+
+export async function property({ parts, query: q }) {
+  const id = parts[1];
+  const detail = await call(T('catalog.get'), { section: 'property', property_id: id });
+  const p = detail.property;
+  const checkIn = q.get('check_in') || (detail.dates.find(d => d.stay_date >= state.now.slice(0, 10)) || detail.dates[0]).stay_date;
+  const nights = Number(q.get('nights') || 1);
+  let quote = null, err = null;
+  try { quote = await call(T('hotels.quote'), { property_id: id, check_in: checkIn, nights, ...(q.get('city') ? { city: q.get('city') } : {}) }); } catch (e) { err = e; }
+  const book = o => '#/checkout?' + qs({ property: id, check_in: checkIn, nights, payment: o.payment, option: o.option_id, city: q.get('city') });
+  const cash = quote ? quote.options.filter(o => o.payment === 'cash') : [];
+  const award = quote ? quote.options.filter(o => o.payment !== 'cash') : [];
+  return el('div', { class: 'wrap page' },
+    back('#/results?' + qs({ city: q.get('city') || p.cities[0], check_in: checkIn, nights }), 'Back to results'),
+    el('div', { class: 'prop-head' }, photo(p.tier, 'hero-photo'),
+      el('div', {}, el('p', { class: 'eyebrow' }, p.tier), title(p.name),
+        el('p', { class: 'dim' }, [p.category ? `Category ${p.category}` : 'No award category', p.address].filter(Boolean).join(' \u00b7 ')),
+        p.rating != null ? el('p', {}, stars(p.rating), p.reviews ? ` ${p.reviews} reviews` : '') : null)),
+    el('section', { class: 'facts' }, el('h2', { class: 'caps' }, 'Good to know'),
+      el('ul', {}, p.fee_label ? el('li', {}, `${p.fee_label}: ${money(p.fee_per_night)} per night (waived on Free Night Awards)`) : null,
+        p.check_in_time ? el('li', {}, `Check-in ${p.check_in_time}, check-out ${p.check_out_time || ''}`) : null,
+        p.parking ? el('li', {}, `Parking: ${p.parking}`) : null,
+        el('li', {}, 'Taxes are not included in the prices shown.'))),
+    el('section', {}, el('h2', { class: 'display' }, 'Dates with recorded rates'),
+      el('div', { class: 'date-chips' }, detail.dates.map(d => el('a', { class: 'chip' + (d.stay_date === checkIn ? ' on' : ''), href: '#/property/' + encodeURIComponent(id) + '?' + qs({ city: q.get('city'), check_in: d.stay_date }), 'aria-current': d.stay_date === checkIn ? 'true' : false },
+        day(d.stay_date), el('small', {}, d.status === 'available' ? (d.lowest_rate != null ? money(d.lowest_rate) : d.list_rate != null ? 'list ' + money(d.list_rate) : 'no rate') : STATUS_WORDS[d.status] || d.status))))),
+    el('section', {}, el('h2', { class: 'display' }, `Rooms & rates \u00b7 ${day(checkIn)}${nights > 1 ? `, ${nights} nights` : ''}`),
+      err ? el('p', { class: 'note', 'data-refusal': err.code }, err.message) : [
+        quote.availability !== 'available' ? el('p', { class: 'note', 'data-refusal': 'unavailable' }, STATUS_WORDS[quote.availability] || quote.availability, quote.availability_note ? ': ' + quote.availability_note : '') : null,
+        quote.list_rate != null ? el('p', { class: 'dim small' }, `Search list showed "Rates from ${money(quote.list_rate)}"${quote.list_points ? ` and ${pts(quote.list_points)}` : ''}. That figure is not a bookable rate.`) : null,
+        cash.length ? el('table', { class: 'rates' }, el('thead', {}, el('tr', {}, el('th', {}, 'Room'), el('th', {}, 'Rate plan'), el('th', {}, 'Per night'), el('th', {}, 'Total'), el('th', {}, 'Cancellation'), el('th', {}, ''))),
+          el('tbody', {}, cash.map(o => el('tr', { 'data-option': o.option_id }, el('td', {}, o.room), el('td', {}, o.rate_plan, o.prepaid ? el('small', { class: 'tag' }, 'Prepaid') : null),
+            el('td', {}, cents(o.nightly[0].cash_cents)), el('td', {}, cents(o.total_cash_cents), o.fees_total_cents ? el('small', {}, `incl. ${cents(o.fees_total_cents)} fees`) : null),
+            el('td', { class: 'small' }, o.cancellation.refundable ? 'Free cancellation until ' + day(o.cancellation.deadline) : 'Non-refundable'),
+            el('td', {}, el('a', { class: 'btn primary', href: book(o), 'data-book': o.option_id }, 'Select')))))) : null,
+        award.length ? el('div', { class: 'award-cards' }, award.map(o => el('div', { class: 'award', 'data-option': o.option_id },
+          el('h3', {}, o.payment === 'points' ? 'Free Night Award' : 'Points + Cash'), el('p', { class: 'big' }, pts(o.total_points), o.total_cash_cents ? ` + ${cents(o.total_cash_cents)}` : ''),
+          el('p', { class: 'dim small' }, o.room), el('a', { class: 'btn primary', href: book(o), 'data-book': o.option_id }, 'Book with points')))) : null,
+        quote.refused.length ? el('ul', { class: 'refused' }, quote.refused.map(x => el('li', { 'data-refusal': x.code }, el('strong', {}, PAY_WORDS[x.payment] || 'Booking', ': '), x.reason))) : null,
+        el('p', { class: 'dim small' }, quote.tax_note)]));
+}
+
+export async function checkout({ query: q }, ctx) {
+  const acct = (await call(T('account.get'))).account;
+  const payment = q.get('payment') || 'cash';
+  const args = { property_id: q.get('property'), check_in: q.get('check_in'), nights: Number(q.get('nights') || 1), payment, ...(payment === 'cash' ? { option_id: q.get('option') } : {}), ...(q.get('city') ? { city: q.get('city') } : {}) };
+  const quote = (await call(T('hotels.quote'), args)).quote;
+  const profile = el('select', { name: 'profile', 'aria-label': 'Saved guest' }, el('option', { value: '' }, 'Enter guest details'), acct.guest_profiles.map(g => el('option', { value: g.profile_id }, `${g.first_name} ${g.last_name} (${g.relation})`)));
+  if (acct.guest_profiles[0]) profile.value = acct.guest_profiles[0].profile_id;
+  const first = el('input', { name: 'first_name', autocomplete: 'given-name' }), last = el('input', { name: 'last_name', autocomplete: 'family-name' }), email = el('input', { name: 'email', type: 'email', autocomplete: 'email' });
+  const brand = el('select', { name: 'card_brand', 'aria-label': 'Card type' }, ['Visa', 'Mastercard', 'American Express', 'Discover'].map(b => el('option', { value: b }, b)));
+  const last4 = el('input', { name: 'card_last4', inputmode: 'numeric', pattern: '[0-9]{4}', maxlength: '4', placeholder: '4417', 'aria-label': 'Card last 4 digits' });
+  const manual = el('fieldset', { class: 'manual' }, el('legend', {}, 'Guest'), field('First name', first), field('Last name', last), field('Email', email));
+  const syncManual = () => { manual.hidden = !!profile.value; };
+  profile.addEventListener('change', syncManual); syncManual();
+  const submit = e => {
+    e.preventDefault();
+    const body = { ...args, ...(payment === 'cash' ? { option_id: quote.option_id } : {}) };
+    if (profile.value) body.profile_id = profile.value; else body.guest = { first_name: first.value, last_name: last.value, email: email.value };
+    if (payment !== 'points') body.card = { brand: brand.value, last4: last4.value };
+    ctx.write(T('reservations.create'), body, { done: 'Your stay is booked.', next: r => '#/confirmation/' + encodeURIComponent(r.reservation.reservation_id) });
+  };
+  return el('div', { class: 'wrap page' },
+    back('#/property/' + encodeURIComponent(quote.property_id) + '?' + qs({ check_in: quote.check_in, nights: quote.nights, city: q.get('city') }), 'Back to rates'),
+    title('Review & book'),
+    el('div', { class: 'two-col' },
+      el('form', { class: 'panel', onsubmit: submit, 'aria-label': 'Booking details' },
+        el('h2', { class: 'display' }, 'Guest information'), field('Saved guest', profile), manual,
+        payment !== 'points' ? el('fieldset', {}, el('legend', {}, 'Payment card (simulated: no real card is charged)'), field('Card type', brand), field('Last 4 digits', last4)) : el('p', { class: 'dim' }, `Paid with points. Balance ${pts(acct.member.points_balance)}.`),
+        el('button', { class: 'btn gold', type: 'submit', 'data-action': 'reservations.create' }, payment === 'cash' ? 'Book now' : 'Book with points')),
+      el('aside', { class: 'panel summary' },
+        el('h2', { class: 'display' }, 'Price details'),
+        el('p', {}, el('strong', {}, quote.property_name)), el('p', { class: 'dim' }, `${day(quote.check_in)} \u2192 ${day(quote.check_out)} \u00b7 ${quote.nights} night${quote.nights === 1 ? '' : 's'}`),
+        el('p', {}, quote.room, ' \u00b7 ', quote.rate_plan),
+        el('dl', { class: 'price-lines' },
+          quote.nightly.map(n => [el('dt', {}, day(n.date)), el('dd', {}, [n.cash_cents ? cents(n.cash_cents) : null, n.points ? pts(n.points) : null].filter(Boolean).join(' + ') || '$0')]),
+          quote.fees_total_cents ? [el('dt', {}, quote.fee_label || 'Fees'), el('dd', {}, cents(quote.fees_total_cents))] : null,
+          quote.fee_waived ? [el('dt', {}, 'Fee'), el('dd', {}, 'Waived')] : null,
+          el('dt', { class: 'total' }, 'Total (excludes taxes)'), el('dd', { class: 'total', 'data-total': quote.total_cash_cents }, [quote.total_cash_cents || !quote.total_points ? cents(quote.total_cash_cents) : null, quote.total_points ? pts(quote.total_points) : null].filter(Boolean).join(' + '))),
+        el('p', { class: 'small' }, quote.cancellation.note),
+        quote.prepaid ? el('p', { class: 'small warn' }, 'Charged at booking.') : payment !== 'points' ? el('p', { class: 'small' }, 'Pay at the hotel.') : null,
+        quote.earning.points_earned ? el('p', { class: 'small' }, `Earns ${pts(quote.earning.points_earned)} (${acct.member.tier_name}).`) : null,
+        el('p', { class: 'dim small' }, quote.tax_note))));
+}
+
+function reservationCard(r, actions = true) {
+  return el('article', { class: 'res-card', 'data-reservation-id': r.reservation_id },
+    el('div', { class: 'res-head' }, el('h3', { class: 'display' }, r.property_name), el('span', { class: 'badge ' + r.status }, RES_WORDS[r.status])),
+    el('p', { class: 'dim' }, `Confirmation ${r.confirmation_code} \u00b7 ${day(r.check_in)} \u2192 ${day(r.check_out)} \u00b7 ${r.nights} night${r.nights === 1 ? '' : 's'}`),
+    el('p', {}, `${r.room} \u00b7 ${r.rate_plan} \u00b7 ${PAY_WORDS[r.payment]} \u00b7 `, el('strong', {}, [r.totals.total_cash_cents || !r.totals.total_points ? cents(r.totals.total_cash_cents) : null, r.totals.total_points ? pts(r.totals.total_points) : null].filter(Boolean).join(' + ')), ' (excl. taxes)'),
+    r.flags && r.flags.filter(f => !f.resolved).map(f => el('p', { class: 'note', 'data-flag': f.kind }, `Property closed ${day(f.closed_from)} to ${day(f.closed_until)} (${f.reason}). `, f.options.join(' '))),
+    r.cancellation_outcome ? el('p', { class: 'small' }, r.cancellation_outcome.note) : el('p', { class: 'small' }, r.cancellation_policy.note),
+    r.provenance.origin === 'generated' ? el('p', { class: 'dim small' }, 'Past stay generated for this account (hyott-history).') : null,
+    actions && r.status === 'upcoming' ? el('div', { class: 'actions' },
+      el('a', { class: 'btn', href: '#/manage/modify/' + encodeURIComponent(r.reservation_id) }, 'Change reservation'),
+      el('a', { class: 'btn danger', href: '#/manage/cancel/' + encodeURIComponent(r.reservation_id) }, 'Cancel reservation')) : null);
+}
+
+export async function confirmation({ parts }) {
+  const list = (await call(T('reservations.list'))).reservations;
+  const r = list.find(x => x.reservation_id === parts[1]);
+  if (!r) return el('div', { class: 'wrap page' }, el('p', { class: 'note' }, 'That reservation is not on this account.'));
+  return el('div', { class: 'wrap page' }, el('p', { class: 'eyebrow' }, 'Confirmation ' + r.confirmation_code), title('Your stay is booked'),
+    reservationCard(r), el('p', {}, el('a', { href: '#/manage' }, 'Manage reservations'), ' \u00b7 ', el('a', { href: '#/account' }, 'My Account')));
+}
+
+export async function manage({ query: q }) {
+  const upcoming = (await call(T('reservations.list'), { status: 'upcoming' })).reservations;
+  const code = el('input', { name: 'confirmation_code', 'aria-label': 'Confirmation number', value: q.get('code') || '' });
+  const last = el('input', { name: 'last_name', 'aria-label': 'Guest last name', value: q.get('last') || '' });
+  let found = null, err = null;
+  if (q.get('code')) { try { found = (await call(T('reservations.find'), { confirmation_code: q.get('code'), last_name: q.get('last') || '' })).reservation; } catch (e) { err = e; } }
+  return el('div', { class: 'wrap page' }, title('Manage reservations'),
+    el('form', { class: 'panel find', onsubmit: e => { e.preventDefault(); location.hash = '#/manage?' + qs({ code: code.value.trim(), last: last.value.trim() }); } },
+      field('Confirmation number', code), field('Last name', last), el('button', { class: 'btn primary', type: 'submit' }, 'Find reservation')),
+    err ? el('p', { class: 'note', 'data-refusal': err.code }, err.message) : null,
+    found ? reservationCard(found) : null,
+    el('h2', { class: 'display' }, 'Upcoming stays'),
+    upcoming.length ? upcoming.map(r => reservationCard(r)) : el('p', { class: 'dim' }, 'No upcoming stays.'));
+}
+
+export async function modify({ parts }, ctx) {
+  const id = parts[2];
+  const r = (await call(T('reservations.list'))).reservations.find(x => x.reservation_id === id);
+  if (!r) return el('div', { class: 'wrap page' }, el('p', { class: 'note' }, 'That reservation is not on this account.'));
+  const closed = (r.flags || []).find(f => f.kind === 'property_closed' && !f.resolved);
+  const checkIn = el('input', { type: 'date', name: 'check_in', value: r.check_in, 'aria-label': 'New check-in' });
+  const nights = el('select', { name: 'nights', 'aria-label': 'Nights' }, [1, 2, 3, 4, 5, 6, 7].map(n => el('option', { value: n }, `${n} night${n === 1 ? '' : 's'}`)));
+  nights.value = String(r.nights);
+  let plans = [];
+  try { plans = (await call(T('hotels.quote'), { property_id: r.property_id, check_in: r.check_in })).options.filter(o => o.payment === 'cash'); } catch { plans = []; }
+  const plan = el('select', { name: 'rate_plan', 'aria-label': 'Rate plan' }, [...new Set([r.rate_plan, ...plans.map(o => o.rate_plan)])].map(p => el('option', { value: p }, p)));
+  plan.value = r.rate_plan;
+  let moveTo = null;
+  if (closed) {
+    const s = await call(T('hotels.search'), { city: r.city_id, check_in: r.check_in, available_only: true, limit: 100 });
+    moveTo = el('select', { name: 'property_id', 'aria-label': 'Move to property' }, el('option', { value: '' }, 'Keep this property'),
+      s.results.filter(x => x.property_id !== r.property_id && (r.payment === 'cash' ? x.bookable_cash : r.payment === 'points' ? x.bookable_points : !!x.points_cash)).map(x => el('option', { value: x.property_id }, x.name)));
+  }
+  const out = el('div', { class: 'preview', 'aria-live': 'polite' });
+  const argsOf = () => {
+    if (moveTo && moveTo.value) return { reservation_id: id, property_id: moveTo.value };
+    const a = { reservation_id: id, check_in: checkIn.value, nights: Number(nights.value) };
+    if (r.payment === 'cash') a.rate_plan = plan.value;
+    return a;
+  };
+  const preview = async () => {
+    out.replaceChildren();
+    try {
+      const p = (await call(T('reservations.modify_preview'), argsOf())).preview;
+      out.append(el('table', { class: 'compare' }, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Current'), el('th', {}, 'New'))),
+        el('tbody', {}, [['Property', p.current.property_id, p.proposed.property_id], ['Check-in', day(p.current.check_in), day(p.proposed.check_in)], ['Nights', p.current.nights, p.proposed.nights], ['Rate plan', p.current.rate_plan, p.proposed.rate_plan], ['Total', cents(p.current.total_cash_cents) + (p.current.total_points ? ' + ' + pts(p.current.total_points) : ''), cents(p.proposed.total_cash_cents) + (p.proposed.total_points ? ' + ' + pts(p.proposed.total_points) : '')]]
+          .map(([k, a, b]) => el('tr', {}, el('th', {}, k), el('td', {}, a), el('td', {}, b))))),
+        el('p', { 'data-difference': p.difference.cash_cents }, p.note),
+        el('button', { class: 'btn gold', type: 'button', 'data-action': 'reservations.modify', onclick: () => ctx.write(T('reservations.modify'), argsOf(), { done: 'Reservation changed.', next: () => '#/confirmation/' + encodeURIComponent(id) }) }, 'Confirm change'));
+    } catch (e) { out.append(el('p', { class: 'note', 'data-refusal': e.code }, e.message)); }
+  };
+  return el('div', { class: 'wrap page' }, back('#/manage', 'Manage reservations'), title('Change reservation'), reservationCard(r, false),
+    el('form', { class: 'panel', onsubmit: e => { e.preventDefault(); preview(); } },
+      closed ? field('Move to another property (same night, booked total)', moveTo) : null,
+      field('Check-in', checkIn), field('Length of stay', nights), r.payment === 'cash' ? field('Rate plan', plan) : null,
+      el('button', { class: 'btn primary', type: 'submit', 'data-action': 'reservations.modify_preview' }, 'Preview change')),
+    out);
+}
+
+export async function cancel({ parts }, ctx) {
+  const id = parts[2];
+  const r = (await call(T('reservations.list'))).reservations.find(x => x.reservation_id === id);
+  if (!r) return el('div', { class: 'wrap page' }, el('p', { class: 'note' }, 'That reservation is not on this account.'));
+  let p = null, err = null;
+  try { p = (await call(T('reservations.cancel_preview'), { reservation_id: id })).preview; } catch (e) { err = e; }
+  return el('div', { class: 'wrap page' }, back('#/manage', 'Manage reservations'), title('Cancel reservation'), reservationCard(r, false),
+    err ? el('p', { class: 'note', 'data-refusal': err.code }, err.message) : el('div', { class: 'panel' },
+      el('dl', { class: 'price-lines' },
+        el('dt', {}, 'Charge'), el('dd', { 'data-charge': p.charge_cents }, cents(p.charge_cents)),
+        el('dt', {}, 'Refund'), el('dd', {}, cents(p.refund_cents)),
+        p.points_returned || p.points_forfeited ? [el('dt', {}, 'Points returned'), el('dd', {}, pts(p.points_returned)), el('dt', {}, 'Points kept by the hotel'), el('dd', {}, pts(p.points_forfeited))] : null),
+      el('p', {}, p.note),
+      el('button', { class: 'btn danger', type: 'button', 'data-action': 'reservations.cancel', onclick: () => ctx.write(T('reservations.cancel'), { reservation_id: id }, { done: 'Reservation cancelled.', next: () => '#/manage' }) }, 'Cancel this reservation')));
+}
+
+export async function account() {
+  const acct = (await call(T('account.get'))).account;
+  const all = (await call(T('reservations.list'))).reservations;
+  const m = acct.member;
+  return el('div', { class: 'wrap page' }, title('My Account'),
+    el('section', { class: 'panel accent member' }, el('p', { class: 'eyebrow' }, 'Hyott Rewards'), el('h2', { class: 'display' }, m.display_name),
+      el('p', {}, `${m.tier_name} \u00b7 Member #${m.member_number}`), el('p', { class: 'big', 'data-balance': m.points_balance }, pts(m.points_balance)),
+      el('p', { class: 'small' }, m.tier_basis, ' ', 'This account and its past stays are generated.')),
+    el('section', {}, el('h2', { class: 'display' }, 'Preferences'),
+      el('ul', {}, el('li', {}, `Payment: ${PAY_WORDS[acct.preferences.payment_type]}`), acct.preferences.rate_plan ? el('li', {}, `Rate plan: ${acct.preferences.rate_plan}`) : null,
+        el('li', {}, acct.preferences.free_cancellation ? 'Prefers free cancellation' : 'No cancellation preference'),
+        acct.preferences.tiers.length ? el('li', {}, `Brands: ${acct.preferences.tiers.join(', ')}`) : null,
+        acct.preferences.suite_upgrade_at_lowest_award_level ? el('li', {}, 'Suite upgrade when the points price is at the lowest award level') : null),
+      acct.guest_profiles.length ? el('p', {}, 'Saved guests: ', acct.guest_profiles.map(g => `${g.first_name} ${g.last_name} (${g.relation})`).join(', ')) : null),
+    el('section', {}, el('h2', { class: 'display' }, 'My stays'), all.length ? all.map(r => reservationCard(r)) : el('p', { class: 'dim' }, 'No stays yet.')),
+    el('section', {}, el('h2', { class: 'display' }, 'Points activity'),
+      el('table', { class: 'ledger' }, el('thead', {}, el('tr', {}, el('th', {}, 'Date'), el('th', {}, 'Activity'), el('th', {}, 'Points'), el('th', {}, 'Balance'))),
+        el('tbody', {}, acct.ledger.map(e => el('tr', { 'data-entry': e.entry_id }, el('td', {}, when(e.at)), el('td', {}, e.note), el('td', { class: e.points < 0 ? 'neg' : 'pos' }, (e.points > 0 ? '+' : '') + e.points.toLocaleString('en-US')), el('td', {}, e.balance_after.toLocaleString('en-US'))))))));
+}
+
+export async function program() {
+  const rules = (await call(T('catalog.get'), { section: 'rules' })).rules;
+  const chart = (name, c) => el('table', { class: 'chart' }, el('caption', {}, name), el('thead', {}, el('tr', {}, el('th', {}, 'Category'), rules.awardLevels.map(l => el('th', {}, l)))),
+    el('tbody', {}, Object.entries(c).map(([cat, row]) => el('tr', {}, el('th', {}, cat), row.map(v => el('td', {}, v.toLocaleString('en-US')))))));
+  return el('div', { class: 'wrap page' }, title('Hyott Rewards'),
+    el('p', {}, `Earn ${rules.basePointsPerDollar} base points per $1 (${rules.studiosPointsPerDollar} at Hyott Studios), plus the tier bonus.`),
+    el('table', { class: 'chart' }, el('thead', {}, el('tr', {}, el('th', {}, 'Tier'), el('th', {}, 'Qualifying nights'), el('th', {}, 'or base points'), el('th', {}, 'Bonus'))),
+      el('tbody', {}, rules.tiers.map(t => el('tr', {}, el('th', {}, t.name), el('td', {}, t.nights), el('td', {}, t.basePoints.toLocaleString('en-US')), el('td', {}, t.bonusPct + '%'))))),
+    chart('Free Night Award, standard room', rules.awardChart.standard), chart('Points + Cash, points part', rules.pointsCashPoints.standard),
+    el('p', { class: 'dim small' }, rules.rulesVersion));
+}
