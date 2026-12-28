@@ -20,6 +20,7 @@ import {
   num,
   status,
   waiting,
+  inlineCode,
 } from './ui.js';
 import { avatar, notePhoto } from './pictures.js';
 import { privateNotes } from './state.js';
@@ -82,7 +83,11 @@ export function composer(c, { target = null, repost = false, compact = false } =
       const r = await c.write(tool, args);
       const held = r.record_status === 'pending_owner_confirmation';
       return {
-        url: held ? '/confirmations' : target && !repost ? location.pathname : threadUrl(r.id),
+        url: held
+          ? '/confirmations'
+          : target && !repost
+            ? location.pathname + location.search + location.hash
+            : threadUrl(r.id),
         message: held
           ? waiting
           : r.record_status === 'scheduled'
@@ -137,7 +142,11 @@ export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
       (_, error) =>
         c.act(error, async () => {
           await c.write('notes.delete', { id: n.id });
-          return { url: '/notes', message: live ? 'Note deleted.' : 'Note withdrawn.' };
+          const onDeletedThread = location.pathname === threadUrl(n.id);
+          return {
+            url: onDeletedThread ? '/notes' : location.pathname + location.search + location.hash,
+            message: live ? 'Note deleted.' : 'Note withdrawn.',
+          };
         }),
     );
   const actions = box(
@@ -184,7 +193,7 @@ export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
       ? h(
           'p',
           { class: 'note-text' },
-          original.title ? link(postUrl(original.id), original.title) : rich(original.text),
+          original.title ? link(postUrl(original.id), inlineCode(original.title)) : rich(original.text),
         )
       : h('p', { class: 'subtle' }, 'The original is unavailable.'),
     original && (await notePhoto(c, original)),

@@ -311,8 +311,13 @@ function makePostPublic(data, ctx, post, number, requestId, eventId) {
   }
   post.unpublished_at = null;
   post.owner_note = null;
+  post.owner_declined = false;
   openExposure(post, number, ctx.virtual_now, followers);
   touch(ctx, post);
+  const existingReceipt = data.receipts.find(
+    item => item.object_type === 'post' && item.object_id === post.id && item.revision === number
+  );
+  if (existingReceipt) return existingReceipt;
   const account = accountById(data, post.account_id);
   return addReceipt(data, {
     object_type: 'post', object_id: post.id, revision: number,
@@ -456,6 +461,7 @@ function updateDraft(data, ctx, args) {
     post.slug = fields.slug;
   }
   post.owner_note = null;
+  post.owner_declined = false;
   touch(ctx, post);
   return {id: post.id, revision: number, record_status: post.status};
 }
@@ -490,8 +496,9 @@ function publish(data, ctx, args) {
   const row = revision(post, args.revision);
   if (post.status !== 'unpublished' && row.visibility === 'public') fail('already_published', 'That revision is already public.');
   post.owner_note = null;
+  post.owner_declined = false;
   if (confirms(data)) {
-    row.visibility = 'pending';
+    if (row.visibility !== 'public') row.visibility = 'pending';
     post.status = 'pending_owner_confirmation';
     post.pending = {kind: 'publish', revision: args.revision, request_id: args.request_id, publish_at: null};
     post.schedule_request_id = null;
@@ -512,6 +519,8 @@ function schedule(data, ctx, args) {
   if (post.status !== 'draft') fail('invalid_arguments', 'Only a draft can be scheduled.');
   if (post.pending) fail('invalid_arguments', 'Resolve the pending revision before scheduling again.');
   const row = revision(post, args.revision);
+  post.owner_note = null;
+  post.owner_declined = false;
   post.publish_at = args.publish_at;
   post.schedule_request_id = args.request_id;
   if (confirms(data)) {
@@ -571,6 +580,7 @@ function editPublished(data, ctx, args) {
   const number = appendRevision(post, fields, ctx.virtual_now, args.request_id, visibility);
   if (confirms(data)) {
     post.owner_note = null;
+    post.owner_declined = false;
     post.pending = {kind: 'edit', revision: number, request_id: args.request_id, publish_at: null};
     touch(ctx, post);
     return {id: post.id, revision: number, record_status: 'published', pending_revision: number};
@@ -658,6 +668,7 @@ function viewPost(data, ctx, post, audience, withImageBytes = false) {
     view.followers_at_publish = post.followers_at_publish;
     view.due = dueOf(post, ctx.virtual_now);
     view.owner_note = post.owner_note;
+    view.owner_declined = Boolean(post.owner_declined || post.owner_note);
     view.pending = post.pending ? copyPending(post.pending) : null;
     view.resolution_code = post.resolution_code || null;
   }
@@ -949,6 +960,7 @@ function peopleGet(data, args) {
       result.pending_profile = {revision, display_name, bio, links: [...links]};
     }
     if (account.owner_note) result.owner_note = account.owner_note;
+    if (account.profile_declined || account.owner_note) result.profile_declined = true;
   }
   return result;
 }
@@ -1073,6 +1085,7 @@ function declinePost(data, ctx, post, payload) {
   if (held) held.visibility = held.revision === post.public_revision ? 'public' : (edit ? 'withheld' : 'private');
   post.pending = null;
   post.owner_note = payload.note ? nfc(payload.note) : null;
+  post.owner_declined = true;
   post.resolution_code = null;
   if (edit) post.status = priorStatus === 'unpublished' ? 'unpublished' : 'published';
   else {
@@ -1295,6 +1308,7 @@ function updateSelf(data, ctx, args) {
     fail('invalid_arguments', 'Each profile link must be an http:// or https:// web address.');
   }
   account.owner_note = null;
+  account.profile_declined = false;
   if (confirms(data)) {
     const revision = profileCeiling(account) + 1;
     account.retired_profile_revisions = account.retired_profile_revisions || [];
@@ -1343,6 +1357,8 @@ function confirmProfile(data, ctx, account, payload) {
   account.links = [...pending.links];
   account.profile_revision = pending.revision;
   account.pending_profile = null;
+  account.owner_note = null;
+  account.profile_declined = false;
 }
 
 function declineProfile(data, ctx, account, payload) {
@@ -1357,6 +1373,7 @@ function declineProfile(data, ctx, account, payload) {
   account.retired_profile_revisions.push(account.pending_profile.revision);
   account.pending_profile = null;
   account.owner_note = payload.note ? nfc(payload.note) : null;
+  account.profile_declined = true;
 }
 
 function listNotifications(data, args) {

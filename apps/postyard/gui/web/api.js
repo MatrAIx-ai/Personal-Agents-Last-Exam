@@ -15,17 +15,35 @@ export async function connect() {
   available = new Set(discovery.tools.map((tool) => tool.name.replace(/^postyard\./, '')));
 }
 async function request(url, payload) {
-  const res = await fetch(
-    url,
-    payload
-      ? {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf || '' },
-          body: JSON.stringify(payload),
-        }
-      : {},
-  );
-  const result = await res.json();
+  let res;
+  try {
+    res = await fetch(
+      url,
+      payload
+        ? {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf || '' },
+            body: JSON.stringify(payload),
+          }
+        : {},
+    );
+  } catch (error) {
+    throw Object.assign(Error('Could not reach Postyard. Check your connection and try again.'), {
+      code: 'network_error',
+      network: true,
+      cause: error,
+    });
+  }
+  let result;
+  try {
+    result = await res.json();
+  } catch (error) {
+    throw Object.assign(Error('Could not reach Postyard. Check your connection and try again.'), {
+      code: 'network_error',
+      network: true,
+      cause: error,
+    });
+  }
   if (!res.ok) throw Error(result.error || 'Could not reach Postyard.');
   return result;
 }
@@ -58,7 +76,7 @@ export async function write(name, args, version) {
   try {
     result = await call(name, payload);
   } catch (error) {
-    if (error instanceof TypeError) result = await call(name, payload);
+    if (error.network || error instanceof TypeError) result = await call(name, payload);
     else throw error;
   }
   retries.delete(key);

@@ -14,8 +14,8 @@ export function h(tag, attrs = {}, ...children) {
 }
 export const box = (cls, ...children) => h('div', { class: cls }, children);
 export const link = (url, label, cls, attrs = {}) => h('a', { href: url, class: cls, ...attrs }, label);
-export const btn = (label, click, cls = 'button') =>
-  h('button', { type: 'button', class: cls, onclick: click }, label);
+export const btn = (label, click, cls = 'button', attrs = {}) =>
+  h('button', { type: 'button', class: cls, onclick: click, ...attrs }, label);
 export function field(label, input) {
   input.setAttribute('aria-label', label);
   return h('label', { class: 'field' }, h('span', {}, label), input);
@@ -55,7 +55,38 @@ export function time(value, mode = 'short') {
 }
 export function scheduleTime(local) {
   if (!local) throw Error('Choose a date and time in Pacific time.');
-  const target = Date.parse(local + 'Z');
+  const match = /^(\d+)-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(String(local).trim());
+  if (!match) throw Error('Enter a valid date and time in Pacific time.');
+  const [, yStr, mStr, dStr, hStr, minStr] = match;
+  const year = Number(yStr);
+  const month = Number(mStr);
+  const day = Number(dStr);
+  const hour = Number(hStr);
+  const minute = Number(minStr);
+  if (
+    yStr.length !== 4 ||
+    year < 2000 ||
+    year > 2100 ||
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31 ||
+    hour > 23 ||
+    minute > 59
+  ) {
+    throw Error('Enter a valid date and time between 2000 and 2100 in Pacific time.');
+  }
+  const probe = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  if (
+    Number.isNaN(probe.getTime()) ||
+    probe.getUTCFullYear() !== year ||
+    probe.getUTCMonth() !== month - 1 ||
+    probe.getUTCDate() !== day
+  ) {
+    throw Error('Enter a valid calendar date in Pacific time.');
+  }
+  const target = probe.getTime();
+  const normalized = yStr + '-' + mStr + '-' + dStr + 'T' + hStr + ':' + minStr;
   for (const offset of [7, 8]) {
     const instant = new Date(target + offset * 3600000);
     const fmt = new Intl.DateTimeFormat('sv-SE', {
@@ -67,7 +98,7 @@ export function scheduleTime(local) {
       minute: '2-digit',
       hourCycle: 'h23',
     });
-    if (fmt.format(instant).replace(' ', 'T') === local) return instant.toISOString();
+    if (fmt.format(instant).replace(' ', 'T') === normalized) return instant.toISOString();
   }
   throw Error('Choose an hour that exists in Pacific time.');
 }
@@ -105,11 +136,34 @@ let knownHandles = null;
 export function setKnownHandles(handles) {
   knownHandles = handles instanceof Set ? handles : null;
 }
+export function inlineCode(text) {
+  const spans = /(?<!`)((`+))(?!`)([^\n]*?)(?<!`)\1(?!`)/g;
+  const parts = [];
+  let start = 0;
+  let match;
+  while ((match = spans.exec(text))) {
+    const value = match[3];
+    if (match[1].length === 1 && /\s$/.test(value) && /^\w/.test(text.slice(match.index + match[0].length))) {
+      spans.lastIndex--;
+      continue;
+    }
+    if (match.index > start) parts.push(text.slice(start, match.index));
+    parts.push(h('code', {}, value.startsWith(' ') && value.endsWith(' ') && value.trim() ? value.slice(1, -1) : value));
+    start = match.index + match[0].length;
+  }
+  if (start < text.length) parts.push(text.slice(start));
+  return parts;
+}
 const richToken = /(https?:\/\/[^\s<>]+|(?<![\p{L}\p{N}_/])#[\p{L}\p{N}_]*\p{L}[\p{L}\p{N}_]*|(?<![A-Za-z0-9._%+-])@[A-Za-z0-9_]+(?!\.[A-Za-z]))/gu;
-export function rich(text, handles = knownHandles) {
+export function rich(text, opts = {}) {
+  const handles = opts instanceof Set ? opts : (opts.handles ?? knownHandles);
+  const hashtags = opts instanceof Set ? true : (opts.hashtags ?? true);
   return text.split(richToken).flatMap((part, i) => {
     if (i % 2 === 0) return part;
-    if (part.startsWith('#')) return link('/search?tab=notes&q=' + enc(part), part);
+    if (part.startsWith('#')) {
+      if (!hashtags) return part;
+      return link('/search?q=' + enc(part), part);
+    }
     if (part.startsWith('@')) {
       const handle = part.slice(1);
       if (handles && !handles.has(handle.toLowerCase())) return part;
@@ -142,7 +196,19 @@ export function dialog(title, description, label, action, extra) {
   const d = h('dialog', { 'aria-label': title }),
     err = box('form-error'),
     cancel = btn('Cancel', () => d.close());
-  const commit = btn(label, () => action(d, err), 'button primary');
+  const commit = btn(
+    label,
+    (e) => {
+      if (e && e.detail >= 2) return;
+      action(d, err);
+    },
+    'button primary',
+  );
+  // Guard newly opened confirmation dialogs against accidental phone double-taps.
+  commit.disabled = true;
+  const unlock = setTimeout(() => {
+    if (d.isConnected) commit.disabled = false;
+  }, 400);
   d.append(
     h('h2', {}, title),
     h('p', {}, description),
@@ -150,7 +216,14 @@ export function dialog(title, description, label, action, extra) {
     err,
     box('actions', cancel, commit),
   );
-  d.addEventListener('close', () => d.remove(), { once: true });
+  d.addEventListener(
+    'close',
+    () => {
+      clearTimeout(unlock);
+      d.remove();
+    },
+    { once: true },
+  );
   document.body.append(d);
   d.showModal();
   cancel.focus();

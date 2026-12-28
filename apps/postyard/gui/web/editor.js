@@ -14,14 +14,36 @@ import {
   waiting,
 } from './ui.js';
 
-const slugify = (title) =>
-  title
+function shortHash(text) {
+  let hash = 2166136261;
+  for (const ch of text) {
+    hash ^= ch.codePointAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36).padStart(6, '0').slice(0, 6);
+}
+const slugify = (title) => {
+  const ascii = title
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-    .slice(0, 80) || 'field-note';
+    .slice(0, 80);
+  if (ascii) return ascii;
+  const trimmed = title.trim();
+  return trimmed ? 'post-' + shortHash(trimmed) : 'field-note';
+};
+function freeSlug(baseSlug, ownPosts, currentId) {
+  const used = new Set(ownPosts.filter((item) => item.id !== currentId).map((item) => item.slug));
+  if (!used.has(baseSlug)) return baseSlug;
+  for (let n = 2; n < 10000; n++) {
+    const suffix = '-' + n;
+    const candidate = baseSlug.slice(0, 80 - suffix.length).replace(/-+$/, '') + suffix;
+    if (!used.has(candidate)) return candidate;
+  }
+  return baseSlug.slice(0, 73) + '-' + shortHash(baseSlug + Date.now());
+}
 export async function editor(c, id) {
   const detail = id ? await c.read('blog.posts.get', { id }) : null;
   let p = detail?.post;
@@ -33,16 +55,30 @@ export async function editor(c, id) {
   )
     throw Error('This post cannot be edited in its current state.');
   const published = Boolean(p?.public_revision);
+  const latestRevision = detail?.revisions.at(-1);
+  const hasNewerDraftRevision =
+    published &&
+    latestRevision &&
+    latestRevision.revision > p.public_revision &&
+    ['private', 'withheld'].includes(latestRevision.visibility);
   const original = published
-    ? detail.revisions.find((r) => r.revision === p.public_revision)
-    : detail?.revisions.at(-1);
+    ? hasNewerDraftRevision
+      ? latestRevision
+      : detail.revisions.find((r) => r.revision === p.public_revision)
+    : latestRevision;
   const title = input('title', 'text', original?.title),
     tags = input('tags', 'text', original?.tags.join(', ')),
     body = area('body', original?.body, 14);
-  const correction = area('correction', '', 2),
+  const prevRevision = hasNewerDraftRevision ? detail.revisions.at(-2) : null;
+  const restoredCorrection = hasNewerDraftRevision
+    ? latestRevision.correction_note ||
+      (prevRevision && prevRevision.revision > p.public_revision ? prevRevision.correction_note || '' : '')
+    : '';
+  const correction = area('correction', restoredCorrection, 2),
     clock = input('when', 'datetime-local'),
     err = box('form-error');
   const slug = input('slug', 'text', original?.slug || '');
+  const slugDetails = h('details', {}, h('summary', {}, 'Post address'), field('Slug', slug));
   const tagList = () => [
     ...new Set(
       tags.value
@@ -85,43 +121,56 @@ export async function editor(c, id) {
   function submit(mode) {
     const commit = (_, error = err) =>
       c.act(error, async () => {
+        const autoSlug = !slug.value.trim();
         const fields = {
           title: title.value,
           body: body.value,
           tags: tagList(),
-          slug: slug.value.trim() || slugify(title.value),
+          slug: autoSlug ? freeSlug(slugify(title.value), c.own, id) : slug.value.trim(),
         };
         if (!fields.title.trim() || !fields.body.trim()) throw Error('Enter a title and body.');
         if ([...fields.title].length > 200) throw Object.assign(Error('Keep the title within 200 characters.'), { field: title });
         if (fields.tags.length > 4) throw Object.assign(Error('Choose up to four tags.'), { field: tags });
         const publish_at = mode === 'Schedule' ? scheduleTime(clock.value) : null;
         let result;
-        if (published) {
-          result = await c.write('blog.edit_published', {
-            id,
-            base_revision: p.public_revision,
-            ...fields,
-            correction_note: correction.value,
-          });
-        } else {
-          if (!id || JSON.stringify(fields) !== JSON.stringify(saved)) {
-            const draft = await c.write(id ? 'blog.drafts.update' : 'blog.drafts.create', {
-              ...(id ? { id } : {}),
+        try {
+          if (published) {
+            result = await c.write('blog.edit_published', {
+              id,
+              base_revision: p.public_revision,
               ...fields,
+              correction_note: correction.value,
             });
+          } else {
+            if (!id || JSON.stringify(fields) !== JSON.stringify(saved)) {
+              const draft = await c.write(id ? 'blog.drafts.update' : 'blog.drafts.create', {
+                ...(id ? { id } : {}),
+                ...fields,
+              });
             id = draft.id;
             saved = fields;
             p = { ...p, head_revision: draft.revision };
             // A subsequent publication can fail independently of saving the draft.
             history.replaceState(null, '', editUrl(id) + (mode === 'Schedule' ? '?schedule=1' : ''));
-            slug.value = fields.slug;
+              slug.value = fields.slug;
+            }
+            if (mode !== 'Save draft')
+              result = await c.write(mode === 'Schedule' ? 'blog.schedule' : 'blog.publish', {
+                id,
+                revision: p.head_revision,
+                ...(publish_at ? { publish_at } : {}),
+              });
           }
-          if (mode !== 'Save draft')
-            result = await c.write(mode === 'Schedule' ? 'blog.schedule' : 'blog.publish', {
-              id,
-              revision: p.head_revision,
-              ...(publish_at ? { publish_at } : {}),
-            });
+        } catch (error) {
+          if (error.code === 'slug_taken') {
+            slugDetails.open = true;
+            slug.focus();
+            throw Object.assign(
+              Error('That post address (slug) is already used. Choose a different one.'),
+              { code: 'slug_taken', field: slug },
+            );
+          }
+          throw error;
         }
         const held = result?.pending_revision || result?.record_status === 'pending_owner_confirmation';
         return {
@@ -171,12 +220,13 @@ export async function editor(c, id) {
     box(
       'panel editor-paper',
       box('editor-heading', h('h1', {}, c.title), p && chip({ ...p, status: detail.post.status })),
-      p?.owner_note && box('notice', h('strong', {}, 'Declined by owner'), h('p', {}, p.owner_note)),
+      (p?.owner_declined || p?.owner_note) &&
+        box('notice', h('strong', {}, 'Declined by owner'), p.owner_note && h('p', {}, p.owner_note)),
       field('Title', title),
       field('Tags (up to four, separated by commas)', tags),
       preview,
       field('Body', body),
-      h('details', {}, h('summary', {}, 'Post address'), field('Slug', slug)),
+      slugDetails,
       published && field('Correction note', correction),
       schedule,
       err,

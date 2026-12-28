@@ -18,6 +18,7 @@ import {
   dialog,
   waiting,
   rich,
+  inlineCode,
 } from './ui.js';
 import { avatar, cover, articleMedia } from './pictures.js';
 import { composer, noteCard } from './notes.js';
@@ -53,7 +54,7 @@ export function card(c, p, author, notes, lead = false) {
       ),
       box(
         'card-indent',
-        h('h2', {}, link(postUrl(p.id), p.title)),
+        h('h2', {}, link(postUrl(p.id), inlineCode(p.title))),
         tagLinks(p.tags),
         box(
           'card-meta',
@@ -79,7 +80,7 @@ function widget(title, glyph, rows) {
   return h('section', { class: 'widget panel' }, h('h2', {}, icon(glyph), title), rows);
 }
 export async function home(c, tag) {
-  const { people, posts, notes } = await c.community(),
+  const { people, blocked, posts, notes } = await c.community(),
     params = new URLSearchParams(location.search);
   const mode = tag ? params.get('sort') || 'relevant' : location.pathname.slice(1) || 'relevant';
   c.title = tag
@@ -138,7 +139,7 @@ export async function home(c, tag) {
             { class: 'tag-band' },
             h('span', {}, '#'),
             h('h1', {}, tag),
-            h('p', {}, rows.length + ' community posts'),
+            h('p', {}, rows.length + ' community ' + (rows.length === 1 ? 'post' : 'posts')),
           )
         : h('h1', { class: 'sr' }, 'Community feed'),
       tabs(
@@ -161,11 +162,21 @@ export async function home(c, tag) {
           'hash',
           box(
             'inset',
-            h(
-              'p',
-              {},
-              rows.length + ' posts by ' + new Set(rows.map((r) => r.account_id)).size + ' writers.',
-            ),
+            (() => {
+              const writerCount = new Set(rows.map((r) => r.account_id)).size;
+              return h(
+                'p',
+                {},
+                rows.length +
+                  ' ' +
+                  (rows.length === 1 ? 'post' : 'posts') +
+                  ' by ' +
+                  writerCount +
+                  ' ' +
+                  (writerCount === 1 ? 'writer' : 'writers') +
+                  '.',
+              );
+            })(),
             tagLinks([...new Set(rows.flatMap((r) => r.tags))].filter((t) => t !== tag).slice(0, 4)),
           ),
         ),
@@ -190,7 +201,7 @@ export async function home(c, tag) {
                 postUrl(p.id),
                 [
                   box('calendar-day', time(p.publish_at)),
-                  box('identity', h('strong', {}, p.title), h('small', {}, 'Scheduled by you')),
+                  box('identity', h('strong', {}, inlineCode(p.title)), h('small', {}, 'Scheduled by you')),
                 ],
                 'calendar-row',
               ),
@@ -204,21 +215,25 @@ export async function home(c, tag) {
             link(
               postUrl(p.id) + '#discussion',
               [
-                h('strong', {}, p.title),
+                h('strong', {}, inlineCode(p.title)),
                 h('small', {}, count + ' direct ' + (count === 1 ? 'reply' : 'replies')),
               ],
               'widget-row',
             ),
           ),
         ),
-      people.size > 1 &&
-        widget(
-          'Writers in your feed',
-          'profile',
-          [...people.values()]
-            .filter((a) => a.account_id !== c.me.account_id)
-            .slice(0, 3)
-            .map((a) =>
+      (() => {
+        const writers = [...new Set(posts.map((p) => p.account_id))]
+          .filter((id) => id !== c.me.account_id && !blocked.has(id))
+          .map((id) => people.get(id))
+          .filter(Boolean)
+          .slice(0, 3);
+        return (
+          writers.length > 0 &&
+          widget(
+            'Writers in your feed',
+            'profile',
+            writers.map((a) =>
               link(
                 profileUrl(a.handle),
                 [
@@ -228,7 +243,9 @@ export async function home(c, tag) {
                 'writer-row',
               ),
             ),
-        ),
+          )
+        );
+      })(),
     ),
   );
 }
@@ -283,6 +300,10 @@ export function postActions(c, p) {
       'Unpublish',
       'This removes the article from the public feed. Its reach stops growing and its receipts stay in your history.',
     );
+  if (p.status === 'unpublished' && !p.pending)
+    action('blog.publish', 'Publish', 'Publish this revision to the community feed again?', {
+      revision: p.head_revision,
+    });
   if (p.pending) actions.push(link('/confirmations', 'Review hold', 'button'));
   return box('actions', actions);
 }
@@ -299,11 +320,11 @@ function articleText(line) {
       spans.lastIndex--;
       continue;
     }
-    parts.push(...rich(line.slice(start, match.index)));
+    parts.push(...rich(line.slice(start, match.index), { hashtags: false }));
     parts.push(h('code', {}, value.startsWith(' ') && value.endsWith(' ') && value.trim() ? value.slice(1, -1) : value));
     start = match.index + match[0].length;
   }
-  return [...parts, ...rich(line.slice(start))];
+  return [...parts, ...rich(line.slice(start), { hashtags: false })];
 }
 const listItem = /^([ \t]*)([-+*]|\d+[.)])([ \t]+)(.*)$/;
 const quotePrefix = /^ {0,3}> ?/;
@@ -376,7 +397,14 @@ function renderBlocks(lines) {
       node = h('blockquote', {}, renderBlocks(quoted));
     } else if (/^ {0,3}-{3,}[ \t]*$/.test(line)) node = h('hr');
     else if (heading) {
-      node = h('h' + Math.min(6, Math.max(2, heading[1].length)), {}, articleText(heading[2]));
+      const anchorMatch = heading[2].match(/\s+\{#([A-Za-z0-9_-]+)\}\s*$/);
+      const headingId = anchorMatch ? anchorMatch[1] : null;
+      const headingText = anchorMatch ? heading[2].slice(0, anchorMatch.index) : heading[2];
+      node = h(
+        'h' + Math.min(6, Math.max(2, heading[1].length)),
+        headingId ? { id: headingId } : {},
+        articleText(headingText),
+      );
     } else if (item) node = renderList(item);
     else {
       paragraph.push(line);
@@ -423,15 +451,15 @@ export async function article(c, id) {
               time(p.published_at || p.created_at, 'full'),
             ),
           ),
-          h('h1', {}, p.title),
+          h('h1', {}, inlineCode(p.title)),
           tagLinks(p.tags),
           box('prose', bodyText(p.body)),
           articleMedia(c, p),
           p.correction_note &&
             box('notice', h('strong', {}, 'Correction'), h('p', {}, p.correction_note)),
           own &&
-            p.owner_note &&
-            box('notice', h('strong', {}, 'Declined by owner'), h('p', {}, p.owner_note)),
+            (p.owner_declined || p.owner_note) &&
+            box('notice', h('strong', {}, 'Declined by owner'), p.owner_note && h('p', {}, p.owner_note)),
           own &&
             box(
               'publication',
@@ -442,6 +470,9 @@ export async function article(c, id) {
                 {},
                 num(p.reach) + ' total reach · ' + num(p.revision_reach) + ' for this revision',
               ),
+              p.pending?.kind === 'schedule' &&
+                (p.pending.publish_at || p.publish_at) &&
+                h('p', {}, 'Requested publication: ', time(p.pending.publish_at || p.publish_at, 'full')),
               p.scheduled_for && h('p', {}, 'Originally scheduled for ', time(p.scheduled_for, 'full')),
               p.due && h('p', {}, 'Publication time reached. Waiting for release.'),
               p.unpublished_at && h('p', {}, 'Unpublished ', time(p.unpublished_at, 'full')),
@@ -455,7 +486,7 @@ export async function article(c, id) {
                   .map((r) =>
                     box(
                       'history-row',
-                      h('strong', {}, 'Revision ' + r.revision + ' · ' + r.title),
+                      h('strong', {}, 'Revision ' + r.revision + ' · ', inlineCode(r.title)),
                       time(r.created_at, 'full'),
                       r.correction_note && h('p', {}, r.correction_note),
                       h(
@@ -560,8 +591,9 @@ export async function dashboard(c) {
           box(
             'dash-row',
             chip(p),
-            h('h3', {}, link(postUrl(p.id), p.title)),
-            p.owner_note && h('p', { class: 'subtle' }, 'Declined by owner: ' + p.owner_note),
+            h('h3', {}, link(postUrl(p.id), inlineCode(p.title))),
+            (p.owner_declined || p.owner_note) &&
+              h('p', { class: 'subtle' }, p.owner_note ? 'Declined by owner: ' + p.owner_note : 'Declined by owner'),
             h('span', {}, 'Updated ', time(p.updated_at)),
             postActions(c, p),
           ),

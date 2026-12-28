@@ -70,3 +70,12 @@ test('all rendered imports are free of leftover markup, prose code blocks and th
     }
   }
 });
+
+test('scheduleTime gives clean messages for out-of-range years and DST gaps', async () => {
+  const { scheduleTime } = await import('../gui/web/ui.js');
+  assert.throws(() => scheduleTime('12027-01-01T10:00'), /valid date and time/i);
+  assert.throws(() => scheduleTime('0026-01-01T10:00'), /valid date and time/i);
+  assert.throws(() => scheduleTime('2026-02-30T10:00'), /valid calendar date/i);
+  assert.throws(() => scheduleTime('2026-03-08T02:30'), /Choose an hour that exists in Pacific time/);
+  assert.equal(scheduleTime('2026-12-01T09:00'), '2026-12-01T17:00:00.000Z');
+});

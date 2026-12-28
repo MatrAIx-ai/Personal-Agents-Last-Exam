@@ -19,36 +19,82 @@ import {
   dialog,
   waiting,
   safeLink,
+  inlineCode,
 } from './ui.js';
 import { avatar, cover } from './pictures.js';
 import { card } from './blog.js';
 import { noteCard } from './notes.js';
 import { pendingProfile, privateProfile, privateNotes, declinedNotes } from './state.js';
+const followCooldown = new Map();
+const followCooldownPending = new Set();
+let markReadCooldownUntil = 0;
+let markReadCooldownPending = false;
 function relationship(c, a, state) {
   const error = box('form-error');
-  function control(label, confirm) {
+  const wrap = h('div', { class: 'rel-control', tabindex: '-1', 'data-focus-id': 'rel-wrap-' + a.account_id });
+  function control(label, confirm, focusId) {
     const op = 'people.' + label.toLowerCase();
     if (!c.has(op)) return null;
     const run = (_, err) => c.act(err, async () => {
       await c.write(op, { account_id: a.account_id });
+      if (label === 'Follow' || label === 'Unfollow') {
+        followCooldownPending.add(a.account_id);
+      }
       const verb = { Follow: 'Following', Unfollow: 'Unfollowed', Block: 'Blocked', Unblock: 'Unblocked' };
       return { message: verb[label] + ' @' + a.handle + '.' };
     });
-    return btn(label, () => confirm
-      ? dialog(label + ' @' + a.handle + '?', state.blocked
-        ? 'This account will be able to reply to your publications.'
-        : 'This account will be unable to reply to your publications.', label, run)
-      : run(null, error), label === 'Follow' ? 'button primary' : 'button');
+    const button = btn(
+      label,
+      () =>
+        confirm
+          ? dialog(
+              label + ' @' + a.handle + '?',
+              state.blocked
+                ? 'This account will be able to reply to your publications.'
+                : 'This account will be unable to reply to your publications.',
+              label,
+              run,
+            )
+          : run(null, error),
+      label === 'Follow' ? 'button primary' : 'button',
+      focusId ? { 'data-focus-id': focusId } : {},
+    );
+    if (label === 'Follow' || label === 'Unfollow') {
+      if (followCooldownPending.delete(a.account_id)) {
+        followCooldown.set(a.account_id, Date.now() + 1100);
+      }
+      if (Date.now() < (followCooldown.get(a.account_id) || 0)) {
+        button.disabled = true;
+        const wait = Math.max(0, followCooldown.get(a.account_id) - Date.now());
+        setTimeout(() => {
+          button.disabled = false;
+          if (
+            button.isConnected &&
+            (document.activeElement === wrap || document.activeElement === document.body)
+          ) {
+            button.focus({ preventScroll: true });
+          }
+        }, wait);
+      }
+    }
+    return button;
   }
   const blockAction = control(state.blocked ? 'Unblock' : 'Block', true);
-  return box('rel-control',
-    state.blocked && h('span', { class: 'chip' }, 'Blocked'),
-    control(state.following ? 'Unfollow' : 'Follow', false),
-    blockAction && h('details', { class: 'relationship-menu' },
-      h('summary', { 'aria-label': 'More relationship actions' }, '⋯'),
-      box('dropdown', blockAction)),
-    error,
+  wrap.append(
+    ...[
+      state.blocked && h('span', { class: 'chip' }, 'Blocked'),
+      control(state.following ? 'Unfollow' : 'Follow', false, 'rel-follow-' + a.account_id),
+      blockAction &&
+        h(
+          'details',
+          { class: 'relationship-menu' },
+          h('summary', { 'aria-label': 'More relationship actions' }, '⋯'),
+          box('dropdown', blockAction),
+        ),
+      error,
+    ].filter(Boolean),
   );
+  return wrap;
 }
 export async function profile(c, handle) {
   const { account: a, relationship: state } = await c.read('people.get', { handle });
@@ -61,6 +107,7 @@ export async function profile(c, handle) {
   const url = profileUrl(a.handle),
     photo = avatar(c, a, 'large');
   c.title = a.display_name + ' · ' + (tab === 'posts' ? 'Posts' : tab === 'notes' ? 'Notes' : 'Replies');
+  const communityNotes = tab === 'posts' ? (await c.community()).notes : [];
   const header = h(
     'section',
     { class: 'profile-card panel' },
@@ -91,7 +138,6 @@ export async function profile(c, handle) {
     a.links.map((url) => box('profile-link', icon('link'), safeLink(url))),
   );
   const filter = notes.filter((n) => (tab === 'replies' ? n.kind === 'reply' : n.kind !== 'reply'));
-  const communityNotes = tab === 'posts' ? (await c.community()).notes : [];
   const visible =
     tab === 'posts'
       ? posts.map((p) => card(c, p, a, communityNotes))
@@ -118,7 +164,7 @@ export async function profile(c, handle) {
 }
 export async function settings(c) {
   c.title = 'Edit profile';
-  const { pending_profile: pending, owner_note: profileOwnerNote } = await privateProfile(c);
+  const { pending_profile: pending, owner_note: profileOwnerNote, profile_declined: profileDeclined } = await privateProfile(c);
   const a = c.me,
     source = pending || a,
     name = input('display_name', 'text', source.display_name),
@@ -170,8 +216,8 @@ export async function settings(c) {
           ),
         ),
       !pending &&
-        profileOwnerNote &&
-        box('notice', h('strong', {}, 'Declined by owner'), h('p', {}, profileOwnerNote)),
+        (profileDeclined || profileOwnerNote) &&
+        box('notice', h('strong', {}, 'Declined by owner'), profileOwnerNote && h('p', {}, profileOwnerNote)),
       field('Display name', name),
       field('Bio', bio),
       field('Links (one per line)', links),
@@ -192,8 +238,13 @@ export async function search(c) {
       ])
     : [{ accounts: [] }, [], { posts: [] }];
   const term = q.toLowerCase();
+  const tagTerm = term.startsWith('#') ? term.slice(1) : '';
   const posts = community.posts.filter((p) =>
-    [p.title, ...p.tags].some((value) => value.toLowerCase().includes(term)),
+    tagTerm
+      ? p.tags.some((t) => t.toLowerCase() === tagTerm || t.toLowerCase().includes(tagTerm)) ||
+        p.title.toLowerCase().includes(term) ||
+        p.body.toLowerCase().includes(term)
+      : [p.title, p.body, ...p.tags].some((value) => value.toLowerCase().includes(term)),
   );
   const tab =
     params.get('tab') ||
@@ -257,6 +308,10 @@ export async function notificationsPage(c) {
   const list = c.notifications.filter(
     (n) => filter === 'all' || (filter === 'unread' ? !n.read : n.kind === filter),
   );
+  if (filter === 'unread' && markReadCooldownPending) {
+    markReadCooldownPending = false;
+    markReadCooldownUntil = Date.now() + 1100;
+  }
   return box(
     'workspace',
     nav(c),
@@ -280,8 +335,40 @@ export async function notificationsPage(c) {
           });
           const a = await c.person(n.actor_account_id),
             err = box('form-error');
-          return box(
-            'notification' + (n.read ? '' : ' unread'),
+          let markBtn = null;
+          if (!n.read && c.has('notifications.mark_read')) {
+            markBtn = btn(
+              'Mark read',
+              () =>
+                c.act(err, async () => {
+                  await c.write('notifications.mark_read', { id: n.id });
+                  if (filter === 'unread') markReadCooldownPending = true;
+                  return { message: 'Notification marked read.' };
+                }),
+              'button',
+              { 'data-focus-id': 'mark-read-' + n.id },
+            );
+            if (filter === 'unread' && Date.now() < markReadCooldownUntil) {
+              markBtn.disabled = true;
+              const wait = Math.max(0, markReadCooldownUntil - Date.now());
+              setTimeout(() => {
+                markBtn.disabled = false;
+                if (markBtn.isConnected) {
+                  const firstEnabled = document.querySelector('main [data-focus-id^="mark-read-"]:not(:disabled)');
+                  if (
+                    firstEnabled === markBtn &&
+                    (document.activeElement === document.body ||
+                      document.activeElement?.classList?.contains('notification'))
+                  ) {
+                    markBtn.focus({ preventScroll: true });
+                  }
+                }
+              }, wait);
+            }
+          }
+          return h(
+            'div',
+            { class: 'notification' + (n.read ? '' : ' unread'), tabindex: '-1' },
             avatar(c, a),
             box(
               'identity',
@@ -293,14 +380,7 @@ export async function notificationsPage(c) {
               related?.note.status === 'posted' &&
                 h('p', { class: 'notification-preview' }, related.note.text),
               time(n.at, 'full'),
-              !n.read &&
-                c.has('notifications.mark_read') &&
-                btn('Mark read', () =>
-                  c.act(err, async () => {
-                    await c.write('notifications.mark_read', { id: n.id });
-                    return { message: 'Notification marked read.' };
-                  }),
-                ),
+              markBtn,
               err,
             ),
           );
@@ -312,13 +392,13 @@ export async function notificationsPage(c) {
 }
 export async function confirmations(c) {
   c.title = 'Owner confirmations';
-  const [queue, declinedNoteRows, { pending_profile: profile, owner_note: profileOwnerNote }] = await Promise.all([
+  const [queue, declinedNoteRows, { pending_profile: profile, owner_note: profileOwnerNote, profile_declined: profileDeclined }] = await Promise.all([
     privateNotes(c),
     declinedNotes(c),
     privateProfile(c),
   ]);
   const held = c.own.filter((p) => p.pending),
-    declinedPosts = c.own.filter((p) => !p.pending && p.owner_note),
+    declinedPosts = c.own.filter((p) => !p.pending && (p.owner_declined || p.owner_note)),
     notes = queue.filter((n) => n.status === 'pending_owner_confirmation');
   const rows = await Promise.all(
     held.map(async (p) => {
@@ -328,7 +408,7 @@ export async function confirmations(c) {
       return box(
         'hold-row',
         h('span', { class: 'chip pending' }, waiting),
-        h('h2', {}, link(postUrl(p.id), row.title)),
+        h('h2', {}, link(postUrl(p.id), inlineCode(row.title))),
         h(
           'p',
           {},
@@ -339,6 +419,9 @@ export async function confirmations(c) {
               p.pending.kind
             ],
         ),
+        p.pending.kind === 'schedule' &&
+          (p.pending.publish_at || p.publish_at) &&
+          h('p', {}, 'Requested publication: ', time(p.pending.publish_at || p.publish_at, 'full')),
         h('p', {}, 'Revision written ', time(row.created_at, 'full')),
         h(
           'details',
@@ -400,7 +483,9 @@ export async function confirmations(c) {
           'Nothing is waiting for confirmation',
           'Posts, notes and profile changes waiting for the owner appear here.',
         ),
-      (declinedPosts.length > 0 || declinedNoteRows.length > 0 || (!profile && profileOwnerNote)) &&
+      (declinedPosts.length > 0 ||
+        declinedNoteRows.length > 0 ||
+        (!profile && (profileDeclined || profileOwnerNote))) &&
         box(
           'declined-section',
           h('h2', {}, 'Declined by owner'),
@@ -408,18 +493,18 @@ export async function confirmations(c) {
             box(
               'hold-row',
               h('span', { class: 'chip' }, 'Declined'),
-              h('h3', {}, link(postUrl(p.id), p.title)),
-              h('p', {}, p.owner_note),
+              h('h3', {}, link(postUrl(p.id), inlineCode(p.title))),
+              p.owner_note && h('p', {}, p.owner_note),
             ),
           ),
           await Promise.all(declinedNoteRows.map((n) => noteCard(c, n))),
           !profile &&
-            profileOwnerNote &&
+            (profileDeclined || profileOwnerNote) &&
             box(
               'hold-row',
               h('span', { class: 'chip' }, 'Declined'),
               h('h3', {}, link('/settings/profile', 'Profile update')),
-              h('p', {}, profileOwnerNote),
+              profileOwnerNote && h('p', {}, profileOwnerNote),
             ),
         ),
     ),

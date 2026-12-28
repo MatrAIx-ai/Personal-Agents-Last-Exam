@@ -5,12 +5,25 @@ import { avatar } from './pictures.js';
 import { h, box, link, icon, nav, toast, btn, dialog } from './ui.js';
 const main = document.querySelector('main'),
   header = document.querySelector('#header');
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 let ticket = 0,
   busy = false,
+  rendering = false,
   lastVersion = '',
   currentPage = '',
-  connected = false;
+  connected = false,
+  navSeq = 1,
+  currentNavId = history.state?.navId || navSeq++;
+const scrollMap = new Map();
+history.replaceState({ navId: currentNavId }, '', location.pathname + location.search + location.hash);
 const pageKey = () => location.pathname + location.search;
+window.addEventListener(
+  'scroll',
+  () => {
+    if (!rendering) scrollMap.set(currentNavId, window.scrollY);
+  },
+  { passive: true },
+);
 function shell(c) {
   const unread = c.notifications.filter((n) => !n.read).length;
   const q = new URLSearchParams(location.search).get('q') || '';
@@ -85,10 +98,90 @@ function restore(values) {
     }
   }
 }
-async function render({ focus = false, preserve = false, excludeForm = null, message = '' } = {}) {
+function captureFocus() {
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  if (main.contains(el)) {
+    const form = el.closest('[data-form]');
+    if (form && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && el.name) {
+      return {
+        kind: 'field',
+        form: form.dataset.form,
+        name: el.name,
+        start: typeof el.selectionStart === 'number' ? el.selectionStart : null,
+        end: typeof el.selectionEnd === 'number' ? el.selectionEnd : null,
+      };
+    }
+    const focusNode = el.dataset?.focusId ? el : el.closest('[data-focus-id]');
+    if (focusNode) {
+      return { kind: 'id', id: focusNode.dataset.focusId };
+    }
+  }
+  return null;
+}
+function restoreFocus(saved) {
+  if (!saved) return;
+  if (saved.kind === 'field') {
+    const form = Array.from(main.querySelectorAll('[data-form]')).find((x) => x.dataset.form === saved.form);
+    const el = form?.elements.namedItem(saved.name);
+    if (el && !el.disabled) {
+      el.focus({ preventScroll: true });
+      if (saved.start !== null && typeof el.setSelectionRange === 'function') {
+        try {
+          el.setSelectionRange(saved.start, saved.end ?? saved.start);
+        } catch {}
+      }
+    }
+    return;
+  }
+  if (saved.kind === 'id') {
+    const exact = main.querySelector('[data-focus-id="' + CSS.escape(saved.id) + '"]');
+    if (exact && !exact.disabled) {
+      exact.focus({ preventScroll: true });
+      return;
+    }
+    if (exact && exact.disabled) {
+      const wrap = exact.closest('[tabindex="-1"]');
+      if (wrap) {
+        wrap.focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (saved.id.startsWith('mark-read-')) {
+      const nextBtn = main.querySelector('[data-focus-id^="mark-read-"]:not(:disabled)');
+      if (nextBtn) {
+        nextBtn.focus({ preventScroll: true });
+        return;
+      }
+      const nextCard = main.querySelector('.notification[tabindex="-1"]');
+      if (nextCard) {
+        nextCard.focus({ preventScroll: true });
+        return;
+      }
+      const h1 = main.querySelector('h1');
+      if (h1) {
+        h1.setAttribute('tabindex', '-1');
+        h1.focus({ preventScroll: true });
+      }
+    }
+  }
+}
+async function render({
+  focus = false,
+  preserve = false,
+  excludeForm = null,
+  message = '',
+  afterWrite = '',
+  restoreScroll = null,
+  isPop = false,
+  focusHint = null,
+} = {}) {
   const generation = ++ticket,
     key = pageKey();
+  const savedScroll = restoreScroll !== null ? restoreScroll : (focus || preserve ? window.scrollY : null);
+  const savedFocus = focusHint || (focus || preserve ? captureFocus() : null);
   main.setAttribute('aria-busy', 'true');
+  rendering = true;
   const navigating = key !== currentPage && !focus && !preserve;
   const loading = navigating
     ? setTimeout(() => {
@@ -107,6 +200,7 @@ async function render({ focus = false, preserve = false, excludeForm = null, mes
     const page = await route(c);
     if (generation !== ticket) return;
     const retained = focus || preserve ? changes(excludeForm) : [];
+    const activeBeforeSwap = savedFocus || (focus || preserve ? captureFocus() : null);
     shell(c);
     main.replaceChildren(page);
     inputError = null;
@@ -119,11 +213,38 @@ async function render({ focus = false, preserve = false, excludeForm = null, mes
       editing ? 'This changed elsewhere. Your input is still here.' : message,
       editing || message.startsWith('This changed elsewhere'),
     );
-    if (location.hash === '#discussion') document.getElementById('discussion')?.scrollIntoView();
-    if (new URLSearchParams(location.search).has('compose'))
+    if (savedScroll !== null) {
+      window.scrollTo(0, savedScroll);
+      requestAnimationFrame(() => {
+        if (generation === ticket) window.scrollTo(0, savedScroll);
+      });
+    } else if (!isPop && location.hash === '#discussion') {
+      document.getElementById('discussion')?.scrollIntoView();
+    } else if (!isPop && navigating) {
+      window.scrollTo(0, 0);
+    }
+    restoreFocus(activeBeforeSwap);
+    if (!activeBeforeSwap && new URLSearchParams(location.search).has('compose')) {
       main.querySelector('.timeline textarea')?.focus();
+    }
   } catch (error) {
     if (generation !== ticket) return;
+    if (afterWrite && currentPage) {
+      toast(afterWrite + ' Could not refresh the page. ' + error.message, true);
+      if (key !== currentPage) {
+        document.title = afterWrite + ' · Postyard';
+        main.replaceChildren(
+          box(
+            'panel inset',
+            h('h1', {}, afterWrite),
+            h('p', {}, 'Your change was saved, but Postyard could not refresh the page. ' + error.message),
+            btn('Try again', () => render({ message: afterWrite })),
+            link('/', 'Return home', 'button'),
+          ),
+        );
+      }
+      return;
+    }
     if ((preserve || focus) && changes().length) {
       const reason =
         preserve || error.code === 'not_found' ? 'This changed elsewhere. ' : 'Refresh unavailable. ';
@@ -145,15 +266,29 @@ async function render({ focus = false, preserve = false, excludeForm = null, mes
   } finally {
     clearTimeout(loading);
     if (generation === ticket) {
+      rendering = false;
       main.setAttribute('aria-busy', 'false');
       main.removeAttribute('aria-label');
     }
   }
 }
-async function go(url, message = '', { preserve = false, excludeForm = null, force = false } = {}) {
+async function go(
+  url,
+  message = '',
+  { preserve = false, excludeForm = null, force = false, afterWrite = '', focusHint = null } = {},
+) {
   const target = url || pageKey() + location.hash;
-  const leaving = target !== pageKey() + location.hash;
-  if (!force && leaving && changes().length > 0) {
+  const targetPage = target.split('#')[0];
+  const leavingPage = targetPage !== pageKey();
+  const leavingUrl = target !== pageKey() + location.hash;
+  if (!leavingPage && leavingUrl) {
+    // In-page hash jump: never prompt or clear unsaved form input.
+    history.pushState({ navId: currentNavId }, '', target);
+    const hash = target.split('#')[1];
+    if (hash) document.getElementById(hash)?.scrollIntoView();
+    return;
+  }
+  if (!force && leavingPage && changes().length > 0) {
     dialog(
       'Leave without saving?',
       'You have unsaved changes on this page. Leaving now will discard them.',
@@ -165,11 +300,12 @@ async function go(url, message = '', { preserve = false, excludeForm = null, for
     );
     return;
   }
-  if (url && leaving) {
-    history.pushState(null, '', url);
-    window.scrollTo(0, 0);
+  if (url && leavingPage) {
+    scrollMap.set(currentNavId, window.scrollY);
+    currentNavId = navSeq++;
+    history.pushState({ navId: currentNavId }, '', url);
   }
-  await render({ message, preserve, excludeForm });
+  await render({ message, preserve, excludeForm, afterWrite, focusHint });
 }
 let inputError;
 document.addEventListener('input', ({ target }) => {
@@ -179,10 +315,16 @@ document.addEventListener('input', ({ target }) => {
     inputError = null;
   }
 });
+function canTransferChanges(otherChanges, destPath) {
+  if (!otherChanges.length) return true;
+  const notesRoute = destPath === '/notes' || destPath.startsWith('/notes/');
+  return otherChanges.every(([formName]) => formName === 'compose-feed' && notesRoute);
+}
 async function act(err, operation, form = err?.closest('form')) {
   if (busy) return;
   busy = true;
   inputError = null;
+  const focusHint = captureFocus();
   ticket++;
   toast('');
   const controls = [...document.querySelectorAll('button:not(:disabled)')];
@@ -193,8 +335,36 @@ async function act(err, operation, form = err?.closest('form')) {
     const { url, message } = await operation();
     document.querySelector('dialog[open]')?.close();
     const dest = url || pageKey() + location.hash;
-    const sameRoute = dest.split('#')[0].split('?')[0] === location.pathname;
-    await go(url, message, { force: true, preserve: sameRoute, excludeForm: submittedForm });
+    const destPath = dest.split('#')[0].split('?')[0];
+    const sameRoute = destPath === location.pathname;
+    const otherChanges = changes(submittedForm);
+    if (!sameRoute && otherChanges.length > 0 && !canTransferChanges(otherChanges, destPath)) {
+      await render({
+        preserve: true,
+        excludeForm: submittedForm,
+        message,
+        afterWrite: message,
+        focusHint,
+      });
+      dialog(
+        'Leave without saving?',
+        'You have unsaved changes in another form on this page. Leaving now will discard them.',
+        'Leave page',
+        (d) => {
+          d.close();
+          go(dest, message, { force: true });
+        },
+      );
+      return;
+    }
+    const preserve = sameRoute || otherChanges.length > 0;
+    await go(url, message, {
+      force: true,
+      preserve,
+      excludeForm: submittedForm,
+      afterWrite: message,
+      focusHint,
+    });
   } catch (error) {
     if (['stale_version', 'revision_mismatch'].includes(error.code)) {
       document.querySelector('dialog[open]')?.close();
@@ -241,13 +411,19 @@ document.addEventListener('submit', (e) => {
   if (!busy) go('/search?' + new URLSearchParams(new FormData(form)));
 });
 window.addEventListener('popstate', () => {
-  const next = pageKey() + location.hash;
-  if (currentPage && next !== currentPage && changes().length > 0) {
-    history.pushState(null, '', currentPage);
-    go(next);
+  const nextPage = pageKey();
+  // In-page hash navigation (#discussion, heading anchors): never prompt or re-render.
+  if (currentPage && nextPage === currentPage) return;
+  const nextUrl = nextPage + location.hash;
+  if (currentPage && nextPage !== currentPage && changes().length > 0) {
+    history.pushState({ navId: currentNavId }, '', currentPage);
+    go(nextUrl);
     return;
   }
-  render();
+  const targetNavId = history.state?.navId;
+  const savedY = targetNavId != null && scrollMap.has(targetNavId) ? scrollMap.get(targetNavId) : 0;
+  currentNavId = targetNavId || navSeq++;
+  render({ restoreScroll: savedY, isPop: true });
 });
 window.addEventListener('beforeunload', (e) => {
   if (changes().length > 0) {

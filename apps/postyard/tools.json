@@ -1827,7 +1827,7 @@
   },
   {
     "name": "postyard.people.posts",
-    "description": "List an account's public posts and notes, newest first.",
+    "description": "List an account's public posts and notes, newest first. Pass account_id: \"*\" to list all public posts and notes across all accounts.",
     "read_only": true,
     "scope": "account",
     "resource_target": "person",
@@ -1838,14 +1838,15 @@
         "account_id": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 100
+          "maxLength": 100,
+          "description": "Account id to list, or \"*\" to list all public posts and notes across all accounts."
         },
         "handle": {
           "type": "string"
         },
         "include_private": {
           "type": "boolean",
-          "description": "Also include scheduled notes and notes awaiting owner confirmation when listing the bound account."
+          "description": "Also include scheduled, held, and declined notes when listing the bound account."
         },
         "limit": {
           "type": "integer",
