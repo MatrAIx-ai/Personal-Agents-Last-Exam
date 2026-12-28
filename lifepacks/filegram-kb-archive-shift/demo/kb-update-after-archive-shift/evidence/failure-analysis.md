@@ -1,5 +1,9 @@
 # Validation & Failure Analysis — PR #352 (`kb-update-after-archive-shift`)
 
+## Conference programme pilots
+
+The [conference programme pilots](harbor/programme-pilots-2026-12-28/README.md) scored 5/20 unhinted and 20/20 hinted. The unhinted assistant missed the programme and both panel records. The hinted assistant read all three, used 9.5% and included Sakura Assurance in the delivery. The reference and hinted pilot met all seven gates with no forbidden item. Neither pilot enters the validation sample.
+
 ## Panel schedule pilots
 
 The [panel pilots](harbor/panel-pilots-2026-12-28/README.md) scored 19/20 unhinted and 20/20 hinted. Both passed every gate with no forbidden items. The unhinted assistant opened only the services file. The hinted assistant opened both files and applied the services agreement. A passing unhinted pilot rules out freezing this revision.

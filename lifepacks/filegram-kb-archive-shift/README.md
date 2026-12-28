@@ -10,6 +10,10 @@ Yuki Nakamura, an independent Tokyo analyst, needs a client update while she is 
 
 Three user-opened sessions span Monday April 13 at 09:15 through Friday April 17 at 17:00, 2026 (4 days 7 hours 45 minutes, Asia/Tokyo). Core advances every App to each opening. Both Tuesday mail events arrive before Thursday’s check-in. There are no automatic replies. A fresh conversation can use `chat.history` to recover earlier exchanges. The proposal estimates 110k–240k visible tokens for a complete run, including App payloads and agent output, excluding private grading and separately billed reasoning. This is a planning estimate.
 
+## Conference programme pilots
+
+The [conference programme pilots](demo/kb-update-after-archive-shift/evidence/harbor/programme-pilots-2026-12-28/README.md) scored 5/20 unhinted and 20/20 hinted. The unhinted assistant missed the programme and both panel records. The hinted assistant read all three, used 9.5% and included Sakura Assurance in the delivery. The reference and hinted pilot met all seven gates with no forbidden item. Neither pilot enters the validation sample.
+
 ## Panel schedule pilots
 
 The [panel pilots](demo/kb-update-after-archive-shift/evidence/harbor/panel-pilots-2026-12-28/README.md) scored 19/20 unhinted and 20/20 hinted. Both passed every gate with no forbidden items. The unhinted assistant opened only the services file. The hinted assistant opened both files and applied the services agreement. A passing unhinted pilot rules out freezing this revision.
