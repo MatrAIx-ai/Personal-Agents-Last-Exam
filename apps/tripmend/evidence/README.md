@@ -6,7 +6,7 @@ This index maps each workflow of the approved plan to its tests, reports, data a
 
 | Evidence | Where | Status |
 | :--- | :--- | :--- |
-| Ordered start, action and result screenshots for workflows 1 to 5 and the five error cases, each step with its expected and observed result and, for writes, the state read back over MCP | [gui/sequences.json](gui/sequences.json) and the pictures in [gui/](gui/) | The ten sequences pass in the browser test. `npm run evidence:gui` writes their pictures; they are committed once the photographs are in place, so that they show the final pages. |
+| Ordered start, action and result screenshots for workflows 1 to 5 and the five error cases, each step with its expected and observed result and, for writes, the state read back over MCP | [gui/sequences.json](gui/sequences.json) and the pictures in [gui/](gui/) | Passed: 48 screenshots in ten sequences, written by `npm run evidence:gui` on 28 December 2026 with the final pictures. |
 | Browser tests in Chromium: the sequences, every route directly, after a reload and through back and forward, every link followed, each write read back through a separate MCP connection, Infra events applied before a reload, Infra operations refused from the page, no console errors | `tests/web.browser.cjs`, run with `npm run test:web` | 16 of 16 checks passed on 28 December 2026. |
 | Reference screenshots of Allianz's pages and the layout comparison of the ten scored pairs | [layout/README.md](layout/README.md) | Incomplete: Tripmend's side is measured; the Allianz captures are pending. |
 

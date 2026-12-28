@@ -13,12 +13,11 @@ Built and tested against the approved plan:
 - The 22 Agent tools, the rule functions with their table tests, and the six Infra events. Events find policies by a trip selector and claims by a claim selector, never by ID, and answer `no_match` or `multiple_matches` without changing anything. A decision is given as a rule or per expense category, and the App computes the amount for each category.
 - The eight notice types delivered to the real Mail App through Infra's router, and documents read from Mail, Files and Messages and attached with their bytes.
 - The evaluation dataset of twelve accounts with its coverage report.
-- The ten web pages, with browser tests in Chromium and ordered sequences for workflows 1 to 5 and the five error cases, and Tripmend's side of the layout measurement.
+- The ten web pages with their 24 photographs, browser tests in Chromium, ordered sequences for workflows 1 to 5 and the five error cases, and Tripmend's side of the layout measurement.
 
 Not yet complete for version 1:
 
 - **Reference captures and the layout report.** The author saves the ten Allianz pages in her own browser, as the plan requires. Until then the reference screenshots, `reference.json`, the layout report and its scores are missing, and the layout run does not pass. [evidence/layout/README.md](evidence/layout/README.md) lists the fifteen pairs.
-- **Photographs.** The 24 picture slots show drawn placeholders. Freely licensed photographs have been chosen and wait for the author's approval to download; see [Pictures](#pictures).
 
 One question stays with the reviewer. Reading stored document bytes through the real runtime needs the resource-access registration that the plan proposes at `runtime/registrations/tripmend.json`. This package does not add it, because an Infra maintainer decides on it. Until then the real Core answers `tripmend.claim.document.get` and `tripmend.policy.document.get` with `not_available` for a stored file, and the tests and the pages show that answer.
 
@@ -91,7 +90,9 @@ Errors appear on the page where they happen, in the page's words, with the App's
 
 ### Pictures
 
-The home, coverage alerts and claims center pages each have one hero picture, each plan card has its own picture, and each of the 18 destination regions in the dataset has its own picture, shown on its policies: 24 slots in all, and no picture repeats. The photographs are to be served from `gui/public/images/`, the `web.root` folder of the `pale.web` extension, so they do not count against Core's budget of 64 assets and 1 MiB. `contribution/dataset.json` is to list each one's source, author, licence and access date. Until the photographs are added, each slot shows a drawn placeholder with the same label, and the page loads no missing file.
+The home, coverage alerts and claims center pages each have one hero picture, each plan card has its own picture, and each of the 18 destination regions in the dataset has its own picture, shown on its policies: 24 photographs in all, and no picture repeats. They are served from `gui/public/images/`, the `web.root` folder of the `pale.web` extension, so they do not count against Core's budget of 64 assets and 1 MiB. Together they take 1.8 MB, under the plan's 3 MB.
+
+All 24 come from Wikimedia Commons: 20 under CC0 1.0 and 4 in the public domain. `contribution/dataset.json` lists each one as a reused source with its file page, author, licence, what it shows and its access date, 28 December 2026. Each was resized, to 1280 pixels wide for a hero and 800 pixels for the others, and re-encoded as JPEG without metadata. Each picture's alternative text says what it shows. A destination region without a photograph would show a drawn placeholder with its name, so the page never loads a missing file. Eighteen of the files came to Commons from Unsplash under the CC0 terms Unsplash used before 2017, and the Bahamas photograph is public domain because its Flickr author marked it so; a reviewer may wish to confirm these licences.
 
 ## How it behaves
 

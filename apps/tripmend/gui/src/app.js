@@ -182,17 +182,39 @@ const statusTone = s => ({draft:'neutral', submitted:'info', under_review:'info'
 
 // ---------------------------------------------------------------- Pictures
 
-// Photographs under a free licence, served from the package's public folder. Their
-// sources, authors and licences are listed in contribution/dataset.json. A slot without
-// a photograph shows a drawn placeholder with the same label.
+// Photographs under CC0 or in the public domain, served from the package's public
+// folder. Their sources, authors and licences are listed in contribution/dataset.json.
+// A region without a photograph shows a drawn placeholder with its name.
 const PICTURES = {
-  hero:{home:null, alerts:null, claims:null},
-  plans:{basic:null, plus:null, premier:null},
-  regions:{}
+  hero:{home:{src:'/images/hero-home.jpg', alt:'An airliner wing with a plain white winglet above a layer of clouds under a blue sky'},
+    alerts:{src:'/images/hero-alerts.jpg', alt:'Hurricane Isabel photographed from the International Space Station in September 2003'},
+    claims:{src:'/images/hero-claims.jpg', alt:'A stack of old leather and canvas suitcases with a few small travel stickers'}},
+  plans:{basic:{src:'/images/plan-basic.jpg', alt:'An empty white-sand beach beside turquoise water on Shroud Cay in the Bahamas'},
+    plus:{src:'/images/plan-plus.jpg', alt:'A calm mountain lake below forested slopes and rocky peaks'},
+    premier:{src:'/images/plan-premier.jpg', alt:'The walled old town of Kor\u010dula, Croatia, seen across clear blue water'}},
+  regions:{
+    'BS':{src:'/images/region-bs.jpg', alt:'Clear turquoise water lapping a white-sand beach at Little Exuma in the Bahamas'},
+    'CA-BC':{src:'/images/region-ca-bc.jpg', alt:'The downtown Vancouver skyline reflected in the harbour at dusk'},
+    'CA-ON':{src:'/images/region-ca-on.jpg', alt:'The Toronto skyline and CN Tower seen across a calm lagoon from the Toronto Islands'},
+    'CR':{src:'/images/region-cr.jpg', alt:'La Fortuna Waterfall falling through dense rainforest in Costa Rica'},
+    'ES':{src:'/images/region-es.jpg', alt:'The Alc\u00e1zar of Toledo rising above the old city of Toledo, Spain'},
+    'FR':{src:'/images/region-fr.jpg', alt:'Notre-Dame de Paris seen across the Seine from the \u00cele Saint-Louis side'},
+    'GB':{src:'/images/region-gb.jpg', alt:'The City of London skyline, including the Gherkin, under a cloudy sky'},
+    'GR':{src:'/images/region-gr.jpg', alt:'Blue-domed white churches above the sea in Oia, Santorini'},
+    'IE':{src:'/images/region-ie.jpg', alt:'Green sea cliffs and a rocky shoreline near Dingle, Ireland'},
+    'IS':{src:'/images/region-is.jpg', alt:'Kirkjufellsfoss waterfall with Kirkjufell mountain behind it in Iceland'},
+    'IT':{src:'/images/region-it.jpg', alt:'The hillside town of Positano on the Amalfi Coast at sunset'},
+    'JM':{src:'/images/region-jm.jpg', alt:'The long sandy beach and turquoise water at Negril, Jamaica'},
+    'JP':{src:'/images/region-jp.jpg', alt:'A traditional wooden pavilion beside a raked gravel garden in Tokyo'},
+    'MX-ROO':{src:'/images/region-mx-roo.jpg', alt:'Turquoise Caribbean waves washing onto a white-sand beach in Canc\u00fan'},
+    'PR':{src:'/images/region-pr.jpg', alt:'A Spanish sentry box on the old fort wall of San Juan, Puerto Rico, at night'},
+    'PT':{src:'/images/region-pt.jpg', alt:'A Lisbon street of tall old buildings with tram tracks under a sunset sky'},
+    'US-FL':{src:'/images/region-us-fl.jpg', alt:'An aerial view of the Atlantic beach and coastline near St. Augustine, Florida'},
+    'US-HI':{src:'/images/region-us-hi.jpg', alt:'An aerial view of the green, ridged cliffs of the N\u0101 Pali Coast on Kaua\u02bbi, Hawaii'}}
 };
-function picture(src, label, attrs = {}) {
-  if (!src) return h('div', {class:'picture placeholder ' + (attrs.class || ''), role:'img', 'aria-label':label}, h('span', {}, label));
-  return h('img', {src, alt:label, loading:attrs.eager ? 'eager' : 'lazy', class:'picture ' + (attrs.class || ''), decoding:'async'});
+function picture(entry, label, attrs = {}) {
+  if (!entry) return h('div', {class:'picture placeholder ' + (attrs.class || ''), role:'img', 'aria-label':label}, h('span', {}, label));
+  return h('img', {src:entry.src, alt:entry.alt, loading:attrs.eager ? 'eager' : 'lazy', class:'picture ' + (attrs.class || ''), decoding:'async'});
 }
 const regionPicture = (code, attrs) => picture(PICTURES.regions[code] || null, region(code), attrs);
 
