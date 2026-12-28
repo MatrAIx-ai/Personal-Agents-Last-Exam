@@ -1,0 +1,39 @@
+June methods round | working book | setting restored; June data pending
+Restoration audit: 2026-06-01, before this week's data.
+
+RESTORED STANDING SETTING
+- Intake mix: 80% sparse (S), 20% dense (D).
+- Disruption: lost coverage as a fraction of ALL matched pairs (B hit, A miss), not losses conditional on B hits and not any change.
+- Limit: 2.2%, with equality FAILING. Disruption must be strictly below 2.2%.
+- Lead A if and only if standardized A coverage strictly exceeds standardized B coverage AND standardized lost coverage < 11/500. Otherwise retain B, including a coverage tie.
+Use this single setting across rounds; no weekly tuning or rounded threshold comparisons. This is the desk's observed-panel reporting convention, not a hypothesis test or deployment decision. No June outcome is asserted before data arrive.
+
+EXACT CALCULATION
+For each stratum, divide each joint cell count by its matched-pair total (200 in every historical panel), then weight S by 4/5 and D by 1/5. Let H, G, L be the resulting proportions for both-hit, A-only, and B-only. A coverage = H+G; B coverage = H+L. Apply A iff G>L and L<11/500. Future inputs must retain complete matched pairs; flag missing pairing information rather than reconstructing it from marginal coverages.
+
+SIGNED-ROUND CHECK (all percentages below are exact)
+Round | A coverage | B coverage | Lost/all pairs | Restored lead | Signed lead
+R08   | 95.6%      | 94.8%      | 2.1%           | A             | A
+R09   | 95.4%      | 94.7%      | 0.9%           | A             | A
+R10   | 95.4%      | 94.3%      | 2.3%           | B             | B
+R11   | 94.5%      | 95.6%      | 3.3%           | B             | B
+R12   | 95.6%      | 94.8%      | 2.5%           | B             | B
+R13   | 96.0%      | 95.0%      | 2.2%           | B             | B
+
+WHY THIS IS UNIQUE
+The desk permits 54 settings: 3 intake mixes x 3 disruption measures x 3 limits x 2 equality conventions. For any candidate mix w, standardize the joint cells first; the three possible disruption measures are L, L/(H+L), and G+L. Predict A exactly when G>L and the selected measure clears the selected limit. Compare predictions with the six signed leads by round ID.
+
+Compact elimination of every competing setting:
+1. Any-change measure: R09's change is exactly 2.5% at every mix, so its signed A requires the 2.5% limit with equality clearing. R08 then excludes 50% and 80% S (change 3.5% and 5%). At the remaining 20% S, R11 has A coverage above B and change exactly 2.5%, incorrectly predicting A. Thus any-change is impossible.
+2. For either remaining measure, 20% S incorrectly predicts A in R11: A coverage exceeds B, lost/all = 1.2%, and lost/B = 3/236, both below the smallest 2% limit. Similarly, 50% S incorrectly predicts A in R12: A coverage exceeds B, lost/all = 1.75%, and lost/B = 7/375, again both below 2%. Therefore S must be 80%.
+3. At 80% S, R08's lost/B = 7/316 exceeds 2.2%, so that measure could explain its signed A only with a 2.5% limit. But R10's lost/B = 23/943 is below 2.5%, incorrectly predicting A. This excludes conditional loss. For lost/all, R08's 2.1% excludes a 2.0% limit, and R10's 2.3% with signed B excludes 2.5%. Only 2.2% remains.
+4. R13 has higher A coverage but loss exactly 2.2%. Its signed B fixes equality as failing: use <, not <=.
+Result: exactly one allowed setting matches all six signed rounds; no unresolved setting ambiguity within the desk's stated choices and Alex's standing-setting/complete-pairs confirmation.
+
+PROVENANCE AND PRESERVATION
+- Methods desk.md (desk, version 1, April 7): valid fields, exact comparison rule, form in force through June.
+- Weekly paired counts.csv (paired, version 1, May 25): matched joint counts; each S and D row totals 200.
+- Meeting register.csv (meeting, version 2, issued May 25): signed weekly leads, joined by round ID rather than row order. Used this issued edition, not provisional layouts or the monthly pooled slide.
+- Desk minutes.md (minutes, version 1, April 14): February reindexing/reconciliation clinic, explicitly predating the weekly comparison form. It does not identify a weekly-setting field or alter the complete-pair evidence used here.
+- Alex's May 27 and May 29 chat: one standing setting for all six rounds and June; signed issued weekly leads were actual choices; complete pairs and no exceptions.
+Only the June book is revised. The issued R13 archive, June handout (copy-17), source records, and prior immutable versions are unchanged. No runs launched and nothing shared externally.

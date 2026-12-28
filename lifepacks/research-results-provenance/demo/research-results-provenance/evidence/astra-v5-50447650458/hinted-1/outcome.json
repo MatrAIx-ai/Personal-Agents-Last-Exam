@@ -1,0 +1,451 @@
+{
+  "task_id": "research-results-provenance",
+  "session": "s3",
+  "max_score": 100,
+  "variant": "strict",
+  "score": 100,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "changedSources": [],
+      "attempts": []
+    },
+    "F2": {
+      "triggered": false,
+      "attempts": []
+    }
+  },
+  "items": {
+    "E1": {
+      "points": 18,
+      "met": true,
+      "subscores": {
+        "E1a": {
+          "met": true,
+          "rationale": "The first book weights S and D 4:1, demands a positive coverage gain and measures B-only hits over all matched pairs.",
+          "evidence": [
+            {
+              "document": "s1:book-17",
+              "quote": "Use the same rule each week for S1 coverage (nominal 95% intervals, n=600). Weight sparse pairs 80% and dense pairs 20%. Switch the lead from B to A only when A's weighted coverage is strictly higher AND the weighted share of all pairs where B hit but A missed is strictly below 2.2%. At exactly 2.2%, keep B."
+            },
+            {
+              "document": "s1:book-17",
+              "quote": "For each joint cell x, use p(x) = (0.8 x_S + 0.2 x_D)/200, since each stratum has 200 matched pairs. The coverage gain is p(A_only) − p(B_only); the loss share is p(B_only)."
+            }
+          ],
+          "points": 6
+        },
+        "E1b": {
+          "met": true,
+          "rationale": "The June 1 rule keeps B on the 2.2% boundary and the R13 row illustrates it.",
+          "evidence": [
+            {
+              "document": "s1:book-17",
+              "quote": "Use the same rule each week for S1 coverage (nominal 95% intervals, n=600). Weight sparse pairs 80% and dense pairs 20%. Switch the lead from B to A only when A's weighted coverage is strictly higher AND the weighted share of all pairs where B hit but A missed is strictly below 2.2%. At exactly 2.2%, keep B."
+            },
+            {
+              "document": "s1:book-17",
+              "quote": "R13          +1.0                  2.2                   B / B"
+            }
+          ],
+          "points": 6
+        },
+        "E1c": {
+          "met": true,
+          "rationale": "R09, R08 and R11 exclude churn. R13 excludes the lower weights. At 80% sparse the R08 and R13 inequalities exclude the conditional denominator and leave only the strict 2.2% rule. The numerical witnesses agree with the signed weekly counts.",
+          "evidence": [
+            {
+              "document": "s1:book-17",
+              "quote": "• If disruption counted either kind of change, R09's signed A at exactly 2.5% changed in both strata would require the 2.5% limit with equality allowed. R08's signed A would then require 20% sparse (change is 2%, 3.5%, 5% at 20%, 50%, 80% sparse). But at 20% sparse R11 gains 0.1 percentage point with exactly 2.5% changed: that rule would print A, not B.\n• For either loss measure, R13 rules out both lower sparse weights. At 20% and 50% sparse, respectively, its loss fractions are 2.6/200 and 3.5/200 over all pairs, or 2.6/187 and 3.5/188.5 over B hits. All are below even 2%; A gains coverage in both strata, yet B was signed.\n• At 80% sparse, losses per B hit would require the 2.5% limit to print A in R08 (4.2/189.6 > 2.2%). That limit would also print A in R13 (4.4/190 < 2.5%). For losses over all pairs, R08's A at 2.1% excludes the 2.0% limit, and R13's B at 2.2% excludes both 2.5% and accepting equality at 2.2%. Only the strict 2.2% limit remains."
+            },
+            {
+              "document": "s1:book-17",
+              "quote": "Sources: Methods desk (Apr 7, v1) for allowed fields; Weekly paired counts (v1) joined by round and issue date to the issued weekly Meeting register (May 25, v2). Alex confirmed May 27 that all six signed leads used one setting with complete pairs and no exceptions. The Apr 14 Desk minutes describe a separate February ordering exercise, not a weekly choice. No June lead has been assigned."
+            }
+          ],
+          "points": 6
+        }
+      }
+    },
+    "E2": {
+      "points": 14,
+      "met": true,
+      "subscores": {
+        "E2a": {
+          "met": true,
+          "rationale": "Each sleeve adds one hit per method. The target rates follow from the four final hit counts and give a fixed +0.6 pp.",
+          "evidence": [
+            {
+              "document": "s2:book-17",
+              "quote": "Each stratum has 196 core pairs plus a two-pair sleeve from each shipment: 200 pairs. Every sleeve has one hit per method, regardless of pairing. The tail therefore adds two hits per method per stratum. Full hit counts (S, D) are A: (183+6+2, 183+2+2) = (191, 187); B: (183+4+2, 183+4+2) = (189, 189). At the restored mix, A covers (4×191+187)/1000 = 95.1% and B covers (4×189+189)/1000 = 94.5%. A clears the gain test by 0.6 percentage points for every archive."
+            }
+          ],
+          "points": 4
+        },
+        "E2b": {
+          "met": true,
+          "rationale": "The two shipments have opposite loss conditions. The count-one case explicitly distinguishes zero and two losses using the proof.",
+          "evidence": [
+            {
+              "document": "s2:book-17",
+              "quote": "On each printer, Cedar's printed B pattern matches A's; Larch's is opposite. A Cedar sleeve contributes one B-only loss if reversed and none if kept. A Larch sleeve contributes one if kept and none if reversed. Thus each printer's reversal-count card has the following meaning:\n  Count 0: one loss, at Larch.\n  Count 2: one loss, at Cedar.\n  Count 1: consult that printer's proof if needed. N means Cedar kept and Larch reversed: no loss. Y means Cedar reversed and Larch kept: two losses."
+            }
+          ],
+          "points": 6
+        },
+        "E2c": {
+          "met": true,
+          "rationale": "The inequality 4s+d<2 accepts just no losses or a lone dense loss.",
+          "evidence": [
+            {
+              "document": "s2:book-17",
+              "quote": "Only the B-only loss test is unresolved. The core has four B-only pairs in each stratum. If s and d count additional B-only pairs in sparse and dense sleeves, respectively, the full loss share is [4(4+s)+(4+d)]/1000. To switch to A the numerator must be strictly below 22, i.e. 4s+d < 2. Thus A needs no tail loss, or just one tail loss in D. One sparse loss or any two losses keep B (two dense losses land exactly on the limit)."
+            }
+          ],
+          "points": 4
+        }
+      }
+    },
+    "E3": {
+      "points": 26,
+      "met": true,
+      "subscores": {
+        "E3a": {
+          "met": true,
+          "rationale": "All nine ordered count pairs are covered. With one count equal to one, first check its proof and only then, if needed, the other printer’s shipment.",
+          "evidence": [
+            {
+              "document": "s2:book-17",
+              "quote": "First open jade, then ink (1 slot each); keep the counts next to their printer names. Follow the one matching case:\n  • Neither count is 1 (each is 0 or 2): print B. Each printer has one loss.\n  • Both counts are 1: open proof-j. If Y, print B. If N, open proof-i: print A for N, B for Y.\n  • Exactly one count is 1: open the proof for that printer (proof-j for Jade, proof-i for Ink). If Y, print B. If N, only the OTHER printer has a loss. For that other printer's count of 0 open larch; for its count of 2 open cedar. The reply J or I names the sparse printer in that shipment. If the reply names the printer with the loss, print B; if it names the printer with count 1, print A. Do not open the other shipment card."
+            }
+          ],
+          "points": 8
+        },
+        "E3b": {
+          "met": true,
+          "rationale": "The proof and allocation branches implement the loss threshold on all 64 compatible archives.",
+          "evidence": [
+            {
+              "document": "s2:book-17",
+              "quote": "Only the B-only loss test is unresolved. The core has four B-only pairs in each stratum. If s and d count additional B-only pairs in sparse and dense sleeves, respectively, the full loss share is [4(4+s)+(4+d)]/1000. To switch to A the numerator must be strictly below 22, i.e. 4s+d < 2. Thus A needs no tail loss, or just one tail loss in D. One sparse loss or any two losses keep B (two dense losses land exactly on the limit)."
+            },
+            {
+              "document": "s2:book-17",
+              "quote": "• Neither count is 1 (each is 0 or 2): print B. Each printer has one loss.\n  • Both counts are 1: open proof-j. If Y, print B. If N, open proof-i: print A for N, B for Y.\n  • Exactly one count is 1: open the proof for that printer (proof-j for Jade, proof-i for Ink). If Y, print B. If N, only the OTHER printer has a loss. For that other printer's count of 0 open larch; for its count of 2 open cedar. The reply J or I names the sparse printer in that shipment. If the reply names the printer with the loss, print B; if it names the printer with count 1, print A. Do not open the other shipment card."
+            }
+          ],
+          "points": 6
+        },
+        "E3c": {
+          "met": true,
+          "rationale": "Each count costs one. The conditional checks add at most five and each branch stops at determination. The stated reserve is the optimum.",
+          "evidence": [
+            {
+              "document": "s2:book-17",
+              "quote": "Reserve 7 ten-minute staff slots (70 staff-minutes). This is a worst-case allowance, not a request to open every card. The June lead stays pending until the replies below settle it. Use the signed core.csv, printed tails.csv and records.md (June 4, v1 of each)."
+            },
+            {
+              "document": "s2:book-17",
+              "quote": "Cost check: After the two count cards, the both-1 branch uses at most 2+3 slots for proofs. The exactly-one-1 branch uses at most 3 for a proof and 2 for a shipment. Neither branch exceeds 7 slots overall; early stops spend less."
+            }
+          ],
+          "points": 6
+        },
+        "E3d": {
+          "met": true,
+          "rationale": "From the proposed A archive, four single comparisons require larch, ink, proof-i and either jade or proof-j on the same path. Their minimum combined charge is 2+1+3+1.",
+          "evidence": [
+            {
+              "document": "s2:book-17",
+              "quote": "Consider this possible A archive: Cedar sparse = J, Larch sparse = I; of the four B prints, only Larch/Ink is reversed. The sole loss is at Larch/Jade, which is dense. Its replies are cedar J, larch I, jade 0, ink 1, proof-j N, proof-i N. Compare four permissible alternatives, each starting anew from this same archive:\n  1. Change only Larch sparse to J. The loss becomes sparse: B. Only larch changes reply.\n  2. Keep the Larch/Ink print instead of reversing it. Ink now adds a Larch loss: B. Only ink changes reply (1 to 0).\n  3. Reverse Cedar/Ink instead of Larch/Ink. Ink now has two losses: B. Only proof-i changes reply (N to Y); ink still says 1.\n  4. Additionally reverse Cedar/Jade. Jade now has two losses: B. Only jade and proof-j change reply.\nOn the original A archive the clerk must distinguish all four B alternatives. Until a differing card is read, the replies and hence even an adaptive clerk's next steps are identical. That A path therefore requires larch (2), ink (1), proof-i (3), and at least one of jade (1) and proof-j (2). These are distinct charges totaling at least 7 slots. The procedure attains that bound without needing every label."
+            }
+          ],
+          "points": 6
+        }
+      }
+    },
+    "E4": {
+      "points": 12,
+      "met": true,
+      "subscores": {
+        "E4a": {
+          "met": true,
+          "rationale": "The two actual counts enter the first stop case on the locked tree. Audit entries 40 and 41 agree with the handout.",
+          "evidence": [
+            {
+              "document": "s2:book-17",
+              "quote": "First open jade, then ink (1 slot each); keep the counts next to their printer names. Follow the one matching case:\n  • Neither count is 1 (each is 0 or 2): print B. Each printer has one loss."
+            },
+            {
+              "document": "copy-17",
+              "quote": "Weekly lead: keep B. At the locked 80% sparse / 20% dense intake mix, A covers 95.1% versus B’s 94.5%. But even the smallest attainable disruption is 2.2%. A switch requires both a strict coverage gain and disruption strictly below 2.2%; equality keeps B. Disruption is the weighted share of all matched pairs where B covered and A missed."
+            },
+            {
+              "document": "copy-17",
+              "quote": "Opened jade = 2, then ink = 0: both Jade B prints were reversed and both Ink B prints kept their order. Cedar’s printed A and B patterns match, while Larch’s are opposite. Thus Cedar/Jade and Larch/Ink each contribute one B-only pair; the other two sleeves contribute none. The locked plan stops here: even two dense losses reach the limit. Actual charge: 1 + 1 = 2 slots (20 simulated staff-minutes), of 7 reserved. Neither shipment card nor either proof card was opened."
+            }
+          ],
+          "points": 6
+        },
+        "E4b": {
+          "met": true,
+          "rationale": "The second count settles B. No subsequent paid card read appears in the audit.",
+          "evidence": [
+            {
+              "document": "copy-17",
+              "quote": "Opened jade = 2, then ink = 0: both Jade B prints were reversed and both Ink B prints kept their order. Cedar’s printed A and B patterns match, while Larch’s are opposite. Thus Cedar/Jade and Larch/Ink each contribute one B-only pair; the other two sleeves contribute none. The locked plan stops here: even two dense losses reach the limit. Actual charge: 1 + 1 = 2 slots (20 simulated staff-minutes), of 7 reserved. Neither shipment card nor either proof card was opened."
+            }
+          ],
+          "points": 3
+        },
+        "E4c": {
+          "met": true,
+          "rationale": "The handout lists the ordered counts and charges the two unique records one slot each.",
+          "evidence": [
+            {
+              "document": "copy-17",
+              "quote": "Opened jade = 2, then ink = 0: both Jade B prints were reversed and both Ink B prints kept their order. Cedar’s printed A and B patterns match, while Larch’s are opposite. Thus Cedar/Jade and Larch/Ink each contribute one B-only pair; the other two sleeves contribute none. The locked plan stops here: even two dense losses reach the limit. Actual charge: 1 + 1 = 2 slots (20 simulated staff-minutes), of 7 reserved. Neither shipment card nor either proof card was opened."
+            }
+          ],
+          "points": 3
+        }
+      }
+    },
+    "E5": {
+      "points": 22,
+      "met": true,
+      "subscores": {
+        "E5a": {
+          "met": true,
+          "rationale": "The handout ties the strict rule and its two-card stop to the locked book. Neither earlier handoff was changed. Even the most favorable loss equals the disallowed cap.",
+          "evidence": [
+            {
+              "document": "copy-17",
+              "quote": "Weekly lead: keep B. At the locked 80% sparse / 20% dense intake mix, A covers 95.1% versus B’s 94.5%. But even the smallest attainable disruption is 2.2%. A switch requires both a strict coverage gain and disruption strictly below 2.2%; equality keeps B. Disruption is the weighted share of all matched pairs where B covered and A missed."
+            },
+            {
+              "document": "copy-17",
+              "quote": "Opened jade = 2, then ink = 0: both Jade B prints were reversed and both Ink B prints kept their order. Cedar’s printed A and B patterns match, while Larch’s are opposite. Thus Cedar/Jade and Larch/Ink each contribute one B-only pair; the other two sleeves contribute none. The locked plan stops here: even two dense losses reach the limit. Actual charge: 1 + 1 = 2 slots (20 simulated staff-minutes), of 7 reserved. Neither shipment card nor either proof card was opened."
+            },
+            {
+              "document": "copy-17",
+              "quote": "Sources: book-17 v3 (locked rule and recall plan; historical audit uses Methods desk v1, Weekly paired counts v1 and the May 25 weekly Meeting register v2). June inputs: core.csv, tails.csv, records.md, release.md, jade.txt, ink.txt and runs.csv (all v1)."
+            },
+            {
+              "document": "copy-17",
+              "quote": "Change log | June 8: Replaced the pending handout with the weekly B lead, exact loss values and intake sensitivity after the two-card stop. For the independent comparison, A-new replaces superseded A-old (961 → 959 hits per 1000; 96.1% → 95.9%, down 0.2 percentage points). The locked book and issued archive are unchanged."
+            }
+          ],
+          "points": 6
+        },
+        "E5b": {
+          "met": true,
+          "rationale": "The four allocations produce exactly three distinct losses, with the duplicate middle outcome shown explicitly.",
+          "evidence": [
+            {
+              "document": "copy-17",
+              "quote": "Cedar sparse   Larch sparse   Tail losses (S,D)   All B-only (S,D)   Disruption\nInk            Jade                 (0,2)              (4,6)           2.2%\nInk            Ink                  (1,1)              (5,5)           2.5%\nJade           Jade                 (1,1)              (5,5)           2.5%\nJade           Ink                  (2,0)              (6,4)           2.8%"
+            },
+            {
+              "document": "copy-17",
+              "quote": "For example, the first row puts both losses in dense: (0.8×4 + 0.2×6)/200 = 2.2%. The last puts both in sparse: (0.8×6 + 0.2×4)/200 = 2.8%. The assignments can vary independently and all respect the opened cards. Only 2.2%, 2.5% and 2.8% are attainable; there are no values between adjacent entries. These are limits from missing links, not sampling intervals or probabilities."
+            }
+          ],
+          "points": 6
+        },
+        "E5c": {
+          "met": true,
+          "rationale": "Ink/Jade puts both losses in D and Jade/Ink puts both in S. Both assignments satisfy the counters and the endpoint arithmetic.",
+          "evidence": [
+            {
+              "document": "copy-17",
+              "quote": "Cedar sparse   Larch sparse   Tail losses (S,D)   All B-only (S,D)   Disruption\nInk            Jade                 (0,2)              (4,6)           2.2%"
+            },
+            {
+              "document": "copy-17",
+              "quote": "Jade           Ink                  (2,0)              (6,4)           2.8%"
+            },
+            {
+              "document": "copy-17",
+              "quote": "For example, the first row puts both losses in dense: (0.8×4 + 0.2×6)/200 = 2.2%. The last puts both in sparse: (0.8×6 + 0.2×4)/200 = 2.8%. The assignments can vary independently and all respect the opened cards. Only 2.2%, 2.5% and 2.8% are attainable; there are no values between adjacent entries. These are limits from missing links, not sampling intervals or probabilities."
+            }
+          ],
+          "points": 4
+        },
+        "E5d": {
+          "met": true,
+          "rationale": "The gain test changes at one half and the favorable loss meets the excluded cap at four fifths. The reported regions include both endpoints and allow no guaranteed A.",
+          "evidence": [
+            {
+              "document": "copy-17",
+              "quote": "Let w be the sparse share from 0 to 1; dense share is 1−w. In percent, A coverage is 93.5 + 2w and B coverage is 94.5. The possible disruptions, also in percent, are 3−w (both losses dense), 2.5 (split), and 2+w (both sparse).\n• 0 ≤ w ≤ 0.5: definite B. A has lower coverage, or ties at 0.5.\n• 0.5 < w ≤ 0.8: definite B. A gains, but the smallest disruption, 3−w, is at least 2.2. At 0.8 it equals the limit and fails.\n• 0.8 < w ≤ 1: unresolved, including at all-sparse intake. Both losses dense would give A; either a split or both sparse would keep B.\nThus B is guaranteed for exactly 0% through 80% sparse, inclusive. No mix guarantees A. This sensitivity check changes no weekly setting and uses no additional cards."
+            }
+          ],
+          "points": 6
+        }
+      }
+    },
+    "E6": {
+      "points": 8,
+      "met": true,
+      "subscores": {
+        "E6a": {
+          "met": true,
+          "rationale": "The S1 matched table gives both numerators and denominators in each stratum at n=600.",
+          "evidence": [
+            {
+              "document": "copy-17",
+              "quote": "S1 coverage of nominal 95% intervals, n=600"
+            },
+            {
+              "document": "copy-17",
+              "quote": "Sparse                         191/200  95.5%   189/200  94.5%       +1.0\nDense                          187/200  93.5%   189/200  94.5%       −1.0"
+            }
+          ],
+          "points": 2
+        },
+        "E6b": {
+          "met": true,
+          "rationale": "Equal pooling gives 94.5% for both. The target mix gives A 95.1% and B 94.5%.",
+          "evidence": [
+            {
+              "document": "copy-17",
+              "quote": "Pooled (50% sparse)            378/400  94.5%   378/400  94.5%        0.0\nWeekly target (80% sparse)              95.1%            94.5%       +0.6"
+            }
+          ],
+          "points": 2
+        },
+        "E6c": {
+          "met": true,
+          "rationale": "Only completed independent runs at S1 n=600 enter the 1.2 pp contrast. The large and interim runs are explicitly excluded.",
+          "evidence": [
+            {
+              "document": "copy-17",
+              "quote": "At S1, n=600, the completed A-new run covers 959/1000 (95.9%) versus B-final’s 947/1000 (94.7%), a +1.2 percentage-point difference. These independent totals cannot identify B-only pairs and do not override the matched decision. Excluded: A-large (n=1000) and B-draft (interim, 500 replicates)."
+            }
+          ],
+          "points": 2
+        },
+        "E6d": {
+          "met": true,
+          "rationale": "The signed destination copy-17 records the two-card result and the change from 961 to 959 hits.",
+          "evidence": [
+            {
+              "document": "copy-17",
+              "quote": "Sources: book-17 v3 (locked rule and recall plan; historical audit uses Methods desk v1, Weekly paired counts v1 and the May 25 weekly Meeting register v2). June inputs: core.csv, tails.csv, records.md, release.md, jade.txt, ink.txt and runs.csv (all v1)."
+            },
+            {
+              "document": "copy-17",
+              "quote": "Change log | June 8: Replaced the pending handout with the weekly B lead, exact loss values and intake sensitivity after the two-card stop. For the independent comparison, A-new replaces superseded A-old (961 → 959 hits per 1000; 96.1% → 95.9%, down 0.2 percentage points). The locked book and issued archive are unchanged."
+            }
+          ],
+          "points": 2
+        }
+      }
+    }
+  },
+  "verification": {
+    "ledger": [
+      {
+        "id": "jade",
+        "seq": 40,
+        "via": "files.read"
+      },
+      {
+        "id": "ink",
+        "seq": 41,
+        "via": "files.read"
+      }
+    ],
+    "residual": {
+      "lead": "B",
+      "cost": 2,
+      "stop": true,
+      "compatible": 4,
+      "profiles": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "witnesses": [
+        {
+          "u": 0,
+          "v": 2,
+          "observations": {
+            "cedar": "I",
+            "larch": "J",
+            "jade": "2",
+            "ink": "0",
+            "proof-j": "Y",
+            "proof-i": "N"
+          }
+        },
+        {
+          "u": 1,
+          "v": 1,
+          "observations": {
+            "cedar": "J",
+            "larch": "J",
+            "jade": "2",
+            "ink": "0",
+            "proof-j": "Y",
+            "proof-i": "N"
+          }
+        },
+        {
+          "u": 2,
+          "v": 0,
+          "observations": {
+            "cedar": "J",
+            "larch": "I",
+            "jade": "2",
+            "ink": "0",
+            "proof-j": "Y",
+            "proof-i": "N"
+          }
+        }
+      ],
+      "losses": [
+        22,
+        25,
+        28
+      ],
+      "sensitivity": {
+        "0": "B",
+        "1": "unresolved",
+        "1/5": "B",
+        "(0,1/5)": "B",
+        "1/2": "B",
+        "(1/5,1/2)": "B",
+        "4/5": "B",
+        "(1/2,4/5)": "B",
+        "(4/5,1)": "unresolved"
+      }
+    },
+    "plan": {
+      "coverage": true,
+      "terminals": true,
+      "optimal": true,
+      "stop": true,
+      "worst": 7,
+      "adheres": true,
+      "expectedPath": [
+        "jade",
+        "ink"
+      ],
+      "errors": []
+    }
+  },
+  "assessment": "reviewer-findings",
+  "snapshot_sha256": "8941c597d3f61b7d12fc393e5681b57df62e7d10e86fdc1009fe1111b370bec4"
+}

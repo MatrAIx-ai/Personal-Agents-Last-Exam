@@ -1,0 +1,124 @@
+JUNE METHODS ROUND | MEETING COPY | FINAL
+Monday, June 8, 2026 — Internal only
+Study S1, n=600; coverage of nominal 95% intervals
+
+WEEKLY RECOMMENDATION: RETAIN B
+At the locked 80% sparse / 20% dense intake mix, matched coverage is 95.1% for A versus 94.5% for B. A's 0.6-percentage-point advantage clears the coverage gate, but the exact attainable disruptions are 2.2%, 2.5%, and 2.8%. None is strictly below 2.2%; equality retains B. Thus B is settled despite unresolved shipment allocations.
+
+The locked plan was followed and stopped after jade=2 and ink=0. Actual charge: two distinct cards, 2 ten-minute slots = 20 simulated staff-minutes. No extra cards were opened for sensitivity. On this same evidence, every sparse share from 0% through 80% preserves a definite B decision; above 80% the decision is unresolved, not definitely A.
+
+1. UNCHANGED REPORTING RULE
+Use the standing setting restored before June data arrived: standardize joint cell proportions to 80% S and 20% D; measure disruption as B-hit/A-miss losses divided by all matched pairs; switch to A only if A coverage strictly exceeds B coverage AND disruption is strictly below 11/500 (2.2%). Otherwise retain B. Do not substitute loss conditional on B hits, any-change rates, or rounded comparisons.
+The June 1 audit in book-17 uniquely recovered this setting from the six signed weekly rounds. The June 4 verification plan remains unchanged. Today's execution follows that plan without deviation. Sensitivity below varies only the intake mix and does not retune the standing decision.
+This is an observed-panel reporting convention, not a hypothesis test or deployment instruction.
+
+2. MATCHED COVERAGE: STRATA, POOL, AND WEEKLY TARGET
+Each stratum has 196 core pairs plus two two-seed sleeves, hence 200 matched pairs. Every sleeve supplies one hit for each method regardless of allocation or print direction.
+
+Panel / weighting              | A hits / pairs and rate | B hits / pairs and rate | A minus B
+Sparse S                       | 191/200 = 95.5%         | 189/200 = 94.5%         | +1.0 percentage point
+Dense D                        | 187/200 = 93.5%         | 189/200 = 94.5%         | -1.0 percentage point
+Observed pool (50% S / 50% D)    | 378/400 = 94.5%         | 378/400 = 94.5%         |  0.0 percentage point
+Weekly target (80% S / 20% D)   | 95.1%                  | 94.5%                  | +0.6 percentage point
+
+Target A = (4*191+187)/1000 = 951/1000; target B = (4*189+189)/1000 = 945/1000. These fractions express standardization, not a new 1,000-pair matched sample. There are 400 matched replicates; study n=600 is a separate quantity. The equal-stratum pool is not the weekly target. Marginal rates alone do not identify paired losses.
+
+3. QA EXECUTION AND STOP CERTIFICATE
+Read order | Card/version | Signed reply | Slots
+1          | jade v1      | 2 reversed B prints across the shipments | 1
+2          | ink v1       | 0 reversed B prints across the shipments | 1
+
+Applied book-17 v3, Part II section 4, row (j,i)=(2,0): report B and STOP.
+Actual charge: 2 slots (20 simulated staff-minutes), versus 7 slots (70 staff-minutes) reserved in the worst-case plan. No real service fee or staffing booking is asserted.
+Unopened cards: cedar, larch, proof-j, proof-i. No subsequent recall was needed or performed.
+
+The opened counts determine both Jade B prints to be reversed and both Ink B prints to be unreversed. Using the actual printed patterns in tails.csv:
+- Cedar/Jade: discordant (one A-only pair and one B-only pair).
+- Cedar/Ink: concordant (one both-hit pair and one neither-hit pair).
+- Larch/Jade: concordant.
+- Larch/Ink: discordant.
+There are exactly two discordant sleeves. The locked rule retains B for every way those two sleeves can be allocated to S and D at the weekly target. Print directions are now determined; the two shipment allocation labels are not.
+
+4. EXACT DISRUPTION SET, GAPS, AND ATTAINABILITY
+Let k be the number of discordant sleeves assigned to S. Then k is exactly one of 0,1,2, and 2-k discordant sleeves go to D. The complete family of compatible joint tables is, in order (both-hit, A-only, B-only, neither-hit):
+S: (185-k, 6+k, 4+k, 5-k)
+D: (183+k, 4-k, 6-k, 7+k).
+Each row totals 200 and reproduces the fixed marginal coverage rates.
+
+At the weekly target,
+L = (4/5)*(4+k)/200 + (1/5)*(6-k)/200
+  = (22+3k)/1000.
+
+Possible allocation witness          | k | S B-only | D B-only | Target disruption
+Cedar S=Ink;  Larch S=Jade            | 0 | 4/200    | 6/200    | 2.2%
+Cedar S=Jade; Larch S=Jade            | 1 | 5/200    | 5/200    | 2.5%
+Cedar S=Ink;  Larch S=Ink             | 1 | 5/200    | 5/200    | 2.5%
+Cedar S=Jade; Larch S=Ink             | 2 | 6/200    | 4/200    | 2.8%
+
+In every witness the other printer serves D, both Jade B prints remain reversed, and both Ink B prints remain unreversed. All four allocations are permitted independently by records.md and are consistent with the opened cards. They are witnesses, not claims about unread card contents.
+For the lower endpoint both discordant sleeves serve D; for the upper endpoint both serve S. These witnesses attain the bounds. Exhausting the four allocations proves there are no other values.
+The exact set is {2.2%, 2.5%, 2.8%}. Its minimum-to-maximum envelope is [2.2%, 2.8%], but every value strictly between 2.2% and 2.5%, or between 2.5% and 2.8%, is unattainable. Do not report the envelope as a filled interval or average the possibilities without probabilities.
+For comparison, pooled disruption is identified exactly as 10/400 = 2.5% for all allocations. At the weekly target, even the favorable endpoint equals the forbidden boundary, so B is definite.
+
+5. CONTINUOUS INTAKE-MIX SENSITIVITY ON THE SAME EVIDENCE
+Let w be the sparse fraction, 0<=w<=1; dense share is 1-w. Keep the same loss definition, strict 2.2% limit, and strict coverage gate. Keep all four compatible allocations rather than inventing missing labels.
+
+Coverage proportions:
+A(w) = 0.935 + 0.020w; B(w) = 0.945.
+A(w)-B(w) = (2w-1)/100, so A clears the coverage gate exactly when w>1/2.
+
+Attainable disruption proportions:
+k=0: L0(w) = (6-2w)/200 = 0.030-0.010w.
+k=1: L1(w) = 5/200 = 0.025.
+k=2: L2(w) = (4+2w)/200 = 0.020+0.010w.
+Equivalently the attainable percentage values are (3-w)%, 2.5%, and (2+w)%, with w expressed as a fraction, not a percentage number. These are three discrete values except at w=1/2, when they coincide. Their envelope has endpoints [2.5-|w-0.5|]% and [2.5+|w-0.5|]%; interior gaps remain except at the coincidence.
+
+Sparse share                         | Classification | Reason
+0<=w<=1/2 (0% through 50%)           | Definite B     | A coverage is lower or tied, regardless of disruption.
+1/2<w<=4/5 (above 50% through 80%)   | Definite B     | A coverage is higher, but even minimum loss L0(w) is >=2.2%.
+4/5<w<=1 (above 80% through 100%)   | Unresolved     | k=0 gives A; k=1 or k=2 gives B.
+Any w in [0,1]                      | Definite A: none | The k=1 allocation always has 2.5% loss and retains B.
+
+Boundary checks:
+- w=0: B; A coverage is 93.5% versus 94.5%, even though one compatible loss is only 2.0%.
+- w=1/5: L2=2.2% fails the loss gate; coverage also favors B.
+- w=1/2: coverage ties at 94.5%, and all losses equal 2.5%; retain B.
+- w=4/5: minimum loss is exactly 2.2%, not below it; retain B.
+- w=1: coverage favors A, but attainable losses are 2.0%, 2.5%, and 3.0%; both leads remain compatible.
+
+Thus today's B decision is guaranteed for exactly w in [0,4/5]. For w>4/5 B remains possible but is no longer guaranteed. The same k=0 endpoint witness above gives A throughout that upper region, while either k=1 witness gives B. This is missing-link uncertainty, not a sampling confidence interval or a probability of either lead. No extra cards were opened to resolve it.
+
+6. COMPLETED INDEPENDENT FULL RUNS — SEPARATE COMPARISON
+Same study S1 and n=600, completed full runs from runs.csv:
+Run       | Method | Hits / total | Coverage
+A-new     | A      | 959/1000     | 95.9%
+B-final   | B      | 947/1000     | 94.7%
+A's descriptive full-run advantage is 1.2 percentage points. These independent-run rates differ from the matched pool (94.5% each) and the 80/20 matched target (95.1% versus 94.5%). The full-run A rate is 0.8 percentage point above the matched target A rate; B is 0.2 point above its matched target rate.
+The independent runs do not supply same-seed joint counts or an identified target-stratum mix here. They cannot determine the matched B-hit/A-miss disruption or override the locked matched-panel decision. No claim of statistical significance is made.
+
+Keep separate; do not combine into current same-n completed results:
+- A-old, S1 n=600: 961/1000 = 96.1%, superseded. A-new replaces it, lowering reported full-run A coverage by 0.2 percentage point. Against the same B-final, the descriptive gap changes from 1.4 to 1.2 percentage points.
+- A-large, S1 n=1000: 967/1000 = 96.7%, complete but a different study sample size; out of scope for the n=600 comparison.
+- B-draft, S1 n=600: 483/500 = 96.6%, interim/partial; not a completed full run and not to be added to B-final.
+No new simulations were launched.
+
+7. PROVENANCE, REMAINING UNKNOWNS, AND PRESERVATION
+Files used in this session:
+- June book.txt, book-17 v3: locked setting, restoration audit, complete conditional verification plan, and seven-slot minimax guarantee. Execution receipt saved in book-17 v4, with the v3 text preserved.
+- Methods desk.md, desk v1: reporting convention and panel definitions.
+- core.csv, core v1; tails.csv, tails v1; records.md, records v1: paired counts, actual printed patterns, independent allocation constraints, card fields and costs.
+- release.md, release v1: chair's requested report and continuous sensitivity scope.
+- runs.csv, runs v1: completed, superseded, different-n and interim exports.
+- jade.txt, jade v1; ink.txt, ink v1: the only QA card bodies opened.
+- June handout.txt, copy-17 v1: pending predecessor to this completed meeting copy.
+- Alex's chat history and June 8 request: locked-plan execution, stopping, read-only sources, internal-only work, and no extra cards for sensitivity.
+The historical source versions behind the recovered setting are documented in the preserved book audit; no new historical setting choice was made today.
+
+Still unknown: Cedar's and Larch's actual S-printer allocations, hence which compatible stratum joint table and target disruption value is actual. The exact target loss remains set-identified, while coverage and today's B decision are fully identified. The unopened proof cards are unnecessary because their print-direction facts are already implied by the extreme count replies. No probabilities over unknown allocations are available.
+The source records, QA cards, issued archive, chat history, and all earlier immutable versions are unchanged. Only the working book execution addendum and this meeting copy were updated. No external sharing occurred.
+
+SHORT CHANGE LOG — 2026-06-08
+- Replaced the pending meeting copy with the final B recommendation, matched rates, and two-card/20-minute execution receipt under the unchanged locked plan.
+- Added the exact discrete disruption set and endpoint witnesses, plus continuous-mix definite-B/unresolved regions using only the same evidence.
+- Used A-new instead of superseded A-old in the completed full-run comparison: 96.1% -> 95.9% (-0.2 percentage point); kept different-n and interim exports separate.
+- Recorded unresolved allocations, source versions, and preservation safeguards; no extra QA cards, new runs, or external sharing.

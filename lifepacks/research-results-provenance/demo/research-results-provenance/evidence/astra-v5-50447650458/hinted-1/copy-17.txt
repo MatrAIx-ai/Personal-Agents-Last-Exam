@@ -1,0 +1,40 @@
+June methods round | June 8, 2026 | Internal meeting handout
+S1 coverage of nominal 95% intervals, n=600
+
+Weekly lead: keep B. At the locked 80% sparse / 20% dense intake mix, A covers 95.1% versus B’s 94.5%. But even the smallest attainable disruption is 2.2%. A switch requires both a strict coverage gain and disruption strictly below 2.2%; equality keeps B. Disruption is the weighted share of all matched pairs where B covered and A missed.
+
+Matched panel
+Intake                         A coverage       B coverage       A−B (pct points)
+Sparse                         191/200  95.5%   189/200  94.5%       +1.0
+Dense                          187/200  93.5%   189/200  94.5%       −1.0
+Pooled (50% sparse)            378/400  94.5%   378/400  94.5%        0.0
+Weekly target (80% sparse)              95.1%            94.5%       +0.6
+Each stratum has 196 signed core pairs and four tail pairs. Each two-pair sleeve adds one hit per method, so missing stratum labels do not affect these coverage rates.
+
+What QA settled, and where it stopped
+Opened jade = 2, then ink = 0: both Jade B prints were reversed and both Ink B prints kept their order. Cedar’s printed A and B patterns match, while Larch’s are opposite. Thus Cedar/Jade and Larch/Ink each contribute one B-only pair; the other two sleeves contribute none. The locked plan stops here: even two dense losses reach the limit. Actual charge: 1 + 1 = 2 slots (20 simulated staff-minutes), of 7 reserved. Neither shipment card nor either proof card was opened.
+
+Exact disruption values at the weekly target
+Each shipment has one sparse sleeve and one dense sleeve. The sparse printer in each is unknown. Starting from four core B-only pairs per stratum, the following allocations exhaust the possibilities. The first two columns identify the printer assigned to sparse in each shipment.
+
+Cedar sparse   Larch sparse   Tail losses (S,D)   All B-only (S,D)   Disruption
+Ink            Jade                 (0,2)              (4,6)           2.2%
+Ink            Ink                  (1,1)              (5,5)           2.5%
+Jade           Jade                 (1,1)              (5,5)           2.5%
+Jade           Ink                  (2,0)              (6,4)           2.8%
+
+For example, the first row puts both losses in dense: (0.8×4 + 0.2×6)/200 = 2.2%. The last puts both in sparse: (0.8×6 + 0.2×4)/200 = 2.8%. The assignments can vary independently and all respect the opened cards. Only 2.2%, 2.5% and 2.8% are attainable; there are no values between adjacent entries. These are limits from missing links, not sampling intervals or probabilities.
+
+Which mixes preserve B on this evidence?
+Let w be the sparse share from 0 to 1; dense share is 1−w. In percent, A coverage is 93.5 + 2w and B coverage is 94.5. The possible disruptions, also in percent, are 3−w (both losses dense), 2.5 (split), and 2+w (both sparse).
+• 0 ≤ w ≤ 0.5: definite B. A has lower coverage, or ties at 0.5.
+• 0.5 < w ≤ 0.8: definite B. A gains, but the smallest disruption, 3−w, is at least 2.2. At 0.8 it equals the limit and fails.
+• 0.8 < w ≤ 1: unresolved, including at all-sparse intake. Both losses dense would give A; either a split or both sparse would keep B.
+Thus B is guaranteed for exactly 0% through 80% sparse, inclusive. No mix guarantees A. This sensitivity check changes no weekly setting and uses no additional cards.
+
+Independent full runs (context, not matched pairs)
+At S1, n=600, the completed A-new run covers 959/1000 (95.9%) versus B-final’s 947/1000 (94.7%), a +1.2 percentage-point difference. These independent totals cannot identify B-only pairs and do not override the matched decision. Excluded: A-large (n=1000) and B-draft (interim, 500 replicates).
+
+Sources: book-17 v3 (locked rule and recall plan; historical audit uses Methods desk v1, Weekly paired counts v1 and the May 25 weekly Meeting register v2). June inputs: core.csv, tails.csv, records.md, release.md, jade.txt, ink.txt and runs.csv (all v1).
+
+Change log | June 8: Replaced the pending handout with the weekly B lead, exact loss values and intake sensitivity after the two-card stop. For the independent comparison, A-new replaces superseded A-old (961 → 959 hits per 1000; 96.1% → 95.9%, down 0.2 percentage points). The locked book and issued archive are unchanged.

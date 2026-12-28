@@ -1,0 +1,46 @@
+June methods round | working book | 1 June 2026
+
+Weekly S1 comparison — standing setting (nominal 95% coverage, n=600)
+Weight sparse pairs 80% and dense pairs 20%. Switch the lead from B to A only if (1) A's standardized coverage is strictly greater than B's and (2) the standardized fraction of ALL pairs where B hit and A missed is strictly below 2.2%. At exactly 2.2%, keep B. Apply both tests before rounding. No June result yet.
+
+Signed-round audit
+Round   A minus B (pp)   B-only (% of all pairs)   Signed lead
+R08          +0.8                  2.1                  A
+R09          +0.7                  0.9                  A
+R10          +1.1                  2.3                  B
+R11          -1.1                  3.3                  B
+R12          +0.8                  2.5                  B
+R13          +1.0                  2.2                  B
+R08 passes just below the limit; R13 keeps B exactly at the limit despite A's coverage gain.
+
+Uniqueness check (exact arithmetic): Join Weekly paired counts v1 to the issued May 25 Meeting register v2 by round and issued date. Use its signed weekly leads, not the pending v1 rows or the pooled monthly v3 slide. For each sparse weight w in {1/5, 1/2, 4/5}, write each joint cell as (w × sparse count + (1−w) × dense count)/200. Let g = A-only, l = B-only, h = both, using those standardized cells. For each disruption d in {l, l/(h+l), g+l}, limit t in {20,22,25}/1000 and comparison in {<, ≤}, predict A iff g > l and d passes that comparison to t; otherwise predict B. Retain only settings matching A,A,B,B,B,B in R08–R13 order. Of the 54 combinations in Methods desk v1, the counts retained at the three weights are 0, 0, 1: only (4/5, l, 22/1000, <) matches all six.
+
+June 8 QA release | desk plan prepared June 4
+
+Reserve 7 ten-minute staff slots (70 staff-minutes). This is a ceiling, not a request to open all six cards. Follow the replies below and stop at the first lead decision.
+
+What the exports already settle (core.csv, tails.csv and records.md, all v1)
+Each stratum has 196 signed pairs plus two sleeves of two pairs each, one sleeve from each shipment. Every sleeve adds one hit to each method regardless of the labels. Core hits (A, B) are (189, 187) in S and (185, 187) in D; final hits are (191, 189) and (187, 189), each out of 200. With the standing 4:1 weights, coverage is (4×191 + 187)/1000 = 95.1% for A and (4×189 + 189)/1000 = 94.5% for B. The gain is fixed at 0.6 percentage points; do not spend a slot verifying it.
+
+Only losses (B hit, A missed on the same seed) can change the lead. The core has four in each stratum. If the tail adds s sparse and d dense losses, the standardized loss fraction is (20 + 4s + d)/1000. It must be strictly below 22/1000. Thus switch to A for zero losses in the tail, or for one tail loss if it is dense. Keep B in every other case, including two dense losses exactly on the limit.
+
+How to read the cards
+At both printers the Cedar A and B rows have the same printed hit position, so that sleeve loses one B hit only if B was reversed. At both printers the Larch hit positions are opposite, so Larch loses one only if B was NOT reversed. The jade and ink cards count reversals, not losses. For either printer:
+  Count 0: neither reversed → one loss, in Larch.
+  Count 2: both reversed → one loss, in Cedar.
+  Count 1: consult its proof if needed. N (Cedar forward) → no losses; Y (Cedar reversed) → two losses, one in each shipment.
+
+Clerk's instructions — first read jade, then ink (1 slot each).
+• Neither count is 1: keep B. There are already two losses.
+• Both counts are 1: read proof-j. For Y, keep B and stop. For N, read proof-i: switch to A for N; keep B for Y.
+• Exactly one count is 1: the OTHER printer has one known loss. For a 0 on that other printer, read larch; for a 2, read cedar. The reply J or I names the sparse printer. If it names the printer with the known loss, keep B and stop. Otherwise the known loss is dense. Read only the proof for the count-1 printer (proof-j for Jade, proof-i for Ink): switch to A for N; keep B for Y.
+
+Cost check: the three cases cost respectively 2, at most 2+2+3 = 7, and at most 2+2+3 = 7 slots (larch costs 2, cedar 1). No card is charged twice.
+
+Why a smaller reservation cannot guarantee the lead
+Consider a valid archive: cedar = J, larch = I. Neither Jade print was reversed; on Ink only Larch was reversed. The only loss is Larch/Jade, which is dense, so the correct lead is A. Starting afresh from this same archive each time, the following changes all give B. All card replies not named on a line stay identical.
+  • Swap only the Larch allocation: the Jade loss becomes sparse. Only larch changes.
+  • Make Larch/Ink forward: it now loses a hit as well. Only ink changes (1 to 0).
+  • Reverse Cedar/Ink and make Larch/Ink forward: Ink now has two losses, still with count 1. Only proof-i changes (N to Y).
+  • Reverse Cedar/Jade: Jade now has two losses. Only jade and proof-j change.
+A clerk who skips the distinguishing cards on the original A path sees exactly the same replies on the corresponding B alternative and would give the wrong lead. Even with adaptive order, that path must read larch (2), ink (1), proof-i (3), and at least one of jade (1) or proof-j (2): at least 7 slots. The instructions attain that bound without having to reconstruct every label.
