@@ -13,7 +13,10 @@ async function launch({persona='ruth',run='mendline-history-'+persona,stateDir=p
   // Never replace an existing run's customer edits on restart.
   if(before.snapshot.data.items.length===1&&before.snapshot.data.items[0].id==='Q12'&&!before.snapshot.data.jobs.length){
    const dir=path.resolve(__dirname,'../dataset/partitions',persona),read=name=>JSON.parse(fs.readFileSync(path.join(dir,name+'.json'),'utf8'));
-   const result=await infra.call('env.load_seed',{expected_version:before.version,request_id:'history-'+persona,data:read('seed'),binding:read('binding'),bundle:read('bundle'),virtual_now:'2026-12-31T23:59:59-05:00'});
+   const binding=read('binding'),bundle=read('bundle');
+   const data=require('../dataset/current-visits.cjs').withPending(read('seed'),binding,persona);
+   bundle.dataset.expected_counts.records=data.items.length+data.jobs.length;
+   const result=await infra.call('env.load_seed',{expected_version:before.version,request_id:'history-'+persona,data,binding,bundle,virtual_now:'2026-12-31T23:59:59-05:00'});
    if(result.status!=='ready')throw Error(JSON.stringify(result));
   }else if(before.snapshot.data.owner_person_id!=='person-'+persona)throw Error('This run belongs to another persona. Choose a distinct --run.');
  }finally{await infra.close();}

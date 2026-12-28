@@ -6,20 +6,25 @@ records clean-install results and explicit remaining work. Full GUI/integration
 coverage and dataset/provenance acceptance remain outstanding. The approved
 proposal remains unchanged.
 
-## Open the historical workspace
+## Open the repair workspace
 
 ```sh
 node apps/mendline/examples/web-demo.cjs
 ```
 
 Open the printed access link. The default is Ruth's delivered historical partition
-(12 textiles, 30 repairs), loaded through Infra with its binding and actual media
+(12 textiles, 30 historical repairs plus two current requests), loaded through Infra with its binding and actual media
 bundle before the business page opens. `--persona devin`, `--persona cam` and
 `--persona lee` select separate accounts/runs. Use `--run NAME` for a separate
 workspace. Restarting preserves changes in an existing run; it does not overwrite
 customer work. This is a synthetic full-dataset demonstration at the December 31,
 2026 cutoff, not the pre-session history of any Task. The one-item minimal fixture
 remains available to isolated business tests and the generic Host command.
+
+Use a fresh run for the [current-visit replay](evidence/current-visits/README.md).
+Older runs retain their original visit assignments. The minimal fixture provides
+one service visit. Once the textile has returned, it needs a new visit and
+assessment before another repair can be accepted.
 
 The list supports search, status filtering and date/name sorting. Textile catalog,
 intake, item, quote, work-authorization, return and invoice pages have query routes
@@ -49,7 +54,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 90 business, seed-consistency and historical-timing tests. The common verifier passes 60 checks
+The standalone suite has 91 business, seed-consistency and historical-timing tests. The common verifier passes 60 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,

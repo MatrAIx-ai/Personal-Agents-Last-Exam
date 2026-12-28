@@ -125,6 +125,7 @@ function build(profile){
   // Mail history is a separate task/App dataset, not fabricated delivery receipts.
   j.notifications=[];
  }
+ require('./current-visits.cjs').openVisits(data);
  const mediaFile=path.join(__dirname,'partitions',profile.id,'media.json');
  if(fs.existsSync(mediaFile)){const media=JSON.parse(fs.readFileSync(mediaFile));for(const i of data.items)i.attachments=media.attachments_by_item[i.id]||[];}
  if(!valid(data))throw Error('Generated seed fails schema: '+profile.id);

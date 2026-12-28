@@ -10,10 +10,10 @@ async function run(){
   browser=await chromium.launch({headless:true,executablePath:process.env.PALE_BROWSER_EXECUTABLE||undefined});
   const context=await browser.newContext({viewport:{width:1440,height:1000}});const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(8000);
   await page.goto(host.accessUrl);await page.getByRole('heading',{name:'Your repairs',exact:true}).last().waitFor();
-  await page.locator('.repair-card').first().waitFor();assert.equal(await page.locator('.repair-card').count(),30);checks.push('default startup loads all 30 historical jobs');
+  await page.locator('.repair-card').first().waitFor();assert.equal(await page.locator('.repair-card').count(),32);checks.push('default startup loads 30 historical and two current jobs');
   const records=page.locator('.records'),links=records.locator('.record-link');
-  assert.equal(await links.count(),30);
-  const labels=await links.allTextContents();assert.equal(new Set(labels).size,30);
+  assert.equal(await links.count(),32);
+  const labels=await links.allTextContents();assert.equal(new Set(labels).size,32);
   assert.ok(labels.every(label=>label.includes('Repair #')&&label.includes('Requested ')));
   const sourceJobs=(await host.client.call('mendline.jobs.list')).jobs;
   const listedIds=await links.evaluateAll(nodes=>nodes.map(n=>n.dataset.jobId));
@@ -44,7 +44,7 @@ async function run(){
   await page.getByLabel('Find a repair in the sidebar').fill('');
   await page.getByRole('button',{name:'All repairs',exact:true}).click();
   await page.getByLabel('Search repairs').fill(reference.split(' · ')[0]);assert.equal(await page.locator('.repair-card').count(),1);
-  checks.push('30 sidebar records have distinct reference/date labels; newest order, textile/reference search, status filter, empty recovery, keyboard selection, selected state and responsive layouts verified');
+  checks.push('32 sidebar records have distinct reference/date labels; newest order, textile/reference search, status filter, empty recovery, keyboard selection, selected state and responsive layouts verified');
   await page.getByLabel('Search repairs').fill('quilt');assert.ok(await page.locator('.repair-card').count()>0);assert.ok(await page.locator('.repair-card').count()<30);
   await page.getByLabel('Search repairs').fill('no-such-textile');await page.getByText('No repairs match these filters.').waitFor();
   await page.getByLabel('Search repairs').fill('');await page.getByLabel('Status',{exact:true}).selectOption('closed');assert.equal(await page.locator('.repair-card').count(),20);
@@ -89,7 +89,7 @@ async function run(){
   assert.ok((await page.locator('figcaption').innerText()).includes('Initial condition only'));
   for(const width of [390,1440]){await page.setViewportSize({width,height:1000});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(shots)await page.screenshot({path:path.join(shots,'synthetic-quilt-'+width+'.png'),fullPage:true});}
   checks.push('authorized JPEG damage image loads automatically, is labeled synthetic initial condition and fits mobile/desktop');assert.deepEqual(errors,[]);
-  await host.close();host=await launch({stateDir:dir,run:'routes'});assert.equal((await host.client.call('mendline.jobs.list')).jobs.length,30);checks.push('launcher restart preserves existing historical run');
+  await host.close();host=await launch({stateDir:dir,run:'routes'});assert.equal((await host.client.call('mendline.jobs.list')).jobs.length,32);checks.push('launcher restart preserves existing historical run');
   return {passed:true,browser:browser.version(),checks,browser_errors:errors};
  }finally{if(browser)await browser.close();if(host)await host.close();fs.rmSync(dir,{recursive:true,force:true});}
 }

@@ -140,6 +140,13 @@ function handleTool(ctx, data, name, args) {
     if (typeof args.brief !== 'string' || !args.brief.trim()) fail('invalid_arguments','Brief must be nonempty text.');
     const i = item(data,args.item_id); // Run-created item registration is deliberately unsupported.
     if (data.jobs.some(j => j.item_id === i.id && !terminal(j))) fail('invalid_state', 'An active job already exists for this item.');
+    // A cancelled draft may be replaced during an open visit. A delivered
+    // visit cannot authorize a new pickup, even while its quotes remain valid.
+    const sameVisit=j=>j.item_id===i.id&&j.service_episode===i.service_episode;
+    const spent=data.jobs.some(j=>sameVisit(j)&&j.returns?.length)||
+      (i.custody==='household'&&i.inbound_receipts?.some(r=>r.service_episode===i.service_episode));
+    const available=data.assessment_specs.some(s=>sameVisit(s)&&!s.remaining_work&&Date.parse(s.expires_at)>now(ctx));
+    if(spent||!available)fail('invalid_state','No open visit for this textile. A new workshop assessment is required.');
     const j = {id:nextId(data.jobs,'job'), account_id:data.account_id, item_id:i.id,
       service_episode:i.service_episode, brief:args.brief, requirements:criteria(args.requirements), status:'intake', revision:0,
       created_at:ctx.virtual_now, updated_at:ctx.virtual_now, history:[], quote_generation:0,

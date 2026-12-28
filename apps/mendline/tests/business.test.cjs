@@ -100,16 +100,16 @@ test('inbound carrier pickup preserves ownership and blocks production until wor
   const f=fixture(),d=f.data;d.items[0].custody='household';f.replace(d);
   const id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});
   f.event('custody.collect');const picked=f.data;assert.equal(picked.items[0].custody,'inbound_carrier');
-  assert.equal(picked.items[0].owner_ref,d.items[0].owner_ref);f.event('custody.collect');assert.deepEqual(f.data,picked);
+  assert.equal(picked.items[0].owner_ref,d.items[0].owner_ref);rejectUnchanged(f,()=>f.event('custody.collect'),'invalid_state');
   rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
   rejectUnchanged(f,()=>f.event('custody.receive',{},'2026-12-02T09:00:00-05:00'),'invalid_time');
-  f.event('custody.receive');const received=f.data;f.event('custody.receive');assert.deepEqual(f.data,received);
+  f.event('custody.receive');rejectUnchanged(f,()=>f.event('custody.receive'),'invalid_state');
   f.event('production.start');assert.equal(f.data.jobs[0].status,'in_production');
 });
 test('delayed inbound events cannot recollect a returned item or override an old episode',()=>{
   const f=fixture(),d=f.data;d.items[0].custody='household';f.replace(d);f.event('custody.collect');f.event('custody.receive');
   const id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');
-  const returned=f.data;f.event('custody.collect');f.event('custody.receive');assert.deepEqual(f.data,returned);
+  rejectUnchanged(f,()=>f.event('custody.collect'),'invalid_state');rejectUnchanged(f,()=>f.event('custody.receive'),'invalid_state');
   const next=f.data;next.items[0].service_episode='next-episode';f.replace(next);
   rejectUnchanged(f,()=>f.event('custody.collect'),'no_match');
   f.event('custody.collect',{service_episode:'next-episode'});f.event('custody.receive',{service_episode:'next-episode'});
@@ -286,7 +286,7 @@ test('return edits are versioned and cannot create parallel active bookings',()=
 });
 test('cancelled job can return unrepaired and carrier event does not retarget newly created intake',()=>{
   const f=fixture(),old=accepted(f);f.call('ticket.cancel',{job_id:old,ticket_revision:1});
-  f.call('return.book',{job_id:old,...returnDetails});const newId=intake(f);
+  const newId=intake(f);f.call('return.book',{job_id:old,...returnDetails});
   f.event('carrier.collect');f.event('carrier.deliver');
   assert.equal(f.data.jobs.find(j=>j.id===old).returns[0].status,'delivered');
   assert.equal(f.data.jobs.find(j=>j.id===newId).status,'intake');
@@ -304,7 +304,7 @@ test('approval alone does not permit production outside workshop custody',()=>{
 });
 test('a pending return from a cancelled job prevents production on a replacement intake',()=>{
   const f=fixture(),old=accepted(f);f.call('ticket.cancel',{job_id:old,ticket_revision:1});
-  f.call('return.book',{job_id:old,...returnDetails});const id=intake(f);
+  const id=intake(f);f.call('return.book',{job_id:old,...returnDetails});
   f.event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});
   const q=f.call('quotes.list',{job_id:id}).quotes[0];f.call('quote.accept',{job_id:id,quote_id:q.id,disposition:'return'});
   f.call('ticket.approve',{job_id:id,ticket_revision:1});
@@ -448,7 +448,11 @@ test('job close requires delivery, settlement and closed material claims',()=>{
   f.call('case.close',{job_id:id,case_id:c.id,case_revision:resolved.revision});
   f.call('job.close',{job_id:id});assert.equal(f.data.jobs[0].status,'closed');
   assert.equal(f.data.jobs[0].obligations.length,2);assert.equal(f.data.jobs[0].quotes.length,2);
-  const next=intake(f);assert.notEqual(next,id);
+  rejectUnchanged(f,()=>intake(f),'invalid_state');
+  const next=f.data;
+  next.items[0].service_episode='january';
+  next.assessment_specs.push({...structuredClone(next.assessment_specs[0]),id:'fresh',service_episode:'january'});
+  f.replace(next);assert.notEqual(intake(f),id);
 });
 test('missing original prevents closure even if invoice is settled',()=>{
   const f=fixture(),id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver',{missing_part_ids:['Q12-blue-cuff']});f.event('charge.settle',{obligation_kind:'repair_invoice'});
@@ -556,4 +560,16 @@ test('scheduled delivery requires the actual booked window; observed receipts re
   f.event('carrier.deliver',{require_booked_window:true},at);assert.equal(f.data.items[0].custody,'household');
   const delivered=f.data;f.event('carrier.deliver',{require_booked_window:true},'2026-12-11T12:00:00-05:00');assert.deepEqual(f.data,delivered,'Retry preserves original receipt instead of applying a later schedule');
  }
+});
+
+test('intake refuses expired, absent and reassessment-only visits without committing',()=>{
+  for(const mode of ['expired','absent','remaining']){
+    const f=fixture(),d=f.data;
+    if(mode==='expired')f.ctx.virtual_now='2026-12-31T23:59:59-05:00';
+    if(mode==='absent')d.items[0].service_episode='unassigned';
+    if(mode==='remaining')d.assessment_specs=d.assessment_specs.filter(s=>s.remaining_work);
+    f.replace(d);
+    assert.throws(()=>intake(f),/No open visit/);
+    assert.deepEqual(f.data,d);
+  }
 });
