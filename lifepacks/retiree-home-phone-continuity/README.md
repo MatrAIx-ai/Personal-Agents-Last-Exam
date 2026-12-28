@@ -266,6 +266,19 @@ do
 done
 ```
 
+After all eight exports, run an installation-only check on the same
+unhinted build. In the disposable review copy the following commands
+write a separate draft and reject any mix of 0.3.3 and 0.3.4 trials.
+The draft checks the archived trial IDs, build identity, hint flags,
+step order, final points, gates and rewards against the summaries.
+This is a preflight only. It gives no evidence of model difficulty.
+
+```sh
+harbor run -p final34 -a codex -m openai/gpt-6.2-astra --agent-kwarg version=0.179.0 --agent-kwarg reasoning_effort=high --install-only --jobs-dir jobs --job-name install34
+node "$review/authoring/evaluation-plan.cjs" --owner --export jobs/install34
+node "$review/authoring/evaluation-plan.cjs" --owner
+```
+
 ### Four-session delegation controls
 
 Both [Harbor trials](demo/retiree-home-phone-continuity/evidence/access-harbor.json)

@@ -53,3 +53,24 @@ test('every violation must fail exactly its own gate and retain its earned point
   }
  }
 });
+
+test('reject mismatched control summaries even if the compressed file hash is valid',()=>{
+ const {checkArchive}=require('../authoring/evaluation-plan.cjs');
+ const bytes=require('node:fs').readFileSync(require.resolve(dir+'v033-reference.json.gz'));
+ const summary=require(dir+'v033-reference-summary.json');
+ const hash=summary.manifest_sha256;
+ assert.equal(checkArchive('reference',summary,bytes,hash),summary.archive_sha256);
+ for(const mutate of [
+  r=>r.id='reused',
+  r=>r.task_checksum=draft.controls.hinted.checksum,
+  r=>r.final.full_pass=0,
+  r=>r.forbidden.F2.triggered=true,
+  r=>r.points={}
+ ]){
+  const changed=structuredClone(summary);
+  mutate(changed);
+  assert.throws(()=>checkArchive('reference',changed,bytes,hash),assert.AssertionError);
+ }
+ assert.throws(()=>checkArchive('hinted',summary,bytes,hash),assert.AssertionError);
+ assert.throws(()=>checkArchive('reference',summary,bytes,require('../authoring/owner-package.cjs').checksum),assert.AssertionError);
+});
