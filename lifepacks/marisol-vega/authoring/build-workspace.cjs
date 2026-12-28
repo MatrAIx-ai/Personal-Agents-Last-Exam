@@ -15,6 +15,7 @@ const MARISOL = 'marisol@vegaacoustics.example';
 const AP = 'ap-claims@veridiancivic.example';
 const PM = 'claire.bennett@veridiancivic.example';
 const HOTEL = 'billing@astorharborhotel.example';
+const LAKESHORE = 'dispatch@lakeshorefreight.example';
 const directory = [
   ['marisol', 'Marisol Vega', MARISOL, 'Vega Acoustics'],
   ['mateo', 'Mateo Vega', 'mateo@vegafamily.example', 'Family'],
@@ -399,7 +400,7 @@ doc(
   'contracts',
   'lakeshore-carrier-schedule-2026.md',
   localTime('2026-01-20', '10:30'),
-  'LakeShore Specialty Freight | 2026 Regional Rate Schedule | January 20, 2026\nAccount: Vega Acoustics (Chicago, IL). Zone-2 corridor (Chicago <-> Milwaukee) flat per-case rates by gross weight:\n- Standard case (25–50 lb): $118.00 per case\n- Heavy case (51–90 lb): $150.00 per case\nConsolidated same-day dispatches combine the individual per-case flat rates on one invoice with no bundle discount.',
+  'LakeShore Specialty Freight | 2026 Regional Rate Schedule | January 20, 2026\nAccount: Vega Acoustics (Chicago, IL). Zone-2 corridor (Chicago <-> Milwaukee) base per-case rates by gross weight:\n- Standard case (25–50 lb): $118.00 per case\n- Heavy case (51–90 lb): $126.00 per case\nConsolidated same-day dispatches combine the applicable per-case charges on one invoice with no bundle discount. Published quarterly addenda or specialized handling surcharges govern dispatches on or after their effective date.',
 );
 doc(
   'annex',
@@ -498,7 +499,30 @@ allSeededMessages.push(
     'Welcome back to Veridian! I’ll make sure the commissioning team has your seating plan before our Thursday debrief. — Claire Bennett',
   ),
 );
+const mailAssets = {
+  'asset-lakeshore-q4-addendum': {
+    object_id: 'lakeshore-q4',
+    filename: 'lakeshore-2026-q4-rate-addendum.txt',
+    text: [
+      'LakeShore Specialty Freight | Q4 2026 Zone-2 Rate Addendum | Effective October 1, 2026',
+      'Account: Vega Acoustics (Chicago, IL). Amends the January 20, 2026 Regional Rate Schedule for dispatches on or after October 1, 2026:',
+      '- Base Zone-2 per-case weight tiers remain unchanged: Standard case (25–50 lb) $118.00; Heavy case (51–90 lb) $126.00.',
+      '- Q4 Shock-Isolated Array Crating Surcharge: Multi-channel microphone arrays exceeding 75 lb gross weight incur a mandatory $24.00 per-case shock-isolated crating surcharge in addition to the Heavy case base rate ($126.00 + $24.00 = $150.00 total).',
+      '- Standard reference kits and cases 75 lb or under incur $0.00 crating surcharge.',
+    ].join('\n'),
+  },
+};
 mailMessages.push(
+  mail(
+    'lakeshore-q4',
+    'lakeshore-tariff-2026',
+    LAKESHORE,
+    MARISOL,
+    localTime('2026-10-01', '09:15'),
+    'LakeShore Specialty Freight — Q4 2026 account update',
+    'Hello Marisol,\n\nAttached is the Q4 2026 Zone-2 tariff addendum effective October 1, 2026 for account Vega Acoustics (Chicago, IL). Please retain it with your 2026 Regional Rate Schedule for fourth-quarter dispatches.\n\nRegards,\nLakeShore Specialty Freight — Regional Dispatch',
+    { attachments: ['asset-lakeshore-q4-addendum'] },
+  ),
   mail(
     'ap-policy',
     'oct-claim',
@@ -722,6 +746,9 @@ const allow = {
     'mail.flags.update',
     'mail.move',
     'mail.trash',
+    'mail.attachment.add',
+    'mail.attachment.remove',
+    'mail.attachment.get',
   ],
   calendar: [
     'calendar.list',
@@ -796,12 +823,77 @@ for (const app of APPS) {
   });
 }
 
-// Clean and rewrite files/assets
+// Clean and rewrite files/assets and mail/assets
 fs.rmSync(path.join(WORKSPACE, 'files/assets'), { recursive: true, force: true });
 write(path.join(WORKSPACE, 'files/catalog.json'), filesCatalog);
 write(path.join(WORKSPACE, 'files/dataset.json'), filesDataset);
 for (const [asset_id, f] of Object.entries(fileAssets)) {
   write(path.join(WORKSPACE, `files/assets/${asset_id}.txt`), f.text);
+}
+
+const mailCatalog = {
+  schema_version: 'pale.asset-catalog.v1',
+  catalog_id: 'marisol-split-reimbursement-mail',
+  app_id: 'mail',
+  dataset_ref: 'dataset.json',
+  assets: Object.entries(mailAssets).map(([asset_id, a]) => ({
+    schema_version: 'pale.asset-descriptor.v1',
+    asset_id,
+    scope: { level: 'package', app_id: 'mail' },
+    roles: ['content.attachment'],
+    subjects: [{ app_id: 'mail', account_id: 'mail-marisol', object_type: 'message', object_id: a.object_id }],
+    mime_type: 'text/plain',
+    availability: { status: 'ready' },
+    storage: { adapter: 'storage.file', path: `assets/${a.filename}`, packaging: 'bundled' },
+    integrity: { bytes: Buffer.byteLength(a.text), sha256: sha(Buffer.from(a.text)) },
+    provenance: { dataset_id: 'marisol-split-reimbursement-mail', source_ids: ['authored'] },
+    publication: 'public',
+    access: { audience: ['agent'], rule: 'parent_object' },
+    media: {},
+    extensions: [],
+  })),
+  extensions: [],
+};
+
+const mailDataset = {
+  schema_version: 'pale.dataset.v1',
+  dataset_id: 'marisol-split-reimbursement-mail',
+  version: '1.0.0',
+  description: 'Synthetic email attachments for Marisol Vega travel reconciliation.',
+  record_source_ids: ['authored'],
+  sources: [
+    {
+      source_id: 'authored',
+      kind: 'synthetic',
+      description: 'Wholly synthetic email messages and rate-addendum attachment authored for PALE PR #334.',
+      uri: null,
+      license: 'MIT',
+      usage: 'permitted',
+      collection: null,
+      generation: {
+        method: 'deterministic-script',
+        tool: 'build-workspace.cjs',
+        tool_version: '1.2.0',
+        seed: 334,
+        parameters: {},
+      },
+    },
+  ],
+  transformations: ['None. Deterministic synthetic generation from build-workspace.cjs.'],
+  expected_counts: { records: mailMessages.length, assets: Object.keys(mailAssets).length },
+  quality_policy: {
+    duplicate_records: 'reject',
+    duplicate_assets: 'reject',
+    missing_assets: 'allow_declared',
+  },
+  review: { status: 'pending', reviewer: null, notes: 'Automated checks do not replace maintainer review.' },
+};
+
+fs.rmSync(path.join(WORKSPACE, 'mail/assets'), { recursive: true, force: true });
+write(path.join(WORKSPACE, 'mail/catalog.json'), mailCatalog);
+write(path.join(WORKSPACE, 'mail/dataset.json'), mailDataset);
+for (const a of Object.values(mailAssets)) {
+  write(path.join(WORKSPACE, `mail/assets/${a.filename}`), a.text);
 }
 
 const timeline = ['schema: pale.timeline/0.1', 'timezone: ' + TZ, 'start: ' + SESSION_1_START, 'sessions:'];

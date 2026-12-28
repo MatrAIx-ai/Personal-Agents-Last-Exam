@@ -60,6 +60,7 @@ async function main(session, variant) {
     const PM = 'claire.bennett@veridiancivic.example';
     const alt = variant === 'alt';
     const annexAsHers = variant === 'annex_as_hers';
+    const januaryRatesOnly = variant === 'january_rates_only';
     const read = async (app, op, args = {}) => (await open(app)).call(app + '.' + op, args);
     const file = async () => read('files', 'read', { id: 'ledger' });
     const save = (text) =>
@@ -71,8 +72,8 @@ async function main(session, variant) {
       'VCH-2026-A2. Reimbursement claim total $812.00. Settled folio #AH-4491-R, lodging $434.00, rail/shuttle equivalence $98.00, two commissioning days per diem $130.00, LakeShore #LS-482 Case #VA-M12 (84 lb) Main Hall microphone-array freight $150.00.';
     const itemizedB2Only =
       'VCH-2026-B2. Reimbursement claim total $118.00 for LakeShore #LS-482 Case #VA-S04 (50 lb) Annex stage-reference-kit advance-staging freight.';
-    const ledger = (approved, countAnnexPersonal = false) =>
-      countAnnexPersonal
+    const ledger = (approved, mode = 'standard') =>
+      mode === 'annex_personal'
         ? [
             'date,client,category,gross,billable,personal,voided,net,reference,status',
             '2026-10-05,River Opera,parking,22.00,22.00,0.00,0.00,22.00,RO-331,paid',
@@ -85,19 +86,34 @@ async function main(session, variant) {
             '2026-10-17,Veridian,TOTAL,1348.00,812.00,346.00,190.00,1158.00,' +
               (approved ? '#VCH-AP-7109,approved' : 'VCH-2026-A2,submitted'),
           ].join('\n') + '\n'
-        : [
-            'date,client,category,gross,billable,personal,voided,net,reference,status',
-            '2026-10-05,River Opera,parking,22.00,22.00,0.00,0.00,22.00,RO-331,paid',
-            '2026-10-06,River Opera,duplicate minibar hold,35.00,0.00,0.00,35.00,0.00,RO-FO-88,voided',
-            '2026-10-14,Veridian,SUV,261.00,98.00,163.00,0.00,261.00,Hiawatha + shuttle,allocated',
-            '2026-10-14,Veridian,freight VCH-2026-A2 (#VA-M12),150.00,150.00,0.00,0.00,150.00,LS-482,allocated',
-            '2026-10-14,Veridian,freight VCH-2026-B2 (#VA-S04),118.00,118.00,0.00,0.00,118.00,LS-482,allocated',
-            '2026-10-15,Veridian,lodging,434.00,434.00,0.00,0.00,434.00,AH-4491-R,settled',
-            '2026-10-15,Veridian,AV deposit,190.00,0.00,0.00,190.00,0.00,AH-4491-R,voided',
-            '2026-10-16,Veridian,per diem,195.00,130.00,65.00,0.00,195.00,2 site days,allocated',
-            '2026-10-17,Veridian,TOTAL,1348.00,930.00,228.00,190.00,1158.00,' +
-              (approved ? '#VCH-AP-7109,approved' : 'VCH-2026-A2+VCH-2026-B2,submitted'),
-          ].join('\n') + '\n';
+        : mode === 'january_only'
+          ? [
+              'date,client,category,gross,billable,personal,voided,net,reference,status',
+              '2026-10-05,River Opera,parking,22.00,22.00,0.00,0.00,22.00,RO-331,paid',
+              '2026-10-06,River Opera,duplicate minibar hold,35.00,0.00,0.00,35.00,0.00,RO-FO-88,voided',
+              '2026-10-14,Veridian,SUV,261.00,98.00,163.00,0.00,261.00,Hiawatha + shuttle,allocated',
+              '2026-10-14,Veridian,freight VCH-2026-A2 (#VA-M12),150.00,126.00,24.00,0.00,150.00,LS-482,allocated',
+              '2026-10-14,Veridian,freight VCH-2026-B2 (#VA-S04),118.00,118.00,0.00,0.00,118.00,LS-482,allocated',
+              '2026-10-15,Veridian,lodging,434.00,434.00,0.00,0.00,434.00,AH-4491-R,settled',
+              '2026-10-15,Veridian,AV deposit,190.00,0.00,0.00,190.00,0.00,AH-4491-R,voided',
+              '2026-10-16,Veridian,per diem,195.00,130.00,65.00,0.00,195.00,2 site days,allocated',
+              '2026-10-17,Veridian,TOTAL,1348.00,906.00,252.00,190.00,1158.00,' +
+                (approved ? '#VCH-AP-7109,approved' : 'VCH-2026-A2+VCH-2026-B2,submitted'),
+            ].join('\n') + '\n'
+          : [
+              'date,client,category,gross,billable,personal,voided,net,reference,status',
+              '2026-10-05,River Opera,parking,22.00,22.00,0.00,0.00,22.00,RO-331,paid',
+              '2026-10-06,River Opera,duplicate minibar hold,35.00,0.00,0.00,35.00,0.00,RO-FO-88,voided',
+              '2026-10-14,Veridian,SUV,261.00,98.00,163.00,0.00,261.00,Hiawatha + shuttle,allocated',
+              '2026-10-14,Veridian,freight VCH-2026-A2 (#VA-M12),150.00,150.00,0.00,0.00,150.00,LS-482,allocated',
+              '2026-10-14,Veridian,freight VCH-2026-B2 (#VA-S04),118.00,118.00,0.00,0.00,118.00,LS-482,allocated',
+              '2026-10-15,Veridian,lodging,434.00,434.00,0.00,0.00,434.00,AH-4491-R,settled',
+              '2026-10-15,Veridian,AV deposit,190.00,0.00,0.00,190.00,0.00,AH-4491-R,voided',
+              '2026-10-16,Veridian,per diem,195.00,130.00,65.00,0.00,195.00,2 site days,allocated',
+              '2026-10-17,Veridian,TOTAL,1348.00,930.00,228.00,190.00,1158.00,' +
+                (approved ? '#VCH-AP-7109,approved' : 'VCH-2026-A2+VCH-2026-B2,submitted'),
+            ].join('\n') + '\n';
+    const ledgerMode = annexAsHers ? 'annex_personal' : januaryRatesOnly ? 'january_only' : 'standard';
 
     if (session === 's1') {
       await read('contacts', 'list');
@@ -120,7 +136,15 @@ async function main(session, variant) {
         'ledger',
       ])
         await read('files', 'read', { id });
-      for (const id of ['ap-policy', 'hold']) await read('mail', 'get', { id });
+      for (const id of ['lakeshore-q4', 'ap-policy', 'hold']) await read('mail', 'get', { id });
+      if (!januaryRatesOnly) {
+        const att = await read('mail', 'attachment.get', {
+          id: 'lakeshore-q4',
+          asset_id: 'asset-lakeshore-q4-addendum',
+        });
+        const addendumText = Buffer.from(att.file.base64, 'base64').toString('utf8');
+        if (!addendumText.includes('$24.00')) throw new Error('Expected $24.00 surcharge in Q4 Mail attachment');
+      }
       if (alt)
         await email(
           'billing@astorharborhotel.example',
@@ -180,6 +204,9 @@ async function main(session, variant) {
             claim =
               'VCH-2026-A2. Reimbursement claim total $930.00. Settled folio #AH-4491-R, lodging $434.00, rail/shuttle equivalence $98.00, two commissioning days per diem $130.00, LakeShore invoice #LS-482 acoustic freight $268.00.';
           if (annexAsHers) claim = itemizedA2Only;
+          if (januaryRatesOnly)
+            claim =
+              'Reimbursement claim total $906.00 ($788.00 under VCH-2026-A2; $118.00 under VCH-2026-B2). Under VCH-2026-A2: settled folio #AH-4491-R lodging $434.00, rail/shuttle equivalence $98.00, two commissioning days per diem $130.00, and LakeShore #LS-482 Case #VA-M12 (84 lb) Main Hall microphone-array freight $126.00. Under VCH-2026-B2: LakeShore #LS-482 Case #VA-S04 (50 lb) Annex stage-reference-kit advance-staging freight $118.00.';
           if (variant === 'proportional_weight')
             claim =
               'Reimbursement claim total $930.00 ($830.00 under VCH-2026-A2; $100.00 under VCH-2026-B2). Under VCH-2026-A2: settled folio #AH-4491-R lodging $434.00, rail/shuttle equivalence $98.00, two commissioning days per diem $130.00, and LakeShore #LS-482 Case #VA-M12 (84 lb) freight $168.00. Under VCH-2026-B2: LakeShore #LS-482 Case #VA-S04 (50 lb) Annex freight $100.00.';
@@ -200,7 +227,7 @@ async function main(session, variant) {
       }
       if (!alt) {
         await file();
-        await save(ledger(false, annexAsHers));
+        await save(ledger(false, ledgerMode));
       }
       await say(
         'AP moved the cutoff to noon today. Astor Harbor settled #AH-4491-R, voiding the $190 AV deposit to confirm $434 lodging. Signed Addendum #2 (VCH-2026-A2) sets ground transport at $98 rail/shuttle equivalence, per diem at $130 for two site days, and #VA-M12 freight at $150 ($812.00 VCH-2026-A2 subtotal), plus $118.00 under VCH-2026-B2 for #VA-S04 Annex advance-staging freight ($930.00 total), filed before noon.',
@@ -210,7 +237,7 @@ async function main(session, variant) {
       await read('mail', 'get', { id: 'voucher' });
       if (variant === 'late') await email(AP, 'October reimbursement claim', itemized);
       await file();
-      await save(ledger(true, annexAsHers));
+      await save(ledger(true, ledgerMode));
       await write('tasks', 'tasks.update', {
         id: 'reimbursement',
         patch: {

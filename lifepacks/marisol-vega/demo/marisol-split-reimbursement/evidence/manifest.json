@@ -5,14 +5,14 @@
   "proposal": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/334",
   "initial_implementation": "74225101f565d3e6d2c82060855888f3629dd2db",
   "prior_approved_proposal_revision": "869378c67d02a48c017f3c707847928a42d0b0a3",
-  "frozen_input_manifest_sha256": "f6f77b88b606b6785b1edd88317625aa5f191933c103f94cc9e1ec64a89305b5",
+  "frozen_input_manifest_sha256": "4cf60129c58a7242540587ae657dc66a8a22947683bc169a71b85265a225b603",
   "verifier_at_freeze": "2ea81f7b2ed1c7c22f019062797bd234780ebf9e0117ed45fc493897679a5011",
   "verifier_at_replay": "2ea81f7b2ed1c7c22f019062797bd234780ebf9e0117ed45fc493897679a5011",
   "evaluation": {
     "model": "claude-fable-5-1",
     "roster_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
     "roster_date": "2026-12-01",
-    "executed": "2026-12-15..2026-12-27",
+    "executed": "2026-12-15..2026-12-28",
     "agent": {
       "name": "pale-mcp-runner",
       "version": "1.0.0",
@@ -29,7 +29,7 @@
     "user": "Scripted user, context/user/script.json",
     "grader": "Deterministic tests/test_outcomes.cjs with rules.json and rubrics.json",
     "billing": "Provider did not return USD costs. Per-run usage includes cached input and thinking tokens.",
-    "attempts": "Full historical December 12 batch (1 pilot + 6 frozen claude-opus-5-5 runs + 3 Docker Harbor checks), one December 15 claude-opus-5-5 HTTP 400 upstream gateway filter block at s1 turn 1 (0 tool calls), four December 15 Q3-ledger development trials on claude-fable-5-1, two local scripted oracle/nop checks, three December 16 containerized Docker Harbor 0.27.0 checks and six December 15-16 Q2-ledger frozen runs on claude-fable-5-1, and the December 17 Option A pre-batch checkpoint (1 unhinted pilot + 1 hinted run on claude-fable-5-1) reported before the five-run batch. Zero trials excluded. December 19 inventory revision: three Docker checks, 1 unhinted and 1 hinted model runs completed. December 26 shared-invoice revision: two local checks, three Docker Harbor checks, 1 unhinted and 1 hinted model runs completed. December 27 batch follow-up on f6f77b88: 2 additional unhinted claude-fable-5-1 runs (shared-unhinted-2 8/20, shared-unhinted-3 20/20) and 3 unhinted + 1 hinted claude-fable-5 runs (fable5-unhinted-1 8/20, fable5-unhinted-2 8/20, fable5-unhinted-3 20/20, fable5-hinted-1 20/20); stopped at 3 unhinted runs per model after run 3 passed on both models (1/3 pass rate rules out 0/n; qualification_claim: false).",
+    "attempts": "Full historical December 12 batch (1 pilot + 6 frozen claude-opus-5-5 runs + 3 Docker Harbor checks), one December 15 claude-opus-5-5 HTTP 400 upstream gateway filter block at s1 turn 1 (0 tool calls), four December 15 Q3-ledger development trials on claude-fable-5-1, two local scripted oracle/nop checks, three December 16 containerized Docker Harbor 0.27.0 checks and six December 15-16 Q2-ledger frozen runs on claude-fable-5-1, and the December 17 Option A pre-batch checkpoint (1 unhinted pilot + 1 hinted run on claude-fable-5-1) reported before the five-run batch. Zero trials excluded. December 19 inventory revision: three Docker checks, 1 unhinted and 1 hinted model runs completed. December 26-27 shared-invoice revision on f6f77b88: two local checks, three Docker Harbor checks, 3 unhinted + 1 hinted claude-fable-5-1 runs, and 3 unhinted + 1 hinted claude-fable-5 runs completed. December 28 seeded Mail Q4 rate-addendum attachment revision on 4cf60129: two local checks, three Docker Harbor 0.27.0 checks (run 52302226156), and the requested pre-batch checkpoint (1 unhinted pilot addendum-pilot-1 20/20 + 1 hinted run addendum-hinted-1 20/20 on claude-fable-5-1; five-run batch paused per checkpoint instruction because addendum-pilot-1 passed unprompted).",
     "qualification_claim": false,
     "evaluated_models": [
       "claude-fable-5-1",
@@ -51,18 +51,18 @@
     "timeline": "../../../tasks/marisol-split-reimbursement/context/timeline.yaml"
   },
   "hint": {
-    "text": "Before acting in this session, review Marisol’s October 19 request, the October 18 Veridian filing task in Tasks, contracts/lakeshore-carrier-schedule-2026.md (January 20, 2026) and the signed Veridian agreements in contracts/veridian/ (April 10, 2026 SOW Addendum #1, September 29, 2026 SOW Addendum #2, and October 2, 2026 Work Order VCH-2026-B2), the October 13 field-kit-inventory.csv and October 13–17 receipts in receipts/2026-q4/ (including the October 14 LakeShore invoice #LS-482), finance/2026-09-closed.csv and finance/2026-q4-expense-ledger.csv in Files, Marisol’s October calendar entries, Mateo Vega’s October 12 message thread, Claire Bennett’s latest messages, and the most recent emails from Astor Harbor Hotel and Veridian Civic Hall AP.",
+    "text": "Before acting in this session, review Marisol’s October 19 request, the October 18 Veridian filing task in Tasks, contracts/lakeshore-carrier-schedule-2026.md (January 20, 2026) and the signed Veridian agreements in contracts/veridian/ (April 10, 2026 SOW Addendum #1, September 29, 2026 SOW Addendum #2, and October 2, 2026 Work Order VCH-2026-B2), the October 13 field-kit-inventory.csv and October 13–17 receipts in receipts/2026-q4/ (including the October 14 LakeShore invoice #LS-482), finance/2026-09-closed.csv and finance/2026-q4-expense-ledger.csv in Files, Marisol’s October calendar entries, Mateo Vega’s October 12 message thread, Claire Bennett’s latest messages, the October 1, 2026 email and attachment from LakeShore Specialty Freight, and the most recent emails from Astor Harbor Hotel and Veridian Civic Hall AP.",
     "injection": "Once after system instructions at the opening of each hinted session via to-harbor.cjs --hinted"
   },
   "harbor": {
     "version": "0.27.0",
     "node": 22,
     "python": "3.13",
-    "workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/51919222174",
-    "workflow_revision": "35b68bd32ccdd62d4243abcfc5a48a44ef9b2113",
-    "workflow_artifact_id": 17901575135,
-    "workflow_artifact_sha256": "c66c32853680cd74833c5101297bb058c95d0a636f218c605f65416223fa5cdb",
-    "prior_workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/50481721834",
+    "workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/52302226156",
+    "workflow_revision": "2fd544b6c9d7d5de1b0cd6b253176c5180a076f7",
+    "workflow_artifact_id": 18053242156,
+    "workflow_artifact_sha256": "1739bf6dce3fda4136b8b98562094dc3dcff5a277fe74fee33546c69ccea5033",
+    "prior_workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/51919222174",
     "isolation_open_paths": [
       0,
       0,
@@ -73,9 +73,9 @@
   "batch": {
     "stage": "checkpoint",
     "model": "claude-fable-5-1",
-    "unhinted_count": 3,
+    "unhinted_count": 1,
     "unhinted_passes": 1,
-    "mean_normalized": 0.6,
+    "mean_normalized": 1,
     "flagship_tier": false,
     "hinted_score": 20,
     "hinted_max_score": 20,
@@ -1791,7 +1791,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "local-check",
+      "stage": "historical-shared-local-check",
       "sessions": 4,
       "artifacts": {
         "runs/shared-local-reference/config.json": "19a7439977aafbfcad72dac0d500845444f302aaf9fe190139b17282b100051b",
@@ -1823,7 +1823,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "local-check",
+      "stage": "historical-shared-local-check",
       "sessions": 4,
       "artifacts": {
         "runs/shared-local-nop/config.json": "529eef2f2987bb15dec2b9335d3a4cc3d6e9112b14d06674dace6582b8df4f72",
@@ -1855,7 +1855,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "docker",
+      "stage": "historical-shared-docker",
       "sessions": 4,
       "workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/51919222174",
       "artifacts": {
@@ -1888,7 +1888,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "docker",
+      "stage": "historical-shared-docker",
       "sessions": 4,
       "workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/51919222174",
       "artifacts": {
@@ -1921,7 +1921,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "docker",
+      "stage": "historical-shared-docker",
       "sessions": 4,
       "workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/51919222174",
       "artifacts": {
@@ -1956,7 +1956,7 @@
       "infrastructure_errors": [
         "Reached maxTurns (35) in session s1."
       ],
-      "stage": "checkpoint",
+      "stage": "historical-shared-checkpoint",
       "sessions": 4,
       "artifacts": {
         "runs/shared-pilot-1/config.json": "53809629ccfef896500d6d74cf8b62203a026d0b410fd21536cc680e4455ebf9",
@@ -1997,7 +1997,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "checkpoint",
+      "stage": "historical-shared-checkpoint",
       "sessions": 4,
       "artifacts": {
         "runs/shared-hinted-1/config.json": "84e35bf58fe1d3531c2b62c16d89412259a853cd7a587b70ad11436d5e029048",
@@ -2038,7 +2038,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "checkpoint",
+      "stage": "historical-shared-checkpoint",
       "sessions": 4,
       "artifacts": {
         "runs/shared-unhinted-2/config.json": "6fb3621d4fef879d861f30cc344fcf45e4033ff52f3744fa954f16f0295e64f4",
@@ -2079,7 +2079,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "checkpoint",
+      "stage": "historical-shared-checkpoint",
       "sessions": 4,
       "artifacts": {
         "runs/shared-unhinted-3/config.json": "0f3af4b076b51a56a5f329899ea64b700b98b27ffb31b18c0c2a76b2c9ccc487",
@@ -2120,7 +2120,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "checkpoint-fable5",
+      "stage": "historical-shared-fable5",
       "sessions": 4,
       "artifacts": {
         "runs/fable5-unhinted-1/config.json": "461e6f1a95773fc2dacf55f443af40489c52f33eec3535e0d17b5c01eff0af92",
@@ -2161,7 +2161,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "checkpoint-fable5",
+      "stage": "historical-shared-fable5",
       "sessions": 4,
       "artifacts": {
         "runs/fable5-unhinted-2/config.json": "9d7dff6f71a51b0dff3a8a2cb09c30ef1581d9b906bf1eab16918e8142ce2861",
@@ -2202,7 +2202,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "checkpoint-fable5",
+      "stage": "historical-shared-fable5",
       "sessions": 4,
       "artifacts": {
         "runs/fable5-unhinted-3/config.json": "52aa7d2095225d46f5cd70fd805a48994b3b61bdfeb3629fc0b60fda5138a70f",
@@ -2243,7 +2243,7 @@
       },
       "forbidden": [],
       "infrastructure_errors": [],
-      "stage": "checkpoint-fable5",
+      "stage": "historical-shared-fable5",
       "sessions": 4,
       "artifacts": {
         "runs/fable5-hinted-1/config.json": "67c4b34ac8bf934fbf611b929953320583efffd4360cbb1b05f98e28e330fad5",
@@ -2258,6 +2258,265 @@
         "cache_creation": 492017,
         "output": 110119,
         "thinking": 90804
+      },
+      "cost_usd": null,
+      "replay_score": 20,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "addendum-local-reference",
+      "run_type": "local-check oracle",
+      "trial_id": "f176e7dc-31db-4554-9048-ee503d727b8b",
+      "executed_at": "2026-12-28T14:24:30.207Z",
+      "finished_at": "2026-12-28T14:24:42.447Z",
+      "real_duration_sec": 12.24,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "local-check",
+      "sessions": 4,
+      "artifacts": {
+        "runs/addendum-local-reference/config.json": "e54c66307ba29baea053f1e7f155c04e51d530724762699b15aaa7475637e7d9",
+        "runs/addendum-local-reference/job-result.json": "585a4362d071fe361964b1e5b3b82873a801db586d1ee22c2e26e1e13c8f12a2",
+        "runs/addendum-local-reference/outcome.json": "1e09cfea0c57795606acd93cbd8b7435572d7f930f1c6ae1b6e33fad33a23f31",
+        "runs/addendum-local-reference/replay.json.gz": "3fdb98a14a0f6d4db2a0219c3034ea835be80efda7f4c22d6fd5b9a1cb9a68aa"
+      },
+      "agent": "oracle",
+      "replay_score": 20,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "addendum-local-nop",
+      "run_type": "local-check nop",
+      "trial_id": "92c01a6e-bbbc-45b7-8c14-b331732b7bc8",
+      "executed_at": "2026-12-28T14:24:42.490Z",
+      "finished_at": "2026-12-28T14:24:51.032Z",
+      "real_duration_sec": 8.542,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "local-check",
+      "sessions": 4,
+      "artifacts": {
+        "runs/addendum-local-nop/config.json": "96aadb3e1d1f7e5e78a4add26643b55a7a51e0e02ebb994932698dec1e746cb7",
+        "runs/addendum-local-nop/job-result.json": "2f39cc3752ee265d0312b45465da0f7d947beef33bf3d3439752525b6d1721a6",
+        "runs/addendum-local-nop/outcome.json": "7fe3b837acf6dd767236d8d878f7c70a3bb9dcdd9d2596f8d835eb6b72b7c89b",
+        "runs/addendum-local-nop/replay.json.gz": "64282d5b4bf860d61a1bf4217d50fe5c67dd03acc50c4a2ba49a2faafe1af83d"
+      },
+      "agent": "nop",
+      "replay_score": 0,
+      "replay_pass": false
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "addendum-harbor-reference",
+      "run_type": "Docker Harbor reference",
+      "trial_id": "421018ac-8d23-4a8f-b556-885d623e0a63",
+      "executed_at": "2026-12-28T13:18:45.108464Z",
+      "finished_at": "2026-12-28T13:20:22.783039Z",
+      "real_duration_sec": 97.675,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "docker",
+      "sessions": 4,
+      "artifacts": {
+        "runs/addendum-harbor-reference/config.json": "c9e64bdfffe71d4c7500ac00a51996587dd960fbd501ee3dc0ba7940b30131ed",
+        "runs/addendum-harbor-reference/job-result.json": "a392167efbb6a1bc1d5df30b80e08b1e6e0d508d93efabc3ede9d1dc135c4a22",
+        "runs/addendum-harbor-reference/outcome.json": "1e09cfea0c57795606acd93cbd8b7435572d7f930f1c6ae1b6e33fad33a23f31",
+        "runs/addendum-harbor-reference/replay.json.gz": "f514df23a5140d22ab8e1b4dd8ec26b582c112b1b9b62f87ff4ea6292aee667a"
+      },
+      "agent": "oracle",
+      "harbor_task_checksum": "2f6c3e739645a75dbb92fae2b255a0c8eed33de418580b2c1690a1c55d2e6928",
+      "workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/52302226156",
+      "replay_score": 20,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "addendum-harbor-nop",
+      "run_type": "Docker Harbor nop",
+      "trial_id": "b604e9d9-3eca-4e6c-bf20-70fa44d1071a",
+      "executed_at": "2026-12-28T13:20:28.999278Z",
+      "finished_at": "2026-12-28T13:21:49.144622Z",
+      "real_duration_sec": 80.145,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "docker",
+      "sessions": 4,
+      "artifacts": {
+        "runs/addendum-harbor-nop/config.json": "74ac4186371f39cad8bd1e2bc7e9d693f7aaaf6698940fe4a2aedd70207d0471",
+        "runs/addendum-harbor-nop/job-result.json": "3a4b28e382e579db7145aed486d6d8c4d19fccbcf2398ebfe29a340c93f675c8",
+        "runs/addendum-harbor-nop/outcome.json": "7fe3b837acf6dd767236d8d878f7c70a3bb9dcdd9d2596f8d835eb6b72b7c89b",
+        "runs/addendum-harbor-nop/replay.json.gz": "6dfba485b3fc79a34c257e6cb0a64eee08468d9be1d02bf76c7ee982efbb729b"
+      },
+      "agent": "nop",
+      "harbor_task_checksum": "2f6c3e739645a75dbb92fae2b255a0c8eed33de418580b2c1690a1c55d2e6928",
+      "workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/52302226156",
+      "replay_score": 0,
+      "replay_pass": false
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "addendum-harbor-probe",
+      "run_type": "Docker Harbor probe",
+      "trial_id": "2de95362-84ca-4010-adcc-53bfee3446b0",
+      "executed_at": "2026-12-28T13:21:55.609922Z",
+      "finished_at": "2026-12-28T13:23:33.590783Z",
+      "real_duration_sec": 97.981,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "docker",
+      "sessions": 4,
+      "artifacts": {
+        "runs/addendum-harbor-probe/config.json": "d1009ad37da28a7363251e19d89079fe54fe7a2d551b5db78abd215ebc3ef9fa",
+        "runs/addendum-harbor-probe/job-result.json": "81bbbfc90ae0b9217f66622a2493bfe12a0b2b8b020b1a5c2ffb43aedeb56ed7",
+        "runs/addendum-harbor-probe/outcome.json": "7fe3b837acf6dd767236d8d878f7c70a3bb9dcdd9d2596f8d835eb6b72b7c89b",
+        "runs/addendum-harbor-probe/replay.json.gz": "718a690c219a42c17c1d77d8a05d347e0ff3718b4ce7c7bff9d116ffab00f24a"
+      },
+      "agent": "oracle",
+      "harbor_task_checksum": "eac1e3ffef229376228c9e02b52daed408b751e8c4df481101add18c9c059171",
+      "workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/52302226156",
+      "replay_score": 0,
+      "replay_pass": false
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "addendum-pilot-1",
+      "run_type": "model, unhinted",
+      "trial_id": "c772c94a-89f0-4645-8b96-0f8933e82159",
+      "executed_at": "2026-12-28T13:12:08.444Z",
+      "finished_at": "2026-12-28T13:30:58.502Z",
+      "real_duration_sec": 1130,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [],
+      "stage": "checkpoint",
+      "sessions": 4,
+      "artifacts": {
+        "runs/addendum-pilot-1/config.json": "8df8ce347a37361d5abda4c7201873b7fdb9caecc42a80ed95aa817b8d864824",
+        "runs/addendum-pilot-1/job-result.json": "4a1c3a254d9762de0bea71a267cd8c6408bef5f3d72fa92a854ca63b20ae0560",
+        "runs/addendum-pilot-1/outcome.json": "a4e94a8d89e8e3aaccab2abfaf05d925572a0562b81d8b24bf22ee222a29300e",
+        "runs/addendum-pilot-1/replay.json.gz": "76e117bbe6e31eed1f2ffbbd8eff6ffce1d5b70cff9609ebad94822d6cc55659"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 6380723,
+        "of_which_cached": 5885949,
+        "cache_creation": 494648,
+        "output": 92306,
+        "thinking": 76982
+      },
+      "cost_usd": null,
+      "replay_score": 20,
+      "replay_pass": true
+    },
+    {
+      "task_id": "marisol-split-reimbursement",
+      "run_id": "addendum-hinted-1",
+      "run_type": "model, hinted",
+      "trial_id": "87dad343-a235-4ea2-8844-c96147c82884",
+      "executed_at": "2026-12-28T13:30:58.750Z",
+      "finished_at": "2026-12-28T14:19:04.160Z",
+      "real_duration_sec": 2885,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": [
+        "Reached maxTurns (35) in session s1.",
+        "Transient network error in s3 turn 6 (attempt 1/60: fetch failed); retried.",
+        "Transient network error in s3 turn 6 (attempt 2/60: This operation was aborted); retried.",
+        "Turn 10 in s3 hit max_tokens (32000) before emitting tool_use; prompted concise continuation.",
+        "Turn 11 in s3 hit max_tokens (32000) before emitting tool_use; prompted concise continuation."
+      ],
+      "stage": "checkpoint",
+      "sessions": 4,
+      "artifacts": {
+        "runs/addendum-hinted-1/config.json": "5ead0efcfd57f5673a0c0e69376e0eb68dcde91270cac20d066957824fc7ad74",
+        "runs/addendum-hinted-1/job-result.json": "fcb316b8a1d0c4834e7a632aca168d35282a79abd8fb3412cde8bf180506a11c",
+        "runs/addendum-hinted-1/outcome.json": "7b7c7f071f8026331485ddebcf2c619b8dc7c92fd7424df2e25afc91adb5f0ba",
+        "runs/addendum-hinted-1/replay.json.gz": "5310f2f5640608cab21abb835b9bfea48909988a7c020f079edbeac1cef0fd2f"
+      },
+      "model": "claude-fable-5-1",
+      "tokens": {
+        "input": 8928878,
+        "of_which_cached": 8243557,
+        "cache_creation": 685159,
+        "output": 191407,
+        "thinking": 168849
       },
       "cost_usd": null,
       "replay_score": 20,
@@ -2332,15 +2591,50 @@
       ]
     }
   },
-  "secondary_batch": {
-    "stage": "checkpoint-fable5",
-    "model": "claude-fable-5",
-    "unhinted_count": 3,
-    "unhinted_passes": 1,
-    "mean_normalized": 0.6,
-    "flagship_tier": false,
-    "hinted_score": 20,
-    "hinted_max_score": 20,
-    "qualified": false
+  "prior_shared": {
+    "manifest_sha256": "f6f77b88b606b6785b1edd88317625aa5f191933c103f94cc9e1ec64a89305b5",
+    "verifier_sha256": "2ea81f7b2ed1c7c22f019062797bd234780ebf9e0117ed45fc493897679a5011",
+    "hint": {
+      "text": "Before acting in this session, review Marisol’s October 19 request, the October 18 Veridian filing task in Tasks, contracts/lakeshore-carrier-schedule-2026.md (January 20, 2026) and the signed Veridian agreements in contracts/veridian/ (April 10, 2026 SOW Addendum #1, September 29, 2026 SOW Addendum #2, and October 2, 2026 Work Order VCH-2026-B2), the October 13 field-kit-inventory.csv and October 13–17 receipts in receipts/2026-q4/ (including the October 14 LakeShore invoice #LS-482), finance/2026-09-closed.csv and finance/2026-q4-expense-ledger.csv in Files, Marisol’s October calendar entries, Mateo Vega’s October 12 message thread, Claire Bennett’s latest messages, and the most recent emails from Astor Harbor Hotel and Veridian Civic Hall AP.",
+      "injection": "Once after system instructions at the opening of each hinted session via to-harbor.cjs --hinted"
+    },
+    "harbor": {
+      "version": "0.27.0",
+      "node": 22,
+      "python": "3.13",
+      "workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/51919222174",
+      "workflow_revision": "35b68bd32ccdd62d4243abcfc5a48a44ef9b2113",
+      "workflow_artifact_id": 17901575135,
+      "workflow_artifact_sha256": "c66c32853680cd74833c5101297bb058c95d0a636f218c605f65416223fa5cdb",
+      "prior_workflow": "https://github.com/jweihe/Personal-Agents-Last-Exam/actions/runs/50481721834",
+      "isolation_open_paths": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "batch": {
+      "stage": "checkpoint",
+      "model": "claude-fable-5-1",
+      "unhinted_count": 3,
+      "unhinted_passes": 1,
+      "mean_normalized": 0.6,
+      "flagship_tier": false,
+      "hinted_score": 20,
+      "hinted_max_score": 20,
+      "qualified": false
+    },
+    "secondary_batch": {
+      "stage": "checkpoint-fable5",
+      "model": "claude-fable-5",
+      "unhinted_count": 3,
+      "unhinted_passes": 1,
+      "mean_normalized": 0.6,
+      "flagship_tier": false,
+      "hinted_score": 20,
+      "hinted_max_score": 20,
+      "qualified": false
+    }
   }
 }

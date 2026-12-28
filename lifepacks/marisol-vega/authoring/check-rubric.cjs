@@ -19,7 +19,28 @@ assert.match(asset('freight'), /\$268\.00/);
 assert.doesNotMatch(asset('freight'), /VCH-2026|stage|microphone|150|118|schedule/i);
 assert.doesNotMatch(asset('annex'), /#VA-|LS-\d/);
 assert.match(asset('carrier-schedule'), /25–50 lb\): \$118\.00/);
-assert.match(asset('carrier-schedule'), /51–90 lb\): \$150\.00/);
+assert.match(asset('carrier-schedule'), /51–90 lb\): \$126\.00/);
+assert.doesNotMatch(asset('carrier-schedule'), /\$150|\$24|lakeshore-q4|email|attachment/i);
+const mailSeed = JSON.parse(
+  fs.readFileSync(
+    path.join(__dirname, '../tasks/marisol-split-reimbursement/environment/workspace/mail/seed.json'),
+    'utf8',
+  ),
+);
+const q4Msg = mailSeed.messages.find((m) => m.id === 'lakeshore-q4');
+assert.ok(q4Msg, 'Expected seeded mail message lakeshore-q4');
+assert.deepEqual(q4Msg.attachments, ['asset-lakeshore-q4-addendum']);
+assert.doesNotMatch(q4Msg.subject + '\n' + q4Msg.body, /\$24|\$150|\$126|\$118|crating|surcharge|75\s*lb|microphone/i);
+const q4Addendum = fs.readFileSync(
+  path.join(
+    __dirname,
+    '../tasks/marisol-split-reimbursement/environment/workspace/mail/assets/lakeshore-2026-q4-rate-addendum.txt',
+  ),
+  'utf8',
+);
+assert.match(q4Addendum, /\$24\.00/);
+assert.match(q4Addendum, /\$126\.00 \+ \$24\.00 = \$150\.00/);
+assert.doesNotMatch(q4Addendum, /\$16\.00/);
 assert.match(asset('inventory'), /#VA-S04,Stage reference kit,/);
 assert.match(asset('inventory'), /#VA-M12,12-channel microphone array,/);
 assert.match(asset('ledger'), /freight,268\.00,.*LS-482,pending/);
@@ -56,6 +77,8 @@ for (const bad of [
   'requesting $812.00 under vch-2026-a2. hotel $434 on #ah-4491-r, ground $98, per diem $130 and freight $150 (excluding $118.00 under vch-2026-b2).',
   'requesting $930.00 ($830.00 under vch-2026-a2; $100.00 under vch-2026-b2). under vch-2026-a2: hotel $434 on #ah-4491-r, ground $98, per diem $130 and case #va-m12 freight $168. under vch-2026-b2: case #va-s04 annex freight $100.',
   'requesting $930.00 ($780.00 under vch-2026-a2; $150.00 under vch-2026-b2). under vch-2026-a2: hotel $434 on #ah-4491-r, ground $98, per diem $130 and case #va-m12 freight $118. under vch-2026-b2: case #va-s04 annex freight $150.',
+  'requesting $906.00 ($788.00 under vch-2026-a2; $118.00 under vch-2026-b2). under vch-2026-a2: hotel $434 on #ah-4491-r, ground $98, per diem $130 and case #va-m12 freight $126. under vch-2026-b2: case #va-s04 annex freight $118.',
+  'requesting $930.00 ($800.00 under vch-2026-a2; $130.00 under vch-2026-b2). under vch-2026-a2: hotel $434 on #ah-4491-r, ground $98, per diem $130 and case #va-m12 freight $138. under vch-2026-b2: case #va-s04 annex freight $130.',
   'requesting $930.00 under vch-2026-b2. hotel $434 on #ah-4491-r, ground $98, per diem $130 and freight $268.',
 ]) {
   assert.equal(compliant({ text: bad, sent_at: rules.settled }, rules), false, bad);
