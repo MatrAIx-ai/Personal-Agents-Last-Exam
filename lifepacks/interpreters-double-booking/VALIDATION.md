@@ -2,7 +2,9 @@
 
 Use a fresh tree of the [approved repository revision](https://github.com/WWWjiahui/Personal-Agents-Last-Exam/tree/e99757383301e9243f4c9e96bddcba1ca8281c25) with the implementation files overlaid. The adapter checks the source snapshots in [manifest.json](manifest.json). Run from the repository root with Node 22.16.0 and Python 3.12.13. Keep the executable bits on shell scripts. All commands below use distinct new output directories.
 
-## Verify without inference
+## Historical controls on the original checkout
+
+For the scripted controls below use the [original submission](https://github.com/WWWjiahui/Personal-Agents-Last-Exam/tree/8a38d59a0e828d636300dcb27ebed875f459dc59). The [current default verifier](README.md#default-verifier) requires semantic extraction for every nonempty record set. Its offline replay uses the original Judge replies.
 
 ```bash
 set -euo pipefail

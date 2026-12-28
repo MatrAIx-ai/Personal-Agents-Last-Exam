@@ -26,12 +26,39 @@ def locate(src):
     if name=='manifest.json':return batch/'frozen-package.json'
     if name=='README.md':return batch/'frozen-readme.md'
     return pack/name
+# Verify both the original ledger and the declared packaging changes.
+updates = {
+    "tasks/interpreters-double-booking/tests/judge.json": [
+        "dd6c74553befc921f7809ea792378db417d86cb128302a9230a8dcee46258ac6",
+        "a942e6c4419f32e125c817ad0231d77a3303a95a0b4869a014f324868c8eccd8"
+    ],
+    "tasks/interpreters-double-booking/tests/test_outcomes.cjs": [
+        "25a5a8d7da952962646813d65fbedf1d00158e187303f48e023e40e3b0d887e5",
+        "cb9cfa786777f5e71baeecaaeca4a64d92575c1b2cf842245303e1f25ceae4dd"
+    ],
+    "tasks/interpreters-double-booking/tests/rubrics.yaml": [
+        "aac1e187fcf423017b2ff2a56c40d2ed429deb2c69449b909db4dbc763227667",
+        "03ff338ea8edb7abccfbe887a9a2284b67b611a0738b5df8337e99d85b9f8066"
+    ],
+    "authoring/runtime/transport.cjs": [
+        "e9610b50bdad04aa286129526a2edc32b0f63bc8c5fce84794af6690b8890dd4",
+        "1b290aa839f05e99a9d4fd440a671f636f13f52be90482f7ff2ccb85586ce777"
+    ]
+}
+def verify_file(src, expected):
+    file = locate(src)
+    key = str(file.relative_to(pack))
+    if key in updates:
+        before, after = updates[key]
+        assert expected == before, src
+        expected = after
+    assert sha(file) == expected, src
 for pins in [batch/'input.sha256',*(base/'calibration').glob('cal*/pins.sha256')]:
     for row in pins.read_text().splitlines():
         expected,name=row.split('  ',1)
-        assert sha(locate(name))==expected,name
+        verify_file(name,expected)
 prior=read(batch/'frozen-package.json')
-for k,v in prior['files'].items():assert sha(locate('lifepacks/'+pack.name+'/'+k))==v,k
+for k,v in prior['files'].items():verify_file('lifepacks/'+pack.name+'/'+k,v)
 assert read(pack/'manifest.json')['package_version']==prior['package_version']
 for i in ['cal1','cal2']:
     assert read(base/'calibration'/i/'labels.json')==read(base/'calibration/cal1/labels.json')
