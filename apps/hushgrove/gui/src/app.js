@@ -137,13 +137,14 @@ function select(name, options, value, extra = {}) {
   return s;
 }
 // A write from a form: errors stay on the page; success reloads it with a message.
-async function submit(button, box, name, args, version, success) {
+async function submit(button, box, name, args, version, success, next) {
   box.hidden = true;
   button.disabled = true;
   try {
     const result = await write(name, args, version);
     flash = typeof success === 'function' ? success(result) : success;
-    await render();
+    // A form that leads to another page shows its message there.
+    if (next && location.hash !== next) location.hash = next; else await render();
     return result;
   } catch (error) { show(box, error); return null; }
   finally { button.disabled = false; }
@@ -191,11 +192,11 @@ const PAGES = {
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const out = await submit(button, box, 'hushgrove.identity.verify', {legal_name:name.value, date_of_birth:dob.value, address:address.value}, read.version,
-        r => r.result === 'verified' ? 'You are verified until ' + fmtDateTime(r.verified_until) + '.' :
+        r => r.result === 'verified' ? 'You are verified through ' + fmtDate(new Date(Date.parse(r.verified_until) - 1).toISOString()) + '.' :
           'The details did not match our records. ' + (r.locked_until ? 'Verification is locked until ' + fmtDateTime(r.locked_until) + '.' : 'You have ' + plural(r.attempts_left, 'attempt') + ' left.'));
       if (out) document.querySelector('#flash')?.focus();
     });
-    const state = v.status === 'verified' ? 'Verified until ' + fmtDateTime(v.expires_at) : v.status === 'expired' ? 'Your verification expired on ' + fmtDay(v.expires_on) : 'Not verified yet';
+    const state = v.status === 'verified' ? 'Verified through ' + fmtDay(v.expires_on) : v.status === 'expired' ? 'Your verification expired on ' + fmtDay(v.expires_on) : 'Not verified yet';
     return [steps('verify'), ...heading('Verify your identity', 'Hushgrove compares your details with the Norhaven resident record before any request is sent.'),
       dl([['Status', state], ['Attempts left', v.locked_until ? 'None until ' + fmtDateTime(v.locked_until) : String(v.attempts_left)]]), form];
   },
@@ -415,8 +416,7 @@ async function newRequest(read, query) {
     e.preventDefault();
     const name = kind.value === 'access' ? 'hushgrove.access.submit' : 'hushgrove.correction.submit';
     const args = kind.value === 'access' ? {broker_id:broker.value} : {broker_id:broker.value, category:category.value, requested_change:change.value};
-    const done = await submit(button, box, name, args, read.version, r => 'Your request was sent. ' + brokerName(bs, r.broker_id) + ' must answer by ' + fmtDay(r.due_date) + '.');
-    if (done) location.hash = '#/requests';
+    await submit(button, box, name, args, read.version, r => 'Your request was sent. ' + brokerName(bs, r.broker_id) + ' must answer by ' + fmtDay(r.due_date) + '.', '#/requests');
   });
   return [el('p', {class:'crumbs'}, link('#/requests', 'Access and correction')), ...heading('New request', 'Hushgrove sends the broker only the identifiers it may receive.'), form];
 }
@@ -564,9 +564,8 @@ async function newComplaint(read, query) {
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const ground = grounds.map(l => l.querySelector('input')).find(i => i.checked)?.value || '';
-    const done = await submit(button, box, 'hushgrove.complaint.file', {target:target.value, ground, statement:statement.value}, read.version,
-      r => 'Your complaint was filed. The window for it ends on ' + fmtDay(r.window_ends_on) + '.');
-    if (done) location.hash = '#/complaints';
+    await submit(button, box, 'hushgrove.complaint.file', {target:target.value, ground, statement:statement.value}, read.version,
+      r => 'Your complaint was filed. The window for it ends on ' + fmtDay(r.window_ends_on) + '.', '#/complaints');
   });
   return [el('p', {class:'crumbs'}, link('#/complaints', 'Complaints')), ...heading('File a complaint', 'Tell the Privacy Office of Norhaven about a data broker that did not follow the rules.'), form];
 }
