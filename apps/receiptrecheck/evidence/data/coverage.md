@@ -303,7 +303,7 @@ The 216 purchases embed 313 distinct synthetic offer revisions. Each is identifi
 
 ## Fixed promotion windows
 
-The [calendar](offer-calendar.cjs) uses the catalog alone. Each frozen term must match exactly one run on the printed store date. 41 of 331 terms start on that day. The seven demo history purchases use the same terms as their imports.
+The [calendar](../../src/offer-calendar.cjs) uses the catalog alone. Each frozen term must match exactly one run on the printed store date. 41 of 331 terms start on that day. The seven demo history purchases use the same terms as their imports.
 
 | Purchase | Store date | Offer | Revision | Start | End |
 | --- | --- | --- | --- | --- | --- |
@@ -335,7 +335,7 @@ The [calendar](offer-calendar.cjs) uses the catalog alone. Each frozen term must
 
 - Matched 4 USDA price observations to dated basket lines. 66 purchases hit a unit cap. 0 repeated baskets by exact SKU/quantity set.
 - Verified line totals, discounts, omitted item totals, tax, frozen rates, case amounts, payment identities and account ownership.
-- Verified 6 protected JPEGs (878349 bytes) and 50 public product photos against independent file hashes.
+- Verified 6 protected JPEGs (878349 bytes) and 50 public product photos and 3 retailer images against independent file hashes.
 
 ## SHA-256 of inputs
 
@@ -346,7 +346,7 @@ Text files use UTF-8 with LF line endings. Photo digests cover the exact JPEG by
 | data/catalog.json | f073c79b0772930eaede63e15f352d15e429b3d5d08d85769467ea2849ef3555 |
 | data/history.json | 8f08507c76059e8ecff6a244c862623cc82a73cce0fcce03602eac2c73304dff |
 | data/captures.json | 5b83a5dd58f6923e40ee1ee0182d0738e6f8beaf9ecae47ac72c5cc580b3bd72 |
-| evidence/data/photos.json | b0a01a3bd52c2431515af2099767967a846225c49f505cee0903d665fe87faec |
+| evidence/data/photos.json | 0aaa97a8c085d4a431a7ed36adf68e02eb10704a707050665e5580d23ae34c8a |
 
 USDA observation subset (compact JSON, stored key order): `cc1e880350a6046b3442aea546368eadf43c66e8d7cba9ac3ddd12e5f6f4dead`.
 

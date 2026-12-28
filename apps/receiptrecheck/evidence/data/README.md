@@ -40,7 +40,7 @@ Private shopper histories and merchant reward decisions were unavailable. The [h
 
 **Frozen terms.** A shopper saves an offer by ID. The activation records the displayed revision. The printed store date selects a single applicable interval at submission. The September 8 paper uses the September 5–13, 2021 hummus promotion (revision 1, limit one). The December 2–13, 2026 promotion is revision 102 with a limit of two. Both pay 50¢ per unit. The [MCP run](../mcp.json) shows which revision was used.
 
-The [synthetic calendar](offer-calendar.cjs) takes only catalog data. Each December campaign keeps its own dates. Regular seven-day runs extend backward and forward to cover 2025 and 2026, with fourteen-day runs for the listed pantry products. Each interval advances the revision even when nobody shops. A purchase stores a copy of the terms for the interval containing its date. The [coverage check](coverage.md#fixed-promotion-windows) reconstructs these schedules and compares all 331 frozen records and the seven purchases copied into the demo. Changing a shopping date within a run leaves its boundaries and revision unchanged.
+The [synthetic calendar](../../src/offer-calendar.cjs) takes only catalog data. Each December campaign keeps its own dates. Regular seven-day runs extend backward and forward to cover 2025 and 2026, with fourteen-day runs for the listed pantry products. Each interval advances the revision even when nobody shops. A purchase stores a copy of the terms for the interval containing its date. The [coverage check](coverage.md#fixed-promotion-windows) reconstructs these schedules and compares all 331 frozen records and the seven purchases copied into the demo. Changing a shopping date within a run leaves its boundaries and revision unchanged.
 
 **Store dates.** Fieldbrook Grocer is a fictional alias. Its July receipt, 87 history purchases and the corresponding demo imports use America/Chicago, including winter and summer offsets. The conversion from Pacific preserves instants and business dates. Reporting uses America/Los_Angeles. Claims and postings follow the shopper clock.
 
@@ -65,6 +65,18 @@ The July 21 derivative masks the entire merchant header above the printed date. 
 The photos were rotated, cropped, masked to remove payment details and transaction codes, stripped of EXIF and resized. The printed quantities, line prices, dates and totals were checked at delivery resolution. The capture parser exposes selected product lines. `otherItemsCents` holds the difference between the printed subtotal and those lines, including any discounts on omitted items. `taxCents` holds the printed tax. The store-local timestamps use the summer Central offset for Missouri. The shopper, lane and transaction IDs are local surrogates. Catalog links and eligibility decisions are simulated. Folds, wear and unreadable portions remain visible.
 
 Five of eight targeted original receipts had a verified reusable source. The search yielded no cleared grocery slips from around November 2026, independent retakes or corresponding package barcode photographs. The five authorized originals and a sixth protected JPEG total **878,349 bytes**. The sixth file is the top 451 pixels of the cleared September 8 photo. It inherits the original timestamp, shows the product lines and cuts off the total. Its parser omits the total and tax. The [crop](../screens/02d-clipped.jpg) leads to the [complete photo](../screens/03-receipt.jpg). Both represent one transaction and one original source. The image-access rules apply to them all. Historical records have no photograph attached.
+
+## Retailer images
+
+The store picker, receipt tray and earnings list use three [local files](../../web/stores/). The [manifest](photos.json) records each creator, file page, download URL, rights label, byte count and digest under `stores`. The checks use LF for SVG text and exact JPEG bytes.
+
+| Retailer | Source and attribution | Rights and use |
+| --- | --- | --- |
+| Walmart | [Walmart, 2025 wordmark](https://commons.wikimedia.org/wiki/File:Walmart_logo_%282025%29.svg) | Commons marks the original SVG as public domain under PD-textlogo. |
+| Trader Joe’s | [Trader Joe’s, wordmark](https://commons.wikimedia.org/wiki/File:Trader_Joes_Logo.svg) | Commons marks the original SVG as public domain under PD-textlogo. |
+| Fieldbrook Grocer | [Raysonho @ Open Grid Scheduler / Grid Engine, VegetablesSupermarket5](https://commons.wikimedia.org/wiki/File:VegetablesSupermarket5.jpg) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The 500 px Commons thumbnail shows a produce display with no store sign. The picture is unrelated to the anonymized merchant. |
+
+The two unmodified wordmarks identify retailers. Their trademarks remain with their owners. No affiliation or endorsement is implied.
 
 ## Public product pictures
 

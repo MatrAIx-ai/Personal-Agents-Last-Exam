@@ -23,6 +23,19 @@ async function replay(account, dir) {
     const view = await agent.call('receiptrecheck.overview');
     assert.equal(view.status, 'ok', view.message);
     assert.equal(view.value.shopper, data.name);
+    const day = view.value.now.slice(0, 10);
+    assert.equal(day, '2026-12-31');
+    const offers = view.value.offers;
+    assert.equal(offers.length, 36);
+    assert.ok(offers.every(o => o.startsOn <= day && day <= o.endsOn));
+    const live = new Map(offers.map(o => [o.id, o]));
+    assert.equal(live.size, 36);
+    for (const p of data.purchases) {
+      for (const term of p.terms) {
+        if (term.endsOn >= day) assert.deepEqual(live.get(term.id), term);
+        else assert.ok(live.get(term.id).revision > term.revision);
+      }
+    }
     assert.equal(view.value.balanceCents, data.ledger.reduce((n, row) => n + row.amountCents, 0));
     assert.deepEqual(view.value.purchases.map(p => p.id).sort(), data.purchases.map(p => p.id).sort());
     assert.deepEqual(view.value.claims, data.claims);
@@ -32,7 +45,8 @@ async function replay(account, dir) {
     const crossing = data.purchases.find(p => p.id === 'trip-d848686d');
     if (crossing) sample.push(crossing);
     for (const p of data.purchases) {
-      if (['trip-02daa83c', 'trip-1a534cfe'].includes(p.id) && !sample.includes(p)) sample.push(p);
+      if (['trip-02daa83c', 'trip-1a534cfe', 'trip-cc2f4df7', 'trip-21515278',
+        'trip-e9df0d25', 'trip-23ef6cc2'].includes(p.id) && !sample.includes(p)) sample.push(p);
     }
     const examples = [];
     for (const {id} of sample) {
@@ -44,6 +58,12 @@ async function replay(account, dir) {
       const record = {id, purchasedAt: receipt.purchasedAt, postedCents: receipt.postedCents};
       assert.deepEqual(receipt.terms, data.purchases.find(p => p.id === id).terms);
       record.promotions = receipt.terms.map(({id, revision, startsOn, endsOn}) => ({id, revision, startsOn, endsOn}));
+      if (receipt.purchasedAt >= '2026-12-21') {
+        record.current = receipt.terms.map(term => {
+          const {id, revision, startsOn, endsOn} = live.get(term.id);
+          return {id, revision, startsOn, endsOn};
+        });
+      }
       if (crossing?.id === id) {
         const claim = receipt.claims.find(c => c.id === 'correction-d848686d-2');
         const credit = receipt.entries.find(e => e.claimId === claim.id);
@@ -56,7 +76,8 @@ async function replay(account, dir) {
     const reset = await infra.call('env.reset', {expected_version: view.version});
     assert.equal(reset.status, 'ready');
     assert.deepEqual((await agent.call('receiptrecheck.overview')).value, view.value);
-    return {account: account.id, purchases: data.purchases.length, claims: data.claims.length,
+    return {account: account.id, clock: view.value.now, liveOffers: live.size,
+      purchases: data.purchases.length, claims: data.claims.length,
       ledger: data.ledger.length, balanceCents: view.value.balanceCents, examples, differentShopperDenied: true,
       initialEpoch: loaded.version.epoch, resetEpoch: reset.version.epoch};
   } finally {

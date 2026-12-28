@@ -10,7 +10,7 @@ const catalog = require('../../data/catalog.json');
 const captures = require('../../data/captures.json');
 const photos = require('./photos.json');
 const demo = require('../../fixtures/minimal.json');
-const {calendar} = require('./offer-calendar.cjs');
+const {calendar} = require('../../src/offer-calendar.cjs');
 const {partition} = require('../../examples/history.cjs');
 const {validateSeed, records} = require('../../src/model.cjs');
 
@@ -174,14 +174,20 @@ for (const entry of ledger) {
   else assert(initialCredits.has(entry.awardId));
 }
 
-const pictures = byId([...photos.receipts, ...photos.photos], 'file');
+const pictures = byId([...photos.receipts, ...photos.photos, ...photos.stores], 'file');
+assert.deepEqual(photos.stores.map(p => path.parse(p.file).name).sort(), catalog.stores.map(s => s.id).sort());
 byId([...pictures.values()], 'sha256');
 for (const photo of pictures.values()) {
   assert(photo.creator && photo.source && photo.license && photo.licenseUrl);
-  const bytes = readFileSync(path.join(root, photo.file));
+  const svg = photo.file.endsWith('.svg');
+  const raw = readFileSync(path.join(root, photo.file));
+  const bytes = svg ? Buffer.from(raw.toString().replace(/\r\n/g, '\n')) : raw;
   assert.equal(bytes.length, photo.bytes);
   assert.equal(digest(bytes), photo.sha256, photo.file);
-  assert.equal(bytes.readUInt16BE(0), 0xffd8, photo.file);
+  if (svg) {
+    assert.match(bytes.toString(), /<svg\b/);
+    assert.doesNotMatch(bytes.toString(), /<script|href=|<foreignObject|onload=/i);
+  } else assert.equal(bytes.readUInt16BE(0), 0xffd8, photo.file);
   assert(!bytes.includes(Buffer.from('Exif\0\0')), 'EXIF remains in ' + photo.file);
 }
 for (const product of products.values()) assert(pictures.has('web' + product.photo), product.sku);
@@ -288,7 +294,7 @@ for (const [kind, rows, field, key] of kinds) {
 }
 report.push('The 216 purchases embed ' + frozen.size + ' distinct synthetic offer revisions. Each is identified by offer and revision. These snapshots explain earlier awards and do not add offers to the live catalog.', '');
 report.push('## Fixed promotion windows', '',
-  'The [calendar](offer-calendar.cjs) uses the catalog alone. Each frozen term must match exactly one run on the printed store date. ' +
+  'The [calendar](../../src/offer-calendar.cjs) uses the catalog alone. Each frozen term must match exactly one run on the printed store date. ' +
   firstDay + ' of ' + termCount + ' terms start on that day. The seven demo history purchases use the same terms as their imports.', '');
 table(['Purchase', 'Store date', 'Offer', 'Revision', 'Start', 'End'],
   ['trip-02daa83c', 'trip-1a534cfe'].flatMap(id => trips.get(id).terms.map(t =>
@@ -307,7 +313,7 @@ report.push('## Consistency checks', '',
     ' purchases hit a unit cap. ' + (purchases.length - baskets.size) + ' repeated baskets by exact SKU/quantity set.',
   '- Verified line totals, discounts, omitted item totals, tax, frozen rates, case amounts, payment identities and account ownership.',
   '- Verified ' + photos.receipts.length + ' protected JPEGs (' + bundleBytes + ' bytes) and ' +
-    photos.photos.length + ' public product photos against independent file hashes.', '',
+    photos.photos.length + ' public product photos and ' + photos.stores.length + ' retailer images against independent file hashes.', '',
   '## SHA-256 of inputs', '', 'Text files use UTF-8 with LF line endings. Photo digests cover the exact JPEG bytes.', '');
 const files = ['data/catalog.json', 'data/history.json', 'data/captures.json', 'evidence/data/photos.json'];
 table(['File', 'SHA-256'], files.map(file => [file,

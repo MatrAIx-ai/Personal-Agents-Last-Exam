@@ -44,6 +44,8 @@ The [tool catalog](tools.json) gives input contracts for all ten operations. The
 
 The default demo has eight small test cases and seven examples from one shopper. To use the 24-month evaluation data, call [loadHistory](examples/history.cjs) with an Infra client on a fresh run and a shopper ID from `shopper-1` through `shopper-4`. Each import binds one shopper and sets a clock at the end of the history window. The history test demonstrates loading, retrieval and reset across all four runs. A reset restores the run's loaded baseline in a new epoch.
 
+The imported catalog selects the 36 promotions active on December 31, 2026 from the [offer calendar](src/offer-calendar.cjs). Each completed purchase keeps its original terms. Run `node apps/receiptrecheck/tests/browser.cjs --year-end-only` to compare the catalog and the December 31 yogurt credit through the GUI and MCP.
+
 ## Evidence and sources
 
 See the [validation index](evidence/README.md), [dataset and licenses](evidence/data/README.md) and [per-photo credits](evidence/data/photos.json). The App code and fictional records use MIT. Individual photographs retain their source licenses. The proposed [capture mapping](../../runtime/registrations/receiptrecheck.json) requires Infra review. The unregistered runtime denies image reads and image-dependent submissions, while the text-based earnings and existing cases remain available.

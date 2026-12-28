@@ -81,7 +81,71 @@ async function main() {
     }
     await page.goto(host.accessUrl);
     await wait();
-    await locate('#store').selectOption('walmart');
+    async function yearEnd() {
+      const {loadHistory} = require('../examples/history.cjs');
+      const loaded = await loadHistory(infra, 'shopper-1');
+      assert.equal(loaded.status, 'ready', loaded.message);
+      const view = (await overview()).value;
+      const id = 'offer-walmart-yogurt-greek';
+      const current = view.offers.find(o => o.id === id);
+      const trip = 'trip-23ef6cc2';
+      const receipt = (await agent.call('receiptrecheck.reconcile', {id: trip})).value;
+      await go('/offers');
+      await capture('34-history-catalog', 'All offers');
+      const ended = await locate('.offer .limit').getByText('Offer ended').count();
+      await locate('#sort').selectOption('ending');
+      await capture('35-history-ending', 'All offers');
+      const ending = await locate('.offer').evaluateAll(nodes => nodes.map(n => n.dataset.offerId));
+      await go('/offers/' + id);
+      await capture('36-history-yogurt', 'Limit per receipt');
+      const detail = await locate('.offer-detail .pair').allInnerTexts();
+      const disabled = await action('toggle').isDisabled();
+      await go('/earnings/' + trip);
+      await capture('37-history-credit', '$0.75');
+      const result = {clock: view.now, offers: view.offers.length, ended, ending: ending.length,
+        catalog: current, detail, disabled, trip, frozen: receipt.terms[0], postedCents: receipt.postedCents};
+      console.log(JSON.stringify(result, null, 2));
+      assert.equal(ended, 0);
+      assert.equal(ending.length, 36);
+      assert.deepEqual(ending, view.offers.slice().sort((a, b) => a.endsOn.localeCompare(b.endsOn)).map(o => o.id));
+      assert.deepEqual(current, receipt.terms[0]);
+      assert.equal(current.revision, 106);
+      assert.equal(receipt.postedCents, 75);
+      assert.match(detail.join(' '), /Dec 28, 2026.*Jan 3, 2027/s);
+      assert.equal(disabled, false);
+      await go('/offers/' + id);
+      await click(action('toggle'));
+      assert.deepEqual((await overview()).value.active, [id]);
+      assert.deepEqual((await agent.call('receiptrecheck.reconcile', {id: trip})).value, receipt);
+      return result;
+    }
+    if (process.argv.includes('--year-end-only')) {
+      await yearEnd();
+      assert.deepEqual(errors, []);
+      return;
+    }
+    const pickStore = async id => {
+      await click(locate('[data-store="' + id + '"]'));
+      assert.equal(await locate('.stores [aria-pressed=true]').getAttribute('data-store'), id);
+      assert.equal(new URL(page.url()).searchParams.get('store') || '', id);
+    };
+    const expectedImages = ['/stores/fieldbrook.jpg', '/stores/trader-joes.svg', '/stores/walmart.svg'];
+    async function checkImages(selector) {
+      const photos = await locate(selector + ' .store-image').evaluateAll(async nodes => {
+        await Promise.all(nodes.map(n => n.decode()));
+        return nodes.map(n => {
+          const rect = n.getBoundingClientRect();
+          return rect.width && rect.height && n.naturalWidth ? n.getAttribute('src') : null;
+        });
+      });
+      assert.deepEqual([...new Set(photos)].sort(), expectedImages);
+    }
+    await checkImages('.stores');
+    for (const id of ['trader-joes', 'fieldbrook', '', 'walmart']) {
+      await pickStore(id);
+      const ids = await locate('.offer').evaluateAll(nodes => nodes.map(n => n.dataset.offerId));
+      assert.deepEqual(ids, (await overview()).value.offers.filter(o => !id || o.storeId === id).map(o => o.id));
+    }
     await capture('01-offers', 'Hummus');
     const cards = locate('[data-offer-id]');
     const featured = await cards.first().getAttribute('data-offer-id');
@@ -294,11 +358,19 @@ async function main() {
     await page.setViewportSize({width: 390, height: 844});
     await go('/receipts');
     await capture('28-mobile-tray', 'Submitted · View transaction');
+    await checkImages('.record');
     await go('/claims/' + partialClaim);
     await capture('29-mobile-partial', '1 item not approved');
     await go('/claims');
     await capture('30-payment-list', 'Partly approved');
     review.paidList = await claimAmount();
+    await go('/earnings');
+    await capture('30b-mobile-earnings', 'Your earnings');
+    await checkImages('.record');
+    await page.setViewportSize(viewport);
+    await go('/earnings');
+    await capture('30c-earnings', 'Your earnings');
+    await checkImages('.record');
 
     // Reset the same account so the yogurt correction is available before the clock advances.
     const reset = await infra.call('env.reset', {profile: 'sandbox', expected_version: (await overview()).version});
@@ -346,13 +418,14 @@ async function main() {
     assert.doesNotMatch(review.deadlineText, /Claim by/);
     assert.deepEqual(shown, live);
     assert.equal(review.offerCount, live.length + ' offers');
-    await locate('#store').selectOption('walmart');
+    await pickStore('walmart');
     const count = live.filter(id => id.startsWith('offer-walmart-')).length;
     assert.equal(await locate('.count').innerText(), count + ' offers');
     assert.equal(await cards.count(), count);
+    const imported = await yearEnd();
     assert.deepEqual(errors, []);
     const report = {runtime: require(path.join(runtime, 'package.json')).version,
-      browser: browser.version(), account: 'shopper-1', run, steps, review, claimId, postedEntryIds: item.entries.map(e => e.id),
+      browser: browser.version(), account: 'shopper-1', run, steps, review, imported, claimId, postedEntryIds: item.entries.map(e => e.id),
       submitted, partialClaim, partialPostedCents: partial.postedCents, postedCents: item.postedCents, shortfallCents: item.shortfallCents,
       paper: {imageSha256, paperClaim, entry: posted.entries[0].id, postedCents: posted.postedCents,
         shortfallCents: posted.shortfallCents}, errors};

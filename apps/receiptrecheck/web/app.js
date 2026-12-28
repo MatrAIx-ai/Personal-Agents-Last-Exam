@@ -20,6 +20,12 @@ const muted = value => el('p', {class: 'muted'}, value);
 const pill = (label, tone = '') => text('pill ' + tone, label);
 const byId = (rows, id) => rows.find(item => item.id === id);
 const store = id => byId(data.stores, id)?.name || 'Store unavailable';
+const storeImages = new Map([['walmart', 'walmart.svg'], ['trader-joes', 'trader-joes.svg'],
+  ['fieldbrook', 'fieldbrook.jpg']]);
+function storeImage(id) {
+  const file = storeImages.get(id);
+  return file ? el('img', {class: 'store-image', src: '/stores/' + file, alt: ''}) : null;
+}
 const product = sku => data.products.find(item => item.sku === sku);
 const nameOf = sku => product(sku)?.name || 'Item unavailable';
 const active = id => data.active.includes(id);
@@ -231,20 +237,25 @@ function offerPage() {
   const params = new URLSearchParams(location.search);
   const search = el('input', {id: 'search', type: 'search', placeholder: 'Search offers by product or store',
     value: params.get('q') || '', 'aria-label': 'Search offers'});
-  const retailer = select('store', 'Store', [['', 'All stores'], ...data.stores.map(s => [s.id, s.name])],
-    params.get('store') || '', {id: 'store'});
+  let selected = byId(data.stores, params.get('store'))?.id || '';
+  const retailers = el('div', {class: 'stores', role: 'group', 'aria-label': 'Filter by store'},
+    [{id: '', name: 'All stores'}, ...data.stores].map(({id, name}) =>
+      el('button', {type: 'button', 'data-store': id, 'aria-label': name,
+        onclick: () => { selected = id; filter(); }},
+      storeImage(id), !storeImages.has(id) || id === 'fieldbrook' ? name : null)));
   const sort = select('sort', 'Sort offers', [['', 'Featured'], ['reward', 'Highest cash back'], ['ending', 'Ending soon']],
     params.get('sort') || '', {id: 'sort'});
   const count = text('muted count', '');
   const results = box('offers');
   const tabs = switcher('list', [['', 'All offers'], ['saved', 'Your list (' + data.active.length + ')']]);
   function filter() {
+    for (const item of retailers.children) item.setAttribute('aria-pressed', String(item.dataset.store === selected));
     const term = search.value.trim().toLowerCase();
     const today = data.now.slice(0, 10);
     const visible = o => sort.value !== 'ending' || (o.startsOn <= today && today <= o.endsOn);
     const rows = data.offers.filter(o =>
       visible(o) &&
-      (!retailer.value || o.storeId === retailer.value) &&
+      (!selected || o.storeId === selected) &&
       (params.get('list') !== 'saved' || active(o.id)) &&
       [store(o.storeId), ...o.skus.map(sku => nameOf(sku) + ' ' + product(sku).size + ' ' + sku)]
         .some(value => value.toLowerCase().includes(term)));
@@ -254,7 +265,7 @@ function offerPage() {
     results.replaceChildren(...rows.map(offerCard));
     if (!rows.length) results.append(empty('No matching offers',
       'Try another product, store or list.', link('/offers', 'secondary', 'Show all offers')));
-    for (const [key, value] of [['q', search.value], ['store', retailer.value], ['sort', sort.value]]) {
+    for (const [key, value] of [['q', search.value], ['store', selected], ['sort', sort.value]]) {
       if (value) params.set(key, value);
       else params.delete(key);
     }
@@ -265,11 +276,10 @@ function offerPage() {
     links[1].href = queryLink('list', 'saved');
   }
   search.addEventListener('input', filter);
-  retailer.addEventListener('change', filter);
   sort.addEventListener('change', filter);
   filter();
   return box('wrap', heading('Grocery offers', tabs),
-    box('filters', box('search', search), retailer, sort, count),
+    retailers, box('filters', box('search', search), sort, count),
     !has('set_offer') ? readOnly() : null, results);
 }
 
@@ -295,7 +305,7 @@ function receiptPage() {
     const submitted = capture.submittedPurchaseId;
     const total = submitted ? byId(data.purchases, submitted).totalCents : capture.totalCents;
     const entry = recordLink('receipts', capture, 'record',
-      text('receipt-mark', submitted ? '✓' : '•'),
+      storeImage(capture.storeId),
       box('grow', el('strong', {}, store(capture.storeId)), muted(printedTime(capture.purchasedAt) +
         (submitted && capture.clearerId ? ' · Cropped photo' : '')),
         submitted ? pill('Submitted · View transaction', 'positive') :
@@ -424,7 +434,7 @@ function transactionRow(p) {
   const status = p.claimableCents ? pill(money(p.claimableCents) + ' to claim', 'attention')
     : p.status === 'processing' ? stateLabel(p.status)
     : p.shortfallCents ? pill('Review details') : pill('Matched', 'positive');
-  return recordLink('earnings', p, 'record', text('receipt-mark', '✓'),
+  return recordLink('earnings', p, 'record', storeImage(p.storeId),
     box('grow', el('strong', {}, store(p.storeId)), muted(printedTime(p.purchasedAt) + ' · ' + money(p.totalCents) + ' spent')),
     status, box('amount', el('strong', {}, money(p.postedCents)), text('muted', 'posted')), text('arrow', '›'));
 }

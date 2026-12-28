@@ -3,14 +3,23 @@
 const {accounts, purchases, claims, decisions, ledger} = require('../data/history.json');
 const catalog = require('../data/catalog.json');
 const {find} = require('../src/model.cjs');
+const {calendar} = require('../src/offer-calendar.cjs');
+const importClock = '2026-12-31T23:59:59-08:00';
 
 // A task binds one shopper per run. Images are private to the separate capture demo.
 function partition(accountId) {
   const {name} = find(accounts, accountId);
   const personId = 'person-' + accountId;
   const owned = rows => rows.filter(row => row.accountId === accountId);
+  // Project only the live shelf. Completed purchases carry their own frozen terms.
+  const day = importClock.slice(0, 10);
+  const offers = catalog.offers.map(offer => {
+    const run = calendar(offer).find(t => t.startsOn <= day && day <= t.endsOn);
+    if (!run) throw new Error('No promotion scheduled for ' + offer.id + ' on ' + day);
+    return run;
+  });
   const data = {
-    account_id: accountId, owner_person_id: personId, name, ...catalog,
+    account_id: accountId, owner_person_id: personId, name, ...catalog, offers,
     purchases: owned(purchases), claims: owned(claims), decisions: owned(decisions), ledger: owned(ledger),
     active: [], activations: [], captures: [], notices: []
   };
@@ -47,7 +56,7 @@ async function loadHistory(infra, accountId) {
   };
   return infra.call('env.load_seed', {
     data, binding, bundle, expected_version: version, request_id: 'import-' + accountId + '-' + version.epoch,
-    virtual_now: '2026-12-31T23:59:59-08:00'
+    virtual_now: importClock
   });
 }
 

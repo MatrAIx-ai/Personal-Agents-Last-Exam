@@ -36,7 +36,7 @@ test('only the clearer view can be submitted and it freezes the purchase-date pr
 });
 
 test('weekly and fortnightly terms have fixed boundaries independent of shopper visits', () => {
-  const {calendar} = require('../evidence/data/offer-calendar.cjs');
+  const {calendar} = require('../src/offer-calendar.cjs');
   const runs = sku => calendar(seed.offers.find(o => o.skus.includes(sku)));
   const apples = runs('apple');
   const almonds = runs('almonds');
@@ -48,6 +48,26 @@ test('weekly and fortnightly terms have fixed boundaries independent of shopper 
   assert.equal(on(almonds, '2026-11-17'), on(almonds, '2026-11-30'));
   assert.equal(on(almonds, '2026-12-01').endsOn, '2026-12-12');
   assert.equal(on(almonds, '2026-12-13').startsOn, '2026-12-13');
+});
+
+test('year-end imports select the live run without changing the demo or earlier purchases', () => {
+  const {partition} = require('../examples/history.cjs');
+  const catalog = require('../data/catalog.json');
+  const baseline = structuredClone(catalog);
+  const {data} = partition('shopper-1');
+  const greek = 'offer-walmart-yogurt-greek';
+  const current = id => data.offers.find(o => o.id === id);
+  assert.equal(data.offers.length, 36);
+  assert.ok(data.offers.every(o => o.startsOn <= '2026-12-31' && '2026-12-31' <= o.endsOn));
+  const frozen = data.purchases.find(p => p.id === 'trip-23ef6cc2').terms[0];
+  assert.deepEqual(current(greek), frozen);
+  assert.equal(current(greek).revision, 106);
+  assert.equal(current(greek).endsOn, '2027-01-03');
+  const peas = data.purchases.find(p => p.id === 'trip-21515278').terms.find(t => t.id.endsWith('-peas'));
+  assert.equal(peas.revision, 105);
+  assert.equal(current(peas.id).revision, 106);
+  assert.equal(catalog.offers.find(o => o.id === greek).revision, 102);
+  assert.deepEqual(catalog, baseline);
 });
 
 test('imports reject a missing total, an unrelated retake or overlapping terms', () => {
