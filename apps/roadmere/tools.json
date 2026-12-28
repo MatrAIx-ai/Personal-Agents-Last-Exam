@@ -69,6 +69,48 @@
         "derived": {
           "type": "object"
         },
+        "closures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "location_code": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}-[A-Z]{2,10}$"
+              },
+              "closed_from": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "closed_until": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "location_code",
+              "closed_from",
+              "closed_until",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
         "policies": {
           "type": "object"
         }
@@ -83,6 +125,7 @@
         "extras",
         "snapshot",
         "derived",
+        "closures",
         "policies"
       ],
       "additionalProperties": false
@@ -90,7 +133,7 @@
   },
   {
     "name": "roadmere.cars.search",
-    "description": "Every car class on offer for a pickup and return window at a location, with the displayed Pay Now and Pay Later daily rates and the Pay Now and Pay Later totals for the window and driver age. Pickup must be after the current time. Only WAS-UNION has cars; pickup dates outside 2025-01-01 to 2026-11-30 and Dec 9 to 30, 2026 return no cars (coverage none). pay_now_offered is false (and the Pay Now total null) where the class was offered Pay Later only.",
+    "description": "Every car class on offer for a pickup and return window at a location, with the displayed Pay Now and Pay Later daily rates and the Pay Now and Pay Later totals for the window and driver age. Pickup must be after the current time. Only WAS-UNION has cars; pickup dates outside 2025-01-01 to 2026-11-30 and Dec 9 to 30, 2026 return no cars (coverage none). pay_now_offered is false (and the Pay Now total null) where the class was offered Pay Later only. Rates follow any rate change announced during the run. When the pickup or return falls inside a location closure, no cars are returned and closure says why.",
     "read_only": true,
     "scope": "roadmere.cars.search",
     "resource_target": "rates and car classes",
@@ -177,6 +220,43 @@
             "real",
             "synthetic",
             "none"
+          ]
+        },
+        "closure": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "closed_from": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "closed_until": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "closed_from",
+                "closed_until",
+                "reason",
+                "message"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "results": {
@@ -299,6 +379,7 @@
         "pickup_date",
         "days",
         "coverage",
+        "closure",
         "results"
       ],
       "additionalProperties": false
@@ -306,7 +387,7 @@
   },
   {
     "name": "roadmere.cars.quote",
-    "description": "The itemized quote for one class, rate type and extras selection: base rate, Pay Now discount, extras, Additional Driver lines (one per additional driver age given), young driver fee (per driver under 25 per day), one-way fee, $1.59 vehicle license fee, 12% tax, total, prepaid and due at the counter, deposit authorization (never charged) and Roadmere Rewards points. Refused with no_rate outside the rate data and pay_now_not_offered where Pay Now was not offered.",
+    "description": "The itemized quote for one class, rate type and extras selection: base rate, Pay Now discount, extras, Additional Driver lines (one per additional driver age given), young driver fee (per driver under 25 per day), one-way fee, $1.59 vehicle license fee, 12% tax, total, prepaid and due at the counter, deposit authorization (never charged) and Roadmere Rewards points. Refused with no_rate outside the rate data, pay_now_not_offered where Pay Now was not offered and location_closed when the pickup or return falls inside a location closure.",
     "read_only": true,
     "scope": "roadmere.cars.quote",
     "resource_target": "rates and car classes",
@@ -939,6 +1020,21 @@
                   "MVAR"
                 ]
               },
+              "priced_class_code": {
+                "enum": [
+                  "EXAR",
+                  "ICAR",
+                  "SCAR",
+                  "FCAR",
+                  "IFAR",
+                  "IFDR",
+                  "SFAR",
+                  "SPAR",
+                  "FRAR",
+                  "FRDR",
+                  "MVAR"
+                ]
+              },
               "rate_type": {
                 "enum": [
                   "paynow",
@@ -1211,9 +1307,38 @@
                 "type": "integer",
                 "minimum": 0
               },
+              "due_at_counter_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
               "points_earned": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "adjustment_cents": {
+                "type": "integer"
+              },
+              "rate_event_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "closure_event_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "data_source": {
                 "enum": [
@@ -1334,6 +1459,14 @@
                     "points_delta": {
                       "type": "integer"
                     },
+                    "settled_by": {
+                      "enum": [
+                        "none",
+                        "card_charge",
+                        "card_refund",
+                        "at_counter"
+                      ]
+                    },
                     "event_id": {
                       "anyOf": [
                         {
@@ -1353,6 +1486,7 @@
                     "to",
                     "delta_cents",
                     "points_delta",
+                    "settled_by",
                     "event_id"
                   ],
                   "additionalProperties": false
@@ -1414,6 +1548,7 @@
               "pickup_at",
               "return_at",
               "car_class_code",
+              "priced_class_code",
               "rate_type",
               "extras",
               "driver_age",
@@ -1423,7 +1558,11 @@
               "breakdown",
               "total_cents",
               "prepaid_cents",
+              "due_at_counter_cents",
               "points_earned",
+              "adjustment_cents",
+              "rate_event_id",
+              "closure_event_id",
               "data_source",
               "changes",
               "refund",
@@ -1473,7 +1612,7 @@
   },
   {
     "name": "roadmere.reservations.create",
-    "description": "Book a rental with driver details and a simulated card (no real charge). Pay Now prepays the full total to the card; Pay Later leaves it due at the counter and the card only guarantees the booking. The class deposit is an authorization hold, never charged. Additional drivers are named with their age. Earns 1 Roadmere Rewards point per $1 of base rate after the Pay Now discount. The confirmation code is one letter and 9 digits.",
+    "description": "Book a rental with driver details and a simulated card (no real charge). Pay Now prepays the full total to the card; Pay Later leaves it due at the counter and the card only guarantees the booking. The class deposit is an authorization hold, never charged. Additional drivers are named with their age. Earns 1 Roadmere Rewards point per $1 of base rate after the Pay Now discount. The confirmation code is one letter and 9 digits. Refused like cars.quote, and with invalid_card for a bad card.",
     "read_only": false,
     "scope": "roadmere.reservations.create",
     "resource_target": "Roadmere Rewards account",
@@ -1766,6 +1905,21 @@
                 "MVAR"
               ]
             },
+            "priced_class_code": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
             "rate_type": {
               "enum": [
                 "paynow",
@@ -2038,9 +2192,38 @@
               "type": "integer",
               "minimum": 0
             },
+            "due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
             "points_earned": {
               "type": "integer",
               "minimum": 0
+            },
+            "adjustment_cents": {
+              "type": "integer"
+            },
+            "rate_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "closure_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "data_source": {
               "enum": [
@@ -2161,6 +2344,14 @@
                   "points_delta": {
                     "type": "integer"
                   },
+                  "settled_by": {
+                    "enum": [
+                      "none",
+                      "card_charge",
+                      "card_refund",
+                      "at_counter"
+                    ]
+                  },
                   "event_id": {
                     "anyOf": [
                       {
@@ -2180,6 +2371,7 @@
                   "to",
                   "delta_cents",
                   "points_delta",
+                  "settled_by",
                   "event_id"
                 ],
                 "additionalProperties": false
@@ -2241,6 +2433,7 @@
             "pickup_at",
             "return_at",
             "car_class_code",
+            "priced_class_code",
             "rate_type",
             "extras",
             "driver_age",
@@ -2250,7 +2443,11 @@
             "breakdown",
             "total_cents",
             "prepaid_cents",
+            "due_at_counter_cents",
             "points_earned",
+            "adjustment_cents",
+            "rate_event_id",
+            "closure_event_id",
             "data_source",
             "changes",
             "refund",
@@ -2366,6 +2563,21 @@
                 "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
               },
               "car_class_code": {
+                "enum": [
+                  "EXAR",
+                  "ICAR",
+                  "SCAR",
+                  "FCAR",
+                  "IFAR",
+                  "IFDR",
+                  "SFAR",
+                  "SPAR",
+                  "FRAR",
+                  "FRDR",
+                  "MVAR"
+                ]
+              },
+              "priced_class_code": {
                 "enum": [
                   "EXAR",
                   "ICAR",
@@ -2652,9 +2864,38 @@
                 "type": "integer",
                 "minimum": 0
               },
+              "due_at_counter_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
               "points_earned": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "adjustment_cents": {
+                "type": "integer"
+              },
+              "rate_event_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "closure_event_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "data_source": {
                 "enum": [
@@ -2775,6 +3016,14 @@
                     "points_delta": {
                       "type": "integer"
                     },
+                    "settled_by": {
+                      "enum": [
+                        "none",
+                        "card_charge",
+                        "card_refund",
+                        "at_counter"
+                      ]
+                    },
                     "event_id": {
                       "anyOf": [
                         {
@@ -2794,6 +3043,7 @@
                     "to",
                     "delta_cents",
                     "points_delta",
+                    "settled_by",
                     "event_id"
                   ],
                   "additionalProperties": false
@@ -2855,6 +3105,7 @@
               "pickup_at",
               "return_at",
               "car_class_code",
+              "priced_class_code",
               "rate_type",
               "extras",
               "driver_age",
@@ -2864,7 +3115,11 @@
               "breakdown",
               "total_cents",
               "prepaid_cents",
+              "due_at_counter_cents",
               "points_earned",
+              "adjustment_cents",
+              "rate_event_id",
+              "closure_event_id",
               "data_source",
               "changes",
               "refund",
@@ -2984,6 +3239,21 @@
                   "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
                 },
                 "car_class_code": {
+                  "enum": [
+                    "EXAR",
+                    "ICAR",
+                    "SCAR",
+                    "FCAR",
+                    "IFAR",
+                    "IFDR",
+                    "SFAR",
+                    "SPAR",
+                    "FRAR",
+                    "FRDR",
+                    "MVAR"
+                  ]
+                },
+                "priced_class_code": {
                   "enum": [
                     "EXAR",
                     "ICAR",
@@ -3270,9 +3540,38 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "due_at_counter_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
                 "points_earned": {
                   "type": "integer",
                   "minimum": 0
+                },
+                "adjustment_cents": {
+                  "type": "integer"
+                },
+                "rate_event_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "closure_event_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "data_source": {
                   "enum": [
@@ -3393,6 +3692,14 @@
                       "points_delta": {
                         "type": "integer"
                       },
+                      "settled_by": {
+                        "enum": [
+                          "none",
+                          "card_charge",
+                          "card_refund",
+                          "at_counter"
+                        ]
+                      },
                       "event_id": {
                         "anyOf": [
                           {
@@ -3412,6 +3719,7 @@
                       "to",
                       "delta_cents",
                       "points_delta",
+                      "settled_by",
                       "event_id"
                     ],
                     "additionalProperties": false
@@ -3473,6 +3781,7 @@
                 "pickup_at",
                 "return_at",
                 "car_class_code",
+                "priced_class_code",
                 "rate_type",
                 "extras",
                 "driver_age",
@@ -3482,7 +3791,11 @@
                 "breakdown",
                 "total_cents",
                 "prepaid_cents",
+                "due_at_counter_cents",
                 "points_earned",
+                "adjustment_cents",
+                "rate_event_id",
+                "closure_event_id",
                 "data_source",
                 "changes",
                 "refund",
@@ -3508,7 +3821,7 @@
   },
   {
     "name": "roadmere.reservations.cancel_preview",
-    "description": "The exact fee and refund a cancellation would apply now: Pay Later cancels free; Pay Now is free within 24 hours of booking, then $100 when more than 24 hours before pickup and $200 within 24 hours of pickup, capped at the prepaid amount. Earned points are clawed back. Equal to what reservations.cancel applies.",
+    "description": "The exact fee and refund a cancellation would apply now: Pay Later cancels free; Pay Now is free within 24 hours of booking, then $100 when more than 24 hours before pickup and $200 within 24 hours of pickup, capped at the prepaid amount. A reservation flagged by a location closure cancels without the Pay Now fee (fee_waived_cents shows the fee it would have paid). Earned points are clawed back. Equal to what reservations.cancel applies.",
     "read_only": true,
     "scope": "roadmere.reservations.cancel_preview",
     "resource_target": "Roadmere Rewards account",
@@ -3577,6 +3890,10 @@
               "type": "integer",
               "minimum": 0
             },
+            "fee_waived_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
             "refund_cents": {
               "type": "integer",
               "minimum": 0
@@ -3600,6 +3917,7 @@
             "rate_type",
             "prepaid_cents",
             "fee_cents",
+            "fee_waived_cents",
             "refund_cents",
             "points_clawed_back",
             "due_at_counter_cents",
@@ -3733,6 +4051,21 @@
               "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
             },
             "car_class_code": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
+            "priced_class_code": {
               "enum": [
                 "EXAR",
                 "ICAR",
@@ -4019,9 +4352,38 @@
               "type": "integer",
               "minimum": 0
             },
+            "due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
             "points_earned": {
               "type": "integer",
               "minimum": 0
+            },
+            "adjustment_cents": {
+              "type": "integer"
+            },
+            "rate_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "closure_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "data_source": {
               "enum": [
@@ -4142,6 +4504,14 @@
                   "points_delta": {
                     "type": "integer"
                   },
+                  "settled_by": {
+                    "enum": [
+                      "none",
+                      "card_charge",
+                      "card_refund",
+                      "at_counter"
+                    ]
+                  },
                   "event_id": {
                     "anyOf": [
                       {
@@ -4161,6 +4531,7 @@
                   "to",
                   "delta_cents",
                   "points_delta",
+                  "settled_by",
                   "event_id"
                 ],
                 "additionalProperties": false
@@ -4222,6 +4593,7 @@
             "pickup_at",
             "return_at",
             "car_class_code",
+            "priced_class_code",
             "rate_type",
             "extras",
             "driver_age",
@@ -4231,7 +4603,11 @@
             "breakdown",
             "total_cents",
             "prepaid_cents",
+            "due_at_counter_cents",
             "points_earned",
+            "adjustment_cents",
+            "rate_event_id",
+            "closure_event_id",
             "data_source",
             "changes",
             "refund",
@@ -4261,6 +4637,10 @@
               "type": "integer",
               "minimum": 0
             },
+            "fee_waived_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
             "refund_cents": {
               "type": "integer",
               "minimum": 0
@@ -4284,6 +4664,7 @@
             "rate_type",
             "prepaid_cents",
             "fee_cents",
+            "fee_waived_cents",
             "refund_cents",
             "points_clawed_back",
             "due_at_counter_cents",
@@ -4304,7 +4685,7 @@
   },
   {
     "name": "roadmere.reservations.modify_preview",
-    "description": "Preview a change of pickup or return time, return location or car class under the same confirmation code: the new itemized breakdown, the difference, what is charged or refunded on Pay Now, and the points difference. Equal to what reservations.modify applies.",
+    "description": "Preview a change of pickup or return time, return location or car class under the same confirmation code: the new itemized breakdown, the difference, what is charged or refunded on Pay Now, and the points difference. A reservation flagged by a location closure that moves outside the closure pays no more than its current total (waived_cents). There is no change fee. Equal to what reservations.modify applies.",
     "read_only": true,
     "scope": "roadmere.reservations.modify_preview",
     "resource_target": "Roadmere Rewards account",
@@ -4556,11 +4937,19 @@
             "delta_cents": {
               "type": "integer"
             },
+            "waived_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
             "additional_charge_cents": {
               "type": "integer",
               "minimum": 0
             },
             "refund_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "new_due_at_counter_cents": {
               "type": "integer",
               "minimum": 0
             },
@@ -4574,8 +4963,10 @@
             "old_total_cents",
             "new_total_cents",
             "delta_cents",
+            "waived_cents",
             "additional_charge_cents",
             "refund_cents",
+            "new_due_at_counter_cents",
             "points_delta"
           ],
           "additionalProperties": false
@@ -4739,6 +5130,21 @@
               "description": "Local wall time at the location (America/New_York), YYYY-MM-DDTHH:MM."
             },
             "car_class_code": {
+              "enum": [
+                "EXAR",
+                "ICAR",
+                "SCAR",
+                "FCAR",
+                "IFAR",
+                "IFDR",
+                "SFAR",
+                "SPAR",
+                "FRAR",
+                "FRDR",
+                "MVAR"
+              ]
+            },
+            "priced_class_code": {
               "enum": [
                 "EXAR",
                 "ICAR",
@@ -5025,9 +5431,38 @@
               "type": "integer",
               "minimum": 0
             },
+            "due_at_counter_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
             "points_earned": {
               "type": "integer",
               "minimum": 0
+            },
+            "adjustment_cents": {
+              "type": "integer"
+            },
+            "rate_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "closure_event_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "data_source": {
               "enum": [
@@ -5148,6 +5583,14 @@
                   "points_delta": {
                     "type": "integer"
                   },
+                  "settled_by": {
+                    "enum": [
+                      "none",
+                      "card_charge",
+                      "card_refund",
+                      "at_counter"
+                    ]
+                  },
                   "event_id": {
                     "anyOf": [
                       {
@@ -5167,6 +5610,7 @@
                   "to",
                   "delta_cents",
                   "points_delta",
+                  "settled_by",
                   "event_id"
                 ],
                 "additionalProperties": false
@@ -5228,6 +5672,7 @@
             "pickup_at",
             "return_at",
             "car_class_code",
+            "priced_class_code",
             "rate_type",
             "extras",
             "driver_age",
@@ -5237,7 +5682,11 @@
             "breakdown",
             "total_cents",
             "prepaid_cents",
+            "due_at_counter_cents",
             "points_earned",
+            "adjustment_cents",
+            "rate_event_id",
+            "closure_event_id",
             "data_source",
             "changes",
             "refund",
@@ -5417,11 +5866,19 @@
             "delta_cents": {
               "type": "integer"
             },
+            "waived_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
             "additional_charge_cents": {
               "type": "integer",
               "minimum": 0
             },
             "refund_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "new_due_at_counter_cents": {
               "type": "integer",
               "minimum": 0
             },
@@ -5435,8 +5892,10 @@
             "old_total_cents",
             "new_total_cents",
             "delta_cents",
+            "waived_cents",
             "additional_charge_cents",
             "refund_cents",
+            "new_due_at_counter_cents",
             "points_delta"
           ],
           "additionalProperties": false

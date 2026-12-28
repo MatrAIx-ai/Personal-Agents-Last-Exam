@@ -45,12 +45,13 @@ const DRIVER = obj({ first_name: TEXT(60, 1), last_name: TEXT(60, 1), email: TEX
 const ADDITIONAL = obj({ first_name: TEXT(60, 1), last_name: TEXT(60, 1), age: AGE });
 const REFUND = obj({ fee_cents: int(), refund_cents: int(), points_clawed_back: int() });
 const CHANGE_SIDE = obj({ pickup_at: LOCAL, return_at: LOCAL, dropoff_location_code: LOCATION, car_class_code: CLASS, total_cents: int() });
-const CHANGE = obj({ at: TIME, kind: { enum: ['modified', 'vehicle_swapped'] }, from: CHANGE_SIDE, to: CHANGE_SIDE, delta_cents: anyInt, points_delta: anyInt, event_id: nullable(ID) });
+const CHANGE = obj({ at: TIME, kind: { enum: ['modified', 'vehicle_swapped'] }, from: CHANGE_SIDE, to: CHANGE_SIDE, delta_cents: anyInt, points_delta: anyInt, settled_by: { enum: ['none', 'card_charge', 'card_refund', 'at_counter'] }, event_id: nullable(ID) });
 const RESERVATION = obj({
   id: ID, code: CODE, account_id: ID, status: STATUS, pickup_location_code: LOCATION, dropoff_location_code: LOCATION,
-  pickup_at: LOCAL, return_at: LOCAL, car_class_code: CLASS, rate_type: RATE_TYPE, extras: arr(EXTRA_SEL, { maxItems: 5 }),
+  pickup_at: LOCAL, return_at: LOCAL, car_class_code: CLASS, priced_class_code: CLASS, rate_type: RATE_TYPE, extras: arr(EXTRA_SEL, { maxItems: 5 }),
   driver_age: AGE, driver: DRIVER, additional_drivers: arr(ADDITIONAL, { maxItems: 3 }), card_last4: str({ pattern: '^\\d{4}$' }),
-  breakdown: BREAKDOWN, total_cents: int(), prepaid_cents: int(), points_earned: int(), data_source: SOURCE,
+  breakdown: BREAKDOWN, total_cents: int(), prepaid_cents: int(), due_at_counter_cents: int(), points_earned: int(), adjustment_cents: anyInt,
+  rate_event_id: nullable(ID), closure_event_id: nullable(ID), data_source: SOURCE,
   changes: arr(CHANGE), refund: nullable(REFUND), created_at: TIME, cancelled_at: nullable(TIME),
 });
 const LEDGER = obj({
@@ -67,7 +68,7 @@ const RATE_CHANGE = obj({ event_id: ID, at: TIME, location_code: LOCATION, picku
 const CLOSURE = obj({ event_id: ID, at: TIME, location_code: LOCATION, closed_from: TIME, closed_until: TIME, reason: TEXT(80, 1) });
 const EVENT_RECORD = obj({
   event_id: ID, operation: str(), at: TIME, outcome: { enum: ['applied', 'refused'] },
-  refusal_code: nullable(str({ pattern: '^[a-z_]{1,40}$' })), reason: nullable(TEXT(300, 1)), affected_reservation_ids: arr(ID),
+  refusal_code: nullable(str({ pattern: '^[a-z_]{1,40}$' })), reason: nullable(TEXT(300, 1)), target_key: nullable(TEXT(120, 1)), affected_reservation_ids: arr(ID),
 });
 const GENERATED = obj({ kind: { const: 'synthetic' }, generator: str(), version: str(), seed: str() });
 
@@ -89,33 +90,33 @@ const RESULT_ROW = obj({
   transmission: TEXT(20, 1), deposit_cents: int(), available: bool, pay_now_offered: bool, pay_now_daily_cents: int(), pay_later_daily_cents: int(),
   pay_now_total_cents: nullable(int()), pay_later_total_cents: int(), data_source: SOURCE,
 });
-const CANCEL_PREVIEW = obj({ code: CODE, rate_type: RATE_TYPE, prepaid_cents: int(), fee_cents: int(), refund_cents: int(), points_clawed_back: int(), due_at_counter_cents: int(), summary: TEXT(300, 1) });
-const MODIFY_PREVIEW = obj({ code: CODE, breakdown: BREAKDOWN, old_total_cents: int(), new_total_cents: int(), delta_cents: anyInt, additional_charge_cents: int(), refund_cents: int(), points_delta: anyInt });
+const CANCEL_PREVIEW = obj({ code: CODE, rate_type: RATE_TYPE, prepaid_cents: int(), fee_cents: int(), fee_waived_cents: int(), refund_cents: int(), points_clawed_back: int(), due_at_counter_cents: int(), summary: TEXT(300, 1) });
+const MODIFY_PREVIEW = obj({ code: CODE, breakdown: BREAKDOWN, old_total_cents: int(), new_total_cents: int(), delta_cents: anyInt, waived_cents: int(), additional_charge_cents: int(), refund_cents: int(), new_due_at_counter_cents: int(), points_delta: anyInt });
 const MODIFY_IN = { code: TEXT(12, 1), pickup_at: LOCAL, return_at: LOCAL, dropoff_location_code: LOCATION, car_class_code: CLASS };
 // [suffix, read_only, description, input properties, required inputs, result properties]
 const DEFS = [
   ['catalog.get', true, 'The current time of the run (as_of), the one location (Washington DC Union Station, WAS-UNION), the 11 car classes with seats, bags, deposit and rank, the extras price list, the real snapshot pickup dates (Dec 9 to 30, 2026), the derived history window (2025-01-01 to 2026-11-30) and the rate policies (grace period, young driver fee, cancellation terms, points, deposit).',
-    {}, [], { as_of: TIME, locations: arr({ type: 'object' }), classes: arr({ type: 'object' }), extras: arr({ type: 'object' }), snapshot: { type: 'object' }, derived: { type: 'object' }, policies: { type: 'object' } }],
-  ['cars.search', true, 'Every car class on offer for a pickup and return window at a location, with the displayed Pay Now and Pay Later daily rates and the Pay Now and Pay Later totals for the window and driver age. Pickup must be after the current time. Only WAS-UNION has cars; pickup dates outside 2025-01-01 to 2026-11-30 and Dec 9 to 30, 2026 return no cars (coverage none). pay_now_offered is false (and the Pay Now total null) where the class was offered Pay Later only.',
+    {}, [], { as_of: TIME, locations: arr({ type: 'object' }), classes: arr({ type: 'object' }), extras: arr({ type: 'object' }), snapshot: { type: 'object' }, derived: { type: 'object' }, closures: arr(CLOSURE), policies: { type: 'object' } }],
+  ['cars.search', true, 'Every car class on offer for a pickup and return window at a location, with the displayed Pay Now and Pay Later daily rates and the Pay Now and Pay Later totals for the window and driver age. Pickup must be after the current time. Only WAS-UNION has cars; pickup dates outside 2025-01-01 to 2026-11-30 and Dec 9 to 30, 2026 return no cars (coverage none). pay_now_offered is false (and the Pay Now total null) where the class was offered Pay Later only. Rates follow any rate change announced during the run. When the pickup or return falls inside a location closure, no cars are returned and closure says why.',
     { ...WINDOW_IN, driver_age: AGE }, ['pickup_location_code', 'dropoff_location_code', 'pickup_at', 'return_at', 'driver_age'],
-    { location_code: LOCATION, pickup_date: DATE, days: int(1), coverage: { enum: ['real', 'synthetic', 'none'] }, results: arr(RESULT_ROW) }],
-  ['cars.quote', true, 'The itemized quote for one class, rate type and extras selection: base rate, Pay Now discount, extras, Additional Driver lines (one per additional driver age given), young driver fee (per driver under 25 per day), one-way fee, $1.59 vehicle license fee, 12% tax, total, prepaid and due at the counter, deposit authorization (never charged) and Roadmere Rewards points. Refused with no_rate outside the rate data and pay_now_not_offered where Pay Now was not offered.',
+    { location_code: LOCATION, pickup_date: DATE, days: int(1), coverage: { enum: ['real', 'synthetic', 'none'] }, closure: nullable(obj({ closed_from: TIME, closed_until: TIME, reason: TEXT(80, 1), message: TEXT(300, 1) })), results: arr(RESULT_ROW) }],
+  ['cars.quote', true, 'The itemized quote for one class, rate type and extras selection: base rate, Pay Now discount, extras, Additional Driver lines (one per additional driver age given), young driver fee (per driver under 25 per day), one-way fee, $1.59 vehicle license fee, 12% tax, total, prepaid and due at the counter, deposit authorization (never charged) and Roadmere Rewards points. Refused with no_rate outside the rate data, pay_now_not_offered where Pay Now was not offered and location_closed when the pickup or return falls inside a location closure.',
     { ...WINDOW_IN, driver_age: AGE, additional_driver_ages: arr(AGE, { maxItems: 3 }), car_class_code: CLASS, rate_type: RATE_TYPE, extras: arr(EXTRA_SEL, { maxItems: 5 }) },
     ['pickup_location_code', 'dropoff_location_code', 'pickup_at', 'return_at', 'driver_age', 'car_class_code', 'rate_type'], { breakdown: BREAKDOWN }],
   ['account.get', true, 'The Roadmere Rewards account: points balance, the full points ledger newest first (earned, adjusted on modification, clawed back on cancellation), saved driver profiles, preferences (location, class, rate type, extras; null when not saved), past (completed) reservations latest pickup first, and reservation counts.',
     {}, [], { account: ACCOUNT, drivers: arr(PROFILE), preferences: PREFERENCES, ledger: arr(LEDGER), past_reservations: arr(RESERVATION), counts: obj({ confirmed: int(), completed: int(), cancelled: int() }) }],
-  ['reservations.create', false, 'Book a rental with driver details and a simulated card (no real charge). Pay Now prepays the full total to the card; Pay Later leaves it due at the counter and the card only guarantees the booking. The class deposit is an authorization hold, never charged. Additional drivers are named with their age. Earns 1 Roadmere Rewards point per $1 of base rate after the Pay Now discount. The confirmation code is one letter and 9 digits.',
+  ['reservations.create', false, 'Book a rental with driver details and a simulated card (no real charge). Pay Now prepays the full total to the card; Pay Later leaves it due at the counter and the card only guarantees the booking. The class deposit is an authorization hold, never charged. Additional drivers are named with their age. Earns 1 Roadmere Rewards point per $1 of base rate after the Pay Now discount. The confirmation code is one letter and 9 digits. Refused like cars.quote, and with invalid_card for a bad card.',
     { ...WINDOW_IN, driver_age: AGE, car_class_code: CLASS, rate_type: RATE_TYPE, extras: arr(EXTRA_SEL, { maxItems: 5 }), driver: DRIVER, additional_drivers: arr(ADDITIONAL, { maxItems: 3 }), ...CARD_IN },
     ['pickup_location_code', 'dropoff_location_code', 'pickup_at', 'return_at', 'driver_age', 'car_class_code', 'rate_type', 'driver', 'card_number', 'card_expiry', 'card_cvv'], { reservation: RESERVATION }],
   ['reservations.list', true, 'All reservations of the account, latest pickup first, including completed and cancelled ones. Optional status filter.',
     { status: STATUS }, [], { total: int(), reservations: arr(RESERVATION) }],
   ['reservations.find', true, 'Find one reservation by its confirmation code and the renter\'s last name. Returns null when either does not match.',
     { code: TEXT(12, 1), last_name: TEXT(60, 1) }, ['code', 'last_name'], { reservation: nullable(RESERVATION) }],
-  ['reservations.cancel_preview', true, 'The exact fee and refund a cancellation would apply now: Pay Later cancels free; Pay Now is free within 24 hours of booking, then $100 when more than 24 hours before pickup and $200 within 24 hours of pickup, capped at the prepaid amount. Earned points are clawed back. Equal to what reservations.cancel applies.',
+  ['reservations.cancel_preview', true, 'The exact fee and refund a cancellation would apply now: Pay Later cancels free; Pay Now is free within 24 hours of booking, then $100 when more than 24 hours before pickup and $200 within 24 hours of pickup, capped at the prepaid amount. A reservation flagged by a location closure cancels without the Pay Now fee (fee_waived_cents shows the fee it would have paid). Earned points are clawed back. Equal to what reservations.cancel applies.',
     { code: TEXT(12, 1) }, ['code'], { preview: CANCEL_PREVIEW }],
   ['reservations.cancel', false, 'Cancel a confirmed reservation before pickup and apply the fee, refund and points clawback shown by reservations.cancel_preview.',
     { code: TEXT(12, 1) }, ['code'], { reservation: RESERVATION, preview: CANCEL_PREVIEW }],
-  ['reservations.modify_preview', true, 'Preview a change of pickup or return time, return location or car class under the same confirmation code: the new itemized breakdown, the difference, what is charged or refunded on Pay Now, and the points difference. Equal to what reservations.modify applies.',
+  ['reservations.modify_preview', true, 'Preview a change of pickup or return time, return location or car class under the same confirmation code: the new itemized breakdown, the difference, what is charged or refunded on Pay Now, and the points difference. A reservation flagged by a location closure that moves outside the closure pays no more than its current total (waived_cents). There is no change fee. Equal to what reservations.modify applies.',
     MODIFY_IN, Object.keys(MODIFY_IN), { preview: MODIFY_PREVIEW }],
   ['reservations.modify', false, 'Apply a change of pickup or return time, return location or car class under the same confirmation code, settling the price difference (Pay Now: charged or refunded to the card; Pay Later: the amount due at the counter changes) and the points difference.',
     MODIFY_IN, Object.keys(MODIFY_IN), { reservation: RESERVATION, preview: MODIFY_PREVIEW }],

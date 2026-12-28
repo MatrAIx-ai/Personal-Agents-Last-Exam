@@ -284,6 +284,21 @@
               "MVAR"
             ]
           },
+          "priced_class_code": {
+            "enum": [
+              "EXAR",
+              "ICAR",
+              "SCAR",
+              "FCAR",
+              "IFAR",
+              "IFDR",
+              "SFAR",
+              "SPAR",
+              "FRAR",
+              "FRDR",
+              "MVAR"
+            ]
+          },
           "rate_type": {
             "enum": [
               "paynow",
@@ -556,9 +571,38 @@
             "type": "integer",
             "minimum": 0
           },
+          "due_at_counter_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
           "points_earned": {
             "type": "integer",
             "minimum": 0
+          },
+          "adjustment_cents": {
+            "type": "integer"
+          },
+          "rate_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closure_event_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "data_source": {
             "enum": [
@@ -679,6 +723,14 @@
                 "points_delta": {
                   "type": "integer"
                 },
+                "settled_by": {
+                  "enum": [
+                    "none",
+                    "card_charge",
+                    "card_refund",
+                    "at_counter"
+                  ]
+                },
                 "event_id": {
                   "anyOf": [
                     {
@@ -698,6 +750,7 @@
                 "to",
                 "delta_cents",
                 "points_delta",
+                "settled_by",
                 "event_id"
               ],
               "additionalProperties": false
@@ -759,6 +812,7 @@
           "pickup_at",
           "return_at",
           "car_class_code",
+          "priced_class_code",
           "rate_type",
           "extras",
           "driver_age",
@@ -768,7 +822,11 @@
           "breakdown",
           "total_cents",
           "prepaid_cents",
+          "due_at_counter_cents",
           "points_earned",
+          "adjustment_cents",
+          "rate_event_id",
+          "closure_event_id",
           "data_source",
           "changes",
           "refund",
@@ -993,6 +1051,18 @@
               }
             ]
           },
+          "target_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "affected_reservation_ids": {
             "type": "array",
             "items": {
@@ -1008,6 +1078,7 @@
           "outcome",
           "refusal_code",
           "reason",
+          "target_key",
           "affected_reservation_ids"
         ],
         "additionalProperties": false

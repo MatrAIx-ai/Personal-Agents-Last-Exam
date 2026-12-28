@@ -21,7 +21,11 @@
     "policies": "fixtures/policies.json"
   },
   "dependencies": [],
-  "event_types": [],
+  "event_types": [
+    "roadmere.vehicle.swapped",
+    "roadmere.location.closed",
+    "roadmere.rate.changed"
+  ],
   "capabilities": {
     "modes": [
       "synthetic"
@@ -36,6 +40,7 @@
     "One location only: Washington DC Union Station (WAS-UNION). Pickup dates Dec 1 to 8 and Dec 31, 2026 have no rates (not crawled, not generated); every other location or date returns no cars.",
     "The extras price list, the young driver fee, the one-way fee schedule and the class deposits are modeled rules carried over from the earlier mirror, not crawled. Weekly and monthly rate combinations are not implemented.",
     "One Roadmere Rewards account per App instance; the three seed users are three seed files loaded with env.load_seed and fixtures/binding.json.",
+    "Events: roadmere.vehicle.swapped, roadmere.location.closed and roadmere.rate.changed are accepted from Infra. A swap names its reservation by confirmation code or by account, pickup date and booked class; no match, several matches or disagreeing identifiers change no business state and the refusal reason is kept in event_records. Upgrade, downgrade, closure and rate change rules are modeled (SPEC.md). No outgoing notifications.",
     "No photographs are included: the photographs carried over from the earlier mirror had no recorded open license, source or author and were removed, and no licensed replacement is available. Pages that would show a photograph state \"Photo not included\"."
   ],
   "dataset": "contribution/dataset.json",

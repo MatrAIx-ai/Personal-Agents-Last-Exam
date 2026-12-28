@@ -21,9 +21,28 @@ in `contribution/dataset.json`.
   fee $19 per day for each driver under 25 (renter or additional driver);
   minimum age 20; deposits $200 ($500 for FRAR and FRDR), an authorization hold
   that is never charged.
+- Additional drivers follow the plan's household user (a saved profile with a
+  23-year-old additional driver whose rentals show young driver fees) and go no
+  further: a reservation may name additional drivers with their age (up to 3,
+  the Additional Driver maximum); each adds one Additional Driver line, and the
+  young driver fee applies to each driver under 25. No other driver rules
+  (spouse waivers, license checks, driver changes after booking) are modeled.
 - Points: 1 Roadmere Rewards point per $1 of base rate after the Pay Now
   discount (rounded down), earned at booking, adjusted on modification and
   clawed back on cancellation.
+
+## Modification
+
+- Pickup and return times, the return location and the car class can change
+  under the same confirmation code; the reservation is priced again at the
+  rates in effect now. There is no change fee.
+- Pay Now: a higher total is charged to the card and a lower one refunded to
+  it, so the prepaid amount always equals the total. Pay Later: only the
+  amount due at the counter changes. Points follow the new base rate.
+- Refused, with nothing changed: no change, a pickup in the past, a rental
+  already started, a cancelled reservation, no rate, Pay Now not offered, or a
+  pickup or return inside a location closure. The preview always equals the
+  applied outcome.
 
 ## Cancellation
 
@@ -52,3 +71,34 @@ class (`from_class`) to another class (`to_class`).
   difference is refunded to the card; on Pay Later the amount due at the
   counter is lower by it. Points follow the lowered base rate.
 - A swap to the same class is refused.
+
+## Events
+
+All three events are accepted from Infra only. An event older than the last
+applied event for the same target (reservation, location, or rate) is
+rejected with nothing written, and so is a repeated event id. Every accepted
+or refused event leaves one App record in `event_records` with its outcome;
+a refused event keeps its refusal code and reason there and changes no
+business state.
+
+- `roadmere.vehicle.swapped` names its reservation by `confirmation_code`, or
+  by `account_id`, `pickup_date` and `from_class` together (values known
+  before the run), among reservations that are not cancelled at `location_id`.
+  If both are given they must agree. Refusals: `missing_identifiers`,
+  `identifiers_disagree`, `no_match`, `multiple_matches`, `rental_started`
+  (already picked up), `same_class`, `no_rate`. On one match the upgrade or
+  downgrade rule above applies and the change is recorded on the reservation.
+- `roadmere.location.closed` (*modeled*): search returns no cars when the
+  pickup or return falls inside `[closed_from, closed_until)`, and quotes,
+  bookings and changes into the window are refused (`location_closed`).
+  Confirmed reservations not yet picked up whose pickup or return falls
+  inside are flagged: they may cancel without the Pay Now fee, and moving the
+  pickup outside the window costs no more than their current total (a higher
+  new quote is waived; a lower one is settled as usual). The data hold one
+  location, so there is no other location to move to. Refusals:
+  `unknown_location`, `empty_window`, `window_ended`.
+- `roadmere.rate.changed` (*modeled*): new searches, quotes, bookings and
+  modify previews for that pickup date and class use the new Pay Now and Pay
+  Later 3-day totals (Pay Now null means Pay Later only). Existing
+  reservations keep their quoted totals. Refusals: `no_rate`,
+  `pay_now_above_pay_later`, `pickup_date_past`.

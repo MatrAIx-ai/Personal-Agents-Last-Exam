@@ -32,6 +32,13 @@ App id, package directory and tool prefix: `roadmere`.
 - **Account**: Roadmere Rewards points balance and ledger (earned, adjusted,
   clawed back), saved driver profiles, preferences and past rentals.
 
+- **Events** from Infra: `roadmere.vehicle.swapped` (upgrade keeps the
+  total; downgrade lowers it by the class difference), `roadmere.location.closed`
+  (no cars inside the window; flagged reservations cancel or move without
+  paying more) and `roadmere.rate.changed` (new quotes use the new rate;
+  existing reservations keep theirs). Refused events change no business
+  state and keep their reason in `event_records`.
+
 The precise rules, including what an upgrade and a downgrade are, are in
 `SPEC.md`.
 

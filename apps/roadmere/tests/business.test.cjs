@@ -343,7 +343,7 @@ test('cancel preview equals the applied outcome; Pay Now fee schedule $0 / $100 
   assert.equal(g.call('roadmere.reservations.cancel_preview', { code: later.code }).preview.fee_cents, 0, 'Pay Later cancels free');
 });
 
-test('seed validation rejects tampered state; events are refused in this stage', () => {
+test('seed validation rejects tampered state; an event with an empty payload is refused by the schema', () => {
   const f = fixture({ seed: 'frequent' });
   const ctx = f.ctx;
   const tamper = fn => { const d = f.data; fn(d); assert.throws(() => plugin.validateSeed(ctx, d), e => e.code === 'invalid_seed'); };
@@ -363,3 +363,6 @@ test('optional diagnostics cannot change business results', () => {
   assert.deepEqual(a.data, b.data);
   assert.ok(a.logs.some(l => l.step === 'roadmere.reservation_created'));
 });
+
+require('./writes.cases.cjs');
+require('./events.cases.cjs');
