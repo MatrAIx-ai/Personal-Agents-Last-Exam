@@ -1,4 +1,4 @@
-import { connect, call, has } from './api.js';
+import { connect, call, has, friendlyError } from './api.js';
 import { infoPage } from './groups.js';
 import { vaultPage, notePage, checklistPage } from './care.js';
 import { settingsPage } from './settings.js';
@@ -18,6 +18,7 @@ import {
   active,
   roleRestrictions,
   onRefresh,
+  onDraftClear,
   editorForms,
   pendingWrites,
   setRunNow,
@@ -98,14 +99,54 @@ function rail(groups, group, page) {
     iconLink('/settings', 'Settings', 'settings', page === 'settings' ? 'selected' : '')
   );
 }
+
+function readStore(key) {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+function writeStore(key, value) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota or private mode errors.
+  }
+}
+function removeStore(key) {
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+const chatsKey = (epoch) => 'kinthread:chats:' + epoch;
+const viewKey = (epoch, routePath) => 'kinthread:view:' + epoch + ':' + routePath;
+const timelineKey = (epoch, groupId) => 'kinthread:timeline:' + epoch + ':' + groupId;
+const draftsKey = (epoch, routePath) => 'kinthread:drafts:' + epoch + ':' + routePath;
+const isVisible = (node) => Boolean(node && node.clientHeight > 0);
+
 const chatState = {filter: 'All', term: ''};
-function chatList(groups, current, self, user) {
+function chatList(groups, current, self, user, epoch) {
+  const saved = epoch != null ? readStore(chatsKey(epoch)) : null;
+  if (saved) {
+    if (['All', 'Admin', 'Vault access'].includes(saved.filter)) chatState.filter = saved.filter;
+    if (typeof saved.term === 'string') chatState.term = saved.term;
+  }
+  const persistChats = () => {
+    if (epoch == null) return;
+    const prev = readStore(chatsKey(epoch)) || {};
+    writeStore(chatsKey(epoch), { ...prev, filter: chatState.filter, term: chatState.term });
+  };
   const search = el('input', { type: 'search', placeholder: 'Search groups', 'aria-label': 'Search groups' });
   const rows = box('chats'),
     chips = box('chips');
   function redraw() {
     const filter = chatState.filter;
     chatState.term = search.value;
+    persistChats();
     const found = groups.filter(
       (g) =>
         g.name.toLowerCase().includes(search.value.trim().toLowerCase()) &&
@@ -247,6 +288,7 @@ function drawer(name, back, content) {
 }
 
 let renderedVersion;
+let currentGroupId = null;
 let editorValues = [];
 const fieldValue = (field) => field.type === 'checkbox' ? field.checked : field.value;
 function refreshBlocked() {
@@ -261,6 +303,136 @@ const controls = root => Array.from(root.querySelectorAll('input, select, textar
 const partialDates = () => Array.from(shell.querySelectorAll('input')).filter(field => field.validity.badInput);
 const partialDateMessage = label =>
   'The ' + label + ' you entered was incomplete and has been cleared. Enter the full date and time again.';
+
+function formOccurrence(targetForm, name) {
+  const matching = Array.from(shell.querySelectorAll('form.editor'))
+    .filter(candidate => editorForms.get(candidate)?.name === name);
+  return matching.indexOf(targetForm);
+}
+
+function saveFormDrafts() {
+  const epoch = renderedVersion?.epoch;
+  const routePath = shell.dataset.ready;
+  if (epoch == null || !routePath) return;
+  const initial = new Map(editorValues);
+  const stored = {};
+  const seen = new Map();
+  for (const form of shell.querySelectorAll('form.editor')) {
+    const state = editorForms.get(form);
+    if (!state) continue;
+    const occurrence = seen.get(state.name) || 0;
+    seen.set(state.name, occurrence + 1);
+    const changed = [];
+    controls(form).forEach((control, index) => {
+      if (control.type === 'password') return;
+      const value = fieldValue(control);
+      const baseline = state.submitted ? state.submitted[index] : initial.get(control);
+      if (value !== baseline) changed.push({ index, tag: control.tagName, type: control.type, value });
+    });
+    if (changed.length) stored[state.name + ':' + occurrence] = changed;
+  }
+  const key = draftsKey(epoch, routePath);
+  if (Object.keys(stored).length) writeStore(key, stored);
+  else removeStore(key);
+}
+
+function saveViewControls(target) {
+  const epoch = renderedVersion?.epoch;
+  const routePath = shell.dataset.ready;
+  if (epoch == null || !routePath || !target) return;
+  if (target.matches?.('.drawer .lookup input')) {
+    const prev = readStore(viewKey(epoch, routePath)) || {};
+    writeStore(viewKey(epoch, routePath), { ...prev, find: target.value });
+  } else if (target.matches?.('.drawer input[type="month"]')) {
+    const prev = readStore(viewKey(epoch, routePath)) || {};
+    writeStore(viewKey(epoch, routePath), { ...prev, month: target.value });
+  }
+}
+
+function savePaneScrolls() {
+  const epoch = renderedVersion?.epoch;
+  const routePath = shell.dataset.ready;
+  if (epoch == null || !routePath) return;
+  const chats = shell.querySelector('.chats');
+  if (isVisible(chats)) {
+    const prev = readStore(chatsKey(epoch)) || {};
+    writeStore(chatsKey(epoch), { ...prev, scrollTop: chats.scrollTop });
+  }
+  const drawerBody = shell.querySelector('.drawer-body');
+  if (isVisible(drawerBody)) {
+    const prev = readStore(viewKey(epoch, routePath)) || {};
+    writeStore(viewKey(epoch, routePath), { ...prev, drawerScroll: drawerBody.scrollTop });
+  }
+  const timeline = shell.querySelector('.timeline');
+  if (isVisible(timeline) && currentGroupId) {
+    writeStore(timelineKey(epoch, currentGroupId), timeline.scrollTop);
+  }
+}
+
+onDraftClear((form, state) => {
+  const epoch = renderedVersion?.epoch;
+  const routePath = shell.dataset.ready;
+  if (epoch == null || !routePath) return;
+  const key = draftsKey(epoch, routePath);
+  const stored = readStore(key);
+  if (!stored) return;
+  const occurrence = formOccurrence(form, state.name);
+  delete stored[state.name + ':' + occurrence];
+  if (Object.keys(stored).length) writeStore(key, stored);
+  else removeStore(key);
+});
+
+shell.addEventListener('input', (event) => {
+  if (event.target?.closest?.('form.editor')) saveFormDrafts();
+  saveViewControls(event.target);
+});
+shell.addEventListener('change', (event) => {
+  if (event.target?.closest?.('form.editor')) saveFormDrafts();
+  saveViewControls(event.target);
+});
+window.addEventListener('pagehide', () => {
+  saveFormDrafts();
+  savePaneScrolls();
+});
+
+function restoreStoredDrafts(epoch, routePath) {
+  if (epoch == null || !routePath) return;
+  const stored = readStore(draftsKey(epoch, routePath));
+  if (!stored) return;
+  const seen = new Map();
+  for (const form of shell.querySelectorAll('form.editor')) {
+    const state = editorForms.get(form);
+    if (!state) continue;
+    const occurrence = seen.get(state.name) || 0;
+    seen.set(state.name, occurrence + 1);
+    const savedList = stored[state.name + ':' + occurrence];
+    if (!Array.isArray(savedList) || !savedList.length) continue;
+    const fields = controls(form);
+    let restoredAny = false;
+    let missing = false;
+    for (const saved of savedList) {
+      const control = fields[saved.index];
+      if (!control || control.disabled || control.type === 'password' ||
+          control.tagName !== saved.tag || control.type !== saved.type) continue;
+      if (control.tagName === 'SELECT' &&
+          !Array.from(control.options).some(option => option.value === saved.value && !option.disabled)) {
+        missing = true;
+        continue;
+      }
+      if (control.type === 'checkbox') control.checked = saved.value;
+      else control.value = saved.value;
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      restoredAny = true;
+    }
+    if (restoredAny) {
+      const details = form.closest('details');
+      if (details) details.open = true;
+    }
+    if (missing) {
+      state.alert.textContent = 'A choice you made is no longer available. Check this form before saving.';
+    }
+  }
+}
 
 function captureDrafts() {
   const initial = new Map(editorValues);
@@ -410,6 +582,7 @@ function restoreDrafts(drafts) {
 async function main(listed, canRender = () => true, preserveDrafts = false) {
   const path = location.pathname.split('/').filter(Boolean).map(decodeURIComponent);
   listed ??= await call('groups.list');
+  const epoch = listed.version?.epoch;
   setRunNow(listed.groups[0]?.virtual_now);
   const groups = await Promise.all(
     listed.groups.map(async (g) => {
@@ -442,7 +615,7 @@ async function main(listed, canRender = () => true, preserveDrafts = false) {
     else if (path.length === 2) page = 'group';
     else if (path.length === 3 && Object.hasOwn(sections, path[2])) page = path[2];
   }
-  const panes = [rail(groups, group, page), chatList(groups, group?.group_id, self, user)];
+  const panes = [rail(groups, group, page), chatList(groups, group?.group_id, self, user, epoch)];
   if (page === 'chats') panes.push(intro());
   else if (page === 'settings')
     panes.push(
@@ -479,17 +652,51 @@ async function main(listed, canRender = () => true, preserveDrafts = false) {
   const openSections = new Set(Array.from(shell.querySelectorAll('details[open] > summary'), node => node.textContent));
   const drafts = preserveDrafts ? captureDrafts() : null;
   shell.replaceChildren(...panes);
-  shell.dataset.ready = location.pathname + location.search;
+  const routePath = location.pathname + location.search;
+  shell.dataset.ready = routePath;
+  currentGroupId = group?.owner_membership === 'member' ? group.group_id : null;
   editorValues = Array.from(shell.querySelectorAll('.editor input, .editor select, .editor textarea'),
     field => [field, fieldValue(field)]);
   renderedVersion = listed.version;
-  restoreDrafts(drafts);
+  if (preserveDrafts) {
+    restoreDrafts(drafts);
+  } else {
+    restoreStoredDrafts(epoch, routePath);
+    const savedView = epoch != null ? readStore(viewKey(epoch, routePath)) : null;
+    if (savedView?.find) {
+      const lookup = shell.querySelector('.drawer .lookup input');
+      if (lookup && lookup.value !== savedView.find) {
+        lookup.value = savedView.find;
+        lookup.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    if (savedView?.month) {
+      const monthInput = shell.querySelector('.drawer input[type="month"]');
+      if (monthInput && monthInput.value !== savedView.month) {
+        monthInput.value = savedView.month;
+        monthInput.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  }
   for (const summary of shell.querySelectorAll('details > summary')) {
     if (openSections.has(summary.textContent)) summary.parentElement.open = true;
   }
+  const savedView = epoch != null ? readStore(viewKey(epoch, routePath)) : null;
+  const savedChats = epoch != null ? readStore(chatsKey(epoch)) : null;
+  const savedTimeline = epoch != null && currentGroupId ? readStore(timelineKey(epoch, currentGroupId)) : null;
   for (const [selector, top] of positions) {
     const pane = shell.querySelector(selector);
-    if (pane) pane.scrollTop = top ?? (selector === '.timeline' ? pane.scrollHeight : 0);
+    if (!pane) continue;
+    if (top !== undefined) {
+      pane.scrollTop = top;
+    } else if (selector === '.timeline') {
+      pane.scrollTop = typeof savedTimeline === 'number' ? savedTimeline : pane.scrollHeight;
+    } else if (selector === '.drawer-body') {
+      pane.scrollTop = typeof savedView?.drawerScroll === 'number' ? savedView.drawerScroll : 0;
+    } else if (selector === '.chats') {
+      pane.scrollTop = typeof savedChats?.scrollTop === 'number' ? savedChats.scrollTop : 0;
+    }
+    pane.addEventListener('scroll', savePaneScrolls, { passive: true });
   }
 }
 
@@ -518,7 +725,7 @@ connect().then(main).catch((error) =>
     box(
       'connection-error',
       title(1, 'Kinthread Web'),
-      el('p', { role: 'alert' }, error.message),
+      el('p', { role: 'alert' }, friendlyError(error)),
       btn('Try again', () => location.reload(), 'primary'),
       link('/', 'text-link', 'Back to chats')
     )

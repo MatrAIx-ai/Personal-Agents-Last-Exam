@@ -1,5 +1,5 @@
 import { el as element } from '/shared/client.js';
-import { has, writer } from './api.js';
+import { has, writer, friendlyError } from './api.js';
 
 export const el = (tag, attrs = {}, ...children) =>
   element(tag, attrs, ...children.flat(Infinity).filter((x) => x != null && x !== false));
@@ -181,16 +181,36 @@ export function localInstant(value) {
 export const empty = (symbol, heading, detail) => box('empty', icon(symbol), title(3, heading), p(detail));
 export const section = (heading, ...content) =>
   el('section', { class: 'section' }, title(3, heading), ...content);
-export function modal(heading, content) {
+export function modal(heading, content, trigger) {
   const dialog = el('dialog', { 'aria-label': heading }, title(2, heading), content);
   document.body.append(dialog);
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
   dialog.showModal();
+  if (trigger) {
+    const rect = dialog.getBoundingClientRect();
+    if (trigger.y >= rect.top - 24 && trigger.y <= rect.bottom + 24) {
+      const margin = 16;
+      const height = rect.height;
+      const maxTop = Math.max(margin, window.innerHeight - height - margin);
+      const below = trigger.y + 48;
+      const above = trigger.y - height - 48;
+      let top;
+      if (below <= maxTop) top = below;
+      else if (above >= margin) top = above;
+      else top = Math.abs(margin - trigger.y) > Math.abs(maxTop - trigger.y) ? margin : maxTop;
+      dialog.style.marginTop = Math.round(top) + 'px';
+      dialog.style.marginBottom = 'auto';
+    }
+  }
   return dialog;
 }
 let renderCurrentPage;
 export function onRefresh(render) {
   renderCurrentPage = render;
+}
+let clearFormDraft;
+export function onDraftClear(fn) {
+  clearFormDraft = fn;
 }
 export const editorForms = new WeakMap();
 // Capture logical controls while the original row still exists. A save replaces the drawer.
@@ -232,10 +252,19 @@ export function confirmClear() {
 // Each form owns its read version, validation, pending request and inline feedback.
 export let pendingWrites = 0;
 export function editForm({ name, version, fields = [], args, submit = 'Save changes', dialog = false,
-  after = refreshSaved, reason, dirty = () => true, confirm, submitIcon, restoreFocus }) {
+  after = refreshSaved, reason, dirty = () => true, confirm, submitIcon, restoreFocus, recheck, onReload, trigger }) {
   const alert = el('div', { role: 'alert', class: 'error' });
   const save = el('button', {type: 'submit', class: submitIcon ? 'primary round' : 'primary',
     'aria-label': submit, title: reason || submit}, submitIcon ? icon(submitIcon) : submit);
+  if (dialog && trigger) {
+    save.addEventListener('click', (event) => {
+      if (event.detail > 0 && performance.now() - trigger.at < 1200 &&
+          Math.hypot(event.clientX - trigger.x, event.clientY - trigger.y) < 44) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    });
+  }
   const cancel = dialog && btn('Cancel', () => form.closest('dialog').close(), 'secondary');
   const blocked = reason || (!has(name) && 'Editing is unavailable.');
   const form = el('form', { class: 'editor' }, fields, blocked && small(blocked), alert, box('actions', cancel, save));
@@ -257,7 +286,7 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
     sync();
   });
   sync();
-  const write = writer(name, version);
+  const write = writer(name, version, recheck);
   const guard = (event) => event.preventDefault();
   form.onsubmit = async (event) => {
     event.preventDefault();
@@ -277,11 +306,29 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
         control => control.type === 'checkbox' ? control.checked : control.value);
       const result = await write(payload);
       state.submitted = submitted;
+      if (!dialog) clearFormDraft?.(form, state);
       shell?.close();
       await after(result, restore);
     } catch (e) {
-      alert.textContent = e.message;
-      if (e.code === 'stale_version') alert.append(' ', btn('Reload', () => location.reload(), 'text-button'));
+      alert.textContent = friendlyError(e, 'This change could not be saved.');
+      if (e.code === 'stale_version') {
+        alert.append(' ', btn('Reload', async () => {
+          try {
+            await renderCurrentPage(undefined, undefined, true);
+            if (dialog) {
+              if (onReload) {
+                const nextVersion = await onReload();
+                write.setVersion(nextVersion);
+                alert.replaceChildren();
+              } else {
+                form.closest('dialog')?.close();
+              }
+            }
+          } catch (reloadError) {
+            alert.textContent = friendlyError(reloadError);
+          }
+        }, 'text-button'));
+      }
     } finally {
       state.submitted = null;
       pending = false;
@@ -296,12 +343,13 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
 }
 export function action(label, options, cls = 'secondary') {
   if (!has(options.name)) return null;
-  const button = btn(label, () => {
+  const button = btn(label, (event) => {
+    const trigger = event && event.detail > 0 ? { x: event.clientX, y: event.clientY, at: performance.now() } : null;
     button.focus({ preventScroll: true });
     const restoreFocus = focusAfterRedraw(button);
     modal(label, editForm({
-      ...options, fields: options.fields?.() || [], submit: options.submit || label, dialog: true, restoreFocus
-    }));
+      ...options, fields: options.fields?.() || [], submit: options.submit || label, dialog: true, restoreFocus, trigger
+    }), trigger);
   }, cls);
   button.dataset.focusKey = options.focusKey || options.name;
   if (options.focusFallback) button.dataset.focusFallback = options.focusFallback;

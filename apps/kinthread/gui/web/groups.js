@@ -1,4 +1,4 @@
-import { call, has } from './api.js';
+import { call, has, friendlyError } from './api.js';
 import {
   el,
   box,
@@ -51,6 +51,10 @@ function addMember(g, groups, roles, version, reason) {
   let who, role;
   return action('Add member', {
     name: 'members.add', version, focusFallback: 'find-members',
+    recheck: async (payload) => {
+      const fresh = await call('members.list', { group_id: g.group_id });
+      return !fresh.members.some(m => m.person_id === payload.person_id && m.membership === 'member') ? fresh.version : null;
+    },
     fields: () => {
       who = select([...contacts.values()].map(m => [m.person_id, m.display_name + ' · @' + m.handle]));
       role = select(roles.filter(r => r.role !== 'owner').map(r => [r.role, human(r.role)]), 'member');
@@ -155,6 +159,10 @@ async function memberDetail(g, id, roles, restriction) {
         editForm({
           name: 'roles.set', reason: restriction('change_roles'),
           version,
+          recheck: async () => {
+            const fresh = await call('members.get', args);
+            return fresh.member.membership === 'member' && fresh.member.role === m.role ? fresh.version : null;
+          },
           fields: [field('Group role', role)],
           args: () => ({ ...args, role: role.value }),
           dirty: () => role.value !== m.role,
@@ -165,6 +173,10 @@ async function memberDetail(g, id, roles, restriction) {
           action('Transfer ownership', {
             name: 'ownership.transfer', focusFallback: 'all-members', reason: restriction('ownership'),
             version,
+            recheck: async () => {
+              const fresh = await call('members.get', args);
+              return fresh.member.membership === 'member' && fresh.member.role !== 'owner' ? fresh.version : null;
+            },
             args: () => args,
             fields: () => [
               p('Make ' + m.display_name + ' the group owner? The current owner will become a group admin.')
@@ -175,6 +187,10 @@ async function memberDetail(g, id, roles, restriction) {
             {
               name: 'members.remove', focusFallback: 'all-members', reason: restriction('remove_members'),
               version,
+              recheck: async () => {
+                const fresh = await call('members.get', args);
+                return fresh.member.membership === 'member' ? fresh.version : null;
+              },
               args: () => args,
               fields: () => [
                 p('Remove ' + m.display_name + ' from ' + g.name + '? Their active vault grants will close.')
@@ -196,11 +212,15 @@ async function calendarSection(initialMonth) {
   const sources = {school_calendar: 'LAUSD', public_holiday: 'Federal holiday', public_event: 'LADBS permit'};
   async function showMonth() {
     const selected = month.value;
+    if (month.validity.badInput) return dates.replaceChildren(p('Enter a valid date and time.'));
     if (!selected) return dates.replaceChildren(p('Choose a month.'));
-    dates.replaceChildren(p('Loading dates…'));
+    const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(selected);
+    if (!match || Number(match[1]) < 1000) return dates.replaceChildren(p('Enter a valid date and time.'));
     const from = selected + '-01';
     const end = new Date(from + 'T00:00:00Z');
     end.setUTCMonth(end.getUTCMonth() + 1, 0);
+    if (!Number.isFinite(end.getTime())) return dates.replaceChildren(p('Enter a valid date and time.'));
+    dates.replaceChildren(p('Loading dates…'));
     try {
       const {records} = await call('calendar.list', {from, to: end.toISOString().slice(0, 10), limit: 500});
       if (month.value !== selected) return;
@@ -210,7 +230,7 @@ async function calendarSection(initialMonth) {
       });
       dates.replaceChildren(...(rows.length ? rows : [p('No public dates this month.')]));
     } catch (error) {
-      if (month.value === selected) dates.replaceChildren(p(error.message));
+      if (month.value === selected) dates.replaceChildren(p(friendlyError(error, 'Could not load calendar dates. Check your connection and try again.')));
     }
   }
   month.onchange = showMonth;
@@ -276,6 +296,10 @@ export async function infoPage(g, groups, self, version, roles, restriction) {
         reason: restriction('edit_settings'),
         dirty: () => settings.some(s => s.checked.checked !== g.settings[s.key]),
         version,
+        recheck: async (payload) => {
+          const fresh = await call('groups.get', args);
+          return fresh.group.settings_version === payload.expected_object_version ? fresh.version : null;
+        },
         fields: settings.map((s) => s.node),
         args: () => ({
           ...args,

@@ -15,6 +15,10 @@ export async function settingsPage(member) {
       editForm({
         name: 'assistant_label.update', version, submit: 'Save label',
         fields: [field('New assistant label', nextLabel)],
+        recheck: async () => {
+          const fresh = await call('assistant_label.get');
+          return fresh.label === label && fresh.label_history.length === label_history.length ? fresh.version : null;
+        },
         args: () => {
           const value = nextLabel.value.trim();
           if (!value || value.length > 80) throw Error('Enter a label with 1 to 80 characters.');

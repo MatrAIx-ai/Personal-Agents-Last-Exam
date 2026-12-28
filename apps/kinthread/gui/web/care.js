@@ -119,6 +119,7 @@ export async function vaultPage(g, restriction) {
             action('Reveal ' + human(f.name), {
               name: 'vault.reveal', focusKey: 'reveal-' + f.name,
               version,
+              recheck: async () => (await call('vault.item.get', itemArgs)).version,
               args: () => target,
               submit: 'Reveal',
               fields: () => [p('Show this value once? Kinthread records the reveal in group activity.')],
@@ -139,18 +140,30 @@ export async function vaultPage(g, restriction) {
                 );
               }
             }),
-            action('Edit ' + human(f.name), {
-              name: 'vault.item.update', focusKey: 'edit-' + f.name, reason: restriction('manage_vault_access'),
-              version,
-              submit: 'Save value',
-              fields: () => [
-                field(
-                  'New value',
-                  (value = input({ type: 'password', required: true, maxlength: 400, autocomplete: 'off' }))
-                )
-              ],
-              args: () => ({ ...target, value: value.value, expected_object_version: item.version })
-            })
+            (() => {
+              let itemVersion = item.version;
+              return action('Edit ' + human(f.name), {
+                name: 'vault.item.update', focusKey: 'edit-' + f.name, reason: restriction('manage_vault_access'),
+                version,
+                submit: 'Save value',
+                recheck: async () => {
+                  const fresh = await call('vault.item.get', itemArgs);
+                  return fresh.item.version === itemVersion ? fresh.version : null;
+                },
+                onReload: async () => {
+                  const fresh = await call('vault.item.get', itemArgs);
+                  itemVersion = fresh.item.version;
+                  return fresh.version;
+                },
+                fields: () => [
+                  field(
+                    'New value',
+                    (value = input({ type: 'password', required: true, maxlength: 400, autocomplete: 'off' }))
+                  )
+                ],
+                args: () => ({ ...target, value: value.value, expected_object_version: itemVersion })
+              });
+            })()
           )
         );
       })
@@ -176,6 +189,10 @@ export async function vaultPage(g, restriction) {
                   focusFallback: next ? 'revoke-' + next.grant_id : 'vault.access.grant-field',
                   reason: restriction('manage_vault_access'),
                   version,
+                  recheck: async () => {
+                    const fresh = await call('vault.access.list', args);
+                    return fresh.grants.some(x => x.grant_id === gr.grant_id && x.status === 'active') ? fresh.version : null;
+                  },
                   args: () => ({ ...args, grant_id: gr.grant_id }),
                   fields: () => [p('Revoke ' + memberName(g, gr.person_id) + '’s ' + gr.level + ' access?')]
                 })
@@ -188,6 +205,7 @@ export async function vaultPage(g, restriction) {
       editForm({
         name: 'vault.access.grant', reason: restriction('manage_vault_access'),
         version,
+        recheck: async () => (await call('groups.list')).version,
         submit: 'Grant access',
         fields: [
           field('Member', who),
@@ -227,6 +245,10 @@ export async function notePage(g, restriction) {
     editForm({
       name: 'notes.update',
       version,
+      recheck: async (payload) => {
+        const fresh = await call('notes.get', args);
+        return fresh.note.version === payload.expected_object_version ? fresh.version : null;
+      },
       dirty: () => text.value !== initialText && draft() !== note.text,
       submit: 'Save note', submitIcon: 'check', reason: restriction('edit_care_note'),
       confirm: payload => payload.text.trim().length > 0 || confirmClear(),
@@ -295,6 +317,10 @@ export async function checklistPage(g, restriction) {
                     {
                       name: 'checklist.' + op, reason: restriction('edit_care_note'),
                       version,
+                      recheck: async () => {
+                        const fresh = await call('checklist.list', args);
+                        return fresh.items.some(x => x.item_id === i.item_id && x.status === i.status) ? fresh.version : null;
+                      },
                       focusKey: (op === 'remove' ? 'remove-' : 'toggle-') + i.item_id,
                       focusFallback: neighbor ? 'toggle-' + neighbor.item_id : 'checklist.add',
                       args: () => ({ ...args, item_id: i.item_id }),
@@ -313,6 +339,7 @@ export async function checklistPage(g, restriction) {
       editForm({
         name: 'checklist.add', reason: restriction('edit_care_note'),
         version,
+        recheck: async () => (await call('groups.list')).version,
         submit: 'Add task',
         fields: [field('Task', text), field('Assignee', assignee), dueField],
         args: () => {

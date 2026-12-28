@@ -1,6 +1,7 @@
 let csrf;
 let visibleTools;
 const saveError = 'This change could not be saved. Reload the page and try again.';
+const networkError = 'Could not reach Kinthread. Check your connection and try again.';
 const errors = {
   invalid_event: saveError,
   stale_version: 'This changed since you opened it. Reload to see the latest version before editing again.',
@@ -19,18 +20,31 @@ function friendly(message) {
   return /schema|invalid_event/i.test(message) ? saveError : message;
 }
 
+export function friendlyError(error, fallback = networkError) {
+  if (!error) return fallback;
+  if (error.network || error instanceof TypeError || error instanceof SyntaxError) return fallback;
+  const message = String(error.message || '');
+  if (!message || /failed to fetch|networkerror|load failed|invalid time value/i.test(message)) return fallback;
+  return friendly(message);
+}
+
 async function request(url, payload) {
-  const response = await fetch(
-    url,
-    payload === undefined
-      ? {}
-      : {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf || '' },
-          body: JSON.stringify(payload)
-        }
-  );
-  const result = await response.json();
+  let response, result;
+  try {
+    response = await fetch(
+      url,
+      payload === undefined
+        ? {}
+        : {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf || '' },
+            body: JSON.stringify(payload)
+          }
+    );
+    result = await response.json();
+  } catch {
+    throw Object.assign(Error(networkError), { network: true });
+  }
   if (!response.ok) throw Error(friendly(result.error) || 'The connection is unavailable.');
   return result;
 }
@@ -55,19 +69,44 @@ export async function call(name, args = {}) {
 }
 
 // Keep the same request ID when a response is lost and the submitted values are unchanged.
-export function writer(name, version) {
+export function writer(name, version, recheck) {
+  let currentVersion = version;
   let last, id;
-  return (args) => {
+  const run = async (args) => {
     const signature = JSON.stringify(args);
     if (signature !== last) {
       last = signature;
       id = crypto.randomUUID();
     }
-    return call(name, { ...args, expected_version: version, request_id: id }).catch((error) => {
-      if (error instanceof TypeError || error instanceof SyntaxError) {
-        throw Error('The response was interrupted. Try again with the same changes.');
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        return await call(name, { ...args, expected_version: currentVersion, request_id: id });
+      } catch (error) {
+        if (error.network || error instanceof TypeError || error instanceof SyntaxError) {
+          throw Error('The response was interrupted. Try again with the same changes.');
+        }
+        if (error.code === 'stale_version' && recheck && attempt < 2) {
+          let fresh = null;
+          try {
+            fresh = await recheck(args, currentVersion);
+          } catch {
+            fresh = null;
+          }
+          if (fresh && fresh.epoch === currentVersion.epoch && fresh.revision !== currentVersion.revision) {
+            currentVersion = fresh;
+            id = crypto.randomUUID();
+            continue;
+          }
+        }
+        throw error;
       }
-      throw error;
-    });
+    }
   };
+  run.setVersion = (nextVersion) => {
+    if (nextVersion) {
+      currentVersion = nextVersion;
+      id = crypto.randomUUID();
+    }
+  };
+  return run;
 }

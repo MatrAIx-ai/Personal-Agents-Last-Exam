@@ -562,11 +562,12 @@ async function checkReviewFixes(browser, errors) {
     assert.equal(await search.evaluate(node => node.selectionStart), 0);
     await page.keyboard.type('s');
     assert.equal(await search.inputValue(), 'so');
+    await search.fill('');
 
     await go('/groups/grp-harbor-pta/info');
     const month = drawer.locator('input[type="month"]');
     await month.fill('2026-03');
-    await sleep(500);
+    await page.waitForFunction(() => !document.querySelector('.calendar-dates')?.textContent.startsWith('Loading'));
     const dates = await drawer.locator('.calendar-dates').innerText();
     await month.click({position: {x: 10, y: 10}});
     before = await month.elementHandle();
@@ -615,6 +616,303 @@ async function checkReviewFixes(browser, errors) {
   }
 }
 
+
+async function checkDec28ReviewFixes(browser, errors) {
+  const host = await startDemo();
+  const infra = new Client('kinthread', 'infra', host.run, host.stateDir, 'dec28-fixes-infra', {registry: host.registry});
+  const page = await browser.newPage({viewport: {width: 1280, height: 800}, timezoneId: 'Asia/Tokyo'});
+  page.setDefaultTimeout(12000);
+  const closePage = watchErrors(page, errors);
+  const family = '/groups/grp-osei-care';
+  const drawer = page.locator('.drawer');
+  const dialog = page.getByRole('dialog');
+  const go = async route => {
+    await page.goto(host.url + route);
+    await checkLayoutAndImages(page);
+  };
+  const listed = () => host.client.call('kinthread.groups.list', {});
+  const readTool = (name, groupId, extra = {}) =>
+    host.client.call('kinthread.' + name, groupId ? {group_id: groupId, ...extra} : extra);
+  const change = async (name, args) => {
+    const result = await host.client.call('kinthread.' + name, {
+      ...args, expected_version: (await listed()).version, request_id: randomUUID()
+    });
+    assert.equal(result.status, 'committed', name + ': ' + result.message);
+    return result;
+  };
+  const advanceClock = async (iso) => {
+    const result = await infra.call('env.advance_time', {
+      virtual_now: iso, expected_version: (await listed()).version, request_id: randomUUID()
+    });
+    assert.equal(result.status, 'committed', result.message);
+  };
+  try {
+    await infra.initialize();
+    await page.goto(host.accessUrl);
+    await checkLayoutAndImages(page);
+
+    // Item 1: unrelated change (task in another group + clock advance) lets saves go through cleanly.
+    await go(family + '/checklist');
+    await drawer.getByLabel('Task', {exact: true}).fill('Pick up bandages after lunch');
+    await change('checklist.add', {group_id: 'grp-harbor-pta', text: 'Other group unrelated task', assignee: null, due_at: null});
+    await advanceClock('2026-11-23T18:10:00-08:00');
+    await drawer.getByRole('button', {name: 'Add task', exact: true}).click();
+    await drawer.locator('.check-row').filter({hasText: 'Pick up bandages after lunch'}).waitFor();
+
+    // Item 1: Care note save succeeds after unrelated change; real conflict + Reload keeps typed text & lets user save again.
+    await go(family + '/note');
+    const noteBox = drawer.getByLabel('Care note', {exact: true});
+    await noteBox.fill('Updated care note after unrelated clock move.');
+    await advanceClock('2026-11-23T18:15:00-08:00');
+    await drawer.getByRole('button', {name: 'Save note', exact: true}).click();
+    await page.locator('.toast').filter({hasText: 'Saved'}).waitFor();
+    assert.equal((await readTool('notes.get', 'grp-osei-care')).note.text, 'Updated care note after unrelated clock move.');
+
+    await noteBox.fill('My local conflicting draft.');
+    const curNote = await readTool('notes.get', 'grp-osei-care');
+    await change('notes.update', {
+      group_id: 'grp-osei-care',
+      text: 'Another caregiver saved this first.',
+      expected_object_version: curNote.note.version
+    });
+    await drawer.getByRole('button', {name: 'Save note', exact: true}).click();
+    await drawer.getByRole('alert').filter({hasText: 'This changed since you opened it.'}).waitFor();
+    assert.equal(await noteBox.inputValue(), 'My local conflicting draft.');
+    await drawer.getByRole('button', {name: 'Reload', exact: true}).click();
+    await page.locator('.pinned').filter({hasText: 'Another caregiver saved this first.'}).waitFor();
+    assert.equal(await noteBox.inputValue(), 'My local conflicting draft.');
+    await drawer.getByRole('button', {name: 'Save note', exact: true}).click();
+    await page.locator('.toast').filter({hasText: 'Saved'}).waitFor();
+    assert.equal((await readTool('notes.get', 'grp-osei-care')).note.text, 'My local conflicting draft.');
+
+    // Item 1: Assistant label, Grant access, and Reveal succeed after unrelated change.
+    await go('/settings');
+    await drawer.locator('summary').filter({hasText: 'Assistant label'}).click();
+    await drawer.getByLabel('New assistant label', {exact: true}).fill('Care helper');
+    await advanceClock('2026-11-23T18:20:00-08:00');
+    await drawer.getByRole('button', {name: 'Save label', exact: true}).click();
+    await page.locator('.toast').filter({hasText: 'Saved'}).waitFor();
+    assert.equal((await readTool('assistant_label.get')).label, 'Care helper');
+
+    await go(family + '/vault?item=vi-mom-insurance');
+    await drawer.getByLabel('Member', {exact: true}).selectOption('person-kofi');
+    await drawer.getByLabel('Access level', {exact: true}).selectOption('view');
+    await advanceClock('2026-11-23T18:25:00-08:00');
+    await drawer.getByRole('button', {name: 'Grant access', exact: true}).click();
+    await page.locator('.toast').filter({hasText: 'Saved'}).waitFor();
+
+    await advanceClock('2026-11-23T18:30:00-08:00');
+    await drawer.getByRole('button', {name: 'Reveal Medicare number', exact: true}).click();
+    await dialog.getByRole('button', {name: 'Reveal', exact: true}).click();
+    await dialog.locator('.clear-value').waitFor();
+    await dialog.getByRole('button', {name: 'Done', exact: true}).click();
+
+    // Item 6: Long 73+ char URL in a checklist task wraps with zero horizontal overflow at 1280 and 390 px.
+    const longUrlTask = 'Verify https://portal.example.org/care/patient-records/2026/insurance/authorization-summary-99812';
+    await go(family + '/checklist');
+    await drawer.getByLabel('Task', {exact: true}).fill(longUrlTask);
+    await drawer.getByRole('button', {name: 'Add task', exact: true}).click();
+    await drawer.locator('.check-row').filter({hasText: longUrlTask}).waitFor();
+    for (const vp of [{width: 1280, height: 800}, {width: 390, height: 844}]) {
+      await page.setViewportSize(vp);
+      const overflow = await page.evaluate(() => {
+        const body = document.querySelector('.drawer-body');
+        const list = document.querySelector('.check-items');
+        return {
+          doc: document.documentElement.scrollWidth - window.innerWidth,
+          body: body ? body.scrollWidth - body.clientWidth : 0,
+          list: list ? list.scrollWidth - list.clientWidth : 0
+        };
+      });
+      assert.deepEqual(overflow, {doc: 0, body: 0, list: 0}, 'Overflow at ' + vp.width + 'px: ' + JSON.stringify(overflow));
+    }
+
+    // Item 3: Typed text is preserved across clicking Vault and pressing Back (note & checklist).
+    await page.setViewportSize({width: 1280, height: 800});
+    await go(family + '/note');
+    await drawer.getByLabel('Care note', {exact: true}).fill('Draft preserved across Vault and Back');
+    await page.locator('.rail').getByRole('link', {name: 'Vault', exact: true}).click();
+    await checkLayoutAndImages(page);
+    await page.goBack();
+    await checkLayoutAndImages(page);
+    assert.equal(await drawer.getByLabel('Care note', {exact: true}).inputValue(), 'Draft preserved across Vault and Back');
+
+    await go(family + '/checklist');
+    await drawer.getByLabel('Task', {exact: true}).fill('Task preserved across Vault and Back');
+    await page.locator('.rail').getByRole('link', {name: 'Vault', exact: true}).click();
+    await checkLayoutAndImages(page);
+    await page.goBack();
+    await checkLayoutAndImages(page);
+    assert.equal(await drawer.getByLabel('Task', {exact: true}).inputValue(), 'Task preserved across Vault and Back');
+    await drawer.getByRole('button', {name: 'Add task', exact: true}).click();
+    await drawer.locator('.check-row').filter({hasText: 'Task preserved across Vault and Back'}).waitFor();
+    await page.locator('.rail').getByRole('link', {name: 'Vault', exact: true}).click();
+    await checkLayoutAndImages(page);
+    await page.goBack();
+    await checkLayoutAndImages(page);
+    assert.equal(await drawer.getByLabel('Task', {exact: true}).inputValue(), '');
+
+    // Item 4: Chat search & Admin filter stay when opening a chat; Group info scroll & Find members stay after member -> Back;
+    // timeline scroll stays when opening Group info at 1280px and on Back at 1280px and 390px.
+    await go('/');
+    await page.getByRole('button', {name: 'Admin', exact: true}).click();
+    await page.getByRole('searchbox', {name: 'Search groups'}).fill('Osei');
+    await page.locator('.chat-row').filter({hasText: 'Osei Family Care'}).click();
+    await checkLayoutAndImages(page);
+    assert.equal(await page.getByRole('button', {name: 'Admin', exact: true}).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('searchbox', {name: 'Search groups'}).inputValue(), 'Osei');
+    await page.getByRole('button', {name: 'All', exact: true}).click();
+    await page.getByRole('searchbox', {name: 'Search groups'}).fill('');
+
+    // Timeline scroll at 1280px
+    const maxTimelineScroll = await page.evaluate(() => {
+      const t = document.querySelector('.timeline');
+      return t ? t.scrollHeight - t.clientHeight : 0;
+    });
+    if (maxTimelineScroll > 80) {
+      await page.evaluate(() => { document.querySelector('.timeline').scrollTop = 40; });
+      await page.locator('.group-head').getByRole('link', {name: 'Group info', exact: true}).click();
+      await checkLayoutAndImages(page);
+      assert.equal(await page.evaluate(() => document.querySelector('.timeline').scrollTop), 40);
+      await page.goBack();
+      await checkLayoutAndImages(page);
+      assert.equal(await page.evaluate(() => document.querySelector('.timeline').scrollTop), 40);
+    }
+
+    // Group info scroll + Find members preserved after opening a member and pressing Back
+    await go(family + '/info');
+    const maxDrawerScroll = await page.evaluate(() => {
+      const d = document.querySelector('.drawer-body');
+      return d ? d.scrollHeight - d.clientHeight : 0;
+    });
+    const targetScroll = Math.min(350, maxDrawerScroll);
+    assert.ok(targetScroll > 100, 'Expected scrollable Group info drawer');
+    await page.evaluate((y) => { document.querySelector('.drawer-body').scrollTop = y; }, targetScroll);
+    await drawer.locator('.person-row').first().click();
+    await checkLayoutAndImages(page);
+    await page.goBack();
+    await checkLayoutAndImages(page);
+    assert.equal(await page.evaluate(() => document.querySelector('.drawer-body').scrollTop), targetScroll);
+
+    await drawer.getByLabel('Find members', {exact: true}).fill('Ama');
+    await drawer.locator('.person-row').filter({hasText: 'Ama'}).first().click();
+    await checkLayoutAndImages(page);
+    await page.goBack();
+    await checkLayoutAndImages(page);
+    assert.equal(await drawer.getByLabel('Find members', {exact: true}).inputValue(), 'Ama');
+    await drawer.getByLabel('Find members', {exact: true}).fill('');
+
+    // Timeline scroll on Back at 390x844
+    await page.setViewportSize({width: 390, height: 844});
+    await go(family);
+    const mobileMaxScroll = await page.evaluate(() => {
+      const t = document.querySelector('.timeline');
+      return t ? t.scrollHeight - t.clientHeight : 0;
+    });
+    if (mobileMaxScroll > 80) {
+      await page.evaluate(() => { document.querySelector('.timeline').scrollTop = 40; });
+      await page.locator('.group-head').getByRole('link', {name: 'Group info', exact: true}).click();
+      await checkLayoutAndImages(page);
+      await page.goBack();
+      await checkLayoutAndImages(page);
+      assert.equal(await page.evaluate(() => document.querySelector('.timeline').scrollTop), 40);
+    }
+
+    // Item 2: Phone 390x844 double-tap on Revoke / Complete / Remove does NOT confirm before reading; normal tap and Enter still work.
+    await page.setViewportSize({width: 390, height: 844});
+    await go(family + '/vault?item=vi-mom-insurance');
+    const revokeBtn = drawer.getByRole('button', {name: 'Revoke', exact: true}).first();
+    await revokeBtn.evaluate(node => node.scrollIntoView({block: 'center'}));
+    const revokeBox = await revokeBtn.boundingBox();
+    const rx = revokeBox.x + revokeBox.width / 2;
+    const ry = revokeBox.y + revokeBox.height / 2;
+    await page.mouse.click(rx, ry);
+    await dialog.waitFor();
+    await sleep(250);
+    await page.mouse.click(rx, ry);
+    await sleep(150);
+    assert.ok(await dialog.isVisible(), 'Second tap at same spot must not confirm Revoke');
+    await dialog.getByRole('button', {name: 'Revoke', exact: true}).click();
+    await page.locator('.toast').filter({hasText: 'Saved'}).waitFor();
+
+    // Checklist with 8 tasks at 390x844: double-tap Complete (150ms) and Remove (800ms) must not confirm; Enter still works.
+    for (let n = 1; n <= 6; n++) {
+      await change('checklist.add', {group_id: 'grp-osei-care', text: 'Mobile task ' + n, assignee: null, due_at: null});
+    }
+    await go(family + '/checklist');
+    const completeBtn = drawer.locator('.check-row').filter({hasText: 'Mobile task 3'}).getByRole('button', {name: 'Complete', exact: true});
+    await completeBtn.evaluate(node => node.scrollIntoView({block: 'center'}));
+    const cBox = await completeBtn.boundingBox();
+    await page.mouse.click(cBox.x + cBox.width / 2, cBox.y + cBox.height / 2);
+    await dialog.waitFor();
+    await sleep(150);
+    await page.mouse.click(cBox.x + cBox.width / 2, cBox.y + cBox.height / 2);
+    await sleep(100);
+    assert.ok(await dialog.isVisible(), 'Second tap at 150ms must not confirm Complete');
+    // Keyboard Enter on the confirm button still works.
+    await dialog.getByRole('button', {name: 'Complete', exact: true}).focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.toast').filter({hasText: 'Saved'}).waitFor();
+
+    const removeBtn = drawer.locator('.check-row').filter({hasText: 'Mobile task 4'}).getByRole('button', {name: 'Remove', exact: true});
+    await removeBtn.evaluate(node => node.scrollIntoView({block: 'center'}));
+    const rmBox = await removeBtn.boundingBox();
+    await page.mouse.click(rmBox.x + rmBox.width / 2, rmBox.y + rmBox.height / 2);
+    await dialog.waitFor();
+    await sleep(800);
+    await page.mouse.click(rmBox.x + rmBox.width / 2, rmBox.y + rmBox.height / 2);
+    await sleep(100);
+    assert.ok(await dialog.isVisible(), 'Second tap at 800ms must not confirm Remove');
+    await dialog.getByRole('button', {name: 'Cancel', exact: true}).click();
+
+    // Item 5: Raw error texts — calendar year 20276, calendar offline, and offline page load.
+    await page.setViewportSize({width: 1280, height: 800});
+    await go('/groups/grp-harbor-pta/info');
+    const calMonth = drawer.locator('input[type="month"]');
+    await calMonth.evaluate(node => {
+      node.value = '20276-01';
+      node.dispatchEvent(new Event('change', {bubbles: true}));
+    });
+    const yearErr = await drawer.locator('.calendar-dates').innerText();
+    assert.equal(yearErr, 'Enter a valid date and time.');
+    assert.doesNotMatch(yearErr, /Invalid time value/i);
+
+    // Offline calendar month change (use a separate page without watchErrors failing on intentional abort)
+    const offlinePage = await browser.newPage({viewport: {width: 1280, height: 800}, timezoneId: 'Asia/Tokyo'});
+    try {
+      await offlinePage.goto(host.accessUrl);
+      await checkLayoutAndImages(offlinePage);
+      await offlinePage.goto(host.url + '/groups/grp-harbor-pta/info');
+      await checkLayoutAndImages(offlinePage);
+      await offlinePage.route('**/api/call', async route => {
+        const body = route.request().postDataJSON?.();
+        if (body?.name === 'kinthread.calendar.list') return route.abort('failed');
+        return route.continue();
+      });
+      const offMonth = offlinePage.locator('.drawer input[type="month"]');
+      await offMonth.fill('2026-04');
+      await offlinePage.waitForFunction(() => !document.querySelector('.calendar-dates')?.textContent.startsWith('Loading'));
+      const calOffErr = await offlinePage.locator('.calendar-dates').innerText();
+      assert.doesNotMatch(calOffErr, /Failed to fetch/i);
+      assert.match(calOffErr, /connection|reach|load/i);
+
+      await offlinePage.unroute('**/api/call');
+      await offlinePage.route('**/session', route => route.abort('failed'));
+      await offlinePage.reload();
+      await offlinePage.locator('.connection-error [role="alert"]').waitFor();
+      const loadErr = await offlinePage.locator('.connection-error [role="alert"]').innerText();
+      assert.doesNotMatch(loadErr, /Failed to fetch/i);
+      assert.match(loadErr, /connection|reach/i);
+    } finally {
+      await offlinePage.close();
+    }
+  } finally {
+    await closePage();
+    await infra.close();
+    await host.close();
+  }
+}
+
 async function run() {
   const host = await startDemo();
   const client = (role) =>
@@ -638,6 +936,7 @@ async function run() {
     await checkFamilyFixture(browser, errors);
     await checkDraftPreservation(browser, errors);
     await checkReviewFixes(browser, errors);
+    await checkDec28ReviewFixes(browser, errors);
     // Observe write receipts from the authenticated host.
     let lastWrite;
     await page.exposeFunction('recordWrite', (request, result) => {
@@ -823,6 +1122,7 @@ async function run() {
     assert.equal(await page.getByLabel('Group role').inputValue(), 'member');
     await checkFocus(page.getByLabel('Group role'));
     await page.getByRole('link', { name: 'All members' }).click();
+    await page.getByRole('searchbox', { name: 'Find members' }).fill('');
     await click('Add member');
     await checkFocus(dialog.getByLabel('Contact'));
     await page.keyboard.press('Escape');
@@ -1029,7 +1329,8 @@ async function run() {
     await shots('07-note-conflict');
     await click('Reload');
     await draft.waitFor();
-    assert.equal(await draft.inputValue(), independent);
+    await see(independent, page.locator('.pinned').first());
+    assert.equal(await draft.inputValue(), "Mum's physio moved to Thursday 3 pm. Kofi can drive her.");
     assert.equal((await read('notes.history', family)).versions.at(-1).text, independent);
 
     await page.getByRole('link', { name: 'Group info', exact: true }).click();
