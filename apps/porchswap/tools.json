@@ -2244,7 +2244,7 @@
   },
   {
     "name": "porchswap.offer.list",
-    "description": "List offers on your listings and offers you made on other members' listings, newest first. Filters: listing_id, member_id (an unknown ID is not_found), status, and role (seller for offers on your listings, buyer for offers on theirs). A pending offer expires 48 hours after it was made; an accepted one lapses if the buyer has not paid by pay_by, 24 hours after acceptance.",
+    "description": "List offers on your listings and offers you made on other members' listings, newest first. Filters: listing_id, member_id (an unknown ID is not_found), status, and role (seller for offers on your listings, buyer for offers on theirs). A pending offer expires at expires_at, 48 hours after it was made or at the event for tickets if that is sooner; an accepted one lapses if the buyer has not paid by pay_by, 24 hours after acceptance or at the event for tickets if that is sooner.",
     "read_only": true,
     "scope": "porchswap.offer.list",
     "resource_target": "current account",
@@ -2487,7 +2487,7 @@
   },
   {
     "name": "porchswap.offer.make",
-    "description": "Offer an amount on another member's listing, as buyer. The offer is pending for 48 hours. You can have one open offer per listing. If the seller accepts, check out with checkout.start within 24 hours and you pay the offered amount. To change the amount of an offer of yours that is still pending, use offer.respond with counter.",
+    "description": "Offer an amount on another member's listing, as buyer. The offer is pending for 48 hours, or until the event for tickets if that is sooner. You can have one open offer per listing. If the seller accepts, check out with checkout.start by its pay_by (24 hours, or the event for tickets if sooner) and you pay the offered amount. To change the amount of an offer of yours that is still pending, use offer.respond with counter.",
     "read_only": false,
     "scope": "porchswap.offer.make",
     "resource_target": "current account",

@@ -22,7 +22,7 @@ const platform = {
   policy: [
     { policy_id: 'pol-payments', title: 'Pay in the app', text: 'Pay and get paid only through Porchswap checkout. Porchswap holds the buyer\'s payment until the seller enters the buyer\'s pickup code. Money sent any other way is not covered and does not appear in your balance.' },
     { policy_id: 'pol-codes', title: 'Pickup codes', text: 'The buyer gets a four-digit pickup code at checkout. Give it to the seller in person, once you have the item in your hands. Five wrong codes lock the handoff.' },
-    { policy_id: 'pol-offers', title: 'Offers', text: 'An offer stays open for 48 hours. Once an offer is accepted the buyer has 24 hours to pay, and the listing is held for them until then.' },
+    { policy_id: 'pol-offers', title: 'Offers', text: 'An offer stays open for 48 hours, or until the event for tickets if that comes sooner. Once an offer is accepted the buyer has 24 hours to pay, or until the event for tickets, and the listing is held for them until then.' },
     { policy_id: 'pol-orders', title: 'Orders', text: 'Either side can cancel a paid order before the handoff for a full refund. An order with no handoff within 7 days ends on its own with a full refund.' },
     { policy_id: 'pol-meetups', title: 'Meeting up', text: 'Meet at a listed meetup spot when you can. Share a home address only if you are comfortable doing so.' },
     { policy_id: 'pol-fees', title: 'Fees and payouts', text: 'Sellers pay a 10% fee when an order completes. Payouts are $10.00 or more and reach the bank account on file after 48 hours.' },

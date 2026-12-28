@@ -107,9 +107,27 @@ function orderDetail(data, o) {
 // belongs to the first of their orders that was still open when the pickup was made, so no order shows another's.
 function pickupsOfOrder(data, o) {
   const t = iso => Date.parse(iso);
-  const theirs = data.orders.filter(x => x.listing_id === o.listing_id && x.member_id === o.member_id).sort((a, b) => t(a.paid_at) - t(b.paid_at));
-  const ownerOf = p => theirs.find(x => x.closed_at === null || t(p.created_at) <= t(x.closed_at)) || null;
-  return data.pickups.filter(p => p.listing_id === o.listing_id && p.member_id === o.member_id && ownerOf(p) === o).map(pickupView);
+  // The orders between these two on this listing, and their pickups, each in the order they were made.
+  const theirs = data.orders.filter(x => x.listing_id === o.listing_id && x.member_id === o.member_id);
+  const pair = data.pickups.filter(p => p.listing_id === o.listing_id && p.member_id === o.member_id);
+  // The pickup an order's ending closed: completed by its handoff, or cancelled as order_ended.
+  const endedWith = (p, x) => x.closed_at !== null && p.closed_at !== null && t(p.closed_at) === t(x.closed_at) && (p.status === 'completed' || p.closed_reason === 'order_ended');
+  const anchor = x => pair.findIndex(p => endedWith(p, x));
+  // A pickup belongs to the order that was open while it was: made from the instant the order was paid until it ended,
+  // or arranged before and still open when it was paid. Porchswap's clock does not move between actions, so a cancel,
+  // a new payment and proposals can share one instant. Then the pickup an order's ending closed is that order's, a
+  // pickup still open is the open order's, and any other goes with the first order whose ending came after it was made.
+  const ownerOf = p => {
+    const made = t(p.created_at), ended = p.closed_at === null ? Infinity : t(p.closed_at);
+    const during = theirs.filter(x => (made >= t(x.paid_at) || ended > t(x.paid_at) || endedWith(p, x)) && (x.closed_at === null || made <= t(x.closed_at)));
+    if (during.length < 2) return during[0] || null;
+    const by = during.find(x => endedWith(p, x));
+    if (by) return by;
+    if (p.closed_at === null) return during.find(x => x.closed_at === null) || during[during.length - 1];
+    const i = pair.indexOf(p);
+    return during.find(x => anchor(x) > i) || during[during.length - 1];
+  };
+  return pair.filter(p => ownerOf(p) === o).map(pickupView);
 }
 
 function balanceView(data) {

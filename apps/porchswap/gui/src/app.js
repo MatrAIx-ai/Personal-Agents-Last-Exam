@@ -78,22 +78,22 @@ const redraw = ui => ui.navigate(ui.section).catch(ui.error);
 const money = cents => (cents < 0 ? '−' : '') + '$' + (Math.abs(cents) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 // "85", "85.5" and "1,250.00" are dollars; Porchswap takes whole cents. Anything else is no amount.
 // Why a typed amount is not taken: below the least, above the most, or not written as dollars.
-function amountProblem(text, example, least = 1) {
-  const t = String(text ?? '').trim().replace(/^\$/, '').replace(/^(\d{1,3}(,\d{3})+)(\.\d{1,2})?$/, (m, w, g, f) => w.replace(/,/g, '') + (f || ''));
+function amountProblem(text, example, least = 1, most = 100000000, over = null) {
+  const t = String(text ?? '').trim().replace(/^\$\s*/, '').replace(/^(\d+)\.$/, '$1').replace(/^(\d{1,3}(,\d{3})+)(\.\d{1,2})?$/, (m, w, g, f) => w.replace(/,/g, '') + (f || ''));
   if (/^(\d{1,12}(\.\d{1,2})?|\.\d{1,2})$/.test(t)) {
     const [whole = '0', part = ''] = t.split('.'), value = Number(whole || 0) * 100 + Number(part.padEnd(2, '0'));
     if (value < least) return value === 0 && least <= 1 ? 'The amount has to be more than $0.' : 'The amount has to be at least ' + money(least) + '.';
-    if (value > 100000000) return 'The amount can be up to ' + money(100000000) + '.';
+    if (value > most) return over || 'The amount can be up to ' + money(most) + '.';
   }
   return 'Enter an amount in dollars, such as ' + example + '.';
 }
 function cents(text, least = 1) {
-  const typed = String(text ?? '').trim().replace(/^\$/, '');
+  const typed = String(text ?? '').trim().replace(/^\$\s*/, '').replace(/^(\d[\d,]*)\.$/, '$1');   // "$ 10" and "10." are 10 dollars
   // A comma is a thousands separator or nothing: "12,50" is not an amount here.
   if (typed.includes(',') && !/^[1-9]\d{0,2}(,\d{3})+(\.\d{1,2})?$/.test(typed)) return null;
   const t = typed.replace(/,/g, '');
-  if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return null;
-  const [whole, part = ''] = t.split('.'), value = Number(whole) * 100 + Number(part.padEnd(2, '0'));
+  if (!/^(\d{1,7}(\.\d{1,2})?|\.\d{1,2})$/.test(t)) return null;
+  const [whole, part = ''] = t.split('.'), value = Number(whole || 0) * 100 + Number(part.padEnd(2, '0'));
   return value >= least && value <= 100000000 ? value : null;
 }
 const dollars = value => (value === null || value === undefined ? '' : (value / 100).toFixed(2));
@@ -152,10 +152,10 @@ function ago(iso) {
   if (minutes < 0) return short(iso);
   if (minutes < 1) return 'Just now';
   if (minutes < 60) return minutes + ' min ago';
-  if (days === 0) return plural(Math.floor(minutes / 60), 'hour') + ' ago';
+  if (days === 0) return plural(Math.max(1, Math.round(minutes / 60)), 'hour') + ' ago';
   if (days === 1) return 'Yesterday';
   if (days < 14) return days + ' days ago';
-  if (days < 60) return Math.floor(days / 7) + ' weeks ago';
+  if (days < 60) return Math.round(days / 7) + ' weeks ago';
   if (days < 365 && Math.round(days / 30.44) < 12) return Math.round(days / 30.44) + ' months ago';
   return short(iso);
 }
@@ -210,25 +210,34 @@ function focusKey(node) {
   const hostSel = host ? ['data-ask', 'data-form', 'data-offer-id', 'data-pickup-id', 'data-confirm'].filter(a => host.hasAttribute(a)).map(a => '[' + a + '="' + window.CSS.escape(host.getAttribute(a)) + '"]').join('') + ' ' : '';
   return hostSel + node.tagName.toLowerCase() + own;
 }
-function keepFocus() {
-  const active = document.activeElement, key = focusKey(active);
-  if (!key) return;
-  const range = typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
-  // Put back as soon as the new drawing is in the page (a key pressed straight after would otherwise go nowhere).
-  const restore = () => {
-    if (document.activeElement && document.activeElement !== document.body) return false;   // focus went somewhere on purpose
-    const again = document.querySelector(key);
-    if (!again) return false;
-    again.focus({ preventScroll: true });
-    if (range) { try { again.setSelectionRange(...range); } catch { /* not a text field */ } }
-    return true;
-  };
-  const watch = new MutationObserver(() => { if (restore()) watch.disconnect(); });
-  watch.observe(document.body, { childList: true, subtree: true });
-  requestAnimationFrame(() => { restore(); watch.disconnect(); });
+// Focus stays on the control the person was using. A redraw replaces every control (the shell's list, the record
+// pane, this page's own parts), and a write or a refresh disables buttons while it runs; either way the browser drops
+// focus to the page body. The last control focused is remembered by a selector, and whenever focus is on the body
+// again it goes back to that control once the drawing has it, enabled. Clicking somewhere that takes no focus means the
+// person moved on, so it is forgotten then.
+let lastFocus = null;
+addEventListener('focusin', event => {
+  const key = focusKey(event.target);
+  lastFocus = key ? { key, range: typeof event.target.selectionStart === 'number' ? [event.target.selectionStart, event.target.selectionEnd] : null } : null;
+}, true);
+const noteRange = event => { if (lastFocus && event.target === document.activeElement && typeof event.target.selectionStart === 'number') lastFocus.range = [event.target.selectionStart, event.target.selectionEnd]; };
+addEventListener('input', noteRange, true); addEventListener('keyup', noteRange, true); addEventListener('select', noteRange, true);
+addEventListener('pointerdown', event => { if (!event.target.closest?.('button, a, input, select, textarea, summary, [tabindex]')) lastFocus = null; }, true);
+function refocus() {
+  if (!lastFocus || (document.activeElement && document.activeElement !== document.body)) return;
+  const again = document.querySelector(lastFocus.key);
+  if (!again || again.disabled || !again.isConnected) return;
+  again.focus({ preventScroll: true });
+  if (lastFocus?.range) { try { again.setSelectionRange(...lastFocus.range); } catch { /* not a text field */ } }
+}
+new MutationObserver(refocus).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+// Where focus goes when a form or question opens: its first field, or its first button.
+function focusPanel(key) {
+  const box = document.querySelector('[data-ask="' + window.CSS.escape(key) + '"]') || (key === 'pickup-form' ? document.querySelector('[data-form^="pickup:"]') : null);
+  const first = box?.querySelector('input:not([type=hidden]), select, textarea') || box?.querySelector('button');
+  if (first) { lastFocus = null; first.focus({ preventScroll: true }); }
 }
 function drawn(node) {
-  keepFocus();
   const texts = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) { const clean = plain(texts.currentNode.data); if (clean !== texts.currentNode.data) texts.currentNode.data = clean; }
   for (const field of node.querySelectorAll('[placeholder], [aria-label]')) {
@@ -329,6 +338,8 @@ async function gather(ui) {
   N.threadListing = !N.thread ? null : (await get(T.listing, { listing_id: N.thread.listing_id }))?.listing || null;
   N.sel.orders = pick('orders', N.orders, 'order_id', shownOrders(N.orders)[0]);
   N.order = N.sel.orders && !lost('orders') ? (await get(T.order, { order_id: N.sel.orders }))?.order || null : null;
+  // The order's listing, read for the order itself, so that the page says the same however it was reached.
+  N.orderListing = !N.order ? null : [N.listing.selling, N.listing.browse, N.threadListing].find(l => l && l.listing_id === N.order.listing_id) || (await get(T.listing, { listing_id: N.order.listing_id }))?.listing || null;
   N.sel.offers = pick('offers', N.offers, 'offer_id', shownOffers(N.offers)[0]);
   const about = lost('offers') ? null : N.offers.find(o => o.offer_id === N.sel.offers);
   N.offerListing = about ? [N.listing.selling, N.listing.browse].find(l => l && l.listing_id === about.listing_id) || (await get(T.listing, { listing_id: about.listing_id }))?.listing || null : null;
@@ -345,8 +356,8 @@ async function gather(ui) {
 // applies.
 const OFFER_NOW = { accepted: 'was accepted', declined: 'was declined', withdrawn: 'was withdrawn', expired: 'has expired', countered: 'was answered with a counter-offer', lapsed: 'was not paid in time' };
 const LISTING_NOW = { sold: 'was marked as sold', removed: 'was taken down', pending: 'went on hold', active: 'went back on sale', draft: 'is a draft again' };
-function panelReason(key) {
-  const at = key.indexOf(':'), kind = key.slice(0, at), id = key.slice(at + 1);
+function panelReason(key, was = null) {
+  const at = key.indexOf(':'), kind = at < 0 ? key : key.slice(0, at), id = at < 0 ? '' : key.slice(at + 1);
   const offer = S.offers.find(o => o.offer_id === id);
   const listing = [S.listing.selling, ...S.mine].find(l => l && l.listing_id === id);
   const order = S.order?.order_id === id ? S.order : S.orders.find(o => o.order_id === id);
@@ -354,12 +365,29 @@ function panelReason(key) {
   const accepted = listing && S.offers.some(o => o.listing_id === id && o.status === 'accepted' && !o.order_id);
   const offerWhy = () => (!offer || offer.status === 'pending' ? '' : 'That offer ' + OFFER_NOW[offer.status] + ' meanwhile.');
   const listingWhy = ok => (!listing || ok.includes(listing.status) ? '' : listing.status === 'removed' && !listing.published_at ? 'The draft was discarded meanwhile.' : 'The listing ' + LISTING_NOW[listing.status] + ' meanwhile.');
+  // A question asked about a listing in one status does not carry over to another (Discard draft is not Take down).
+  const moved = () => (!listing || !was || listing.status === was ? '' : listing.status === 'removed' && !listing.published_at ? 'The draft was discarded meanwhile.'
+    : was === 'draft' && listing.status === 'active' ? 'The draft was published meanwhile.' : was === 'pending' && listing.status === 'active' ? 'The hold on the listing ended meanwhile.'
+      : 'The listing ' + LISTING_NOW[listing.status] + ' meanwhile.');
   const why = {
     accept: offerWhy, counter: offerWhy,
     edit: () => listingWhy(['draft', 'active']), hold: () => listingWhy(['active']),
-    sold: () => listingWhy(['active', 'pending']) || (paid ? 'A buyer has paid for this listing meanwhile.' : accepted ? 'An offer on this listing was accepted meanwhile.' : ''),
-    remove: () => listingWhy(['draft', 'active', 'pending']) || (paid ? 'A buyer has paid for this listing meanwhile.' : ''),
-    cancel: () => (!order || order.status === 'held' ? '' : 'The order ' + (order.status === 'completed' ? 'was completed' : order.status === 'expired' ? 'expired' : order.cancelled_by === 'member' ? 'was cancelled by ' + firstName(order.member_name) : 'was cancelled') + ' meanwhile.')
+    sold: () => listingWhy(['active', 'pending']) || (paid ? 'A buyer has paid for this listing meanwhile.' : accepted ? 'An offer on this listing was accepted meanwhile.' : moved()),
+    remove: () => listingWhy(['draft', 'active', 'pending']) || (paid ? 'A buyer has paid for this listing meanwhile.' : accepted && was !== 'pending' ? 'An offer on this listing was accepted meanwhile.' : moved()),
+    publish: moved,
+    cancel: () => (!order || order.status === 'held' ? '' : 'The order ' + (order.status === 'completed' ? 'was completed' : order.status === 'expired' ? 'expired' : order.cancelled_by === 'member' ? 'was cancelled by ' + firstName(order.member_name) : 'was cancelled') + ' meanwhile.'),
+    pickup: () => {
+      const p = [...(S.thread?.pickups || []), ...(S.order?.pickups || [])].find(x => x.pickup_id === id);
+      if (!p || p.status === was) return '';
+      const who = firstName(S.thread?.member_name || S.order?.member_name || 'the member'), on = 'The pickup for ' + dayTime(p.starts_at);
+      return p.status === 'confirmed' ? on + ' was confirmed meanwhile.' : p.closed_reason === 'declined' ? on + ' was declined by ' + (p.proposed_by === 'owner' ? who : 'you') + ' meanwhile.'
+        : p.closed_reason === 'not_confirmed' ? on + ' lapsed meanwhile, as nobody confirmed it in time.' : p.closed_reason === 'replaced' ? on + ' was replaced by a newer proposal meanwhile.'
+          : on + ' is ' + label(PICKUP_STATUS, p.status).toLowerCase() + ' now.';
+    },
+    block: () => (S.account?.blocked.some(b => b.member_id === id) ? 'You blocked ' + firstName(S.account.blocked.find(b => b.member_id === id).name || 'them') + ' meanwhile.' : ''),
+    // The pickup form of the conversation open: no pickup can be proposed once the listing ended or the member is blocked.
+    'pickup-form': () => (!S.thread ? '' : S.thread.blocked ? 'You blocked ' + firstName(S.thread.member_name) + ' meanwhile.'
+      : S.threadListing && !['active', 'pending'].includes(S.threadListing.status) ? (S.threadListing.closed_reason === 'event_passed' ? 'The event passed meanwhile.' : S.threadListing.status === 'sold' ? 'The listing was sold meanwhile.' : 'The listing was taken down meanwhile.') : '')
   }[kind];
   return why ? why() : '';
 }
@@ -370,12 +398,31 @@ function confirmReason(c) {
     const o = c.offerAt && S.offers.find(x => x.offer_id === c.offerAt);
     if (o && (o.status !== 'accepted' || o.order_id)) return 'The accepted offer ' + (o.status === 'lapsed' ? 'was not paid in time' : 'is no longer open to pay') + ', so this payment no longer applies.';
     const l = [S.listing.browse, S.offerListing].find(x => x && x.listing_id === c.args.listing_id);
-    if (l && !(l.status === 'active' || (l.status === 'pending' && l.held_for === S.account?.member_id))) return l.status === 'sold' ? 'The listing was sold meanwhile.' : l.status === 'removed' ? 'The listing was taken down meanwhile.' : 'The listing went on hold for another buyer meanwhile.';
+    if (l && !(l.status === 'active' || (l.status === 'pending' && l.held_for === S.account?.member_id))) return l.status === 'sold' ? 'The listing was sold meanwhile.' : l.closed_reason === 'event_passed' ? 'The event passed meanwhile, so the tickets can no longer be bought.' : l.status === 'removed' ? 'The listing was taken down meanwhile.' : 'The listing went on hold for another buyer meanwhile.';
+    const seller = l?.seller?.member_id;
+    if (seller && S.account?.blocked.some(b => b.member_id === seller)) return 'You have blocked ' + firstName(l.seller.name) + ' meanwhile, so you cannot buy from them.';
+    // Buying at the list price waits while an offer on the listing is open, from either side.
+    const open = !c.offerAt && S.offers.find(x => x.listing_id === c.args.listing_id && x.role === 'buyer' && x.status === 'pending');
+    if (open) return open.made_by === 'owner' ? 'An offer of yours on this listing was made meanwhile, so it cannot be bought at the list price unless you withdraw it.' : firstName(open.member_name) + ' made you an offer on this listing meanwhile; answer it before buying at the list price.';
   }
   if (c.name === T.propose && S.thread && S.thread.listing_id === c.args.listing_id) {
     if (S.thread.blocked) return 'You have blocked ' + firstName(S.thread.member_name) + ' meanwhile.';
     if (S.threadListing && !['active', 'pending'].includes(S.threadListing.status)) return 'The listing is no longer for sale.';
-    if (c.pickupsAt !== undefined && c.pickupsAt !== JSON.stringify((S.thread.pickups || []).map(p => [p.pickup_id, p.status]))) return 'The pickups in this conversation changed meanwhile.';
+    if (c.pickupsAt !== undefined && c.pickupsAt !== JSON.stringify((S.thread.pickups || []).map(p => [p.pickup_id, p.status]))) {
+      const before = new Map(JSON.parse(c.pickupsAt)), who = firstName(S.thread.member_name);
+      const fresh = S.thread.pickups.find(p => !before.has(p.pickup_id)), moved = S.thread.pickups.find(p => before.has(p.pickup_id) && before.get(p.pickup_id) !== p.status);
+      const by = p => (p.proposed_by === 'member' ? who : 'you');
+      if (fresh) return (fresh.proposed_by === 'member' ? who + ' proposed' : 'You proposed') + ' a pickup for ' + dayTime(fresh.starts_at) + ' meanwhile.';
+      if (moved) {
+        const on = ' the pickup for ' + dayTime(moved.starts_at);
+        if (moved.status === 'confirmed') return capital(moved.proposed_by === 'member' ? 'you' : who) + ' confirmed' + on + ' meanwhile.';
+        if (moved.closed_reason === 'declined') return capital(moved.proposed_by === 'member' ? 'you' : who) + ' declined' + on + ' meanwhile.';
+        if (moved.closed_reason === 'not_confirmed') return capital(on.trim()) + ' lapsed meanwhile, as nobody confirmed it in time.';
+        if (moved.closed_reason === 'cancelled' && !moved.responded_at) return capital(by(moved)) + ' cancelled' + on + ' meanwhile.';
+        return capital(on.trim()) + ' is now ' + label(PICKUP_STATUS, moved.status).toLowerCase() + '.';
+      }
+      return 'The pickups in this conversation changed meanwhile.';
+    }
   }
   return '';
 }
@@ -392,6 +439,7 @@ async function load(ui) {
   }
   const { consistent, missing, goto, ...next } = N;
   Object.assign(S, next, { stale: false, jump: null, readAt: Date.now() });
+  unreadAddress = null;
   // A record that its address named and that is not there: the section shows its list, with a line that says so.
   if (S.gone && Object.hasOwn(GONE, S.gone.kind)) S.open[S.gone.kind] = false;
   // What the last action said stays through the refresh that action makes, and goes with the next one.
@@ -400,12 +448,17 @@ async function load(ui) {
   if (missing) S.error = { scope: 'page', code: 'not_found', message: missing };
   // Said once, after the refresh, where the refusal or the last action's line would be.
   const tell = (text, scope) => {
-    if (S.error?.code === 'stale_version') S.error = { ...S.error, message: text + ' Nothing was sent.' };
+    if (S.error?.code === 'stale_version') S.error = { ...S.error, message: /nothing was sent\.$/i.test(text) ? text : text + ' Nothing was sent.' };
     else if (!S.flash && !S.error) { S.flash = text; S.flashSection = ui.section; }
   };
-  const panelWhy = S.panel ? panelReason(S.panel.key) : '';
+  // A question already answered, refused because its record changed: what changed, rather than the general line.
+  const about = S.error?.code === 'stale_version' ? S.error.about : null;
+  const sentWhy = !about ? '' : about.confirm ? confirmReason(about.confirm) : panelReason(about.key, about.was);
+  if (sentWhy) { tell(sentWhy); delete S.error.about; }
+  const panelWhy = S.panel ? panelReason(S.panel.key, S.panel.was) : '';
   if (panelWhy) {
-    const form = /^(edit|hold|counter):/.test(S.panel.key);
+    const form = /^(edit|hold|counter):|^pickup-form$/.test(S.panel.key);
+    delete S.draft[draftOf(S.panel.key)];   // said to be not saved, so it does not come back when the form is opened again
     S.panel = null;
     tell(panelWhy + (form ? ' The form was closed; what you typed was not saved.' : ' The question was closed.'));
   }
@@ -473,12 +526,12 @@ const RAW = /\b(?:lst|mem|thr|off|ord|pku|msg|spot|pay|ntf)-[A-Za-z0-9]+|inputSc
 const PLAIN = {
   incomplete_listing: 'Porchswap needs a description, a category, a condition and a price (and the ticket details, for tickets) for a listing to be for sale, so nothing changed.',
   event_passed: 'The event has passed, so these tickets cannot be sold.',
-  not_found: 'That is no longer on Porchswap. Press Refresh to see what is there now.',
+  not_found: 'That is no longer on Porchswap, so nothing changed. The page now shows what is there.',
   member_blocked: 'You have blocked this member. Unblock them first.',
   listing_held: 'This listing is held for another buyer.',
   handoff_locked: 'Too many wrong codes were entered, so the handoff is locked. The order can still be cancelled.',
   invalid_time: 'Choose a time in the future.',
-  invalid_state: 'That cannot be done now: it has changed since you opened it. Press Refresh and check before trying again.'
+  invalid_state: 'That cannot be done now, so nothing changed. The page now shows where things stand.'
 };
 // A refusal from Porchswap changed nothing; without one (the Host or the connection), what happened is not known here.
 const plainly = (code, message) => (RAW.test(String(message || '')) ? PLAIN[code] || (code ? 'Porchswap could not take that as written, so nothing changed. Check what you entered and try again.' : 'Something went wrong on the way to Porchswap. Press Refresh to see where things stand before trying again.') : message);
@@ -486,7 +539,7 @@ const plainly = (code, message) => (RAW.test(String(message || '')) ? PLAIN[code
 const OWN = new Set(['not_applied', 'unconfirmed']);
 
 function explain(scope, e) {
-  if (e.code === 'stale_version') return { scope, code: e.code, message: 'Porchswap changed since this page last read it, so nothing was done. The page reads it again now; check what it shows before trying again.' };
+  if (e.code === 'stale_version') return { scope, code: e.code, message: 'Porchswap changed since this page last read it, so nothing was done. The page now shows what Porchswap has; check it before trying again.' };
   if (e.code) return { scope, code: e.code, message: OWN.has(e.code) ? e.message : plainly(e.code, e.message) };
   if (hostRefused(e)) {
     if (/not permitted/i.test(e.message)) return { scope, code: 'not_permitted', message: 'This is not allowed for this account.' };
@@ -498,8 +551,9 @@ function explain(scope, e) {
 
 // Runs one user action: nothing else starts while it runs, and the page reads Porchswap again afterwards.
 async function act(ui, scope, run, { resolving = false } = {}) {
+  const about = S.acting; S.acting = null;
   if (S.busy) return;
-  const refuse = (code, message) => { S.flash = null; S.error = { scope, code, message }; redraw(ui); };
+  const refuse = (code, message) => { S.flash = null; S.error = { scope, code, message }; redraw(ui).then(() => document.querySelector('[role=alert][data-code="' + code + '"]')?.scrollIntoView({ block: 'nearest' })); };
   if (S.stale && !resolving) return refuse('refresh_needed', 'The page could not read Porchswap after the last change. Press Refresh before changing anything else.');
   if (S.pending && !resolving) return refuse('unanswered', 'Porchswap has not answered yet when asked to ' + S.pending.what + '. Retry or dismiss that first.');
   const origin = ui.section, waiting = S.pending;
@@ -509,17 +563,31 @@ async function act(ui, scope, run, { resolving = false } = {}) {
   try { await run(); }
   catch (e) {
     S.error = explain(scope, e);
+    if (S.error.code === 'stale_version' && about) S.error.about = about;
     if (S.pending && S.pending !== waiting) S.error = null;
   }
-  finally { S.busy = false; S.intent++; S.flashSection = origin; if (S.wrote) S.stale = true; }
-  try { await ui.navigate(ui.section); } catch (e) { ui.error(e); }
+  finally { S.intent++; S.flashSection = origin; if (S.wrote) S.stale = true; }
+  // The page stays busy until it has read Porchswap again after the change: nothing pressed meanwhile is refused for a
+  // read that is still under way, and the line saying the read failed appears only once it has.
   try {
-    S.said = true;
-    await ui.refresh();
-    if (S.goto) { const target = S.goto; S.goto = null; S.flashSection = target; S.open[target] = true; await ui.navigate(target); }
-  } catch (e) { ui.error(e); }
-  finally { S.said = false; }
-  document.querySelector('.detail [role=alert]:not(:empty), .detail [data-confirm] .form-actions, .ps-top [role=alert]:not(:empty), .ps-top [data-flash]')?.scrollIntoView({ block: 'nearest' });
+    try { await ui.navigate(ui.section); } catch (e) { ui.error(e); }
+    try {
+      S.said = true;
+      await ui.refresh();
+      if (S.goto) { const target = S.goto; S.goto = null; S.flashSection = target; S.open[target] = true; await ui.navigate(target); }
+    } catch (e) { ui.error(e); }
+    finally { S.said = false; }
+  } finally { S.busy = false; }
+  if (S.stale) top(ui);
+  if (S.error?.code === 'stale_version') await redraw(ui);   // held back while the page read again; said now, with what changed
+  const told = document.querySelector('.detail [role=alert]:not(:empty), .detail [data-confirm] .form-actions, .ps-top [role=alert]:not(:empty), .ps-top [data-flash]');
+  told?.scrollIntoView({ block: 'nearest' });
+  // The control that was pressed is gone (an Accept once accepted): focus goes to what the action said.
+  if (told && (!document.activeElement || document.activeElement === document.body)) {
+    const line = told.matches('.form-actions') ? told.querySelector('button') : told;
+    if (!line.matches('button')) line.setAttribute('tabindex', '-1');
+    line.focus({ preventScroll: true });
+  }
 }
 
 // A change of selection or filter: read again with it.
@@ -527,6 +595,8 @@ function choose(ui, change) {
   if (S.busy) return;
   S.lost = null; S.asked = null;   // anything chosen on the page replaces what an address had named
   change();
+  // An edit left for another page keeps what was typed (it is there when Edit is opened again, and says so).
+  if (S.panel && /^edit:/.test(S.panel.key) && S.draft[S.panel.key]) S.draft[S.panel.key].kept = true;
   S.intent++; S.error = null; S.flash = null; S.panel = null; S.confirm = null; delete S.draft.approval;
   ui.refresh().then(() => { if (S.goto) { const target = S.goto; S.goto = null; S.open[target] = true; return ui.navigate(target); } }).catch(ui.error);
 }
@@ -546,6 +616,7 @@ const SECTION_OF = Object.fromEntries(Object.entries(PATH).map(([section, path])
 const RECORD_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
 const ACCOUNT_PARTS = ['profile', 'payment', 'blocked', 'codes', 'notices', 'spots', 'help', 'credits'];
 let lastRoute = null, applying = false, replacing = false, appliedHash = null;
+let unreadAddress = null;   // an address followed while Porchswap could not be read: the page still shows the one before
 const searchBox = () => document.querySelector('.toolbar input[type=search]');
 let pendingQuery = null;   // a query from the address before the search box exists
 const setQuery = text => { const box = searchBox(); if (box) box.value = text; else pendingQuery = text; };
@@ -598,7 +669,7 @@ function applyRoute(hash) {
   }
   if (head !== '' && head !== 'search' && !SECTION_OF[head]) return notFound();
   if (head === '' || head === 'search') {
-    if (parts.length > 1) return notFound();
+    if (parts.length > 1 || [...q.keys()].some(k => !(head === 'search' ? ['q', 'category', 'condition', 'min', 'max'] : []).includes(k))) return notFound();
     if ((q.get('category') && !known(CATEGORY, q.get('category'))) || (q.get('condition') && !known(CONDITION, q.get('condition')))) return notFound();
     setQuery(head === 'search' ? (q.get('q') || '').slice(0, 200) : '');
     f.category = head === 'search' ? known(CATEGORY, q.get('category')) : '';
@@ -608,6 +679,13 @@ function applyRoute(hash) {
     return 'browse';
   }
   const section = SECTION_OF[head];
+  // Only the parts a page takes after "?": anything else names no page.
+  const takes = { selling: ['q', 'status'], offers: ['show'], orders: ['show'], notifications: ['kind'] }[section] || [];
+  if ([...q.keys()].some(k => !takes.includes(k))) return notFound();
+  // A filter value no menu offers names no page, as on search.
+  const bad = (name, ok) => q.has(name) && !ok(q.get(name));
+  if ((section === 'selling' && bad('status', v => Object.hasOwn(LISTING_STATUS, v))) || (section === 'offers' && bad('show', v => ['open', 'all', 'selling', 'buying'].includes(v)))
+    || (section === 'orders' && bad('show', v => ['seller', 'buyer'].includes(v))) || (section === 'notifications' && bad('kind', v => Object.hasOwn(KIND, v)))) return notFound();
   if (section !== 'selling') setQuery('');   // only Browse and My listings take a search
   // Only these pages have a record of their own after their name; the account has its parts.
   const records = ['selling', 'offers', 'messages', 'orders'];
@@ -646,8 +724,10 @@ function syncRoute(ui) {
       history.pushState({ ps: depth + 1, y: 0 }, '', want);
       scrollTo(0, 0);
     }
+    leaveY = null;
   } else if (history.state?.ps === undefined) history.replaceState({ ps: 0 }, '', want);
-  lastRoute = want; replacing = false; leaveY = null;
+  // A drawing that keeps the address (the redraw before a record opens elsewhere) keeps where the press was made.
+  lastRoute = want; replacing = false;
   document.body.dataset.psRoute = want;
 }
 
@@ -662,7 +742,8 @@ async function followAddress() {
     S.intent++; S.error = null; S.flash = null; S.confirm = null; delete S.draft.approval;
     await page.navigate(section);
     await page.refresh();
-  } catch (e) { page.error(e); }
+    unreadAddress = null;
+  } catch (e) { unreadAddress = location.hash; page.error(e); }
   finally {
     applying = false; delete document.body.dataset.psRouting;
     scrollTo(0, typeof history.state?.y === 'number' ? history.state.y : 0);
@@ -902,7 +983,8 @@ function facts(...rows) {
   for (const row of rows) { if (!row) continue; if (typeof row[0] === 'string') pairs.push(row); else pairs.push(...row.filter(Boolean)); }
   return el('dl', { class: 'ps-facts' }, ...pairs.flatMap(([name, value]) => [el('dt', {}, name), el('dd', {}, value)]));
 }
-const alertFor = (...scopes) => (S.error && scopes.includes(S.error.scope) ? el('p', { role: 'alert', class: 'form-error ps-alert', 'data-code': S.error.code }, S.error.message) : null);
+// A refusal as changed is said once the page has read Porchswap again, when it can say what changed.
+const alertFor = (...scopes) => (S.error && scopes.includes(S.error.scope) && !(S.busy && S.error.code === 'stale_version') ? el('p', { role: 'alert', class: 'form-error ps-alert', 'data-code': S.error.code }, S.error.message) : null);
 // A line that says what is wrong with what was typed. When it says something, a refusal shown beside it from an earlier
 // try is out of date and goes; and the line is brought into view, since on a phone the field is often the last thing
 // on the screen.
@@ -926,7 +1008,7 @@ const withGone = (section, node) => (S.gone?.kind === section ? el('div', {}, go
 // A listing, a member or a page: a page of its own at that address, with the way back.
 const browseGone = () => ['page', 'listing', 'member'].includes(S.gone?.kind);
 function goneView(ui) {
-  const kind = S.gone.kind;
+  const kind = S.gone.kind, own = kind === 'member' && S.member && S.member === S.account?.member_id;
   const [title, text] = kind === 'page' ? ['Page not found', 'Nothing on Porchswap has this address. Check it, or start again from the home page.']
     : kind === 'member' && S.member && S.member === S.account?.member_id ? ['This is your own profile', 'Other members see your name, your neighborhood and your listings for sale. Your own listings are under My listings.']
       : kind === 'member' ? ['This profile isn’t available', 'The member may have left Porchswap, or the link may be wrong.']
@@ -934,7 +1016,8 @@ function goneView(ui) {
   return el('article', { class: 'ps-gone', 'data-unavailable': kind }, crumbs(ui),
     el('div', { class: 'empty ps-gone-body' }, el('span', { class: 'ps-gone-mark' }, icon(kind === 'member' ? 'user' : kind === 'page' ? 'search' : 'tag', 30)),
       el('h2', {}, title), el('p', {}, text),
-      el('p', {}, button(kind === 'page' ? 'Go to the home page' : 'Browse listings', () => goHome(ui), { class: 'primary', 'data-action': 'browse-listings' }))));
+      el('p', {}, own ? button('Go to My listings', () => page.navigate('selling').catch(page.error), { class: 'primary', 'data-action': 'my-listings' })
+        : button(kind === 'page' ? 'Go to the home page' : 'Browse listings', () => goHome(ui), { class: 'primary', 'data-action': 'browse-listings' }))));
 }
 // One row of a list: a picture, a title with up to two lines under it, and what belongs at the right edge.
 function item(attrs, onclick, lead, title, lines, side) {
@@ -948,7 +1031,7 @@ const sellerOn = x => (x.role === 'seller' ? S.account.member_id : x.member_id);
 // A row's picture: the listing's photo, with the other member's initials on its corner.
 const lead = (x, name) => el('span', { class: 'ps-lead' }, pic(ref(x.listing_id, x.listing_title, sellerOn(x), categoryKnown(x.listing_id)), 'thumb'), face(name, 'tiny', x.member_id));
 // A listing's state in a word; a draft discarded before it was ever published is "Discarded", not "Taken down".
-const statusWord = l => (l.status === 'removed' && !l.published_at ? 'Discarded' : label(LISTING_STATUS, l.status));
+const statusWord = l => (l.status === 'removed' && !l.published_at ? 'Discarded' : l.status === 'removed' && l.closed_reason === 'event_passed' ? 'Ended' : label(LISTING_STATUS, l.status));
 const orderNo = id => '#' + String(id).replace(/^ord-/, '').toUpperCase();
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 // On a phone a list and what it opens are separate screens; this goes back to the list.
@@ -967,13 +1050,26 @@ function bind(d, name, node) {
   return node;
 }
 const onEnter = (node, run) => { node.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); run(); } }); return node; };
-const ask = (ui, key) => { if (S.busy) return; S.panel = { key }; S.error = null; S.flash = null; redraw(ui); };
+// What a question or form is about, and the status that record had when it was opened (a listing's, an offer's or an
+// order's), so that a change of status meanwhile can close it with a reason.
+function statusOf(key) {
+  const at = key.indexOf(':'), kind = key.slice(0, at), id = key.slice(at + 1);
+  const record = ['accept', 'counter'].includes(kind) ? S.offers.find(o => o.offer_id === id)
+    : kind === 'cancel' ? [S.order, ...S.orders].find(o => o && o.order_id === id)
+      : [S.listing.selling, S.listing.browse, ...S.mine].find(l => l && l.listing_id === id);
+  return record ? record.status : null;
+}
+const ask = (ui, key) => { if (S.busy) return; S.panel = { key, was: statusOf(key) }; S.error = null; S.flash = null; lastFocus = null; redraw(ui).then(() => focusPanel(key)); };
+// Where a form keeps what is typed: under its own key, except the pickup form, kept per conversation.
+const draftOf = key => (key === 'pickup-form' && S.thread ? 'pickup:' + S.thread.thread_id : key);
+// The question or form whose answer is being sent: if Porchswap refuses it as changed, the page says what changed.
+const sending = asked => { S.acting = asked ? { key: asked.key, was: asked.was, confirm: asked.confirm } : null; };
 const closePanel = ui => { S.panel = null; S.error = null; redraw(ui); };
 // A question before something that cannot be taken back, shown in place of the buttons that led to it.
 function askBox(ui, key, question, yes, run, ...extra) {
   if (S.panel?.key !== key) return null;
   return el('section', { class: 'ps-box ps-ask', 'aria-label': 'Please confirm', 'data-ask': key }, el('p', {}, question), ...extra,
-    el('div', { class: 'form-actions' }, button('Cancel', () => closePanel(ui), { 'data-action': 'ask-no' }), button(yes, () => { S.panel = null; run(); }, { class: 'primary', 'data-action': 'ask-yes' })));
+    el('div', { class: 'form-actions' }, button('Cancel', () => closePanel(ui), { 'data-action': 'ask-no' }), button(yes, () => { sending(S.panel); S.panel = null; run(); }, { class: 'primary', 'data-action': 'ask-yes' })));
 }
 
 function pendingBanner(ui) {
@@ -997,6 +1093,9 @@ function previewIn(message, changed) {
 // The first of the two calls that paying, a payout and sharing the address take. It changes nothing:
 // Porchswap answers confirm_required with what would happen and the code that stands for exactly that.
 function preview(ui, scope, name, args, what, yes, done) {
+  // Refused as changed before any preview came back: the page says what changed, as for a confirmation on screen.
+  if (!S.acting) S.acting = { confirm: { name, args, offerAt: name === T.checkout ? S.offers.find(o => o.listing_id === args.listing_id && o.role === 'buyer' && o.status === 'accepted' && !o.order_id)?.offer_id : undefined,
+    pickupsAt: name === T.propose && S.thread ? JSON.stringify((S.thread.pickups || []).map(p => [p.pickup_id, p.status])) : undefined } };
   return act(ui, scope, async () => {
     S.confirm = null; delete S.draft.approval;
     try { await commit(ui, name, args, what, done, { keep: false }); }
@@ -1050,6 +1149,12 @@ function buy(ui, scope, listing) {
   });
 }
 
+// "48 hours", or "until Sat 19 Dec, 19:00" when a due time is not the usual span from now: for tickets, the event
+// ends offers and payment when it comes sooner.
+const span = (due, hours) => (due && Math.abs(Date.parse(due) - Date.parse(S.now) - hours * 3600000) > 60000 ? 'until ' + moment(due) : hours + ' hours');
+const eventOf = (id, l) => (l || [S.listing.selling, S.listing.browse, S.offerListing, S.threadListing, ...S.mine, ...S.browse].find(x => x && x.listing_id === id))?.ticket?.event_at || null;
+// When the buyer would have to pay by if the offer were accepted now.
+const payByNow = (id, l) => { const ev = eventOf(id, l); return ev && Date.parse(ev) < Date.parse(S.now) + 24 * 3600000 ? ev : null; };
 // One offer with what can be done about it: used on a listing and on the Offers page.
 // The newer offer of the same side that took this one's place, when that is how it ended.
 const replacedBy = o => (o.status === 'countered' ? S.offers.find(x => x.counter_of === o.offer_id && x.made_by === o.made_by) || null : null);
@@ -1071,7 +1176,7 @@ function offerState(o) {
       const r = S.orders.find(x => x.order_id === o.order_id), on = r?.closed_at ? ' on ' + moment(r.closed_at) : '';
       if (r?.status === 'cancelled') return 'Accepted and paid. The order was cancelled' + on + ' and the money refunded.';
       if (r?.status === 'expired') return 'Accepted and paid. Nobody handed it over in time, so the order ended' + on + ' with a refund.';
-      if (r?.status === 'completed') return 'Accepted, paid and handed over' + on + '.';
+      if (r?.status === 'completed') return 'Accepted and paid. Handed over' + on + '.';
       return 'Accepted and paid.';
     }
     return (o.role === 'buyer' ? 'Pay ' : name + ' has to pay ') + fromNow(o.pay_by) + ' · by ' + moment(o.pay_by) + '. The listing is held until then.';
@@ -1091,11 +1196,12 @@ function offerBlock(ui, o, listing) {
   const blocked = S.account.blocked.some(b => b.member_id === o.member_id), held = o.status === 'pending' && heldElsewhere(o);
   const why = blocked && o.status === 'pending' ? 'You have blocked ' + name + '. Unblock them to ' + (o.made_by === 'member' ? 'accept or counter; declining still works.' : 'change the amount; withdrawing still works.')
     : blocked && o.status === 'accepted' && !o.order_id ? 'You have blocked ' + name + '. ' + (o.role === 'buyer' ? 'Unblock them to pay.' : 'They cannot pay while they are blocked.')
-      : held && o.made_by === 'member' ? 'The listing is held for another buyer, so this offer can be accepted only if that hold ends.' : null;
-  const respond = (action, what, flash, extra = {}) => act(ui, scope, () => commit(ui, T.respond, { offer_id: o.offer_id, action, ...extra }, what, r => {
-    S.flash = said(r, flash, what); delete S.draft['counter:' + o.offer_id];
+      : held && o.made_by === 'member' ? 'The listing is held for another buyer, so this offer can be accepted only if that hold ends.'
+        : held && o.made_by === 'owner' ? 'The listing is held for another buyer, so ' + (o.role === 'seller' ? name + ' can accept this only if that hold ends.' : 'your offer waits until that hold ends.') : null;
+  const respond = (action, what, flash, extra = {}, more = () => '') => (S.acting || sending({ key: 'accept:' + o.offer_id, was: o.status }), act(ui, scope, () => commit(ui, T.respond, { offer_id: o.offer_id, action, ...extra }, what, r => {
+    S.flash = said(r, flash + more(r), what); delete S.draft['counter:' + o.offer_id];
     if (r.counter_offer && S.sel.offers === o.offer_id) S.sel.offers = r.counter_offer.offer_id;
-  }));
+  })));
   if (o.status === 'pending' && answer) {
     if (o.made_by === 'member') {
       if (!blocked && !held) actions.append(button('Accept ' + money(o.amount_cents), () => ask(ui, 'accept:' + o.offer_id), { class: 'primary', 'data-action': 'accept-offer' }));
@@ -1106,22 +1212,25 @@ function offerBlock(ui, o, listing) {
       actions.append(button('Withdraw', () => respond('withdraw', 'withdraw your offer', 'Offer withdrawn.'), { 'data-action': 'withdraw-offer' }));
     }
   }
-  if (o.status === 'accepted' && o.role === 'buyer' && !o.order_id && !blocked && ui.has(T.checkout) && listing) {
+  if (o.status === 'accepted' && o.role === 'buyer' && !o.order_id && !blocked && ui.has(T.checkout) && listing && S.confirm?.scope !== scope) {
     actions.append(button('Pay ' + money(o.amount_cents), () => buy(ui, scope, listing), { class: 'primary', 'data-action': 'pay-offer' }));
   }
   let panel = askBox(ui, 'accept:' + o.offer_id,
-    o.role === 'seller' ? 'Accept ' + money(o.amount_cents) + ' from ' + name + '? The listing is held for them for 24 hours while they pay, and no other offer on it can be accepted meanwhile.'
-      : 'Accept ' + name + '’s price of ' + money(o.amount_cents) + '? You then have 24 hours to pay.',
-    'Accept offer', () => respond('accept', 'accept the offer of ' + money(o.amount_cents), 'Offer accepted.' + (o.role === 'buyer' ? ' Pay within 24 hours.' : ' ' + name + ' has 24 hours to pay.')));
+    o.role === 'seller' ? 'Accept ' + money(o.amount_cents) + ' from ' + name + '? The listing is held for them ' + (payByNow(o.listing_id, listing) ? 'until the event, ' + moment(payByNow(o.listing_id, listing)) + ',' : 'for 24 hours') + ' while they pay, and no other offer on it can be accepted meanwhile.'
+      : 'Accept ' + name + '’s price of ' + money(o.amount_cents) + '? You then have ' + span(payByNow(o.listing_id, listing), 24) + ' to pay.',
+    'Accept offer', () => respond('accept', 'accept the offer of ' + money(o.amount_cents), 'Offer accepted.', {}, r => (o.role === 'buyer' ? ' Pay ' + (span(r.offer?.pay_by, 24) === '24 hours' ? 'within 24 hours.' : span(r.offer?.pay_by, 24) + '.') : ' ' + name + ' has ' + span(r.offer?.pay_by, 24) + ' to pay.')));
   if (S.panel?.key === 'counter:' + o.offer_id) {
     const d = draft('counter:' + o.offer_id, () => ({ amount: '' })), problem = problemLine();
     const send = () => {
       const amount = cents(d.amount);
+      const theirs = o.made_by === 'member';
       problem.textContent = amount === null ? amountProblem(d.amount, '75 or 75.50') : amount === o.amount_cents ? 'That is the amount already offered.'
+        : theirs && o.role === 'seller' && amount < o.amount_cents ? 'That is less than the ' + money(o.amount_cents) + ' ' + name + ' offered. To sell at ' + money(o.amount_cents) + ', accept the offer.'
+        : theirs && o.role === 'buyer' && amount > o.amount_cents ? 'That is more than the ' + money(o.amount_cents) + ' ' + name + ' asked for. To pay ' + money(o.amount_cents) + ', accept the offer.'
         : o.list_price_cents !== null && amount > o.list_price_cents ? (o.role === 'seller' ? 'That is more than your asking price of ' + money(o.list_price_cents) + '. To ask for more, change the price with Edit.' : 'That is more than the ' + money(o.list_price_cents) + ' asked. To pay the asking price, use Buy now.') : '';
       if (problem.textContent) return;
-      S.panel = null;
-      respond('counter', (o.made_by === 'owner' ? 'change your offer to ' : 'counter with ') + money(amount), 'Sent ' + money(amount) + '. ' + name + ' has 48 hours to answer.', { amount_cents: amount });
+      sending(S.panel); S.panel = null;
+      respond('counter', (o.made_by === 'owner' ? 'change your offer to ' : 'counter with ') + money(amount), 'Sent ' + money(amount) + '.', { amount_cents: amount }, r => ' ' + name + ' has ' + span(r.counter_offer?.expires_at, 48) + ' to answer.');
     };
     panel = box(o.made_by === 'owner' ? 'Change your offer' : 'Counter-offer', { 'data-ask': 'counter:' + o.offer_id },
       note((o.made_by === 'owner' ? 'Replaces your offer of ' : 'Answers ' + name + '’s offer of ') + money(o.amount_cents) + (listing?.price_cents ? '. Listed at ' + money(listing.price_cents) : '') + '.'),
@@ -1130,7 +1239,7 @@ function offerBlock(ui, o, listing) {
   }
   return el('div', { class: 'ps-offer', 'data-offer-id': o.offer_id, 'data-offer-status': o.status },
     el('div', { class: 'ps-offer-top' }, face(o.made_by === 'owner' ? S.account.name : o.member_name, 'small', o.made_by === 'owner' ? S.account.member_id : o.member_id),
-      el('strong', {}, (o.made_by === 'owner' ? 'You' : firstName(o.member_name)) + ' offered ' + money(o.amount_cents)),
+      el('strong', {}, o.made_by === 'owner' ? (o.role === 'seller' ? 'You offered ' + firstName(o.member_name) + ' ' : 'You offered ') + money(o.amount_cents) : firstName(o.member_name) + ' offered ' + money(o.amount_cents)),
       chip(replacedBy(o) ? 'Replaced' : label(OFFER_STATUS, o.status), replacedBy(o) ? 'off' : TONE[o.status])),
     el('p', { class: 'ps-offer-text' }, asking(o, listing), el('span', {}, offerState(o))),
     why ? note(why, { 'data-offer-note': blocked ? 'blocked' : 'held' }) : null,
@@ -1140,8 +1249,9 @@ function offerBlock(ui, o, listing) {
 
 // What a conversation, an offer or an order is about: the listing as a small card that opens it.
 function listingChip(ui, id, title, words, sellerId) {
-  const l = [S.threadListing, S.listing.selling, S.listing.browse, S.offerListing, ...S.mine, ...S.browse].find(x => x && x.listing_id === id) || null;
-  const state = !l ? null : l.status !== 'pending' ? statusWord(l) : l.held_for === S.account?.member_id ? 'On hold for you' : l.mine && l.held_for ? 'On hold' : 'On hold for another buyer';
+  const l = [S.threadListing, S.orderListing, S.listing.selling, S.listing.browse, S.offerListing, ...S.mine, ...S.browse].find(x => x && x.listing_id === id) || null;
+  const heldName = l?.mine && l.held_for ? [...S.offers, ...S.threads, ...S.orders].find(x => x.member_id === l.held_for && x.member_name)?.member_name || S.heldName : null;
+  const state = !l ? null : l.status !== 'pending' ? statusWord(l) : l.held_for === S.account?.member_id ? 'On hold for you' : l.mine && l.held_for ? (heldName ? 'On hold for ' + firstName(heldName) : 'On hold') : 'On hold for another buyer';
   return el('button', { type: 'button', class: 'ps-strip', 'data-open-listing': id, onclick: () => openListing(ui, id) }, pic(l ? refOf(l) : ref(id, title, sellerId, categoryKnown(id)), 'thumb'),
     el('span', {}, el('strong', {}, title), el('span', { class: 'ps-muted' }, [words, l && l.price_cents !== null ? money(l.price_cents) : null, state].filter(Boolean).join(' · '))), icon('next', 16));
 }
@@ -1151,9 +1261,12 @@ function composer(ui, listingId, memberId, name) {
   if (!ui.has(T.send)) return note('Sending messages is not allowed for this account.', { 'data-unavailable': 'true' });
   const key = 'message:' + listingId + ':' + memberId, d = draft(key, () => ({ text: '' })), problem = problemLine();
   const text = bind(d, 'text', el('textarea', { rows: '1', maxlength: '2000', 'data-field': 'message-text', 'aria-label': 'Message to ' + name, placeholder: 'Message ' + firstName(name) }));
+  // "Write a message first" goes away as soon as there is something to send.
+  text.addEventListener('input', () => { if (problem.textContent && d.text.trim()) problem.textContent = ''; });
   const send = () => {
     const body = d.text.trim();
-    problem.textContent = !body ? 'Write a message first.' : body.length > 2000 ? 'A message can be up to 2,000 characters.' : '';
+    // Direction marks and zero-width characters alone draw nothing: that is no message.
+    problem.textContent = !body.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').trim() ? 'Write a message first.' : body.length > 2000 ? 'A message can be up to 2,000 characters.' : '';
     if (problem.textContent) return;
     act(ui, 'message', () => commit(ui, T.send, { listing_id: listingId, member_id: memberId, text: body }, 'send a message to ' + firstName(name), r => {
       delete S.draft[key]; S.sel.messages = r.thread_id; S.showNewest = r.message_id || r.message?.message_id || null; S.flash = said(r, 'Message sent. It cannot be edited or recalled.', 'send a message to ' + firstName(name));
@@ -1224,10 +1337,25 @@ function freshen(d, l) {
   const now = listingDraft(l), base = d.base || (d.base = { ...now });
   for (const name of Object.keys(now)) {
     if (now[name] === base[name]) continue;
-    if (d[name] === base[name]) { d[name] = now[name]; d.moved = [...new Set([...(d.moved || []), CARRIES[name]])]; }
-    else d.clash = [...new Set([...(d.clash || []), CARRIES[name]])];   // typed here and changed elsewhere too: said, and the typed value kept
-    base[name] = now[name];
+    if (d[name] === base[name]) { d[name] = now[name]; d.moved = [...new Set([...(d.moved || []), name])]; }
+    else if (d[name] !== now[name]) d.clash = [...new Set([...(d.clash || []), name])];   // typed here and changed elsewhere too: said, and the typed value kept
+    base[name] = now[name];   // changed elsewhere to just what was typed here: nothing to say
   }
+  // A field said to clash that now holds what the listing holds (typed back, or changed elsewhere to it) clashes no more.
+  if (d.clash) d.clash = d.clash.filter(name => d[name] !== now[name]);
+}
+// The form's fields as the clash and change notes name them, and the value the listing now has in each.
+const FORM_FIELD = { title: 'title', description: 'description', category: 'category', condition: 'condition', price: 'price', event_name: 'event', venue: 'venue', event_date: 'event date', event_time: 'event time', seats: 'seats', quantity: 'number of tickets', face: 'face value' };
+function formValue(name, l) {
+  const t = l.ticket;
+  if (name === 'price') return l.price_cents === null ? 'no price' : money(l.price_cents);
+  if (name === 'category') return l.category ? label(CATEGORY, l.category) : 'no category';
+  if (name === 'condition') return l.condition ? label(CONDITION, l.condition) : 'no condition';
+  if (name === 'face') return t ? money(t.face_value_cents) : 'none';
+  if (name === 'quantity') return t ? String(t.quantity) : 'none';
+  if (name === 'event_date' || name === 'event_time') return t ? moment(t.event_at) : 'none';
+  const text = CARRIES[name] === 'ticket' ? t?.[name] : l[name];
+  return text ? '“' + text + '”' : 'nothing';
 }
 // What the form asks Porchswap for. With a listing, only the fields the person changed, where they differ from it.
 function listingArgs(d, l) {
@@ -1247,7 +1375,7 @@ function listingArgs(d, l) {
       if ([d.event_name, d.venue, d.seats].some(v => v.trim().length > 200)) return { problem: 'The event, the venue and the seats can be up to 200 characters each.' };
       if (!(l?.ticket && Date.parse(l.ticket.event_at) === Date.parse(at.iso)) && Date.parse(at.iso) <= Date.parse(S.now)) return { problem: 'The event has to start after ' + when(S.now) + '.' };
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) return { problem: 'A listing sells 1 to 20 tickets together.' };
-      if (face === null) return { problem: 'Enter the face value of all the tickets together in dollars.' };
+      if (face === null) return { problem: amountProblem(d.face, '120 or 120.50', 0).replace('The amount', 'The face value').replace('Enter an amount in dollars', 'Enter the face value of all the tickets together in dollars') };
       const same = l?.ticket && Date.parse(l.ticket.event_at) === Date.parse(at.iso);
       ticket = { event_name: d.event_name.trim(), venue: d.venue.trim(), event_at: same ? l.ticket.event_at : at.iso, seats: d.seats.trim(), quantity, face_value_cents: face };
     }
@@ -1255,7 +1383,7 @@ function listingArgs(d, l) {
   const want = { title, description, category: d.category || null, condition: d.condition || null, price_cents: price, ticket };
   if (l && l.status === 'active') {
     const lacks = [!want.description.trim() && 'a description', !want.category && 'a category', !want.condition && 'a condition', want.price_cents === null && 'a price', want.category === 'event_tickets' && !want.ticket && 'the ticket details'].filter(Boolean);
-    if (lacks.length) return { problem: 'A listing that is for sale has to keep ' + lacks.join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Fill ' + (lacks.length === 1 ? 'it' : 'them') + ' in, or take the listing down first.' };
+    if (lacks.length) return { problem: 'A listing that is for sale has to keep ' + lacks.join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Fill ' + (lacks.length === 1 && !lacks[0].endsWith('details') ? 'it' : 'them') + ' in, or take the listing down first.' };
   }
   if (!l) return { args: Object.fromEntries(Object.entries(want).filter(([key, value]) => value !== null && value !== '')) };
   const touched = new Set(Object.keys(CARRIES).filter(name => !d.base || d[name] !== d.base[name]).map(name => CARRIES[name]));
@@ -1266,11 +1394,14 @@ function listingArgs(d, l) {
 function listingForm(ui, key, l) {
   const d = draft(key, () => ({ ...listingDraft(l), base: l ? listingDraft(l) : null })), problem = problemLine();
   if (l) freshen(d, l);
-  const fields = list => list.map(f => label(FIELD, f).toLowerCase()).join(', ');
+  const and = list => list.join(', ').replace(/, ([^,]*)$/, ' and $1');
+  const names = list => and(list.map(f => FORM_FIELD[f]));
+  const typed = l && d.kept ? Object.keys(FORM_FIELD).filter(f => d.base && d[f] !== d.base[f]) : [];
+  const kept = typed.length ? note('Still here from before, not saved yet: ' + and(typed.map(f => FORM_FIELD[f])) + '. Save changes sends ' + (typed.length > 1 ? 'them' : 'it') + '; Cancel drops ' + (typed.length > 1 ? 'them' : 'it') + '.', { 'data-kept': typed.join(' ') }) : null;
   const moved = d.moved?.length || d.clash?.length ? note([
-    d.moved?.length ? 'Changed elsewhere while you were editing: ' + fields(d.moved) + '. The form shows the new ' + (d.moved.length > 1 ? 'values' : 'value') + '.' : '',
-    d.clash?.length ? capital(fields(d.clash)) + (d.clash.length > 1 ? ' were' : ' was') + ' also changed elsewhere, to ' + d.clash.map(f => f === 'price_cents' ? (l.price_cents === null ? 'no price' : money(l.price_cents)) : f === 'ticket' ? 'other ticket details' : '“' + (f === 'category' ? label(CATEGORY, l[f]) : f === 'condition' ? label(CONDITION, l[f]) : l[f]) + '”').join(', ') + '. Save changes replaces that with what you typed.' : ''
-  ].filter(Boolean).join(' '), { 'data-changed-elsewhere': [...(d.moved || []), ...(d.clash || [])].join(' ') }) : null;
+    d.moved?.length ? 'Changed elsewhere while you were editing: ' + names(d.moved) + '. The form shows the new ' + (d.moved.length > 1 ? 'values' : 'value') + '.' : '',
+    d.clash?.length ? capital(names(d.clash)) + (d.clash.length > 1 || d.clash[0] === 'seats' ? ' were' : ' was') + ' also changed elsewhere, to ' + and(d.clash.map(f => formValue(f, l))) + '. Save changes replaces ' + (d.clash.length > 1 ? 'those' : 'that') + ' with what you typed.' : ''
+  ].filter(Boolean).join(' '), { 'data-changed-elsewhere': [...new Set([...(d.moved || []), ...(d.clash || [])].map(f => CARRIES[f]))].join(' ') }) : null;
   const text = (name, attrs) => onEnter(bind(d, name, el('input', { type: 'text', 'data-field': name, ...attrs })), () => save());
   const category = bind(d, 'category', options([['', 'Choose one'], ...Object.entries(CATEGORY)], { 'data-field': 'category' }));
   category.addEventListener('change', () => redraw(ui));
@@ -1295,7 +1426,7 @@ function listingForm(ui, key, l) {
       }));
     }
   };
-  return el('div', { class: 'fields', 'data-form': key }, moved,
+  return el('div', { class: 'fields', 'data-form': key }, kept, moved,
     field('Title', text('title', { maxlength: '120', placeholder: 'What are you selling?' })),
     field('Description', bind(d, 'description', el('textarea', { rows: '5', maxlength: '4000', 'data-field': 'description', placeholder: 'Size, age, any wear, what is included' }))),
     el('div', { class: 'ps-two' }, field('Category', category), field('Condition', bind(d, 'condition', options([['', 'Choose one'], ...Object.entries(CONDITION)], { 'data-field': 'condition' }))),
@@ -1405,7 +1536,9 @@ function searchPage(ui) {
   const list = el('div', { class: 'ps-cards', 'data-list': 'listings' }, ...S.browse.map(l => card(ui, l)));
   const lo = S.filter.min ? cents(S.filter.min, 0) : null, hi = S.filter.max ? cents(S.filter.max, 0) : null;
   if (!S.browse.length) list.append(nothing('No listings found', lo !== null && hi !== null && lo > hi ? 'The lowest price, ' + money(lo) + ', is above the highest, ' + money(hi) + '.'
-    : 'Try other words or wider filters.' + (S.account?.blocked?.length ? ' Listings from members you have blocked are not shown.' : '')));
+    // Only what applies: words to change when words were typed, filters to widen when filters are set.
+    : (query() && narrowed() && (f.category || f.condition || f.min || f.max) ? 'Try other words or wider filters.' : query() ? 'Try other words.' : f.category || f.condition || f.min || f.max ? 'Try wider filters.' : 'Nothing is for sale near you right now.')
+      + (S.account?.blocked?.length ? ' Any listing from a member you have blocked is left out.' : '')));
   const bad = ['min', 'max'].filter(name => f[name] && cents(f[name], 0) === null);
   const title = query() || (f.category ? label(CATEGORY, f.category) : 'All listings');
   const found = S.browse.length < S.browseTotal ? 'Newest ' + S.browse.length + ' of ' + S.browseTotal : plural(S.browseTotal, 'result');
@@ -1413,7 +1546,7 @@ function searchPage(ui) {
     el('section', { class: 'ps-results', 'aria-label': 'Results' },
       el('nav', { class: 'ps-crumbs', 'aria-label': 'Breadcrumb' }, link('Home', () => goHome(ui), { 'data-action': 'go-home' }), el('span', {}, '›'), el('span', {}, 'Search')),
       el('div', { class: 'ps-found', 'data-count': String(S.browseTotal) }, el('h2', {}, title), el('span', {}, S.browseTotal ? found + ' · newest first' : found)),
-      bad.length ? el('p', { class: 'form-error ps-alert', role: 'alert', 'data-code': 'invalid_input' }, 'A price filter is an amount in dollars, such as 50 or 49.99. The one entered is ignored.') : null,
+      bad.length ? el('p', { class: 'form-error ps-alert', role: 'alert', 'data-code': 'invalid_input' }, amountProblem(f[bad[0]], '50 or 49.99', 0).replace('The amount can be', 'A price filter can be').replace('Enter an amount in dollars', 'A price filter is an amount in dollars') + ' The one entered is ignored.') : null,
       list));
 }
 
@@ -1457,7 +1590,7 @@ function browseView(ui) {
   const where = crumbs(ui, l.category ? link(label(CATEGORY, l.category), () => categoryOf(ui, l.category), { 'data-action': 'crumb-category' }) : null, el('span', { class: 'ps-crumb-now' }, l.title));
   const spots = S.platform.spots || [];
   const below = [
-    part('Description', { 'data-part': 'description' }, l.description ? el('div', { class: 'body-text' }, l.description) : note('The seller wrote no description.')),
+    part('Description', { 'data-part': 'description' }, l.description ? el('div', { class: 'body-text' }, l.description) : note(l.mine ? 'No description yet.' : 'The seller wrote no description.')),
     part('Details', { 'data-part': 'details' }, listingSpecs(l)[1], facts(['Condition', l.condition ? label(CONDITION, l.condition) : '—'], ['Category', l.category ? label(CATEGORY, l.category) : '—'],
       l.published_at ? ['Listed', moment(l.published_at)] : null)),
     seller || l.mine ? part('Location', { 'data-part': 'location' }, l.mine ? areaMap(S.account?.neighborhood, S.account?.neighborhood + ', Seattle. Buyers see this area, not your address.')
@@ -1492,9 +1625,9 @@ function browseView(ui) {
   else if (blocked) state = 'You have blocked ' + name + '. Unblock them to buy from them or to write to them.';
   else if (l.status === 'sold') state = orders.some(o => o.status === 'completed') ? 'You bought this.' : 'This has been sold.';
   else if (l.status === 'removed') state = 'This listing has been taken down.';
-  else if (l.status === 'pending' && !forMe) state = open ? 'On hold for another buyer. ' + (open.made_by === 'owner' ? 'Your offer waits' : firstName(name) + '’s offer to you waits') + ' until the hold ends.' : 'On hold for another buyer. It comes back if they do not pay; an offer you make now waits until then.';
+  else if (l.status === 'pending' && !forMe) state = open ? 'On hold for another buyer. ' + (open.made_by === 'owner' ? 'Your offer waits' : firstName(name) + '’s offer to you waits') + ' until the hold ends.' : 'On hold for another buyer. If the hold ends, it is for sale again; an offer you make now waits until then.';
   else if (open && open.status === 'accepted') state = (open.made_by === 'owner' ? 'Your offer of ' + money(open.amount_cents) + ' was accepted' : 'You accepted ' + firstName(name) + '’s offer of ' + money(open.amount_cents)) + ', and the listing is held for you. Pay by ' + moment(open.pay_by) + ' under “Offers” further down this page.';
-  else if (open) state = open.made_by === 'owner' ? 'You have an open offer on this. To buy at the list price instead, withdraw it first.' : firstName(name) + ' has offered it to you for ' + money(open.amount_cents) + '. Accept or decline that offer under “Offers” further down this page before buying at the list price.';
+  else if (open) state = open.made_by === 'owner' ? 'Your offer of ' + money(open.amount_cents) + ' waits for ' + firstName(name) + '’s answer. To buy at the list price instead, withdraw it under “Offers” further down this page first.' : firstName(name) + ' has offered it to you for ' + money(open.amount_cents) + '. Accept or decline that offer under “Offers” further down this page before buying at the list price.';
   else {
     if (forMe) state = name + ' is holding this for you.';
     if (ui.has(T.checkout)) buying.append(button('Buy now · ' + money(l.price_cents), () => buy(ui, scope, l), { class: 'primary', 'data-action': 'buy-now' }));
@@ -1507,7 +1640,7 @@ function browseView(ui) {
       problem.textContent = amount === null ? amountProblem(d.amount, '75 or 75.50') : l.price_cents !== null && amount > l.price_cents ? 'That is more than the ' + money(l.price_cents) + ' asked. To pay the asking price, use Buy now.' : '';
       if (problem.textContent) return;
       act(ui, scope, () => commit(ui, T.offer, { listing_id: l.listing_id, amount_cents: amount }, what, r => {
-        delete S.draft['offer:' + l.listing_id]; S.flash = said(r, 'Offer of ' + money(amount) + ' sent. ' + name + ' has 48 hours to answer.', what);
+        delete S.draft['offer:' + l.listing_id]; S.flash = said(r, 'Offer of ' + money(amount) + ' sent. ' + name + ' has ' + span(r.offer?.expires_at, 48) + ' to answer.', what);
       }));
     };
     offerForm = el('div', { 'data-offer-form': l.listing_id }, el('div', { class: 'ps-inline' },
@@ -1529,7 +1662,7 @@ function browseView(ui) {
             confirmBox(ui, scope) || alertFor(scope))),
         el('section', { class: 'ps-panel', 'aria-label': 'Seller' }, heading('Seller'), sellerRow, block[1], alertFor('block'), reportBox(ui)),
         el('section', { class: 'ps-panel', 'aria-label': 'Message ' + name, 'data-message-seller': l.seller.member_id }, heading('Message ' + name),
-          thread ? el('p', {}, link('Open your conversation (' + plural(thread.message_count, 'message') + ')', () => openRecord(ui, 'messages', thread.thread_id), { 'data-open-thread': thread.thread_id })) : null,
+          thread ? el('p', {}, link('Open your conversation (' + plural(thread.message_count + (thread.hidden_messages || 0), 'message') + ')', () => openRecord(ui, 'messages', thread.thread_id), { 'data-open-thread': thread.thread_id })) : null,
           blocked ? note('You cannot write to a member you have blocked.') : composer(ui, l.listing_id, l.seller.member_id, l.seller.name))),
       el('div', { class: 'ps-item-more' }, ...below,
         offers.length ? part('Offers', {}, offers.map(o => offerBlock(ui, o, l))) : null,
@@ -1546,7 +1679,9 @@ function sellingList(ui) {
     list.append(item({ 'data-listing-id': l.listing_id, 'aria-pressed': String(l.listing_id === S.sel.selling && S.panel?.key !== 'new-listing') },
       () => choose(ui, () => { S.sel.selling = S.pin.selling = l.listing_id; S.open.selling = true; }), pic(refOf(l), 'thumb'), l.title,
       [chip(statusWord(l), TONE[l.status]), offers ? el('strong', { class: 'ps-todo' }, plural(offers, 'offer') + ' to answer') : null],
-      [l.price_cents === null ? null : el('strong', { class: 'ps-item-price' }, money(l.price_cents)), l.published_at ? ago(l.published_at) : null]));
+      // How long ago it was listed, while it is listed. Beside "Sold" or "Taken down" that age would read as when it
+      // ended, which the search does not carry; the listing's own page says when.
+      [l.price_cents === null ? null : el('strong', { class: 'ps-item-price' }, money(l.price_cents)), ['sold', 'removed'].includes(l.status) || !l.published_at ? null : ago(l.published_at)]));
   }
   if (!S.mine.length) list.append(nothing('No listings here', query() || S.filter.status ? 'Nothing of yours matches.' : 'Use “Sell an item” to write your first listing.'));
   return el('div', {}, goneLine('selling'),
@@ -1592,6 +1727,7 @@ function sellingView(ui) {
     const needs = gaps.length ? 'Add ' + gaps.map(g => a[g]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' before you publish. Use Edit to fill ' + (gaps.length === 1 ? 'it' : 'them') + ' in.'
       : over ? 'The event on these tickets has passed, so they cannot be published. Use Edit if the date has moved.' : null;
     if (needs) { S.flash = null; S.error = { scope: 'sell', code: 'incomplete', message: needs }; redraw(ui); return; }
+    sending({ key: 'publish:' + id, was: l.status });
     status('active', 'publish “' + l.title + '”', 'Published. Other members can now find it.');
   };
   const editing = S.panel?.key === 'edit:' + id;   // while the form is open, Publish would publish what it does not show
@@ -1609,9 +1745,9 @@ function sellingView(ui) {
   if (can && l.status === 'removed' && !stuck && !discarded) actions.append(button('Relist', () => status('active', 'relist “' + l.title + '”', 'Relisted. It is for sale again.'), { class: 'primary', 'data-action': 'relist' }));
 
   // What ending the listing does, said only as far as it applies.
-  const open = offers.filter(o => o.status === 'pending'), ends = [open.length === 1 ? 'The open offer on it is declined.' : open.length > 1 ? 'The ' + open.length + ' open offers on it are declined.' : '', 'Any pickup arranged for it is cancelled.'].filter(Boolean).join(' ');
+  const open = offers.filter(o => o.status === 'pending'), ends = [open.length === 1 ? 'The open offer on it is declined.' : open.length > 1 ? 'The ' + open.length + ' open offers on it are declined.' : '', threads.length ? 'Any pickup arranged for it is cancelled.' : ''].filter(Boolean).join(' ');
   let panel = askBox(ui, 'sold:' + id, 'Mark “' + l.title + '” as sold outside Porchswap? ' + ends, 'Mark as sold', () => status('sold', 'mark “' + l.title + '” as sold', 'Marked as sold.'))
-    || askBox(ui, 'remove:' + id, l.status === 'draft' ? 'Discard the draft “' + l.title + '”? Nobody has seen it. It stays in your list as discarded and cannot be published later.' : 'Take “' + l.title + '” down? ' + (accepted ? firstName(accepted.member_name) + '’s accepted offer is cancelled. ' : '') + ends + ' You can relist it later.',
+    || askBox(ui, 'remove:' + id, l.status === 'draft' ? 'Discard the draft “' + l.title + '”? Nobody has seen it. It stays in your list as discarded and cannot be published later.' : 'Take “' + l.title + '” down? ' + (accepted ? (accepted.made_by === 'owner' ? 'Your offer of ' + money(accepted.amount_cents) + ', which ' + firstName(accepted.member_name) + ' accepted, is cancelled. ' : firstName(accepted.member_name) + '’s accepted offer is cancelled. ') : '') + ends + ' You can relist it later.',
       l.status === 'draft' ? 'Discard draft' : 'Take down', () => status('removed', (l.status === 'draft' ? 'discard the draft “' : 'take down “') + l.title + '”', l.status === 'draft' ? 'Draft discarded.' : 'Taken down.'));
   if (S.panel?.key === 'edit:' + id) panel = box('Edit listing', { 'data-ask': 'edit:' + id }, l.status === 'active' ? note('A listing that is for sale has to stay complete. Buyers who already offered keep the amount they offered.') : null, listingForm(ui, 'edit:' + id, l));
   if (S.panel?.key === 'hold:' + id) {
@@ -1620,14 +1756,17 @@ function sellingView(ui) {
     const blocked = new Set((S.account?.blocked || []).map(m => m.member_id));
     const known = [...new Map([...offers, ...threads].filter(x => x.member_id && x.member_name && !blocked.has(x.member_id)).map(x => [x.member_id, x.member_name])).entries()];
     const d = draft('hold:' + id, () => ({ member: known[0]?.[0] || '' })), problem = problemLine();
+    // The member chosen was blocked meanwhile: they leave the menu, and the form says why.
+    let dropped = null;
+    if (d.member && !known.some(([m]) => m === d.member)) { dropped = blocked.has(d.member) ? 'You blocked ' + firstName(nameOf(d.member)) + ' meanwhile, so they cannot be chosen.' : null; d.member = known[0]?.[0] || ''; }
     const hold = () => {
       const member = known.some(([m]) => m === d.member) ? d.member : '';
       problem.textContent = member ? '' : 'Choose who to hold it for.';
       if (!member) return;
-      S.panel = null;
+      sending(S.panel); S.panel = null;
       status('pending', 'hold “' + l.title + '” for ' + firstName(nameOf(member)), 'On hold for ' + nameOf(member) + '. They can check out, and nobody else can.', { held_for: member });
     };
-    panel = box('Hold for a buyer', { 'data-ask': 'hold:' + id }, known.length
+    panel = box('Hold for a buyer', { 'data-ask': 'hold:' + id }, dropped ? note(dropped, { 'data-hold-dropped': 'true' }) : null, known.length
       ? [note('Only that member can then check out, at the list price or at an offer of theirs you accept. You can end the hold at any time.'),
         field('Hold it for', bind(d, 'member', options(known, { 'data-field': 'hold-member' }))), problem,
         el('div', { class: 'form-actions' }, button('Cancel', () => closePanel(ui)), button('Hold it', hold, { class: 'primary', 'data-action': 'hold-confirm' }))]
@@ -1662,7 +1801,10 @@ function offersList(ui) {
   for (const o of rows) {
     list.append(item({ 'data-offer-id': o.offer_id, 'aria-pressed': String(o.offer_id === S.sel.offers) }, () => choose(ui, () => { S.sel.offers = o.offer_id; S.open.offers = true; }), lead(o, o.member_name),
       o.listing_title,
-      [o.role === 'seller' ? o.member_name + ' · your listing' : o.member_name + '’s listing',
+      // Whose listing it is on, and who made it where that is not the usual way round: a counter of yours on your
+      // listing, or the seller's own offer to you on theirs.
+      [o.role === 'seller' ? (o.made_by === 'owner' ? 'Your offer to ' + o.member_name : o.member_name + ' · your listing')
+        : o.made_by === 'owner' ? o.member_name + '’s listing' : o.member_name + '’s offer to you',
         chip(replacedBy(o) ? 'Replaced' : label(OFFER_STATUS, o.status), replacedBy(o) ? 'off' : TONE[o.status])],
       [el('strong', { class: 'ps-item-price' }, money(o.amount_cents)), ago(o.created_at)]));
   }
@@ -1682,9 +1824,9 @@ function offerView(ui) {
     offerBlock(ui, o, listing),
     o.order_id ? el('div', { class: 'ps-links' }, onward('Order ' + orderNo(o.order_id), () => openRecord(ui, 'orders', o.order_id), { 'data-open-order': o.order_id })) : null,
     chain.length > 1 ? part('How it went', {}, el('ul', { class: 'ps-log' }, chain.map(x => el('li', { 'data-now': String(x.offer_id === o.offer_id) }, el('span', { class: 'ps-muted' }, moment(x.created_at)),
-      x.offer_id === o.offer_id ? el('span', {}, (x.made_by === 'owner' ? 'You' : firstName(x.member_name)) + ' offered ' + money(x.amount_cents))
+      el('span', {}, x.offer_id === o.offer_id ? el('span', {}, (x.made_by === 'owner' ? 'You' : firstName(x.member_name)) + ' offered ' + money(x.amount_cents))
         : link((x.made_by === 'owner' ? 'You' : firstName(x.member_name)) + ' offered ' + money(x.amount_cents), () => openRecord(ui, 'offers', x.offer_id), { 'data-open-offer': x.offer_id }),
-      el('span', { class: 'ps-muted', 'data-step-status': x.status }, replacedBy(x) ? 'Answered with a counter-offer' : x.status === 'accepted' && x.order_id ? 'Accepted and paid' : label(OFFER_STATUS, x.status)))))) : null);
+      ' · ', el('span', { class: 'ps-muted', 'data-step-status': x.status }, replacedBy(x) ? 'Changed to ' + money(replacedBy(x).amount_cents) : x.status === 'countered' ? 'Answered with a counter-offer' : x.status === 'accepted' && x.order_id ? 'Accepted and paid' : label(OFFER_STATUS, x.status))))))) : null);
 }
 
 // ---- messages and pickups --------------------------------------------------
@@ -1723,10 +1865,16 @@ function fitPreviews() {
 }
 addEventListener('resize', () => requestAnimationFrame(fitPreviews));
 
+// How the order that a pickup ended with ended, in words: "Lena cancelled the order".
+function endedOrder(p) {
+  const o = [S.order, ...S.orders].find(x => x && x.listing_id === p.listing_id && x.member_id === p.member_id && x.closed_at && p.closed_at && Date.parse(x.closed_at) === Date.parse(p.closed_at));
+  if (!o) return null;
+  return o.status === 'cancelled' ? (o.cancelled_by === 'member' ? firstName(o.member_name) + ' cancelled the order' : o.cancelled_by === 'owner' ? 'You cancelled the order' : 'The order was cancelled') : o.status === 'expired' ? 'The order ran out' : null;
+}
 function pickupBlock(ui, p, name) {
   const l = [S.threadListing, S.listing.selling, S.listing.browse, ...S.mine, ...S.browse].find(x => x && x.listing_id === p.listing_id);
   const actions = el('div', { class: 'actions' });
-  const respond = (action, what, flash) => act(ui, 'pickup', () => commit(ui, T.pickup, { pickup_id: p.pickup_id, action }, what, r => { S.flash = said(r, flash, what); }));
+  const respond = (action, what, flash) => { sending({ key: 'pickup:' + p.pickup_id, was: p.status }); act(ui, 'pickup', () => commit(ui, T.pickup, { pickup_id: p.pickup_id, action }, what, r => { S.flash = said(r, flash, what); })); };
   // Porchswap refuses a confirmation across a block, so the page does not offer one. Declining still works.
   const blocked = S.account.blocked.some(b => b.member_id === p.member_id), theirs = p.status === 'proposed' && p.proposed_by === 'member';
   if (ui.has(T.pickup) && theirs) {
@@ -1743,6 +1891,9 @@ function pickupBlock(ui, p, name) {
         el('span', { class: 'ps-muted' }, [
           // Who ended it, where the record says: a declined proposal was declined by the other side.
           p.closed_reason === 'declined' ? 'Declined by ' + (p.proposed_by === 'owner' ? firstName(name) : 'you')
+            // A proposal nobody answered can be cancelled only by the side that made it.
+            : p.closed_reason === 'cancelled' && !p.responded_at ? 'Cancelled by ' + (p.proposed_by === 'owner' ? 'you' : firstName(name))
+            : p.closed_reason === 'order_ended' && endedOrder(p) ? endedOrder(p)
             : p.closed_reason === 'listing_closed' && l?.closed_reason === 'event_passed' ? 'The event passed'
               : p.closed_reason && p.closed_reason !== p.status ? capital(label(PICKUP_CLOSED, p.closed_reason)) : null,
           (p.proposed_by === 'owner' ? 'You' : firstName(name)) + ' proposed this'].filter(Boolean).join(' · '))),
@@ -1820,6 +1971,7 @@ function threadView(ui) {
     block[1], alertFor('block'), reportBox(ui),
     part('Pickup', { class: 'ps-part ps-pickups' }, t.pickups.length ? t.pickups.map(p => pickupBlock(ui, p, t.member_name)) : proposing || S.confirm?.scope === scope || closed ? null : note(t.blocked ? 'No pickup arranged. You have blocked ' + name + ', so none can be arranged.' : 'No pickup arranged yet.'),
       closed ? note(closed, { 'data-no-pickup': tl.status }) : null,
+      !closed && t.blocked && t.pickups.length && !t.pickups.some(p => ['proposed', 'confirmed'].includes(p.status)) ? note('You have blocked ' + name + ', so no new pickup can be arranged.', { 'data-no-pickup': 'blocked' }) : null,
       !closed && !t.blocked && ui.has(T.propose) && !proposing && S.confirm?.scope !== scope ? el('div', { class: 'actions' }, button(t.pickups.length ? 'Propose another time' : 'Propose a pickup', () => ask(ui, 'pickup-form'), { 'data-action': 'propose-pickup' })) : null,
       proposing && !closed && !t.blocked ? pickupForm(ui, t, scope) : null, confirmBox(ui, scope) || alertFor(scope, 'pickup')),
     bubbles,
@@ -1875,7 +2027,7 @@ function orderView(ui) {
   const o = S.order;
   if (!o) return nothing('No order selected', ui.has(T.order) ? 'Sales and purchases appear here once a buyer has paid.' : 'Reading an order is not allowed for this account.');
   const sale = o.role === 'seller', name = firstName(o.member_name), key = 'handoff:' + o.order_id, fee = S.platform.rules.seller_fee_percent;
-  const listing = [S.listing.selling, S.listing.browse, ...S.mine, ...S.browse].find(x => x && x.listing_id === o.listing_id), tickets = listing?.category === 'event_tickets';
+  const listing = [S.orderListing, S.listing.selling, S.listing.browse, ...S.mine, ...S.browse].find(x => x && x.listing_id === o.listing_id), tickets = listing?.category === 'event_tickets';
   const blocked = S.account.blocked.some(b => b.member_id === o.member_id), lockLimit = S.platform.rules.wrong_codes_before_lock;
   let handoff = null;
   if (sale && o.status === 'held') {
@@ -1917,7 +2069,7 @@ function orderView(ui) {
   };
   const offer = o.offer_id ? S.offers.find(x => x.offer_id === o.offer_id) : null;
   return el('article', { 'data-order': o.order_id, 'data-status': o.status }, crumb(ui, 'orders', 'Orders'),
-    el('p', { class: 'ps-over' }, 'Order ' + orderNo(o.order_id) + ' · ' + (sale ? 'sold to ' : 'bought from ') + o.member_name),
+    el('p', { class: 'ps-over' }, 'Order ' + orderNo(o.order_id) + ' · ' + (o.status === 'completed' ? (sale ? 'sold to ' : 'bought from ') : sale ? 'sale to ' : 'purchase from ') + o.member_name),
     el('h2', {}, money(o.amount_cents)),
     el('p', { class: 'ps-status' }, chip(label(ORDER_STATUS, o.status), TONE[o.status], { 'data-order-status': o.status }), o.handoff_locked && o.status === 'held' ? chip('Handoff locked', 'bad') : null),
     listingChip(ui, o.listing_id, o.listing_title, sale ? 'Your listing' : name + '’s listing', sellerOn(o)),
@@ -1932,7 +2084,8 @@ function orderView(ui) {
     part('Payment', {}, o.ledger.map(r => ledgerLine(r))),
     part('Pickup', {}, o.pickups.length ? o.pickups.map(p => pickupBlock(ui, p, o.member_name))
       : note(o.status !== 'held' ? 'No pickup was arranged for this order.' : blocked ? 'No pickup arranged. You have blocked ' + name + ', so none can be arranged.'
-        : tickets ? 'No pickup arranged. Tickets are usually sent in the ticket issuer’s app; to meet instead, set a time in your conversation with ' + name + '.' : 'No pickup arranged yet. Set one up in your conversation with ' + name + '.'), alertFor('pickup')));
+        : o.handoff_locked ? 'No pickup arranged. The handoff is locked, so this order can only be cancelled or run out.'
+        : !ui.has(T.propose) ? 'No pickup arranged yet.' : tickets ? 'No pickup arranged. Tickets are usually sent in the ticket issuer’s app; to meet instead, set a time in your conversation with ' + name + '.' : 'No pickup arranged yet. Set one up in your conversation with ' + name + '.'), alertFor('pickup')));
 }
 
 // ---- balance ---------------------------------------------------------------
@@ -1955,7 +2108,7 @@ function balanceView(ui) {
   const b = S.balance, bank = S.account.bank, rules = S.platform.rules, d = draft('payout', () => ({ amount: '' })), problem = problemLine();
   const request = () => {
     const amount = cents(d.amount, rules.payout_minimum_cents);
-    problem.textContent = amount === null ? amountProblem(d.amount, '120 or 120.50', rules.payout_minimum_cents) : '';
+    problem.textContent = amount === null ? amountProblem(d.amount, '120 or 120.50', rules.payout_minimum_cents, b.available_cents, 'The available balance is ' + money(b.available_cents) + '.') : '';
     if (amount === null) return;
     const what = 'pay out ' + money(amount);
     preview(ui, 'payout', T.payout, { amount_cents: amount }, what, 'Withdraw', r => {
@@ -2280,6 +2433,8 @@ const CSS = `
 .ps-item-side .ps-icon{color:#a5a29b}
 div.ps-item{cursor:default}
 §[data-ps-section=messages] .ps-item-title,§[data-ps-section=messages] .ps-item-meta:has(>.ps-snippet){-webkit-line-clamp:1}
+§[data-ps-section=notifications] .ps-item-title,§[data-ps-section=notifications] .ps-item-meta.wide{display:block;-webkit-line-clamp:unset;overflow:visible}
+§ .ps-flash[tabindex="-1"]:focus,§ .ps-alert[tabindex="-1"]:focus{outline:none}
 .ps-item-side{display:grid;gap:4px;justify-items:end;text-align:right;white-space:nowrap;font-size:12.5px;color:var(--muted);flex:none}
 .ps-item-price{font-size:16px;font-weight:700;color:var(--ink)}
 .ps-todo{color:var(--accent);font-weight:650}
@@ -2577,7 +2732,7 @@ const topLine = el('div', { class: 'ps-top' });
 function top(ui) {
   topLine.replaceChildren(...[
     S.pending ? pendingBanner(ui) : alertFor('pending', 'page'),
-    S.stale && !S.pending ? el('p', { class: 'ps-alert', role: 'alert', 'data-code': 'refresh_needed' }, 'The page could not read Porchswap after the last change. Press Refresh to see where things stand.') : null,
+    S.stale && !S.pending && !S.busy ? el('p', { class: 'ps-alert', role: 'alert', 'data-code': 'refresh_needed' }, 'The page could not read Porchswap after the last change. Press Refresh to see where things stand.') : null,
     S.flash && S.flashSection === ui.section ? el('p', { role: 'status', class: 'ps-flash', 'data-flash': 'true' }, icon('check', 18), el('span', {}, S.flash)) : null
   ].filter(Boolean));
   drawn(topLine);
@@ -2589,8 +2744,9 @@ function top(ui) {
 function tabTitle(ui) {
   const site = ' - Porchswap', place = (String(S.platform?.region || '').split(', ').pop() || 'Seattle') + ', WA', f = S.filter;
   if (ui.section === 'browse') {
-    if (browseGone()) return (S.gone.kind === 'page' ? 'Page not found' : S.gone.kind === 'member' ? 'Profile not available' : 'Listing not available') + site;
-    if (S.listing.browse) return plain(S.listing.browse.title) + ' for Sale in ' + place + site;
+    if (browseGone()) return (S.gone.kind === 'page' ? 'Page not found' : S.gone.kind === 'member' ? (S.member === S.account?.member_id ? 'Profile: ' + plain(S.account.name) : 'Profile not available') : 'Listing not available') + site;
+    // "for Sale" only while it is: a draft, a sold or a taken-down listing is named by its title alone.
+    if (S.listing.browse) return plain(S.listing.browse.title) + (['active', 'pending'].includes(S.listing.browse.status) ? ' for Sale in ' + place : '') + site;
     if (S.profile) return 'Profile: ' + plain(S.profile.name) + site;
     if (query()) return 'Search: ' + plain(query()) + ' near ' + place + site;
     if (f.category) return 'New and Used ' + label(CATEGORY, f.category) + ' for Sale' + site;
@@ -2619,6 +2775,8 @@ function header(ui) {
     refresher = bar.querySelector('button');
     refresher.replaceChildren(icon('refresh', 16), el('span', { class: 'ps-sr' }, 'Refresh'));
     refresher.setAttribute('title', 'Refresh');
+    refresher.setAttribute('data-action', 'refresh-all');   // so that focus can find it again after a redraw
+    bar.querySelector('input')?.setAttribute('data-field', 'header-search');
     work.before(topLine);
   }
   // Where the account is, as OfferUp shows the shopper's place: the neighbourhood and the city of the region.
@@ -2679,7 +2837,9 @@ if (statusLine) {
   new MutationObserver(() => {
     // A read that never reached Porchswap leaves the browser's own words ("Failed to fetch"); the line says it plainly.
     if (statusLine.dataset.error === 'true' && /^(Failed to fetch|NetworkError\b|Load failed|network error)/i.test(statusLine.textContent)) {
-      statusLine.textContent = 'Could not reach Porchswap. Check the connection, then press Refresh.';
+      statusLine.textContent = unreadAddress === location.hash
+        ? 'Could not reach Porchswap, so this address could not be opened; what is shown is from before. Check the connection, then press Refresh.'
+        : 'Could not reach Porchswap. Check the connection, then press Refresh.';
       return;
     }
     if (statusLine.dataset.error === 'true' && RAW.test(statusLine.textContent)) {
@@ -2714,7 +2874,8 @@ document.addEventListener('click', event => {
   if (!tab || S.busy) return;
   S.lost = null; S.asked = null;   // a section chosen from the navigation is its own page, whatever the address had named
   // The search box searches listings (Browse) and your own listings; another section starts with it empty.
-  if (!['browse', 'selling'].includes(tab.dataset.nav) && searchBox()?.value) setQuery('');
+  // The lists read with the old words, so they are read again with none.
+  if (!['browse', 'selling'].includes(tab.dataset.nav) && searchBox()?.value) { setQuery(''); setTimeout(() => page?.refresh().catch(page.error), 0); }
   // The section already shown, chosen again: it is read again, as a tab bar does.
   if (page && tab.dataset.nav === page.section && !S.open[tab.dataset.nav] && !S.listing.browse && !S.profile) setTimeout(() => page.refresh().catch(page.error), 0);
   if (tab.dataset.nav in S.open) S.open[tab.dataset.nav] = false;

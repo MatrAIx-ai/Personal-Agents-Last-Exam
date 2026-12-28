@@ -475,7 +475,7 @@ async function main(s, check, report) {
       shown.push(await s.text(article.locator('[role=alert][data-code]:not(:empty)')));
       await page.unroute('**/api/call');
     }
-    await check('A refusal that names a record by its ID, or is in the schema\'s words, is said in plain words instead', shown.length === 2 && shown.every(t => t && !/\b(lst|mem|thr|off|ord|pku)-|inputSchema|Arguments do not match|_[a-z]/.test(t)) && shown[0].includes('Press Refresh') && shown[1].includes('nothing changed') && (await s.data()).listings.find(l => l.listing_id === stove.listing_id).status === 'draft');
+    await check('A refusal that names a record by its ID, or is in the schema\'s words, is said in plain words instead', shown.length === 2 && shown.every(t => t && !/\b(lst|mem|thr|off|ord|pku)-|inputSchema|Arguments do not match|_[a-z]/.test(t)) && shown[0].includes('nothing changed') && shown[0].includes('now shows') && shown[1].includes('nothing changed') && (await s.data()).listings.find(l => l.listing_id === stove.listing_id).status === 'draft');
   }
   await s.click('[data-action=publish]');
   await check('Publish makes the listing active in Porchswap', (await s.data()).listings.find(l => l.listing_id === stove.listing_id).status === 'active' && (await article.locator('[data-listing-status=active]').count()) === 1);
@@ -902,7 +902,7 @@ async function main(s, check, report) {
   await check('A counter-offer a member made is headed as an offer from them', (await s.text('article h2')).startsWith('Offer from Tomás Aguilar'));
   await s.visit('#/item/lst-0134');
   const counterState = await s.text('[data-buy-state]');
-  await check('On their listing, the member\'s open counter is said to be theirs, with what to do about it', counterState.includes('Tomás has offered it to you for $170.00') && !counterState.includes('withdraw it first') && !(await s.text('article')).includes('Your offers'));
+  await check('On their listing, the member\'s open counter is said to be theirs, with what to do about it', counterState.includes('Tomás has offered it to you for $170.00') && !counterState.includes('withdraw it under') && !(await s.text('article')).includes('Your offers'));
   await s.visit('#/offers/off-0104');
   await s.click('[data-action=accept-offer]');
   await s.click('[data-action=ask-yes]');
@@ -951,6 +951,16 @@ async function main(s, check, report) {
   await check('It then refuses further changes until Refresh succeeds', (await alertCode('[data-composer]')) === 'refresh_needed' && (await messages()) === 6);
   await s.refresh();
   await check('Refresh reads the state again and clears the warning', (await s.count('[data-code=refresh_needed]')) === 0 && (await s.count('[data-messages] .mine')) === 3);
+  // While the page reads Porchswap again after a change that went through, it never says that read failed.
+  await page.evaluate(() => {
+    window.psFalseStale = 0;
+    window.psStaleWatch = new MutationObserver(() => { if (document.querySelector('[data-code=refresh_needed]')) window.psFalseStale++; });
+    window.psStaleWatch.observe(document.body, { subtree: true, childList: true });
+  });
+  await page.locator('[data-field=message-text]').fill('Still here.');
+  await s.click('[data-action=send-message]');
+  const falseStale = await page.evaluate(() => { window.psStaleWatch.disconnect(); return window.psFalseStale; });
+  await check('A change that goes through never shows, even for a moment, the line saying the page could not read Porchswap', falseStale === 0 && (await messages()) === 7 && (await flash()).includes('Message sent'));
 
   // ---- a stale edit ----
   await s.go('My listings');

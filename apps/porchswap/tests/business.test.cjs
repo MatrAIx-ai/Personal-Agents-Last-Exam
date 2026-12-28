@@ -1254,3 +1254,34 @@ test('the conversation written in last is listed first, also when its last messa
   assert.equal(call(f, 'thread.list', {}).threads[0].thread_id, 'thr-0007', 'June wrote last');
 });
 
+
+test('a ticket offer made less than two days before the event expires at the event', () => {
+  const f = fixture();
+  f.advance('2026-12-18T20:00:00-08:00');
+  const made = call(f, 'offer.make', { listing_id: 'lst-0136', amount_cents: 15000 }).offer;   // the 19 December game, 19:00
+  assert.equal(made.expires_at, '2026-12-19T19:00:00-08:00', '48 hours would be 20 December, after the event');
+  const normal = call(f, 'offer.make', { listing_id: 'lst-0103', amount_cents: 5000 }).offer;
+  assert.equal(Date.parse(normal.expires_at) - Date.parse(normal.created_at), 48 * 3600000, 'other offers keep their 48 hours');
+});
+
+test('at one clock time, a pickup goes with the order that was open when it was made', () => {
+  const f = fixture();
+  call(f, 'listing.set_status', { listing_id: BIKE, status: 'active' });
+  // A proposal made and replaced before anyone paid, at an earlier time, belongs to no order; the one still open
+  // when Blake pays is the order's.
+  const early = call(f, 'pickup.propose', { listing_id: BIKE, member_id: 'mem-blake', starts_at: '2026-11-19T10:00:00-08:00', place: 'spot', spot_id: 'spot-library' }).pickup.pickup_id;
+  f.advance(at('18', '10:00'));
+  const before = call(f, 'pickup.propose', { listing_id: BIKE, member_id: 'mem-blake', starts_at: '2026-11-19T11:00:00-08:00', place: 'spot', spot_id: 'spot-library' }).pickup.pickup_id;
+  ev(f, at('18', '11:00'), 'member.checkout', { listing_id: BIKE, member_id: 'mem-blake', action: 'pay', pickup_code: '3141' });
+  const first = call(f, 'order.list', { status: 'held' }).orders[0].order_id;
+  assert.deepEqual(order(f, first).pickups.map(p => p.pickup_id), [before], 'the proposal replaced before payment is not the order\'s');
+  // Cancel, pay again and propose again, all at that same instant.
+  call(f, 'order.cancel', { order_id: first });
+  ev(f, f.now, 'member.checkout', { listing_id: BIKE, member_id: 'mem-blake', action: 'pay', pickup_code: '2718' });
+  const second = call(f, 'order.list', { status: 'held' }).orders[0].order_id;
+  const after = call(f, 'pickup.propose', { listing_id: BIKE, member_id: 'mem-blake', starts_at: '2026-11-21T12:00:00-08:00', place: 'spot', spot_id: 'spot-library' }).pickup.pickup_id;
+  const replacing = call(f, 'pickup.propose', { listing_id: BIKE, member_id: 'mem-blake', starts_at: '2026-11-21T13:00:00-08:00', place: 'spot', spot_id: 'spot-library' }).pickup.pickup_id;
+  assert.deepEqual(order(f, first).pickups.map(p => [p.pickup_id, p.closed_reason]), [[before, 'order_ended']]);
+  assert.deepEqual(order(f, second).pickups.map(p => [p.pickup_id, p.status]), [[after, 'cancelled'], [replacing, 'proposed']], 'made after the second payment, also the replaced one');
+  assert.ok(!order(f, second).pickups.some(p => p.pickup_id === early || p.pickup_id === before));
+});

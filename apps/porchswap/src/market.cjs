@@ -60,10 +60,12 @@ function addMessage(ctx, data, { listing, memberId, by, text, messageId, pickupI
 // ---------- offers ----------
 // `id` is already settled by newId.
 function pushOffer(ctx, data, { listing, memberId, by, amount, id, counterOf = null }) {
+  // 48 hours, or the event for tickets whose event comes sooner: the listing ends then, and the offer with it.
+  const due = shift(ctx.virtual_now, RULES.OFFER_TTL_MS);
   const offer = {
     offer_id: id,
     listing_id: listing.listing_id, member_id: memberId, by, amount_cents: amount,
-    status: 'pending', created_at: ctx.virtual_now, expires_at: shift(ctx.virtual_now, RULES.OFFER_TTL_MS),
+    status: 'pending', created_at: ctx.virtual_now, expires_at: listing.ticket && time(listing.ticket.event_at) < time(due) ? listing.ticket.event_at : due,
     accepted_at: null, pay_by: null, closed_at: null, closed_reason: null, counter_of: counterOf, order_id: null
   };
   data.offers.push(offer);
