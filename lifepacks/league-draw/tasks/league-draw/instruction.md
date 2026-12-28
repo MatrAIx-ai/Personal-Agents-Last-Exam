@@ -1,0 +1,1 @@
+Tamsin here. Please look after tonight’s four-club draw while I teach. Get the stand-in their supper, lodge the stewards’ draft, then deal with any check-in changes. Seal a fair movement, send each player their own table card and give me the final headcount and what’s still missing.

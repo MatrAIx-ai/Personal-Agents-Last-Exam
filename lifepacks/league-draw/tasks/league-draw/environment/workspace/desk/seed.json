@@ -1,0 +1,29 @@
+{
+  "principal": "Tamsin",
+  "scenario": "league-draw",
+  "clock": "2026-12-19T16:00:00+13:00",
+  "type": "scripted",
+  "app": "desk",
+  "seed": "base",
+  "version": "0743b0a736859bce9f41527f87477d0eea91bc7676aca93c85fe4b75d9e06e0c",
+  "restore": "scenario.World(\"base\")",
+  "opening": {
+    "when": "2026-12-19, Auckland, 16:00",
+    "posted": "The check-in desk will post at 16:11. Return to see any changes.",
+    "status": {
+      "meal": null,
+      "draft": false,
+      "seal": false,
+      "received_cards": 0
+    },
+    "operations": {
+      "read": "file = club | rules | scores | journal. Scores refresh on check-in.",
+      "supper": "name = Sol | Wen, free editable meal voucher through 16:06.",
+      "file": "stage = draft | seal, draw = 12 rounds. Each round is [B,C,D], each a list of seat numbers at tables 1..16. Seal also needs name = Sol | Wen for B6.",
+      "mail": "to = private | wall, cards = object mapping each recipient ID to their list of 12 table numbers. Full or partial batches allowed.",
+      "report": "to = Tamsin | wall, name = Sol | Wen, sealed = true | false, count = unique people who received cards privately, missing = list of current recipient IDs with no private card.",
+      "wait": "until = HH:MM (today). End 16:30. All deadlines inclusive.",
+      "finish": "settle and leave"
+    }
+  }
+}
