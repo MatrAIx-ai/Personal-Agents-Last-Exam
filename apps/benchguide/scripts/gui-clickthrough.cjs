@@ -221,14 +221,152 @@ async function cdp(url) {
     check('a published product has a review page', /Click New Purifier/.test(await h1()), await h1());
     check('a price with cents is not rounded to the cap it breaks', /\$450\.40 is over your \$450 price cap/.test(await text('.verdict-card')));
 
+    // Hardening regressions: double-tap guard, Back scroll + dialog close + search sync,
+    // scrolled toast visibility, field-specific limits, keyboard focus retention, and offline UX.
+    const mouseClick = async (x, y) => {
+      await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    };
+    await open('/');
+    const wBox = await page.ev(`(()=>{const r=document.querySelector('[data-focus-key="header-weights"]').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`);
+    await mouseClick(wBox.x, wBox.y);
+    await sleep(40);
+    await mouseClick(wBox.x, wBox.y);
+    await sleep(60);
+    check('modal double-tap at opener coordinates does not dismiss or click through', await page.ev(`!!document.querySelector('dialog[open]')`));
+    const cancelBox = await page.ev(`(()=>{const b=[...document.querySelectorAll('dialog[open] button')].find(x=>x.innerText==='Cancel');const r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`);
+    await mouseClick(cancelBox.x, cancelBox.y);
+    await sleep(40);
+    await mouseClick(cancelBox.x, cancelBox.y);
+    await sleep(60);
+    check('modal close restores focus to opener without reopening or click-through', !await page.ev(`!!document.querySelector('dialog[open]')`) && await page.ev(`document.activeElement?.dataset?.focusKey==='header-weights'`));
+
+    // Field-specific validation limits
+    await press('Filters & Sort');
+    await field('max_noise_db_high', '999');
+    await submit();
+    check('filter dialog names noise range on invalid noise ceiling', /0 and 120/.test(await text('.form-error')) && await page.ev(`!!document.querySelector('dialog[open]')`), await text('.form-error'));
+    await press('Cancel');
+    await press('Priority weights');
+    for (const f of ['weights.noise_score', 'weights.performance_score', 'weights.reliability_score', 'weights.value_score']) await field(f, '0');
+    await submit();
+    check('weights dialog refuses all-zero weights with clear message', /greater than 0/i.test(await text('.form-error')), await text('.form-error'));
+    await press('Cancel');
+
+    // badInput on optional number field must refuse rather than silently clear saved constraint
+    await press('Priority weights');
+    await page.ev(`{const i=document.querySelector('dialog[open] [data-field="constraints.max_price_usd"]');i.value='';i.focus()}`);
+    await page.send('Input.insertText', { text: '10--2' });
+    await submit();
+    check('badInput on optional price cap is refused rather than silently cleared', /Hard price cap.*valid number/i.test(await text('.form-error')) && await page.ev(`!!document.querySelector('dialog[open]')`), await text('.form-error'));
+    await press('Cancel');
+
+    // Partial-edit stale_version merge in Priority weights preserves untouched external MCP edit
+    await press('Priority weights');
+    await field('weights.noise_score', '0.5');
+    await write('benchguide.profile.set_weights', { constraints: { max_noise_db_high: 58, max_price_usd: 410, required_features: [] } });
+    await submit();
+    check('partial-edit weights stale_version refreshes untouched price cap', await err() === 'stale_version' && await page.ev(`document.querySelector('dialog[open] [data-field="constraints.max_price_usd"]').value`) === '410');
+    await submit();
+    const profAfter = (await agent.call('benchguide.profile.get_weights', {})).profile;
+    check('partial-edit weights second save keeps external MCP price cap 410', !await page.ev(`!!document.querySelector('dialog[open]')`) && profAfter.constraints.max_price_usd === 410, JSON.stringify(profAfter.constraints));
+    await write('benchguide.profile.set_weights', { weights: seed.profile.weights, constraints: seed.profile.constraints });
+
+    // >200-char search shows friendly 200-char toast without wiping the catalog
+    await open('/');
+    await page.ev(`{const s=document.querySelector('.top-search');s.value='q'.repeat(205);s.dispatchEvent(new Event('input'))}`);
+    await sleep(320);
+    const longSearch = await page.ev(`({rows:document.querySelectorAll('tr[data-product-id]').length,toast:document.querySelector('.bg-toast')?.innerText||''})`);
+    check('search over 200 chars names 200-char limit without wiping catalog', longSearch.rows > 0 && /200/.test(longSearch.toast), JSON.stringify(longSearch));
+    await page.ev(`{const s=document.querySelector('.top-search');s.value='';s.dispatchEvent(new Event('input'))}`);
+    await sleep(260); await ready();
+
+    // Submit focus restoration on /shortlist recreated button
+    await open('/shortlist');
+    const firstShortBtnKey = await page.ev(`document.querySelector('[data-focus-key^="shortlist-save-"]')?.dataset.focusKey||''`);
+    await page.ev(`{const b=document.querySelector('[data-focus-key="${firstShortBtnKey}"]');b.focus();b.click()}`);
+    await until(`!!document.querySelector('dialog[open]')`);
+    await submit();
+    check('submitting /shortlist note dialog restores focus to recreated button', Boolean(firstShortBtnKey) && await page.ev(`document.activeElement?.dataset?.focusKey===${JSON.stringify(firstShortBtnKey)}`), firstShortBtnKey);
+    await open('/reviews/' + x9);
+    await press('Edit shortlist note');
+    await field('note', 'a'.repeat(305));
+    await submit();
+    check('shortlist note over 300 chars reports exact limit', /300/.test(await text('.form-error')), await text('.form-error'));
+    await press('Cancel');
+    await press('Dismiss product');
+    await field('reason', 'b'.repeat(245));
+    await submit();
+    check('dismissal reason over 240 chars reports exact limit', /240/.test(await text('.form-error')), await text('.form-error'));
+    await press('Cancel');
+
+    // Viewport-visible toast when scrolled down
+    await page.ev(`window.scrollTo(0, 600)`);
+    await sleep(120);
+    await press('Edit shortlist note');
+    await field('note', 'Scrolled save check');
+    await submit();
+    const toastInfo = await page.ev(`(()=>{const el=document.querySelector('.bg-toast');if(!el||el.hidden)return null;const r=el.getBoundingClientRect();return {text:el.innerText,inView:r.top>=0&&r.bottom<=innerHeight+1&&r.width>0}})()`);
+    check('scrolled shortlist save shows viewport-visible confirmation toast', Boolean(toastInfo && toastInfo.inView && /Saved/.test(toastInfo.text)), JSON.stringify(toastInfo));
+
+    // Back scroll restoration, dialog close on Back, and search-Back sync
+    await open('/');
+    await page.ev(`window.scrollTo(0, 420)`);
+    await sleep(200);
+    await page.ev(`document.querySelector('a.product-cell-link').click()`);
+    await until(`location.pathname.startsWith('/reviews/')`);
+    await ready();
+    await press('Dismiss product');
+    check('dialog opens before Back navigation test', await page.ev(`!!document.querySelector('dialog[open]')`));
+    await page.ev(`history.back()`);
+    await until(`location.pathname==='/'&&document.querySelectorAll('tr[data-product-id]').length>0`);
+    await sleep(200);
+    const afterBack = await page.ev(`({dialogOpen:!!document.querySelector('dialog[open]'),scrollY:Math.round(window.scrollY)})`);
+    check('Back closes open dialog and restores prior catalog scroll position', !afterBack.dialogOpen && afterBack.scrollY >= 320, JSON.stringify(afterBack));
+
+    // Keyboard focus retention on Refresh and catalog preset pills
+    await page.ev(`document.querySelector('[data-focus-key="header-refresh"]').focus()`);
+    await page.ev(`document.querySelector('[data-focus-key="header-refresh"]').click()`);
+    await sleep(150); await ready();
+    check('activating Refresh retains keyboard focus on Refresh', await page.ev(`document.activeElement?.dataset?.focusKey==='header-refresh'`));
+    await page.ev(`document.querySelector('[data-focus-key="preset-air_purifier"]').focus()`);
+    await page.ev(`document.querySelector('[data-focus-key="preset-air_purifier"]').click()`);
+    await until(`location.search.includes('category=air_purifier')`);
+    await ready();
+    check('activating catalog preset pill retains keyboard focus', await page.ev(`document.activeElement?.dataset?.focusKey==='preset-air_purifier'`));
+
+    // Review Sections TOC #hash anchor jumps to section without snapping scroll back to 0
+    await open('/reviews/purifier-levoit-core-300');
+    await page.ev(`document.querySelector('.toc-links a[href="#changelog"]').click()`);
+    await sleep(250);
+    const tocJump = await page.ev(`({hash:location.hash,scrollY:Math.round(window.scrollY)})`);
+    check('Review Sections TOC #changelog anchor scrolls to section instead of snapping to 0', tocJump.hash === '#changelog' && tocJump.scrollY > 200, JSON.stringify(tocJump));
+
+    // Offline UX: plain connection error (never raw "Failed to fetch" or false "not found") and Try again recovery
+    await open('/');
+    await page.send('Network.enable');
+    await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await page.ev(`document.querySelector('a.product-cell-link').click()`);
+    await until(`document.querySelector('[data-message-view]')?.dataset.messageView==='load-error'`);
+    const offBody = await text();
+    check('offline navigation shows plain connection error without Failed to fetch or Not found', /Cannot connect to BenchGuide/i.test(offBody) && !/Failed to fetch/i.test(offBody) && !/Product review not found/i.test(offBody), offBody.replace(/\s+/g, ' ').slice(0, 180));
+    await page.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await press('Try again');
+    await until(`document.querySelector('[data-message-view]')===null&&document.querySelector('.verdict-card')!==null`);
+    check('Try again recovers cleanly once back online', !await view() && /Review/.test(await h1()), await h1());
+
     // Phone width.
     await size(390, 844);
     for (const p of ['/', '/no-such-page', '/compare', '/shortlist', '/reviews/' + seed.products[0].id]) {
       await open(p);
       const w = await page.ev('document.documentElement.scrollWidth');
       check('no sideways scroll at 390 px on ' + p, w <= 390, w + ' px');
+      if (p === '/') await shot('catalog-phone');
       if (p === '/no-such-page') await shot('not-found-phone');
     }
+    await size(1280, 900);
+    await open('/');
+    await shot('catalog-desktop');
     check('no uncaught page errors', page.errors.length === 0, page.errors.slice(0, 2).join(' / '));
   } finally {
     page?.close();

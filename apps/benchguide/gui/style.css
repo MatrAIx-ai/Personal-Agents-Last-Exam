@@ -1174,3 +1174,26 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; }
 .limit-note p { margin: 0; }
 .limit-note ul { margin: 4px 0 0; padding-left: 18px; }
 .compare-verdict-box .limit-note, .compare-verdict-box .review-update { margin-top: 10px; }
+
+/* ─── Viewport-visible action feedback toast ───────────────────────────── */
+.bg-toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.bg-toast[data-error="true"] {
+  background: #991b1b;
+  border-color: #fecaca;
+}
+.bg-toast[hidden] { display: none !important; }

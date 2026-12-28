@@ -276,27 +276,96 @@ async function startBenchGuide() {
   let renderTicket = 0;
   let busy = false;
   let searchTimer = null;
+  let toastTimer = null;
+  let scrollSaveTimer = null;
+  let suppressScrollSaveUntil = 0;
+  let navSeq = 1;
+  let currentNavId = (history.state && typeof history.state === 'object' && Number.isFinite(history.state.navId)) ? history.state.navId : navSeq;
+  let currentRouteUrl = location.pathname + location.search;
+  let lastPointerPos = null;
+  let modalOpenPos = null;
+  let modalInteracted = false;
+  let modalClosePos = null;
+  let modalOpenerEl = null;
+  let modalOpenerKey = '';
   const chartCache = new Map(); // `${productId}:${assetId}` -> { url, bytes, mime, filename }
+
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  const nearPoint = (ev, pos, radius = 64) => {
+    if (!pos) return false;
+    const x = Number(ev.clientX || 0);
+    const y = Number(ev.clientY || 0);
+    if (!x && !y) return false;
+    return Math.hypot(x - pos.x, y - pos.y) <= radius;
+  };
+
+  function capturePointer(ev) {
+    const x = Number(ev.clientX || 0);
+    const y = Number(ev.clientY || 0);
+    if (x || y) lastPointerPos = { x, y, t: Date.now() };
+  }
+
+  document.addEventListener('pointerdown', capturePointer, true);
+  document.addEventListener('mousedown', capturePointer, true);
+
+  function saveNavState(scrollY = window.scrollY) {
+    const prev = history.state && typeof history.state === 'object' ? history.state : {};
+    history.replaceState(
+      { ...prev, navId: currentNavId, scrollY: Math.max(0, Math.round(Number(scrollY) || 0)) },
+      '',
+      location.pathname + location.search + location.hash
+    );
+  }
+
+  window.addEventListener('scroll', () => {
+    if (Date.now() < suppressScrollSaveUntil) return;
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = setTimeout(() => {
+      if (Date.now() >= suppressScrollSaveUntil) saveNavState(window.scrollY);
+    }, 80);
+  }, { passive: true });
 
   const hasTool = name => tools.some(t => t.name === name);
 
   async function request(url, method = 'GET', payload) {
-    const r = await fetch(url, {
-      method,
-      headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf } : {},
-      ...(method === 'POST' ? { body: JSON.stringify(payload) } : {}),
-    });
-    const out = await r.json();
+    let r;
+    try {
+      r = await fetch(url, {
+        method,
+        headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf } : {},
+        ...(method === 'POST' ? { body: JSON.stringify(payload) } : {}),
+      });
+    } catch (_) {
+      throw Object.assign(Error('Cannot connect to BenchGuide. Check your connection and try again.'), { code: 'network_error' });
+    }
+    let out = {};
+    try {
+      out = await r.json();
+    } catch (_) {
+      out = {};
+    }
     if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), { code: 'http_' + r.status });
     return out;
+  }
+
+  function friendlySchemaError(msg) {
+    if (/\bquery\b/i.test(msg)) return 'Search query must be 200 characters or fewer.';
+    if (/max_noise_db_high/i.test(msg)) return 'Maximum High-mode noise must be between 0 and 120 dB.';
+    if (/max_price_usd/i.test(msg)) return 'Maximum price must be 0 or greater.';
+    if (/noise_score|performance_score|reliability_score|value_score/i.test(msg)) return 'Priority weights must be numbers between 0 and 1.';
+    if (/\bnote\b/i.test(msg)) return 'Shortlist note must be 300 characters or fewer.';
+    if (/\breason\b/i.test(msg)) return 'Dismissal reason must be 240 characters or fewer.';
+    if (/required_features/i.test(msg)) return 'Required features can include at most 20 items, each 60 characters or fewer.';
+    return 'Please check the entered values and try again.';
   }
 
   async function call(name, args = {}) {
     const r = await request('/api/call', 'POST', { name, arguments: args });
     if (!['ok', 'committed', 'ready'].includes(r.status)) {
       let msg = r.message || '';
-      if (/inputSchema|additionalProperties|does not match/i.test(msg)) {
-        msg = 'Please check the entered values and try again.';
+      if (/inputSchema|additionalProperties|does not match|must be <=|must be >=|must NOT have more than/i.test(msg)) {
+        msg = friendlySchemaError(msg);
       }
       const friendly = {
         stale_version: 'Data changed in another session. Close this dialog and click Refresh before retrying.',
@@ -356,6 +425,7 @@ async function startBenchGuide() {
 
   // Persistent chrome nodes
   const statusEl = el('p', { role: 'status', 'aria-live': 'polite', id: 'status' }, 'Connecting to BenchGuide…');
+  const toastEl = el('div', { class: 'bg-toast', role: 'status', 'aria-live': 'polite', hidden: true });
   const weightsPill = el('span', { class: 'weights-pill' }, 'Household weights loading…');
   const productCounterStrong = el('strong', {}, '0');
   const searchInput = el('input', {
@@ -364,22 +434,82 @@ async function startBenchGuide() {
     placeholder: 'Search products…',
     'aria-label': 'Search products',
   });
+  const weightsBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-primary',
+    'data-focus-key': 'header-weights',
+    onclick: () => openWeightsDialog(),
+  }, 'Priority weights');
+  const refreshBtn = el('button', {
+    type: 'button',
+    class: 'btn',
+    'data-focus-key': 'header-refresh',
+    onclick: () => refreshAll({ toastMessage: 'Workspace refreshed.' }).catch(err => showError(err, { toast: true })),
+  }, 'Refresh');
   const topNavEl = el('nav', { class: 'top-nav', 'aria-label': 'Primary navigation' });
-  const topControlsEl = el('div', { class: 'top-controls' });
+  const topControlsEl = el('div', { class: 'top-controls' }, searchInput, weightsBtn, refreshBtn);
   const ribbonCategoriesEl = el('div', { class: 'ribbon-row' });
   const ribbonToolsEl = el('div', { class: 'ribbon-row' });
   const mainEl = el('main', { class: 'page-main', id: 'page-main' });
 
   // Reusable modal dialog
   const dialog = el('dialog', { 'aria-label': 'BenchGuide dialog' });
-  const form = el('form', {});
+  const form = el('form', { novalidate: true });
   const formTitle = el('h2', {});
   const fieldsEl = el('div', { class: 'fields' });
   const formErrorEl = el('p', { role: 'alert', class: 'form-error' });
-  const cancelBtn = el('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, 'Cancel');
+  const cancelBtn = el('button', { type: 'button', class: 'btn', onclick: () => closeModalSafely() }, 'Cancel');
   const submitBtn = el('button', { type: 'submit', class: 'btn btn-primary' }, 'Save');
   form.append(formTitle, fieldsEl, formErrorEl, el('div', { class: 'form-actions' }, cancelBtn, submitBtn));
   dialog.append(form);
+
+  function markModalInteracted() { modalInteracted = true; }
+  dialog.addEventListener('keydown', markModalInteracted, true);
+  dialog.addEventListener('input', markModalInteracted, true);
+  dialog.addEventListener('change', markModalInteracted, true);
+  for (const evtName of ['pointerdown', 'mousedown', 'click']) {
+    dialog.addEventListener(evtName, ev => {
+      if (!modalInteracted && modalOpenPos && Date.now() - modalOpenPos.t < 650 && nearPoint(ev, modalOpenPos, 64)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+      if (evtName === 'pointerdown' || evtName === 'mousedown') modalInteracted = true;
+    }, true);
+    document.addEventListener(evtName, ev => {
+      if (!dialog.open && !document.querySelector('dialog.media-preview[open]') && modalClosePos && Date.now() - modalClosePos.t < 800 && nearPoint(ev, modalClosePos, 64)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, true);
+  }
+
+  function restoreModalFocus() {
+    const key = modalOpenerKey;
+    const opener = modalOpenerEl;
+    modalOpenerEl = null;
+    modalOpenerKey = '';
+    if (opener && opener.isConnected) {
+      opener.focus({ preventScroll: true });
+      return;
+    }
+    if (key) {
+      const target = document.querySelector('[data-focus-key="' + CSS.escape(key) + '"]');
+      if (target) target.focus({ preventScroll: true });
+    }
+  }
+
+  function closeModalSafely(pos = null) {
+    const base = pos || (lastPointerPos && Date.now() - lastPointerPos.t < 400 ? lastPointerPos : null);
+    modalClosePos = base ? { x: base.x, y: base.y, t: Date.now() } : null;
+    if (dialog.open) dialog.close();
+    restoreModalFocus();
+  }
+
+  dialog.addEventListener('cancel', () => {
+    modalClosePos = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? { ...lastPointerPos } : null;
+    queueMicrotask(restoreModalFocus);
+  });
 
   const headerEl = el(
     'header',
@@ -425,28 +555,75 @@ async function startBenchGuide() {
     )
   );
 
-  document.querySelector('#app').replaceChildren(headerEl, mainEl, footerEl, dialog);
+  document.querySelector('#app').replaceChildren(headerEl, mainEl, footerEl, dialog, toastEl);
 
-  function showStatus(msg) {
+  function showToast(msg, { error = false } = {}) {
+    clearTimeout(toastTimer);
+    if (!msg) {
+      toastEl.textContent = '';
+      delete toastEl.dataset.error;
+      toastEl.hidden = true;
+      return;
+    }
+    toastEl.textContent = msg;
+    if (error) toastEl.dataset.error = 'true';
+    else delete toastEl.dataset.error;
+    toastEl.hidden = false;
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 4500);
+  }
+
+  function showStatus(msg, { toast = false } = {}) {
     statusEl.textContent = msg;
     delete statusEl.dataset.error;
+    if (toast && msg) showToast(msg, { error: false });
   }
-  function showError(err) {
-    statusEl.textContent = err?.message || String(err);
+  function showError(err, { toast = true } = {}) {
+    const msg = err?.message || String(err);
+    statusEl.textContent = msg;
     statusEl.dataset.error = 'true';
+    if (toast && msg) showToast(msg, { error: true });
   }
 
-  function navigate(url, { replace = false } = {}) {
+  function navigate(url, { replace = false, fromSearch = false } = {}) {
     clearTimeout(searchTimer);
-    if (replace) history.replaceState(null, '', url);
-    else if (location.pathname + location.search !== url) history.pushState(null, '', url);
+    clearTimeout(scrollSaveTimer);
+    if (!replace) saveNavState(window.scrollY);
+    suppressScrollSaveUntil = Date.now() + 250;
+    if (replace) {
+      history.replaceState(
+        { navId: currentNavId, scrollY: Math.max(0, Math.round(window.scrollY)) },
+        '',
+        url
+      );
+    } else if (location.pathname + location.search !== url) {
+      currentNavId = ++navSeq;
+      history.pushState({ navId: currentNavId, scrollY: 0 }, '', url);
+    }
+    currentRouteUrl = location.pathname + location.search;
     route = parseRoute();
-    if (!replace) window.scrollTo(0, 0);
+    if (!fromSearch) searchInput.value = route.view === 'catalog' ? (route.q || '') : '';
+    const restoreScrollY = replace ? null : 0;
     // Moving to another page reads the workspace again, so changes made elsewhere show up.
-    (replace ? renderCurrentRoute() : syncAndRender()).catch(showError);
+    (replace ? renderCurrentRoute({ restoreScrollY }) : syncAndRender({ restoreScrollY })).catch(err => {
+      renderMessageView({
+        title: err?.code === 'network_error' ? 'Cannot connect to BenchGuide' : 'Could not load this page',
+        text: err?.message || String(err),
+        retry: true,
+      });
+      showError(err, { toast: true });
+    });
   }
 
   function openPreviewModal(title, entry) {
+    if (document.querySelector('dialog.media-preview[open]')) return;
+    const opener = document.activeElement;
+    const previewOpenPos = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? { x: lastPointerPos.x, y: lastPointerPos.y, t: Date.now() } : null;
+    let previewInteracted = false;
+    const closePreview = () => {
+      const base = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? lastPointerPos : null;
+      modalClosePos = base ? { x: base.x, y: base.y, t: Date.now() } : null;
+      dlg.close();
+    };
     const dlg = el(
       'dialog',
       { class: 'media-preview', 'aria-label': title },
@@ -456,15 +633,34 @@ async function startBenchGuide() {
         'div',
         { class: 'form-actions' },
         el('button', { type: 'button', class: 'btn', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, entry.mime === 'image/jpeg' ? 'Download Photo' : 'Download Chart'),
-        el('button', { type: 'button', class: 'btn btn-primary', onclick: () => dlg.close() }, 'Close preview')
+        el('button', { type: 'button', class: 'btn btn-primary', onclick: closePreview }, 'Close preview')
       )
     );
-    dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('keydown', () => { previewInteracted = true; }, true);
+    for (const evtName of ['pointerdown', 'mousedown', 'click']) {
+      dlg.addEventListener(evtName, ev => {
+        if (!previewInteracted && previewOpenPos && Date.now() - previewOpenPos.t < 650 && nearPoint(ev, previewOpenPos, 64)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
+        if (evtName === 'pointerdown' || evtName === 'mousedown') previewInteracted = true;
+      }, true);
+    }
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    });
     document.body.append(dlg);
     dlg.showModal();
   }
 
-  function openModal({ operation, title, submitLabel, buildFields, onSubmit }) {
+  function openModal({ operation, title, submitLabel, buildFields, onSubmit, onStaleRefresh = null }) {
+    if (dialog.open) return;
+    modalOpenerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    modalOpenerKey = modalOpenerEl?.dataset?.focusKey || '';
+    modalOpenPos = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? { x: lastPointerPos.x, y: lastPointerPos.y, t: Date.now() } : null;
+    modalInteracted = false;
     dialog.dataset.operation = operation;
     formTitle.textContent = title;
     submitBtn.textContent = submitLabel;
@@ -478,6 +674,7 @@ async function startBenchGuide() {
     form.onsubmit = async ev => {
       ev.preventDefault();
       if (busy) return;
+      const submitTapPos = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? { ...lastPointerPos } : null;
       busy = true;
       submitBtn.disabled = true;
       formErrorEl.textContent = '';
@@ -489,13 +686,14 @@ async function startBenchGuide() {
           pendingWrite = { sig, request_id: 'web-' + crypto.randomUUID() };
         }
         await onSubmit(values, openedVersion, pendingWrite.request_id);
-        dialog.close();
+        closeModalSafely(submitTapPos);
       } catch (err) {
         let message = err.message || String(err);
         if (err.code === 'stale_version') {
           // Load the newer data behind the dialog and keep what the person typed.
           try {
             await refreshAll();
+            if (onStaleRefresh) onStaleRefresh();
             openedVersion = structuredClone(version);
             pendingWrite = null;
             message = 'Something changed in another session, so nothing was saved. The page behind this dialog now shows the latest data. Check it, then press “' + submitLabel + '” again.';
@@ -538,17 +736,11 @@ async function startBenchGuide() {
       navLink('Shortlist (' + shortlist.length + ')', '/shortlist', route.view === 'shortlist')
     );
 
-    // The search box stays in the page: taking it out while someone types would lose the cursor.
+    // Keep the search box and header buttons mounted so typing and keyboard activation never drop focus.
     if (searchInput.parentNode !== topControlsEl) topControlsEl.prepend(searchInput);
-    for (const old of [...topControlsEl.children]) if (old !== searchInput) old.remove();
-    if (hasTool(TOOLS.profileSet)) {
-      topControlsEl.append(
-        el('button', { type: 'button', class: 'btn btn-primary', onclick: () => openWeightsDialog() }, 'Priority weights')
-      );
-    }
-    topControlsEl.append(
-      el('button', { type: 'button', class: 'btn', onclick: () => refreshAll().catch(showError) }, 'Refresh')
-    );
+    weightsBtn.hidden = !hasTool(TOOLS.profileSet);
+    if (weightsBtn.parentNode !== topControlsEl) topControlsEl.append(weightsBtn);
+    if (refreshBtn.parentNode !== topControlsEl) topControlsEl.append(refreshBtn);
 
     // Ribbon row 1: Categories
     ribbonCategoriesEl.replaceChildren(el('span', { class: 'ribbon-label' }, 'Categories'));
@@ -603,7 +795,7 @@ async function startBenchGuide() {
   }
 
   // ─── VIEW 1: Results Table (/ or /?category=...) ─────────────────────────
-  async function renderCatalogView(ticket) {
+  async function renderCatalogView(ticket, onDomReady = null) {
     const args = { sort_by: route.sort_by || 'weighted' };
     if (route.category && route.category !== 'all') args.category = route.category;
     if (route.q) args.query = route.q;
@@ -618,8 +810,17 @@ async function startBenchGuide() {
       res = await call(TOOLS.search, args);
     } catch (err) {
       if (ticket !== renderTicket) return;
-      if (err.code !== 'invalid_arguments') throw err;
-      renderMessageView({ title: 'These filters cannot be used', text: 'A category, sort order, status or limit in this address is not valid. Go back to the full list and choose the filters there.' });
+      if (err.code === 'invalid_arguments') {
+        renderMessageView({ title: 'These filters cannot be used', text: 'A category, sort order, status or limit in this address is not valid. Go back to the full list and choose the filters there.' });
+        if (onDomReady) onDomReady();
+        return;
+      }
+      renderMessageView({
+        title: err.code === 'network_error' ? 'Cannot connect to BenchGuide' : 'Could not load the catalog',
+        text: err.message || 'The request failed.',
+        retry: true,
+      });
+      if (onDomReady) onDomReady();
       return;
     }
     if (ticket !== renderTicket) return;
@@ -644,6 +845,7 @@ async function startBenchGuide() {
         el('button', {
           type: 'button',
           class: 'preset-pill',
+          'data-focus-key': 'preset-' + catId,
           'aria-pressed': String(route.category === catId && !route.max_noise_db_high),
           onclick: () => navigate(catalogUrlFromState({ ...route, category: catId, max_noise_db_high: '' })),
         }, catLabel)
@@ -653,6 +855,7 @@ async function startBenchGuide() {
       el('button', {
         type: 'button',
         class: 'preset-pill',
+        'data-focus-key': 'preset-quiet',
         'aria-pressed': String(route.category === 'air_purifier' && String(route.max_noise_db_high) === '58'),
         onclick: () => navigate(catalogUrlFromState({ ...route, category: 'air_purifier', max_noise_db_high: '58' })),
       }, 'Quiet Bedroom <= 58 dB')
@@ -672,7 +875,7 @@ async function startBenchGuide() {
       },
     }, compareBtnLabel);
 
-    const filterBtn = el('button', { type: 'button', class: 'btn', onclick: () => openFilterDialog() }, 'Filters & Sort');
+    const filterBtn = el('button', { type: 'button', class: 'btn', 'data-focus-key': 'catalog-filters', onclick: () => openFilterDialog() }, 'Filters & Sort');
 
     const clearSelBtn = selectedCompare.length > 0
       ? el('button', {
@@ -815,6 +1018,7 @@ async function startBenchGuide() {
         el('button', { type: 'button', class: 'btn btn-blue', onclick: () => navigate('/') }, 'Reset filters')
       );
 
+    const activeFocusKey = mainEl.contains(document.activeElement) ? (document.activeElement?.dataset?.focusKey || '') : '';
     mainEl.replaceChildren(
       el(
         'div',
@@ -832,6 +1036,10 @@ async function startBenchGuide() {
       ...(noReading ? [el('p', { class: 'page-hero-sub' }, noReading + (noReading === 1 ? ' product here has' : ' products here have') + ' no high-mode noise reading, so the noise limit could not be checked for ' + (noReading === 1 ? 'it' : 'them') + '.')] : []),
       tableBlock
     );
+    if (activeFocusKey) {
+      mainEl.querySelector('[data-focus-key="' + CSS.escape(activeFocusKey) + '"]')?.focus({ preventScroll: true });
+    }
+    if (onDomReady) onDomReady();
     showStatus('Showing ' + visibleProducts.length + ' of ' + allProducts.length + ' products.');
     // Two photos at a time, stopping when the page changes, so another page never waits behind them.
     const queue = thumbJobs.slice();
@@ -871,7 +1079,7 @@ async function startBenchGuide() {
   }
 
   // ─── VIEW 2: Product Lab Review (/reviews/:product_id) ───────────────────
-  async function renderReviewView(ticket) {
+  async function renderReviewView(ticket, onDomReady = null) {
     let res;
     try {
       res = await call(TOOLS.reviewGet, { product_id: route.productId });
@@ -880,8 +1088,13 @@ async function startBenchGuide() {
       if (['not_found', 'invalid_arguments'].includes(err.code)) {
         renderMessageView({ title: 'Product review not found', text: 'No product review matches this address. It may have been mistyped.' });
       } else {
-        renderMessageView({ title: 'Could not load this review', text: err.message || 'The request failed.', retry: true });
+        renderMessageView({
+          title: err.code === 'network_error' ? 'Cannot connect to BenchGuide' : 'Could not load this review',
+          text: err.message || 'The request failed.',
+          retry: true,
+        });
       }
+      if (onDomReady) onDomReady();
       return;
     }
     if (ticket !== renderTicket) return;
@@ -913,6 +1126,7 @@ async function startBenchGuide() {
         el('button', {
           type: 'button',
           class: 'btn',
+          'data-focus-key': 'review-save-shortlist',
           onclick: () => openSaveShortlistDialog(p, savedEntry),
         }, savedEntry ? 'Edit shortlist note' : 'Save to shortlist')
       );
@@ -922,6 +1136,7 @@ async function startBenchGuide() {
         el('button', {
           type: 'button',
           class: 'btn',
+          'data-focus-key': 'review-remove-shortlist',
           onclick: () => openRemoveShortlistDialog(p),
         }, 'Remove from shortlist')
       );
@@ -931,6 +1146,7 @@ async function startBenchGuide() {
         el('button', {
           type: 'button',
           class: 'btn',
+          'data-focus-key': 'review-dismiss',
           onclick: () => openDismissDialog(p, dismissedEntry),
         }, dismissedEntry ? 'Update dismissal' : 'Dismiss product')
       );
@@ -1142,6 +1358,7 @@ async function startBenchGuide() {
         el('div', { class: 'review-body' }, el('div', { class: 'review-hero-grid' }, chartHolder, scoreStack), verdictCard, measurementsCard, supportingChartsCard, changelogCard)
       )
     );
+    if (onDomReady) onDomReady();
 
     // Load product photograph strictly (never fall back to an acoustic chart as a product photo)
     const chartIds = chartAssetIdsOf(p);
@@ -1219,7 +1436,7 @@ async function startBenchGuide() {
   }
 
   // ─── VIEW 3: Parallel Side-by-Side Comparison (/compare/a-vs-b) ──────────
-  async function renderCompareView(ticket) {
+  async function renderCompareView(ticket, onDomReady = null) {
     const asked = [...new Set(route.compareIds || [])];
     let ids = asked.filter(id => allProducts.some(p => p.id === id));
     // An address that names products must show those products or say it cannot; only a bare /compare picks a pair.
@@ -1230,24 +1447,43 @@ async function startBenchGuide() {
           ? 'At least one product in this address does not exist, so there is nothing to compare. Pick 2 to 4 products from the results table.'
           : 'A comparison needs at least two different products. Pick 2 to 4 products from the results table.',
       });
+      if (onDomReady) onDomReady();
       return;
     }
     if (ids.length > 4) {
       renderMessageView({ title: 'Too many products to compare', text: 'This address names ' + ids.length + ' products. A comparison holds up to 4. Pick 2 to 4 products from the results table.' });
+      if (onDomReady) onDomReady();
       return;
     }
     if (ids.length < 2) {
       ids = selectedCompare.length >= 2 ? selectedCompare.slice(0, 4) : defaultComparePair('air_purifier');
-      history.replaceState(null, '', compareUrlFromIds(ids));
+      history.replaceState({ navId: currentNavId, scrollY: 0 }, '', compareUrlFromIds(ids));
+      currentRouteUrl = location.pathname + location.search;
       route = parseRoute();
     }
     ids = [...new Set(ids)].slice(0, 4);
     selectedCompare = ids.slice();
 
-    const [matrixRes, ...reviewDetails] = await Promise.all([
-      call(TOOLS.compareMatrix, { product_ids: ids }),
-      ...ids.map(id => call(TOOLS.reviewGet, { product_id: id })),
-    ]);
+    let matrixRes, reviewDetails;
+    try {
+      [matrixRes, ...reviewDetails] = await Promise.all([
+        call(TOOLS.compareMatrix, { product_ids: ids }),
+        ...ids.map(id => call(TOOLS.reviewGet, { product_id: id })),
+      ]);
+    } catch (err) {
+      if (ticket !== renderTicket) return;
+      if (['not_found', 'invalid_arguments'].includes(err.code)) {
+        renderMessageView({ title: 'Comparison not found', text: 'At least one product in this address could not be found.' });
+      } else {
+        renderMessageView({
+          title: err.code === 'network_error' ? 'Cannot connect to BenchGuide' : 'Could not load this comparison',
+          text: err.message || 'The request failed.',
+          retry: true,
+        });
+      }
+      if (onDomReady) onDomReady();
+      return;
+    }
     if (ticket !== renderTicket) return;
     version = matrixRes.version;
 
@@ -1640,6 +1876,7 @@ async function startBenchGuide() {
       compareTable,
       supportingChartsSection
     );
+    if (onDomReady) onDomReady();
 
     // Load parallel first-screen product photos (strictly real photos; never acoustic charts) & noise profile charts concurrently
     await Promise.all([
@@ -1717,7 +1954,7 @@ async function startBenchGuide() {
   }
 
   // ─── VIEW 4: Household Shortlist & Dismissed (/shortlist) ────────────────
-  async function renderShortlistView() {
+  async function renderShortlistView(onDomReady = null) {
     document.title = 'Saved Shortlist · BenchGuide';
     mainEl.className = 'page-main page-main-narrow';
     const byId = new Map(allProducts.map(p => [p.id, p]));
@@ -1736,10 +1973,10 @@ async function startBenchGuide() {
         const btns = el('div', { class: 'toolbar-actions' });
         btns.append(el('a', { href: reviewHref, class: 'btn btn-blue', onclick: ev => { ev.preventDefault(); navigate(reviewHref); } }, 'Open review'));
         if (hasTool(TOOLS.shortlistSave)) {
-          btns.append(el('button', { type: 'button', class: 'btn', onclick: () => openSaveShortlistDialog(p, entry) }, 'Edit shortlist note'));
+          btns.append(el('button', { type: 'button', class: 'btn', 'data-focus-key': 'shortlist-save-' + p.id, onclick: () => openSaveShortlistDialog(p, entry) }, 'Edit shortlist note'));
         }
         if (hasTool(TOOLS.shortlistRemove)) {
-          btns.append(el('button', { type: 'button', class: 'btn', onclick: () => openRemoveShortlistDialog(p) }, 'Remove'));
+          btns.append(el('button', { type: 'button', class: 'btn', 'data-focus-key': 'shortlist-remove-' + p.id, onclick: () => openRemoveShortlistDialog(p) }, 'Remove'));
         }
         shortListEl.append(
           el(
@@ -1795,6 +2032,7 @@ async function startBenchGuide() {
       el('h2', {}, 'Dismissed Products (' + dismissed.length + ')'),
       dismissedEl
     );
+    if (onDomReady) onDomReady();
     showStatus('Loaded ' + shortlist.length + ' shortlisted and ' + dismissed.length + ' dismissed products.');
   }
 
@@ -1857,16 +2095,36 @@ async function startBenchGuide() {
           el('label', { class: 'field' }, el('span', {}, 'Dismissed products'), exclSel),
           resetBtn
         );
-        return () => ({
-          category: route.view === 'catalog' ? route.category : 'all',
-          q: searchInput.value.trim(),
-          sort_by: sortSel.value,
-          pick_status: pickSel.value,
-          max_price_usd: maxPrice.value.trim(),
-          max_noise_db_high: maxNoise.value.trim(),
-          require_feature: reqFeat.value,
-          exclude_dismissed: exclSel.value === 'true',
-        });
+        return () => {
+          if (maxPrice.validity?.badInput) {
+            throw Object.assign(Error('Maximum price must be a valid number 0 or greater.'), { code: 'invalid_arguments' });
+          }
+          const mp = maxPrice.value.trim();
+          if (mp !== '' && (!Number.isFinite(Number(mp)) || Number(mp) < 0)) {
+            throw Object.assign(Error('Maximum price must be 0 or greater.'), { code: 'invalid_arguments' });
+          }
+          if (maxNoise.validity?.badInput) {
+            throw Object.assign(Error('Maximum High-mode noise must be a valid number between 0 and 120 dB.'), { code: 'invalid_arguments' });
+          }
+          const mn = maxNoise.value.trim();
+          if (mn !== '' && (!Number.isFinite(Number(mn)) || Number(mn) < 0 || Number(mn) > 120)) {
+            throw Object.assign(Error('Maximum High-mode noise must be between 0 and 120 dB.'), { code: 'invalid_arguments' });
+          }
+          const q = searchInput.value.trim();
+          if (q.length > 200) {
+            throw Object.assign(Error('Search query must be 200 characters or fewer (currently ' + q.length + ').'), { code: 'invalid_arguments' });
+          }
+          return {
+            category: route.view === 'catalog' ? route.category : 'all',
+            q,
+            sort_by: sortSel.value,
+            pick_status: pickSel.value,
+            max_price_usd: mp,
+            max_noise_db_high: mn,
+            require_feature: reqFeat.value,
+            exclude_dismissed: exclSel.value === 'true',
+          };
+        };
       },
       onSubmit: async vals => {
         navigate(catalogUrlFromState(vals));
@@ -1877,18 +2135,54 @@ async function startBenchGuide() {
   function openWeightsDialog() {
     const w = profile?.weights || { noise_score: 0.25, performance_score: 0.25, reliability_score: 0.25, value_score: 0.25 };
     const c = profile?.constraints || { max_noise_db_high: null, max_price_usd: null, required_features: [] };
+    const dirty = new Set();
+    const initial = {
+      'weights.noise_score': String(w.noise_score),
+      'weights.performance_score': String(w.performance_score),
+      'weights.reliability_score': String(w.reliability_score),
+      'weights.value_score': String(w.value_score),
+      'constraints.max_noise_db_high': String(c.max_noise_db_high ?? ''),
+      'constraints.max_price_usd': String(c.max_price_usd ?? ''),
+      'constraints.required_features': (c.required_features || []).map(featureLabel).join(', '),
+    };
+    let inputs = null;
     openModal({
       operation: TOOLS.profileSet,
       title: 'Household Priority Weights',
       submitLabel: 'Save profile',
+      onStaleRefresh: () => {
+        if (!inputs || !profile) return;
+        const rw = profile.weights || w;
+        const rc = profile.constraints || c;
+        const syncIfClean = (node, key, nextVal) => {
+          if (!dirty.has(key) && node.value === initial[key]) {
+            node.value = nextVal;
+            initial[key] = nextVal;
+          }
+        };
+        syncIfClean(inputs.noiseIn, 'weights.noise_score', String(rw.noise_score));
+        syncIfClean(inputs.perfIn, 'weights.performance_score', String(rw.performance_score));
+        syncIfClean(inputs.relIn, 'weights.reliability_score', String(rw.reliability_score));
+        syncIfClean(inputs.valIn, 'weights.value_score', String(rw.value_score));
+        syncIfClean(inputs.maxNoiseIn, 'constraints.max_noise_db_high', String(rc.max_noise_db_high ?? ''));
+        syncIfClean(inputs.maxPriceIn, 'constraints.max_price_usd', String(rc.max_price_usd ?? ''));
+        syncIfClean(inputs.featIn, 'constraints.required_features', (rc.required_features || []).map(featureLabel).join(', '));
+      },
       buildFields: root => {
-        const noiseIn = el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.noise_score', value: String(w.noise_score) });
-        const perfIn = el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.performance_score', value: String(w.performance_score) });
-        const relIn = el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.reliability_score', value: String(w.reliability_score) });
-        const valIn = el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.value_score', value: String(w.value_score) });
-        const maxNoiseIn = el('input', { type: 'number', min: '0', max: '120', step: 'any', 'data-field': 'constraints.max_noise_db_high', value: c.max_noise_db_high ?? '' });
-        const maxPriceIn = el('input', { type: 'number', min: '0', step: 'any', 'data-field': 'constraints.max_price_usd', value: c.max_price_usd ?? '' });
-        const featIn = el('input', { type: 'text', placeholder: 'e.g. HEPA H13, Sleep Mode', 'data-field': 'constraints.required_features', value: (c.required_features || []).map(featureLabel).join(', ') });
+        const track = (node, key) => {
+          const mark = () => dirty.add(key);
+          node.addEventListener('input', mark);
+          node.addEventListener('change', mark);
+          return node;
+        };
+        const noiseIn = track(el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.noise_score', value: String(w.noise_score) }), 'weights.noise_score');
+        const perfIn = track(el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.performance_score', value: String(w.performance_score) }), 'weights.performance_score');
+        const relIn = track(el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.reliability_score', value: String(w.reliability_score) }), 'weights.reliability_score');
+        const valIn = track(el('input', { type: 'number', min: '0', max: '1', step: 'any', required: true, 'data-field': 'weights.value_score', value: String(w.value_score) }), 'weights.value_score');
+        const maxNoiseIn = track(el('input', { type: 'number', min: '0', max: '120', step: 'any', 'data-field': 'constraints.max_noise_db_high', value: c.max_noise_db_high ?? '' }), 'constraints.max_noise_db_high');
+        const maxPriceIn = track(el('input', { type: 'number', min: '0', step: 'any', 'data-field': 'constraints.max_price_usd', value: c.max_price_usd ?? '' }), 'constraints.max_price_usd');
+        const featIn = track(el('input', { type: 'text', placeholder: 'e.g. HEPA H13, Sleep Mode', 'data-field': 'constraints.required_features', value: (c.required_features || []).map(featureLabel).join(', ') }), 'constraints.required_features');
+        inputs = { noiseIn, perfIn, relIn, valIn, maxNoiseIn, maxPriceIn, featIn };
 
         root.append(
           el('p', {}, 'Weights are normalized automatically to 100%. At least one weight must be greater than 0. Hard limits do not change the scores: products outside them are marked.'),
@@ -1900,19 +2194,60 @@ async function startBenchGuide() {
           el('label', { class: 'field' }, el('span', {}, 'Hard price cap (USD, optional)'), maxPriceIn),
           el('label', { class: 'field' }, el('span', {}, 'Required features, separated by commas (optional)'), featIn)
         );
-        return () => ({
-          weights: {
-            noise_score: Number(noiseIn.value),
-            performance_score: Number(perfIn.value),
-            reliability_score: Number(relIn.value),
-            value_score: Number(valIn.value),
-          },
-          constraints: {
-            max_noise_db_high: maxNoiseIn.value.trim() === '' ? null : Number(maxNoiseIn.value),
-            max_price_usd: maxPriceIn.value.trim() === '' ? null : Number(maxPriceIn.value),
-            required_features: [...new Set(featIn.value.split(',').map(featureTag).filter(Boolean))],
-          },
-        });
+        return () => {
+          const checkWeight = (input, label) => {
+            if (input.validity?.badInput) {
+              throw Object.assign(Error(label + ' must be a valid number between 0 and 1.'), { code: 'invalid_arguments' });
+            }
+            const raw = input.value.trim();
+            const n = Number(raw);
+            if (raw === '' || !Number.isFinite(n) || n < 0 || n > 1) {
+              throw Object.assign(Error(label + ' must be a number between 0 and 1.'), { code: 'invalid_arguments' });
+            }
+            return n;
+          };
+          const weights = {
+            noise_score: checkWeight(noiseIn, 'Noise / Quietness weight'),
+            performance_score: checkWeight(perfIn, 'Performance weight'),
+            reliability_score: checkWeight(relIn, 'Reliability weight'),
+            value_score: checkWeight(valIn, 'Value weight'),
+          };
+          if (weights.noise_score + weights.performance_score + weights.reliability_score + weights.value_score <= 0) {
+            throw Object.assign(Error('At least one priority weight must be greater than 0.'), { code: 'invalid_arguments' });
+          }
+          if (maxNoiseIn.validity?.badInput) {
+            throw Object.assign(Error('Hard noise ceiling must be a valid number between 0 and 120 dB.'), { code: 'invalid_arguments' });
+          }
+          const mnRaw = maxNoiseIn.value.trim();
+          const maxNoiseVal = mnRaw === '' ? null : Number(mnRaw);
+          if (maxNoiseVal !== null && (!Number.isFinite(maxNoiseVal) || maxNoiseVal < 0 || maxNoiseVal > 120)) {
+            throw Object.assign(Error('Hard noise ceiling must be between 0 and 120 dB.'), { code: 'invalid_arguments' });
+          }
+          if (maxPriceIn.validity?.badInput) {
+            throw Object.assign(Error('Hard price cap must be a valid number 0 or greater.'), { code: 'invalid_arguments' });
+          }
+          const mpRaw = maxPriceIn.value.trim();
+          const maxPriceVal = mpRaw === '' ? null : Number(mpRaw);
+          if (maxPriceVal !== null && (!Number.isFinite(maxPriceVal) || maxPriceVal < 0)) {
+            throw Object.assign(Error('Hard price cap must be 0 or greater.'), { code: 'invalid_arguments' });
+          }
+          const reqFeatures = [...new Set(featIn.value.split(',').map(featureTag).filter(Boolean))];
+          if (reqFeatures.length > 20) {
+            throw Object.assign(Error('Required features can include at most 20 items.'), { code: 'invalid_arguments' });
+          }
+          const tooLong = reqFeatures.find(f => f.length > 60);
+          if (tooLong) {
+            throw Object.assign(Error('Each required feature must be 60 characters or fewer.'), { code: 'invalid_arguments' });
+          }
+          return {
+            weights,
+            constraints: {
+              max_noise_db_high: maxNoiseVal,
+              max_price_usd: maxPriceVal,
+              required_features: reqFeatures,
+            },
+          };
+        };
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.profileSet, {
@@ -1922,7 +2257,7 @@ async function startBenchGuide() {
           request_id: requestId,
         });
         await refreshAll();
-        showStatus('Household priority weights saved and scores recalculated.');
+        showStatus('Household priority weights saved and scores recalculated.', { toast: true });
       },
     });
   }
@@ -1945,7 +2280,13 @@ async function startBenchGuide() {
           dismissed.some(d => d.product_id === product.id) ? el('p', {}, 'You dismissed this product. Saving it takes it off the dismissed list.') : '',
           el('label', { class: 'field' }, el('span', {}, 'Shortlist note'), noteIn)
         );
-        return () => ({ product_id: product.id, note: noteIn.value });
+        return () => {
+          const note = noteIn.value;
+          if (note.length > 300) {
+            throw Object.assign(Error('Shortlist note must be 300 characters or fewer (currently ' + note.length + ').'), { code: 'invalid_arguments' });
+          }
+          return { product_id: product.id, note };
+        };
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.shortlistSave, {
@@ -1955,7 +2296,7 @@ async function startBenchGuide() {
           request_id: requestId,
         });
         await refreshAll();
-        showStatus('Saved ' + product.name + ' to shortlist.');
+        showStatus('Saved ' + product.name + ' to shortlist.', { toast: true });
       },
     });
   }
@@ -1976,7 +2317,7 @@ async function startBenchGuide() {
           request_id: requestId,
         });
         await refreshAll();
-        showStatus('Removed ' + product.name + ' from shortlist.');
+        showStatus('Removed ' + product.name + ' from shortlist.', { toast: true });
       },
     });
   }
@@ -1999,7 +2340,16 @@ async function startBenchGuide() {
           el('p', {}, 'Dismissing ' + product.name + ' records your reason and removes it from your shortlist if present.'),
           el('label', { class: 'field' }, el('span', {}, 'Reason'), reasonIn)
         );
-        return () => ({ product_id: product.id, reason: reasonIn.value });
+        return () => {
+          const reason = reasonIn.value.trim();
+          if (!reason) {
+            throw Object.assign(Error('Dismissal reason cannot be blank.'), { code: 'invalid_arguments' });
+          }
+          if (reason.length > 240) {
+            throw Object.assign(Error('Dismissal reason must be 240 characters or fewer (currently ' + reason.length + ').'), { code: 'invalid_arguments' });
+          }
+          return { product_id: product.id, reason };
+        };
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.shortlistDismiss, {
@@ -2009,7 +2359,7 @@ async function startBenchGuide() {
           request_id: requestId,
         });
         await refreshAll();
-        showStatus('Dismissed ' + product.name + '.');
+        showStatus('Dismissed ' + product.name + '.', { toast: true });
       },
     });
   }
@@ -2031,34 +2381,58 @@ async function startBenchGuide() {
     }
   }
 
-  async function renderCurrentRoute() {
+  async function renderCurrentRoute({ restoreScrollY = null } = {}) {
     const ticket = ++renderTicket;
     if (route.view !== 'catalog' && document.activeElement !== searchInput) searchInput.value = '';
     showStatus('');
     renderHeader();
-    if (route.view === 'review') await renderReviewView(ticket);
-    else if (route.view === 'compare') await renderCompareView(ticket);
-    else if (route.view === 'shortlist') await renderShortlistView(ticket);
-    else if (route.view === 'notfound') renderNotFoundView();
-    else await renderCatalogView(ticket);
+    const onDomReady = () => {
+      if (restoreScrollY !== null && Number.isFinite(restoreScrollY)) {
+        suppressScrollSaveUntil = Date.now() + 250;
+        window.scrollTo(0, restoreScrollY);
+        requestAnimationFrame(() => window.scrollTo(0, restoreScrollY));
+      }
+    };
+    if (route.view === 'review') await renderReviewView(ticket, onDomReady);
+    else if (route.view === 'compare') await renderCompareView(ticket, onDomReady);
+    else if (route.view === 'shortlist') await renderShortlistView(onDomReady);
+    else if (route.view === 'notfound') {
+      renderNotFoundView();
+      onDomReady();
+    } else await renderCatalogView(ticket, onDomReady);
   }
 
   const sameVersion = (a, b) => a != null && JSON.stringify(a) === JSON.stringify(b);
 
   // One small read tells whether anything changed since the lists were loaded; reload only then.
-  async function syncAndRender() {
+  async function syncAndRender({ restoreScrollY = null } = {}) {
     const asked = route;
     ++renderTicket; // stops the previous page's remaining image loads, which would delay this one
     const probe = hasTool(TOOLS.shortlistList) ? await call(TOOLS.shortlistList, {}) : null;
     if (asked !== route) return; // a newer navigation has taken over
     if (!sameVersion(loadedVersion, probe?.version)) await loadWorkspaceState(probe);
     if (asked !== route) return;
-    await renderCurrentRoute();
+    await renderCurrentRoute({ restoreScrollY });
   }
 
-  async function refreshAll() {
+  async function ensureSession() {
+    if (csrf) return;
+    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    if (token) {
+      const out = await request('/session', 'POST', { token });
+      csrf = out.csrf;
+      history.replaceState({ navId: currentNavId, scrollY: 0 }, '', location.pathname + location.search);
+    } else {
+      saveNavState(0);
+      csrf = (await request('/session')).csrf;
+    }
+  }
+
+  async function refreshAll({ toastMessage = '' } = {}) {
+    await ensureSession();
     await loadWorkspaceState();
     await renderCurrentRoute();
+    if (toastMessage) showStatus(toastMessage, { toast: true });
   }
 
   // Search box navigates to catalog route with query param
@@ -2066,31 +2440,48 @@ async function startBenchGuide() {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       const q = searchInput.value.trim();
+      if (q.length > 200) {
+        showError(Error('Search query must be 200 characters or fewer (currently ' + q.length + ').'), { toast: true });
+        return;
+      }
       const base = route.view === 'catalog' ? route : { category: 'all', sort_by: 'weighted', pick_status: '', max_price_usd: '', max_noise_db_high: '', require_feature: '', exclude_dismissed: false };
-      navigate(catalogUrlFromState({ ...base, q }), { replace: route.view === 'catalog' });
+      navigate(catalogUrlFromState({ ...base, q }), { replace: route.view === 'catalog', fromSearch: true });
     }, 180);
   });
 
   window.addEventListener('popstate', () => {
-    route = parseRoute();
     clearTimeout(searchTimer);
-    searchInput.value = route.q || '';
-    window.scrollTo(0, 0);
-    syncAndRender().catch(showError);
+    clearTimeout(scrollSaveTimer);
+    if (dialog.open) dialog.close();
+    for (const preview of document.querySelectorAll('dialog.media-preview[open]')) preview.close();
+    const nextUrl = location.pathname + location.search;
+    if (nextUrl === currentRouteUrl) return; // same-route #hash fragment anchor (e.g. Review Sections TOC)
+    currentRouteUrl = nextUrl;
+    suppressScrollSaveUntil = Date.now() + 300;
+    currentNavId = (history.state && typeof history.state === 'object' && Number.isFinite(history.state.navId)) ? history.state.navId : ++navSeq;
+    const targetScrollY = (history.state && typeof history.state === 'object' && Number.isFinite(history.state.scrollY)) ? history.state.scrollY : 0;
+    route = parseRoute();
+    searchInput.value = route.view === 'catalog' ? (route.q || '') : '';
+    syncAndRender({ restoreScrollY: targetScrollY }).catch(err => {
+      renderMessageView({
+        title: err?.code === 'network_error' ? 'Cannot connect to BenchGuide' : 'Could not load this page',
+        text: err?.message || String(err),
+        retry: true,
+      });
+      showError(err, { toast: true });
+    });
   });
 
   // Authenticate session using Host access token or existing cookie
   try {
-    const token = new URLSearchParams(location.hash.slice(1)).get('access');
-    if (token) {
-      history.replaceState(null, '', location.pathname + location.search);
-      csrf = (await request('/session', 'POST', { token })).csrf;
-    } else {
-      csrf = (await request('/session')).csrf;
-    }
     await refreshAll();
   } catch (err) {
-    showError(err);
+    renderMessageView({
+      title: err?.code === 'network_error' ? 'Cannot connect to BenchGuide' : 'Could not load BenchGuide',
+      text: err?.message || String(err),
+      retry: true,
+    });
+    showError(err, { toast: true });
   }
 }
 

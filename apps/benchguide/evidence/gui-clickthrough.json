@@ -1,7 +1,7 @@
 {
-  "tested_at": "2026-12-25T19:27:36.576Z",
+  "tested_at": "2026-12-28T23:14:36.821Z",
   "seed": "fixtures/eval-2025-2026.json",
-  "passed": 61,
+  "passed": 80,
   "failed": 0,
   "checks": [
     {
@@ -97,7 +97,7 @@
     {
       "name": "the full list shows within 1 s of in-app navigation",
       "ok": true,
-      "detail": "388 ms"
+      "detail": "299 ms"
     },
     {
       "name": "MCP save commits",
@@ -107,7 +107,7 @@
     {
       "name": "in-app navigation shows the note saved over MCP",
       "ok": true,
-      "detail": "760 ms, includes reloading the changed workspace"
+      "detail": "678 ms, includes reloading the changed workspace"
     },
     {
       "name": "stale note: nothing saved, text kept, latest data shown",
@@ -212,7 +212,7 @@
     {
       "name": "a blank dismissal reason is refused",
       "ok": true,
-      "detail": "Write a reason for dismissing this product."
+      "detail": "Dismissal reason cannot be blank."
     },
     {
       "name": "saving a dismissed product takes it off the dismissed list",
@@ -278,6 +278,101 @@
       "name": "a price with cents is not rounded to the cap it breaks",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "modal double-tap at opener coordinates does not dismiss or click through",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "modal close restores focus to opener without reopening or click-through",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "filter dialog names noise range on invalid noise ceiling",
+      "ok": true,
+      "detail": "Maximum High-mode noise must be between 0 and 120 dB."
+    },
+    {
+      "name": "weights dialog refuses all-zero weights with clear message",
+      "ok": true,
+      "detail": "At least one priority weight must be greater than 0."
+    },
+    {
+      "name": "badInput on optional price cap is refused rather than silently cleared",
+      "ok": true,
+      "detail": "Hard price cap must be a valid number 0 or greater."
+    },
+    {
+      "name": "partial-edit weights stale_version refreshes untouched price cap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "partial-edit weights second save keeps external MCP price cap 410",
+      "ok": true,
+      "detail": "{\"max_noise_db_high\":58,\"max_price_usd\":410,\"required_features\":[]}"
+    },
+    {
+      "name": "search over 200 chars names 200-char limit without wiping catalog",
+      "ok": true,
+      "detail": "{\"rows\":155,\"toast\":\"Search query must be 200 characters or fewer (currently 205).\"}"
+    },
+    {
+      "name": "submitting /shortlist note dialog restores focus to recreated button",
+      "ok": true,
+      "detail": "shortlist-save-purifier-pureleaf-s1"
+    },
+    {
+      "name": "shortlist note over 300 chars reports exact limit",
+      "ok": true,
+      "detail": "Shortlist note must be 300 characters or fewer (currently 305)."
+    },
+    {
+      "name": "dismissal reason over 240 chars reports exact limit",
+      "ok": true,
+      "detail": "Dismissal reason must be 240 characters or fewer (currently 245)."
+    },
+    {
+      "name": "scrolled shortlist save shows viewport-visible confirmation toast",
+      "ok": true,
+      "detail": "{\"text\":\"Saved ClearAir X9 Pro to shortlist.\",\"inView\":true}"
+    },
+    {
+      "name": "dialog opens before Back navigation test",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Back closes open dialog and restores prior catalog scroll position",
+      "ok": true,
+      "detail": "{\"dialogOpen\":false,\"scrollY\":420}"
+    },
+    {
+      "name": "activating Refresh retains keyboard focus on Refresh",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "activating catalog preset pill retains keyboard focus",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Review Sections TOC #changelog anchor scrolls to section instead of snapping to 0",
+      "ok": true,
+      "detail": "{\"hash\":\"#changelog\",\"scrollY\":1953}"
+    },
+    {
+      "name": "offline navigation shows plain connection error without Failed to fetch or Not found",
+      "ok": true,
+      "detail": "Cannot connect to BenchGuide Cannot connect to BenchGuide. Check your connection and try again. Try again ← Back to all guides"
+    },
+    {
+      "name": "Try again recovers cleanly once back online",
+      "ok": true,
+      "detail": "VelvetWave M3 — ANC Headphones Review"
     },
     {
       "name": "no sideways scroll at 390 px on /",
