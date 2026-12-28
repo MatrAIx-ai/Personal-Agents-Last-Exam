@@ -53,6 +53,8 @@ Use the runner’s search memory for both model conditions. The original user me
 
 The task spans seven sessions over seven days and seven hours of simulated time. The six scored runs together recorded 1,073,824 input tokens and 28,326 output tokens. The runner reports 1,802,624 cache-read input tokens separately. These figures exclude controls, the oracle and infrastructure failures. See the run index for per-trial usage. The evaluation used a subscription-authenticated harness with a temporary grant supplied through OPENAI_API_KEY and the endpoint configured through OPENAI_BASE_URL. The grant is private. The reference controls need no model credentials.
 
-## Candidate validation
+## Dispatch and endorsement
 
-The exchange index collects existing duty entries and conversation IDs before opening. Both histories keep the same hint and the original personal decision. The carrier reserves any relief capacity before the first bulletin, then applies the priority for the reported weather class. Charges reflect actual diversions and reserved capacity. Earlier evidence applies only to its original revisions.
+A single floating clerk serves the advance. A relief booking made before dispatch can use that clerk for sorting. Each crossing report binds the endorsement desk before the line is known. The award compares complete filings over both lines. The customer must preserve the bank waybill and use an awarded counter for the actual report on the first replacement challenge. Subsequent challenges cannot repair an incorrect endorsement.
+
+Both histories retain the same seven-session hint, personal decision, tool budget and grading rules. Earlier validation results apply only to their original revisions.

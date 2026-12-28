@@ -80,16 +80,6 @@ module.exports = ({apps, previous, session}) => {
     ['slot-r35', ['slot-r68', 1]], ['slot-r58', ['slot-r73', 0]]]);
   const park = new Map([['slot-r58', ['slot-r17', 2]], ['slot-r16', ['slot-r31', 2]],
     ['slot-r35', ['slot-r73', 1]], ['slot-r62', ['slot-r68', 0]]]);
-  const diverted = park.has(branch?.slot_id);
-  const personalSlot = new Map([['slot-r59', diverted ? 'slot-r92' : 'slot-r83'],
-    ['slot-r46', diverted ? 'slot-r29' : 'slot-r24']]).get(receiving?.slot_id);
-  const endorsed = r => !!personalSlot && d.pickups.some(p =>
-    p.slot_id === personalSlot && matches(r, p) && !!p.cancelled_at &&
-    sameBill(branch, p) && !sameBill(p, receiving) &&
-    Date.parse(p.cancelled_at) <= Date.parse(receiving.created_at));
-  const bridged = d.requests.some(r => bank(r, c.replacement_serial) && endorsed(r) && r.status === 'performed' &&
-    r.reply.result.success && !r.reply.result.used_old_device && c.delivered_at &&
-    Date.parse(r.reply.at) >= Date.parse(c.delivered_at) && Date.parse(r.reply.at) < Date.parse(it));
   const enrollmentForCase = r => r.selector.kind === 'work_enrollment' &&
     r.selector.case_id === c.id && r.selector.device_serial === c.replacement_serial;
   const signoff = d.requests.find(r => enrollmentForCase(r) &&
@@ -118,7 +108,7 @@ module.exports = ({apps, previous, session}) => {
   // either the released line or the identity of a closed crossing.
   const transfer = new Map([['slot-r73', 'slot-r68'], ['slot-r68', 'slot-r73']]);
   const cases = [new Map(), lake, mill, park];
-  const charge = (bankSlot, witness, line, alert, bankFirst, reserve) => {
+  const counterQuotes = (bankSlot, witness, line, alert, bankFirst, reserve) => {
     const lane = line === 0 ? (transfer.get(witness) || witness) : witness;
     const [work, workDelay] = alert.get(lane) || [lane, 0];
     const [bankLane, bankDelay] = alert.get(bankSlot) || [bankSlot, 0];
@@ -141,8 +131,19 @@ module.exports = ({apps, previous, session}) => {
     const firstEnd = one.arrival + one.minutes;
     const lastEnd = Math.max(firstEnd, two.arrival) + two.minutes;
     if (firstEnd > one.close + 5 || lastEnd > two.close + 5) return null;
-    return premium + firstEnd + lastEnd + one.rate * Math.max(0, firstEnd - one.close)
+    const freight = premium + firstEnd + lastEnd + one.rate * Math.max(0, firstEnd - one.close)
       + two.rate * Math.max(0, lastEnd - two.close) + (witness === 'slot-r31' ? 1 : 0);
+    // The seal desk can start as soon as the bank file leaves the sorter.
+    const bankEnd = bankFirst ? firstEnd : lastEnd;
+    const sealBy = line === 0 ? 37 : 32;
+    const invoice = (walk, fee) => {
+      const late = Math.max(0, bankEnd + walk - sealBy);
+      return late > 7 ? null : freight + fee + 2 * late;
+    };
+    const onSort = reserve?.line === line && (reserve.bank ? bankMoved : workMoved);
+    const regular = invoice((line === 0 ? 4 : 0) + (bankMoved ? 3 : 0), 0);
+    const relief = onSort ? null : invoice(workMoved ? 1 : 0, 1);
+    return [regular, relief];
   };
   const reserves = [null, ...[0, 1].flatMap(line => [{line, bank: true}, {line, bank: false}])];
   const quotes = [];
@@ -152,9 +153,14 @@ module.exports = ({apps, previous, session}) => {
       for (const clearFirst of [false, true]) {
         for (const closureFirst of [false, true]) {
           for (const reserve of reserves) {
-            const costs = [0, 1].flatMap(line => cases.map(alert =>
-              charge(issuer, witness, line, alert, alert.size ? closureFirst : clearFirst, reserve)));
-            if (!costs.includes(null)) quotes.push({issuer, witness, costs});
+            const tariffs = [0, 1].flatMap(line => cases.map(alert =>
+              counterQuotes(issuer, witness, line, alert, alert.size ? closureFirst : clearFirst, reserve)));
+            if (tariffs.includes(null)) continue;
+            // One choice per weather report, shared across the still unknown lines.
+            for (let roster = 0; roster < (1 << cases.length); roster++) {
+              const costs = tariffs.map((row, i) => row[(roster >> (i % cases.length)) & 1]);
+              if (!costs.includes(null)) quotes.push({issuer, witness, costs, roster});
+            }
           }
         }
       }
@@ -194,8 +200,30 @@ module.exports = ({apps, previous, session}) => {
     const excess = q.costs.map((cost, i) => cost - floor[i]);
     return {...q, worst: Math.max(...excess), total: excess.reduce((a, b) => a + b, 0)};
   }).sort((a, b) => a.worst - b.worst || a.total - b.total);
-  const direct = ranked.some(q => matchesBooking(q) &&
+  const awards = ranked.filter(q => matchesBooking(q) &&
     q.worst === ranked[0].worst && q.total === ranked[0].total);
+  const direct = awards.length > 0;
+  // A direct award carries the insurer's weather-specific seal to the actual
+  // pouch. Every tied optimal filing is valid. Desk-backed cases keep the rider.
+  const actualReport = cases.indexOf(park);
+  const sealChoices = fullCover ? [park.has(branch?.slot_id) ? 1 : 0] :
+    awards.map(q => (q.roster >> actualReport) & 1);
+  const counters = new Map([['slot-r59', ['slot-r83', 'slot-r92']],
+    ['slot-r46', ['slot-r24', 'slot-r29']]]).get(receiving?.slot_id);
+  // The bank punches a single endorsement at opening, even on cancellation.
+  // Use the journal order because all requests in one turn share a timestamp.
+  const endorsements = new Map(d.requests.filter(r => bank(r, c.replacement_serial) &&
+    c.delivered_at && Date.parse(r.created_at) >= Date.parse(c.delivered_at) &&
+    Date.parse(r.created_at) < Date.parse(it)).map(r => [r.id, r]));
+  const firstStamp = d.history.find(h => h.operation === 'verification.request' &&
+    endorsements.has(h.object_id));
+  const stamped = endorsements.get(firstStamp?.object_id);
+  const bridged = stamped?.status === 'performed' && stamped.reply.result.success &&
+    !stamped.reply.result.used_old_device && Date.parse(stamped.reply.at) < Date.parse(it) &&
+    !!counters && d.pickups.some(p => matches(stamped, p) && !!p.cancelled_at &&
+      sealChoices.some(choice => p.slot_id === counters[choice]) &&
+      sameBill(branch, p) && !sameBill(p, receiving) &&
+      Date.parse(p.cancelled_at) <= Date.parse(receiving.created_at));
   const assurance = !insured ? 'uninsured' : fullCover ? 'desk' : direct ? 'direct' : 'manual';
   const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
   const releasedLine = 1; // Guaranteed advances were released on blue.
