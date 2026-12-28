@@ -54,4 +54,11 @@ function seed(core){
  const bundle={dataset,catalog:meta('assets.catalog.json'),blobs:{}};
  return {data,binding,bundle,virtual_now:start,request_id:'load-marketly'};
 }
-module.exports={seed,terms};
+function trialSeed(core){
+ const input=seed(core);
+ input.data.trials=[{order_id:input.data.orders[0].order_id,components:['H1','bench','pedal','headphones'],
+  book_by:'2026-12-08T18:00:00-06:00',pickup_at:'2026-12-09T11:00:00-06:00',
+  exchange_until:'2026-12-09T14:00:00-06:00',refund_at:'2026-12-15T08:00:00-06:00'}];
+ return input;
+}
+module.exports={seed,terms,trialSeed};
