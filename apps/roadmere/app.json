@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "app_id": "roadmere",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:roadmere (PR #392)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/seed-frequent.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "declared",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment: no real reservation, payment or rental is ever created and nothing connects to the car rental website Roadmere Car Rental mimics. The December 2026 rates are real: 242 class-day rows at Washington DC Union Station (WAS-UNION), pickup dates Dec 9 to 30, 2026, 11 car classes, with the exact Pay Now and Pay Later checkout totals (482 totals) for a 3-day rental, collected from that site's public booking search and checkout price screens on Dec 2 to 3, 2026.",
+    "Pickup dates 2025-01-01 to 2026-11-30 are a derived history (labelled synthetic per record): each date takes the class set of a drawn real pickup date of the same weekday and the rate ladder of all its classes jointly from one drawn real date, so every rate is a real rate step. It is built by `npm run history` and is not committed; its SHA-256 is.",
+    "One location only: Washington DC Union Station (WAS-UNION). Pickup dates Dec 1 to 8 and Dec 31, 2026 have no rates (not crawled, not generated); every other location or date returns no cars.",
+    "The extras price list, the young driver fee, the one-way fee schedule and the class deposits are modeled rules carried over from the earlier mirror, not crawled. Weekly and monthly rate combinations are not implemented.",
+    "One Roadmere Rewards account per App instance; the three seed users are three seed files loaded with env.load_seed and fixtures/binding.json.",
+    "No photographs are included: the photographs carried over from the earlier mirror had no recorded open license, source or author and were removed, and no licensed replacement is available. Pages that would show a photograph state \"Photo not included\"."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
