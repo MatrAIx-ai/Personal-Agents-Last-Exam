@@ -5,6 +5,11 @@ const cloudEvents=require('./cloud-events.cjs');
 const bundleSchema=read(path.join(__dirname,'schemas/bundle.schema.json'));
 
 const str={type:'string'},shape=(p={},required=Object.keys(p))=>({type:'object',properties:p,required,additionalProperties:false});
+// Seed and event schemas are embedded in Infra tool schemas, where a fragment-only $ref would
+// resolve against the wrapper. Prefix those refs with the embedding location so they keep
+// pointing into the App's schema and the published Infra schema stays self-contained.
+const DATA_KEYWORDS=new Set(['enum','const','default','examples']);
+function embedAt(schema,pointer){const walk=v=>{if(Array.isArray(v))return v.map(walk);if(!v||typeof v!=='object')return v;const out={};for(const [k,x] of Object.entries(v))out[k]=k==='$ref'&&typeof x==='string'&&x.startsWith('#')?'#'+pointer+x.slice(1):DATA_KEYWORDS.has(k)?x:walk(x);return out;};return walk(schema);}
 const ver=shape({epoch:{type:'integer',minimum:1},revision:{type:'integer',minimum:0}});
 const bindingSchema=read(path.join(__dirname,'schemas/binding.schema.json'));
 const policySchema=read(path.join(__dirname,'schemas/policies.schema.json'));
@@ -60,10 +65,10 @@ function createRuntime({registryFile,assemblyFile}={}){
  function tools(s,role){return role==='infra'?admin.slice():role==='agent'?get(s.app_id).tools.filter(t=>s.policies[s.profile].allow.includes(t.name)).map(t=>t.name):[];}
  function adminSchemas(app){const p=get(app);return {
   'env.reset':shape({expected_version:ver,profile:{type:'string',enum:Object.keys(configs.get(app).policies)}},['expected_version']),
-  'env.load_seed':shape({expected_version:ver,data:read(path.join(p.dir,p.manifest.schemas.seed)),binding:bindingSchema,policies:policySchema,bundle:bundleSchema,virtual_now:{type:'string',format:'date-time'},request_id:{type:'string',minLength:1}},['expected_version','data']),
-  'env.apply_event':shape({expected_version:ver,event:read(path.join(p.dir,p.manifest.schemas.events)),bundle:bundleSchema},['expected_version','event']),
+  'env.load_seed':shape({expected_version:ver,data:embedAt(read(path.join(p.dir,p.manifest.schemas.seed)),'/properties/data'),binding:bindingSchema,policies:policySchema,bundle:bundleSchema,virtual_now:{type:'string',format:'date-time'},request_id:{type:'string',minLength:1}},['expected_version','data']),
+  'env.apply_event':shape({expected_version:ver,event:embedAt(read(path.join(p.dir,p.manifest.schemas.events)),'/properties/event'),bundle:bundleSchema},['expected_version','event']),
   'env.advance_time':shape({expected_version:ver,virtual_now:{type:'string',format:'date-time'},request_id:{type:'string',minLength:1,pattern:'\\S'}}),
-  'env.validate_bundle':shape({data:read(path.join(p.dir,p.manifest.schemas.seed)),bundle:bundleSchema,binding:bindingSchema,policies:policySchema},['data','bundle']),
+  'env.validate_bundle':shape({data:embedAt(read(path.join(p.dir,p.manifest.schemas.seed)),'/properties/data'),bundle:bundleSchema,binding:bindingSchema,policies:policySchema},['data','bundle']),
   'env.snapshot':shape(), 'env.event_status':shape({event_id:str})};}
  const adminCompiled=new Map();
  for(const app of configs.keys())adminCompiled.set(app,Object.fromEntries(Object.entries(adminSchemas(app)).map(([n,s])=>[n,compile(s,path.join(get(app).dir,'schemas'))])));
