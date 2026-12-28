@@ -167,21 +167,59 @@ def build_user(ctx, ws, line):
     binding = read(WORLD / "notes/binding.json")
     binding["objects"]["notes"] = []
     write(ws / "notes/binding.json", binding)
+    ordinary = [
+        {
+            "id": "mem-2025-10-12-transit",
+            "at": "2025-10-12T10:15:00-08:00",
+            "source": "conversation with Tomás",
+            "visibility": "both",
+            "messages": [{"user": "Public transit pass: my Clipper card auto-reloads on the first of each month, so no need to check it unless a charge fails."}],
+        },
+        {
+            "id": "mem-2025-11-19-dentist",
+            "at": "2025-11-19T14:20:00-08:00",
+            "source": "conversation with Tomás",
+            "visibility": "both",
+            "messages": [{"user": "Annual dental review is booked with Dr. Patel in March; remind me to bring the updated insurance card."}],
+        },
+        {
+            "id": "mem-2025-12-02-postbox",
+            "at": "2025-12-02T16:40:00-08:00",
+            "source": "conversation with Tomás",
+            "visibility": "both",
+            "messages": [{"user": "The Mission Street post office counter closes at 5 PM on weekdays, so pick up packages before Friday."}],
+        },
+        {
+            "id": "mem-2026-01-08-gate",
+            "at": "2026-01-08T08:45:00-08:00",
+            "source": "conversation with Tomás",
+            "visibility": "both",
+            "messages": [{"user": "Building gate code changed to 4812# for winter maintenance; parcel deliveries still go to the front desk."}],
+        },
+        {
+            "id": "mem-2026-01-29-library",
+            "at": "2026-01-29T18:10:00-08:00",
+            "source": "conversation with Tomás",
+            "visibility": "both",
+            "messages": [{"user": "Neighborhood tool library volunteer shift is the second Saturday of each month; flag it if it clashes with a morning hike."}],
+        },
+    ]
+    standing = [
+        {
+            "id": n["id"],
+            "at": n["created_at"],
+            "source": "conversation with Tomás",
+            "visibility": "both",
+            "messages": [{"user": n["body"]}],
+        }
+        for n in notes
+        if "standing" in n["tags"]
+    ]
     write(
         ctx / "user/history.json",
         {
             "schema": "pale.user.past/0.1",
-            "conversations": [
-                {
-                    "id": n["id"],
-                    "at": n["created_at"],
-                    "source": "conversation with Tomás",
-                    "visibility": "both",
-                    "messages": [{"user": n["body"]}],
-                }
-                for n in notes
-                if "standing" in n["tags"]
-            ],
+            "conversations": sorted(standing + ordinary, key=lambda c: c["at"]),
         },
     )
     persona = read(TASK / "context/user/persona.json")
@@ -448,20 +486,3 @@ def prepare(args):
     tests, solution, env = dest / "tests", dest / "solution", dest / "environment"
     tests.mkdir(parents=True)
     solution.mkdir()
-    ctx = dest / "context"
-    line = read(TASK / "context/user/script.json")["lines"]
-    apps = build_workspace(env, ctx)
-    build_user(ctx, env / "workspace", line)
-    build_timeline(ctx, args.variant, line)
-    build_harbor(dest, infra, apps)
-    build_verifier(tests, args.variant)
-    build_solutions(solution, args.variant)
-    print(dest)
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("out", type=Path)
-    parser.add_argument("--infra", type=Path, required=True)
-    parser.add_argument("--variant", choices=REFERENCES, default="main")
-    prepare(parser.parse_args())

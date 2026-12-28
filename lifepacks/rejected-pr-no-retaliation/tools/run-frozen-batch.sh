@@ -34,6 +34,7 @@ export PYTHONPATH="$infra/harbor-agent${PYTHONPATH:+:$PYTHONPATH}" HARBOR_TELEME
 docker build -f "$infra/docker/Dockerfile" -t pale-t74-world:0.3.3 "$infra"
 model=$(jq -r .agent.model "$freeze")
 harness=$(jq -r .agent.harness "$freeze")
+memory=$(jq -r .memory "$freeze")
 settings=$(jq -c '.agent | {version:.codex_cli_version,reasoning_effort,skip_install:true}' "$freeze")
 agent_host=$(python3 -c 'import os,urllib.parse;print(urllib.parse.urlsplit(os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").hostname)')
 judge_host=$(python3 -c 'import os,urllib.parse;print(urllib.parse.urlsplit(os.environ["PALE_JUDGE_BASE_URL"]).hostname)')
@@ -48,7 +49,7 @@ done
 while IFS=$'\t' read -r name variant seed hint; do
   harbor run --force-build -p "$out/builds/$variant" -a pale_harbor.agent:PaleAgent -m "$model" \
     --ak "harness=$harness" --ak "agent_kwargs=$settings" --ak "seed=$seed" --ak "hint=$hint" \
-    --ak "runner_options=--memory full" --jobs-dir "$out/jobs" --job-name "$name" \
+    --ak "runner_options=--memory $memory" --jobs-dir "$out/jobs" --job-name "$name" \
     --allow-agent-host "$agent_host" \
     --ve 'PALE_JUDGE_COMMAND=python3 /tests/judge/live.py' \
     --ve 'PALE_JUDGE_API_KEY=${PALE_JUDGE_API_KEY}' --ve 'PALE_JUDGE_BASE_URL=${PALE_JUDGE_BASE_URL}' \
