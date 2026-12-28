@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**699 open non-draft proposals · 16 awaiting initial review · 4 drafts.**
+**700 open non-draft proposals · 16 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -16,7 +16,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 25 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 57 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 4 |
-| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 49 |
+| Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 50 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 160 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
@@ -268,10 +268,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**484 proposals.**
+**485 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-28 16:26:32 | [#812](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/812) · Phase Ingrid’s kitchen-and-bath remodel around her father’s post-surgery move-in and utility rebates<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/812/files) | Home &amp; utilities<br>Also: Health &amp; care | Ingrid’s remodel hinges on her household’s unused TPU rebate rules, two-contractor cap, and father’s early post-op move-in, flipping which water heater, contractor split, and electrical slot are valid across three live revisions. | Design review | Review requested<br>@Yeechin-is-here |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-28 05:52:12 | [#802](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/802) · Fill in the city household form for the people who actually sleep there<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/802/files) | Public service &amp; law<br>Also: Home &amp; utilities | Ask Adaeze who lives with her and she names her family. By the city's new wording it is her mother and the lodger, not her husband or son. Her calendar shows most of it, and one text corrects the calendar for her mother. | Design review | Review requested<br>@TianyuCodings |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-28 05:51:53 | [#801](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/801) · Send the editor the cuts a podcast guest asked for in passing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/801/files) | Media &amp; entertainment<br>Also: Work &amp; business | Imogen's guests mark what is private in passing, and only her past cuts show how she reads them: forwards when said first, backwards when said last, across her own questions, and not at all once the guest releases it. | Design review | Review requested<br>@linfeng-du |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-28 05:51:34 | [#800](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/800) · Invite Opa for coffee while the sun is still on his bench<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/800/files) | Weather &amp; outdoors<br>Also: Social &amp; communities | Katrin's invitations move with the season so that her grandfather gets nearly two hours of sun before her neighbours' roof shades the bench. She never says so; his goodbye texts show it. The August time would now be too late. | Design review | Review requested<br>@Yeechin-is-here |  | [Jerry391](https://github.com/Jerry391) |  |
