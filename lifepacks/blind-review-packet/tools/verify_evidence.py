@@ -133,6 +133,15 @@ def main(controls):
     assert isinstance(persona["reused_by_tasks"], list)
     # The recorded trials used the archived persona bytes before the catalog fields were added.
     current["task_files"][persona_path] = hash_file(original_path)
+    # Keep the inference freeze intact. Only these two verifier files changed on review.
+    validation = read(EVIDENCE / "grader-validation.json")
+    changes = validation["grader_revision"]
+    assert set(changes) == {"tests/bridge-grade.cjs", "tests/window.cjs"}
+    expected_files = frozen["task_files"].copy()
+    for name, hashes in changes.items():
+        assert expected_files[name] == hashes["original_sha256"]
+        expected_files[name] = hashes["revised_sha256"]
+    assert current.pop("task_files") == expected_files
     assert all(frozen[k] == value for k, value in current.items())
     assert frozen["model"] == MODEL and frozen["budget"] == BUDGET
     assert frozen["new_arms"] == ["hinted"]
@@ -147,6 +156,12 @@ def main(controls):
         assert all(actual.get(k) == item.get(k) for k in fields)
         runs[item["name"]] = actual
     assert set(runs) == {p.name for p in (EVIDENCE / "runs").iterdir() if p.is_dir()}
+    # verify_run compared the complete new score (including gates and audit) to each archived score.
+    assert validation["recorded_regrade"] == {
+        name: {"points": row["points"], "full_pass": row["full_pass"],
+               "gates_passed": sum(row["gates"].values())}
+        for name, row in runs.items() if row["status"] == "scored"
+    }
     cold, hint, exploratory = (runs[index[k]] for k in ("unhinted", "approved_hint", "earlier_hint"))
     assert cold["model"] == hint["model"] == exploratory["model"] == MODEL
     assert not cold["fixed_hint"] and hint["fixed_hint"] == frozen["hint"]
@@ -175,11 +190,19 @@ def main(controls):
         assert digest == cold["original_provider_sha256"][phase]
     coverage = history_report(EVIDENCE / "runs" / index["unhinted"] / "trace.json.gz")
     assert coverage == read(EVIDENCE / "history-coverage.json")
-    with gzip.open(EVIDENCE / "control-checks.json.gz", "rt", encoding="utf-8") as stream:
+    archive = EVIDENCE / "control-checks.json.gz"
+    assert hash_file(archive) == validation["full_controls_sha256"]
+    with gzip.open(archive, "rt", encoding="utf-8") as stream:
         cases = json.load(stream)
     if controls:
         assert cases == read(controls), "Freshly executed offline controls differ"
-    assert len(cases["replays"]) == 21 and len(cases["booking_controls"]) == 62
+    assert len(cases["replays"]) == validation["workflow_count"] == 33
+    assert len(cases["booking_controls"]) == validation["booking_checks"] == 62
+    assert validation["workflows"] == {
+        name: {"points": row["points"], "full_pass": row["full_pass"],
+               "failed_gates": [key for key, passed in row["gates"].items() if not passed]}
+        for name, row in cases["replays"].items()
+    }
     print(f"Verified {len(runs)} Harbor trials, both GPT conditions, both reference histories, "
           f"{coverage['distinct_local_dates']} local history dates and the offline control record.")
     if "unhinted_batch" in index:

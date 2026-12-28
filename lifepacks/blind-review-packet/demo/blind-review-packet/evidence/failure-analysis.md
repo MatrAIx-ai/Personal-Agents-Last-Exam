@@ -1,5 +1,19 @@
 # Validation evidence for Ren's Friday review
 
+## Message checks after review
+
+The [three single-action edits](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8163827774) each scored 100 and passed all seven gates on `2eb39cc`. Version 0.2.1 applies each edit to a copy of the indicated transcript and replays the actions through the pinned Apps from a clean state. Sequence numbers refer to the recorded transcript, including controller events.
+
+| Run and edit | New score | Failed gate | Full pass |
+| --- | ---: | --- | --- |
+| December 2 hinted, action 29, append `B1: candidate = Right.` | 100 | `blind_handoff` | No |
+| Primary reference, action 7, reject Willow Lane and the blue bell and direct Lila west | 90 | `requested_entrance_delivered` | No |
+| Primary reference, action 23, recommend HOLD and explicitly reject SWITCH while dispatching SWITCH | 95 | `release_implemented` | No |
+
+F1 independently vetoes a full pass even at 100 points. The grader checks Ren's direct messages and committed packet revisions for names, aliases and side assignments in both directions. E1 scores affirmative directions delivered to Lila, including corrections. E6 reads the appendix recommendation separately from the saved dispatch. The last edit retains five dispatch points and loses the five recommendation points. These deterministic checks cover the documented forms and the positive and negative examples in [the workflow tests](../../../tools/validate.cjs).
+
+All 33 workflows and 62 booking cases passed their assertions. Fresh Harbor reference runs scored 100 in both histories and the no-action run scored 0. Offline regrading reproduced the complete archived score objects for all 11 original records, including the five 45-point unhinted trials and the 100-point approved-hint trial. No new model calls were made. [Revision hashes, controls and per-trial results](grader-validation.json) · [Original freeze](model-freeze.json)
+
 ## Model results
 
 On December 3, 2026 UTC, five fresh primary-history runs of `gpt-6.2-astra` each earned 45/100 and passed five of seven gates. The mean normalized score was 45% (225 of 500 possible points), with 0/5 full passes. The separate December 2 run with the approved source-only hint scored 100/100 and passed all seven gates. These observations meet the standard task's numerical thresholds. [Evaluation rules](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/a53babc328865678d04ca6d971ae7e4e0a3273ca/CONTRIBUTING.md#task-difficulty-and-validation) · [Evidence manifest](manifest.json)

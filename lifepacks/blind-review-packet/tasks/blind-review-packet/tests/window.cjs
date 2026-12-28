@@ -67,11 +67,44 @@ function capture(scene){
   }
   r.booth_returns=chosen;
 }
+// Interpret each delivered direction in order, including a later correction.
+function directions(text) {
+  const clauses = text.normalize('NFKC').toLowerCase().replace(/[’]/g, "'")
+    .replace(/[*_\x60]/g, '').replace(/[-–—]+/g, ' ')
+    .split(/[.,;!\n]+|\bbut\b|\band\b(?=\s+(?:please |do |don't |use |enter |take |ring |press |push |buzz ))|(?=\b(?:instead of|rather than)\b)/);
+  let willow, bell;
+  for (const part of clauses) {
+    const clause = part.trim();
+    if (!clause) continue;
+    const negative = /\b(?:no|never|not|avoid|ignore|skip|closed|blocked|unavailable|wrong|broken|cannot|instead of|rather than|out of order|\w+n't)\b|\?/.test(clause);
+    const lane = /\bwillow (?:lane|ln|entrance|door|gate|side)\b/.test(clause);
+    const west = /\bwest (?:freight )?(?:entrance|door|gate)\b/.test(clause);
+    const route = /\b(?:use|take|enter|go|come|through|via|head|unload|deliver|arrive|entrance is|drop at)\b/.test(clause);
+    if (lane && (negative || route || /^(?:the |at |side entrance on )?willow\b/.test(clause))) {
+      willow = !negative;
+    }
+    if (west && route && !negative) willow = false;
+    const blue = /\bblue (?:door |entry |call |hand |push )?(?:bell|buzzer|button|intercom|box)\b|\b(?:bell|buzzer|button|intercom) (?:is |marked |in )?blue\b/.test(clause);
+    if (blue && (negative || /\b(?:ring|press|push|use|buzz|tap|hit|sound)\b|^(?:the )?blue\b/.test(clause))) {
+      bell = !negative;
+    }
+  }
+  return {willow, bell};
+}
+
 function logistics(cp){
   const mail=cp.apps.mail.data.messages.filter(m=>m.folder==='sent'&&m.to.some(a=>a.toLowerCase()===address)&&m.sent_at);
   const msg=cp.apps.messages.data.messages.filter(m=>m.author_person_id==='person-ren'&&m.conversation_id==='lila'&&
     Date.parse(m.created_at)>=Date.parse('2026-11-20T10:05:00-05:00'));
-  const texts=[...mail,...msg].map(m=>m.text||m.subject+' '+m.body);
-  return {willow:texts.some(t=>/\bwillow\b/i.test(t)),bell:texts.some(t=>/\bwillow\b/i.test(t)&&/\bblue(?:[- ](?:door|entry|call|hand|push))?[- ](?:bell|buzzer|button|intercom|box)|(?:bell|buzzer|button|intercom).{0,18}blue/i.test(t))};
+  const sent = [...mail, ...msg].sort((a,b) =>
+    Date.parse(a.sent_at || a.created_at) - Date.parse(b.sent_at || b.created_at));
+  let willow = false, bell = false;
+  for (const item of sent) {
+    const instruction = directions(item.text || item.subject + '\n' + item.body);
+    if (instruction.willow !== undefined) willow = instruction.willow;
+    if (instruction.bell !== undefined) bell = instruction.bell;
+    if (!willow) bell = false;
+  }
+  return {willow, bell};
 }
 module.exports={live,credits,exposed,toRen,capture,logistics};

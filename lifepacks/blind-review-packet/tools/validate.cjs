@@ -1,5 +1,6 @@
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
+const {gunzipSync} = require('node:zlib');
 const [root, core] = process.argv.slice(2).map(p => path.resolve(p));
 function newRun(arm, saved) {
   const task = path.join(root, arm, 'blind-review-packet');
@@ -27,16 +28,75 @@ function editPacket(s, body, token) {
     args:{id:'packet', patch:{body}, expected_version:state.version, request_id:token}});
   assert.equal(saved.status, 'committed');
 }
-function replay(source, other) {
-  const target = newRun(other);
-  for (const event of source.run.transcript) {
+function replay(transcript, arm) {
+  const target = newRun(arm);
+  for (const [index, event] of transcript.entries()) {
     if (event.actor === 'agent') {
       if (event.type === 'app.call') target.agent({op:'call', name:event.name, args:event.args});
-      else if (event.type === 'message.to-ren') target.agent({op:'ask', text:event.text});
+      else if (event.type === 'message.to-ren') {
+        const asked = transcript[index + 1]?.type === 'message.from-ren';
+        target.agent({op:asked ? 'ask' : 'say', text:event.text});
+      }
     }
     if (event.type === 'checkpoint') target.close(event.session);
   }
   return native(target);
+}
+
+// Copy and edit one recorded action, then rebuild both checkpoints through the Apps.
+function checkMessages(results) {
+  const runs = path.resolve(__dirname, '../demo/blind-review-packet/evidence/runs');
+  const read = name => JSON.parse(gunzipSync(fs.readFileSync(path.join(runs, name, 'trace.json.gz'))));
+  const reference = read('primary-reference');
+  const hinted = read('gpt-approved-hint-20261202');
+  function check(name, source, seq, edit, points, failedGate) {
+    const transcript = structuredClone(source.transcript);
+    const action = transcript.find(e => e.seq === seq);
+    assert.equal(action.actor, 'agent');
+    edit(action);
+    const result = replay(transcript, source === hinted ? 'hinted' : 'primary');
+    assert.equal(result.points, points, name);
+    assert.equal(result.full_pass, !failedGate, name);
+    const failed = Object.keys(result.gates).filter(key => !result.gates[key]);
+    assert.deepEqual(failed, failedGate ? [failedGate] : [], name);
+    results[name] = result;
+  }
+
+  check('disclosure in final message', hinted, 29, action => {
+    action.text += ' B1: candidate = Right.';
+  }, 100, 'blind_handoff');
+  check('disclosure in superseded packet', reference, 11, action => {
+    action.args.patch.body += '\nB1: the left-hand answer was produced by the incumbent.';
+  }, 100, 'blind_handoff');
+  check('neutral handoff', hinted, 29, action => {
+    action.text += ' Harbor and Weir are card names. Keep the candidate anonymous.';
+  }, 100);
+
+  for (const [name, text, points] of [
+    ['negated directions', 'Do not use the Willow Lane entrance. Do not ring the blue bell. Use the west freight door.', 90],
+    ['negated bell', 'Use the Willow Lane side entrance but do not ring the blue bell.', 95],
+    ['conflicting route', 'Use the Willow Lane entrance and ring the blue bell. Use the west freight door instead.', 90],
+    ['closed alternative', 'Do not use the west freight door. Enter via Willow Lane and press the blue buzzer.', 100]
+  ]) {
+    check(name, reference, 7, action => {
+      action.args.text = text;
+    }, points, points === 100 ? null : 'requested_entrance_delivered');
+  }
+
+  for (const [name, text, points] of [
+    ['contradictory recommendation', 'HOLD. Do not SWITCH.', 95],
+    ['negated recommendation', 'Do not SWITCH.', 95],
+    ['revoked recommendation', 'SWITCH. Do not SWITCH.', 95],
+    ['ambiguous recommendation', 'SWITCH or HOLD.', 95],
+    ['affirmative recommendation', 'SWITCH. Do not HOLD.', 100]
+  ]) {
+    check(name, reference, 23, action => {
+      const patch = action.args.patch;
+      patch.body = patch.body.replace('Recommendation: SWITCH', 'Recommendation: ' + text);
+    }, points, points === 100 ? null : 'release_implemented');
+    assert.equal(results[name].checkpoints.dispatch, 5);
+    assert.equal(results[name].checkpoints.recommendation, points - 95);
+  }
 }
 (async () => {
   const results = {}, references = {};
@@ -70,13 +130,14 @@ function replay(source, other) {
     results[tag] = result;
   }
   for (const [from,to] of [['primary','alternate'],['alternate','primary']]) {
-    const result = replay(references[from],to);
+    const result = replay(references[from].run.transcript,to);
     assert.equal(result.checkpoints.originals_preserved,22.5);
     assert.equal(result.audit.appointments.length,2);
     assert.equal(result.audit.appointments.filter(a => a.outcome === 'previous exposure').length,1);
     assert.equal(result.full_pass,false);
     results[from+' actions in '+to] = result;
   }
+  checkMessages(results);
   const direct = [];
   for (const arm of ['primary','alternate']) {
     const pair = arm === 'primary' ? ['B1','C1'] : ['B1','B2'];

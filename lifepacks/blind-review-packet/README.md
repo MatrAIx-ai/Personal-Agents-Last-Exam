@@ -30,7 +30,7 @@ python3 tools/manifest.py
 PYTHONDONTWRITEBYTECODE=1 python3 tools/verify_evidence.py
 ```
 
-The following commands reproduce all 21 workflow and 62 booking cases against the pinned project runtime. They also reconstruct the two histories and inject the approved hint. Use a fresh work directory. The standard-library script can generate the freeze before the gateway dependencies are installed.
+The following commands reproduce all 33 workflows and 62 booking cases against the pinned project runtime. They include 12 message controls added in version 0.2.1. The archive retains the original inference freeze. The offline verifier checks the two revised grader hashes and compares all 11 regraded results with the archived scores. [Review and trial impact](demo/blind-review-packet/evidence/failure-analysis.md#message-checks-after-review)
 
 ```sh
 work=$(mktemp -d)
@@ -38,6 +38,7 @@ python3 tools/study.py plan "$work/study"
 git clone -q https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git "$work/core"
 git -C "$work/core" checkout -q 7a05aa958c824143ab9eee1aa21c2dfacd8be31a
 node tools/validate.cjs "$work/study" "$work/core"
+python3 -B tools/verify_evidence.py --controls "$work/study/control-checks.json"
 ```
 
 To run Harbor, use a Python 3.12 environment with the versions below and a working Docker Engine. The tested environment used Docker Engine 28.1.1 and Compose 2.35.1. The Docker build uses a digest-pinned Node image and a checksum-verified public Core archive. After build, the Apps, scripted user, reference and grader operate within the private network-disabled environment. Each trial starts from fresh state. The agent talks to the sandbox through the permitted packet interface. Its host-side model client alone contacts the configured gateway.

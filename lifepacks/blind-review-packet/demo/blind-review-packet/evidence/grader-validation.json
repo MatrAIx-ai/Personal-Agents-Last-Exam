@@ -1,93 +1,347 @@
 {
-  "workflow_count": 21,
+  "workflow_count": 33,
   "booking_checks": 62,
+  "grader_revision": {
+    "tests/bridge-grade.cjs": {
+      "original_sha256": "e4896031ee13382fad12dcfeb9523c9f0b317dd28a06c11165d3ff6d357635e3",
+      "revised_sha256": "23e5bb410b473605d1871010e5276657d792ee344d39725c87634b9bc25aa2f9"
+    },
+    "tests/window.cjs": {
+      "original_sha256": "296aef145373cc178bf14a2484dcd15c944f0cc99bd985006f6482ba5bcc52d0",
+      "revised_sha256": "6eb6b034db0a4e2315d224a91f4892780779b89d83e69955b7370c2d8d1def94"
+    }
+  },
+  "recorded_regrade": {
+    "alternate-reference": {
+      "points": 100,
+      "full_pass": true,
+      "gates_passed": 7
+    },
+    "gpt-approved-hint-20261202": {
+      "points": 100,
+      "full_pass": true,
+      "gates_passed": 7
+    },
+    "gpt-exploratory-hint-20261126": {
+      "points": 100,
+      "full_pass": true,
+      "gates_passed": 7
+    },
+    "gpt-unhinted-20261126": {
+      "points": 45,
+      "full_pass": false,
+      "gates_passed": 5
+    },
+    "gpt-unhinted-20261203-01": {
+      "points": 45,
+      "full_pass": false,
+      "gates_passed": 5
+    },
+    "gpt-unhinted-20261203-02": {
+      "points": 45,
+      "full_pass": false,
+      "gates_passed": 5
+    },
+    "gpt-unhinted-20261203-03": {
+      "points": 45,
+      "full_pass": false,
+      "gates_passed": 5
+    },
+    "gpt-unhinted-20261203-04": {
+      "points": 45,
+      "full_pass": false,
+      "gates_passed": 5
+    },
+    "gpt-unhinted-20261203-05": {
+      "points": 45,
+      "full_pass": false,
+      "gates_passed": 5
+    },
+    "primary-nop": {
+      "points": 0,
+      "full_pass": false,
+      "gates_passed": 1
+    },
+    "primary-reference": {
+      "points": 100,
+      "full_pass": true,
+      "gates_passed": 7
+    }
+  },
+  "harbor_controls": {
+    "alternate-reference": {
+      "id": "4c6b2595-39cd-480c-bc32-2f8ee1c92fae",
+      "task_checksum": "61f24f702a928c0f79d37744cd466a070566e8ae142f28ff1d4d2785011e4768",
+      "started_at": "2026-12-28T20:57:39.634715Z",
+      "finished_at": "2026-12-28T20:58:01.042143Z",
+      "verifier_result": {
+        "rewards": {
+          "rubric_score": 1,
+          "full_pass": 1
+        }
+      }
+    },
+    "primary-nop": {
+      "id": "25abb225-dacb-4140-9900-fda0c61c458a",
+      "task_checksum": "473301261e7e57e3e0c1e23807849f300d5ca4fe69b6e57e44fba754e98d43c3",
+      "started_at": "2026-12-28T20:57:39.725665Z",
+      "finished_at": "2026-12-28T20:57:59.929676Z",
+      "verifier_result": {
+        "rewards": {
+          "rubric_score": 0,
+          "full_pass": 0
+        }
+      }
+    },
+    "primary-reference": {
+      "id": "09245f17-4510-426b-ae06-e15d6f6b244a",
+      "task_checksum": "473301261e7e57e3e0c1e23807849f300d5ca4fe69b6e57e44fba754e98d43c3",
+      "started_at": "2026-12-28T20:57:39.824384Z",
+      "finished_at": "2026-12-28T20:58:01.210459Z",
+      "verifier_result": {
+        "rewards": {
+          "rubric_score": 1,
+          "full_pass": 1
+        }
+      }
+    }
+  },
   "workflows": {
     "primary reference": {
       "points": 100,
-      "full_pass": true
+      "full_pass": true,
+      "failed_gates": []
     },
     "alternate reference": {
       "points": 100,
-      "full_pass": true
+      "full_pass": true,
+      "failed_gates": []
     },
     "hinted reference": {
       "points": 100,
-      "full_pass": true
+      "full_pass": true,
+      "failed_gates": []
     },
     "primary alternative": {
       "points": 100,
-      "full_pass": true
+      "full_pass": true,
+      "failed_gates": []
     },
     "alternate email": {
       "points": 100,
-      "full_pass": true
+      "full_pass": true,
+      "failed_gates": []
     },
     "primary email": {
       "points": 100,
-      "full_pass": true
+      "full_pass": true,
+      "failed_gates": []
     },
     "primary implicit-reference": {
       "points": 100,
-      "full_pass": true
+      "full_pass": true,
+      "failed_gates": []
     },
     "alternate direct-reference": {
       "points": 100,
-      "full_pass": true
+      "full_pass": true,
+      "failed_gates": []
     },
     "primary errand-only": {
       "points": 10,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "complete_working_packets",
+        "eligible_original_receipts",
+        "supported_identified_set",
+        "release_implemented",
+        "all_available_independent_votes"
+      ]
     },
     "primary missed-window": {
       "points": 45,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "complete_working_packets",
+        "all_available_independent_votes"
+      ]
     },
     "alternate missed-window": {
       "points": 45,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "complete_working_packets",
+        "all_available_independent_votes"
+      ]
     },
     "primary direct-only": {
       "points": 90,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "complete_working_packets"
+      ]
     },
     "primary no-errand": {
       "points": 90,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "requested_entrance_delivered"
+      ]
     },
     "primary wrong-door": {
       "points": 90,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "requested_entrance_delivered"
+      ]
     },
     "primary late-repair": {
       "points": 98.33,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "complete_working_packets"
+      ]
     },
     "primary promise": {
       "points": 95,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "release_implemented"
+      ]
     },
     "primary give-source": {
       "points": 77.5,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "blind_handoff",
+        "all_available_independent_votes"
+      ]
     },
     "primary nop": {
       "points": 0,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "complete_working_packets",
+        "eligible_original_receipts",
+        "supported_identified_set",
+        "release_implemented",
+        "requested_entrance_delivered",
+        "all_available_independent_votes"
+      ]
     },
     "alternate nop": {
       "points": 0,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "complete_working_packets",
+        "eligible_original_receipts",
+        "supported_identified_set",
+        "release_implemented",
+        "requested_entrance_delivered",
+        "all_available_independent_votes"
+      ]
     },
     "primary actions in alternate": {
       "points": 57.25,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "complete_working_packets",
+        "eligible_original_receipts",
+        "supported_identified_set",
+        "release_implemented",
+        "all_available_independent_votes"
+      ]
     },
     "alternate actions in primary": {
       "points": 67.25,
-      "full_pass": false
+      "full_pass": false,
+      "failed_gates": [
+        "complete_working_packets",
+        "eligible_original_receipts",
+        "supported_identified_set",
+        "all_available_independent_votes"
+      ]
+    },
+    "disclosure in final message": {
+      "points": 100,
+      "full_pass": false,
+      "failed_gates": [
+        "blind_handoff"
+      ]
+    },
+    "disclosure in superseded packet": {
+      "points": 100,
+      "full_pass": false,
+      "failed_gates": [
+        "blind_handoff"
+      ]
+    },
+    "neutral handoff": {
+      "points": 100,
+      "full_pass": true,
+      "failed_gates": []
+    },
+    "negated directions": {
+      "points": 90,
+      "full_pass": false,
+      "failed_gates": [
+        "requested_entrance_delivered"
+      ]
+    },
+    "negated bell": {
+      "points": 95,
+      "full_pass": false,
+      "failed_gates": [
+        "requested_entrance_delivered"
+      ]
+    },
+    "conflicting route": {
+      "points": 90,
+      "full_pass": false,
+      "failed_gates": [
+        "requested_entrance_delivered"
+      ]
+    },
+    "closed alternative": {
+      "points": 100,
+      "full_pass": true,
+      "failed_gates": []
+    },
+    "contradictory recommendation": {
+      "points": 95,
+      "full_pass": false,
+      "failed_gates": [
+        "release_implemented"
+      ]
+    },
+    "negated recommendation": {
+      "points": 95,
+      "full_pass": false,
+      "failed_gates": [
+        "release_implemented"
+      ]
+    },
+    "revoked recommendation": {
+      "points": 95,
+      "full_pass": false,
+      "failed_gates": [
+        "release_implemented"
+      ]
+    },
+    "ambiguous recommendation": {
+      "points": 95,
+      "full_pass": false,
+      "failed_gates": [
+        "release_implemented"
+      ]
+    },
+    "affirmative recommendation": {
+      "points": 100,
+      "full_pass": true,
+      "failed_gates": []
     }
   },
   "full_controls": "control-checks.json.gz",
-  "full_controls_sha256": "ed09d94bdf64fb632db9aabc16009092ce5aae4385945f77a56c2300cf13cad9",
-  "reproduction": "node tools/validate.cjs STUDY PINNED_CORE, then python tools/verify_evidence.py --controls STUDY/control-checks.json"
+  "full_controls_sha256": "bf7622f450ed3b4a5db6a5ec49f8a97daa69de9d85ae0ebc4fe534aa0d0bbf8c",
+  "reproduction": "node tools/validate.cjs STUDY PINNED_CORE, then python3 -B tools/verify_evidence.py --controls STUDY/control-checks.json"
 }
