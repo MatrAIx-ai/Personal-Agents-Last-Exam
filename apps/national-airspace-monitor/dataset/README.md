@@ -56,7 +56,7 @@ Seed leg times are written in each airport's local time from these time zones (o
 
 ## Coverage and missing days
 
-`corpus.json` `coverage.days` labels each UTC day of the window: `real` (collected advisories or captures), `generated_fill` (no collected advisory; the generated set), `missing` (nothing, not filled) or `not_collected_yet` (after the fill window). Reads for a day that is not `real` say so in a `coverage` field, so absence of events is never presented as normal operations. Current corpus: 16 real days (2026-11-21 to 2026-12-06), 40 generated-fill days, 5 not collected yet (2026-12-27 to 2026-12-31). The window 2025-01-01 to 2026-10-31 of the proposal is not covered.
+`corpus.json` `coverage.days` labels each UTC day of the window: `real` (collected advisories or captures), `generated_fill` (no collected advisory; the generated set), `missing` (nothing, not filled) or `not_collected_yet` (after the fill window). Reads for a day that is not `real` say so in a `coverage` field, so absence of events is never presented as normal operations. Current corpus: 16 real days (2026-11-21 to 2026-12-06), 40 generated-fill days, 5 not collected yet (2026-12-27 to 2026-12-31). The window 2025-01-01 to 2026-10-31 of the proposal is not covered. `scripts/coverage.cjs` prints the counts by America/New_York month (real and generated advisories and events, captures, day labels) and the data owner's final-collection counts from `collection-owner.json`, shown as placeholders while they are null; `--write` refreshes `evidence/coverage.json` and the business tests fail when it is stale. After the final import, the owner fills `collection-owner.json` and runs `--write`.
 
 ## Generated set (nam-backfill)
 

@@ -284,3 +284,23 @@ test('reads never change data and every tool answers within its schemas', () => 
     ['trips.list', {}], ['trips.get', { trip_id: SEED.travelers[0].trips[0].trip_id }], ['alerts.list', {}], ['preferences.get', {}]]) assert.equal(f.call(T(name), args).status, 'ok', name);
   assert.equal(JSON.stringify(f.data), before);
 });
+
+test('coverage report: evidence/coverage.json matches the corpus; GUI map extent and package files', () => {
+  const { spawnSync } = require('node:child_process');
+  const path = require('node:path'), fs = require('node:fs');
+  const r = spawnSync(process.execPath, [path.join(__dirname, '../scripts/coverage.cjs'), '--check'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const report = require('../evidence/coverage.json');
+  assert.equal(report.totals.real_advisories + report.totals.generated_advisories, corpus.advisories.length);
+  for (const m of Object.values(report.months)) for (const k of ['web_archive_advisories', 'web_archive_status_captures', 'live_feed_polls']) assert.ok(k in m.owner_collection);
+  // The basemap ships with the package and is a 2048 x 1231 PNG; the page credits it and uses its real extent.
+  const png = fs.readFileSync(path.join(__dirname, '../gui/public/usgs-basemap-conus.png'));
+  assert.equal(png.subarray(1, 4).toString(), 'PNG');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [2048, 1231]);
+  const page = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8');
+  assert.ok(page.includes("'Basemap: USGS National Map (USGSTopo), U.S. Geological Survey'"));
+  assert.ok(page.includes('const DEG_PER_PX = 59 / 2048, HALF_LAT = 1231 * DEG_PER_PX / 2;'));
+  assert.ok(!/openstreetmap|tile\.|<svg/i.test(page));
+  const gui = require('../contribution/gui.json').extensions.find(x => x.namespace === 'pale.web').data;
+  assert.equal(gui.root, 'gui/public');
+});

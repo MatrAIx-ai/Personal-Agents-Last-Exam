@@ -23,6 +23,12 @@ A fictional national airspace status website modeled on the NAS Status page and 
 | `scripts/seed-travelers.cjs` | Expands `dataset/travelers.json` into the traveler seeds |
 | `scripts/importer/airportsdata.cjs` | Airport reference table (coordinates, names, time zones) from the airportsdata package |
 | `tests/business.test.cjs` | App-only business tests (loaded by `app:verify`; includes the importer, matching and event cases) |
+| `gui/` | Web pages on the shared Web Host, the stored USGS basemap and its attribution (see `gui/README.md`) |
+| `contribution/gui.json` | `pale.web` extension: page, controller, style, `root` `gui/public` |
+| `tests/browser.test.cjs` | Browser acceptance: real clicks, each write checked in App state over Infra MCP |
+| `scripts/coverage.cjs` | Coverage report by America/New_York month, with the data owner's collection counts as placeholders (`--write`, `--check`) |
+| `dataset/collection-owner.json` | Final-collection counts the data owner fills in |
+| `evidence/` | Results of every check, browser sequences and screenshots, coverage, layout capture (see `evidence/README.md`) |
 | `examples/mail-integration/run.cjs` | National Airspace Monitor to Messaging to the real Mail App, six cases (output in `evidence/mail-integration.txt`) |
 
 ## Commands (repository root)
@@ -35,6 +41,9 @@ node apps/national-airspace-monitor/examples/mail-integration/run.cjs
 node apps/national-airspace-monitor/scripts/import-corpus.cjs --materials <dir> [--check]
 node apps/national-airspace-monitor/scripts/build-contracts.cjs [--check]
 node apps/national-airspace-monitor/examples/run.cjs
+node apps/national-airspace-monitor/tests/browser.test.cjs
+node apps/national-airspace-monitor/scripts/coverage.cjs [--check]
+node runtime/web/server.cjs --app national-airspace-monitor --registry apps/national-airspace-monitor/registry.json --run web-demo
 ```
 
 Replacing the dataset with the final collection is one importer run followed by `build-contracts.cjs`; see `dataset/README.md`.

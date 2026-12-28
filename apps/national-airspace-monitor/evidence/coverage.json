@@ -1,0 +1,78 @@
+{
+  "zone": "America/New_York",
+  "dataset_id": "national-airspace-monitor-nas-2026",
+  "window": {
+    "from": "2026-11-01",
+    "to": "2026-12-31"
+  },
+  "generator": {
+    "name": "nam-backfill",
+    "version": "1.0.0",
+    "seed": "nam-backfill-2026-12",
+    "fill": {
+      "from": "2026-11-01",
+      "to": "2026-12-26"
+    }
+  },
+  "months": {
+    "2026-11": {
+      "real_advisories": 859,
+      "generated_advisories": 69,
+      "real_events": 132,
+      "generated_events": 62,
+      "status_captures": 0,
+      "planned_items": 167,
+      "utc_days": {
+        "real": 10,
+        "generated_fill": 20,
+        "missing": 0,
+        "not_collected_yet": 0
+      },
+      "first_real_day": "2026-11-21",
+      "last_real_day": "2026-11-30",
+      "owner_collection": {
+        "web_archive_advisories": null,
+        "web_archive_status_captures": null,
+        "live_feed_polls": null,
+        "notes": null
+      }
+    },
+    "2026-12": {
+      "real_advisories": 472,
+      "generated_advisories": 62,
+      "real_events": 89,
+      "generated_events": 57,
+      "status_captures": 1,
+      "planned_items": 129,
+      "utc_days": {
+        "real": 6,
+        "generated_fill": 20,
+        "missing": 0,
+        "not_collected_yet": 5
+      },
+      "first_real_day": "2026-12-01",
+      "last_real_day": "2026-12-06",
+      "owner_collection": {
+        "web_archive_advisories": null,
+        "web_archive_status_captures": null,
+        "live_feed_polls": null,
+        "notes": null
+      }
+    }
+  },
+  "outside_months": {
+    "advisories": 0,
+    "events": 3
+  },
+  "totals": {
+    "real_advisories": 1331,
+    "generated_advisories": 131,
+    "real_events": 224,
+    "generated_events": 119,
+    "status_captures": 1
+  },
+  "missing_days": {
+    "how_filled": "A UTC day of the fill window with no collected advisory gets the nam-backfill generated set (1 to 3 ground delay programs, about a third later cancelled, and 0 to 3 airport arrival delays, drawn from real records at the same airport). It never writes a ground stop, closure, deicing or zero-capacity state. Days after the fill window are left empty.",
+    "how_labelled": "corpus.json coverage.days marks each UTC day real, generated_fill, missing or not_collected_yet. Every generated advisory and event carries provenance kind generated with the generator, version, seed and template advisory; reads for a day that is not real return a coverage field with that status and a note, and the web pages show it above the results and badge generated rows."
+  }
+}
