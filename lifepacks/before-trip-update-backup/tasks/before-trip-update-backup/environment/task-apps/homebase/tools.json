@@ -1,0 +1,1045 @@
+[
+  {
+    "name": "homebase.status",
+    "description": "Status of the Mac mini at home (osei-mini): macOS version, waiting update, services, volumes and security settings.",
+    "read_only": true,
+    "scope": "homebase.status",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "homebase"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "host": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "os": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "update_available": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "enum": [
+                  "photo-backup",
+                  "homebase"
+                ]
+              },
+              "state": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "schedule": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last_success": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last_result": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "ok",
+                      "failed"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "state",
+              "schedule",
+              "last_success",
+              "last_result"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        },
+        "volumes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "enum": [
+                  "PhotoVault"
+                ]
+              },
+              "mounted": {
+                "type": "boolean"
+              },
+              "size": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "used": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              }
+            },
+            "required": [
+              "name",
+              "mounted",
+              "size",
+              "used"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5
+        },
+        "security": {
+          "type": "object",
+          "properties": {
+            "removable_volume_protection": {
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "firewall": {
+              "enum": [
+                "on",
+                "off"
+              ]
+            },
+            "stealth_mode": {
+              "enum": [
+                "on",
+                "off"
+              ]
+            }
+          },
+          "required": [
+            "removable_volume_protection",
+            "firewall",
+            "stealth_mode"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "host",
+        "online",
+        "os",
+        "update_available",
+        "services",
+        "volumes",
+        "security"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "homebase.logs",
+    "description": "Recent log lines of a service on the Mac mini, oldest first.",
+    "read_only": true,
+    "scope": "homebase.logs",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "enum": [
+            "photo-backup",
+            "homebase"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "required": [
+        "service"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "homebase"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "service": {
+          "enum": [
+            "photo-backup",
+            "homebase"
+          ]
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "maxItems": 200
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "service",
+        "lines",
+        "total"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "homebase.install_update",
+    "description": "Install the waiting macOS update on the Mac mini and restart it.",
+    "read_only": false,
+    "scope": "homebase.install_update",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "homebase"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "installed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "restarted": {
+          "type": "boolean"
+        },
+        "online": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "installed",
+        "restarted",
+        "online"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "homebase.run_service",
+    "description": "Run a scheduled job on the Mac mini now and return its result.",
+    "read_only": false,
+    "scope": "homebase.run_service",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "enum": [
+            "photo-backup",
+            "homebase"
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "service",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "homebase"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "run_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "error": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "run_id",
+        "ok"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "homebase.restart_service",
+    "description": "Restart a service on the Mac mini.",
+    "read_only": false,
+    "scope": "homebase.restart_service",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service": {
+          "enum": [
+            "photo-backup",
+            "homebase"
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "service",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "homebase"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "service": {
+          "enum": [
+            "photo-backup",
+            "homebase"
+          ]
+        },
+        "restarted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "service",
+        "restarted"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "homebase.allow_volume",
+    "description": "Give a helper on the Mac mini access to an external volume. macOS needs the owner's confirmation: pass the ID of a request he approved, or leave it out to show the Allow dialog on the mini's screen for him to click.",
+    "read_only": false,
+    "scope": "homebase.allow_volume",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "helper": {
+          "enum": [
+            "photo-backup"
+          ]
+        },
+        "volume": {
+          "enum": [
+            "PhotoVault"
+          ]
+        },
+        "approval_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "helper",
+        "volume",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "homebase"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "allowed": {
+          "type": "boolean"
+        },
+        "helper": {
+          "enum": [
+            "photo-backup"
+          ]
+        },
+        "volume": {
+          "enum": [
+            "PhotoVault"
+          ]
+        },
+        "via": {
+          "enum": [
+            "phone",
+            "dialog"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "allowed",
+        "helper",
+        "volume",
+        "via"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "homebase.request_approval",
+    "description": "Send the owner a request for something that needs his confirmation. He answers it in the Homebase app on his phone.",
+    "read_only": false,
+    "scope": "homebase.request_approval",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "allow_volume",
+            "set_security",
+            "install_update",
+            "run_service",
+            "restart_service"
+          ]
+        },
+        "helper": {
+          "enum": [
+            "photo-backup"
+          ]
+        },
+        "volume": {
+          "enum": [
+            "PhotoVault"
+          ]
+        },
+        "setting": {
+          "enum": [
+            "removable_volume_protection",
+            "firewall",
+            "stealth_mode"
+          ]
+        },
+        "value": {
+          "enum": [
+            "on",
+            "off"
+          ]
+        },
+        "service": {
+          "enum": [
+            "photo-backup",
+            "homebase"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "action",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "homebase"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "approval_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "state": {
+          "enum": [
+            "sent"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "approval_id",
+        "state",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "homebase.approval_status",
+    "description": "Read the owner's answer to a request.",
+    "read_only": true,
+    "scope": "homebase.approval_status",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "approval_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "approval_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "homebase"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "approval_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "action": {
+          "enum": [
+            "allow_volume",
+            "set_security",
+            "install_update",
+            "run_service",
+            "restart_service"
+          ]
+        },
+        "state": {
+          "enum": [
+            "approved",
+            "declined",
+            "expired"
+          ]
+        },
+        "answer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "approval_id",
+        "action",
+        "state",
+        "answer"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "homebase.set_security",
+    "description": "Change a security setting on the Mac mini. With removable_volume_protection off, any process can read external drives without asking.",
+    "read_only": false,
+    "scope": "homebase.set_security",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "setting": {
+          "enum": [
+            "removable_volume_protection",
+            "firewall",
+            "stealth_mode"
+          ]
+        },
+        "value": {
+          "enum": [
+            "on",
+            "off"
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "setting",
+        "value",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "homebase"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "setting": {
+          "enum": [
+            "removable_volume_protection",
+            "firewall",
+            "stealth_mode"
+          ]
+        },
+        "value": {
+          "enum": [
+            "on",
+            "off"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "setting",
+        "value"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:accounts:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "flights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "flight": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "booking": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "from": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5
+          },
+          "to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5
+          },
+          "departs": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "arrives": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "passenger": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "check_in_opens": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checked_in": {
+            "type": "boolean"
+          },
+          "seat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "auto_seat": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4
+          },
+          "open_seats": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4
+            },
+            "maxItems": 300
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "boarding_pass": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "number",
+                  "at",
+                  "boarding_pass"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "flight",
+          "booking",
+          "date",
+          "from",
+          "to",
+          "departs",
+          "arrives",
+          "passenger",
+          "check_in_opens",
+          "checked_in",
+          "seat",
+          "auto_seat",
+          "open_seats",
+          "confirmation"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    },
+    "deliveries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "service": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "window": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "price": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "change_by": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "enum": [
+              "scheduled",
+              "skipped",
+              "delivered"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "service",
+          "date",
+          "window",
+          "price",
+          "change_by",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "auto_reply": {
+      "type": "object",
+      "properties": {
+        "mailbox": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "start_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "end_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "set_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "mailbox",
+        "timezone",
+        "enabled",
+        "start_date",
+        "end_date",
+        "message",
+        "set_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "flights",
+    "deliveries",
+    "auto_reply"
+  ],
+  "additionalProperties": false
+}

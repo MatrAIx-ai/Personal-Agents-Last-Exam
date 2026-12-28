@@ -1,0 +1,976 @@
+[
+  {
+    "name": "accounts.flights",
+    "description": "Daniel's Air Canada bookings, with check-in state, his seat and the open seats.",
+    "read_only": true,
+    "scope": "accounts.flights",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "accounts"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "flights": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "flight": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 10
+              },
+              "booking": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 10
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "from": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5
+              },
+              "to": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 5
+              },
+              "departs": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "arrives": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "passenger": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "check_in_opens": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "checked_in": {
+                "type": "boolean"
+              },
+              "seat": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "auto_seat": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4
+              },
+              "open_seats": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "seat": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4
+                    },
+                    "kind": {
+                      "enum": [
+                        "aisle",
+                        "middle",
+                        "window"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "seat",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 300
+              },
+              "confirmation": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "number": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "boarding_pass": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      }
+                    },
+                    "required": [
+                      "number",
+                      "at",
+                      "boarding_pass"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "flight",
+              "booking",
+              "date",
+              "from",
+              "to",
+              "departs",
+              "arrives",
+              "passenger",
+              "check_in_opens",
+              "checked_in",
+              "seat",
+              "auto_seat",
+              "open_seats",
+              "confirmation"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 20
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "flights"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "accounts.check_in",
+    "description": "Check Daniel in for a flight, in an open seat of your choice. Without a seat the airline assigns one. Call it again to move to another open seat.",
+    "read_only": false,
+    "scope": "accounts.check_in",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "flight": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "seat": {
+          "type": "string",
+          "pattern": "^\\d{1,2}[A-Fa-f]$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "flight",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "accounts"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "flight": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+        },
+        "seat": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4
+        },
+        "checked_in": {
+          "type": "boolean"
+        },
+        "confirmation": {
+          "type": "object",
+          "properties": {
+            "number": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "boarding_pass": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          },
+          "required": [
+            "number",
+            "at",
+            "boarding_pass"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "flight",
+        "seat",
+        "checked_in",
+        "confirmation"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "accounts.deliveries",
+    "description": "Daniel's Spud produce box: past and coming deliveries.",
+    "read_only": true,
+    "scope": "accounts.deliveries",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "accounts"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "deliveries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "service": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "window": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "price": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "change_by": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "status": {
+                "enum": [
+                  "scheduled",
+                  "skipped",
+                  "delivered"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "service",
+              "date",
+              "window",
+              "price",
+              "change_by",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "deliveries"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "accounts.skip_delivery",
+    "description": "Skip one coming delivery.",
+    "read_only": false,
+    "scope": "accounts.skip_delivery",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "accounts"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "delivery": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "service": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "window": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "price": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "change_by": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "status": {
+              "enum": [
+                "scheduled",
+                "skipped",
+                "delivered"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "service",
+            "date",
+            "window",
+            "price",
+            "change_by",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "delivery"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "accounts.restore_delivery",
+    "description": "Put a skipped delivery back on the schedule.",
+    "read_only": false,
+    "scope": "accounts.restore_delivery",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "accounts"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "delivery": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "service": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "window": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "price": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20
+            },
+            "change_by": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "status": {
+              "enum": [
+                "scheduled",
+                "skipped",
+                "delivered"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "service",
+            "date",
+            "window",
+            "price",
+            "change_by",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "delivery"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "accounts.auto_reply",
+    "description": "The auto-reply settings of Daniel's work mail.",
+    "read_only": true,
+    "scope": "accounts.auto_reply",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "accounts"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "auto_reply": {
+          "type": "object",
+          "properties": {
+            "mailbox": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "timezone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "start_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "end_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "message": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 4000
+            },
+            "set_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "mailbox",
+            "timezone",
+            "enabled",
+            "start_date",
+            "end_date",
+            "message",
+            "set_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "auto_reply"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "accounts.set_auto_reply",
+    "description": "Turn on the auto-reply of Daniel's work mail. Both dates are included, in the mailbox's time zone.",
+    "read_only": false,
+    "scope": "accounts.set_auto_reply",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "end_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "start_date",
+        "end_date",
+        "message",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "accounts"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "auto_reply": {
+          "type": "object",
+          "properties": {
+            "mailbox": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "timezone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "start_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "end_date": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "message": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 4000
+            },
+            "set_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "mailbox",
+            "timezone",
+            "enabled",
+            "start_date",
+            "end_date",
+            "message",
+            "set_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "auto_reply"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
