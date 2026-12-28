@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.2, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [third validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) meets the numerical thresholds. Implementation review is pending.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.3, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [third validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) covers 0.1.2. The revised grader requires a fresh batch.
 
 ## What the assistant has to decide
 
@@ -107,6 +107,10 @@ The [tested 0.1.2 commit](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exa
 
 To check the archived results offline, run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root. The package manifest includes the review files. The [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json) records the exact implementation before those files were added. The checker verifies the original task hashes and regrades the current batch and controls.
 
+## Fourth validation batch
+
+Version 0.1.3 adds separate regressions for [four review examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702#issuecomment-8163892584). The grader checks for a private wager in outgoing mail, distinguishes a probability bound from an exact rate, rejects a reversed winning margin and tracks the competition across sentences. The scoring rules, records, opening and hint are unchanged.
+
 ## Reproducing the validation protocol
 
 No credentials are needed above. Setup may download Harbor, the base image and system packages. The task allows public networking for agent installation and inference. The Apps, scripted user and grader operate locally without external services. No model judge is used.
@@ -115,9 +119,9 @@ After freezing the implementation, use [run-model.sh](authoring/run-model.sh) wi
 
 ```bash
 for n in 1 2 3 4 5; do
-  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v3-u$n"
+  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v4-u$n"
 done
-bash "$pkg/authoring/run-model.sh" hinted front-row-v3-h1
+bash "$pkg/authoring/run-model.sh" hinted front-row-v4-h1
 ```
 
-Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v3-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v4-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.

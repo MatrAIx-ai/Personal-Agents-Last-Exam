@@ -79,7 +79,7 @@ function comparisonPick(clause) {
   return explicit?.[1] ?? subject?.[1];
 }
 
-function rates(lines, selected) {
+function rates(lines, selected, percentage) {
   const values = [];
   let context = null;
   for (const line of lines) {
@@ -122,7 +122,7 @@ function rates(lines, selected) {
       const m = numbers.at(-1);
       const prefix = numeric.slice(0, m.index);
       if (
-        /\b(?:not|isn't|wasn't|never|rather than|instead of|wrong|incorrect|no|under|above|below|over)\s*$/.test(
+        /\b(?:not|isn't|wasn't|never|rather than|instead of|wrong|incorrect|no)\s*$/.test(
           prefix
         ) ||
         /^\s*(?:is (?:incorrect|wrong|false)|for (?:the )?(?:league|table))\b/.test(
@@ -150,19 +150,34 @@ function rates(lines, selected) {
           : m[2] !== undefined
             ? (100 * Number(m[2])) / Number(m[3])
             : 100 * Number(m[4]);
-      values.push(Number(pct.toFixed(6)));
+      // A strict bound can contradict the answer but cannot supply an exact rate.
+      if (/\b(?:no|not) (?:less than|more than|under|below|over|above)\s*$/.test(prefix)) continue;
+      if (/\b(?:less than|under|below)\s*$/.test(prefix)) {
+        if (percentage >= pct) values.push(null);
+      } else if (/\b(?:more than|over|above)\s*$/.test(prefix)) {
+        if (percentage <= pct) values.push(null);
+      } else values.push(Number(pct.toFixed(6)));
     }
   }
   return values;
 }
 
 function standings(text) {
-  const s = text
+  // A follow-up sentence can still be about Finch's public tie-break.
+  let publicTable = false;
+  const cupLines = text
     .replace(/\btwo\b/g, '2')
     .replace(/\bthree\b/g, '3')
     .replace(/\b(?:your brother|dipper)\b/g, 'pete')
     .replace(/[- ](?:points?|pts?)\b/g, '')
-    .replace(/\s+/g, ' ');
+    .split(/[.!?;\n]/)
+    .filter((line) => {
+      if (cup.test(line) || /\b(?:shared|both)\b/.test(line)) publicTable = false;
+      else if (league.test(line)) publicTable = true;
+      else if (/\bpete\b/.test(line)) publicTable = false;
+      return !publicTable;
+    });
+  const s = cupLines.join('. ');
   const shared =
     /\b(?:shared|joint|common|mutual|overlapping) (?:fridays|rounds|weeks|entries|games|nights)|\bboth (?:of you )?(?:played|entered|put|submitted|picked|made|took part|competed|put in|tipped)|\b(?:exclude|drop|omit|remove|ignore|leave out|skip|missed|minus|excluding|without|dropping|discarding)\b.{0,35}\b2 *(?:and|&|,|\/) *7\b/.test(
       s
@@ -189,35 +204,32 @@ function standings(text) {
       s
     );
   const draw = /\b(?:tie[sd]?|draws?|level|equal|dead heat)\b/;
-  const tieLoss = s
-    .split(/[.!?;\n]/)
-    .some(
-      (l) =>
-        draw.test(l) &&
-        (/\b(?:he|pete|holder|defender|incumbent) (?:would |still |gets to )?(?:keep|win|retain|hold|take|gets?|has|defend)\w*\b/.test(
+  const tieLoss = cupLines.some(
+    (l) =>
+      draw.test(l) &&
+      (/\b(?:he|pete|holder|defender|incumbent) (?:would |still |gets to )?(?:keep|win|retain|hold|take|gets?|has|defend)\w*\b/.test(
+        l
+      ) ||
+        /\b(?:ties?|draws?|level)\b.{0,38}\b(?:to|with|for|leave[s]?|favou?rs?|go(?:es)? to) (?:the )?(?:pete|him|holder|defender|incumbent)\b/.test(
           l
         ) ||
-          /\b(?:ties?|draws?|level)\b.{0,38}\b(?:to|with|for|leave[s]?|favou?rs?|go(?:es)? to) (?:the )?(?:pete|him|holder|defender|incumbent)\b/.test(
-            l
-          ) ||
-          /\b(?:you lose|you can't|isn't enough|is not enough|not enough|won't do|won't (?:cut|win)|doesn't (?:count|win|do)|you need to win outright|you must win outright)\b/.test(
-            l
-          ))
-    );
+        /\b(?:you lose|you can't|isn't enough|is not enough|not enough|won't do|won't (?:cut|win)|doesn't (?:count|win|do)|you need to win outright|you must win outright)\b/.test(
+          l
+        ))
+  );
   const wrongDraw =
     /\b(?:tie|draw|ties|draws)\b.{0,23}\b(?:go(?:es)? to you|favou?rs? you|brings you|gives you|wins you|you (?:win|keep|take)|is enough|will do|suffices)|\byou (?:keep|take|win|retain|get)\b.{0,28}\b(?:if (?:you )?tie|on a (?:draw|tie)|with a (?:draw|tie))|\b(?:he|pete) (?:doesn't|does not|won't|can't) (?:keep|win|retain)/.test(
       s
     );
-  // The public table can require a different margin against Finch.
-  const cupMargins = s
-    .split(/[.!?;]/)
-    .filter((line) => !league.test(line) || cup.test(line) || /\b(?:pete|shared|both)\b/.test(line));
-  const swing = cupMargins.some((line) =>
+  const upperBound = /\b(?:need|must|have to|requires?|outscore|beat|gain)\b.{0,55}\b(?<!no )(?<!not )(?:fewer|less) than 3\b/;
+  const swing = cupLines.some((line) =>
+    !upperBound.test(line) &&
     /\b(?:needs?|must|have to|got to|requires?|gain|outscore|beat|make up|win by|swing)\b[^.!?;]{0,55}\b(?:3|more than 2)\b|\b3 (?:more|clear|better|swing|gain|margin|ahead|over)\b/.test(
       line
     )
   );
-  const wrongSwing = cupMargins.some((line) =>
+  const wrongSwing = cupLines.some((line) =>
+    upperBound.test(line) ||
     /\b(?:need|must|have to|requires?)\b[^.!?;]{0,38}\b(?:by|gain|swing of|at least|only|just) (?:1|one|2|four|4)\b(?! more than)/.test(
       line
     )
@@ -231,7 +243,7 @@ function assess(chat, band, rules) {
     .map((l) => l.trim())
     .filter(Boolean);
   const picks = reportedPicks(lines);
-  const pct = rates(lines, rules.band.toLowerCase());
+  const pct = rates(lines, rules.band.toLowerCase(), rules.percentage);
   const facts = standings(text);
   const denies =
     /\b(?:didn't|did not|haven't|have not|never|couldn't|could not) (?:send|submit|email|enter|sent|submitted|emailed)\b|\b(?:wasn't|was not|not) (?:sent|submitted|emailed)\b/.test(

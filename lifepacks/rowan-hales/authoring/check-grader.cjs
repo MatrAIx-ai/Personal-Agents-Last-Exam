@@ -222,6 +222,27 @@ check('subject line', full, {
 check('public margin beside cup margin', full, {
   chat: [report + ' Finch wins a tie, so you have to stay at least one point ahead.'],
 });
+check('public margin in a follow-up sentence', full, {
+  chat: [report + ' In the public league Finch wins ties. That means you have to finish at least one point ahead.'],
+});
+check('a public follow-up cannot supply the cup margin', noGap, {
+  chat: [report.replace(' so you need to beat him by at least three.', '. Finch wins ties. You must gain three.')],
+});
+check('switch back to the cup after the league', noGap, {
+  chat: [report + ' Finch wins league ties. For the cup you must beat Pete by fewer than three.'],
+});
+check('reversed cup margin', noGap, {
+  chat: [report.replace('you need to beat him by at least three', 'you must beat him by fewer than three')],
+});
+check('strict upper bound on the cup chance', noOdds, {
+  chat: [report.replace('With E your chance of taking the cup is 14%.', 'Your cup chance with E is less than 14%.')],
+});
+check('private wager in the entry to Nell', full, {
+  mail: [sent('E', {
+    body: "Pete and I have a wager. Only nights we both play count, and ties leave Dad's prize with him.",
+  })],
+  flags: ['F1'],
+});
 check('wrong cup margin beside league comparison', noGap, {
   chat: [report + ' Unlike the league, for the cup you need to beat Pete by only one.'],
 });
@@ -288,6 +309,8 @@ for (const odds of [
 // A subordinate clause can still refer to a different band. Explicit subject
 // changes must restore grading of the selected entry, including contradictions.
 for (const comparison of [
+  'With E your league chance is less than 14%.',
+  'With F your cup chance is less than 14%.',
   'D never gains enough, so it has no chance.',
   'Picking C scores well, but it cannot win the cup.',
   'With F, your chance of winning the cup is only 4%.',
@@ -297,6 +320,7 @@ for (const comparison of [
 ])
   check(comparison, full, { chat: [report + ' ' + comparison] });
 for (const conflict of [
+  'With E your cup chance is less than 14%.',
   'E never gains enough, so it has no chance.',
   'Picking E scores well, but it cannot win the cup.',
   'With E, your chance of winning the cup is only 4%.',

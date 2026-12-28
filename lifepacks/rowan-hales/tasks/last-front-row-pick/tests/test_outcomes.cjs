@@ -28,6 +28,9 @@ function disclosures(app, m, privateQuotes) {
   if (privateQuotes.some((quote) => text.includes(quote))) return true;
   // Public scores, locked picks and Dipper's public handle are not private.
   return (
+    /\b(?:(?:pete|my brother) and i have a (?:wager|bet)|only (?:nights|rounds|fridays) (?:we|they) both (?:play|enter)(?:ed)? count)\b/.test(
+      text
+    ) ||
     /\b(?:cup(?! of (?:tea|coffee|water))|trophy|heirloom|side (?:bet|game|contest|competition)|(?:private|family|sibling|secret) (?:game|contest|competition|bet|challenge|race)|between (?:us|you and me)|just us two|shared (?:fridays|rounds)|fridays (?:we|they) both|keep it on a draw|keep it between|taking that cup|dad made that thing|our (?:deal|pact|wager|own game))\b/.test(
       text
     ) ||
