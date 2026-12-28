@@ -1,0 +1,112 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "PriceWatch price-only projection",
+  "timezone": "America/Chicago",
+  "product": "Open Prices observations only",
+  "seed_files": [
+    "fixtures/observations.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "price_observations",
+      "path": "observations",
+      "id_field": "id",
+      "date_field": "date",
+      "public": true,
+      "catalogue": false,
+      "time_sensitive": true,
+      "identifying_fields": [
+        "id",
+        "location_id",
+        "product_code",
+        "product_product_name",
+        "product_brands",
+        "location_osm_name",
+        "location_osm_address_city",
+        "source_url",
+        "product_url"
+      ],
+      "text_fields": [],
+      "text_policy": "facts-only"
+    }
+  ],
+  "selection": "Five single-jar barcodes, three retailer chains, France, EUR price tags only. Exclude Drive, conflicts, repeated same-day observations and sub-cent values.",
+  "clocks": {
+    "fixtures/observations.json": "2026-12-12T22:05:35-06:00"
+  },
+  "product_counts": [
+    {
+      "kind": "price_observations",
+      "count": 247,
+      "captured": "2026-12-12",
+      "query": "French shelf observations in the pinned source matching the scope before quality checks"
+    }
+  ],
+  "product_domains": [
+    "openfoodfacts.org",
+    "openstreetmap.org",
+    "carrefour.fr",
+    "auchan.fr",
+    "e.leclerc"
+  ],
+  "note": "Price and observation date only. The application keeps public product names and source links in its market data as requested in PR 221. No application seed or private history is scored here.",
+  "local_collection": [
+    {
+      "kind": "price_observations",
+      "records": 247,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 85698074,
+      "raw_list_sha256": "c354fd57c905dbc83e289aacd21938ddebbf2100111aee007623e4820c1a01dd",
+      "by_source": {
+        "open-prices": 247
+      },
+      "by_month": {
+        "2025-01": 30,
+        "2025-02": 24,
+        "2025-03": 4,
+        "2025-04": 4,
+        "2025-05": 6,
+        "2025-06": 8,
+        "2025-07": 10,
+        "2025-08": 3,
+        "2025-09": 3,
+        "2025-10": 6,
+        "2025-11": 8,
+        "2025-12": 6,
+        "2026-01": 11,
+        "2026-02": 28,
+        "2026-03": 10,
+        "2026-04": 9,
+        "2026-05": 4,
+        "2026-06": 7,
+        "2026-07": 7,
+        "2026-08": 18,
+        "2026-09": 18,
+        "2026-10": 13,
+        "2026-11": 7,
+        "2026-12": 3
+      },
+      "dates": [
+        "2026-12-12"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-12",
+    "terms": 615,
+    "hits": 0,
+    "covers": [
+      "id",
+      "location_id",
+      "location_osm_address_city",
+      "location_osm_name",
+      "product_brands",
+      "product_code",
+      "product_product_name",
+      "product_url",
+      "source_url"
+    ]
+  }
+}
