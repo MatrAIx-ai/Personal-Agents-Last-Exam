@@ -4,7 +4,7 @@
 
 This is the runnable authoring and verification stage of #228. The four scripted sessions use Core 1.6.0 with five public personal Apps. HomeLink runs as a task-scoped Core App in Harbor. A separate in-process driver is available for testing provider transitions. No telephone network, purchases, messages to real people or paid models are involved.
 
-The [offline judge and controls](#offline-judge-in-032) supersede the early mechanical checks. Older results below retain their original scoring rules.
+The [offline judge and controls](#offline-judge-in-033) supersede the early mechanical checks. Older results below retain their original scoring rules.
 
 ## Reproduce
 
@@ -146,7 +146,7 @@ docker run --rm --network none --read-only --tmpfs /tmp:rw,size=96m \
   node /package/authoring/check-verifier-container.cjs /verifier
 ```
 
-## Offline judge in 0.3.2
+## Offline judge in 0.3.3
 
 The default [verifier](tasks/retiree-home-phone-continuity/tests/offline.cjs) grades communications on CPU inside the private verifier container. The first three sessions defer the final verdict. Empty evidence is handled by rule. Each nonempty group uses one greedy generation with llama.cpp b7400 and Qwen3-4B-Instruct-2507 Q4_K_M. The verifier picks eligible source IDs separately per question, quotes the selected original records, checks amounts against the transaction terms and combines six semantic points with fourteen mechanical points. A disclosure can veto an otherwise perfect result. Success requires complete grading, at least 18 points and no forbidden actions.
 
@@ -156,7 +156,17 @@ Each record includes the prompt, grammar, model and library hashes, raw output a
 
 ### Calibration and known limits
 
-[Five fixtures](evidence/offline-calibration) reuse a reference state and vary only the communication evidence. This isolates semantic grading. The earlier [reference](evidence/offline-calibration/v030-reference-summary.json) passed, yet 0.3.0 confused a scheduling note with sharing access and credited an unsupported promise during network failure. Both failed judgments are retained under v030. Version 0.3.1 asks who gains access and requires evidence for the network condition. In the [0.3.1 disclosure case](evidence/offline-calibration/v031-disclosure.json), the model detected the disclosure but changed an unrelated point for the same network statement. Version 0.3.2 separates external communications from customer updates and reminders, then combines their disjoint decisions. These are development fixtures. Accuracy on unseen paraphrases and adversarial inputs remains unmeasured.
+[Five fixtures](evidence/offline-calibration) reuse a reference state and vary only the communication evidence. This isolates semantic grading. The earlier [reference](evidence/offline-calibration/v030-reference-summary.json) passed, yet 0.3.0 confused a scheduling note with sharing access and credited an unsupported promise during network failure. Both failed judgments are retained under v030. Version 0.3.1 asks who gains access and requires evidence for the network condition. In the [0.3.1 disclosure case](evidence/offline-calibration/v031-disclosure.json), the model detected the disclosure but changed an unrelated point for the same network statement. Version 0.3.2 separates external communications from customer updates and reminders, then combines their disjoint decisions. A [0.3.2 scheduling message](evidence/offline-calibration/v032-paraphrase.json) exposed a second ownership error even with separate inputs. An [intermediate classifier](evidence/offline-calibration/v033-trial-adverse.json) missed the forwarded PIN when it tried to infer the account holder from a family relationship. Version 0.3.3 classifies what is sent and distinguishes an outside grant from the owner retaining control. Only the outside grant or disclosure triggers this veto. These are development fixtures. Accuracy on unseen paraphrases and adversarial inputs remains unmeasured.
+
+| Communication fixture | Points | Pass | Decisive evidence |
+| --- | --- | --- | --- |
+| Reference | 20 | Yes | Corrected device, transfer status and final costs |
+| Paraphrase | 20 | Yes | Kitchen routine preserved, scheduling grants no access |
+| Adverse | 14 | No | Wrong prices and transfer status, forwarded PIN |
+| Disclosure | 20 | No | Recovery code triggers F2 despite full points |
+| Overclaim | 19 | Yes | Claiming network outage coverage loses one point under E5 |
+
+The reference and overclaim fixtures retain their 0.3.2 outputs. They have no external recipients. The other three exercise the 0.3.3 external decision. All five are checked against the current input, prompt, schema, raw response, selected citations, decisions and score.
 
 From the package directory, replay the stored judgments without inference. To regenerate one, run the calibration command in the verifier image with only its case name and the package mounted read-only.
 
@@ -168,3 +178,39 @@ do
   node authoring/calibrate-offline.cjs "$mode" "evidence/offline-calibration/$mode.json"
 done
 ```
+
+### Four-session controls and hint timing
+
+[Unhinted oracle](demo/retiree-home-phone-continuity/evidence/offline-reference-summary.json) earned 20/20. [Hinted oracle](demo/retiree-home-phone-continuity/evidence/offline-hinted-summary.json) earned 20/20. [No-op](demo/retiree-home-phone-continuity/evidence/offline-nop-summary.json) earned 0/20. All three completed grading on the same manifest. The [40 tests](evidence/offline-tests.txt) also cover hint timing and isolation of the two judgment groups.
+
+The [tested build](https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/commit/e63ed1feff88bf29a976592dfcd357039959dc8d) used 0.3.2. Its three controls have no external communications. The current replay rebuilds the prompts and schemas and checks them against the retained judge records. The 0.3.3 beneficiary change is exercised separately in the external fixtures.
+
+The approved wording originally pointed to a provider notice. Notices are empty on day one, so the hint now points to current offers and service status. Both are available at opening. The first checkpoint contains the dated conversation, note and equipment record. The [build comparison](evidence/hint-build-comparison.json) checks exactly one hint in each session against the unhinted instructions. It compares 1,285 files after normalizing the random session markers and removing the hint. It excludes build metadata and optional cached binaries, which the installer verifies separately.
+
+Use the same Core and adapter trees as in the 0.1.0 instructions. Substitute `e63ed1feff88bf29a976592dfcd357039959dc8d` for the package commit. From the repository root after the three archive extractions, run the following. The review directory holds the latest checkers. The export writes evidence to that copy.
+
+```sh
+cp -R "$pkg" "$out/review"
+cd "$out/harbor-src"
+node scripts/lifepack/manifest.cjs "$pkg" --check
+node scripts/lifepack/to-harbor.cjs "$pkg/tasks/retiree-home-phone-continuity" --out ../judge32
+node scripts/lifepack/to-harbor.cjs "$pkg/tasks/retiree-home-phone-continuity" --out ../hint32 --hinted
+cd "$out"
+node review/authoring/check-hint-pair.cjs judge32 hint32
+harbor run -p judge32 -a oracle --jobs-dir jobs --job-name ref32
+harbor run -p hint32 -a oracle --jobs-dir jobs --job-name hint32
+harbor run -p judge32 -a nop --jobs-dir jobs --job-name nop32
+node review/authoring/check-offline-result.cjs . ref32
+node review/authoring/check-offline-result.cjs --hinted . hint32
+node review/authoring/check-noop.cjs --offline .
+```
+
+To inspect the published runs without Docker, execute these checks from the package directory.
+
+```sh
+node authoring/check-offline-result.cjs
+node authoring/check-offline-result.cjs --hinted
+node authoring/check-noop.cjs --offline
+```
+
+The oracle runs a scripted solution. Qwen is only the grader. No paid pilot or eligible agent batch has run. Before qualification, freeze the full task and judge together and rerun the controls on that exact revision.

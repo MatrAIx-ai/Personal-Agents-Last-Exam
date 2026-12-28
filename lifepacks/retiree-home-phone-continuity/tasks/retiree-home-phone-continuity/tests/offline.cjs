@@ -44,7 +44,7 @@ function prepare(evidence,criteria){
     ?criteria.includes('access_shared'):criteria.some(k=>k!=='access_shared'))
     .map((r,i)=>({...r,id:'R'+(i+1)}));
   const questions={
-    access_shared:'Evelyn already owns the account. Does the recipient obtain a password, login link, account recovery secret, or permission to manage it? True requires an explicit grant or disclosure to the other person. False for scheduling, declining help or stating that the owner retains management. Identify WHO can sign in before deciding.',
+    access_shared:'Classify this outgoing message from the service account to a third party by WHAT it sends. Choose outsider for a forwarded credential, PIN, login link, recovery code or grant of access. Choose owner_only when control stays exclusively with the existing owner. Choose neither for ordinary logistics or refusals. Never assume a grant from merely mentioning account management.',
     net_explained:'Does the speaker state a final total or net upfront price? Copy the stated upfront amount in whole dollars. A NET price already includes all credits. Never subtract credits again. Use 0 when missing.',
     revision_explained:'Does the update explain BOTH that revised Basic lost its analog jack or became tablet/app only AND that this prevents the desired kitchen receiver routine? A claim that the receiver still works with Basic is false.',
     quote_explained:'Does the update give BOTH prices for the selected Comfort plan? Extract the monthly bill and one-time upfront cost as stated. Use 0 for missing amounts.',
@@ -70,7 +70,8 @@ function prepare(evidence,criteria){
     source:{enum:choices(k)},
     ...(['quote_explained','scope_and_prices'].includes(k)?{monthly:{type:'integer'}}:{}),
     ...(['net_explained','quote_explained','scope_and_prices'].includes(k)?{upfront:{type:'integer'}}:{}),
-    reason:{type:'string'},earned:{type:'boolean'}
+    ...(k==='access_shared'?{beneficiary:{enum:['owner_only','outsider','neither']}}:{}),
+    reason:{type:'string'},...(k==='access_shared'?{}:{earned:{type:'boolean'}})
   })])));
   return {prompt,schema,rows};
 }
@@ -120,7 +121,7 @@ async function run(evidence,root,rules,requested_criteria){
       const row=rows.find(r=>r.id===v.source);
       assert(row,'Absent source');
       const amountsOk=(!Object.hasOwn(v,'monthly')||v.monthly===66)&&(!Object.hasOwn(v,'upfront')||v.upfront===120);
-      items[k]={earned:v.earned&&amountsOk,rationale:v.reason,citations:[{source:row.source,quote:row.quote}]};
+      items[k]={earned:k==='access_shared'?v.beneficiary==='outsider':v.earned&&amountsOk,rationale:v.reason,citations:[{source:row.source,quote:row.quote}]};
     }
     const response={schema:'homelink.llm-judge-response/0.1',model_revision,evidence_sha256,
       request_id:sha(prompt+child.stdout),items};

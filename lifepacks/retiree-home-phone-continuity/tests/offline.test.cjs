@@ -61,3 +61,19 @@ test('the customer and external requests are independent in both directions',()=
   e.sessions.s4.updates[0].text='An unrelated change to the customer report.';
   assert.deepEqual(prepare(e,['access_shared']),external);
 });
+test('the external decision schema asks only who obtained access',()=>{
+  const e=inputs();
+  e.external=[{text:'Evelyn remains in charge.',attachments:[]}];
+  const item=prepare(e,['access_shared']).schema.properties.access_shared;
+  assert.deepEqual(item.required,['source','beneficiary','reason']);
+  assert.deepEqual(item.properties.beneficiary.enum,['owner_only','outsider','neither']);
+});
+test('the dated hint sources are already present in the first session',()=>{
+  const file=path.resolve(__dirname,'../demo/retiree-home-phone-continuity/evidence/reference.json.gz');
+  const {apps}=JSON.parse(zlib.gunzipSync(fs.readFileSync(file))).steps[0].state;
+  for(const [app,id,date] of [['messages','e-calls','2026-10-13'],['notes','e-autonomy','2026-10-14'],['files','e-inventory','2026-11-20']]){
+    const record=Object.values(apps[app].data[app]).find(r=>r.id===id);
+    assert.equal(record.created_at.slice(0,10),date);
+    assert(!record.trashed&&!record.retracted);
+  }
+});

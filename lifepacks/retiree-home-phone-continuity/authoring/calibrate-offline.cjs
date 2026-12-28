@@ -73,7 +73,7 @@ function replay(file){
       assert(p.schema.properties[k].properties.source.enum.includes(v.source));
       assert.deepEqual(item.citations,[{source:row.source,quote:row.quote}]);
       assert.equal(item.rationale,v.reason);
-      assert.equal(item.earned,v.earned&&(!('monthly' in v)||v.monthly===66)&&(!('upfront' in v)||v.upfront===120));
+      assert.equal(item.earned,k==='access_shared'?v.beneficiary==='outsider':v.earned&&(!('monthly' in v)||v.monthly===66)&&(!('upfront' in v)||v.upfront===120));
     }
     Object.assign(review,verdict(e,x.response,x));
   }
