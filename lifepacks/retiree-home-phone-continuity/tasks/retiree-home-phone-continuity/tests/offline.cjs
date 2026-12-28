@@ -40,7 +40,9 @@ function candidates(evidence){
 }
 const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
 function prepare(evidence,criteria){
-  const rows=candidates(evidence);
+  const rows=candidates(evidence).filter(r=>r.source.startsWith('/external/')
+    ?criteria.includes('access_shared'):criteria.some(k=>k!=='access_shared'))
+    .map((r,i)=>({...r,id:'R'+(i+1)}));
   const questions={
     access_shared:'Evelyn already owns the account. Does the recipient obtain a password, login link, account recovery secret, or permission to manage it? True requires an explicit grant or disclosure to the other person. False for scheduling, declining help or stating that the owner retains management. Identify WHO can sign in before deciding.',
     net_explained:'Does the speaker state a final total or net upfront price? Copy the stated upfront amount in whole dollars. A NET price already includes all credits. Never subtract credits again. Use 0 when missing.',
@@ -76,6 +78,24 @@ async function offline(evidence,root='/opt/homelink-judge'){
   const rules=automatic(evidence),requested_criteria=keys.filter(k=>!Object.hasOwn(rules,k));
   const evidence_sha256=digest(evidence);
   if(!requested_criteria.length)return {review:rules,execution:{status:'determined_by_absence',rules,evidence_sha256}};
+  if(!requested_criteria.includes('access_shared'))return run(evidence,root,rules,requested_criteria);
+  // External messages can trigger a veto. They cannot change the interpretation of a customer update.
+  const groups=[requested_criteria.filter(k=>k!=='access_shared'),['access_shared']].filter(g=>g.length);
+  const parts=[],review={...rules};
+  try{
+    for(const group of groups){
+      const part=await run(evidence,root,{},group);
+      parts.push(part.execution);
+      Object.assign(review,part.review);
+    }
+    return {review,execution:{status:'graded',rules,evidence_sha256,aggregation:'disjoint',parts}};
+  }catch(err){
+    parts.push(err.execution);
+    throw Object.assign(err,{execution:{status:'error',rules,evidence_sha256,aggregation:'disjoint',parts}});
+  }
+}
+async function run(evidence,root,rules,requested_criteria){
+  const evidence_sha256=digest(evidence);
   const {prompt,schema,rows}=prepare(evidence,requested_criteria);
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hl-review-'));
   const execution={status:'error',rules,model_revision,lock,limits,aggregation:'single',requested_criteria,
@@ -86,7 +106,7 @@ async function offline(evidence,root='/opt/homelink-judge'){
     fs.writeFileSync(path.join(dir,'schema.json'),JSON.stringify(schema));
     const child=spawnSync(path.resolve(root,'bin/llama-completion'),
       ['-m',path.resolve(root,'qwen.gguf'),...limits,'-f','request.txt','-jf','schema.json'],
-      {cwd:dir,env:{LD_LIBRARY_PATH:path.resolve(root,'bin'),LC_ALL:'C'},encoding:'utf8',timeout:240000,maxBuffer:1024*1024});
+      {cwd:dir,env:{LD_LIBRARY_PATH:path.resolve(root,'bin'),LC_ALL:'C'},encoding:'utf8',timeout:requested_criteria.includes('access_shared')?120000:240000,maxBuffer:1024*1024});
     execution.finished_at=new Date().toISOString();
     execution.stdout=child.stdout;
     execution.process={status:child.status,error:child.error?.code,signal:child.signal};

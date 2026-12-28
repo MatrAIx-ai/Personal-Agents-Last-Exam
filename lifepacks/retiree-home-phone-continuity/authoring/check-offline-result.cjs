@@ -33,7 +33,7 @@ function gather(base,job){
 function inspect(data){
   const {build,steps,run}=data;
   assert.equal(build.probe,false);
-  assert.equal(build.hinted,false);
+  assert.equal(build.hinted,hinted);
   assert.equal(build.task_id,slug);
   assert.deepEqual(steps.map(s=>s.id),['s1','s2','s3','s4']);
   for(const [i,step] of steps.entries()){
@@ -75,8 +75,10 @@ function inspect(data){
     normalized:result.normalized_score,points:result.points,forbidden:result.forbidden,
     prompt_sha256:x.prompt_sha256,judge_started:x.started_at,judge_finished:x.finished_at};
 }
-const [base,job]=process.argv.slice(2);
-const file=path.join(dir,'offline-reference.json.gz'),index=path.join(dir,'offline-reference-summary.json');
+const hinted=process.argv[2]==='--hinted';
+const [base,job]=process.argv.slice(hinted?3:2);
+const name=hinted?'offline-hinted':'offline-reference';
+const file=path.join(dir,name+'.json.gz'),index=path.join(dir,name+'-summary.json');
 const bytes=base?zlib.gzipSync(JSON.stringify(gather(base,job)),{level:9}):fs.readFileSync(file);
 const summary={...inspect(JSON.parse(zlib.gunzipSync(bytes))),archive_sha256:sha(bytes)};
 if(base){

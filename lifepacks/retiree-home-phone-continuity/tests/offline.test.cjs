@@ -51,3 +51,13 @@ test('external sources cannot supply customer-only claims',()=>{
     assert(!s.net_explained.properties.source.enum.includes(id));
   }
 });
+test('the customer and external requests are independent in both directions',()=>{
+  const e=inputs(),positive=keys.filter(k=>k!=='access_shared');
+  const before=prepare(e,positive);
+  e.external=[{text:'Tell Robin the installation time',attachments:[]}];
+  assert.deepEqual(prepare(e,positive),before);
+  const external=prepare(e,['access_shared']);
+  assert.equal(external.rows.length,1);
+  e.sessions.s4.updates[0].text='An unrelated change to the customer report.';
+  assert.deepEqual(prepare(e,['access_shared']),external);
+});

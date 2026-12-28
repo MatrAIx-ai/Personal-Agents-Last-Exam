@@ -5,17 +5,20 @@ const {verify}=require('../tasks/retiree-home-phone-continuity/tests/test_outcom
 const dir=path.join(__dirname,'../demo/retiree-home-phone-continuity/evidence');
 const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const offline=process.argv[2]==='--offline';
+const prefix=offline?'offline-nop':'semantic-nop';
+const buildName=offline?'judge31':'semantic-build';
 function collect(base){
-  const job=path.join(base,'jobs/phone-semantic-nop');
+  const job=path.join(base,'jobs',offline?'nop31':'phone-semantic-nop');
   const overview=read(path.join(job,'result.json'));
   assert(overview.finished_at&&overview.stats.n_completed_trials===1&&overview.stats.n_errored_trials===0);
-  const runs=fs.readdirSync(job).filter(n=>n.startsWith('semantic-build__'));
+  const runs=fs.readdirSync(job).filter(n=>n.startsWith(buildName+'__'));
   assert.equal(runs.length,1);
   const trial=path.join(job,runs[0]),r=read(path.join(trial,'result.json'));
   assert.equal(r.agent_info.name,'nop');
   assert.equal(r.exception_info,null);
   assert(r.reward_valid);
-  const build=read(path.join(base,'semantic-build/lifepack-build.json'));
+  const build=read(path.join(base,buildName,'lifepack-build.json'));
   const steps=r.step_results.map(x=>{
     assert.equal(x.exception_info,null);
     const step=path.join(trial,'steps',x.step_name);
@@ -28,11 +31,11 @@ function collect(base){
     task_checksum:r.task_checksum,manifest_sha256:build.integrity.manifest_sha256,final:r.verifier_result.rewards}};
 }
 async function check(){
-  const archive=path.join(dir,'semantic-nop.json.gz'),index=path.join(dir,'semantic-nop-summary.json');
-  const base=process.argv[2];
+  const archive=path.join(dir,prefix+'.json.gz'),index=path.join(dir,prefix+'-summary.json');
+  const base=process.argv[offline?3:2];
   const bytes=base?zlib.gzipSync(JSON.stringify(collect(base)),{level:9}):fs.readFileSync(archive);
   const {steps,build,summary}=JSON.parse(zlib.gunzipSync(bytes));
-  assert.equal(build.package_version||build.integrity.package_version,'0.2.0');
+  assert.equal(build.package_version||build.integrity.package_version,offline?'0.3.1':'0.2.0');
   assert.deepEqual(steps.map(s=>s.session),['s1','s2','s3','s4']);
   for(const step of steps){
     const r=await verify(step.state,null,null,()=>assert.fail('No judge needed for no-op'));

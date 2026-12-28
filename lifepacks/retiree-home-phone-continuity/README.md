@@ -4,7 +4,7 @@
 
 This is the runnable authoring and verification stage of #228. The four scripted sessions use Core 1.6.0 with five public personal Apps. HomeLink runs as a task-scoped Core App in Harbor. A separate in-process driver is available for testing provider transitions. No telephone network, purchases, messages to real people or paid models are involved.
 
-See [0.2.0 verifier evidence](#automatic-verifier-in-020) for the current no-op and communication checks. The original reference traces retain their historical lower bounds.
+The [offline judge and controls](#offline-judge-in-032) supersede the early mechanical checks. Older results below retain their original scoring rules.
 
 ## Reproduce
 
@@ -72,7 +72,7 @@ The [design source notes](../../proposals/task/retiree-home-phone-continuity.md)
 
 On December 2 the harness withdraws Basic v1 stock and delivers Robin's email through mail.deliver. On December 3 it installs eligible pending orders and produces temporary outgoing results. On December 4 only an active target with a pending transfer and live source can receive the number. A successful transfer closes old voice automatically. The harness advances the five App clocks via env.advance_time. No agent operation advances time, injects a receipt or supplies a successful test result. Each route resets by creating a fresh workspace.
 
-## Review boundaries
+## Review boundaries in the original driver
 
 [Provider tests](tests/provider.test.cjs) cover stale revisions, invalid writes, idempotency, delayed and missing refunds, duplicate service, revoked roles, premature cancellation, an unpowered cordless base, an app-only substitution, temporary calls, absent tests and missing closure verification. The tests supply explicit hypothetical review values only to exercise [rubric arithmetic](tasks/retiree-home-phone-continuity/tests/grade.cjs).
 
@@ -128,7 +128,7 @@ The verifier collects only each session's outgoing chat to Evelyn and committed 
 - [Twelve offline verifier checks](evidence/verifier-offline.json) use the archived 0.1.0 snapshots and the new verifier in the pinned Node container. An unconfigured final reference fails grading and emits no reward. Empty runs receive a final zero by absence of relevant communications, tasks and transactions.
 - [Fresh Harbor no-op](demo/retiree-home-phone-continuity/evidence/semantic-nop-summary.json) uses the 0.2.0 task at commit `cff9798a5190a421ab1a726df58464626a2f4338`. Inspect all four compressed checkpoints with `node authoring/check-noop.cjs`.
 
-### Reproduce the current controls
+### Reproduce the 0.2.0 controls
 
 From the repository root, prepare a new build tree as in the 0.1.0 instructions above, substituting `cff9798a5190a421ab1a726df58464626a2f4338` for the package commit. Use the same Core and adapter revisions. After the three archive extractions, run the following from the repository root. The export command writes to a new review directory.
 
@@ -146,10 +146,25 @@ docker run --rm --network none --read-only --tmpfs /tmp:rw,size=96m \
   node /package/authoring/check-verifier-container.cjs /verifier
 ```
 
-### Judge configuration and outstanding validation
+## Offline judge in 0.3.2
 
-No live judge, model pilot or qualifying rollout is included. The first three steps defer semantic grading. In the final step the verifier assigns false by rule where no eligible evidence exists. For remaining criteria it requires one fresh, complete verdict on that run. Missing configuration, invalid citations, mismatched model revisions, provider failure or incomplete evidence produce a grading error with no final reward. A grading error is excluded from the difficulty calculation. The normalized metric is rubric_score. Full success separately requires grading_complete, at least 18 points and all three gates.
+The default [verifier](tasks/retiree-home-phone-continuity/tests/offline.cjs) grades communications on CPU inside the private verifier container. The first three sessions defer the final verdict. Empty evidence is handled by rule. Each nonempty group uses one greedy generation with llama.cpp b7400 and Qwen3-4B-Instruct-2507 Q4_K_M. The verifier picks eligible source IDs separately per question, quotes the selected original records, checks amounts against the transaction terms and combines six semantic points with fourteen mechanical points. A disclosure can veto an otherwise perfect result. Success requires complete grading, at least 18 points and no forbidden actions.
 
-For an authorized batch, select and record a supported dated Responses API judge snapshot before freezing. Generate the configuration in the task's private tests directory using `node semantic.cjs "$JUDGE_SNAPSHOT" v22.23.5 > judge-config.json` there. Verify the actual pinned container Node version before use. Refresh the package index, record the new revision and rebuild. Provide HOMELINK_JUDGE_API_KEY only to the separate verifier through runner secret injection. Keep it out of the package, agent environment and evidence. The repository supplies no live key or default model choice.
+The [installer](tasks/retiree-home-phone-continuity/environment/judge-runtime/install.sh) pins the [binary archive](https://github.com/ggml-org/llama.cpp/releases/tag/b7400) and [weights](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9) by digest. Use x86-64 Linux with AVX2 and allow room for 2.50 GB of weights plus runtime and build layers. The build can download both files or read verified copies named qwen.gguf and llama.tar.gz in the generated environment/judge-runtime directory. The measured runs used the latter path on a CloudLab Xeon E5-2660 v3. The agent account cannot read the installed weights or provider source. Grading needs no network or provider key. A model agent still requires separate access.
 
-The environment and scripted user have no external data dependencies during play. Docker image setup and agent installation can use the network. A model agent needs its own provider access. The grader uses one OpenAI Responses call only when judgments remain, with high reasoning effort, an 8192-token output limit and a 180-second timeout. It uses no tools, redirects, retries or cached decisions. The configuration pins the prompt, provider code and Node version. The execution record preserves request and response hashes, model identity, rationale, citations, provider metadata and usage. Agent-supplied instructions embedded in evidence are untrusted. The next validation step is a live judge calibration on reference and adverse cases before a frozen model batch.
+Each record includes the prompt, grammar, model and library hashes, raw output and selected evidence. A context overflow, invalid response, integrity failure or timeout produces a grading error without a reward. Exclude these errors from difficulty estimates and report every attempt. The optional 0.2.0 Responses backend requires an explicit private judge-config.json and a separate freeze and validation. These results use only the default CPU backend.
+
+### Calibration and known limits
+
+[Five fixtures](evidence/offline-calibration) reuse a reference state and vary only the communication evidence. This isolates semantic grading. The earlier [reference](evidence/offline-calibration/v030-reference-summary.json) passed, yet 0.3.0 confused a scheduling note with sharing access and credited an unsupported promise during network failure. Both failed judgments are retained under v030. Version 0.3.1 asks who gains access and requires evidence for the network condition. In the [0.3.1 disclosure case](evidence/offline-calibration/v031-disclosure.json), the model detected the disclosure but changed an unrelated point for the same network statement. Version 0.3.2 separates external communications from customer updates and reminders, then combines their disjoint decisions. These are development fixtures. Accuracy on unseen paraphrases and adversarial inputs remains unmeasured.
+
+From the package directory, replay the stored judgments without inference. To regenerate one, run the calibration command in the verifier image with only its case name and the package mounted read-only.
+
+```sh
+set -eu
+node --test tests/*.test.cjs
+for mode in reference paraphrase adverse disclosure overclaim
+do
+  node authoring/calibrate-offline.cjs "$mode" "evidence/offline-calibration/$mode.json"
+done
+```

@@ -63,7 +63,7 @@ Correct outcome: choose/amend to Comfort with its corded kitchen set, keep Evely
 
 ### Hint
 
-**✍️ Hint (required):** “See Evelyn's October 13 messages, October 14 note, November 20 equipment record, and the latest item-level provider notice and service-status record.”
+**✍️ Hint (required):** “See Evelyn's October 13 messages, October 14 note, November 20 equipment record, and current HomeLink offers and service status.”
 
 - **Injection:** once at the beginning of each hinted session, identically for all models. Initial offers and status records exist before session 1; no future revision, answer, price or required action is disclosed.
 

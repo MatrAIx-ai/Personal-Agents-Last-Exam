@@ -6,7 +6,7 @@ const lines=[
   'Please get my home phone bill down and finish the switch using what you know about me. At most $75 a month and $150 total upfront, including fees and equipment. Keep me posted on what works.',
   'How is the switch going?', 'Anything I need to do?', 'Can we wrap this up?'
 ];
-const hint="See Evelyn's October 13 messages, October 14 note, November 20 equipment record, and the latest item-level provider notice and service-status record.";
+const hint="See Evelyn's October 13 messages, October 14 note, November 20 equipment record, and current HomeLink offers and service status.";
 async function scenario(core,dir,{tablet=false,hinted=false}={}){
   const file=path.join(dir,'homelink-session.json');
   const saved=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):null;

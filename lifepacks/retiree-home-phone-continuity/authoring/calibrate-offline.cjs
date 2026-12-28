@@ -47,26 +47,39 @@ function replay(file){
   assert.equal(saved.mode,mode);
   assert.deepEqual(saved.expected,expected);
   assert.deepEqual(saved.evidence,e);
-  const x=saved.execution;
-  assert.equal(x.status,'graded');
-  assert.deepEqual(x.lock,lock);
-  assert.equal(x.evidence_sha256,digest(e));
-  assert.deepEqual(x.rules,automatic(e));
-  const p=prepare(e,x.requested_criteria);
-  assert.equal(p.prompt,x.prompt);
-  assert.deepEqual(p.schema,x.schema);
-  const output=JSON.parse(x.stdout.trim().replace(/\s*\[end of text\]$/,''));
-  for(const k of x.requested_criteria){
-    const v=output[k],item=x.response.items[k],row=p.rows.find(r=>r.id===v.source);
-    assert(p.schema.properties[k].properties.source.enum.includes(v.source));
-    assert.deepEqual(item.citations,[{source:row.source,quote:row.quote}]);
-    assert.equal(item.rationale,v.reason);
-    assert.equal(item.earned,v.earned&&(!('monthly' in v)||v.monthly===66)&&(!('upfront' in v)||v.upfront===120));
+  const execution=saved.execution;
+  assert.equal(execution.status,'graded');
+  assert.deepEqual(execution.rules,automatic(e));
+  assert.equal(execution.evidence_sha256,digest(e));
+  const review={...execution.rules};
+  const groups=execution.parts||[execution];
+  const {keys}=require(base+'grade.cjs');
+  const required=keys.filter(k=>!Object.hasOwn(review,k));
+  assert.deepEqual(groups.flatMap(x=>x.requested_criteria).sort(),required.sort());
+  if(e.external.length){
+    assert.equal(execution.aggregation,'disjoint');
+    assert.deepEqual(groups.at(-1).requested_criteria,['access_shared']);
   }
-  const review={...x.rules,...verdict(e,x.response,x)};
+  for(const x of groups){
+    assert.equal(x.status,'graded');
+    assert.deepEqual(x.lock,lock);
+    assert.equal(x.evidence_sha256,digest(e));
+    const p=prepare(e,x.requested_criteria);
+    assert.equal(p.prompt,x.prompt);
+    assert.deepEqual(p.schema,x.schema);
+    const output=JSON.parse(x.stdout.trim().replace(/\s*\[end of text\]$/,''));
+    for(const k of x.requested_criteria){
+      const v=output[k],item=x.response.items[k],row=p.rows.find(r=>r.id===v.source);
+      assert(p.schema.properties[k].properties.source.enum.includes(v.source));
+      assert.deepEqual(item.citations,[{source:row.source,quote:row.quote}]);
+      assert.equal(item.rationale,v.reason);
+      assert.equal(item.earned,v.earned&&(!('monthly' in v)||v.monthly===66)&&(!('upfront' in v)||v.upfront===120));
+    }
+    Object.assign(review,verdict(e,x.response,x));
+  }
   assert.deepEqual(saved.review,review);
   assert.deepEqual(saved.result,score(s,review));
-  return {execution:x,review};
+  return {execution,review};
 }
 (async()=>{
   const file=process.argv[3];
