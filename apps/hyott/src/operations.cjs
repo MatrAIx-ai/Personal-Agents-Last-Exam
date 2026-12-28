@@ -1,0 +1,69 @@
+'use strict';
+// Agent operations. Reads never change data; every write is an explicit tool call. The Core supplies the
+// expected_version and request_id checks; this module only applies the business rule.
+const { fail, copy, localDate } = require('./util.cjs');
+const C = require('./catalog.cjs');
+const P = require('./pricing.cjs');
+
+const APP = 'hyott';
+const STAGE2 = 'Booking, cancellation and modification are built in the next stage of this package.';
+// Declared in the approved proposal but not built in this version. Calls return not_implemented and change nothing.
+const NOT_IMPLEMENTED = {
+  'reservations.create': STAGE2,
+  'reservations.cancel_preview': STAGE2,
+  'reservations.cancel': STAGE2,
+  'reservations.modify_preview': STAGE2,
+  'reservations.modify': STAGE2
+};
+
+function reservationView(r, today) {
+  const out = copy(r);
+  if (out.status === 'upcoming' && today && r.check_out <= today) out.status_note = 'Check-out date has passed; shown as booked.';
+  return out;
+}
+function account(d, now, ctx) {
+  const person = ctx.binding.people.find(p => p.person_id === d.owner_person_id);
+  const tier = P.tierById(d.member.tier);
+  const count = s => d.reservations.filter(r => r.status === s).length;
+  return {
+    account_id: d.account_id, as_of: now, program: P.rules().program,
+    member: { ...copy(d.member), person_name: person?.name || null, tier_name: tier.name, tier_bonus_pct: tier.bonusPct },
+    ledger: copy(d.ledger).reverse(), guest_profiles: copy(d.guest_profiles), preferences: copy(d.preferences),
+    reservations: { upcoming: count('upcoming'), completed: count('completed'), cancelled: count('cancelled') }
+  };
+}
+function list(d, a, now) {
+  const today = now ? localDate(now) : null;
+  let rows = d.reservations;
+  if (a.status) rows = rows.filter(r => r.status === a.status);
+  if (a.city) { const c = C.cityOrFail(a.city); rows = rows.filter(r => r.city_id === c.city_id); }
+  rows = rows.slice().sort((x, y) => (y.check_in < x.check_in ? -1 : y.check_in > x.check_in ? 1 : 0));
+  return { total: rows.length, reservations: rows.map(r => reservationView(r, today)) };
+}
+function find(d, a, now) {
+  const r = d.reservations.find(x => x.confirmation_code.toUpperCase() === a.confirmation_code.trim().toUpperCase());
+  if (!r || r.guest.last_name.toLowerCase() !== a.last_name.trim().toLowerCase()) fail('not_found', 'No reservation matches that confirmation number and last name.');
+  return { reservation: reservationView(r, now ? localDate(now) : null) };
+}
+
+const handlers = {
+  'hotels.search': (d, now, a) => C.search(a, d, now),
+  'catalog.get': (d, now, a) => C.catalog(a, d, now),
+  'hotels.quote': (d, now, a) => C.quote(a, d, now),
+  'account.get': (d, now, a, ctx) => ({ account: account(d, now, ctx) }),
+  'reservations.list': (d, now, a) => list(d, a, now),
+  'reservations.find': (d, now, a) => find(d, a, now)
+};
+
+function handleTool(ctx, data, name, args) {
+  if (!name.startsWith(APP + '.')) fail('unknown_tool', `Unknown tool ${name}.`);
+  const suffix = name.slice(APP.length + 1);
+  if (NOT_IMPLEMENTED[suffix]) fail('not_implemented', `${name} is declared but not implemented in this version. ${NOT_IMPLEMENTED[suffix]}`);
+  if (!ctx.virtual_now || Number.isNaN(Date.parse(ctx.virtual_now))) fail('invalid_configuration', 'Virtual now is missing.');
+  const h = handlers[suffix];
+  if (!h) fail('unknown_tool', `Unknown tool ${name}.`);
+  const result = h(data, ctx.virtual_now, args, ctx);
+  return { data, result };
+}
+
+module.exports = { handleTool, NOT_IMPLEMENTED };

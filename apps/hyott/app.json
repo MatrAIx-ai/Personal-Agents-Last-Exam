@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "app_id": "hyott",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:hyott (PR #651)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/users/hyott-u01.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "none in this version (Web Host pages are planned)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment: nothing is booked or paid and nothing connects to the reference site. The hotel content itself is real: rates, points prices, Points + Cash, fees, availability and zero-result searches recorded by a read-only crawl of the reference hotel site (hyatt.com) between 2026-12-04 and 2026-12-15, for 80 US cities and 33 one-night stay dates from 2026-12-09 to 2027-03-31, with brand names mapped to fictional Hyott tiers. Only the Hyott Rewards accounts, their past stays (priced by the hyott-history generator from the real records) and opening balances are generated.",
+    "Hyott mimics hyatt.com under a fictional name. The loyalty program is Hyott Rewards; tier names are mapped to Member, Silver, Gold and Platinum with the captured thresholds and bonuses.",
+    "Rates exist only for the sampled stay dates (Wednesdays and Saturdays; each city has its own subset). Searches and quotes for other nights return an empty result or not_in_dataset with the sampled dates; nothing is estimated. A multi-night stay can be quoted only where every night was sampled.",
+    "Totals are room plus recorded property fees and exclude taxes (the reference site shows taxes only at the booking step).",
+    "Implemented in this version: hyott.hotels.search, hyott.catalog.get, hyott.hotels.quote, hyott.account.get, hyott.reservations.list and hyott.reservations.find. Booking, cancellation and modification tools and the three events are declared and return not_implemented. No Mail connection (the proposal defers it).",
+    "Where the crawl recorded no cancellation window for a property, quotes use 2 days (the most common recorded window) and label the policy as modeled."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
