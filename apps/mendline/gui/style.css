@@ -53,7 +53,7 @@ body[data-app=mendline] .request-page .sidebar{
   padding:8px 5%;width:auto;height:auto;position:static;
 }
 .request-page .sidebar>p,.request-page .sidebar .records,
-.request-page .primary-nav button:last-child,.request-page .toolbar{display:none}
+.request-page .primary-nav button:last-child{display:none}
 .request-page .primary-nav{display:flex;flex-direction:row;flex-wrap:wrap;margin:0 0 0 auto}
 body[data-app=mendline] .request-page .app-main{margin:0;padding:0 5% 48px;background:transparent}
 body[data-app=mendline] .request-page h2{font-size:clamp(28px,4vw,40px);margin-bottom:12px}
@@ -113,7 +113,7 @@ body[data-app=mendline] .list-page h2,body[data-app=mendline] .account-feed h2{f
 body[data-app=mendline] .hub-page .sidebar{background:white;border-right:1px solid #eeeae4}
 .hub-page .primary-nav button{border:0;color:#163e4b}
 .hub-page .primary-nav [aria-current=page]{background:#f0eee7}
-.hub-page .sidebar .records,.hub-page .sidebar .toggle-records,.request-page [data-hub]{display:none!important}
+.hub-page .sidebar .records,.hub-page .sidebar .toggle-records{display:none!important}
 .account-feed{max-width:510px;margin:auto;color:#0e3441}
 .account-feed h3{font-size:19px;margin:28px 0 12px}
 .account-feed h3:first-of-type{color:#994b00}
@@ -137,7 +137,7 @@ body[data-app=mendline] .hub-page .sidebar{background:white;border-right:1px sol
  .list-controls input{flex-basis:100%}
 }
 @media(max-width:760px){
-  #app:not(.hub-page):not(.list-page) .primary-nav [data-hub]{display:none}
+
   .list-page .sidebar h1,.hub-page .sidebar h1{font-size:23px}
   .hub-page .primary-nav,.list-page .primary-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
   .hub-page .primary-nav button,.list-page .primary-nav button{padding:6px 1px;overflow-wrap:anywhere}
@@ -168,3 +168,17 @@ body[data-app=mendline] .list-page .toolbar .primary,body[data-app=mendline] .li
 .damage-picker input{width:100%}
 .damage-preview img{display:block;max-width:100%;height:auto;max-height:320px;margin:12px 0}
 .damage-picker p{font-size:14px;margin:8px 0}
+
+body[data-app=mendline] #status.feedback:not(:empty){position:fixed;bottom:12px;right:12px;z-index:15;max-width:min(440px,calc(100vw - 24px));padding:12px 16px;background:#154b42;color:white;border-radius:8px;box-shadow:0 3px 16px #0003;pointer-events:none}
+body[data-app=mendline] #status.feedback[data-error]{background:#832d25}
+body[data-app=mendline] .app-main{padding-bottom:130px}
+body[data-app=mendline] textarea[name=brief]{width:100%;box-sizing:border-box}
+@media(max-width:760px){.request-page .sidebar .primary-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.sidebar .primary-nav button{overflow-wrap:anywhere;min-width:0}}
+
+@media(max-width:760px){
+ body[data-app=mendline] #app .sidebar h1{font-size:21px;margin:0}
+ body[data-app=mendline] #app .sidebar .primary-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:6px 0}
+ body[data-app=mendline] #app .sidebar .primary-nav button{padding:5px 1px;font-size:12px;line-height:1.15}
+ body[data-app=mendline] #app .toolbar{margin-bottom:6px}
+ body[data-app=mendline] #status:not(.feedback){margin:4px 0;padding:4px}
+}

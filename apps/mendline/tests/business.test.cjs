@@ -284,13 +284,13 @@ test('return edits are versioned and cannot create parallel active bookings',()=
   assert.equal(changed.revision,2);assert.equal(changed.address,'Updated synthetic destination');
   rejectUnchanged(f,()=>f.event('carrier.collect',{return_id:'wrong-return'}),'version_conflict');
 });
-test('cancelled job can return unrepaired and carrier event does not retarget newly created intake',()=>{
+test('a cancelled repair cannot book the textile after a new intake takes over',()=>{
   const f=fixture(),old=accepted(f);f.call('ticket.cancel',{job_id:old,ticket_revision:1});
-  const newId=intake(f);f.call('return.book',{job_id:old,...returnDetails});
+  const id=intake(f);
+  rejectUnchanged(f,()=>f.call('return.book',{job_id:old,...returnDetails}),'invalid_state');
+  f.call('ticket.cancel',{job_id:id});f.call('return.book',{job_id:id,...returnDetails});
   f.event('carrier.collect');f.event('carrier.deliver');
-  assert.equal(f.data.jobs.find(j=>j.id===old).returns[0].status,'delivered');
-  assert.equal(f.data.jobs.find(j=>j.id===newId).status,'intake');
-  assert.equal(f.data.items[0].parts.length,1);
+  f.call('job.close',{job_id:id});f.call('job.close',{job_id:old});
 });
 test('ambiguous historical returns fail instead of picking the latest booking',()=>{
   const f=fixture(),id=repaired(f);f.call('return.book',{job_id:id,...returnDetails});
@@ -302,13 +302,43 @@ test('approval alone does not permit production outside workshop custody',()=>{
   const d=f.data;d.items[0].custody='household';f.replace(d);
   rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
 });
-test('a pending return from a cancelled job prevents production on a replacement intake',()=>{
-  const f=fixture(),old=accepted(f);f.call('ticket.cancel',{job_id:old,ticket_revision:1});
-  const id=intake(f);f.call('return.book',{job_id:old,...returnDetails});
-  f.event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});
-  const q=f.call('quotes.list',{job_id:id}).quotes[0];f.call('quote.accept',{job_id:id,quote_id:q.id,disposition:'return'});
-  f.call('ticket.approve',{job_id:id,ticket_revision:1});
-  rejectUnchanged(f,()=>f.event('production.start'),'invalid_state');
+test('a delivered successor also clears custody for a prior stopped repair, not its fees',()=>{
+  const f=fixture(),old=accepted(f);
+  f.call('ticket.approve',{job_id:old,ticket_revision:1});f.event('production.start');
+  f.call('ticket.cancel',{job_id:old,ticket_revision:1});
+  const id=repaired(f);
+  rejectUnchanged(f,()=>f.call('return.book',{job_id:old,...returnDetails}),'invalid_state');
+  f.call('return.book',{job_id:id,...returnDetails});
+  f.event('carrier.collect');f.event('carrier.deliver');
+  f.event('charge.settle',{obligation_kind:'repair_invoice'});f.call('job.close',{job_id:id});
+  rejectUnchanged(f,()=>f.call('job.close',{job_id:old}),'invalid_state');
+  f.event('charge.settle',{obligation_kind:'cancellation_fee'});f.call('job.close',{job_id:old});
+});
+test('two cancelled fees require an unambiguous matching payment and retry',()=>{
+  const f=fixture();
+  for(let n=0;n<2;n++){
+    const id=accepted(f);f.call('ticket.approve',{job_id:id,ticket_revision:1});
+    f.event('production.start');f.call('ticket.cancel',{job_id:id,ticket_revision:1});
+  }
+  const [a,b]=f.data.jobs;
+  const pay=(job,source=job)=>f.event('charge.settle',{obligation_kind:'cancellation_fee',job_id:job.id,obligation_id:source.obligations[0].id});
+  rejectUnchanged(f,()=>f.event('charge.settle',{obligation_kind:'cancellation_fee'}),'ambiguous_match');
+  rejectUnchanged(f,()=>pay(a,b),'version_conflict');
+  pay(a);const first=f.data;pay(a);assert.deepEqual(f.data,first);
+  assert.equal(f.data.jobs[1].obligations[0].status,'due');pay(b);
+  f.call('return.book',{job_id:b.id,...returnDetails});f.event('carrier.collect');f.event('carrier.deliver');
+  for(const job of [b,a])f.call('job.close',{job_id:job.id});
+});
+test('repeat alternative requests reuse current offers and holds cannot repeat',()=>{
+  const f=fixture(),id=accepted(f),before=f.data;
+  for(let n=0;n<2;n++)f.call('quote.request',{job_id:id,criteria:{}});
+  assert.deepEqual(f.data,before);
+  f.call('ticket.hold',{job_id:id,ticket_revision:1});
+  rejectUnchanged(f,()=>f.call('ticket.hold',{job_id:id,ticket_revision:2}),'invalid_state');
+});
+test('a return window cannot start years before booking',()=>{
+  const f=fixture(),id=repaired(f);
+  rejectUnchanged(f,()=>f.call('return.book',{job_id:id,address:'Home',window:{start:'2020-01-01T00:00:00Z',end:'2027-01-01T00:00:00Z'}}),'invalid_arguments');
 });
 test('invoice uses completed production scope and settlement does not imply delivery',()=>{
   const f=fixture(),id=repaired(f);

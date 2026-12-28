@@ -33,7 +33,7 @@ async function run(){
     assert.equal(await page.evaluate(()=>Boolean(window.injected)),false);
     await page.getByLabel('Return address',{exact:true}).fill('48 Alder Row');await click('Hold work');assert.equal((await state()).data.jobs[0].status,'held');
     await click('Approve this work ticket');assert.equal(await page.getByLabel('Return address',{exact:true}).inputValue(),'48 Alder Row');await event('production.start');await click('Refresh');await click('Pause work in progress');assert.equal((await state()).data.jobs[0].status,'production_held');
-    await click('Resume approved work');assert.equal((await state()).data.jobs[0].status,'in_production');await event('production.complete');await click('Refresh');
+    await click('Resume approved work');await page.waitForTimeout(800);await click('Pause work in progress');assert.equal((await state()).data.jobs[0].status,'in_production');await event('production.complete');await click('Refresh');
     await page.getByLabel('Return address',{exact:true}).fill('Synthetic household');await page.getByLabel('Window start (ET)',{exact:true}).fill('2026-12-09T09:00');await page.getByLabel('Window end (ET)',{exact:true}).fill('2026-12-09T11:00');await click('Book return');
     assert.equal((await state()).data.jobs[0].returns[0].status,'ready');
     await page.getByLabel('Return address',{exact:true}).fill('Updated synthetic household');await click('Update return');assert.equal((await state()).data.jobs[0].returns[0].address,'Updated synthetic household');
@@ -93,11 +93,14 @@ async function run(){
     await click('New repair');await page.getByLabel('What would you like repaired?',{exact:true}).fill('New request after cancellation');await click('Create repair');await click('Full service record');await event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});await click('Refresh');
     const reopened=(await state()).data.jobs;assert.equal(reopened.length,2);assert.notEqual(reopened[0].id,reopened[1].id);assert.deepEqual(reopened[0],oldJob);assert.ok(reopened[1].quotes.length>0);assert.equal(reopened[1].ticket,null);
     await click('Accept support original');
+    await click('Amend ticket');await click('Amend ticket');
+    assert.equal((await state()).data.jobs[1].ticket.revision,2);
     const beforeExpiry=await infra.call('env.snapshot');const expiredAt=beforeExpiry.snapshot.data.jobs[1].quotes[0].expires_at;
     assert.equal((await infra.call('env.advance_time',{expected_version:beforeExpiry.version,virtual_now:expiredAt,request_id:'browser-expire-quote'})).status,'committed');
     // An old rendered button must not approve after the authoritative clock moves.
     await click('Approve this work ticket');await page.locator('#status[role=alert]').waitFor();assert.equal((await state()).data.jobs[1].ticket.approval,null);
     await click('Refresh');assert.equal(await page.getByRole('button',{name:'Accept support original',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Approve this work ticket',exact:true}).count(),0);assert.ok((await page.locator('.detail').innerText()).includes('This quote has expired'));
+    for(const name of ['Amend ticket','Request available alternatives'])assert.equal(await page.getByRole('button',{name,exact:true}).count(),0);
     assert.deepEqual((await state()).data.jobs[0],oldJob);
     await page.reload();await page.getByText('This quote has expired.',{exact:false}).waitFor();assert.equal(errors.length,0,errors.join('\n'));
     await click('View detail photo');assert.equal(await page.locator('#status').innerText(),'');await page.waitForFunction(()=>document.querySelector('figure img[alt*="Detail reference ·"]')?.naturalWidth===515);

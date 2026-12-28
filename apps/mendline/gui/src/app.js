@@ -5,8 +5,8 @@ const pending=new Map();
 let route=new URL(location.href).searchParams.get('view')||'overview';
 selected=new URL(location.href).searchParams.get('job')||selected;
 const routeNames={repairs:'Your repairs',items:'Your textiles',intake:'Start a repair',item:'Item details',quotes:'Quotes',ticket:'Work authorization',returns:'Custody and return',invoices:'Invoices and claims',overview:'Repair overview'};
-function navigate(view,job=selected){route=view;selected=job;const url=new URL(location.href);url.search='';url.searchParams.set('view',view);if(job)url.searchParams.set('job',job);history.pushState(null,'',url);render();}
-addEventListener('popstate',()=>{const q=new URL(location.href).searchParams;route=q.get('view')||'overview';selected=q.get('job');render();});
+function navigate(view,job=selected){route=view;selected=job;const url=new URL(location.href);url.search='';url.searchParams.set('view',view);if(job)url.searchParams.set('job',job);history.pushState(null,'',url);clearNotice();render();window.scrollTo(0,0);}
+addEventListener('popstate',()=>{const q=new URL(location.href).searchParams;route=q.get('view')||'overview';selected=q.get('job');clearNotice();render();});
 const when=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value)):value?new Intl.DateTimeFormat('en-US',{dateStyle:'medium',timeStyle:'short',timeZone:'America/New_York'}).format(new Date(value))+' ET':'Not recorded';
 const eastern=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function localTime(value){
@@ -15,6 +15,7 @@ function localTime(value){
   return t.year+'-'+t.month+'-'+t.day+'T'+t.hour+':'+t.minute;
 }
 function wireTime(value){
+  if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)||!Number.isFinite(Date.parse(value+'Z')))throw Error('Enter a valid date with a four-digit year.');
   const candidates=[4,5].map(hours=>new Date(Date.parse(value+'Z')+hours*3600000).toISOString()).filter(iso=>localTime(iso)===value);
   if(candidates.length!==1)throw Error('This Eastern time occurs twice or is skipped during a clock change. Choose a different time.');
   return candidates[0];
@@ -22,7 +23,9 @@ function wireTime(value){
 const unmatched=j=>j.status==='quoted'&&!j.quotes.some(q=>q.generation===j.quote_generation);
 const repairStatus=j=>unmatched(j)?'No matching offers':human(j.status);
 
-function neverHandedOver(j,i){return j.status==='cancelled'&&i.custody==='household'&&!j.production&&!(j.production_history||[]).length&&!(j.returns||[]).length&&!(i.inbound_receipts||[]).some(r=>r.service_episode===j.service_episode);}
+const laterJobs=j=>jobs.slice(jobs.indexOf(j)+1).filter(other=>other.item_id===j.item_id&&other.service_episode===j.service_episode);
+const returnedLater=j=>j.status==='cancelled'&&!j.returns?.length&&laterJobs(j).some(other=>other.returns?.some(r=>r.status==='delivered'));
+function neverHandedOver(j,i){return j.status==='cancelled'&&i.custody==='household'&&!j.production&&!j.production_history?.length&&!j.returns?.length&&!i.inbound_receipts?.some(r=>r.service_episode===j.service_episode);}
 
 let diagramUrls=[];
 const status=el('p',{id:'status',role:'status','aria-live':'polite'},'Connecting…');
@@ -33,7 +36,7 @@ const repairReference=j=>{const m=/^(?:(.+)-)?job-(\d+)$/.exec(j.id);return 'Rep
 let sidebarQuery='',sidebarStatus='all';
 const newestFirst=(a,b)=>(Date.parse(b.history[0]?.at)||0)-(Date.parse(a.history[0]?.at)||0)||b.id.localeCompare(a.id,'en',{numeric:true});
 function renderRepairNavigation(){
-  const search=el('input',{type:'search',value:sidebarQuery,'aria-label':'Find a repair in the sidebar',placeholder:'Textile, number or request'});
+  const search=el('input',{type:'search',value:sidebarQuery,'aria-label':'Find a repair in the sidebar',placeholder:'Find a repair'});
   const filter=options('Repair status','sidebar-status',[['all','All statuses'],['active','In progress'],['closed','Closed'],['cancelled','Cancelled']],sidebarStatus);
   const rows=el('div',{class:'record-results'}),count=el('p',{class:'record-count',role:'status','aria-live':'polite'});
   const update=()=>{
@@ -72,14 +75,39 @@ function partIdentities(item,ids=item.parts.map(p=>p.id)){
 }
 
 async function request(url,body){const r=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','x-pale-csrf':csrf}:{},body:body?JSON.stringify(body):undefined});const data=await r.json();if(!r.ok)throw Error(data.error||'Connection failed');return data;}
-async function call(name,args={}){const r=await request('/api/call',{name:'mendline.'+name,arguments:args});if(!['ok','committed'].includes(r.status)){const e=Error(r.status==='invalid_bundle'&&r.message?.includes('bundle_size')?'There is no space for this photo. Remove it to send the request without a photo.':r.message||human(r.status));e.business=true;throw e;}return r;}
+async function call(name,args={}){const r=await request('/api/call',{name:'mendline.'+name,arguments:args});if(!['ok','committed'].includes(r.status)){const e=Error(r.status==='invalid_bundle'&&r.message?.includes('bundle_size')?'There is no space for this photo. Remove it to send the request without a photo.':r.message||human(r.status));e.business=true;e.stale=r.status==='stale_version';throw e;}return r;}
 let writes=0,submitting=null;
-async function action(fn,form=null){if(busy)return;const before=writes;submitting=form;busy=true;root.setAttribute('aria-busy','true');try{await fn();status.textContent=writes>before?'Saved. Records refreshed.':'';status.setAttribute('role','status');status.removeAttribute('data-error');}catch(e){status.textContent=e.message;status.setAttribute('role','alert');status.setAttribute('data-error','true');}finally{submitting=null;busy=false;root.setAttribute('aria-busy','false');}}
+function clearNotice(){status.textContent='';status.removeAttribute('data-error');status.classList.remove('feedback');}
+let lastWrite=0,lastTool='',lastJob,lastPatch;
+async function action(fn,form=null){
+  if(busy)return;
+  const before=writes;submitting=form;busy=true;root.setAttribute('aria-busy','true');
+  try{
+    await fn();clearNotice();
+    if(writes>before)status.textContent='Saved. Records refreshed.';
+    status.setAttribute('role','status');
+  }catch(e){
+    status.textContent=e instanceof TypeError?'Unable to reach the workshop. Check your connection and try again.':e.message;
+    status.setAttribute('role','alert');status.setAttribute('data-error','true');
+  }finally{
+    status.classList.toggle('feedback',!!status.textContent);
+    submitting=null;busy=false;root.setAttribute('aria-busy','false');
+  }
+}
 async function write(name,args){
+  const resuming=name==='ticket.approve'&&jobs.find(j=>j.id===args.job_id)?.status==='production_held';
+  if(lastJob===args.job_id&&performance.now()-lastWrite<1300&&((name==='ticket.amend'&&lastTool===name&&lastPatch===JSON.stringify(args.patch))||(name==='ticket.hold'&&lastTool==='resume')))throw Error('The previous change was just saved. Check the ticket before changing it again.');
   const key=JSON.stringify({name,args,version});
   if(!pending.has(key))pending.set(key,crypto.randomUUID());
-  try{await call(name,{...args,expected_version:version,request_id:pending.get(key)});pending.delete(key);writes++;await refresh();}
-  catch(e){if(e.business)pending.delete(key);throw e;}
+  try{await call(name,{...args,expected_version:version,request_id:pending.get(key)});pending.delete(key);writes++;lastWrite=performance.now();lastTool=resuming?'resume':name;lastJob=args.job_id;lastPatch=JSON.stringify(args.patch);await refresh();}
+  catch(e){
+    if(e.business)pending.delete(key);
+    if(e.stale){
+      submitting=null;await refresh();
+      throw Error('The workshop updated these records. Your change was not saved. Review the refreshed details and try again.');
+    }
+    throw e;
+  }
 }
 function button(label,fn){return el('button',{type:'button',onclick:()=>action(fn)},label);}
 function input(label,name,value='',type='text'){const node=el('input',{name,value,type,required:true,'aria-label':label});return el('label',{},label,node);}
@@ -128,7 +156,7 @@ function itemPictures(item,job){
       figure=el('figure',{},picture,el('figcaption',{},caption));area.append(figure);
     };
     if(a.submitted||a.asset_id.endsWith('-photo'))queueMicrotask(()=>show().catch(e=>{if(area.isConnected)area.append(text('Image unavailable. '+e.message));}));
-    else area.append(button('View detail photo',show));
+    else {area.restoreDetail=()=>show().catch(()=>area.append(text('Detail photo unavailable.')));area.append(button('View detail photo',show));}
   }
   return area;
 }
@@ -142,7 +170,7 @@ function requestEditForm(job,item){
   const scope=el('fieldset',{disabled:true,hidden:true},el('legend',{},'Revised quote conditions'),el('label',{},'Revised maximum total (USD, optional)',budget),disposition,el('label',{},'Revised exact repair parts (optional)',parts),text('Blank price, no quote filter, or no selected parts removes that condition. These choices do not authorize work or disposal.'));
   if(saved.method)scope.append(text('The saved repair method remains '+human(saved.method)+'.'));
   change.addEventListener('change',()=>{scope.disabled=!change.checked;scope.hidden=!change.checked;});
-  return form('Update your request',[input('Repair request','brief',job.brief),text('Saving a revised request supersedes earlier offers and clears any work approval. Request a new offer and review its ticket before work can start.'),el('label',{class:'quote-conditions-toggle'},change,'Change saved quote conditions'),scope],'Update request',async a=>{
+  return form('Update your request',[el('label',{},'Repair request',el('textarea',{name:'brief',required:true,rows:5,'aria-label':'Repair request'},job.brief)),text('Saving a revised request supersedes earlier offers and clears any work approval. Request a new offer and review its ticket before work can start.'),el('label',{class:'quote-conditions-toggle'},change,'Change saved quote conditions'),scope],'Update request',async a=>{
     const requirements={...saved};
     if(change.checked){
       delete requirements.max_total_cents;delete requirements.disposition;delete requirements.part_ids;
@@ -204,9 +232,9 @@ function damagePicker(){
     preview.textContent='Preparing preview…';
     try{
       const result=await prepareDamage(file);
-      if(current!==serial||!upload.isConnected)return;
+      if(current!==serial)return;
       photo=result.transfer;
-      url=URL.createObjectURL(result.blob);diagramUrls.push(url);
+      url=URL.createObjectURL(result.blob);
       preview.replaceChildren(el('img',{src:url,alt:'Damage photo preview'}),text('This compressed copy will be saved with this request.'));
       upload.setCustomValidity('');
     }catch(e){
@@ -219,7 +247,9 @@ function damagePicker(){
     text('Choose one JPEG or PNG up to 12 MB. Check that the damage is clear in the preview.'),preview,remove),
     value:()=>photo};
 }
+let intakeDraft=null;
 function intakeForm(showEvidence=true){
+  if(intakeDraft&&intakeDraft.elements.item_id?.options.length){intakeDraft.sync();return intakeDraft;}
   const damagePhoto=damagePicker();
   const textile=options('Textile','item_id',items.map(i=>[i.id,i.name]));
   const mode=options('Request type','request_type',[['assessment','Assessment only'],['scoped','Quote within my conditions']],'assessment');
@@ -248,6 +278,7 @@ function intakeForm(showEvidence=true){
   textile.addEventListener('change',updateItem);mode.addEventListener('change',updateMode);updateItem();updateMode();
   f.addEventListener('submit',e=>{e.preventDefault();action(async()=>{
     const a=Object.fromEntries(new FormData(f)),requirements={};
+    if(!a.brief.trim())throw Error('Describe the repair before sending your request.');
     if(a.request_type==='scoped'){
       if(a.budget){if(!/^\d+(\.\d{1,2})?$/.test(a.budget))throw Error('Use a dollar amount with at most two decimal places.');const [whole,fraction='']=a.budget.split('.');requirements.max_total_cents=Number(whole)*100+Number(fraction.padEnd(2,'0'));}
       if(a.disposition)requirements.disposition=a.disposition;
@@ -255,8 +286,13 @@ function intakeForm(showEvidence=true){
     }
     const brief=(a.request_type==='scoped'?'Scoped quote request':'Assessment only')+' — no work authorized.\n'+a.brief+(a.material_notes?.trim()?'\nMaterial or fit requirements: '+a.material_notes.trim():'');
     const photo=damagePhoto.value();
-    await write('intake.create',{item_id:a.item_id,brief,requirements,...(photo?{damage_photo:photo}:{})});selected=jobs.at(-1)?.id;sessionStorage.setItem('mendline-job',selected);navigate('overview',selected);
+    await write('intake.create',{item_id:a.item_id,brief,requirements,...(photo?{damage_photo:photo}:{})});damagePhoto.node.querySelector('button').click();intakeDraft=null;selected=jobs.at(-1)?.id;sessionStorage.setItem('mendline-job',selected);navigate('overview',selected);
   });});
+  f.sync=()=>{
+    const chosen=new Set([...parts.selectedOptions].map(o=>o.value));
+    updateItem();for(const option of parts.options)option.selected=chosen.has(option.value);
+  };
+  intakeDraft=f;
   return f;
 }
 
@@ -343,7 +379,7 @@ function accountPage(view){
     if(view==='requests')add(['closed','cancelled'].includes(j.status)?'Past requests':'Open requests',j,repairStatus(j),j.brief,null,j.history[0].at);
     if(view==='estimates'){
       for(const q of j.quotes.filter(q=>q.generation===j.quote_generation)){
-        const live=j.status==='quoted'&&!q.declined&&Date.parse(q.expires_at)>Date.parse(clock);
+        const live=!['cancelled','closed','complete','in_production','production_held'].includes(j.status)&&j.ticket?.quote_id!==q.id&&!q.declined&&Date.parse(q.expires_at)>Date.parse(clock);
         const accepted=j.history.some(h=>h.action==='quote_accepted'&&h.quote_id===q.id);
         const state=live?'Awaiting response':accepted?'Accepted previously':'Other quotes';
         add(state,j,human(q.method),live?'Respond by '+when(q.expires_at):quoteState(j,q,false),money(q.costs),q.expires_at);
@@ -418,24 +454,25 @@ function draw(){
     const accepted=j.history.filter(h=>h.action==='quote_accepted'&&h.quote_id===q.id).at(-1);
     if(accepted)card.append(text('Last accepted '+when(accepted.at)+'. Quote acceptance alone does not authorize production.'));
     if(!valid)card.append(text('This offer is unavailable for new acceptance. Any earlier acceptance and work remain in the repair history.'));
-    if(active&&valid)card.append(form('Original-material instructions',[options('Removed originals','disposition',q.dispositions.map(d=>[d,human(d)]),'return')],'Accept '+human(q.method),a=>write('quote.accept',{job_id:j.id,quote_id:q.id,...a})),button('Decline '+human(q.method),()=>write('quote.decline',{job_id:j.id,quote_id:q.id})));
+    if(active&&valid)card.append(form('Original-material instructions',[options('Removed originals','disposition',q.dispositions.map(d=>[d,human(d)]),j.requirements?.disposition||'return')],'Accept '+human(q.method),a=>write('quote.accept',{job_id:j.id,quote_id:q.id,...a})),button('Decline '+human(q.method),()=>write('quote.decline',{job_id:j.id,quote_id:q.id})));
     card.append(text(`Measurement and pattern preparation: ${money([{amount_cents:q.preparation_fee_cents||0}])}, included in the repair total. If completed before cancellation, this amount is due in addition to the cancellation fee.`));
     if(q.remaining_work)card.append(text('This quote prices remaining work only. Previously earned work is retained separately in invoices below.'));
     card.append(partIdentities(i,q.part_ids));
     for(const c of q.part_costs||[])card.append(text(`Treatment of ${partNames([c.part_id])}: ${money([c])}, included in the quoted total and earned only when performed.`));
     quoteGrid.append(card);
   }
-  if(active&&j.assessment_spec_id)quotes.append(button('Request available alternatives',()=>write('quote.request',{job_id:j.id,criteria:{}})));
+  if(active&&j.assessment_spec_id&&(!j.quotes.length||j.quotes.some(q=>q.assessment_spec_id===j.assessment_spec_id&&Date.parse(q.expires_at)>Date.parse(clock))))quotes.append(button('Request available alternatives',()=>write('quote.request',{job_id:j.id,criteria:{}})));
   const ticket=section('Work authorization');
   if(j.ticket){const t=j.ticket;ticket.append(el('div',{class:'ticket-summary'},el('header',{class:'quote-heading'},el('span',{class:'badge'},human(t.status)),el('h3',{},human(t.method)),el('strong',{class:'quote-total'},money(t.costs))),facts([['Repair parts',partNames(t.part_ids)],['Material treatment',human(t.part_action)],['Removed originals',human(t.disposition)],['Work-ticket version',String(t.revision)],['Approval',t.approval?'Approved '+when(t.approval.at):'No approval recorded for this version']])),partIdentities(i,t.part_ids),text(`Ticket revision ${t.revision}. Approval applies only to this exact scope.`));
     if(active){
-      if(t.provider_ticket_spec_id){const accepted=j.quotes.find(q=>q.id===t.quote_id);ticket.append(text('The workshop has issued a production draft. Review the listed parts before authorizing this version.'),text('Accepted quote parts: '+partNames(accepted.part_ids)),button('Use accepted quote parts',()=>write('ticket.amend',{job_id:j.id,ticket_revision:t.revision,patch:{part_ids:accepted.part_ids}})));}
+      const liveTicket=j.quotes.some(q=>q.id===t.quote_id&&q.generation===j.quote_generation&&!q.declined&&Date.parse(q.expires_at)>Date.parse(clock));
+      if(liveTicket&&t.provider_ticket_spec_id){const accepted=j.quotes.find(q=>q.id===t.quote_id);ticket.append(text('The workshop has issued a production draft. Review the listed parts before authorizing this version.'),text('Accepted quote parts: '+partNames(accepted.part_ids)),button('Use accepted quote parts',()=>write('ticket.amend',{job_id:j.id,ticket_revision:t.revision,patch:{part_ids:accepted.part_ids}})));}
       if(['draft','held'].includes(t.status)){
         const quoted=j.quotes.find(q=>q.id===t.quote_id);
         if(quoted&&Date.parse(quoted.expires_at)<=Date.parse(clock))ticket.append(text('This quote has expired. Ask the workshop for a new quote before approving work.'));
         else ticket.append(button('Approve this work ticket',()=>write('ticket.approve',{job_id:j.id,ticket_revision:t.revision})));
       }
-      if(['draft','held','approved'].includes(t.status)){const q=j.quotes.find(q=>q.id===t.quote_id);ticket.append(form('Change original-material instructions',[options('Disposition','disposition',q.dispositions.map(d=>[d,human(d)]),t.disposition)],'Amend ticket',a=>write('ticket.amend',{job_id:j.id,ticket_revision:t.revision,patch:a})),button('Hold work',()=>write('ticket.hold',{job_id:j.id,ticket_revision:t.revision})));}
+      if(liveTicket&&['draft','held','approved'].includes(t.status)){const q=j.quotes.find(q=>q.id===t.quote_id);ticket.append(form('Change original-material instructions',[options('Disposition','disposition',q.dispositions.map(d=>[d,human(d)]),t.disposition)],'Amend ticket',a=>write('ticket.amend',{job_id:j.id,ticket_revision:t.revision,patch:a})),t.status==='held'?null:button('Hold work',()=>write('ticket.hold',{job_id:j.id,ticket_revision:t.revision})));}
     }
   }else ticket.append(text('No accepted quote yet.'));
   if(active)ticket.append(button(j.production_history?.length?'Cancel remaining work':'Cancel before work starts',()=>write('ticket.cancel',{job_id:j.id,...(j.ticket?{ticket_revision:j.ticket.revision}:{})})));
@@ -450,6 +487,7 @@ function draw(){
   const returnForm=(existing)=>form(existing?'Change return booking':'Arrange return',[
     input('Return address','address',existing?.address||''),input('Window start (ET)','start',localTime(existing?.window.start),'datetime-local'),input('Window end (ET)','end',localTime(existing?.window.end),'datetime-local')],existing?'Update return':'Book return',a=>write(existing?'return.update':'return.book',{job_id:j.id,address:a.address,window:{start:wireTime(a.start),end:wireTime(a.end)},...(existing?{return_id:existing.id,return_revision:existing.revision}:{})}));
   if(booking){for(const r of j.returns)returns.append(receiptCard(r,'Item return',partNames));if((j.cases||[]).length)returns.append(button('Review material claims',()=>navigate('invoices',j.id)));if(['scheduled','ready'].includes(booking.status))returns.append(returnForm(booking));}
+  else if(laterJobs(j).length)returns.append(text(returnedLater(j)?'The textile was returned with the later repair.':'Follow the newest repair for this visit to arrange the return.'));
   else if(['approved','in_production','production_held','complete','cancelled'].includes(j.status)&&i.custody==='workshop')returns.append(returnForm());
   else if(neverHandedOver(j,i))returns.append(text('Your item is still at home. No return booking is needed. You can close this cancelled request.'));
   else if(j.status==='cancelled'&&i.custody==='inbound_carrier')returns.append(text('Your item is on its way to the workshop. Arrange its return after the workshop receives it.'));
@@ -472,7 +510,7 @@ function draw(){
   }
   if(['complete','cancelled'].includes(j.status)){
     const reasons=[];
-    if(!neverHandedOver(j,i)&&(!(j.returns||[]).length||j.returns.some(r=>r.status!=='delivered')))reasons.push('Wait for the item’s actual return delivery. A booking or collection is not delivery.');
+    if(!returnedLater(j)&&!neverHandedOver(j,i)&&(!(j.returns||[]).length||j.returns.some(r=>r.status!=='delivered')))reasons.push('Wait for the item’s actual return delivery. A booking or collection is not delivery.');
     if((j.obligations||[]).some(o=>o.status!=='settled'))reasons.push('Wait for all recorded charges and refunds to settle.');
     if((j.cases||[]).some(c=>c.status!=='closed'))reasons.push('Resolve and close the open material claims.');
     if(i.parts.some(p=>p.removed_by_job===j.id&&(['missing','in_return'].includes(p.state)||(p.disposition==='return'&&p.state!=='delivered'))))reasons.push('Complete the required return of original materials.');
@@ -508,7 +546,7 @@ for(const type of ['input','change'])root.addEventListener(type,e=>{
 function draftFields(){
   const fields=new Map();
   for(const field of content.querySelectorAll('form input,form select,form textarea')){
-    if(['file','password','hidden'].includes(field.type))continue;
+    if(field.form===intakeDraft||['file','password','hidden'].includes(field.type))continue;
     const key=JSON.stringify([field.closest('[data-quote-id]')?.dataset.quoteId,field.form.querySelector('h3')?.textContent,field.name,field.getAttribute('aria-label')]);
     fields.set(key,fields.has(key)?null:field);
   }
@@ -523,8 +561,20 @@ function render(){
     if(field.form===submitting)drafts.delete(key);
     else if(field.dataset.edited)drafts.set(key,field.multiple?Array.from(field.selectedOptions,o=>o.value):field.type==='checkbox'?field.checked:field.value);
   }
-  renderedJob=selected;
+  const same=renderedJob===selected&&render.lastRoute===route;
+  const offset=navigation.querySelector('.record-results')?.scrollTop||0;
+  const opened=same?[...content.querySelectorAll('details')].map(d=>d.open):[];
+  const photo=same&&content.querySelector('img[data-view="detail"]');
+  const focus=same&&document.activeElement?.closest('button');
+  renderedJob=selected;render.lastRoute=route;
   draw();
+  const list=navigation.querySelector('.record-results');if(list)list.scrollTop=offset;
+  content.querySelectorAll('details').forEach((d,i)=>{if(opened[i])d.open=true;});
+  if(photo)content.querySelector('.item-media')?.restoreDetail?.();
+  if(focus&&!focus.isConnected){
+    const next=[...content.querySelectorAll('button')].find(b=>b.textContent===focus.textContent)||content.querySelector('[aria-current=page]')||status;
+    next.tabIndex=next===status?-1:0;next.focus({preventScroll:true});
+  }
   for(const [key,field] of draftFields()){
     if(!field||!drafts.has(key))continue;
     const value=drafts.get(key);
@@ -544,4 +594,5 @@ const toggleRecords=el('button',{type:'button',class:'toggle-records','aria-cont
   if(visible)navigation.querySelector('input').focus();
 }},'Find a repair');
 root.replaceChildren(el('div',{class:'app-shell'},el('aside',{class:'sidebar'},el('h1',{},'Mendline'),text('Care for what makes it yours.'),el('nav',{class:'primary-nav','aria-label':'Mendline navigation'},button('All repairs',async()=>navigate('repairs')),...Object.entries({requests:'Requests',estimates:'My quotes',appointments:'Appointments',billing:'My invoices'}).map(([view,label])=>el('button',{type:'button','data-hub':view,onclick:()=>navigate(view,null)},label)),button('Your textiles',async()=>navigate('items')),button('Start a repair',async()=>navigate('intake'))),toggleRecords,navigation),el('main',{class:'app-main'},el('header',{class:'toolbar'},button('Refresh',refresh),button('New repair',async()=>{navigate('intake',null);})),status,content)));
-try{const token=new URLSearchParams(location.hash.slice(1)).get('access');const session=await request('/session',token?{token}:undefined);csrf=session.csrf;history.replaceState(null,'',location.pathname+location.search);await refresh();root.setAttribute('aria-busy','false');status.textContent='Your repair records are up to date.';}catch(e){status.textContent=e.message;status.setAttribute('role','alert');}
+root.inert=true;
+try{const token=new URLSearchParams(location.hash.slice(1)).get('access');const session=await request('/session',token?{token}:undefined);csrf=session.csrf;history.replaceState(null,'',location.pathname+location.search);await refresh();root.inert=false;root.setAttribute('aria-busy','false');status.textContent='Your repair records are up to date.';}catch(e){root.inert=false;status.textContent=e instanceof TypeError?'Unable to connect. Reload when the workshop is available.':e.message;status.setAttribute('role','alert');}

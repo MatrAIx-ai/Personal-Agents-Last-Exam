@@ -14,9 +14,7 @@ The six areas cover original-part inventory, intake, quote comparison, work-tick
 consent, return booking and invoice/material claims. Closing a handed-over repair requires
 completed returns, settled obligations and closed material claims; pending refunds
 block closure. Inputs and imported text are
-rendered as text, not HTML. Writes use the last rendered Core version. A conflict
-is shown and requires Refresh; the interface does not silently overwrite a newer
-record. Transport retries retain the same request identity for an unchanged action.
+rendered as text, not HTML. Writes use the last rendered Core version. On a version conflict the interface reloads current records, keeps the draft and asks the user to review and retry. Transport retries retain the same request identity for an unchanged action.
 
 Browser verification:
 
@@ -36,9 +34,7 @@ This is an incremental UI, not full approved GUI acceptance. Further
 reassessment/recovery failure cases, broader assistive-technology review and
 remaining rejected-action browser variants remain pending.
 
-Original-part map buttons use the authorized attachment read operation and local
-PNG/JPEG blobs. Text descriptions accompany every view. The quilt intake image loads automatically, is labeled synthetic, and does not
-represent current treatment or custody. No SVG, remote image URL or
+Textile and detail photos use authorized attachment reads and local PNG/JPEG blobs. Reference photos show comparable pieces. Submitted damage photos belong to their repair. Check the service record for treatment and custody. No SVG, remote image URL or
 filesystem path is accepted from a caller.
 
 The expanded desktop replay also cancels a pre-start repair, creates a new job for

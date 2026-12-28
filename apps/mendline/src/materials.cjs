@@ -36,7 +36,7 @@ function book(ctx,item,job,args){
   if(job.returns.some(r=>r.status!=='delivered'))fail('invalid_state','An active return already exists.');
   if(job.returns.some(r=>r.status==='delivered'))fail('invalid_state','The item was already returned for this job.');
   const dest=destination(args);
-  if(Date.parse(dest.window.end)<=Date.parse(ctx.virtual_now))fail('invalid_arguments','Return window has passed.');
+  if(Date.parse(dest.window.start)<Date.parse(ctx.virtual_now))fail('invalid_arguments','Choose a return window that starts at or after the current time.');
   const scheduled=!['complete','cancelled'].includes(job.status);
   const r={id:`${job.id}-return-${job.returns.length+1}`,revision:1,status:scheduled?'scheduled':'ready',...dest,
     item_id:item.id,part_ids:scheduled?[]:item.parts.filter(p=>p.removed_by_job===job.id&&p.disposition==='return'&&p.state==='held').map(p=>p.id),
@@ -48,7 +48,7 @@ function update(ctx,job,args){
   if(r.revision!==args.return_revision)fail('version_conflict','Return revision has changed.');
   if(!['scheduled','ready'].includes(r.status))fail('invalid_state','Cannot change return after carrier collection.');
   const dest=destination(args);
-  if(Date.parse(dest.window.end)<=Date.parse(ctx.virtual_now))fail('invalid_arguments','Return window has passed.');
+  if(Date.parse(dest.window.start)<Date.parse(ctx.virtual_now))fail('invalid_arguments','Choose a return window that starts at or after the current time.');
   Object.assign(r,dest);r.revision++;return r;
 }
 function carrier(item,job,event){

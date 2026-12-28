@@ -4,7 +4,7 @@ The real Agent-facing intake form now separates textile/request type, damage des
 
 Switching back to assessment-only disables and excludes the quote controls, so a hidden prior budget is not accidentally submitted. Saved conditions are visible after creation and reload. Editing the brief now retains existing requirements; previously the GUI omitted them and the business handler replaced them with an empty filter. That report covered brief-only editing. The later [request revision](../request-revision/README.md) adds explicit editing of the saved conditions and verifies renewed consent.
 
-Saved diagrams/photos can be reviewed for the selected textile. The [damage upload replay](../damage-upload/README.md) covers the newer photo control. Intake remains limited to seeded textiles.
+Reference photographs can be reviewed for the selected textile. The [damage upload replay](../damage-upload/README.md) covers the newer photo control. Intake remains limited to seeded textiles.
 
 `browser.json` records real browser actions and independent Infra state checks: assessment-only after previously entered filters; invalid negative budget with unchanged state; exact scoped requirements and material notes; reload; brief edit preserving filters; actual staff assessment returning only matching offers and no production approval. Mobile and desktop widths are checked for overflow. `workflows.json` is the passing full pre-existing browser regression. Chrome 158.0.8127.108, main Host 4d815e7 plus Mendline registration. Screenshots are viewport captures, avoiding full-page duplication after viewport resizing.
 

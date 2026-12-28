@@ -52,8 +52,7 @@ The `supplemental_intake` pair compares that live form with Mendline's real `/?v
 The supplemental score rose from 0.2182 to **0.7737** after separating
 the new request from the repair history. This exceeds the 0.50 default for
 this individual pair. It does not resolve the missing original pages or
-establish acceptance of the alternate reference. New uploads are still
-unsupported. The form presents existing item photographs and part diagrams.
+establish acceptance of the alternate reference. These historical screenshots predate the optional damage photo upload. The current form shows textile reference photos and accepts a damage photo.
 
 To reproduce the supplemental pair, run the same `layout_facts.py` commands above with `supplemental_intake` as the pair name, the Rugged Thread URL as reference, and the same candidate intake route. Capture into separate JSON files, merge their named entries into reference.json/candidate.json, and rebase each `shot` path relative to this directory. Keep the failed `intake` entry. Rerun layout_compare.py for the combined report.
 

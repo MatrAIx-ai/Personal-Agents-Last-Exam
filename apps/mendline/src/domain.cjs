@@ -84,12 +84,16 @@ function catalog(data,j,specId,ctx) {
   if (!Number.isFinite(Date.parse(spec.expires_at)) || Date.parse(spec.expires_at) <= now(ctx)) fail('invalid_state','Assessment has expired.');
   return spec;
 }
-function appendQuote(j,spec,offer) {
+function appendQuote(j,spec,offer,reuse=false) {
   // Copy only supplier scope fields; a specification cannot inject runtime IDs.
   const q={id:nextId(j.quotes,`${j.id}-quote`),generation:j.quote_generation,
     assessment_spec_id:spec.id,remaining_work:spec.remaining_work||false,expires_at:spec.expires_at,method:offer.method,
     part_ids:copy(offer.part_ids),part_action:offer.part_action,costs:copy(offer.costs),cancellation_fee_cents:offer.cancellation_fee_cents||0,preparation_fee_cents:offer.preparation_fee_cents||0,completion_window:copy(offer.completion_window),dispositions:copy(offer.dispositions)};
   if(offer.part_costs)q.part_costs=copy(offer.part_costs);
+  if(reuse){
+    const current=j.quotes.find(old=>!old.declined&&Object.keys(q).every(k=>k==='id'||require('node:util').isDeepStrictEqual(q[k],old[k])));
+    if(current)return current;
+  }
   j.quotes.push(q);return q;
 }
 function invalidateTicket(j) {
@@ -144,6 +148,8 @@ function handleTool(ctx, data, name, args) {
     // A cancelled draft may be replaced during an open visit. A delivered
     // visit cannot authorize a new pickup, even while its quotes remain valid.
     const sameVisit=j=>j.item_id===i.id&&j.service_episode===i.service_episode;
+    const outstanding=i.parts.some(p=>data.jobs.some(old=>old.id===p.removed_by_job&&sameVisit(old)&&old.status==='cancelled')&&p.disposition==='return'&&p.state!=='delivered');
+    if(outstanding)fail('invalid_state','Return the removed originals before starting another repair.');
     const spent=data.jobs.some(j=>sameVisit(j)&&j.returns?.length)||
       (i.custody==='household'&&i.inbound_receipts?.some(r=>r.service_episode===i.service_episode));
     const available=data.assessment_specs.some(s=>sameVisit(s)&&!s.remaining_work&&Date.parse(s.expires_at)>now(ctx));
@@ -164,8 +170,12 @@ function handleTool(ctx, data, name, args) {
   if(name==='mendline.job.close'){
     if(!['complete','cancelled'].includes(j.status))fail('invalid_state','Only completed or cancelled work can be closed.');
     const owned=item(data,j.item_id);
-    const neverHandedOver=j.status==='cancelled'&&owned.custody==='household'&&!j.production&&!(j.production_history||[]).length&&!(j.returns||[]).length&&!(owned.inbound_receipts||[]).some(r=>r.service_episode===j.service_episode);
-    if(!neverHandedOver&&(!(j.returns||[]).length||j.returns.some(r=>r.status!=='delivered')))fail('invalid_state','Actual return delivery is required before closing.');
+    // One textile leaves the workshop once per visit. A successor may carry
+    // the return, but it cannot settle another job's fees or material claims.
+    const returnedBySuccessor=j.status==='cancelled'&&!(j.returns||[]).length&&data.jobs.slice(data.jobs.indexOf(j)+1)
+      .some(other=>other.item_id===j.item_id&&other.service_episode===j.service_episode&&other.returns?.some(r=>r.status==='delivered'));
+    const atHome=j.status==='cancelled'&&owned.custody==='household'&&!j.production&&!j.production_history?.length&&!j.returns?.length&&!owned.inbound_receipts?.some(r=>r.service_episode===j.service_episode);
+    if(!atHome&&!returnedBySuccessor&&(!(j.returns||[]).length||j.returns.some(r=>r.status!=='delivered')))fail('invalid_state','Actual return delivery is required before closing.');
     if((j.obligations||[]).some(o=>o.status!=='settled'))fail('invalid_state','All recorded charges and refunds must settle before closing.');
     if((j.cases||[]).some(c=>c.status!=='closed'))fail('invalid_state','Resolve and close all material claims first.');
     if(item(data,j.item_id).parts.some(p=>p.removed_by_job===j.id&&(['missing','in_return'].includes(p.state)||(p.disposition==='return'&&p.state!=='delivered'))))fail('invalid_state','Required original-material return is still incomplete.');
@@ -182,6 +192,8 @@ function handleTool(ctx, data, name, args) {
     return {data,result:{case:copy(c)}};
   }
   if (name === 'mendline.return.book' || name === 'mendline.return.update') {
+    if(name.endsWith('.book')&&data.jobs.slice(data.jobs.indexOf(j)+1).some(other=>other.item_id===j.item_id&&other.service_episode===j.service_episode))
+      fail('invalid_state','Arrange the return through the newest repair for this visit.');
     const r=name.endsWith('.book')?materials.book(ctx,item(data,j.item_id),j,args):materials.update(ctx,j,args);
     stamp(ctx,j,name.endsWith('.book')?'return_booked':'return_updated',{return_id:r.id,return_revision:r.revision});
     return {data,result:{return:copy(r)}};
@@ -227,8 +239,9 @@ function handleTool(ctx, data, name, args) {
     const filter=criteria(args.criteria),spec=catalog(data,j,j.assessment_spec_id,ctx);
     const offers=spec.offers.filter(o=>matches(o,j.requirements || {}) && matches(o,filter));
     if (!offers.length) fail('no_match','No catalog offer satisfies the brief and requested constraints.');
-    const quotes=offers.map(o=>appendQuote(j,spec,o));
-    stamp(ctx,j,'alternatives_requested',{quote_ids:quotes.map(q=>q.id)});
+    const prior=j.quotes.length;
+    const quotes=offers.map(o=>appendQuote(j,spec,o,true));
+    if(j.quotes.length!==prior)stamp(ctx,j,'alternatives_requested',{quote_ids:quotes.map(q=>q.id)});
     return {data,result:{quotes:quotes.map(q=>quoteView(ctx,q))}};
   } else if (name === 'mendline.quote.decline') {
     const q=activeQuote(ctx,j,args.quote_id);q.declined=true;
@@ -269,6 +282,7 @@ function handleTool(ctx, data, name, args) {
     j.status='approved'; stamp(ctx,j,'ticket_approved',{ticket_revision:j.ticket.revision});
   } else if (name === 'mendline.ticket.hold') {
     assertTicket(j,args.ticket_revision);
+    if(j.ticket.status==='held')fail('invalid_state','This ticket is already on hold.');
     j.ticket.revision++; j.ticket.status='held'; j.ticket.approval=null;
     j.status='held'; stamp(ctx,j,'ticket_held');
   } else if (name === 'mendline.ticket.cancel') {

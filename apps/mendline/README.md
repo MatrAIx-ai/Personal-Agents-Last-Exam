@@ -30,7 +30,7 @@ The list supports search, status filtering and date/name sorting. Textile catalo
 intake, item, quote, work-authorization, return and invoice pages have query routes
 (`/?view=quotes&job=…`), direct authenticated visits and browser history. Customer
 writes continue to use the same Agent MCP state. Return windows use actual datetime
-pickers explicitly labeled UTC; receipt dates are displayed in Eastern time.
+pickers labeled ET. Receipts also use Eastern time.
 
 Cancelled requests that never left the household can close without a fictional
 return. A collected item still requires actual delivery; invoices and claims still
@@ -54,7 +54,7 @@ npm run app:verify -- --app apps/mendline --output /tmp/mendline-verify.json
 node runtime/build-contracts.cjs --check
 ```
 
-The standalone suite has 91 business, seed-consistency and historical-timing tests. The common verifier passes 60 checks
+The standalone suite has 101 business, seed-consistency and historical-timing tests. The common verifier passes 60 checks
 including real MCP discovery/read, Agent/Infra isolation, seed rejection, event
 application/retry and reset. The separate real Core replay executes the dynamic
 intake, alternative, amendment, approval, production, return, charge and case flow,

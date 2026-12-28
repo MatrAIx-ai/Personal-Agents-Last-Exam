@@ -13,8 +13,13 @@ function issue(job,at){
 function resolve(data,p){
   // Include terminal jobs AND settled obligations. Removing either would redirect
   // a delayed payment or retry to a different job in the same service episode.
-  const matches=data.jobs.filter(j=>j.item_id===p.item_id&&j.service_episode===p.service_episode)
+  let matches=data.jobs.filter(j=>j.item_id===p.item_id&&j.service_episode===p.service_episode)
     .flatMap(job=>(job.obligations||[]).filter(o=>o.kind===p.obligation_kind&&(p.refund_spec_id===undefined||o.refund_spec_id===p.refund_spec_id)&&(p.assessment_spec_id===undefined||job.quotes.some(q=>q.id===o.quote_id&&q.assessment_spec_id===p.assessment_spec_id))).map(obligation=>({job,obligation})));
+  if(matches.length>1){
+    if(p.job_id!==undefined)matches=matches.filter(m=>m.job.id===p.job_id);
+    if(p.obligation_id!==undefined)matches=matches.filter(m=>m.obligation.id===p.obligation_id);
+    if(!matches.length)fail('version_conflict','Payment identifiers do not match the same recorded obligation.');
+  }
   if(matches.length!==1)fail(matches.length?'ambiguous_match':'no_match','Payment must identify one recorded obligation.');
   const result=matches[0];
   if(p.job_id!==undefined&&p.job_id!==result.job.id)fail('version_conflict','Job assertion differs.');

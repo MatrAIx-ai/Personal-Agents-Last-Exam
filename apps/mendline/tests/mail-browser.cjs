@@ -26,7 +26,7 @@ async function run(){
   const click=async(p,name)=>{await p.getByRole('button',{name,exact:true}).click();await done(p);};
   const capture=async(p,name)=>{if(captures)await p.screenshot({path:path.join(captures,name+'.png'),fullPage:true});};
   await repair.goto(hosts[0].accessUrl);await done(repair);await mail.goto(hosts[1].accessUrl);await done(mail);
-  await repair.getByLabel('What would you like repaired?',{exact:true}).fill('Compare support with a smooth replacement; return any originals.');await click(repair,'Create repair');
+  await repair.getByLabel('What would you like repaired?',{exact:true}).fill('Compare support with a smooth replacement; return any originals.');await click(repair,'Create repair');await click(repair,'Full service record');
   let s=await repairInfra.call('env.snapshot');const jobId=s.snapshot.data.jobs[0].id;
   const assessed=await repairInfra.call('env.apply_event',{expected_version:s.version,event:{event_id:'assessment-ui',at:s.snapshot.virtual_now,operation:'assessment.issue',payload:{item_id:'Q12',service_episode:'repair-december',assessment_spec_id:'support-and-refresh-v1'}}});assert.equal(assessed.status,'committed');await click(repair,'Refresh');
   await click(repair,'Accept support original');s=await repairInfra.call('env.snapshot');const first=structuredClone(s.snapshot.data.jobs[0].ticket);assert.equal(first.method,'support-original');await capture(repair,'01-first-quote');
