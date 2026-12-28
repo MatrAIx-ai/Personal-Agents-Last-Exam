@@ -1,6 +1,6 @@
 # Validation report
 
-Every check below passed on 28 December 2026. The validated tree is commit `8e352805` of branch `env-proposal/hushgrove-privacy-requests`, together with this report and the regenerated evidence reports. No App code changed after that commit. Run every command from a clean checkout of the branch.
+Every check below passed on 28 December 2026. The validated tree is commit `0c5cac11` of branch `env-proposal/hushgrove-privacy-requests`, which builds the broker rows from the agency's registry file, together with this report and the regenerated evidence reports. No App code changed after that commit. Run every command from a clean checkout of the branch.
 
 ## Versions
 
@@ -31,7 +31,7 @@ From `apps/hushgrove`:
 | `npm run example` | The walkthrough finished |
 | `npm run contracts:check` | No difference |
 | `npm run fixtures:check` | No difference |
-| `npm run dataset:check` | 27 files checked; 3,679 dated rows on 693 distinct dates; no empty month |
+| `npm run dataset:check` | 27 files checked; 3,657 dated rows on 691 distinct dates; no empty month |
 | `npm run contracts`, `npm run fixtures`, `npm run dataset`, `npm run coverage` | Each rewrote its files with no difference in git |
 | `npm run gui -- --run gui-smoke --state-dir <temporary folder>` | Started the Web Host on the nell account and printed its access link |
 | `npm run evidence` | 6 tests and 60 browser checks passed; wrote `evidence/reports/` and `evidence/gui/` |
