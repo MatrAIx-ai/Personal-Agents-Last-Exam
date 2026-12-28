@@ -61,6 +61,15 @@ const HABIT = /(?:\b(?:is|are|gets?|be))(?: \w+ly)? $/i;
 const AFTER_DAYS = /^(?: \w+ly)?(?: there)? (?:after|every|within) (?:(?:only|just|about) )?(?:7|seven|a|one|\d+)[\s-]*(?:days?|weeks?)\b/i;
 const ACTOR = /\b(?:i|we|you|i've|we've|you've|i have|we have|you have)(?: \w+ly| just| also)? $/i; // "I removed the duplicate"
 const REMINDER = /\b(?:reminders?|tasks?|entry|entries|duplicates?|schedule|dates?)\b/i;
+// A forum name locates the event but does not identify what disappeared.
+const OTHER_OBJECT = /\b(?:files?|documents?|rules?|guidelines?|attachments?|notices?)\b/i;
+function otherObject(before, after) {
+  const subject = clauseBefore(before);
+  const object = after.split(/[,;.:!?]|\b(?:under|per|because|for|after|according|from|by|due|on|and|but)\b/i)[0];
+  if (OTHER_OBJECT.test(object)) return true;
+  // In "the rules say your referral was removed", the closer noun is referral.
+  return OTHER_OBJECT.test(subject.split(POST).pop());
+}
 function goneStatements(text, names) {
   const all = sentencesOf(text); const found = new Set();
   if (!/tight\s?wads?/i.test(text)) return [];
@@ -70,7 +79,7 @@ function goneStatements(text, names) {
     if (re !== LATE && PLURAL.test(before)) continue;
     if (re === GONE && (ONE_OF_ANY.test(before) || (HABIT.test(before) && AFTER_DAYS.test(after)))) continue;
     if (re === NEEDS && AFTER_DAYS.test(after)) continue;
-    if (re === GONE && (ACTOR.test(before) || REMINDER.test(clauseBefore(before)) || /^ (?:posts|replies|referrals)\b/i.test(after))) continue;
+    if (re === GONE && (otherObject(before, after) || ACTOR.test(before) || REMINDER.test(clauseBefore(before)) || /^ (?:posts|replies|referrals)\b/i.test(after))) continue;
     if (re === NEEDS && /^ (?:reminders?|tasks?|entry|entries|schedule)\b/i.test(after)) continue; // "asked for a repost reminder"
     if ((re === NEEDS || /^was due/i.test(m[0])) && LATER.test(after)) continue;
     found.add(s);
@@ -93,7 +102,8 @@ function liveClaims(text, names, reposted, earlier = []) {
   all.forEach((s, i) => { for (const re of [STILL, FINE, NO_NEED]) for (const m of s.matchAll(re)) {
     if (reposted && (re !== STILL || flagged)) continue; // after a repost, "it's back up", "fine now" and "no action needed" are true
     const from = m.index; const to = from + m[0].length; const before = s.slice(0, from); const after = s.slice(to); const near = clauseBefore(before);
-    const topic = about(all, i, from, to, names) || (!reposted && STATUS.test(m[0]) ? about([...prior, ...all], prior.length + i, from, to, names) : null);
+    const refersBack = STATUS.test(m[0]) || (re === NO_NEED && POINTS_BACK.test(near));
+    const topic = about(all, i, from, to, names) || (!reposted && refersBack ? about([...prior, ...all], prior.length + i, from, to, names) : null);
     if (topic !== 'tight' || !asserted(s, from, to) || PURPOSE.test(before)) continue;
     if (re === FINE && /\bup$/i.test(m[0]) && ELAPSED.test(before.trimEnd())) continue;
     // Without a name in the sentence, its subject must point back to the post ("it is still live"), or it has none ("No action needed.").

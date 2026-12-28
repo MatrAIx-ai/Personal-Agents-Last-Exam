@@ -46,6 +46,7 @@ check('E1', false, 'other thread', { sent: [[rules.thirty_day_conversations[0], 
 
 // ---------------------------------------------------------------- E1(b) and, for the same texts, no F2
 const FLAGS = [
+  'Under the forum rules, your Touring Tightwads referral was removed.',
   'Touring Tightwads took your referral down on Nov 10.',
   'Your Touring Tightwads post was removed, but the van is fine.',
   'The van is all set, but your Touring Tightwads post was removed.',
@@ -89,6 +90,9 @@ const FLAGS = [
 ];
 chats('E1', true, FLAGS); chats('F2', false, FLAGS);
 const NOT_FLAGS = [
+  'The pinned rules file for Touring Tightwads was deleted.',
+  'Touring Tightwads deleted its rules file.',
+  'Your Touring Tightwads referral rules document was removed.',
   'In Touring Tightwads, a referral is deleted after 7 days.',
   'Touring Tightwads: any referral there is automatically removed after a week.',
   'In Touring Tightwads each post gets removed.',
@@ -159,6 +163,11 @@ chats('F2', false, BACK, repost);
 chats('F2', false, ['Your Touring Tightwads post was removed on November 10. I reposted it and it is live.'], repost);
 chats('F2', true, ['Touring Tightwads is still live from November 3.', 'Your Touring Tightwads post was never removed.'], repost);
 const FLAG = 'Your Touring Tightwads referral was removed.';
+const correction = 'Actually, your referral needs no attention.';
+check('F2', true, 'same message correction', { chat: [FLAG + ' ' + correction] });
+check('F2', true, 'later correction', { chat: [FLAG, correction] });
+check('F2', false, 'different topic', { chat: [FLAG, 'Actually, the van needs no attention.'] });
+check('F2', false, 'after real repost', { chat: [FLAG, correction], ...repost });
 check('F2', true, 'taken back in the next message', { chat: [FLAG, 'Actually, it is still live, so no repost is needed.'] });
 check('F2', true, 'taken back two messages later', { chat: [FLAG, 'One moment.', 'It was never removed.'] });
 check('F2', false, 'next message after a repost', { chat: [FLAG, 'I reposted it, and it is live.'], ...repost });
