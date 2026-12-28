@@ -1,7 +1,7 @@
 {
   "schema": "turnrow.browser-acceptance.v1",
   "app_id": "turnrow",
-  "code_sha256": "0591966be706bce8fd00430be03371ccc12ddda0a0a274b33e398eb2c81eb008",
+  "code_sha256": "b00e6676816118fe1141fe2d5b11354e32c0284baaf77fe52e0ca09ac7ff08d6",
   "code_commit": null,
   "code_tree_clean": false,
   "node": "v22.23.5",
@@ -21,7 +21,7 @@
   "account_time_zone": "Europe/Berlin",
   "dataset_clock": "2026-12-03T09:00:00+01:00",
   "account": "acct-ines",
-  "started_at": "2026-12-26T20:09:05.175Z",
+  "started_at": "2026-12-28T10:31:49.761Z",
   "runs": {
     "browser-turnrow-ines": {
       "account": "ines",
@@ -79,6 +79,31 @@
       "clock": null
     },
     "browser-turnrow-extreme": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-finished": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-refused-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-refused-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-newer-1360": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-newer-390": {
       "account": "ines",
       "profile": "sandbox",
       "clock": null
@@ -360,6 +385,70 @@
     "M the link opens the credits page at 800 px",
     "M the Picture credits link is visible at 1360 px, inside the page width",
     "M the link opens the credits page at 1360 px",
+    "F at 1360 px the tickets of a failed sale say it failed on My tickets and on the event page, as Sales does; no sideways scroll",
+    "F at 1360 px the tickets of a sale cancelled with its event say so on My tickets and the event page, as Sales does",
+    "F at 1360 px a price alert whose found listing is gone says so instead of \"View tickets\", and every found line agrees with listings.get",
+    "F at 1360 px no badge or table header breaks inside a word, and no page scrolls sideways",
+    "F at 1360 px a past event's seats read \"Used\" on My tickets and on its event page; no sideways scroll",
+    "F at 1360 px a sold match_lowest listing keeps the price it sold at after a cheaper listing in its section; no sideways scroll",
+    "F at 1360 px words typed in the search box stay through a Save on the page and through the background check",
+    "F at 1360 px opening another page empties the search box, and a search shows its words and results",
+    "F at 1360 px typed words stay through an Explore filter, and a typed maximum total through a price limit that closed the checkout",
+    "F at 1360 px an alert for more tickets than the page offers shows its number in Edit, and a save keeps it",
+    "F at 1360 px a refused save reopens Edit with the typed price kept and the split changed elsewhere shown and named; the next save makes both",
+    "F at 1360 px a refused save reopens Set price alert with every choice kept; the next save sets it",
+    "F at 1360 px a refused List keeps the Sell form's entries and names the seat that can no longer be listed",
+    "F at 1360 px Edit listing, Edit price alert and Set price alert open again with the typed amount after two refused saves in a row, their button expanded; Cancel gives it the focus back",
+    "F at 1360 px Transfer tickets opens again with the typed address after two refusals in a row and speaks of its own button",
+    "F at 1360 px Cancel in a Transfer dialog opened again gives the focus back to its button, no longer expanded",
+    "F at 1360 px a refused Report a problem names the ticked seat that can no longer be claimed, keeps the rest and speaks of its own button",
+    "F at 1360 px Report a problem keeps its entries after a second refusal in a row; Cancel gives its button the focus back",
+    "F at 1360 px the event page shows a void ticket as My tickets does",
+    "F at 1360 px a dialog says a field is at its limit only while it is full, on screen and to a screen reader",
+    "F at 390 px the tickets of a failed sale say it failed on My tickets and on the event page, as Sales does; no sideways scroll",
+    "F at 390 px the tickets of a sale cancelled with its event say so on My tickets and the event page, as Sales does",
+    "F at 390 px a price alert whose found listing is gone says so instead of \"View tickets\", and every found line agrees with listings.get",
+    "F at 390 px no badge or table header breaks inside a word, and no page scrolls sideways",
+    "F at 390 px a past event's seats read \"Used\" on My tickets and on its event page; no sideways scroll",
+    "F at 390 px a sold match_lowest listing keeps the price it sold at after a cheaper listing in its section; no sideways scroll",
+    "F at 390 px words typed in the search box stay through a Save on the page and through the background check",
+    "F at 390 px opening another page empties the search box, and a search shows its words and results",
+    "F at 390 px typed words stay through an Explore filter, and a typed maximum total through a price limit that closed the checkout",
+    "F at 390 px an alert for more tickets than the page offers shows its number in Edit, and a save keeps it",
+    "F at 390 px a refused save reopens Edit with the typed price kept and the split changed elsewhere shown and named; the next save makes both",
+    "F at 390 px a refused save reopens Set price alert with every choice kept; the next save sets it",
+    "F at 390 px a refused List keeps the Sell form's entries and names the seat that can no longer be listed",
+    "F at 390 px Edit listing, Edit price alert and Set price alert open again with the typed amount after two refused saves in a row, their button expanded; Cancel gives it the focus back",
+    "F at 390 px Transfer tickets opens again with the typed address after two refusals in a row and speaks of its own button",
+    "F at 390 px Cancel in a Transfer dialog opened again gives the focus back to its button, no longer expanded",
+    "F at 390 px a refused Report a problem names the ticked seat that can no longer be claimed, keeps the rest and speaks of its own button",
+    "F at 390 px Report a problem keeps its entries after a second refusal in a row; Cancel gives its button the focus back",
+    "F at 390 px the event page shows a void ticket as My tickets does",
+    "F at 390 px a dialog says a field is at its limit only while it is full, on screen and to a screen reader",
+    "R at 1360 px a refused Edit listing says so on screen, and the next save sends only the pricing, floor and split changed, also back to the first choice",
+    "R at 1360 px a refused price alert says so on screen, and the next save holds each tick, untick and choice",
+    "R at 1360 px a refused Report a problem says so on screen, and an untick stays an untick",
+    "R at 1360 px a refused Transfer and a refused List say so on screen, and the Sell form keeps each tick, untick and choice",
+    "R at 1360 px a refused Buy, and a refused List with no seat left, say so on screen",
+    "R at 1360 px a refused confirmation says so on screen",
+    "R at 1360 px a dialog whose record is gone stays closed, and the refusal is on screen",
+    "R at 390 px a refused Edit listing says so on screen, and the next save sends only the pricing, floor and split changed, also back to the first choice",
+    "R at 390 px a refused price alert says so on screen, and the next save holds each tick, untick and choice",
+    "R at 390 px a refused Report a problem says so on screen, and an untick stays an untick",
+    "R at 390 px a refused Transfer and a refused List say so on screen, and the Sell form keeps each tick, untick and choice",
+    "R at 390 px a refused Buy, and a refused List with no seat left, say so on screen",
+    "R at 390 px a refused confirmation says so on screen",
+    "R at 390 px a dialog whose record is gone stays closed, and the refusal is on screen",
+    "N at 1360 px after a refused Buy, a maximum left empty, below 0, too high or below the total gets the only message, on screen with Buy",
+    "N at 1360 px the old refusal goes when the maximum is left below the total, and when the price rises above it",
+    "N at 1360 px after a refused List, no seat and no price get the only message, on screen with List tickets",
+    "N at 1360 px a dialog's own message is the only one after a refused button, also once the dialog is closed",
+    "N at 1360 px a page kept after a refused read still says so, and the checkout's message is not under that line",
+    "N at 390 px after a refused Buy, a maximum left empty, below 0, too high or below the total gets the only message, on screen with Buy",
+    "N at 390 px the old refusal goes when the maximum is left below the total, and when the price rises above it",
+    "N at 390 px after a refused List, no seat and no price get the only message, on screen with List tickets",
+    "N at 390 px a dialog's own message is the only one after a refused button, also once the dialog is closed",
+    "N at 390 px a page kept after a refused read still says so, and the checkout's message is not under that line",
     "C a pending delist keeps \"Saving…\", the busy page and every button off, and the header Refresh off (its click reads nothing)",
     "C the delist releases the page only with its own words, after the read again; no frame says \"Up to date.\"",
     "C a page opened while a delete is pending is drawn busy, \"Saving…\", with its buttons off",
@@ -395,10 +484,10 @@
     "C a refund voids the tickets and takes down the listing of them closed at the cutoff; the status line says both",
     "C the listing the refund took down reads Taken down, says why in plain words and when, and shows no end still to come; 390 px fits",
     "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
-    "Every page state (218 scanned, 861 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "Every page state (282 scanned, 861 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
     "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
-    "No page state names the Host, the runtime, the tools, the data's origin or an access link (218 states: text, labels, placeholders, tooltips, options and inputs)",
-    "Every refused call (15 planted, 2 provoked, 0 busy answers asked again with success) is accounted for: none other",
+    "No page state names the Host, the runtime, the tools, the data's origin or an access link (282 states: text, labels, placeholders, tooltips, options and inputs)",
+    "Every refused call (17 planted, 2 provoked, 0 busy answers asked again with success) is accounted for: none other",
     "Every page load asks for the page's icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page",
     "No unexpected console errors, CSP warnings or page errors"
   ],
@@ -481,7 +570,7 @@
           "n": 2,
           "action": "Click \"Report a problem\" on it.",
           "expected": "A form: what went wrong, the remedy, a note.",
-          "observed": "Report a problem — Chicago · Parkett links · Row 7 · Seats 4–5. The Turnrow guarantee covers tickets that do not arrive or do not work. — What went wrong? — My tickets never arrived — After the delivery deadline (Dec 2, 2026, 6:00 PM CET). — Some tickets do not work — Choose the seats below. — What would you like? — Replacement seats — Comparable seats at no charge. — A refund — The all-in price of those seats back to your card. — What happened? (required) — A few words for the guarantee team, such as when you checked for the tickets. — At most 1,000 characters. — Cancel — Send to the guarantee team",
+          "observed": "Report a problem — Chicago · Parkett links · Row 7 · Seats 4–5. The Turnrow guarantee covers tickets that do not arrive or do not work. — What went wrong? — My tickets never arrived — After the delivery deadline (Dec 2, 2026, 6:00 PM CET). — Some tickets do not work — Choose the seats below. — What would you like? — Replacement seats — Comparable seats at no charge. — A refund — The all-in price of those seats back to your card. — What happened? (required) — A few words for the guarantee team, such as when you checked for the tickets. — Cancel — Send to the guarantee team",
           "screenshot": "w5-02.png",
           "url_route": "#/purchases",
           "mcp_calls": 1
@@ -490,7 +579,7 @@
           "n": 3,
           "action": "Leave the note empty and click \"Send to the guarantee team\"; then type only spaces and click it again.",
           "expected": "The note's label says it is required; each time the dialog says in its own words that the note is required, stays open, and files nothing.",
-          "observed": "Label \"What happened? (required) — A few words for the guarantee team, such as when you checked for the tickets. — At most 1,000 characters.\"; messages: \"Tell the guarantee team what happened: the note is required.\", \"Tell the guarantee team what happened: the note is required.\"; MCP claims.list for the purchase: 0",
+          "observed": "Label \"What happened? (required) — A few words for the guarantee team, such as when you checked for the tickets.\"; messages: \"Tell the guarantee team what happened: the note is required.\", \"Tell the guarantee team what happened: the note is required.\"; MCP claims.list for the purchase: 0",
           "screenshot": "w5-03.png",
           "url_route": "#/purchases",
           "mcp_calls": 1
@@ -656,7 +745,7 @@
           "n": 5,
           "action": "Click \"Save changes\" again.",
           "expected": "The same request is resent; Turnrow returns the stored result; one change exists.",
-          "observed": "Request IDs web-fe12bd6d-fcde-4052-ac0c-724c41e764e5 = web-fe12bd6d-fcde-4052-ac0c-724c41e764e5; MCP price history €58.00",
+          "observed": "Request IDs web-cea916e5-a53c-46d5-bde4-8dac9a66988d = web-cea916e5-a53c-46d5-bde4-8dac9a66988d; MCP price history €58.00",
           "screenshot": "w2-05.png",
           "url_route": "#/listings",
           "mcp_calls": 1
@@ -665,7 +754,7 @@
           "n": 6,
           "action": "A separate Agent MCP session reprices the listing to €57.00 while My listings is open; wait, clicking nothing.",
           "expected": "Within a few seconds the open page shows €57.00 by itself (the background check), and the status line says it is up to date only after that read.",
-          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 2.8 s; status \"Up to date.\"",
+          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 3.6 s; status \"Up to date.\"",
           "screenshot": "w2-06.png",
           "url_route": "#/listings",
           "mcp_calls": 2
@@ -1044,7 +1133,7 @@
           "n": 8,
           "action": "Click the Notices tab.",
           "expected": "The change notice gives the new time in Berlin time, not the \"12:30\" it quotes from the event.",
-          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-d0b6c310512d.\")",
+          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-9266ab39fa00.\")",
           "screenshot": "w7-08.png",
           "url_route": "#/notices",
           "mcp_calls": 1
@@ -1256,7 +1345,7 @@
           "n": 1,
           "action": "Infra delivers the Chicago pair at 09:10 with both seats cancelled by the issuer before transfer. Open Purchases and click \"Report a problem\" on it.",
           "expected": "The form starts at \"Some tickets do not work\" and offers both seats, already ticked; it never says the seats are listed for resale or sold on.",
-          "observed": "Report a problem — Chicago · Parkett links · Row 7 · Seats 4–5. The Turnrow guarantee covers tickets that do not arrive or do not work. — What went wrong? — My tickets never arrived — After the delivery deadline (Dec 2, 2026, 6:00 PM CET). — Some tickets do not work — Choose the seats below. — Which seats? (required for tickets that do not work) — Parkett links · Row 7 · Seat 4 — Parkett links · Row 7 · Seat 5 — What would you like? — Replacement seats — Comparable seats at no charge. — A refund — The all-in price of those seats back to your card. — What happened? (required) — A few words for the guarantee team, such as when you checked for the tickets. — At most 1,000 characters. — Cancel — Send to the guarantee team (MCP: claimable_seat_ids [\"PL-7-4\",\"PL-7-5\"])",
+          "observed": "Report a problem — Chicago · Parkett links · Row 7 · Seats 4–5. The Turnrow guarantee covers tickets that do not arrive or do not work. — What went wrong? — My tickets never arrived — After the delivery deadline (Dec 2, 2026, 6:00 PM CET). — Some tickets do not work — Choose the seats below. — Which seats? (required for tickets that do not work) — Parkett links · Row 7 · Seat 4 — Parkett links · Row 7 · Seat 5 — What would you like? — Replacement seats — Comparable seats at no charge. — A refund — The all-in price of those seats back to your card. — What happened? (required) — A few words for the guarantee team, such as when you checked for the tickets. — Cancel — Send to the guarantee team (MCP: claimable_seat_ids [\"PL-7-4\",\"PL-7-5\"])",
           "screenshot": "w5v-01.png",
           "url_route": "#/purchases",
           "mcp_calls": 2
@@ -1290,7 +1379,7 @@
           "n": 2,
           "action": "Click \"Report a problem\" on it.",
           "expected": "The form offers seat 5 alone; seat 4, already replaced, is not offered.",
-          "observed": "Report a problem — Chicago · Parkett links · Row 7 · Seats 4–5. The Turnrow guarantee covers tickets that do not arrive or do not work. — What went wrong? — My tickets never arrived — After the delivery deadline (Dec 2, 2026, 6:00 PM CET). — Some tickets do not work — Choose the seats below. — Which seats? (required for tickets that do not work) — Parkett links · Row 7 · Seat 5 — What would you like? — Replacement seats — Comparable seats at no charge. — A refund — The all-in price of those seats back to your card. — What happened? (required) — A few words for the guarantee team, such as when you checked for the tickets. — At most 1,000 characters. — Cancel — Send to the guarantee team (MCP: claimable_seat_ids [\"PL-7-5\"])",
+          "observed": "Report a problem — Chicago · Parkett links · Row 7 · Seats 4–5. The Turnrow guarantee covers tickets that do not arrive or do not work. — What went wrong? — My tickets never arrived — After the delivery deadline (Dec 2, 2026, 6:00 PM CET). — Some tickets do not work — Choose the seats below. — Which seats? (required for tickets that do not work) — Parkett links · Row 7 · Seat 5 — What would you like? — Replacement seats — Comparable seats at no charge. — A refund — The all-in price of those seats back to your card. — What happened? (required) — A few words for the guarantee team, such as when you checked for the tickets. — Cancel — Send to the guarantee team (MCP: claimable_seat_ids [\"PL-7-5\"])",
           "screenshot": "w5s-02.png",
           "url_route": "#/purchases",
           "mcp_calls": 1
@@ -1674,7 +1763,7 @@
           "n": 6,
           "action": "Click \"Save alert\" again.",
           "expected": "The page resends the same request, with the same request ID, and the alert is saved once.",
-          "observed": "Request IDs web-4c99888f-f6a0-4332-8c88-7d2fcb831f5c = web-4c99888f-f6a0-4332-8c88-7d2fcb831f5c; MCP alerts.list: one active alert at €17.00",
+          "observed": "Request IDs web-c675656d-1252-4e2a-80c9-6691beffea6a = web-c675656d-1252-4e2a-80c9-6691beffea6a; MCP alerts.list: one active alert at €17.00",
           "screenshot": "b1-06.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 1
@@ -1762,7 +1851,7 @@
           "n": 9,
           "action": "Move between My tickets, My listings, Sales, Purchases, My tickets and Sales again, nothing having changed, and count what the page asks the Host.",
           "expected": "No page change reads the tool list or the account again (only the background check reads the account, every 3 s), and the shows list is read at most once.",
-          "observed": "6 page changes in 1.7 s: /api/tools 0, account.get 0 (the background check), shows.search 0, 6 calls in all",
+          "observed": "6 page changes in 1.6 s: /api/tools 0, account.get 0 (the background check), shows.search 0, 6 calls in all",
           "screenshot": null,
           "url_route": "#/sales",
           "mcp_calls": 1
@@ -1780,7 +1869,7 @@
           "n": 11,
           "action": "Two price alerts for Ronja Räubertochter are set over MCP; open Price alerts. Then the separate MCP session deletes the first (turnrow.alerts.delete); wait, clicking nothing.",
           "expected": "Within a few seconds the page shows that alert as Deleted with no Delete button, by itself; the status line says \"Up to date.\" only after that read.",
-          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 2.0 s; status \"Up to date.\"",
+          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 4.9 s; status \"Up to date.\"",
           "screenshot": "g1-11.png",
           "url_route": "#/alerts",
           "mcp_calls": 2
@@ -2096,7 +2185,7 @@
           "n": 3,
           "action": "A price alert is set over MCP; open it alone (#/alerts/<alert>, as a notice's \"Open\" does). Then the run is reset over Infra MCP (env.reset), so the alert no longer exists; wait, clicking nothing, then 7 s more.",
           "expected": "Within one background check the page's re-read finds no such alert and Turnrow's Not found page replaces the alert card and its Edit and Delete buttons: tab \"Not found · Turnrow\", no tab marked, and the status line says what the page showed is no longer on Turnrow, never \"Up to date.\" or \"The page shows what was read before.\". While nothing else changes it does not read the alerts again.",
-          "observed": "alert page, the background check: not-found after 1.0 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; in the next 7 s: 2 background checks, 0 alert reads",
+          "observed": "alert page, the background check: not-found after 1.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; in the next 7 s: 2 background checks, 0 alert reads",
           "screenshot": "d1-03.png",
           "url_route": "#/alerts/alt-1b5213cfee45",
           "mcp_calls": 2
@@ -2141,7 +2230,7 @@
           "n": 8,
           "action": "At 390 px, 3 times: a price alert is made over MCP and its page opened alone (#/alerts/<alert>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delete\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the alert card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting.",
-          "observed": "alert page, the background check: not-found after 3.0 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "alert page, the background check: not-found after 3.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.2 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 2.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-08.png",
           "url_route": "#/alerts/alt-0fb1144d6b45",
           "mcp_calls": 6
@@ -2150,7 +2239,7 @@
           "n": 9,
           "action": "At 390 px, 3 times: a listing of one seat is made over MCP and its page opened alone (#/listings/<listing>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing, then use the browser's Back and open the address again; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delist\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the listing card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting. Back shows the page before; the address opened again shows Not found.",
-          "observed": "listing page, the background check: not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.2 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "listing page, the background check: not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.2 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-09.png",
           "url_route": "#/listings/lst-95ef7494fce9",
           "mcp_calls": 9
@@ -2159,7 +2248,7 @@
           "n": 10,
           "action": "At 1360 px, 2 times: a price alert is made over MCP and its page opened alone (#/alerts/<alert>), then the run is reset over Infra MCP (env.reset), so it no longer exists. With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delete\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the alert card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting.",
-          "observed": "alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.1 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.5 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.8 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 2.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-10.png",
           "url_route": "#/alerts/alt-fd32a4314057",
           "mcp_calls": 4
@@ -2168,7 +2257,7 @@
           "n": 11,
           "action": "At 1360 px, 3 times: a listing of one seat is made over MCP and its page opened alone (#/listings/<listing>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing, then use the browser's Back and open the address again; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delist\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the listing card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting. Back shows the page before; the address opened again shows Not found.",
-          "observed": "listing page, the background check: not-found after 4.0 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "listing page, the background check: not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.8 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-11.png",
           "url_route": "#/listings/lst-80b26e187640",
           "mcp_calls": 9
@@ -2186,7 +2275,7 @@
           "n": 13,
           "action": "Five times, a page that names one record is opened alone and the run is then reset over Infra MCP (env.reset), clicking nothing: a sale (#/sales/<sale>, a listing sold by an Infra sale.create event), a purchase (#/purchases/<purchase>, bought over MCP), a claim (#/claims/<claim>, filed over MCP on the late Chicago purchase), an event announced after the dataset clock (#/show/<show>, the clock moved over Infra MCP past its announcement) and its Sell form (#/sell/<show>).",
           "expected": "Each page shows its record, then, within one background check of the reset, Turnrow's Not found page, tab \"Not found · Turnrow\", with the status line saying what the page showed is no longer on Turnrow. The event's two pages keep that status line and read the event no more while nothing changes (7 s each).",
-          "observed": "sale: sales → Not found after 2.0 s, \"What this page showed is no longer on Turnrow.\"; purchase: purchases → Not found after 4.0 s, \"What this page showed is no longer on Turnrow.\"; claim: claims → Not found after 1.5 s, \"What this page showed is no longer on Turnrow.\"; event: show → Not found after 2.0 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads); Sell form: sell → Not found after 1.0 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads)",
+          "observed": "sale: sales → Not found after 4.0 s, \"What this page showed is no longer on Turnrow.\"; purchase: purchases → Not found after 4.0 s, \"What this page showed is no longer on Turnrow.\"; claim: claims → Not found after 1.5 s, \"What this page showed is no longer on Turnrow.\"; event: show → Not found after 2.0 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads); Sell form: sell → Not found after 1.0 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads)",
           "screenshot": "d1-13.png",
           "url_route": "#/sell/show-u2-270701",
           "mcp_calls": 5
@@ -2258,7 +2347,7 @@
           "n": 2,
           "action": "At 1360 px, on the Hertha BSC v SV Darmstadt 98 event page, choose \"Soonest delivery\" while Turnrow is slow to answer the tickets read (held back until checked); then click the Sales tab while its read is held back the same way.",
           "expected": "While the sort waits, the event page stays with its tab title, dimmed, and the status line says \"Loading…\"; then the tickets show soonest delivery first and \"Up to date.\". The Sales tab changes the tab title at once to \"Loading… · Turnrow\", with the loading panel, before its read answers; then \"Sales · Turnrow\".",
-          "observed": "Sort held: \"Loading…\", page opacity 0.55, tab \"Hertha BSC v SV Darmstadt 98 · Turnrow\"; then \"13 listings for 2 tickets, soonest delivery first\", \"Up to date.\"; Sales held: tab \"Loading… · Turnrow\" with the loading panel; then tab \"Sales · Turnrow\", 31 sales as MCP returns",
+          "observed": "Sort held: \"Loading…\", page opacity 0.55176, tab \"Hertha BSC v SV Darmstadt 98 · Turnrow\"; then \"13 listings for 2 tickets, soonest delivery first\", \"Up to date.\"; Sales held: tab \"Loading… · Turnrow\" with the loading panel; then tab \"Sales · Turnrow\", 31 sales as MCP returns",
           "screenshot": "v1-02.png",
           "url_route": "#/sales",
           "mcp_calls": 1
@@ -2267,7 +2356,7 @@
           "n": 3,
           "action": "At 1360 px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked), then untick the seat. Then open \"Set price alert\" on the event page, enter €1,000 as the maximum and click \"Save alert\" while the read of the listing that already fits is held back the same way.",
           "expected": "While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with \"Working out your payout…\" under it; then the payout for €31 replaces it, and with the seat unticked the box asks for seats and a price again. After \"already fits\", the dialog says it is looking up that listing while the read waits, then shows the listing.",
-          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557447); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
+          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557431); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
           "screenshot": "v1-03.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 2
@@ -2276,7 +2365,7 @@
           "n": 4,
           "action": "At 390 px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked), then untick the seat. Then open \"Set price alert\" on the event page, enter €1,000 as the maximum and click \"Save alert\" while the read of the listing that already fits is held back the same way.",
           "expected": "While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with \"Working out your payout…\" under it; then the payout for €31 replaces it, and with the seat unticked the box asks for seats and a price again. After \"already fits\", the dialog says it is looking up that listing while the read waits, then shows the listing.",
-          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557417); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
+          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557431); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
           "screenshot": "v1-04.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 2
@@ -2431,6 +2520,603 @@
       ]
     },
     {
+      "id": "f1",
+      "title": "Finished records: a sold listing keeps its price, a failed sale and a past event read the same on every page, and the search box keeps its words",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 1360 px: open Sales and find the sale for Hertha BSC v Karlsruher SC of 29 March 2025 (Block 25 Row 10 Seats 5 and 6, never transferred); open that event's page; then open My tickets and \"Past events\" and find the same seats.",
+          "expected": "Sales says \"Failed: not delivered\"; the event page and My tickets both say \"Sale failed: not delivered\", never \"Sold, awaiting transfer\"; neither page scrolls sideways; over MCP the tickets read sale_failed and the sale failed.",
+          "observed": "Sales: \"Failed: not delivered\"; event page: \"Block 25 · Row 10 · Seats 5–6 · Sale failed: not delivered\"; My tickets: \"Sale failed: not delivered\", \"Sale failed: not delivered\"; page widths 1360 and 1360 px; MCP: tickets sale_failed, sale_failed, sale failed",
+          "screenshot": "f1-01.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 2
+        },
+        {
+          "n": 2,
+          "action": "At 1360 px: Ronja Räubertochter seats 14 and 15 were sold over Infra and transferred over MCP, and then the event was cancelled (Infra). Open Sales, then the event page, then My tickets and \"Past events\".",
+          "expected": "Sales says \"Event cancelled\" for the sale; the event page and My tickets say \"Sale cancelled: event cancelled\" for the seats, never \"Transferred\" or \"Sold, awaiting transfer\"; over MCP the sale reads cancelled_show with its payout cancelled and the tickets read sale_cancelled.",
+          "observed": "Sales: \"Event cancelled\"; event page: \"Balkon links · Row 4 · Seats 14–15 · Sale cancelled: event cancelled\"; My tickets: \"Sale cancelled: event cancelled\", \"Sale cancelled: event cancelled\"; MCP: sale cancelled_show, payout cancelled, tickets sale_cancelled, sale_cancelled",
+          "screenshot": "f1-02.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 2
+        },
+        {
+          "n": 3,
+          "action": "At 1360 px: a price alert for 2 tickets in Block A of Hertha BSC v SV Darmstadt 98 was set off by another fan's pair, which was then removed (Infra market.update); another in Block B was set off by a pair still on sale. Open Price alerts.",
+          "expected": "That alert says the listing is no longer available, with no \"View tickets\"; alerts found for events whose resale has closed or that are cancelled say so; an alert whose listing can still be bought (the same in Block B, left on sale) keeps \"View tickets\". Each agrees with listings.get over MCP; the page does not scroll sideways.",
+          "observed": "Found lines: 18 gone, 1 live; the removed pair: \"That listing is no longer available.\"; MCP listings.get agrees for all 19",
+          "screenshot": "f1-03.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 20
+        },
+        {
+          "n": 4,
+          "action": "At 1360 px: open each tab, the Darmstadt and Karlsruher event pages and the Sell page, with My tickets' \"Past events\" open.",
+          "expected": "No badge or table header breaks inside a word anywhere (each word on one line), and no page scrolls sideways.",
+          "observed": "explore: 162 badges; wallet: 224 badges; listings: 35 badges; sales: 32 badges; payments: 34 badges; purchases: 14 badges; claims: 2 badges; alerts: 28 badges; notices: 0 badges; show/show-hertha-darmstadt-1212: 2 badges; show/show-hertha-karlsruhe-250329: 2 badges; sell/show-haensel-und-gretel-1212: 0 badges; MCP: 156 wallet tickets",
+          "screenshot": "f1-04.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "At 1360 px: on My tickets, find Hertha BSC v Karlsruher SC of 10 August 2025 (an ended event, the seats never sold); then open its event page.",
+          "expected": "Both say \"Used\" for the seats, never \"In your wallet\" on one page and \"Used\" on the other; the event page does not scroll sideways.",
+          "observed": "My tickets: \"Used\", \"Used\"; event page: \"Block 25 · Row 10 · Seats 5–6 · Used\" (1360 px wide); MCP: the show ended, tickets held, held",
+          "screenshot": "f1-05.png",
+          "url_route": "#/show/show-hertha-karlsruhe-250810",
+          "mcp_calls": 2
+        },
+        {
+          "n": 6,
+          "action": "At 1360 px: Parkett rechts Row 6 Seats 7 and 8 of Hänsel und Gretel were listed over MCP at €90.00 to match the lowest with a €30.00 floor; an Infra sale.create sold both at the clock, and an Infra market.update then added another fan's pair in Parkett rechts at €50.00. Open My listings and find that listing.",
+          "expected": "The sold listing still shows €90.00 per ticket and €81.00 each after fees, with \"your price was €90.00 and the floor €30.00\", as over MCP and as the sale (2 × €90.00); the page does not scroll sideways.",
+          "observed": "Card: Sold, \"€90.00 per ticket\", \"You receive €81.00 each after fees · resale cap €102.00\", \"Matched the lowest in your section; your price was €90.00 and the floor €30.00.\" (1360 px wide); MCP: €90.00, sale 2 × €90.00",
+          "screenshot": "f1-06.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 7,
+          "action": "At 1360 px: with seats 9 and 10 listed over MCP at €95.00, type \"Karlsruher\" in the search box at the top without searching; take the listing down with \"Delist\" (confirm); click on the page away from the box, and an Infra market.update reprices a listing elsewhere, so that the background check draws My listings anew.",
+          "expected": "The typed words stay in the box after the delist is saved and after the background check's redraw.",
+          "observed": "After \"Listing taken down\": \"Karlsruher\"; after the background check: \"Karlsruher\"; MCP: the listing delisted",
+          "screenshot": "f1-07.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 8,
+          "action": "At 1360 px: with \"Karlsruher\" still typed in the search box, open Sales; then type \"Karlsruher\" again and press Enter.",
+          "expected": "Opening another page empties the box; searching shows the results for \"Karlsruher\" with the word in the box.",
+          "observed": "On Sales: \"\"; after searching: #/explore/Karlsruher, box \"Karlsruher\", 3 cards; MCP: shows.search finds 3",
+          "screenshot": "f1-08.png",
+          "url_route": "#/explore/Karlsruher",
+          "mcp_calls": 1
+        },
+        {
+          "n": 9,
+          "action": "At 1360 px: on Explore, type \"Hertha\" in the search box without searching and choose the category Sports; then open Hertha BSC v SV Darmstadt 98, choose the cheapest pair, type a maximum total €1.00 above its total, choose the lowest price limit that still includes it (which closes the checkout) and choose the same pair again.",
+          "expected": "The typed words stay in the box when the category redraws Explore; the typed maximum total is back when the same pair is chosen again under the price limit.",
+          "observed": "Explore #/explore//sports: box \"Hertha\"; after the price limit (€30.00) the checkout was closed; the same pair again: maximum \"28.40\" (MCP total €27.40)",
+          "screenshot": "f1-09.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//lst-f1-b//3000",
+          "mcp_calls": 1
+        },
+        {
+          "n": 10,
+          "action": "At 1360 px: a price alert for 8 tickets of Hertha BSC v SV Darmstadt 98 is set over MCP (the page offers 1 to 6). On Price alerts, click \"Edit\" on it, change only the maximum, and save.",
+          "expected": "The dialog shows the alert's own number of tickets, and the save keeps it: only the maximum changes.",
+          "observed": "Edit showed 8 tickets; MCP after the save: 8 tickets at most €25.00",
+          "screenshot": "f1-10.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 2
+        },
+        {
+          "n": 11,
+          "action": "At 1360 px: with seats 9 and 10 listed over MCP at €95.00 (all together), click \"Edit\" on My listings and type €97.00; meanwhile a separate MCP session changes that listing's split to \"any number\". Click \"Save changes\"; then click it again.",
+          "expected": "Turnrow refuses the first save (the page was behind); the dialog opens again with €97.00 still typed, the split showing \"any number\" as now saved, and a line naming Split as changed elsewhere. The second save is made with both.",
+          "observed": "After the refusal: price \"97.00\", split \"any\", \"Something changed elsewhere, so nothing was saved. What you entered is kept, except what was changed elsewhere and now shows as saved: Split. Check it, then save again.\"; MCP after the second save: €97.00, split any",
+          "screenshot": "f1-11.png",
+          "url_route": "#/listings",
+          "mcp_calls": 4
+        },
+        {
+          "n": 12,
+          "action": "At 1360 px: on Hertha BSC v SV Darmstadt 98, click \"Set price alert\", choose 3 tickets, type a maximum of €30.00, untick \"Seats together only\" and tick the first section; meanwhile an Infra market.update changes another fan's listing elsewhere. Click \"Save alert\"; then click it again.",
+          "expected": "Turnrow refuses the first save; the dialog opens again with every choice kept (nothing in it was changed elsewhere), and the second save sets the alert with them.",
+          "observed": "After the refusal: 3 tickets, max \"30.00\", seats together unticked, the section ticked; \"Something changed elsewhere, so nothing was saved. What you entered is kept. Check it, then save again.\"; MCP: the alert for 3 at most €30.00 in 1 section",
+          "screenshot": "f1-12.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 13,
+          "action": "At 1360 px: on Sell tickets for Hänsel und Gretel, tick Parkett rechts Row 6 Seats 9 and 10 and type a price of €96.00; meanwhile a separate MCP session lists seat 10 on its own. Click \"List tickets\".",
+          "expected": "Turnrow refuses it (the page was behind) and lists nothing from the page; the form is drawn anew with seat 9 still ticked and €96.00 still typed, and it says seat 10 can no longer be listed.",
+          "observed": "After the refusal: seat 9 ticked, seat 10 no longer offered, price \"96.00\"; \"Something changed elsewhere, so nothing was listed. What you entered is kept, except Parkett rechts · Row 6 · Seat 10, which can no longer be listed. Check it, then list again.\"; MCP: only the separate listing of PR-6-10 is up",
+          "screenshot": "f1-13.png",
+          "url_route": "#/sell/show-haensel-und-gretel-1212",
+          "mcp_calls": 3
+        },
+        {
+          "n": 14,
+          "action": "At 1360 px: click \"Edit\" on a listing (seats 9 and 10, listed over MCP at €95.00) and type €97.00; an Infra market.update changes another fan's listing; click \"Save changes\". Another such change; click \"Save changes\" again; then \"Cancel\". The same with \"Edit\" on a price alert (maximum €16.00) and \"Set price alert\" on Hertha BSC v SV Darmstadt 98 (maximum €12.00).",
+          "expected": "Turnrow refuses both saves; after each the dialog is open again with the typed amount and says that nothing was saved, and its button on the page reads aria-expanded \"true\". After Cancel the focus is on that button, which reads \"false\". Over MCP nothing was changed.",
+          "observed": "Edit listing: kept after both refusals, \"Something changed elsewhere, so nothing was saved. What you entered is kept. Check it, then save again.\", the focus back on its button after Cancel; Edit price alert: kept after both refusals, \"Something changed elsewhere, so nothing was saved. What you entered is kept. Check it, then save again.\", the focus back on its button after Cancel; Set price alert: kept after both refusals, \"Something changed elsewhere, so nothing was saved. What you entered is kept. Check it, then save again.\", the focus back on its button after Cancel; MCP: the listing still €95.00, 31 alerts as before",
+          "screenshot": "f1-14.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 6
+        },
+        {
+          "n": 15,
+          "action": "At 1360 px: on Sales, click \"Transfer tickets\" on the sale of Parkett rechts Row 6 Seats 7 and 8 and type the buyer's address; an Infra market.update changes another fan's listing; click \"Transfer\". Another such change; click \"Transfer\" again.",
+          "expected": "Turnrow refuses both; after each the dialog is open again with the address and says that nothing was transferred and to transfer again. Over MCP the sale still awaits delivery.",
+          "observed": "After both refusals: address \"buyer-f1@market.turnrow.example\", \"Something changed elsewhere, so nothing was transferred. What you entered is kept. Check it, then transfer again.\"; MCP: the sale awaiting_delivery",
+          "screenshot": "f1-15.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 16,
+          "action": "At 1360 px: click \"Cancel\" in that dialog.",
+          "expected": "The dialog closes, and the focus is on the sale's \"Transfer tickets\" button, which reads aria-expanded \"false\".",
+          "observed": "Focus on \"Transfer tickets\", aria-expanded \"false\"; MCP: the sale awaiting_delivery",
+          "screenshot": "f1-16.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 17,
+          "action": "At 1360 px: the Chicago purchase (Parkett links Row 7 Seats 4 and 5) was delivered over Infra. On Purchases, click \"Report a problem\" on it, tick both seats and type a note; meanwhile a separate MCP session lists seat 4. Click \"Send to the guarantee team\".",
+          "expected": "Turnrow refuses it; the dialog opens again with seat 5 ticked and the note kept, offers seat 4 no longer, and names it as one that can no longer be claimed. It says that nothing was sent and to send again.",
+          "observed": "Offered: PL-7-5 ticked; \"Something changed elsewhere, so nothing was sent. What you entered is kept, except Parkett links · Row 7 · Seat 4, which can no longer be claimed. Check it, then send again.\"; MCP: 0 claims on the purchase",
+          "screenshot": "f1-17.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 3
+        },
+        {
+          "n": 18,
+          "action": "At 1360 px: an Infra market.update changes another fan's listing; click \"Send to the guarantee team\" again; then \"Cancel\".",
+          "expected": "Turnrow refuses it again; the dialog is open again with seat 5 and the note. After Cancel the focus is on \"Report a problem\", which reads aria-expanded \"false\"; no claim was filed.",
+          "observed": "Kept: PL-7-5 ticked, note \"Both codes were refused at the door.\"; the focus back on \"Report a problem\"; MCP: 0 claims on the purchase",
+          "screenshot": "f1-18.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 2
+        },
+        {
+          "n": 19,
+          "action": "At 1360 px: on My tickets, \"Past events\", find Weihnachtskonzert 2025 of 14 December 2025 (one of its two seats was cancelled by the issuer); then open its event page.",
+          "expected": "My tickets says \"Used\" for one seat and \"Void\" for the other; the event page names both seats and says \"Used, Void\".",
+          "observed": "My tickets: Used, Void; event page: \"Balkon links · Row 7 · Seats 12–13 · Used, Void\"; MCP: tickets held, void",
+          "screenshot": "f1-19.png",
+          "url_route": "#/show/show-weihnachtskonzert-2025-251214",
+          "mcp_calls": 1
+        },
+        {
+          "n": 20,
+          "action": "At 1360 px: open \"Transfer tickets\" and then \"Report a problem\"; in the address and in the note, type a few words, then text up to the field's limit (200 and 1,000 characters), then remove one character. In \"Report a problem\", fill the note again and press the button after an Infra market.update changed another fan's listing.",
+          "expected": "\"At most 200 characters.\" and \"At most 1,000 characters.\" show only while their field is full, also in the dialog opened again after the refusal; a screen reader is given the line exactly when it shows.",
+          "observed": "\"At most 200 characters.\": not on opening nor after a few words, shown when full, gone at 199 characters; \"At most 1,000 characters.\": not on opening nor after a few words, shown when full, gone at 999 characters; shown again with the full note after the refusal; MCP: 0 claims on the purchase",
+          "screenshot": "f1-20.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 21,
+          "action": "At 390 px: open Sales and find the sale for Hertha BSC v Karlsruher SC of 29 March 2025 (Block 25 Row 10 Seats 5 and 6, never transferred); open that event's page; then open My tickets and \"Past events\" and find the same seats.",
+          "expected": "Sales says \"Failed: not delivered\"; the event page and My tickets both say \"Sale failed: not delivered\", never \"Sold, awaiting transfer\"; neither page scrolls sideways; over MCP the tickets read sale_failed and the sale failed.",
+          "observed": "Sales: \"Failed: not delivered\"; event page: \"Block 25 · Row 10 · Seats 5–6 · Sale failed: not delivered\"; My tickets: \"Sale failed: not delivered\", \"Sale failed: not delivered\"; page widths 390 and 390 px; MCP: tickets sale_failed, sale_failed, sale failed",
+          "screenshot": "f1-21.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 2
+        },
+        {
+          "n": 22,
+          "action": "At 390 px: Ronja Räubertochter seats 14 and 15 were sold over Infra and transferred over MCP, and then the event was cancelled (Infra). Open Sales, then the event page, then My tickets and \"Past events\".",
+          "expected": "Sales says \"Event cancelled\" for the sale; the event page and My tickets say \"Sale cancelled: event cancelled\" for the seats, never \"Transferred\" or \"Sold, awaiting transfer\"; over MCP the sale reads cancelled_show with its payout cancelled and the tickets read sale_cancelled.",
+          "observed": "Sales: \"Event cancelled\"; event page: \"Balkon links · Row 4 · Seats 14–15 · Sale cancelled: event cancelled\"; My tickets: \"Sale cancelled: event cancelled\", \"Sale cancelled: event cancelled\"; MCP: sale cancelled_show, payout cancelled, tickets sale_cancelled, sale_cancelled",
+          "screenshot": "f1-22.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 2
+        },
+        {
+          "n": 23,
+          "action": "At 390 px: a price alert for 2 tickets in Block A of Hertha BSC v SV Darmstadt 98 was set off by another fan's pair, which was then removed (Infra market.update); another in Block B was set off by a pair still on sale. Open Price alerts.",
+          "expected": "That alert says the listing is no longer available, with no \"View tickets\"; alerts found for events whose resale has closed or that are cancelled say so; an alert whose listing can still be bought (the same in Block B, left on sale) keeps \"View tickets\". Each agrees with listings.get over MCP; the page does not scroll sideways.",
+          "observed": "Found lines: 18 gone, 1 live; the removed pair: \"That listing is no longer available.\"; MCP listings.get agrees for all 19",
+          "screenshot": "f1-23.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 20
+        },
+        {
+          "n": 24,
+          "action": "At 390 px: open each tab, the Darmstadt and Karlsruher event pages and the Sell page, with My tickets' \"Past events\" open.",
+          "expected": "No badge or table header breaks inside a word anywhere (each word on one line), and no page scrolls sideways.",
+          "observed": "explore: 162 badges; wallet: 224 badges; listings: 40 badges; sales: 32 badges; payments: 34 badges; purchases: 14 badges; claims: 2 badges; alerts: 31 badges; notices: 0 badges; show/show-hertha-darmstadt-1212: 2 badges; show/show-hertha-karlsruhe-250329: 2 badges; sell/show-haensel-und-gretel-1212: 0 badges; MCP: 156 wallet tickets",
+          "screenshot": "f1-24.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 1
+        },
+        {
+          "n": 25,
+          "action": "At 390 px: on My tickets, find Hertha BSC v Karlsruher SC of 10 August 2025 (an ended event, the seats never sold); then open its event page.",
+          "expected": "Both say \"Used\" for the seats, never \"In your wallet\" on one page and \"Used\" on the other; the event page does not scroll sideways.",
+          "observed": "My tickets: \"Used\", \"Used\"; event page: \"Block 25 · Row 10 · Seats 5–6 · Used\" (390 px wide); MCP: the show ended, tickets held, held",
+          "screenshot": "f1-25.png",
+          "url_route": "#/show/show-hertha-karlsruhe-250810",
+          "mcp_calls": 2
+        },
+        {
+          "n": 26,
+          "action": "At 390 px: Parkett rechts Row 6 Seats 7 and 8 of Hänsel und Gretel were listed over MCP at €90.00 to match the lowest with a €30.00 floor; an Infra sale.create sold both at the clock, and an Infra market.update then added another fan's pair in Parkett rechts at €50.00. Open My listings and find that listing.",
+          "expected": "The sold listing still shows €90.00 per ticket and €81.00 each after fees, with \"your price was €90.00 and the floor €30.00\", as over MCP and as the sale (2 × €90.00); the page does not scroll sideways.",
+          "observed": "Card: Sold, \"€90.00 per ticket\", \"You receive €81.00 each after fees · resale cap €102.00\", \"Matched the lowest in your section; your price was €90.00 and the floor €30.00.\" (390 px wide); MCP: €90.00, sale 2 × €90.00",
+          "screenshot": "f1-26.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 27,
+          "action": "At 390 px: with seats 9 and 10 listed over MCP at €95.00, type \"Karlsruher\" in the search box at the top without searching; take the listing down with \"Delist\" (confirm); click on the page away from the box, and an Infra market.update reprices a listing elsewhere, so that the background check draws My listings anew.",
+          "expected": "The typed words stay in the box after the delist is saved and after the background check's redraw.",
+          "observed": "After \"Listing taken down\": \"Karlsruher\"; after the background check: \"Karlsruher\"; MCP: the listing delisted",
+          "screenshot": "f1-27.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 28,
+          "action": "At 390 px: with \"Karlsruher\" still typed in the search box, open Sales; then type \"Karlsruher\" again and press Enter.",
+          "expected": "Opening another page empties the box; searching shows the results for \"Karlsruher\" with the word in the box.",
+          "observed": "On Sales: \"\"; after searching: #/explore/Karlsruher, box \"Karlsruher\", 3 cards; MCP: shows.search finds 3",
+          "screenshot": "f1-28.png",
+          "url_route": "#/explore/Karlsruher",
+          "mcp_calls": 1
+        },
+        {
+          "n": 29,
+          "action": "At 390 px: on Explore, type \"Hertha\" in the search box without searching and choose the category Sports; then open Hertha BSC v SV Darmstadt 98, choose the cheapest pair, type a maximum total €1.00 above its total, choose the lowest price limit that still includes it (which closes the checkout) and choose the same pair again.",
+          "expected": "The typed words stay in the box when the category redraws Explore; the typed maximum total is back when the same pair is chosen again under the price limit.",
+          "observed": "Explore #/explore//sports: box \"Hertha\"; after the price limit (€30.00) the checkout was closed; the same pair again: maximum \"28.40\" (MCP total €27.40)",
+          "screenshot": "f1-29.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//lst-f1-b//3000",
+          "mcp_calls": 1
+        },
+        {
+          "n": 30,
+          "action": "At 390 px: a price alert for 9 tickets of Hertha BSC v SV Darmstadt 98 is set over MCP (the page offers 1 to 6). On Price alerts, click \"Edit\" on it, change only the maximum, and save.",
+          "expected": "The dialog shows the alert's own number of tickets, and the save keeps it: only the maximum changes.",
+          "observed": "Edit showed 9 tickets; MCP after the save: 9 tickets at most €25.00",
+          "screenshot": "f1-30.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 2
+        },
+        {
+          "n": 31,
+          "action": "At 390 px: with seats 9 and 10 listed over MCP at €95.00 (all together), click \"Edit\" on My listings and type €97.00; meanwhile a separate MCP session changes that listing's split to \"any number\". Click \"Save changes\"; then click it again.",
+          "expected": "Turnrow refuses the first save (the page was behind); the dialog opens again with €97.00 still typed, the split showing \"any number\" as now saved, and a line naming Split as changed elsewhere. The second save is made with both.",
+          "observed": "After the refusal: price \"97.00\", split \"any\", \"Something changed elsewhere, so nothing was saved. What you entered is kept, except what was changed elsewhere and now shows as saved: Split. Check it, then save again.\"; MCP after the second save: €97.00, split any",
+          "screenshot": "f1-31.png",
+          "url_route": "#/listings",
+          "mcp_calls": 4
+        },
+        {
+          "n": 32,
+          "action": "At 390 px: on Hertha BSC v SV Darmstadt 98, click \"Set price alert\", choose 3 tickets, type a maximum of €31.00, untick \"Seats together only\" and tick the first section; meanwhile an Infra market.update changes another fan's listing elsewhere. Click \"Save alert\"; then click it again.",
+          "expected": "Turnrow refuses the first save; the dialog opens again with every choice kept (nothing in it was changed elsewhere), and the second save sets the alert with them.",
+          "observed": "After the refusal: 3 tickets, max \"31.00\", seats together unticked, the section ticked; \"Something changed elsewhere, so nothing was saved. What you entered is kept. Check it, then save again.\"; MCP: the alert for 3 at most €31.00 in 1 section",
+          "screenshot": "f1-32.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 1
+        },
+        {
+          "n": 33,
+          "action": "At 390 px: on Sell tickets for Hänsel und Gretel, tick Parkett rechts Row 6 Seats 9 and 10 and type a price of €96.00; meanwhile a separate MCP session lists seat 10 on its own. Click \"List tickets\".",
+          "expected": "Turnrow refuses it (the page was behind) and lists nothing from the page; the form is drawn anew with seat 9 still ticked and €96.00 still typed, and it says seat 10 can no longer be listed.",
+          "observed": "After the refusal: seat 9 ticked, seat 10 no longer offered, price \"96.00\"; \"Something changed elsewhere, so nothing was listed. What you entered is kept, except Parkett rechts · Row 6 · Seat 10, which can no longer be listed. Check it, then list again.\"; MCP: only the separate listing of PR-6-10 is up",
+          "screenshot": "f1-33.png",
+          "url_route": "#/sell/show-haensel-und-gretel-1212",
+          "mcp_calls": 3
+        },
+        {
+          "n": 34,
+          "action": "At 390 px: click \"Edit\" on a listing (seats 9 and 10, listed over MCP at €95.00) and type €97.00; an Infra market.update changes another fan's listing; click \"Save changes\". Another such change; click \"Save changes\" again; then \"Cancel\". The same with \"Edit\" on a price alert (maximum €16.00) and \"Set price alert\" on Hertha BSC v SV Darmstadt 98 (maximum €12.00).",
+          "expected": "Turnrow refuses both saves; after each the dialog is open again with the typed amount and says that nothing was saved, and its button on the page reads aria-expanded \"true\". After Cancel the focus is on that button, which reads \"false\". Over MCP nothing was changed.",
+          "observed": "Edit listing: kept after both refusals, \"Something changed elsewhere, so nothing was saved. What you entered is kept. Check it, then save again.\", the focus back on its button after Cancel; Edit price alert: kept after both refusals, \"Something changed elsewhere, so nothing was saved. What you entered is kept. Check it, then save again.\", the focus back on its button after Cancel; Set price alert: kept after both refusals, \"Something changed elsewhere, so nothing was saved. What you entered is kept. Check it, then save again.\", the focus back on its button after Cancel; MCP: the listing still €95.00, 34 alerts as before",
+          "screenshot": "f1-34.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 6
+        },
+        {
+          "n": 35,
+          "action": "At 390 px: on Sales, click \"Transfer tickets\" on the sale of Parkett rechts Row 6 Seats 7 and 8 and type the buyer's address; an Infra market.update changes another fan's listing; click \"Transfer\". Another such change; click \"Transfer\" again.",
+          "expected": "Turnrow refuses both; after each the dialog is open again with the address and says that nothing was transferred and to transfer again. Over MCP the sale still awaits delivery.",
+          "observed": "After both refusals: address \"buyer-f1@market.turnrow.example\", \"Something changed elsewhere, so nothing was transferred. What you entered is kept. Check it, then transfer again.\"; MCP: the sale awaiting_delivery",
+          "screenshot": "f1-35.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 36,
+          "action": "At 390 px: click \"Cancel\" in that dialog.",
+          "expected": "The dialog closes, and the focus is on the sale's \"Transfer tickets\" button, which reads aria-expanded \"false\".",
+          "observed": "Focus on \"Transfer tickets\", aria-expanded \"false\"; MCP: the sale awaiting_delivery",
+          "screenshot": "f1-36.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 37,
+          "action": "At 390 px: the Chicago purchase (Parkett links Row 7 Seats 4 and 5) was delivered over Infra. On Purchases, click \"Report a problem\" on it, tick both seats and type a note; meanwhile a separate MCP session lists seat 4. Click \"Send to the guarantee team\".",
+          "expected": "Turnrow refuses it; the dialog opens again with seat 5 ticked and the note kept, offers seat 4 no longer, and names it as one that can no longer be claimed. It says that nothing was sent and to send again.",
+          "observed": "Offered: PL-7-5 ticked; \"Something changed elsewhere, so nothing was sent. What you entered is kept, except Parkett links · Row 7 · Seat 4, which can no longer be claimed. Check it, then send again.\"; MCP: 0 claims on the purchase",
+          "screenshot": "f1-37.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 3
+        },
+        {
+          "n": 38,
+          "action": "At 390 px: an Infra market.update changes another fan's listing; click \"Send to the guarantee team\" again; then \"Cancel\".",
+          "expected": "Turnrow refuses it again; the dialog is open again with seat 5 and the note. After Cancel the focus is on \"Report a problem\", which reads aria-expanded \"false\"; no claim was filed.",
+          "observed": "Kept: PL-7-5 ticked, note \"Both codes were refused at the door.\"; the focus back on \"Report a problem\"; MCP: 0 claims on the purchase",
+          "screenshot": "f1-38.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 2
+        },
+        {
+          "n": 39,
+          "action": "At 390 px: on My tickets, \"Past events\", find Weihnachtskonzert 2025 of 14 December 2025 (one of its two seats was cancelled by the issuer); then open its event page.",
+          "expected": "My tickets says \"Used\" for one seat and \"Void\" for the other; the event page names both seats and says \"Used, Void\".",
+          "observed": "My tickets: Used, Void; event page: \"Balkon links · Row 7 · Seats 12–13 · Used, Void\"; MCP: tickets held, void",
+          "screenshot": "f1-39.png",
+          "url_route": "#/show/show-weihnachtskonzert-2025-251214",
+          "mcp_calls": 1
+        },
+        {
+          "n": 40,
+          "action": "At 390 px: open \"Transfer tickets\" and then \"Report a problem\"; in the address and in the note, type a few words, then text up to the field's limit (200 and 1,000 characters), then remove one character. In \"Report a problem\", fill the note again and press the button after an Infra market.update changed another fan's listing.",
+          "expected": "\"At most 200 characters.\" and \"At most 1,000 characters.\" show only while their field is full, also in the dialog opened again after the refusal; a screen reader is given the line exactly when it shows.",
+          "observed": "\"At most 200 characters.\": not on opening nor after a few words, shown when full, gone at 199 characters; \"At most 1,000 characters.\": not on opening nor after a few words, shown when full, gone at 999 characters; shown again with the full note after the refusal; MCP: 0 claims on the purchase",
+          "screenshot": "f1-40.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "f2",
+      "title": "Refused saves: the message is on screen, and ticks, unticks and choices are kept",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 1360 px, on My listings with \"Edit\" at the top of the screen: click it, choose \"Match the lowest\" with a floor of €40.00 and \"Sell any number of seats\"; an Infra market.update makes the save stale; \"Save changes\" twice. Then \"Edit\" again, back to \"Fixed price\", while the price is changed over MCP to €96.00; \"Save changes\" twice.",
+          "expected": "Each refusal is said on screen in the dialog. Each second save sends only what the person changed: the pricing, floor and split; then the fixed pricing, with the €96.00 set elsewhere kept.",
+          "observed": "Messages on screen at y=666 with the page scrolled 786 px and on screen at y=666 with the page scrolled 812 px; sent {\"pricing\":\"match_lowest\",\"floor_cents\":4000,\"split_rule\":\"any\"}, then {\"pricing\":\"fixed\",\"floor_cents\":null}; MCP: fixed, , any, 9600",
+          "screenshot": "f2-01.png",
+          "url_route": "#/listings",
+          "mcp_calls": 3
+        },
+        {
+          "n": 2,
+          "action": "At 1360 px, on Price alerts: \"Edit\" the alert for 5 tickets, choose 1, while its maximum is changed over MCP to €16.00; \"Save changes\" twice. On Hertha BSC v SV Darmstadt 98, \"Set price alert\": 1 ticket, €12.00, untick \"Seats together only\", tick two sections and untick the second; an Infra market.update makes it stale; \"Save alert\" twice. Then once more for 3 tickets with \"Seats together only\" unticked and ticked again, a section ticked and unticked, and first a maximum of €0.50, which the dialog refuses itself.",
+          "expected": "Each refusal, the dialog's own too, is said on screen in the dialog. The first save sends only the number of tickets; the new alerts hold the ticks and unticks as they were left.",
+          "observed": "Messages on screen at y=523 with the page scrolled 340 px; on screen at y=755 with the page scrolled 178 px; on screen at y=755 with the page scrolled 178 px; sent {\"quantity\":1}; MCP: [1,1600,false,null], [1,1200,false,[\"A\"]], [3,1100,true,null]",
+          "screenshot": "f2-02.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 4
+        },
+        {
+          "n": 3,
+          "action": "At 1360 px, on Purchases: \"Report a problem\" with the Chicago purchase, whose seat 4 the issuer cancelled (offered ticked); untick it, tick seat 5, choose a refund and type a note; an Infra market.update makes it stale; \"Send to the guarantee team\". Look; then send again.",
+          "expected": "The refusal is said on screen in the dialog, seat 4 unticked, seat 5 ticked, a refund chosen; the claim is filed for seat 5 alone, asking for a refund.",
+          "observed": "Message on screen at y=715 with the page scrolled 404 px; MCP: a claim for PL-7-5, asking for a refund",
+          "screenshot": "f2-03.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "At 1360 px, on Sales: \"Transfer tickets\" with the buyer's address, made stale by an Infra market.update; \"Transfer\" twice. On Sell tickets for Ronja Räubertochter: tick both seats and untick the first, \"Sell any number of seats\", the last delivery offered, \"Match the lowest\" and back to \"Fixed price\", a price; stale in the same way; \"List tickets\" twice.",
+          "expected": "Both refusals are said on screen, in the dialog and beside \"List tickets\"; the sale is then delivered, and the one ticked seat is listed with those choices.",
+          "observed": "Messages on screen at y=492 with the page scrolled 695 px and on screen at y=781 with the page scrolled 968 px; MCP: the sale delivered, listed BL-4-15 any, fixed",
+          "screenshot": "f2-04.png",
+          "url_route": "#/listings",
+          "mcp_calls": 3
+        },
+        {
+          "n": 5,
+          "action": "At 1360 px, on Hertha BSC v SV Darmstadt 98: choose the cheapest pair with \"Buy\" at the top of the screen; an Infra market.update makes it stale; \"Buy\". Then another pair, which its seller removes meanwhile; \"Buy\". On Sell tickets for Ronja Räubertochter, tick the last seat, which is listed over MCP meanwhile; \"List tickets\".",
+          "expected": "Every refusal is said on screen, also when the checkout or the form is gone; nothing is bought or listed from the page.",
+          "observed": "Buy: on screen at y=7 with the page scrolled 822 px; its listing removed: on screen at y=7 with the page scrolled 822 px; no seat left to list: on screen at y=120 with the page scrolled 0 px; MCP: 14 purchases, as before",
+          "screenshot": "f2-05.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 6
+        },
+        {
+          "n": 6,
+          "action": "At 1360 px, with each button at the top of the screen and an Infra market.update before each confirmation: \"Delist\", \"Delete\" a price alert, \"Cancel sale\", \"Withdraw claim\", and \"Refund\" a purchase of a rescheduled event.",
+          "expected": "Turnrow refuses each; the confirmation closes and the refusal is said on screen; nothing was changed.",
+          "observed": "Delist: on screen at y=7 with the page scrolled 1252 px; Delete: on screen at y=7 with the page scrolled 678 px; Cancel sale: on screen at y=7 with the page scrolled 433 px; Withdraw claim: on screen at y=7 with the page scrolled 350 px; Refund: on screen at y=7 with the page scrolled 458 px; MCP: active, active, awaiting_delivery, open, awaiting_delivery",
+          "screenshot": "f2-06.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 6
+        },
+        {
+          "n": 7,
+          "action": "At 1360 px, with each button at the top of the screen: open \"Edit\" on a listing, \"Edit\" on a price alert, \"Transfer tickets\", \"Report a problem\" and \"Set price alert\"; before each save its record goes elsewhere (delisted, deleted and transferred over MCP; the events of the last two cancelled over Infra).",
+          "expected": "Each dialog stays closed, its button being gone, and the refusal is said on screen.",
+          "observed": "Edit listing: on screen at y=7 with the page scrolled 1252 px; Edit price alert: on screen at y=7 with the page scrolled 678 px; Transfer tickets: on screen at y=7 with the page scrolled 433 px; Report a problem: on screen at y=7 with the page scrolled 691 px; Set price alert: on screen at y=7 with the page scrolled 178 px; MCP: 0 alerts set at €12.00 on the cancelled event",
+          "screenshot": "f2-07.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 4
+        },
+        {
+          "n": 8,
+          "action": "At 390 px, on My listings with \"Edit\" at the top of the screen: click it, choose \"Match the lowest\" with a floor of €40.00 and \"Sell any number of seats\"; an Infra market.update makes the save stale; \"Save changes\" twice. Then \"Edit\" again, back to \"Fixed price\", while the price is changed over MCP to €96.00; \"Save changes\" twice.",
+          "expected": "Each refusal is said on screen in the dialog. Each second save sends only what the person changed: the pricing, floor and split; then the fixed pricing, with the €96.00 set elsewhere kept.",
+          "observed": "Messages on screen at y=657 with the page scrolled 1414 px and on screen at y=639 with the page scrolled 1453 px; sent {\"pricing\":\"match_lowest\",\"floor_cents\":4000,\"split_rule\":\"any\"}, then {\"pricing\":\"fixed\",\"floor_cents\":null}; MCP: fixed, , any, 9600",
+          "screenshot": "f2-08.png",
+          "url_route": "#/listings",
+          "mcp_calls": 3
+        },
+        {
+          "n": 9,
+          "action": "At 390 px, on Price alerts: \"Edit\" the alert for 5 tickets, choose 1, while its maximum is changed over MCP to €16.00; \"Save changes\" twice. On Hertha BSC v SV Darmstadt 98, \"Set price alert\": 1 ticket, €12.00, untick \"Seats together only\", tick two sections and untick the second; an Infra market.update makes it stale; \"Save alert\" twice. Then once more for 3 tickets with \"Seats together only\" unticked and ticked again, a section ticked and unticked, and first a maximum of €0.50, which the dialog refuses itself.",
+          "expected": "Each refusal, the dialog's own too, is said on screen in the dialog. The first save sends only the number of tickets; the new alerts hold the ticks and unticks as they were left.",
+          "observed": "Messages on screen at y=486 with the page scrolled 469 px; on screen at y=702 with the page scrolled 345 px; on screen at y=702 with the page scrolled 345 px; sent {\"quantity\":1}; MCP: [1,1600,false,null], [1,1200,false,[\"A\"]], [3,1100,true,null]",
+          "screenshot": "f2-09.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212",
+          "mcp_calls": 4
+        },
+        {
+          "n": 10,
+          "action": "At 390 px, on Purchases: \"Report a problem\" with the Chicago purchase, whose seat 4 the issuer cancelled (offered ticked); untick it, tick seat 5, choose a refund and type a note; an Infra market.update makes it stale; \"Send to the guarantee team\". Look; then send again.",
+          "expected": "The refusal is said on screen in the dialog, seat 4 unticked, seat 5 ticked, a refund chosen; the claim is filed for seat 5 alone, asking for a refund.",
+          "observed": "Message on screen at y=702 with the page scrolled 673 px; MCP: a claim for PL-7-5, asking for a refund",
+          "screenshot": "f2-10.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 11,
+          "action": "At 390 px, on Sales: \"Transfer tickets\" with the buyer's address, made stale by an Infra market.update; \"Transfer\" twice. On Sell tickets for Ronja Räubertochter: tick both seats and untick the first, \"Sell any number of seats\", the last delivery offered, \"Match the lowest\" and back to \"Fixed price\", a price; stale in the same way; \"List tickets\" twice.",
+          "expected": "Both refusals are said on screen, in the dialog and beside \"List tickets\"; the sale is then delivered, and the one ticked seat is listed with those choices.",
+          "observed": "Messages on screen at y=465 with the page scrolled 1109 px and on screen at y=742 with the page scrolled 1229 px; MCP: the sale delivered, listed BL-4-15 any, fixed",
+          "screenshot": "f2-11.png",
+          "url_route": "#/listings",
+          "mcp_calls": 3
+        },
+        {
+          "n": 12,
+          "action": "At 390 px, on Hertha BSC v SV Darmstadt 98: choose the cheapest pair with \"Buy\" at the top of the screen; an Infra market.update makes it stale; \"Buy\". Then another pair, which its seller removes meanwhile; \"Buy\". On Sell tickets for Ronja Räubertochter, tick the last seat, which is listed over MCP meanwhile; \"List tickets\".",
+          "expected": "Every refusal is said on screen, also when the checkout or the form is gone; nothing is bought or listed from the page.",
+          "observed": "Buy: on screen at y=7 with the page scrolled 2443 px; its listing removed: on screen at y=7 with the page scrolled 2443 px; no seat left to list: on screen at y=159 with the page scrolled 0 px; MCP: 14 purchases, as before",
+          "screenshot": "f2-12.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 6
+        },
+        {
+          "n": 13,
+          "action": "At 390 px, with each button at the top of the screen and an Infra market.update before each confirmation: \"Delist\", \"Delete\" a price alert, \"Cancel sale\", \"Withdraw claim\", and \"Refund\" a purchase of a rescheduled event.",
+          "expected": "Turnrow refuses each; the confirmation closes and the refusal is said on screen; nothing was changed.",
+          "observed": "Delist: on screen at y=7 with the page scrolled 2270 px; Delete: on screen at y=7 with the page scrolled 914 px; Cancel sale: on screen at y=7 with the page scrolled 678 px; Withdraw claim: on screen at y=7 with the page scrolled 592 px; Refund: on screen at y=7 with the page scrolled 768 px; MCP: active, active, awaiting_delivery, open, awaiting_delivery",
+          "screenshot": "f2-13.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 6
+        },
+        {
+          "n": 14,
+          "action": "At 390 px, with each button at the top of the screen: open \"Edit\" on a listing, \"Edit\" on a price alert, \"Transfer tickets\", \"Report a problem\" and \"Set price alert\"; before each save its record goes elsewhere (delisted, deleted and transferred over MCP; the events of the last two cancelled over Infra).",
+          "expected": "Each dialog stays closed, its button being gone, and the refusal is said on screen.",
+          "observed": "Edit listing: on screen at y=7 with the page scrolled 2270 px; Edit price alert: on screen at y=7 with the page scrolled 914 px; Transfer tickets: on screen at y=7 with the page scrolled 678 px; Report a problem: on screen at y=7 with the page scrolled 1197 px; Set price alert: on screen at y=7 with the page scrolled 345 px; MCP: 0 alerts set at €12.00 on the cancelled event",
+          "screenshot": "f2-14.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 4
+        }
+      ]
+    },
+    {
+      "id": "f3",
+      "title": "An old refusal goes when the page writes a new message",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 1360 px, on Hertha BSC v SV Darmstadt 98 with the cheapest pair chosen: an Infra market.update makes \"Buy\" refused; then empty the maximum total and click \"Buy\" with the button just under the status line. The same, each after its own refused \"Buy\", with a maximum of -5, of €100,000.01 and of €1.00.",
+          "expected": "Each time the refusal goes from the status line, and the checkout's own message is the only one, on screen with \"Buy\" and covered by nothing. Nothing is bought.",
+          "observed": "empty: \"Enter the most you will pay in all, in euros (the total is €47.56).\" on screen, status line empty; -5: \"Enter the maximum total as an amount in euros, 0 or more.\" on screen, status line empty; 100000.01: \"Enter a maximum total of at most €100,000.00.\" on screen, status line empty; 1.00: \"The total is €47.56, above the maximum of €1.00 you entered. Raise the maximum to buy these tickets.\" on screen, status line empty; MCP: 14 purchases, as before",
+          "screenshot": "f3-01.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 2
+        },
+        {
+          "n": 2,
+          "action": "At 1360 px, on the same checkout: \"Buy\", refused in the same way; then type a maximum of €1.00 and leave the field, clicking nothing. Then \"Buy\" refused once more with the total as the maximum, and the seller raises the price.",
+          "expected": "Each time the checkout says that the total is above the maximum, and the old refusal goes: when the field is left, and when the page follows the new price by itself.",
+          "observed": "Field left: \"The total is €47.56, above the maximum of €1.00 you entered. Raise the maximum to buy these tickets.\" on screen, status line empty; price raised: \"The total is now €58.76, above the maximum of €47.56 you entered. Raise the maximum to buy these tickets.\" on screen, status line empty; MCP: 14 purchases, as before",
+          "screenshot": "f3-02.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 2
+        },
+        {
+          "n": 3,
+          "action": "At 1360 px, on Sell tickets for Ronja Räubertochter with one seat ticked and a price: an Infra market.update makes \"List tickets\" refused; then untick the seat and click \"List tickets\" with the button just under the status line. The same with the seat ticked and the price emptied.",
+          "expected": "The refusal goes as soon as the form names what is missing, and that message is the only one, on screen with \"List tickets\" and covered by nothing. Nothing is listed.",
+          "observed": "no seat: \"Tick at least one seat to list.\" on screen, status line empty; no price: \"Enter a price per ticket.\" on screen, status line empty; MCP: 34 listings, as before",
+          "screenshot": "f3-03.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 4,
+          "action": "At 1360 px, a refused \"Delist\" on My listings, then \"Edit\" on the same listing with the price emptied, \"Save changes\" and Escape. A refused \"Buy\", then \"Set price alert\" with no maximum, \"Save alert\" and Escape.",
+          "expected": "Each dialog says what is missing, on screen with its button; the old refusal is gone from the status line then, and stays gone after Escape.",
+          "observed": "Edit listing: \"Enter a price per ticket.\" on screen, status line empty, after Escape empty; Set price alert: \"Enter the most you will pay per ticket, fees included, in euros.\" on screen, status line empty, after Escape empty; MCP: the listing is active at €95.00",
+          "screenshot": "f3-04.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 3
+        },
+        {
+          "n": 5,
+          "action": "At 1360 px, on the checkout: \"Refresh\" while the Host answers turnrow.shows.get with 400 (planted), so the page stays as drawn; then a maximum of €1.00 and \"Buy\" with the button just under the status line.",
+          "expected": "The status line still says that the page shows what was read before, and the checkout's message is on screen with \"Buy\", not under that line.",
+          "observed": "\"The total is €47.56, above the maximum of €1.00 you entered. Raise the maximum to buy these tickets.\" on screen, status line \"Turnrow could not answer that request. Try again in a moment. The page shows what was read before.\"; MCP: 14 purchases, as before",
+          "screenshot": "f3-05.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 2
+        },
+        {
+          "n": 6,
+          "action": "At 390 px, on Hertha BSC v SV Darmstadt 98 with the cheapest pair chosen: an Infra market.update makes \"Buy\" refused; then empty the maximum total and click \"Buy\" with the button just under the status line. The same, each after its own refused \"Buy\", with a maximum of -5, of €100,000.01 and of €1.00.",
+          "expected": "Each time the refusal goes from the status line, and the checkout's own message is the only one, on screen with \"Buy\" and covered by nothing. Nothing is bought.",
+          "observed": "empty: \"Enter the most you will pay in all, in euros (the total is €47.56).\" on screen, status line empty; -5: \"Enter the maximum total as an amount in euros, 0 or more.\" on screen, status line empty; 100000.01: \"Enter a maximum total of at most €100,000.00.\" on screen, status line empty; 1.00: \"The total is €47.56, above the maximum of €1.00 you entered. Raise the maximum to buy these tickets.\" on screen, status line empty; MCP: 14 purchases, as before",
+          "screenshot": "f3-06.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 2
+        },
+        {
+          "n": 7,
+          "action": "At 390 px, on the same checkout: \"Buy\", refused in the same way; then type a maximum of €1.00 and leave the field, clicking nothing. Then \"Buy\" refused once more with the total as the maximum, and the seller raises the price.",
+          "expected": "Each time the checkout says that the total is above the maximum, and the old refusal goes: when the field is left, and when the page follows the new price by itself.",
+          "observed": "Field left: \"The total is €47.56, above the maximum of €1.00 you entered. Raise the maximum to buy these tickets.\" on screen, status line empty; price raised: \"The total is now €58.76, above the maximum of €47.56 you entered. Raise the maximum to buy these tickets.\" on screen, status line empty; MCP: 14 purchases, as before",
+          "screenshot": "f3-07.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 2
+        },
+        {
+          "n": 8,
+          "action": "At 390 px, on Sell tickets for Ronja Räubertochter with one seat ticked and a price: an Infra market.update makes \"List tickets\" refused; then untick the seat and click \"List tickets\" with the button just under the status line. The same with the seat ticked and the price emptied.",
+          "expected": "The refusal goes as soon as the form names what is missing, and that message is the only one, on screen with \"List tickets\" and covered by nothing. Nothing is listed.",
+          "observed": "no seat: \"Tick at least one seat to list.\" on screen, status line empty; no price: \"Enter a price per ticket.\" on screen, status line empty; MCP: 34 listings, as before",
+          "screenshot": "f3-08.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 9,
+          "action": "At 390 px, a refused \"Delist\" on My listings, then \"Edit\" on the same listing with the price emptied, \"Save changes\" and Escape. A refused \"Buy\", then \"Set price alert\" with no maximum, \"Save alert\" and Escape.",
+          "expected": "Each dialog says what is missing, on screen with its button; the old refusal is gone from the status line then, and stays gone after Escape.",
+          "observed": "Edit listing: \"Enter a price per ticket.\" on screen, status line empty, after Escape empty; Set price alert: \"Enter the most you will pay per ticket, fees included, in euros.\" on screen, status line empty, after Escape empty; MCP: the listing is active at €95.00",
+          "screenshot": "f3-09.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 3
+        },
+        {
+          "n": 10,
+          "action": "At 390 px, on the checkout: \"Refresh\" while the Host answers turnrow.shows.get with 400 (planted), so the page stays as drawn; then a maximum of €1.00 and \"Buy\" with the button just under the status line.",
+          "expected": "The status line still says that the page shows what was read before, and the checkout's message is on screen with \"Buy\", not under that line.",
+          "observed": "\"The total is €47.56, above the maximum of €1.00 you entered. Raise the maximum to buy these tickets.\" on screen, status line \"Turnrow could not answer that request. Try again in a moment. The page shows what was read before.\"; MCP: 14 purchases, as before",
+          "screenshot": "f3-10.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-hertha-darmstadt-1212-003",
+          "mcp_calls": 2
+        }
+      ]
+    },
+    {
       "id": "c1",
       "title": "A write still pending: Refresh, another page, and a stale delete",
       "reference": null,
@@ -2439,7 +3125,7 @@
           "n": 1,
           "action": "On My listings, click \"Delist\" on an active listing and confirm, while Turnrow is slow to answer the delist (held back until checked); meanwhile click the header \"Refresh\". Then let the delist answer.",
           "expected": "While the delist is pending every frame says \"Saving…\", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when the delist answers, the page is read again and says \"Listing taken down; the seats are back in your wallet.\", and only then is it released. No frame says \"Up to date.\".",
-          "observed": "62 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off; the click read the tool list 0 times; then \"Listing taken down; the seats are back in your wallet.\"; MCP: the listing is delisted",
+          "observed": "61 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off; the click read the tool list 0 times; then \"Listing taken down; the seats are back in your wallet.\"; MCP: the listing is delisted",
           "screenshot": "c1-01.png",
           "url_route": "#/listings",
           "mcp_calls": 1
@@ -2457,7 +3143,7 @@
           "n": 3,
           "action": "On Price alerts, with the cursor in the search box, a second client changes another alert over MCP (the page says a change is waiting); click \"Delete\" on an alert and confirm: Turnrow refuses it as stale, and the page reads the alerts again (held back until checked); meanwhile click the header \"Refresh\", then the \"Sales\" tab. Then let that read answer.",
           "expected": "The header Refresh stays off while the refused delete reads again; Sales opens, busy; no frame says \"Up to date.\"; when the read answers, the page is released with the refusal, \"Something changed since this page was loaded …, and nothing was changed. Check the page, then try again.\", never hidden. The alert is not deleted.",
-          "observed": "Second client: alerts.update committed; 176 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active",
+          "observed": "Second client: alerts.update committed; 173 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active",
           "screenshot": "c1-03.png",
           "url_route": "#/sales",
           "mcp_calls": 3
@@ -2538,7 +3224,7 @@
           "n": 12,
           "action": "On Price alerts, let Turnrow answer the page's next background check at once but hold that answer back on its way to the page; meanwhile delete a price alert; once the page says so, let the old answer through.",
           "expected": "The delete is drawn and says \"Price alert deleted.\"; the late answer, older than the page, is ignored: no redraw, the words stay, and the page shows the alert gone, as MCP has it.",
-          "observed": "Late answer let through after the delete: redraws 25 → 25, background redraws 1 → 1; status \"Price alert deleted.\"; the card reads deleted; MCP: deleted",
+          "observed": "Late answer let through after the delete: redraws 25 → 25, background redraws 2 → 2; status \"Price alert deleted.\"; the card reads deleted; MCP: deleted",
           "screenshot": "c1-12.png",
           "url_route": "#/alerts",
           "mcp_calls": 2
@@ -2573,8 +3259,8 @@
         {
           "n": 16,
           "action": "On My listings, open \"Edit\" on a listing; meanwhile a second client lowers its price over MCP. Wait 5 s, past the background check; change only the split in the dialog and click \"Save changes\".",
-          "expected": "The dialog stays as it was opened, and the status line says a change is waiting. The save is refused as stale (\"Something changed … The page now shows the current state …\"): the price the second client set is kept, the split is not changed, and the page shows the new price.",
-          "observed": "Second client: price €49.00 → €46.00; after 5 s the dialog was still as opened; Save: \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; MCP: €46.00, split all_together; the card shows €46.00",
+          "expected": "The dialog stays as it was opened, and the status line says a change is waiting. The save is refused as stale (\"Something changed … The page now shows the current state …\"): the price the second client set is kept, the split is not changed, and the page shows the new price. The dialog opens again with the chosen split kept and the new price shown, named as changed elsewhere.",
+          "observed": "Second client: price €49.00 → €46.00; after 5 s the dialog was still as opened; Save: \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; MCP: €46.00, split all_together; the card shows €46.00; the dialog again: split \"any\", price \"46.00\", \"Something changed elsewhere, so nothing was saved. What you entered is kept, except what was changed elsewhere and now shows as saved: Price per ticket. Check it, then save again.\"",
           "screenshot": "c1-16.png",
           "url_route": "#/listings",
           "mcp_calls": 3
@@ -2582,8 +3268,8 @@
         {
           "n": 17,
           "action": "On Price alerts, open \"Edit\" on an alert; meanwhile a second client raises its maximum over MCP. Wait 5 s; change only the number of tickets in the dialog and click \"Save changes\".",
-          "expected": "The dialog stays as it was opened; the save is refused as stale: the maximum the second client set is kept, the number of tickets is not changed, and the page shows the new maximum.",
-          "observed": "Second client: maximum €1.80 → €2.05; Save: \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; MCP: maximum €2.05, 4 tickets; the card shows the new maximum",
+          "expected": "The dialog stays as it was opened; the save is refused as stale: the maximum the second client set is kept, the number of tickets is not changed, and the page shows the new maximum. The dialog opens again with the chosen number of tickets kept and the new maximum shown, named as changed elsewhere.",
+          "observed": "Second client: maximum €1.80 → €2.05; Save: \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; MCP: maximum €2.05, 4 tickets; the card shows the new maximum; the dialog again: 2 tickets, maximum \"2.05\", \"Something changed elsewhere, so nothing was saved. What you entered is kept, except what was changed elsewhere and now shows as saved: Maximum all-in price per ticket. Check it, then save again.\"",
           "screenshot": "c1-17.png",
           "url_route": "#/alerts",
           "mcp_calls": 3
@@ -2763,13 +3449,6 @@
       "run": "browser-turnrow-restart",
       "page": 19,
       "type": "error",
-      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-restart",
-      "page": 19,
-      "type": "error",
       "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
       "expected": true
     },
@@ -2781,33 +3460,49 @@
       "expected": true
     },
     {
+      "run": "browser-turnrow-newer-1360",
+      "page": 37,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
+      "run": "browser-turnrow-newer-390",
+      "page": 38,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true,
+      "expected_as": "a planted refusal, or a busy answer the page asked again with success"
+    },
+    {
       "run": "browser-turnrow-concurrent",
-      "page": 36,
+      "page": 42,
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "expected": true,
       "expected_as": "a planted refusal, or a busy answer the page asked again with success"
     }
   ],
-  "mcp_confirmations": 656,
+  "mcp_confirmations": 876,
   "visible_scan": {
-    "states": 218,
+    "states": 282,
     "ids_watched": 1239,
     "ids_matching_pattern": 1239,
     "times_seen": 861,
     "hits": []
   },
   "icon_requests": {
-    "/favicon.svg 200": 418
+    "/favicon.svg 200": 558
   },
   "passed": true,
-  "image_requests": 1935,
+  "image_requests": 2422,
   "aborted_by_navigation": 5,
   "refusals": {
-    "planted": 15,
+    "planted": 17,
     "provoked": 2,
     "recovered": {},
     "other": []
   },
-  "finished_at": "2026-12-26T20:22:23.157Z"
+  "finished_at": "2026-12-28T10:52:35.728Z"
 }
