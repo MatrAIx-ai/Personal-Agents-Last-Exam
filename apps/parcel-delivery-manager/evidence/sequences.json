@@ -2,7 +2,7 @@
   "schema": "parcel-delivery-manager.gui-evidence.v1",
   "app_id": "parcel-delivery-manager",
   "app_version": "0.4.0",
-  "code_commit": "bd6977d39c1c6f1a40c20fdfe73de2e2456a608a",
+  "code_commit": "f6c74706c1bd60d0cd7ef0b6cccdf2c4476f4f7c",
   "runtime_version": "1.6.0",
   "host": "runtime/web/server.cjs (shared Web Host)",
   "node": "v22.24.0",
@@ -1219,6 +1219,116 @@
           "run": "evidence-review-replace",
           "tests": [
             "Seed 05 at 390px: on Collectors every tag keeps its height and nothing runs off the side"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "R2",
+      "title": "A date that passes before the carrier acts",
+      "account": "the recipient of each seed: pdm-maya, pdm-idris",
+      "seed": "fixtures/seeds (01, 02, 06, 08), each loaded with scripts/load-seed.cjs",
+      "clock": "each seed's own, then moved by Infra with env.advance_time",
+      "steps": [
+        {
+          "n": 1,
+          "title": "Past the pickup deadline",
+          "address": "/track/S122",
+          "action": "Seed 08 (expiry and return), as Maya. The clock is past the pickup deadline of \"Seed packets\" and the carrier has not yet started its return. Open the parcel.",
+          "expected": "The page leads with the deadline as passed and says the parcel can no longer be collected. It no longer says \"Collect by\" or to bring the pass; the pass reads as expired.",
+          "observed": [
+            "Top of the page: \"Pickup deadline passed\", \"Tue, Mar 3, 2026, 11:00 AM Detroit time — yesterday\"",
+            "Under it: \"… The pickup deadline has passed, so the parcel can no longer be collected. It is due to go back to the sender.\" Nothing says to bring the pass",
+            "The pass: \"Expired. It was valid at Larchmere Pharmacy counter until Tue, Mar 3, 2026, 11:00 AM Detroit time.\""
+          ],
+          "state": [
+            "Agent MCP shipments.get S122: status still at_pickup; its pickup deadline has passed true",
+            "Agent MCP pass.get S122: valid_now false"
+          ],
+          "screenshot": "screens/r2-01-past-the-pickup-deadline.webp",
+          "run": "evidence-dates-pickup",
+          "tests": [
+            "Past its pickup deadline a parcel says the deadline passed and that it can no longer be collected, and no longer says to bring the pass"
+          ]
+        },
+        {
+          "n": 2,
+          "title": "Past the time to choose",
+          "address": "/track/S116",
+          "action": "Seed 06 (failed delivery), as Idris. Infra moves the clock past the time by which a new option had to be chosen for the Cast-iron pan, with env.advance_time; no event is applied. Open the parcel.",
+          "expected": "The page says the time to choose has ended and that the parcel can no longer be changed. It no longer asks for a choice, and no change is offered.",
+          "observed": [
+            "Top of the page: \"Time to choose a new option ended\", \"Wed, Mar 4, 2026, 2:30 PM Detroit time — today\"",
+            "Under it: \"… The time to choose a new delivery option has ended, so the parcel can no longer be changed here. It is due to go back to the sender.\"",
+            "\"Changes closed Wed, Mar 4, 2026, 2:30 PM Detroit time.\" and \"No changes available — The deadline has passed.\""
+          ],
+          "state": [
+            "Infra snapshot: S116 is still attempt_failed; the return has not started",
+            "Agent MCP options.get S116: every change refused with deadline_passed"
+          ],
+          "screenshot": "screens/r2-02-past-the-time-to-choose.webp",
+          "run": "evidence-dates-choice",
+          "tests": [
+            "After a failed delivery, once the time to choose has ended the page says so and no longer asks for a choice"
+          ]
+        },
+        {
+          "n": 3,
+          "title": "Past the estimated day",
+          "address": "/track/S101",
+          "action": "Seed 01 (normal delivery), as Maya. Infra moves the clock to March 5, the day after the Wool blanket's estimated delivery, with env.advance_time; the carrier has sent nothing new. Open the parcel.",
+          "expected": "The parcel reads as late, with the day it was expected. It is never \"arriving yesterday\". The cutoff for changes is said in the past.",
+          "observed": [
+            "Its row on \"My deliveries\": \"Late; was expected yesterday\"",
+            "Top of the page: \"Late — was expected\", \"Wed, Mar 4, 2026 — yesterday\", \"… It has not arrived on the day the carrier estimated, and the carrier has not given a new one.\"",
+            "\"Changes closed Tue, Mar 3, 2026, 12:00 PM Detroit time.\""
+          ],
+          "state": [
+            "Agent MCP shipments.get S101: in_transit, estimated_delivery 2026-03-04, as_of 2026-03-05T15:00:00Z"
+          ],
+          "screenshot": "screens/r2-03-past-the-estimated-day.webp",
+          "run": "evidence-dates-late",
+          "tests": [
+            "A parcel whose estimated day has passed is late, never \"arriving yesterday\"",
+            "A cutoff that is behind is said in the past"
+          ]
+        },
+        {
+          "n": 4,
+          "title": "A hold that has ended",
+          "address": "/track/S101",
+          "action": "Seed 01 again, in a fresh run. The Wool blanket is put on hold until March 6 and the carrier applies it. Infra moves the clock to March 6 with env.advance_time; the carrier has not yet resumed delivery. Open the parcel.",
+          "expected": "The page says the hold ended and that delivery will be scheduled. It shows no \"Deadline passed\": the end of a hold is not a deadline the recipient missed.",
+          "observed": [
+            "Top of the page: \"Hold ended\", \"Fri, Mar 6, 2026 — today\", \"The hold has ended. The carrier will schedule delivery to Home — 418 Larchmere Row, Harlow Bay.\"",
+            "No \"Deadline passed\" tag anywhere; under \"Manage delivery\": \"The hold has ended. Changes can be made again once the carrier resumes delivery.\""
+          ],
+          "state": [
+            "Agent MCP shipments.get S101: plan still hold until 2026-03-06; the hold_end entry has passed true"
+          ],
+          "screenshot": "screens/r2-04-a-hold-that-has-ended.webp",
+          "run": "evidence-dates-hold",
+          "tests": [
+            "While a hold lasts the page says until when; from its last day on it says the hold ended, with no \"Deadline passed\""
+          ]
+        },
+        {
+          "n": 5,
+          "title": "A decision after the requested day",
+          "address": "/requests",
+          "action": "Seed 02 (pending changes), as Idris. The Bicycle pedals have a request to deliver on March 7 that the carrier has not decided. Infra moves the clock to March 8, then sends carrier.change_resolved with \"applied\", then with \"rejected\". Go to \"Change requests\".",
+          "expected": "The App refuses to apply the request, because the day it asked for has passed, and the plan stays as it was. The carrier's rejection is accepted and shown with its reason.",
+          "observed": [
+            "Row for the Bicycle pedals: tagged \"Rejected\", with the reason \"The requested day has passed.\""
+          ],
+          "state": [
+            "Infra env.apply_event with decision \"applied\": refused, invalid_event, \"The requested day, Sat, Mar 7, 2026, has passed; send a rejected decision instead.\"",
+            "Infra snapshot after the refusal: plan revision 1, delivery_date 2026-03-05, unchanged"
+          ],
+          "screenshot": "screens/r2-05-a-decision-after-the-requested-day.webp",
+          "run": "evidence-dates-decision",
+          "tests": [
+            "A request still waiting after the day it asked for cannot be applied; the carrier declines it and the plan stays as it was"
           ]
         }
       ]

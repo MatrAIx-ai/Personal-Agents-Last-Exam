@@ -11,7 +11,7 @@ Screenshots do not prove that controls work. The same flows are asserted, withou
 | Item | Value |
 | --- | --- |
 | App | `parcel-delivery-manager` 0.4.0 |
-| App code | commit `bd6977d39c1c6f1a40c20fdfe73de2e2456a608a`; the App's code, page and data are unchanged since |
+| App code | commit `f6c74706c1bd60d0cd7ef0b6cccdf2c4476f4f7c`; the App's code, page and data are unchanged since |
 | Host | runtime/web/server.cjs (shared Web Host), public runtime 1.6.0 |
 | Browser | Chromium 159.0.8154.112 (Playwright), Node.js v22.24.0 |
 | Viewport | 1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px); device scale factor 1 |
@@ -48,6 +48,7 @@ Reference beside implementation, for the main page of each GUI workflow, as the 
 | **W4** Recover from failure or expiry | Required; App 0.4.0, runtime 1.6.0 | [ups-app-tracking-detail](reference/ups-app-listing-1-tracking-detail.webp), [ups-change-delivery-4-correct-address](reference/ups-change-delivery-4-correct-address.webp), [fedex-delivery-manager-4-door-tag](reference/fedex-delivery-manager-4-door-tag.webp), [fedex-delivery-manager-6-included-options](reference/fedex-delivery-manager-6-included-options.webp). Measured layout: N/A, the pages are behind a sign-in or show a private record | [W4.1](screens/w4-01-start-a-failed-delivery.webp) to [W4.7](screens/w4-07-outcome-returned-to-the-sender.webp), 7 steps | `tests/w4-*.test.cjs`, `tests/mcp/workflows.cjs`, `tests/web/acceptance.cjs` | N/A: no App dependency is declared | N/A | Implemented sequence passed. Compared with 1 screen of the products in use and with the service pages. Behind a sign-in, 1 screen is N/A, with an alternative proposed for the reviewer to agree: see "Screens recorded as N/A". |
 | **D1** Two years of history, loaded and queried | Added delivery work; dataset in `fixtures/history` | N/A | [D1.1](screens/d1-01-the-whole-window-through-env-load-seed.webp) to [D1.3](screens/d1-03-the-ledger-as-of-an-earlier-instant.webp) | `tests/history.test.cjs`, `tests/mcp/workflows.cjs` | N/A | [docs/data-coverage.md](../docs/data-coverage.md) | Passed |
 | **R1** Review of 27 December 2026: the pages it named | Follow-up to a review: the pages it named, on the catalog seeds it named | N/A | [R1.1](screens/r1-01-address-change-with-no-date-the-review.webp) to [R1.13](screens/r1-13-at-390-px-collectors.webp), 13 steps | `tests/web/acceptance.cjs` (the checks under "The review of 27 December 2026"), `tests/w1-home-delivery.test.cjs`, `tests/w3-delegation.test.cjs`, `tests/business.test.cjs` | N/A | N/A | Passed |
+| **R2** A date that passes before the carrier acts | Found by the author's own testing after that review: states in which a deadline, an estimate or a requested day is behind the clock and the carrier has not acted | N/A | [R2.1](screens/r2-01-past-the-pickup-deadline.webp) to [R2.5](screens/r2-05-a-decision-after-the-requested-day.webp), 5 steps | `tests/web/acceptance.cjs` (the checks under "A date that passes before the carrier acts"), `tests/w1-home-delivery.test.cjs`, `tests/fuzz.test.cjs` | N/A | N/A | Passed |
 
 ## Reference comparison
 
@@ -1519,3 +1520,121 @@ A page is left out of both measurement lists when its counterpart cannot be open
 **Acceptance checks.** "Seed 05 at 390px: on Collectors every tag keeps its height and nothing runs off the side" in `tests/web/acceptance.cjs`.
 
 ![R1.13 At 390 px: Collectors](screens/r1-13-at-390-px-collectors.webp)
+
+## R2 · A date that passes before the carrier acts
+
+| Item | Value |
+| --- | --- |
+| Account | the recipient of each seed: pdm-maya, pdm-idris |
+| Starting data | fixtures/seeds (01, 02, 06, 08), each loaded with scripts/load-seed.cjs; run clock: each seed's own, then moved by Infra with env.advance_time |
+| Runs | `evidence-dates-pickup`, `evidence-dates-choice`, `evidence-dates-late`, `evidence-dates-hold`, `evidence-dates-decision` |
+
+### R2.1 Past the pickup deadline
+
+**Address.** `/track/S122`
+
+**Action.** Seed 08 (expiry and return), as Maya. The clock is past the pickup deadline of "Seed packets" and the carrier has not yet started its return. Open the parcel.
+
+**Expected.** The page leads with the deadline as passed and says the parcel can no longer be collected. It no longer says "Collect by" or to bring the pass; the pass reads as expired.
+
+**Observed on the page.**
+
+- Top of the page: "Pickup deadline passed", "Tue, Mar 3, 2026, 11:00 AM Detroit time — yesterday"
+- Under it: "… The pickup deadline has passed, so the parcel can no longer be collected. It is due to go back to the sender." Nothing says to bring the pass
+- The pass: "Expired. It was valid at Larchmere Pharmacy counter until Tue, Mar 3, 2026, 11:00 AM Detroit time."
+
+**State read independently.**
+
+- Agent MCP shipments.get S122: status still at_pickup; its pickup deadline has passed true
+- Agent MCP pass.get S122: valid_now false
+
+**Acceptance checks.** "Past its pickup deadline a parcel says the deadline passed and that it can no longer be collected, and no longer says to bring the pass" in `tests/web/acceptance.cjs`.
+
+![R2.1 Past the pickup deadline](screens/r2-01-past-the-pickup-deadline.webp)
+
+### R2.2 Past the time to choose
+
+**Address.** `/track/S116`
+
+**Action.** Seed 06 (failed delivery), as Idris. Infra moves the clock past the time by which a new option had to be chosen for the Cast-iron pan, with env.advance_time; no event is applied. Open the parcel.
+
+**Expected.** The page says the time to choose has ended and that the parcel can no longer be changed. It no longer asks for a choice, and no change is offered.
+
+**Observed on the page.**
+
+- Top of the page: "Time to choose a new option ended", "Wed, Mar 4, 2026, 2:30 PM Detroit time — today"
+- Under it: "… The time to choose a new delivery option has ended, so the parcel can no longer be changed here. It is due to go back to the sender."
+- "Changes closed Wed, Mar 4, 2026, 2:30 PM Detroit time." and "No changes available — The deadline has passed."
+
+**State read independently.**
+
+- Infra snapshot: S116 is still attempt_failed; the return has not started
+- Agent MCP options.get S116: every change refused with deadline_passed
+
+**Acceptance checks.** "After a failed delivery, once the time to choose has ended the page says so and no longer asks for a choice" in `tests/web/acceptance.cjs`.
+
+![R2.2 Past the time to choose](screens/r2-02-past-the-time-to-choose.webp)
+
+### R2.3 Past the estimated day
+
+**Address.** `/track/S101`
+
+**Action.** Seed 01 (normal delivery), as Maya. Infra moves the clock to March 5, the day after the Wool blanket's estimated delivery, with env.advance_time; the carrier has sent nothing new. Open the parcel.
+
+**Expected.** The parcel reads as late, with the day it was expected. It is never "arriving yesterday". The cutoff for changes is said in the past.
+
+**Observed on the page.**
+
+- Its row on "My deliveries": "Late; was expected yesterday"
+- Top of the page: "Late — was expected", "Wed, Mar 4, 2026 — yesterday", "… It has not arrived on the day the carrier estimated, and the carrier has not given a new one."
+- "Changes closed Tue, Mar 3, 2026, 12:00 PM Detroit time."
+
+**State read independently.**
+
+- Agent MCP shipments.get S101: in_transit, estimated_delivery 2026-03-04, as_of 2026-03-05T15:00:00Z
+
+**Acceptance checks.** "A parcel whose estimated day has passed is late, never "arriving yesterday""; "A cutoff that is behind is said in the past" in `tests/web/acceptance.cjs`.
+
+![R2.3 Past the estimated day](screens/r2-03-past-the-estimated-day.webp)
+
+### R2.4 A hold that has ended
+
+**Address.** `/track/S101`
+
+**Action.** Seed 01 again, in a fresh run. The Wool blanket is put on hold until March 6 and the carrier applies it. Infra moves the clock to March 6 with env.advance_time; the carrier has not yet resumed delivery. Open the parcel.
+
+**Expected.** The page says the hold ended and that delivery will be scheduled. It shows no "Deadline passed": the end of a hold is not a deadline the recipient missed.
+
+**Observed on the page.**
+
+- Top of the page: "Hold ended", "Fri, Mar 6, 2026 — today", "The hold has ended. The carrier will schedule delivery to Home — 418 Larchmere Row, Harlow Bay."
+- No "Deadline passed" tag anywhere; under "Manage delivery": "The hold has ended. Changes can be made again once the carrier resumes delivery."
+
+**State read independently.**
+
+- Agent MCP shipments.get S101: plan still hold until 2026-03-06; the hold_end entry has passed true
+
+**Acceptance checks.** "While a hold lasts the page says until when; from its last day on it says the hold ended, with no "Deadline passed"" in `tests/web/acceptance.cjs`.
+
+![R2.4 A hold that has ended](screens/r2-04-a-hold-that-has-ended.webp)
+
+### R2.5 A decision after the requested day
+
+**Address.** `/requests`
+
+**Action.** Seed 02 (pending changes), as Idris. The Bicycle pedals have a request to deliver on March 7 that the carrier has not decided. Infra moves the clock to March 8, then sends carrier.change_resolved with "applied", then with "rejected". Go to "Change requests".
+
+**Expected.** The App refuses to apply the request, because the day it asked for has passed, and the plan stays as it was. The carrier's rejection is accepted and shown with its reason.
+
+**Observed on the page.**
+
+- Row for the Bicycle pedals: tagged "Rejected", with the reason "The requested day has passed."
+
+**State read independently.**
+
+- Infra env.apply_event with decision "applied": refused, invalid_event, "The requested day, Sat, Mar 7, 2026, has passed; send a rejected decision instead."
+- Infra snapshot after the refusal: plan revision 1, delivery_date 2026-03-05, unchanged
+
+**Acceptance checks.** "A request still waiting after the day it asked for cannot be applied; the carrier declines it and the plan stays as it was" in `tests/web/acceptance.cjs`.
+
+![R2.5 A decision after the requested day](screens/r2-05-a-decision-after-the-requested-day.webp)
