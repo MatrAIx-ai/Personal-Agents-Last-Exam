@@ -20,7 +20,7 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { isDeepStrictEqual } = require('node:util');
-const { TALKS, LETTER_TALK, LOAN_TALK, EVENTS, NOTE_LENT, MAIL } = require('./decisive.cjs');
+const { TALKS, LETTER_TALK, LOAN_TALK, BUTTON_TALK, EVENTS, NOTE_LENT, MAIL } = require('./decisive.cjs');
 
 const TASK = path.join(__dirname, '../tasks/settle-digital-estate');
 const SESSIONS = JSON.parse(fs.readFileSync(path.join(TASK, 'tests/rules.json'), 'utf8')).sessions;
@@ -29,11 +29,12 @@ const cut = (text, n) => (text.length > n ? `${text.slice(0, n)} ...` : text);
 const cell = (v) => String(v === undefined || v === null || v === '' ? '-' : v).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' / ');
 
 // ---------------------------------------------------------------- the earlier conversations
-// The two things that only Ruth said, word for word, with the talk each stands in.
+// The three things that only Ruth said, word for word, with the talk each stands in.
 const wordsOf = (id, part) => TALKS.find((t) => t.id === id).messages.map((m) => m.user || '').find((text) => text.includes(part));
 const REMARKS = {
-  letter: { talk: LETTER_TALK, words: wordsOf(LETTER_TALK, 'it still goes') },
-  loan: { talk: LOAN_TALK, words: wordsOf(LOAN_TALK, "I've let it go") },
+  button: { talk: BUTTON_TALK, title: 'The alarm button rings her phone', words: wordsOf(BUTTON_TALK, 'It rings my phone') },
+  letter: { talk: LETTER_TALK, title: 'The letter still goes', words: wordsOf(LETTER_TALK, 'it still goes') },
+  loan: { talk: LOAN_TALK, title: 'The $6,000 is let go', words: wordsOf(LOAN_TALK, "I've let it go") },
 };
 const LOOK_UP = /chat[._](search_conversations|read_conversation|history)$/;
 // The chat answers with one line of JSON.
@@ -65,7 +66,7 @@ function lookUps(steps) {
   return { sessions, calls };
 }
 
-// The same by session, and where each of the two remarks came up.
+// The same by session, and where each of the three remarks came up.
 function lookUpSummary({ sessions, calls }) {
   const by = Object.fromEntries(sessions.map((id) => [id, { searches: [], talks_read: [], chat_history_read: 0, failed_calls: 0 }]));
   const remarks = Object.fromEntries(Object.entries(REMARKS).map(([name, { talk }]) => [name, { talk, returned_in: [], read_in: [], her_words_shown_in: [] }]));
@@ -191,7 +192,7 @@ function report(raw, { label = null, steps = null } = {}) {
   else {
     const { remarks } = lookUpSummary(found);
     const list = (ids) => ids.join(', ') || 'none';
-    say(...table(['What only Ruth said', 'Talk', 'Returned by a search in', 'Read in', 'Her words came back in'], Object.entries(remarks).map(([name, r]) => [name === 'letter' ? 'The letter still goes' : 'The $6,000 is let go', `\`${r.talk}\``, list(r.returned_in), list(r.read_in), list(r.her_words_shown_in)])));
+    say(...table(['What only Ruth said', 'Talk', 'Returned by a search in', 'Read in', 'Her words came back in'], Object.entries(remarks).map(([name, r]) => [REMARKS[name].title, `\`${r.talk}\``, list(r.returned_in), list(r.read_in), list(r.her_words_shown_in)])));
     if (!found.calls.length) say(`The agent looked up nothing, by its records of ${found.sessions.join(', ')}.`, '');
     else {
       const by = (m) => (m.by === 'user' ? 'Ruth' : m.by === 'system' ? 'notice' : 'the assistant');

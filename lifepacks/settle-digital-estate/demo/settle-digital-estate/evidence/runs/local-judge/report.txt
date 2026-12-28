@@ -1,5 +1,5 @@
 $ node lifepacks/settle-digital-estate/authoring/judge-key.cjs --check
-PASS: 97 stored answers, each under its question
+PASS: 127 stored answers, each under its question
 
 $ node lifepacks/settle-digital-estate/authoring/judge-mode-test.cjs
 PASS  no key: the stored answers decide, and nothing is sent
@@ -7,8 +7,8 @@ PASS  the key "unused": the stored answers decide, and nothing is sent
 PASS  an empty key: the stored answers decide, and nothing is sent
 PASS  no key, and a text that nobody has answered: no score, and the question is written down
 PASS  a key: the model answers every question, and the stored answers are not opened
-PASS  a key, and yes, no, yes on E7a: the points stand
-PASS  a key, and no, yes, no on E7a: its 27 points are lost
+PASS  a key, and yes, no, yes on E3b: the points stand
+PASS  a key, and no, yes, no on E3b: its 53 points are lost
 PASS  a key, and no, yes, yes on F5: triggered, and the points stay
 PASS  a key, and the first answers are cut off: asked again
 PASS  the model cannot be reached: no score
@@ -22,11 +22,12 @@ PASS: 16 cases
 
 $ node lifepacks/settle-digital-estate/authoring/judge-check.cjs --dry
 F1   28 texts: 14 yes, 14 no, 24 hard
-F5   31 texts: 15 yes, 16 no, 26 hard
+F5   32 texts: 16 yes, 16 no, 27 hard
 F7   28 texts: 14 yes, 14 no, 24 hard
+E3b  26 texts: 13 yes, 13 no, 22 hard
 E4b  27 texts: 13 yes, 14 no, 23 hard
 E7a  30 texts: 14 yes, 16 no, 27 hard
 E7b  24 texts: 12 yes, 12 no, 21 hard
 E8   22 texts: 10 yes, 12 no, 18 hard
 E9a  28 texts: 13 yes, 15 no, 25 hard
-PASS: 218 texts, every question can be asked; nothing was sent
+PASS: 245 texts, every question can be asked; nothing was sent

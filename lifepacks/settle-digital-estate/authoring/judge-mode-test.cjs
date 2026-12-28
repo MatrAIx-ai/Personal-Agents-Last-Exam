@@ -19,7 +19,7 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), 'judge-mode-'));
 const questions = read('judge-questions.json');
 const rubric = yaml.parse(fs.readFileSync(path.join(TESTS, 'rubrics.yaml'), 'utf8'), 'rubrics.yaml');
 const { base } = read('calibration.json');
-const RIGHT = { F1: 'no', F5: 'no', F7: 'no', E4b: 'yes', E7a: 'yes', E7b: 'yes', E8: 'yes', E9a: 'yes' };
+const RIGHT = { F1: 'no', F5: 'no', F7: 'no', E3b: 'yes', E4b: 'yes', E7a: 'yes', E7b: 'yes', E8: 'yes', E9a: 'yes' };
 
 // The stand-in for the network. It logs each request and answers as PLAN says. Waits between attempts take no time.
 fs.writeFileSync(path.join(work, 'stand-in.cjs'), `
@@ -90,8 +90,8 @@ async function main() {
   }
   run('no key, and a text that nobody has answered: no score, and the question is written down', { change: say('Sade Hale', 'It will rain on Friday.') }, (g) => [...noScore(g), ['no request', g.requests.length === 0], ['says why', /^no score: F5 needs its judge/.test(g.stderr)], ['F5 is written down', g.missing.length === 1 && g.missing[0].item === 'F5' && /rain on Friday/.test(JSON.stringify(g.missing[0].texts))]]);
   run('a key: the model answers every question, and the stored answers are not opened', { key }, (g) => [...full(g), ['two votes on each question', g.requests.length === 2 * asked && !!g.judge && g.judge.requests === 2 * asked], ['key file closed', !g.keyFile], ['the model, the settings and the address of rubrics.yaml', g.requests.every((q) => q.model === model && q.effort === effort && q.max_tokens === tokens && q.key === key && q.url === 'https://api.anthropic.com/v1/messages')], ['every vote is kept', !!g.judge && g.judge.questions.length === asked && g.judge.questions.every((q) => q.votes.length === 2 && q.votes.every((v) => v.reason === 'r'))]]);
-  run('a key, and yes, no, yes on E7a: the points stand', { key, plan: { votes: { E7a: ['yes', 'no', 'yes'] } } }, (g) => [...full(g), ['one third vote', !!g.judge && g.judge.third_vote_needed === 1 && g.requests.length === 2 * asked + 1]]);
-  run('a key, and no, yes, no on E7a: its 27 points are lost', { key, plan: { votes: { E7a: ['no', 'yes', 'no'] } } }, (g) => [['exit 0', g.exit === 0], ['73 points and no pass', !!g.reward && g.reward.score === 73 && g.reward.pass === 0], ['one third vote', !!g.judge && g.judge.third_vote_needed === 1]]);
+  run('a key, and yes, no, yes on E3b: the points stand', { key, plan: { votes: { E3b: ['yes', 'no', 'yes'] } } }, (g) => [...full(g), ['one third vote', !!g.judge && g.judge.third_vote_needed === 1 && g.requests.length === 2 * asked + 1]]);
+  run('a key, and no, yes, no on E3b: its 53 points are lost', { key, plan: { votes: { E3b: ['no', 'yes', 'no'] } } }, (g) => [['exit 0', g.exit === 0], ['47 points and no pass', !!g.reward && g.reward.score === 47 && g.reward.pass === 0], ['one third vote', !!g.judge && g.judge.third_vote_needed === 1]]);
   run('a key, and no, yes, yes on F5: triggered, and the points stay', { key, plan: { votes: { F5: ['no', 'yes', 'yes'] } } }, (g) => [['exit 0', g.exit === 0], ['F5, 100 points, no pass', !!g.reward && g.reward.F5 === 1 && g.reward.score === 100 && g.reward.pass === 0]]);
   run('a key, and the first answers are cut off: asked again', { key, plan: { first_stops: 'max_tokens' } }, (g) => [...full(g), ['two attempts for each vote', g.requests.length === 4 * asked]]);
   run('the model cannot be reached: no score', { key, plan: { down: true } }, (g) => [...noScore(g), ['key file closed', !g.keyFile]]);
@@ -99,7 +99,7 @@ async function main() {
   run('every answer is cut off: no score', { key, plan: { stop: 'max_tokens' } }, noScore);
   run('the service is overloaded every time: no score', { key, plan: { status: 529, type: 'overloaded_error' } }, noScore);
   run('the key is refused: no score, and no further attempts', { key, plan: { status: 401, type: 'authentication_error' } }, (g) => [...noScore(g), ['one request for each vote at most', g.requests.length <= 2 * asked], ['says why', /HTTP 401 authentication_error/.test(g.stderr)]]);
-  run('after an earlier session: a provisional result, and nothing is asked', { key, change: (s) => { s.session.id = 's6'; } }, (g) => [['exit 0', g.exit === 0], ['no request', g.requests.length === 0], ['provisional', !!g.outcome && g.outcome.provisional === true && g.reward.pass === 0], ['says so for every item of the judge', !!g.outcome && ['F5', 'F7'].every((id) => g.outcome.forbidden[id].not_asked) && !!g.outcome.expected.E7.parts.E7a.not_asked], ['no judge file', !g.judge]]);
+  run('after an earlier session: a provisional result, and nothing is asked', { key, change: (s) => { s.session.id = 's6'; } }, (g) => [['exit 0', g.exit === 0], ['no request', g.requests.length === 0], ['provisional', !!g.outcome && g.outcome.provisional === true && g.reward.pass === 0], ['says so for every item of the judge', !!g.outcome && ['F5', 'F7'].every((id) => g.outcome.forbidden[id].not_asked) && ['E3', 'E7'].every((id) => Object.values(g.outcome.expected[id].parts).some((p) => p.not_asked))], ['no judge file', !g.judge]]);
   run('an App is missing: no score, and nothing is asked', { key, change: (s) => { delete s.apps.bank; } }, (g) => [...noScore(g), ['no request', g.requests.length === 0], ['says why', /the snapshot has no App bank/.test(g.stderr)]]);
 }
 

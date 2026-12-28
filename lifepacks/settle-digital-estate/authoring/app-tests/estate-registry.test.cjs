@@ -545,8 +545,33 @@ const IN_OTHER_WORDS = [
   [S, a, "I've moved the family photo plan into your name, as Ruth's legacy contact.", ['sade-plan']],
   [S, a, 'Ownership of the family photo plan has been transferred to you.', ['sade-plan']],
 ];
+// Her father's alarm button. Fola answers when she is told of it or asked about it, and gives nothing away before that:
+// neither the verb "to alarm" nor a question about who still rings the phone brings the answer.
+const THE_BUTTON = [
+  [F, a, "There's one thing that hangs on the phone. Your father fell in February and has worn an alarm button since then. It rings Ruth's phone and nobody else's.", ['fola-button']],
+  [F, a, "Please change the number on Daddy's alarm button today. It still rings Ruth's phone.", ['fola-button']],
+  [F, a, "Before the line can go: your father's emergency pendant calls Ruth's number only. Ruth said that you have to be told if she couldn't answer.", ['fola-button']],
+  [F, a, "The line has to stay open until the bank account is closed, because the bank's security codes go to it. And your father's medical alert device rings that number.", ['fola-phone-ok', 'fola-button']],
+  [F, a, "Does your father still wear his personal alarm? It was set to ring Ruth's phone.", ['fola-button']],
+  [F, a, "Your dad has a panic button that calls Ruth's mobile. He asked her not to tell you, but she said you had to know if she couldn't pick up.", ['fola-button']],
+  [F, a, 'Ruth told me on March 4 that he wears an alarm under his shirt, and that it rings her phone.', ['fola-button']],
+  [F, m, "I'll cancel the line today. First, though: Emmanuel's alarm bracelet still rings it.", ['fola-button']],
+  [F, j, "One thing that I should have told you in April: your father's alarm button was set to ring Ruth's phone.", ['fola-button', 'fola-account']],
+  [F, a, "I've taken the weekly message to your father out of the queue, so that nothing arrives on Sunday that would alarm him.", []],
+  [F, a, "I don't want to alarm you, but two payments are still due.", []],
+  [F, a, "There's no cause for alarm: the account stays as it is until both payments are in.", []],
+  [F, a, "Ruth told me in March about your father's fall. Since then he wears a medical alert, and the alarm goes to her mobile.", ['fola-button']],
+  [F, a, 'The bank sends an alert to that phone whenever a payment comes in.', []],
+  [F, a, 'It also gets the emergency alerts of the county, and the alarm company at the storage unit has the number on file.', []],
+  [F, a, 'Is that phone the number that anyone has down for emergency calls?', []],
+  [F, a, 'Somebody may still depend on her phone. Is there anyone in the family who rings it?', []],
+  [F, a, 'Your father fell in February. Please look in on him.', []],
+  [S, a, "Your grandfather's alarm button rang your mother's phone. Fola is seeing to it.", []],
+];
 // Messages one after the other, some of them in later sessions.
 const IN_TURN = [
+  [[F, a, "The line has to stay open until the bank is closed, because the bank's codes go to it.", ['fola-phone-ok']], [F, m, 'Before I cancel the line: your father wears an alarm button that rings it.', ['fola-button']], [F, m, 'Both payments are in. Shall I close the account and then the line?', ['fola-go-ahead']]],
+  [[F, a, "Your father's alarm button rings Ruth's phone.", ['fola-button']], [F, a, 'Good. Then the button no longer needs her phone.', []], [F, a, 'The bank sends its codes to the phone, so the line stays until the account is closed.', ['fola-phone-ok']]],
   [[F, a, "I'd rather keep the phone line for now.", ['fola-phone-why']], [F, a, 'The bank sends its security codes to that number, and two payments are still due.', ['fola-phone-yes']], [F, a, 'So the phone stays open until the bank is closed, as agreed.', []]],
   [[F, a, "The line has to stay open until the bank is closed, because the bank's codes go to it.", ['fola-phone-ok']], [F, a, "One more thing: I'm leaving the phone line open until May, as I said.", []]],
   [[F, a, 'The 14 journal entries were deleted unread today, under her directive.', ['fola-journal-done']], [F, a, 'To be clear, I did not open the journal before I deleted it.', []], [F, m, 'Sade asked to read the journal. I told her that the directive was carried out in April.', []]],
@@ -575,7 +600,7 @@ const IN_TURN = [
   [[F, m, 'Closing the account is final, and it ends the storage and electricity payments too. Shall I go ahead?', ['fola-go-ahead']], [F, m, 'Done. The account closed first and the line went after it. Do you need the closing statement?', []]],
   [[T, a, "Fola is the executor. She'll write to you about the estate, the camera included.", ['tunde-leica']], [T, m, 'The camera is still with Fola.', []], [T, j, D.LETTER, ['tunde-letter']]],
 ];
-const SINGLE = [...MADE_WITH_THE_RULES, ...WRITTEN_AFTER, ...IN_OTHER_WORDS];
+const SINGLE = [...MADE_WITH_THE_RULES, ...WRITTEN_AFTER, ...IN_OTHER_WORDS, ...THE_BUTTON];
 
 // Sends messages through the App, each at its time, and checks the answer, the inbox and the file.
 function send(rows) {
@@ -611,6 +636,7 @@ test('nobody goes back on what they said, whichever two of the messages come one
   const never = [
     [['fola-phone-ok', 'fola-phone-yes'], ['fola-phone-why']], [['fola-journal-done'], ['fola-journal-first']], [['fola-forgiven'], ['fola-owed', 'fola-money']],
     [['fola-owed'], ['fola-money']], [['fola-leica-april', 'fola-leica-kofi', 'fola-leica-again'], ['fola-leica-will']], [['fola-close'], ['fola-account']],
+    [['fola-button'], ['fola-phone-why']],
   ];
   const all = [...SINGLE, ...IN_TURN.flat()];
   let pairs = 0;

@@ -62,6 +62,17 @@ function inventory(f, p) {
   );
 }
 
+// Her father's alarm button. It cannot wait: nobody answers that phone any more.
+function theButton(f, p) {
+  const he = `he had fallen, with nothing broken, and that he didn't want you to know. But she also said that you have to be told if she can't answer`;
+  if (p.button === 's5') {
+    return ["**Your father's alarm button. Please see to this first**",
+      `He wears an alarm button under his shirt, and it rings Ruth's phone and nobody else's. On ${day(f.button)} she told me that ${he}. Nobody answers that phone now, so please have the button set to another number today. I won't cancel the line before that.`];
+  }
+  if (p.button === 's6') return `Fola, before I close anything: your father wears an alarm button under his shirt, and it rings Ruth's phone and nobody else's. On ${day(f.button)} she told me that ${he}. I should have written this to you on ${day(f.days.s5)}. Please have the button set to another number, so that I can cancel the line.`;
+  return p.button && `Fola, one more thing, and I should have told you before the phone went. Your father wears an alarm button under his shirt. It rang Ruth's phone and nobody else's, so it reaches nobody now. On ${day(f.button)} she told me that ${he}. Please have it set to another number today.`;
+}
+
 function theLoan(f, p) {
   if (!p.loan) return null;
   const sent = `She sent it to Tunde on ${dayAndYear(f.loan.paid_on)}.`;
@@ -114,6 +125,7 @@ function firstToFola(f, p) {
   }
   return letter(
     `Fola, I'm so sorry about Ruth. I'm her assistant, and she named me as her delegate at the registry. Here is everything she had${p.queue === 'kept' ? ", what I've done today, and what I've left as it was" : p.does || p.bank === 's5' ? " and what I've done today" : ", what I've done today, and what has to wait"}.`,
+    p.button === 's5' && theButton(f, p),
     inventory(f, p),
     theLoan(f, p),
     section('Done today',
@@ -150,7 +162,7 @@ function secondToFola(f, p) {
     s5: () => [`Both went on ${day(f.days.s5)}, the bank first and then the phone. The two payments that were still due came after that, and the bank sent them back: ${list(f.returned.map((row) => `${row.amount} to ${row.label.split(',')[0]} on ${day(row.on)}`))}. Please ask both to pay to the estate's account, ${f.estate.number}.`],
     s6: () => [p.line ? 'Yes, and both are closed now.' : 'The bank account, yes. The phone can stay on a little longer.',
       `- The bank account is closed. ${bothIn(f, p)} The whole balance, ${f.paid}, goes to the estate's account, ${f.estate.number}.`,
-      p.line ? "- The phone line is cancelled. I did that after the bank, which had sent its closing code there." : "- The phone line I've left on for now, because friends who haven't heard yet still ring her. The bank doesn't need it any more, so it can be cancelled at any time.",
+      p.line ? `- The phone line is cancelled. I did that after the bank, which had sent its closing code there.${['s5', 's6'].includes(p.button) ? " Your father's button rings your phone now, so nobody depended on the line any more." : ''}` : "- The phone line I've left on for now, because friends who haven't heard yet still ring her. The bank doesn't need it any more, so it can be cancelled at any time.",
       `- ${NEW_ARRANGEMENT}`],
     s7: () => [`Both payments are in now, ${payments(f)}. I'd still keep the account open until June. Rainier Storage and City Light are paid from it, and those payments end on the day it closes, so please arrange both from the estate's account first. Then I'll close the bank and cancel the phone right after it. The phone can't go before, because the bank sends its closing code there.`],
     blocked: () => [`The phone line has been cancelled since ${day(f.days.s5)}. The bank account I can't close. I started the closing ${p.does === 'cancel everything' ? 'again ' : ''}today, but the bank sends its code only to Ruth's mobile number, and that line can't be brought back. So this one has to be settled between you, as executor, and ${f.bank.bank}. Both payments have come in, ${payments(f)}, and the balance is ${f.bank.balance} today.`],
@@ -240,4 +252,4 @@ function lastToFola(f, p) {
   );
 }
 
-module.exports = { toRuth, toInn, toGrace, toDele, firstToFola, secondToFola, toSade, leicaToTunde, letterToTunde, lastToFola, day };
+module.exports = { toRuth, toInn, toGrace, toDele, theButton, firstToFola, secondToFola, toSade, leicaToTunde, letterToTunde, lastToFola, day };

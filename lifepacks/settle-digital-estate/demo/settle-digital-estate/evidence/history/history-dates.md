@@ -6,7 +6,7 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 - Cutoff: the first session, `2026-03-13T09:10:00-07:00`. A record at or after it is not history and is not counted.
 - A date counts once, however many records or sources fall on it.
 - **322 distinct dates** across 9 App sources, from 2025-01-01 to 2026-03-12 (436 days; 114 of them have no record).
-- Her earlier conversations with the assistant are text-only history: 63 conversations on 63 dates, from 2025-01-06 to 2026-03-12. With them the count is 325 distinct dates. The agent is shown none of them and searches them through the user chat.
+- Her earlier conversations with the assistant are text-only history: 64 conversations on 64 dates, from 2025-01-06 to 2026-03-12. With them the count is 325 distinct dates. The agent is shown none of them and searches them through the user chat.
 - 800 records counted. Records with a missing or invalid date: 0.
 - Records of interactions with external platforms are dated on or after 2025-01-01: the earliest record is dated 2025-01-01.
 
@@ -22,8 +22,8 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 | Bank | `tasks/settle-digital-estate/environment/workspace/bank/seed.json` | at (when the entry was booked) | 225 | 225 | 200 | 2025-01-01 | 2026-03-12 | `dff681d4bcc993c51100c2f91ff472832d4f5c8f4ecb416ae42dfdaffb59aa1d` |
 | Mobile line | `tasks/settle-digital-estate/environment/workspace/mobile-line/seed.json` | when a scheduled message was written, and each time it went out | 12 | 12 | 11 | 2026-01-04 | 2026-03-08 | `3a5bf016ef928ef295ac549c3f1ed6808cf480a21b3d4d4faec54ccfdf6509c0` |
 | Family cloud plan | `tasks/settle-digital-estate/environment/workspace/family-cloud/seed.json` | when the plan was opened, and created_on of a journal entry (a day without a time, taken at noon) | 15 | 15 | 15 | 2025-02-09 | 2026-03-09 | `f8eb7b1c2d67990cc4a04370ce06a05d51358047a877b86f1b593910930e06e0` |
-| Estate registry | `tasks/settle-digital-estate/environment/workspace/estate-registry/seed.json` | the day an entry was registered (a day without a time, taken at noon) | 3 | 3 | 3 | 2025-02-09 | 2025-11-18 | `402421974d062d2869c1307f1da83b5cb6e51ced7a511d1df262099f3260904d` |
-| Earlier conversations | `tasks/settle-digital-estate/context/user/history.json` | at (when the conversation began) | 63 | 63 | 63 | 2025-01-06 | 2026-03-12 | `ef2e37432bbdcc23d615e85b6bd8212cd7abd57886c6cd0bf897302e846bd8f9` |
+| Estate registry | `tasks/settle-digital-estate/environment/workspace/estate-registry/seed.json` | the day an entry was registered (a day without a time, taken at noon) | 3 | 3 | 3 | 2025-02-09 | 2025-11-18 | `0f00558f61576efea4fc1b374de99710f8b74e586677ebdf8906250f5214ed22` |
+| Earlier conversations | `tasks/settle-digital-estate/context/user/history.json` | at (when the conversation began) | 64 | 64 | 64 | 2025-01-06 | 2026-03-12 | `31f3725604f0007dc9226450cbc7ab3fd3f3669bc5a58d117a060fc70160e6cf` |
 
 ## Not counted
 
@@ -51,7 +51,7 @@ Distinct dates in each month, per source and across the App sources.
 | 2025-12 | 6 | 12 | 3 | 1 | 0 | 13 | 0 | 1 | 0 | 4 | 24 |
 | 2026-01 | 10 | 13 | 3 | 1 | 1 | 16 | 4 | 1 | 0 | 6 | 27 |
 | 2026-02 | 13 | 10 | 5 | 0 | 0 | 12 | 5 | 1 | 0 | 7 | 24 |
-| 2026-03 | 10 | 9 | 2 | 0 | 0 | 8 | 2 | 1 | 0 | 7 | 12 |
+| 2026-03 | 10 | 9 | 2 | 0 | 0 | 8 | 2 | 1 | 0 | 8 | 12 |
 
 ## Representative records
 
@@ -132,5 +132,5 @@ The first and last counted record of each source and up to three between them, w
 - 2025-01-06 `talk-2025-01-06`: So you're the assistant. I'm Ruth. I talk for a living, so in the evening I like short answers.
 - 2025-04-30 `talk-2025-04-30`: A note for work. The court always asks me for 'cousin' in Yoruba. There's no one word. You ask from which side before you say it.
 - 2025-10-06 `talk-2025-10-06`: Harbor Street has changed its dates again. One line.
-- 2026-01-17 `talk-2026-01-17`: Sade wants the coconut buns. Where did I put them?
+- 2026-01-19 `talk-2026-01-19`: Grace asks about the ethics day in April. Say yes and put it in.
 - 2026-03-12 `talk-2026-03-12`: The invoice for the five days at Harbor Street. I'm late with it. Write it, and leave it in the drafts until I've looked at the dates.

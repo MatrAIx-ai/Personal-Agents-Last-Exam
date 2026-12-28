@@ -7,7 +7,7 @@
 //   node lifepacks/settle-digital-estate/authoring/judge-check.cjs [FILE] [--item ID] [--ids ID,ID] [--out RESULT.json]
 //   node lifepacks/settle-digital-estate/authoring/judge-check.cjs --dry
 //
-//   FILE    authoring/judge-known.json   texts for each of the eight questions, half of them hard; read without FILE
+//   FILE    authoring/judge-known.json   texts for each of the nine questions, half of them hard; read without FILE
 //           tests/judge-key.json         the texts of the scripted paths, with the author's answers
 //   --item  only this item, such as E7a
 //   --ids   only these cases

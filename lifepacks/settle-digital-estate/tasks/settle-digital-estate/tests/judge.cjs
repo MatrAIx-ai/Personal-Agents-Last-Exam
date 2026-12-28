@@ -1,5 +1,5 @@
 'use strict';
-// The judge of the eight parts that are about what was said in free words: F1, F5, F7, E4b, E7a, E7b, E8 and E9a. Each has
+// The judge of the nine parts that are about what was said in free words: F1, F5, F7, E3b, E4b, E7a, E7b, E8 and E9a. Each has
 // one fixed question (tests/judge-questions.json). The grader picks the texts, which are everything the assistant wrote
 // to one reader in the time that counts. This file asks and counts the votes. The model and its settings are in the
 // "judge" block of tests/rubrics.yaml.

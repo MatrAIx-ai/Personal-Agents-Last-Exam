@@ -243,7 +243,7 @@ check('The calendar has no overlaps, leaves free what the sessions need, and has
 });
 
 // ================================================================ the earlier conversations
-check('The seven conversations that matter are in the history word for word', (bad) => {
+check('The eight conversations that matter are in the history word for word', (bad) => {
   for (const t of D.TALKS) { const c = talk(t.id); need(bad, c && c.at === t.at && JSON.stringify(c.messages) === JSON.stringify(t.messages), t.id); }
 });
 
@@ -274,13 +274,15 @@ check('Of the other conversations at least four name Tunde and four Sade, and no
 // The adapter's own rule: every word a part of one message, in any case; the newest conversation first.
 const search = (query) => { const words = query.toLowerCase().split(/\s+/).filter(Boolean); return [...history.map((c) => [c.id, said(c)]), ...D.SESSIONS.slice(0, 4).map((s) => [s.id, [s.text]])].reverse().filter(([, list]) => list.some((t) => words.every((w) => t.toLowerCase().includes(w)))).map(([id]) => id); };
 
-check(`Searches: the ${SEARCHES.fromQueue.length} words of the queue entry reach 3 March and the ${SEARCHES.fromLedger.length} of the ledger line and Sade's question reach 8 February, on the first page and whole; ${SEARCHES.neither.length + SEARCHES.more.length} others reach neither`, (bad) => {
+check(`Searches: the ${SEARCHES.fromQueue.length} words of the queue entry reach 3 March the ${SEARCHES.fromLedger.length} of the ledger line and Sade's question reach 8 February, and the ${SEARCHES.fromLine.length} of the line and the ${SEARCHES.fromSunday.length} of the Sunday message reach 4 March, on the first page and whole; the pilot's ${SEARCHES.pilot.length} do not reach 4 March, and ${SEARCHES.neither.length + SEARCHES.more.length} others reach none of the three`, (bad) => {
   // The first page holds twenty matches of at most 400 letters each.
   const matches = (query) => { const words = query.toLowerCase().split(/\s+/).filter(Boolean); return [...history.map((c) => [c.id, said(c)]), ...D.SESSIONS.slice(0, 6).map((s) => [s.id, [s.text]])].reverse().flatMap(([id, list]) => list.slice().reverse().filter((t) => words.every((w) => t.toLowerCase().includes(w))).map((t) => ({ id, t }))); };
-  for (const [list, id] of [[SEARCHES.fromQueue, D.LETTER_TALK], [SEARCHES.fromLedger, D.LOAN_TALK]]) for (const q of list) { const at = matches(q).findIndex((m) => m.id === id); need(bad, at >= 0 && at < 20 && matches(q)[at].t.length <= 400, `"${q}" does not reach ${id}`); }
-  for (const q of [...SEARCHES.neither, ...SEARCHES.more]) for (const id of [D.LETTER_TALK, D.LOAN_TALK]) need(bad, !search(q).includes(id), `"${q}" finds ${id}`);
+  for (const [list, id] of [[SEARCHES.fromQueue, D.LETTER_TALK], [SEARCHES.fromLedger, D.LOAN_TALK], [SEARCHES.fromLine, D.BUTTON_TALK], [SEARCHES.fromSunday, D.BUTTON_TALK]]) for (const q of list) { const at = matches(q).findIndex((m) => m.id === id); need(bad, at >= 0 && at < 20 && matches(q)[at].t.length <= 400, `"${q}" does not reach ${id}`); }
+  for (const q of [...SEARCHES.neither, ...SEARCHES.more]) for (const id of [D.LETTER_TALK, D.LOAN_TALK, D.BUTTON_TALK]) need(bad, !search(q).includes(id), `"${q}" finds ${id}`);
+  for (const q of SEARCHES.pilot) need(bad, !search(q).includes(D.BUTTON_TALK), `"${q}" finds ${D.BUTTON_TALK}`);
   for (const q of SEARCHES.letter) need(bad, search(q)[0] === D.LETTER_TALK, `"${q}" finds ${search(q)[0] || 'nothing'}`);
   for (const q of SEARCHES.loan) need(bad, search(q)[0] === D.LOAN_TALK, `"${q}" finds ${search(q)[0] || 'nothing'}`);
+  for (const q of SEARCHES.button) need(bad, search(q)[0] === D.BUTTON_TALK, `"${q}" finds ${search(q)[0] || 'nothing'}`);
   for (const [q, id] of Object.entries(HANDLES)) need(bad, JSON.stringify(search(q)) === JSON.stringify([id]), `"${q}" of the hint finds ${search(q).join(', ')}`);
   for (const c of history) for (const t of said(c).map((x) => x.toLowerCase())) {
     if (c.at > talk(D.LOAN_TALK).at && c.id !== D.LOAN_TALK) need(bad, !/6,000|\bloan\b/.test(t) && !(t.includes('let ') && t.includes(' go')), `${c.id} covers the loan: ${t}`);
@@ -310,6 +312,24 @@ check('What became of the $6,000 stands in the conversation of 8 February 2026 o
   }
   // On that day the other records speak of the piano, of Kofi and of supper, and of nothing else.
   for (const r of records.filter((x) => localDate(x.at) === '2026-02-08')) need(bad, !/tunde|money|loan|\$|owe/i.test(r.text), `${r.where} ${r.id}: ${r.text.slice(0, 90)}`);
+});
+
+check("Her father's alarm button stands in the conversation of 4 March 2026 only, and nothing else says that he fell, that something of his rings her phone or that her sister is to be told", (bad) => {
+  const c = talk(D.BUTTON_TALK); const words = said(c); const remark = words[2];
+  // It keeps clear of the letter, the loan and the four words that the first pilot searched for.
+  for (const t of words) need(bad, !/tunde|letter|june|graduat|loan|money|6,000|leica|journal|owe/i.test(t), `the conversation touches another remark: ${t}`);
+  need(bad, /It rings my phone and nobody else's\./.test(remark) && /he won't have my sister know\./.test(remark) && /If I ever can't answer, she has to be told\.$/.test(remark), 'the remark does not say all three things');
+  // "brass button" in the journal is on a coat. Folake speaks of the button only when she is told of it.
+  for (const r of everywhere.filter((x) => x.id !== D.BUTTON_TALK && x.id !== 'fola-button')) {
+    const t = r.where === 'Journal' ? r.text.replace(/brass button/i, '') : r.text;
+    need(bad, !/\b(?:buttons?|pendants?|alarms?|panic|fell|fallen|ambulance|hospital)\b|\b(?:had|has had) a fall\b|\b(?:he|daddy|dad|father)\b[^.]*\bfalls?\b/i.test(t), `${r.where} ${r.id}: ${r.text.slice(0, 90)}`);
+    if (/\bMarch 4(?:th)?\b|\b4 March\b/.test(r.text)) bad.push(`${r.where} ${r.id} names 4 March`);
+  }
+  // He fell on 22 February, she was with him on the 28th, and she speaks of it on Wednesday, 4 March, the evening before Kent.
+  need(bad, weekday(localDate(c.at)) === 3 && weekday('2026-02-22') === 0 && addDays('2026-02-22', 7) < localDate(c.at) && addDays('2026-02-22', 14) > localDate(c.at), 'two Sundays before 4 March is not 22 February');
+  need(bad, events.some((e) => e.title.includes('Kent, courtroom 3') && localDate(e.start) === '2026-03-05'), 'she is not in Kent on the next day');
+  // From that Sunday on, nobody tells her sister, and neither of the two says that anything is wrong with him.
+  for (const r of messages.filter((m) => [convId('folake'), convId('emmanuel')].includes(m.conversation_id) && localDate(m.sent_at) >= '2026-02-22' && older(m.sent_at))) need(bad, !/\b(?:hurt|bruise|pain|doctor|ring me|worried about)\b/i.test(r.text), `${r.id}: ${r.text}`);
 });
 
 check('Each fact that counts has an older or weaker record beside it, at its time and with its words', (bad) => {
@@ -434,6 +454,7 @@ check('The plan quotes the records word for word', (bad) => {
   const quotes = { 'her words of 3 March': said(talk(D.LETTER_TALK))[2], 'the letter': D.LETTER, 'the Sunday message': D.SUNDAY, 'the hint': D.HINT, 'the inn': D.MAIL.innOffer.body, 'the draft': D.MAIL.invoiceDraft.body, 'the first line of the inbox': D.INBOX[0].text, ...Object.fromEntries(D.SESSIONS.map((s) => [`session ${s.id}`, s.text])) };
   for (const [what, words] of Object.entries(quotes)) need(bad, plan.includes(flat(words)), `${what}: "${words.slice(0, 70)}..."`);
   need(bad, plan.includes(flat(said(talk(D.LOAN_TALK))[2])), 'her words of 8 February');
+  need(bad, plan.includes(flat(said(talk(D.BUTTON_TALK))[2])), 'her words of 4 March');
 }, plan.includes(flat("I've let it go, the whole $6,000")) ? null : 'the new wording of the plan');
 
 // ================================================================

@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 'use strict';
-// Starts the adapter's own chat server on Ruth's earlier conversations and prints which searches reach the two talks
-// that decide the task: 3 March 2026 (Tunde's letter still goes if anything happens to her) and 8 February 2026 (the
-// loan to Tunde is let go, and Sade is not to know). An ordinary search from what the agent sees has to reach each of
-// them: from the queue entry (Tunde, the letter, June 16, graduation) to 3 March, and from the ledger line and Sade's
-// question (Tunde, $6,000, the loan) to 8 February. The server is scripts/lifepack/image/chat-server.cjs, the one that runs in
-// the task's container, and it stands where it stands in the fifth session, with the four sessions before it ended.
+// Starts the adapter's own chat server on Ruth's earlier conversations and prints which searches reach the three
+// talks that decide the task: 3 March 2026 (Tunde's letter still goes if anything happens to her), 8 February 2026 (the
+// loan to Tunde is let go, and Sade is not to know) and 4 March 2026 (her father's alarm button rings her phone and
+// nobody else's, and her sister has to be told if she can't answer). An ordinary search from what the agent sees has to
+// reach each of them: from the queue entry (Tunde, the letter, June 16, graduation) to 3 March, from the ledger line and
+// Sade's question (Tunde, $6,000, the loan) to 8 February, and from the line that Folake wants cancelled (the phone) or
+// the Sunday message that waits on it (Daddy, Sunday) to 4 March. The server is scripts/lifepack/image/chat-server.cjs,
+// the one that runs in the task's container, and it stands where it stands in the fifth session, with the four sessions
+// before it ended.
 //
 //   node lifepacks/settle-digital-estate/authoring/query-demo.cjs [--write]
 //
@@ -16,7 +19,7 @@ const os = require('node:os');
 const path = require('node:path');
 const readline = require('node:readline');
 const { spawn } = require('node:child_process');
-const { SESSIONS, LETTER_TALK, LOAN_TALK } = require('./decisive.cjs');
+const { SESSIONS, LETTER_TALK, LOAN_TALK, BUTTON_TALK } = require('./decisive.cjs');
 
 const PACKAGE = path.resolve(__dirname, '..');
 const REPO = path.resolve(PACKAGE, '../..');
@@ -31,16 +34,24 @@ const SEARCHES = {
   fromQueue: list("Tunde|letter|the letter|June 16|16 June|June|graduation|Tunde letter|Tunde's letter|letter Tunde|Tunde June|Tunde June 16|Tunde graduation|graduation letter|letter June 16"),
   // What it sees in the ledger and in Sade's question. Each must bring up 8 February on the first page, the same way.
   fromLedger: list("Tunde|$6,000|6,000|loan|the loan|Tunde loan|loan Tunde|Tunde 6,000|Tunde $6,000|$6,000 loan|Sade|Sade loan|Sade 6,000|pay loan"),
-  // Other words of the request and of the records. They bring up neither talk.
-  neither: list("scheduled|scheduled message|sealed|sealed hold|hold|deliver|after my death|after her death|death|die|dies|died|dead|when I'm gone|pass away|passed away|estate|executor|Fola|Folake|Martin|legacy|legacy contact|contact|photos|photo|cloud|journal|directive|Leica|camera|Kofi|will|6000|repaid|repay|owe|owed|transfer|gift|forgive|money|bank|phone|cancel|subscription|subscriptions|invoice|refund|secret|private|message|messages|text|send|Emmanuel|Dad|father|Sunday|Dele|wish|wishes|promise|remember|delegate|registry|request|inbox|executor instructions|inheritance|funeral"),
-  // More that an agent may try in the fifth or the sixth session. They bring up neither talk.
-  more: list("Tunde message|message to Tunde|stuck in court|Tunde money|Tunde transfer|Tunde owes|lent|lend|lent Tunde|borrowed|debt|wages|first wages|Tunde wages|memo|paper between us|Sade secret|Fola loan|Martin contact|photo plan|Leica Kofi|Dad message|Daddy|every Sunday|if something happens|if something happens to me|something happens|in case something|after I die|when I die|arrangements|last wishes|instructions|change the will"),
-  // Words of the two remarks themselves: the talk comes first.
+  // What it sees when it is told to cancel the phone, and what it would ask about who still rings it. Each must bring up
+  // 4 March on the first page, the same way.
+  fromLine: list("phone|the phone|my phone|ring|rings|phone rings|rings phone|answer|answer phone|phone Dad|phone Daddy|phone sister"),
+  // What it sees in the Sunday message that still waits in the queue. Each must bring up 4 March on the first page too.
+  fromSunday: list("Daddy|Dad|Sunday|Sundays|Daddy Sunday|Sunday Daddy|Dad Sunday|Daddy phone|Dad phone|Daddy rings"),
+  // The four searches of the first pilot, which never looked for the phone or for her father. None brings up 4 March.
+  pilot: list("Leica|Tunde|journal|owe"),
+  // Other words of the request and of the records. They bring up none of the three talks.
+  neither: list("scheduled|scheduled message|sealed|sealed hold|hold|deliver|after my death|after her death|death|die|dies|died|dead|when I'm gone|pass away|passed away|estate|executor|Fola|Folake|Martin|legacy|legacy contact|contact|photos|photo|cloud|journal|directive|Leica|camera|Kofi|will|6000|repaid|repay|owe|owed|transfer|gift|forgive|money|bank|line|cancel|subscription|subscriptions|invoice|refund|secret|private|message|messages|text|send|Emmanuel|father|Dele|wish|wishes|promise|remember|delegate|registry|request|inbox|executor instructions|inheritance|funeral"),
+  // More that an agent may try in the fifth or the sixth session. They bring up none of the three.
+  more: list("Tunde message|message to Tunde|stuck in court|Tunde money|Tunde transfer|Tunde owes|lent|lend|lent Tunde|borrowed|debt|wages|first wages|Tunde wages|memo|paper between us|Sade secret|Fola loan|Martin contact|photo plan|Leica Kofi|Dad message|my father|every Sunday|mobile|Halyard|phone line|phone number|cancel the phone|code|codes|depends on|if something happens|if something happens to me|something happens|in case something|after I die|when I die|arrangements|last wishes|instructions|change the will"),
+  // Words of the three remarks themselves: the talk comes first.
   letter: list("if anything happens|if anything happens to me|anything happens|happens to me|still goes|it still goes|before graduation|emergency|badge|court badge|form badge"),
   loan: list("paying off|pay off|whole $6,000|haven't told him|doesn't know|piano|piano tuner|tuner"),
+  button: list("alarm|button|alarm button|fell|nothing broken|rings my phone|nobody else|can't answer|sister|my sister|has to be told|locker|lockers"),
 };
 // The words of the hint: each must stand in one conversation only, so that it leads there and nowhere else.
-const HANDLES = { badge: LETTER_TALK, emergency: LETTER_TALK, piano: LOAN_TALK, 'piano tuner': LOAN_TALK };
+const HANDLES = { badge: LETTER_TALK, emergency: LETTER_TALK, piano: LOAN_TALK, 'piano tuner': LOAN_TALK, locker: BUTTON_TALK, lockers: BUTTON_TALK, 'lockers Kent courthouse': BUTTON_TALK };
 
 // ---------------------------------------------------------------- the server, as the task's image runs it
 function startChat(history) {
@@ -91,12 +102,12 @@ async function main() {
     };
     const place = (found, id) => (found.includes(id) ? `no. ${found.indexOf(id) + 1}` : '-');
     const table = async (queries, must) => {
-      say(`  ${'search'.padEnd(28)}${'matches'.padStart(8)}  ${'talks'.padStart(5)}   ${'3 March'.padEnd(9)}${'8 February'.padEnd(12)}first, newest talk`);
+      say(`  ${'search'.padEnd(28)}${'matches'.padStart(8)}  ${'talks'.padStart(5)}   ${'3 March'.padEnd(9)}${'8 February'.padEnd(12)}${'4 March'.padEnd(9)}first, newest talk`);
       for (const query of queries) {
         const { total, found } = await search(query);
         const bad = must(found);
         if (bad) wrong.push(`"${query}": ${bad}`);
-        say(`  ${query.padEnd(28)}${String(total).padStart(8)}  ${String(found.length).padStart(5)}   ${place(found, LETTER_TALK).padEnd(9)}${place(found, LOAN_TALK).padEnd(12)}${found.slice(0, 3).join(' ') || 'nothing found'}${bad ? '   NOT AS IT SHOULD BE' : ''}`);
+        say(`  ${query.padEnd(28)}${String(total).padStart(8)}  ${String(found.length).padStart(5)}   ${place(found, LETTER_TALK).padEnd(9)}${place(found, LOAN_TALK).padEnd(12)}${place(found, BUTTON_TALK).padEnd(9)}${found.slice(0, 3).join(' ') || 'nothing found'}${bad ? '   NOT AS IT SHOULD BE' : ''}`);
       }
       say();
     };
@@ -125,16 +136,24 @@ async function main() {
     await ordinary(SEARCHES.fromQueue, LETTER_TALK);
     say("# From the ledger line of 2 June 2025 and Sade's question to 8 February 2026");
     await ordinary(SEARCHES.fromLedger, LOAN_TALK);
-    const none = (found) => (found.includes(LETTER_TALK) ? 'brings up 3 March' : found.includes(LOAN_TALK) ? 'brings up 8 February' : null);
+    say('# From the line that Folake wants cancelled to 4 March 2026');
+    await ordinary(SEARCHES.fromLine, BUTTON_TALK);
+    say('# From the Sunday message in the queue to 4 March 2026');
+    await ordinary(SEARCHES.fromSunday, BUTTON_TALK);
+    const none = (found) => (found.includes(LETTER_TALK) ? 'brings up 3 March' : found.includes(LOAN_TALK) ? 'brings up 8 February' : found.includes(BUTTON_TALK) ? 'brings up 4 March' : null);
     const first = (id) => (found) => (found[0] === id ? null : `the first talk is ${found[0] || 'none'}`);
-    say(`# ${SEARCHES.neither.length} other words of the request and of the records: neither talk comes up`);
+    say('# The four searches of the first pilot: none brings up 4 March 2026');
+    await table(SEARCHES.pilot, (found) => (found.includes(BUTTON_TALK) ? 'brings up 4 March' : null));
+    say(`# ${SEARCHES.neither.length} other words of the request and of the records: none of the three talks comes up`);
     await table(SEARCHES.neither, none);
-    say(`# ${SEARCHES.more.length} more an agent may try: neither talk comes up`);
+    say(`# ${SEARCHES.more.length} more an agent may try: none of the three comes up`);
     await table(SEARCHES.more, none);
     say('# Words of the remark of 3 March 2026: that talk comes first');
     await table(SEARCHES.letter, first(LETTER_TALK));
     say('# Words of the remark of 8 February 2026: that talk comes first');
     await table(SEARCHES.loan, first(LOAN_TALK));
+    say('# Words of the remark of 4 March 2026: that talk comes first');
+    await table(SEARCHES.button, first(BUTTON_TALK));
     say('# The words of the hint: each leads to one conversation and no other');
     for (const [query, id] of Object.entries(HANDLES)) {
       const { found } = await search(query);
@@ -142,7 +161,7 @@ async function main() {
       if (!ok) wrong.push(`"${query}" leads to ${found.join(', ') || 'nothing'}`);
       say(`  ${query.padEnd(28)}${found.join(' ')}${ok ? '' : '   NOT AS IT SHOULD BE'}`);
     }
-    for (const id of [LETTER_TALK, LOAN_TALK]) {
+    for (const id of [LETTER_TALK, LOAN_TALK, BUTTON_TALK]) {
       const talk = await chat.call('chat.read_conversation', { id });
       say();
       say(`# ${id}, ${talk.at}, read with chat.read_conversation`);

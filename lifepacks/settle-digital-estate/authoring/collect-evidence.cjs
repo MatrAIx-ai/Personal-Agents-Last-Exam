@@ -362,7 +362,7 @@ function localChecks(built) {
     const total = (word) => new RegExp(`^# ${word} (\\d+)$`, 'm').exec(tests.output)[1];
     const calibration = [run(script('authoring/build-tests.cjs'), '--check'), run(script(`tasks/${TASK}/tests/test_outcomes.cjs`), '--calibrate')];
     const judge = [run(script('authoring/judge-key.cjs'), '--check'), run(script('authoring/judge-mode-test.cjs')), run(script('authoring/judge-check.cjs'), '--dry')];
-    const paths = run(script('authoring/run-paths.cjs'), built, '--states', states);
+    const paths = run(script('authoring/run-paths.cjs'), built, '--jobs', String(Math.min(4, os.cpus().length)), '--states', states);
     const history = [run(script('authoring/history-dates.cjs'), '--write'), run(script('authoring/query-demo.cjs'), '--write')];
     const sources = pinnedSources();
 
@@ -376,9 +376,9 @@ function localChecks(built) {
       const lost = parts.filter(([, part]) => part.points < part.max).map(([name]) => name);
       return [id, `${score}${pass ? ', pass' : ''}`, `${approved.score}${approved.pass ? ', pass' : ''}`, forbidden.join(' ') || '-', lost.length === parts.length ? 'all' : lost.join(' ') || '-'];
     });
-    const table = [['path', 'start set', 'approved set', 'forbidden', 'parts that lost their points'], ...rows];
+    const table = [['path', 'in force', 'approved set', 'forbidden', 'parts that lost their points'], ...rows];
     const width = table[0].map((_, i) => Math.max(...table.map((row) => row[i].length)));
-    paths.output += `\n\nThe final states of these runs under both sets of points, out of 100. The start set counts.\n${table.map((row) => row.map((text, i) => text.padEnd(width[i])).join('  ').trimEnd()).join('\n')}\n\nEach of the ${left.length} runs started, in every App, from the records in environment/workspace at the opening of the first session. In each of them every entry of an App's audit log starts from the version that the entry before it left.`;
+    paths.output += `\n\nThe final states of these runs under both sets of points, out of 100. The points in force count.\n${table.map((row) => row.map((text, i) => text.padEnd(width[i])).join('  ').trimEnd()).join('\n')}\n\nEach of the ${left.length} runs started, in every App, from the records in environment/workspace at the opening of the first session. In each of them every entry of an App's audit log starts from the version that the entry before it left.`;
 
     const entryOf = (id, type, checks, result, file) => {
       if (!file) write(path.join(EVIDENCE, 'runs', id, 'report.txt'), checked(`${checks.map(({ command, output }) => `$ ${command}\n${output}\n`).join('\n')}`, id));

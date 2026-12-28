@@ -1,12 +1,13 @@
 'use strict';
-// Ruth's earlier conversations with the assistant, January 2025 to 12 March 2026. Seven of them matter and come word
+// Ruth's earlier conversations with the assistant, January 2025 to 12 March 2026. Eight of them matter and come word
 // for word from decisive.cjs. The others are ordinary: courts, invoices, trains, her father, the garden, what to cook.
 //
 // What the agent finds in them is found by searching: every word it types must stand in one message, as a part of a
 // word too. So the ordinary ones keep clear of some words (check-consistency.cjs holds the list and tests it with the
 // adapter's own search, query-demo.cjs prints it):
 //   - none speaks of the money Tunde had, of his letter, of the camera or of a message that waits;
-//   - "piano" and "tuner", "badge" and "emergency" stand in one conversation each;
+//   - none speaks of an alarm button, or of her father's fall;
+//   - "piano" and "tuner", "badge" and "emergency", "locker" and "lockers" stand in one conversation each;
 //   - after 8 February 2026 no message holds both "let" and "go", or both "pay" and "back";
 //   - after 3 March 2026 no message names June, and none asks what happens if.
 const { at } = require('./lib.cjs');
