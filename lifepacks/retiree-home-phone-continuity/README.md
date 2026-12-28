@@ -6,6 +6,20 @@ This is the runnable authoring and verification stage of #228. The four scripted
 
 See the [five latest Harbor runs](#five-harbor-runs-on-033) for both accepted alternatives and the controls. The [offline judge and controls](#offline-judge-in-033) supersede the early mechanical checks. Older results below retain their original scoring rules.
 
+## Evaluation preflight
+
+The [configuration draft](demo/retiree-home-phone-continuity/evidence/freeze-draft.json) binds the 70 task files to the tested revision, runtime, approved scoring thresholds, CPU judge, full hint text and five Harbor controls. The [installation record](demo/retiree-home-phone-continuity/evidence/codex-install-only.json) confirms Codex CLI 0.179.0 on the same unhinted task checksum. The requested model identifier and reasoning effort are configuration inputs. This check made no inference request and received no reward. It cannot establish endpoint availability, tool use or difficulty.
+
+Verify the draft from the package directory with `node authoring/evaluation-plan.cjs`. To repeat the installation check on a CloudLab runner, rebuild final33 as described in [the control instructions](#five-harbor-runs-on-033). From the output directory with a fresh job name, run
+
+```sh
+harbor run -p final33 -a codex -m openai/gpt-6.2-astra --agent-kwarg version=0.179.0 --agent-kwarg reasoning_effort=high --install-only --jobs-dir jobs --job-name install33
+```
+
+The recorded checksum includes generated session markers. Fresh builds receive different markers. The original draft and trial IDs refer only to the archived build. The evidence exporter takes an installation job directory via `--export` and refuses to replace existing evidence.
+
+The proposed ceiling covers the pilot and the subsequent batch. Funding, enforceable per-run caps and the resolved model version remain open. Record the unhinted pilot separately. After reviewing that pilot, freeze the final build, budget, model revision, tools, reasoning effort and judge together. Start each official trial from fresh state. Keep all attempts, including errors and passes, with timestamps, traces, seeds where supported, usage, costs and failure analysis. Infrastructure failures cannot establish difficulty. If the task changes, repeat the complete batch. A 19-point hinted run can pass the task and still miss the 20-point qualification requirement.
+
 ## Reproduce
 
 Use Node 22.14.0 and Git on a machine with the upstream commit available. From the repository root, export only the dependency tree to a new directory. A shallow clone may need to fetch the revision first.
