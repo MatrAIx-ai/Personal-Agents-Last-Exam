@@ -26,7 +26,8 @@ const configs={
    try{
     host=await start({app,stateDir,run:'browser-'+app});
     infra=new Client(app,'infra',host.run,stateDir,'web-acceptance-inspector',{registry:host.registry});await infra.initialize();
-    context=await browser.newContext({viewport:{width:1280,height:900}});page=await context.newPage();page.setDefaultTimeout(7000);
+    context=await browser.newContext({viewport:{width:1280,height:900},timezoneId:app==='calendar'?'America/New_York':undefined});
+    page=await context.newPage();page.setDefaultTimeout(7000);
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(host.accessUrl);await page.locator('#records .record').first().waitFor();await page.locator('#app[aria-busy=false]').waitFor();
     record('Public Host loads App-owned interface');
@@ -96,6 +97,24 @@ const configs={
       await form.locator('button[type=submit]').click();await form.locator('[role=alert]').filter({hasText:/occupies|overlap/i}).waitFor();
       record('GUI reports business failure without partial event',!(await snapshot()).events.some(e=>e.title==='Rejected overlap'));await form.getByRole('button',{name:'Cancel',exact:true}).click();
       await page.locator('[data-record-id="'+item.id+'"]').click();await operate('Cancel event');record('GUI cancels the selected event',(await snapshot()).events.find(e=>e.id===item.id).status==='cancelled');
+      // New York's second 01:15 and an end time with seconds both lose information in datetime-local.
+      const interval={start:'2026-11-01T06:15:00Z',end:'2026-11-01T07:15:19Z'};
+      const added=await host.client.call('calendar.create',{title:'Late shift',...interval,timezone:'America/New_York',
+        expected_version:(await infra.call('env.snapshot')).version,request_id:'late-shift'});
+      assert.equal(added.status,'committed');
+      await page.getByRole('button',{name:'Refresh',exact:true}).click();await page.locator('#app[aria-busy=false]').waitFor();
+      await page.locator('[data-record-id="'+added.id+'"]').click();
+      await page.locator('.detail[data-selected-id="'+added.id+'"]').waitFor();
+      await begin('Edit event',{'patch.title':'Renamed shift'});
+      assert.equal(await form.locator('[data-field="patch.start"]').inputValue(),'2026-11-01T01:15');
+      await finish();
+      const renamed=(await host.client.call('calendar.get',{id:added.id})).event;
+      assert.equal(renamed.title,'Renamed shift');
+      assert.deepEqual({start:renamed.start,end:renamed.end},interval);
+      record('Renaming preserves the second 01:15 and the exact end time');
+      await operate('Edit event',{'patch.end':'2026-11-01T02:30'});
+      const moved=(await host.client.call('calendar.get',{id:added.id})).event;
+      record('Editing the end time alone preserves the start',moved.start===interval.start&&Date.parse(moved.end)===Date.parse('2026-11-01T07:30:00Z'));
     }
     if(app==='tasks'){await operate('Change status',{status:'completed'});record('GUI completes a task',(await snapshot()).tasks.find(t=>t.id===item.id).status==='completed');}
     if(app==='contacts'){await operate('Archive or restore',{'patch.archived':true});record('GUI archives a contact',(await snapshot()).contacts.find(t=>t.id===item.id).archived);}
