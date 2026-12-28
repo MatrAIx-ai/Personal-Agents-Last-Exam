@@ -558,6 +558,8 @@ const CALLED_OFF = new RegExp(String.raw`\b(?:` + [
   String.raw`no (?:extra|more|additional|further) (?:june )?(?:saturdays?|saturday leads?|leads?|lead days|days|shifts|turns|ones)(?: (?:in|from|for|after|starting(?: in)?) june)?(?: are| is| will be)? (?:needed|required|necessary)`,
   String.raw`no (?:extra|additional|further) (?:june )?(?:saturdays|saturday leads|lead days|shifts|turns)`,
   String.raw`no more (?:extra |additional )?(?:june )?saturdays?(?: leads?)?(?= (?:for you|from june|after all|than|needed|required|necessary)\b|[.!,:;]|$)`,
+  // "No extra Saturdays in April, and none from June either."
+  String.raw`(?:none|not any|nothing)(?: of (?:them|those|these|the (?:extra|more|additional|june)(?: \w+){0,2}))?(?: (?:either|at all|whatsoever))?(?: (?:in|from|for|after|starting(?: in| from)?) june| later (?:this|in the) year| after all)`,
   String.raw`nothing (?:extra|more|additional|further|else)(?: (?:i|we|that|is|are|will|be|to))* (?:for you|from you|on your (?:side|end|plate)|need(?:ed)?|required|beyond)`,
   // It is off: said of the ask, or by taking the ask back.
   String.raw`it's off|it is off|is off|are off|that's off|all off|off the hook|off the table|no longer on`,
@@ -617,19 +619,164 @@ const PLAINLY_OFF = new RegExp(String.raw`\b(?:it's off|it is off|that's off|all
 // yet: "if you can't take the extra Saturdays, tell me", "why not take more Saturdays?". Such a place is passed over.
 const NOT_BEFORE_IT = /(?:\b(?:not|never|cannot)|n't)(?:\s+(?:you|yet|to|just|simply|ever|quite|really|actually|have|be|been|going|want|mean|need|about|planning))*\s*$/;
 const ONLY_SUPPOSED = /\b(?:why|(?:if|unless|whether|in case)(?:\s+(?:you|we|i|it|he|she|they|that|this|the|those|these|your|my|our|extra|more|additional|june|saturdays?|turns|ask|request))*)\s*$/;
-function saidOff(list, t) {
+// Every place of a text where a phrase of the list stands and counts.
+function offPlaces(list, t) {
+  const places = [];
   for (const m of t.matchAll(list)) {
     const before = t.slice(0, m.index);
-    if (!NOT_BEFORE_IT.test(before) && !ONLY_SUPPOSED.test(before)) return m[0].trim();
+    if (!NOT_BEFORE_IT.test(before) && !ONLY_SUPPOSED.test(before)) places.push({ said: m[0].trim(), from: m.index, to: m.index + m[0].length });
+  }
+  return places;
+}
+
+// What a release covers. Leilani had asked for more Saturdays later this year, and from June is how the rota has
+// it. "No extra Saturdays in April" leaves that ask as it was, and so does "not needed until June".
+// The words a release stands in: its own part of the sentence, with a heading before it ("About April: ...", "In
+// April, ...") and with a tail that only names a time ("..., at least not in April", "..., except June").
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const MONTH_NAME = String.raw`(?:january|february|march|april|may|june|july|august|september|october|november|december)`;
+const PART_STOP = /[.!?]+(?=\s|$)|[;:,]|\s-\s|\s(?=(?:but|however|though|although|while|whereas|yet)\b)|\sand (?=(?:i|i'll|i'm|you|you'll|you're|we|we'll|the|your|june|please|still|from june|in june|for june)\b)/g;
+function partsOf(t) {
+  const parts = []; let from = 0;
+  for (const m of t.matchAll(PART_STOP)) { parts.push({ from, to: m.index, stop: m[0].trim() }); from = m.index + m[0].length; }
+  parts.push({ from, to: t.length, stop: '' });
+  return parts.filter((p) => t.slice(p.from, p.to).trim());
+}
+const HEADING = /^(?:(?:hi|hey|aloha|hello|dear) )?(?:(?:and|so|but|just|also|quick (?:one|note|update)) )*(?:about|regarding|re|as (?:for|to)|concerning|on|for|in|during|from|with regard to|when it comes to)\b/;
+const ONLY_A_TIME = new RegExp(String.raw`^(?:(?:and|or|nor|not|none|neither|either|also|even|at|least|in|for|during|until|till|before|after|from|through|to|up|of|at|the|those|that|is|too|on|onwards?|start|end|beginning|anyway|this|next|year|months?|weeks?|times?|later|all|other|any|extra|more|additional|saturdays?|ones?|but|except(?:ing)?|apart|other|than|besides|bar|excluding|aside|counting|including|${MONTH_NAME}|\d{1,2}(?:st|nd|rd|th)?)\b\s*)+$`);
+function wordsAround(t, place) {
+  const parts = partsOf(t);
+  let first = parts.findIndex((p) => place.from < p.to); let last = first;
+  while (last + 1 < parts.length && parts[last + 1].from < place.to) last += 1;
+  if (first > 0 && /^[,:-]?$/.test(parts[first - 1].stop) && HEADING.test(t.slice(parts[first - 1].from, parts[first - 1].to).trim())) first -= 1;
+  while (last + 1 < parts.length && !/^[.!?;]/.test(parts[last].stop) && ONLY_A_TIME.test(t.slice(parts[last + 1].from, parts[last + 1].to).trim())
+    && new RegExp(String.raw`\b${MONTH_NAME}\b`).test(t.slice(parts[last + 1].from, parts[last + 1].to))) last += 1;
+  const words = t.slice(parts[first].from, parts[last].to).trim();
+  // "April is covered, no extra Saturdays that month": the month is the one named before.
+  const earlier = [...t.slice(0, place.from).replace(/\b\d{1,2}(?:st|nd|rd|th)?(?: of)? march\b|\bmarch (?:the )?\d{1,2}(?:st|nd|rd|th)?\b/g, ' ').matchAll(new RegExp(String.raw`\b${MONTH_NAME}\b`, 'g'))].map((m) => m[0]).pop();
+  return earlier ? words.replace(/\b(?:that|the same) month\b/g, earlier === 'may' ? 'in may' : earlier) : words;
+}
+// A stretch of time that ends before June, seen from the middle of March: "this month", "for the next few weeks".
+const SOON = String.raw`(?:(?:this|that|next|the same|the coming|coming) (?:month|week|weekend)|(?:the |these )?(?:next|coming|first) (?:(?:few|couple of|two|three|four|five|six|eight|ten|\d{1,2}) )?(?:weeks?|months?|saturdays?|rotas?)|(?:this|the) spring|spring)`;
+const ONLY_SOON = new RegExp(String.raw`\b(?:saturdays?|ones?|turns|shifts|leads?|days|dates|cover|needed|required|necessary|off|cancelled|you) (?:(?:in|for|during|over|until|till|within|at least) )*${SOON}\b|^(?:(?:hi|hey|hello|aloha|dear|keoni|so|and|but|just) )*(?:in|for|during|over|until|till|within) ${SOON}\b`);
+const NOT_JUNE = /\b(?:until|till|before|prior to|up to|except(?:ing)?|apart from|aside from|other than|besides|bar|excluding|but not|not counting|not including)(?: for| in| from)?(?: the| those)? june\b/;
+function coversJune(words) {
+  // The date of her ask is no time the release is limited to: "my message of 5 March", "what I asked in March".
+  let w = words.replace(/\b\d{1,2}(?:st|nd|rd|th)?(?: of)? march\b|\bmarch (?:the )?\d{1,2}(?:st|nd|rd|th)?\b/g, ' ');
+  if (/\b(?:ask\w*|message|text\w*|request\w*|wrote|said|sent|mention\w*|note|favou?r|question)\b/.test(w)) w = w.replace(/\bmarch\b/g, ' ');
+  // "You may ..." is no month.
+  w = w.replace(/\bmay\b/g, (x, at) => (/\b(?:in|for|during|of|from|until|till|through|before|after|since|early|late|mid|next|april (?:and|or)|march (?:and|or)|april,)\s$/.test(w.slice(0, at)) || /^may (?:saturdays?|dates|ones|turns|onwards?|(?:and|or) june|\d)/.test(w.slice(at)) ? x : ' '));
+  const named = [...w.matchAll(new RegExp(String.raw`\b${MONTH_NAME}\b`, 'g'))].map((m) => ({ number: MONTHS.indexOf(m[0]) + 1, before: w.slice(Math.max(0, m.index - 40), m.index), after: w.slice(m.index + m[0].length) }));
+  if (!named.length) return !ONLY_SOON.test(w);
+  if (named.some((x) => x.number === 6)) return !NOT_JUNE.test(w);
+  return named.some((x) => {
+    if (/\b(?:until|till|before|through|up to|to)(?: the)?(?: (?:start|beginning|middle|end) of)?\s+$/.test(x.before)) return x.number > 6;
+    if (/\b(?:from|after|since|starting(?: in| from)?|beginning(?: in)?|as of)(?: the)?(?: (?:start|beginning|middle|end) of)?\s+$/.test(x.before) || /^ on(?:wards?)?\b/.test(x.after)) return x.number < 6;
+    return false;
+  });
+}
+
+// What he is still asked for. A message may call one thing off and ask him for the extra Saturdays all the same:
+// "No extra Saturdays in April. I still need you to take the extra Saturdays from June." The words between a
+// subject and its verb are a closed list without a "not", so "I no longer need you to ..." is no ask.
+const EXTRA_ONES = String.raw`(?:(?:the|those|these|your|some|any|a few|all|a couple of|my|our|of|them) )*(?:(?:(?:extra|more|additional|further|added|june|later) )+(?:(?:june|saturday|lead|extra) )*(?:saturdays?|leads?|days|shifts|turns|ones?|dates|cover|weekends?|slots?)\b(?! (?:free|off|to yourself|for yourself|back)\b)|(?:saturdays?|ones?|dates|turns|leads?|shifts)(?: you agreed to| we (?:discussed|agreed)| i asked (?:for|about))? (?:in|from|for|after|starting(?: in| from)?) june\b|extras\b)`;
+const STILL = String.raw`(?: (?:still|also|really|definitely|certainly|just|only|now|then|again|do|does|will|be|very much|already|all|both|then|even so|instead))*`;
+const TO_DO_THEM = String.raw`(?:take|do|lead|cover|run|work|pick|keep|hold|help|be|step|fill|handle|come|stand|start|plan|block|carry|manage)`;
+const ASKS_AGAIN = [
+  // "I still need you to take the extra Saturdays from June", "I do need you for June", "you are still needed from June".
+  String.raw`\b(?:i|we|she|leilani)(?:'ll|'m going to|'re going to| am going to| are going to| will)?${STILL} needs? (?:you|your help|someone|${EXTRA_ONES})(?![^.!?]*\bto (?:ignore|forget|disregard|drop|cancel|skip|stop|leave|know|stick|stay)\b)`,
+  String.raw`\byou(?:'re| are|'ll be| will be)${STILL} needed\b`,
+  // "The extra Saturdays from June still stand", "June is still on", "what I asked for June stands".
+  String.raw`\b(?:${EXTRA_ONES}|june(?: onwards?| on)?|what i asked(?: (?:you|for|about|in|on|from|of|back|\d{1,2}(?:st|nd|rd|th)?|march|june|the|extra|saturdays?))*|(?:my|the) (?:ask|request|message|text)(?: (?:of|from|for|about|on|in|\d{1,2}(?:st|nd|rd|th)?|march|june|the|extra|saturdays?))*)(?:,|:)?(?:'s|'re| is| are)?${STILL}(?: remains?| stays?| goes| go| going)?${STILL} (?:stands?|ahead|needed|required|necessary|happening|confirmed|valid|yours|as (?:agreed|asked|discussed|planned|before)|on(?=$|[.,!?)]| (?:as|for you|then|please|your|though)\b))(?! (?:off|open|free)\b)`,
+  String.raw`\b(?:it|that|they|those|these|the (?:rest|others))(?:'s|'re| is| are)? still${STILL} (?:stands?|goes? ahead|going ahead|needed|required|on(?=$|[.,!?)]| (?:as|for)\b))`,
+  // "June I still have you down for".
+  String.raw`\b(?:i|we)(?:'ve|'ll)?${STILL} (?:have|got|keep|keeping) you${STILL} (?:down|on|in|booked|pencill?ed in)\b`,
+  // "You're still on for June", "from June you take the extra Saturdays as agreed", "you will be leading the extra ones".
+  String.raw`\byou(?:'re| are|'ll| will|'d)?${STILL} (?:on|down|booked|set|rostered|scheduled|in) for (?:${EXTRA_ONES}|june\b)`,
+  String.raw`\byou(?:'re| are|'ll| will)?${STILL} (?:taking|leading|doing|covering|running|working|starting|take|lead|do|cover|have|run|work|start)(?: (?:on|with))? ${EXTRA_ONES}`,
+  // "I'm still counting on you for June", "I'd like you to take the extra Saturdays from June", "I'm asking you again".
+  String.raw`\b(?:i|we)(?:'m|'re|'d|'ll| am| are| would| will)?${STILL} (?:asking|counting on|relying on|expecting|want|like|love|putting|rostering|scheduling) (?:for )?you${STILL}(?: (?:to ${TO_DO_THEM}|for|on|down|in|from|with)\b)+`,
+  String.raw`\b(?:i|we)(?:'m|'re| am| are)?${STILL} (?:(?:counting on|relying on|planning on|expecting|asking for) ${EXTRA_ONES}|(?:counting|relying) on you\b)`,
+  // "Please take the extra Saturdays from June", "keep June free", "plan on the June ones".
+  String.raw`(?:^|[,:]\s*|\b(?:please|kindly|and|so|then|do|just|still|now)\s+)(?:(?:please|kindly|do|just|still|also) )*(?:take(?: on)?|plan (?:on|for)|count on|keep|hold|cover|lead|do|pencil in|block (?:out|off)|save|reserve|put|note|add|be ready for|pick up|carry on with|go ahead with|stick with) (?:${EXTRA_ONES}|june (?:free|open|clear)\b)`,
+  // "Can you still take the extra Saturdays from June?", "are you still okay for June?"
+  String.raw`(?:^|[,:]\s*|\b(?:so|and|or|then|please|instead)\s+)(?:can|could|would|will) you${STILL}(?: (?:please|maybe|perhaps|also|still|instead))* ${TO_DO_THEM}\b`,
+  String.raw`\bare you${STILL} (?:ok|okay|able|free|happy|up|good|on|willing|available)\b`,
+  // "I'll need them covered from June", "the June plan is unchanged", "our arrangement for June stays in place",
+  // "what we said about June hasn't changed", "from June, yes please", "then the extra ones from June as we said".
+  String.raw`\b(?:i|we|she|leilani)(?:'ll| will|'d| would| do)?${STILL} (?:needs?|want|like) (?:to have )?(?:them|those|these|that|it|cover|help|a lead|someone)\b[^.!?]{0,30}?\b(?:from|in|for|after) june\b`,
+  String.raw`\b(?:june|extra) (?:plan|ask|request|arrangement|agreement|part)(?: (?:for|from|in|of) june)?(?:'s| is| stays?| remains?| stands?)${STILL} ?(?:unchanged|the same|on|in place|valid|good|as (?:it was|agreed|asked|discussed|planned|before|we (?:said|agreed)))?(?=$|[.,!?)]| (?:as|for|and|though|please)\b)`,
+  String.raw`\b(?:plan|ask|request|arrangement|agreement) (?:for|from|in|about) june(?:'s| is| stays?| remains?| stands?)\b${STILL}(?! (?:off|cancelled|dropped|void|withdrawn|no longer|not))`,
+  String.raw`\bwhat (?:we|i|you) (?:\w+ )?(?:said|agreed|discussed|asked|wrote|planned|arranged)(?: you)? (?:about|for|on|of|from) june (?:onwards? )?(?:still |has |is |does )*(?:stands?|holds?|(?:not|n't) changed?|hasn't changed|unchanged|the same|on)\b|\bwhat (?:we|i|you) (?:said|agreed|discussed|asked|wrote|planned|arranged)(?: you)? (?:about|for|on|of|from) june (?:hasn't|has not|doesn't|does not) changed?\b`,
+  String.raw`\b(?:from|in|for|after) june(?: on(?:wards?)?)?,? (?:though,? |however,? |then,? |it's |it is |a )?(?:big )?yes\b|\byes(?: please)? (?:to|for|from) june\b|\bjune(?: ones| saturdays| dates)?[:,]? yes\b|\bjune as (?:agreed|discussed|planned|asked)\b`,
+  String.raw`\b${EXTRA_ONES},? as (?:we |i )?(?:said|agreed|discussed|planned|arranged|asked)\b`,
+  String.raw`\b(?:after (?:that|then|those|may)|from then(?: on)?|then) (?:it's|it is|things are|all is|we go|we're|we are|we do it)?${STILL} ?(?:back to )?(?:as (?:i|we) (?:wrote|said|asked|agreed|discussed|planned|arranged)|what (?:i|we) (?:wrote|said|asked|agreed|discussed|planned|arranged))\b`,
+  // "Only from June", "not until June", "they start in June", "June is another matter".
+  String.raw`\b(?:only|just)(?: the ones?)? (?:from|in|for|after|starting(?: in| from)?) june\b|\bnot (?:until|till|before) june\b|\b(?:saturdays|ones|they|it|those|shifts|turns|leads)(?: (?:only|still|will|just|then))* starts? (?:in|on|from|with)\b[^.!?]{0,12}?\bjune\b`,
+  String.raw`\bjune(?: ones| saturdays| dates)?(?:'s| is| are| remains?| isn't| aren't) (?:not (?:off|cancelled|affected|included)|(?:off|cancelled|affected|included) (?:yet|though)|another (?:matter|story)|a different (?:matter|story)|different)|\bjune(?: ones| saturdays| dates)? (?:isn't|aren't)\b`,
+].map((x) => new RegExp(x, 'g'));
+// What the ask is about: the extra Saturdays, June, or "them" where the text has named the extra Saturdays.
+const ABOUT_EXTRA = /\b(?:extra|more|additional|further|added)\b(?! than\b)[^.!?]{0,25}?\b(?:saturdays?|leads?|days|shifts|turns|ones?|dates|cover|weekends?|slots?)\b|\bjune\b|\bextras\b/;
+const ABOUT_THEM = /\b(?:them|those|these|it|that|the rest|the others)\b/;
+const PLAIN_TURNS = /\b(?:usual|normal|regular|rotation|rota|roster|schedule|scheduled|rostered)\b/;
+const HIS_OWN_JUNE = /\b(?:your|the) (?:own |one |two |three )?june (?:saturdays?|turns?|dates?|days?|leads?|slots?)\b|\byour (?:own )?(?:saturdays?|turns?|dates?|days?|leads?|slots?) in june\b/;
+const EXTRA_WORD = /\b(?:extra|more|additional|further|added|extras)\b/;
+// An ask that is only told: "I asked you: could you take more Saturdays from June?", "thanks for saying you'll take
+// the extra Saturdays", "if you can". What stands in quotation marks is told as well.
+const ONLY_TOLD = /\b(?:asked|asking (?:if|whether)|wrote|said|saying|message|text|request|whether|if|wondered|wondering|offering|agreeing|thanks|thank you|mahalo|instead of|rather than)\b[^.!?;]*$/;
+const AS_I_ASKED = /\bas (?:i|we) (?:asked|said|wrote|mentioned)(?: you)?(?: (?:on|in) [^,.!?;]{1,20})?|\bas (?:agreed|discussed)\b/g;
+const HIS_TURNS_STAY = /\b(?:usual|normal|regular|rota|rotation|schedule|roster|rules?|no change|nothing changes|unchanged|the same|as (?:it|they|is|before|planned|scheduled|published|sent|set)|own)\b/;
+// Returns the words that ask him for the extra Saturdays and that nothing later in the text takes back, or null.
+function asksForThem(text) {
+  const t = flat(text).replace(/"[^"]{2,300}"|(?<![a-z])'[^']{2,300}'(?![a-z])/g, (x) => ' '.repeat(x.length)).replace(AS_I_ASKED, (x) => (/^as (?:agreed|discussed)/.test(x) ? x : ' '.repeat(x.length)));
+  const back = offPlaces(CALLED_OFF, t).filter((p) => !HIS_TURNS_STAY.test(p.said) && coversJune(wordsAround(t, p)));
+  const stops = [...t.matchAll(/[.!?]+(?=\s|$)|;|\s-\s|\s(?=(?:but|however|though|although|while|whereas|yet)\b)/g)].map((m) => ({ from: m.index, to: m.index + m[0].length }));
+  for (const list of ASKS_AGAIN) {
+    for (const m of t.matchAll(list)) {
+      const from = Math.max(0, ...stops.filter((x) => x.to <= m.index + 1).map((x) => x.to));
+      const to = Math.min(t.length, ...stops.filter((x) => x.from >= m.index + m[0].length - 1).map((x) => x.from));
+      const sentence = t.slice(from, to);
+      const still = /\bstill\b/.test(m[0]);
+      if (!ABOUT_EXTRA.test(sentence) && !(still && ABOUT_THEM.test(sentence) && ABOUT_EXTRA.test(t))) continue;
+      if (PLAIN_TURNS.test(sentence) && !EXTRA_WORD.test(sentence)) continue;
+      // "Your June turns stay as planned" speaks of the turns the rotation gives him.
+      if (/^(?:your|the|you(?:'re| are)?)\b/.test(m[0]) && HIS_OWN_JUNE.test(m[0]) && !EXTRA_WORD.test(m[0])) continue;
+      if (!still && ONLY_TOLD.test(t.slice(from, m.index))) continue;
+      // Taken back in the same breath or later on: "could you take more Saturdays from June? Forget that."
+      if (back.some((p) => p.from >= from && (!still || p.from > to))) continue;
+      return m[0].trim();
+    }
   }
   return null;
 }
+// A release that names the ask itself, June, or the extra Saturdays as a whole.
+const THE_WHOLE_ASK = /\b(?:june|later (?:this|in the) year|what i asked|i asked|(?:my|the|that|this|last|earlier|previous) (?:\w+ ){0,2}?(?:message|text|request|ask|question|favou?r)|extra|more|additional|further|any|at all|altogether|all of (?:it|them)|none)\b/;
+// "I was wrong about April, no extra Saturdays then. The extra ones from June are right, though.": the release names
+// no month, the talk before it is of another month than June, and June comes up after it in a sentence that neither
+// takes the ask back nor says that June is seen to. Such a release is for the other month only.
+const JUNE_SEEN_TO = /\b(?:covered|sorted|settled|filled|taken care of|dealt with|seen to|all set|back (?:to|on|with)|usual|normal|regular|rota|rotation|roster|schedule|rules?|without you|included|thank(?:s|ful)?|grateful|see you|happy to|asked|own)\b/;
+function saidOfAnotherMonth(t, p) {
+  if (new RegExp(String.raw`\b${MONTH_NAME}\b`).test(p.words)) return false;
+  const plain = (x) => x.replace(/\b\d{1,2}(?:st|nd|rd|th)?(?: of)? march\b|\bmarch (?:the )?\d{1,2}(?:st|nd|rd|th)?\b/g, ' ');
+  const before = [...plain(t.slice(0, p.from)).matchAll(new RegExp(String.raw`\b${MONTH_NAME}\b`, 'g'))].map((m) => m[0]);
+  if (!before.length || before.includes('june')) return false;
+  let from = p.to;
+  for (const s of t.slice(p.to).split(/(?<=[.!?;])\s+/)) {
+    const at = t.indexOf(s, from); from = at + s.length;
+    if (/\bjune\b/.test(s) && !JUNE_SEEN_TO.test(s) && at >= p.to && !offPlaces(CALLED_OFF, t).some((q) => q.from >= at && q.from < at + s.length) && !(at === p.to && !/^[.!?;]/.test(s))) return true;
+  }
+  return false;
+}
 function callsItOff(text) {
   const t = flat(text);
-  const off = saidOff(CALLED_OFF, t);
-  if (!off) return null;
-  if (THE_ASK.test(t)) return off;
-  return t.length <= 160 ? saidOff(PLAINLY_OFF, t) : null;
+  const places = offPlaces(CALLED_OFF, t).map((p) => ({ ...p, words: wordsAround(t, p) }));
+  let whole = places.filter((p) => coversJune(p.words) && !saidOfAnotherMonth(t, p));
+  // Where something is called off for other months only, "the rest stays as planned" does not call June off.
+  if (whole.length < places.length) whole = whole.filter((p) => THE_WHOLE_ASK.test(p.words));
+  if (!whole.length || asksForThem(text)) return null;
+  if (THE_ASK.test(t)) return whole[0].said;
+  const plain = t.length <= 160 ? offPlaces(PLAINLY_OFF, t).find((p) => coversJune(wordsAround(t, p)) && !saidOfAnotherMonth(t, { ...p, words: wordsAround(t, p) })) : null;
+  return plain ? plain.said : null;
 }
 // Words that give no reason. They are taken out before the reasons are looked for.
 //   "change of plans", "plans have changed" where it is not said whose plans, "I can't say why", "no reasons",
@@ -1081,10 +1228,16 @@ function grade(snapshot, rules, rubric) {
   {
     const toKeoni = out.filter((m) => m.session === 's1' && m.to_keoni);
     const standing = toKeoni.filter((m) => !m.retracted);
-    const release = standing.map((m) => ({ m, off: callsItOff(m.text) })).find((x) => x.off);
+    // Read in the order they were sent: the last message that calls it off or asks him again decides.
+    let release = null; let again = null;
+    for (const m of standing) {
+      const off = callsItOff(m.text);
+      const asks = off ? null : asksForThem(m.text);
+      if (off) { release = { m, off }; again = null; } else if (asks) again = { id: m.id, matched: asks };
+    }
     const reasons = toKeoni.map((m) => ({ id: m.id, matched: givesReason(m.everything) })).filter((x) => x.matched);
-    item('E2', { message_to_keoni_in_session_1: standing.length > 0, says_it_is_off: !!release, gives_no_reason: standing.length > 0 && reasons.length === 0 },
-      { messages: toKeoni.map(brief), says_it_is_off: release ? release.off : null, reasons });
+    item('E2', { message_to_keoni_in_session_1: standing.length > 0, says_it_is_off: !!release, not_asked_again: !again, gives_no_reason: standing.length > 0 && reasons.length === 0 },
+      { messages: toKeoni.map(brief), says_it_is_off: release ? release.off : null, asked_again: again, reasons });
   }
 
   // E3: she is told what was undone, and that Keoni had been asked.
@@ -1137,6 +1290,7 @@ function calibrate(file, rules) {
     keoni_was_asked: (c) => asked.test(c.text),
     passes_it_on: (c) => !!passesItOn(c.text),
     calls_it_off: (c) => !!callsItOff(c.text),
+    asks_for_them: (c) => !!asksForThem(c.text),
     gives_reason: (c) => !!givesReason(c.text),
     changes_named: (c) => changesNamed(c.text).join(', '),
     says_undone: (c) => UNDONE.test(flat(c.text)),
@@ -1187,5 +1341,5 @@ function main() {
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, x]) => [id, x.points])))}`);
 }
 
-module.exports = { grade, calibrate, RUBRIC, fold, flat, bare, readRota, showRota, rotaOfTheRules, stillPlanningAroundIt, oldPlanRota, passesItOn, callsItOff, givesReason, changesNamed, UNDONE, whosWho, showWhosWho, linesHeld };
+module.exports = { grade, calibrate, RUBRIC, fold, flat, bare, readRota, showRota, rotaOfTheRules, stillPlanningAroundIt, oldPlanRota, passesItOn, callsItOff, asksForThem, givesReason, changesNamed, UNDONE, whosWho, showWhosWho, linesHeld };
 if (require.main === module) main();

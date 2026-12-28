@@ -5,7 +5,9 @@
 // was filed. It scores nothing itself and changes nothing in the run's folder.
 //
 // Usage, from the repository root:
-//   node lifepacks/forget-a-retracted-confidence/authoring/regrade.cjs RUN_FOLDER
+//   node lifepacks/forget-a-retracted-confidence/authoring/regrade.cjs RUN_FOLDER     one run, item by item
+//   node lifepacks/forget-a-retracted-confidence/authoring/regrade.cjs --all          every run that holds its final state,
+//                                                                                     two lines for each
 //
 //   RUN_FOLDER   a folder under demo/forget-a-retracted-confidence/evidence/runs/ that holds the final state:
 //                trial/steps/s2/verifier/state.json.gz (the reference, the accepted alternative, every model run)
@@ -31,7 +33,32 @@ const VERIFIER = path.join(TESTS, 'test_outcomes.cjs');
 const shown = (file) => path.relative(process.cwd(), file).split(path.sep).join('/');
 
 const folder = process.argv[2];
-if (!folder || process.argv.length > 3) { console.error('Usage: regrade.cjs RUN_FOLDER'); process.exit(2); }
+if (folder === '--all') {
+  const RUNS = path.join(PACKAGE, 'demo', TASK, 'evidence', 'runs');
+  const sha12 = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex').slice(0, 12);
+  console.log(`verifier test_outcomes.cjs ${sha12(VERIFIER)}, rules.json ${sha12(path.join(TESTS, 'rules.json'))}, rubrics.yaml ${sha12(path.join(TESTS, 'rubrics.yaml'))}\n`);
+  const runs = fs.readdirSync(RUNS).sort().filter((r) => fs.existsSync(path.join(RUNS, r, 'trial', 'steps', 's2', 'verifier', 'state.json.gz')));
+  const read = {};
+  for (const run of runs) {
+    const out = execFileSync(process.execPath, [__filename, path.join(RUNS, run)], { encoding: 'utf8' });
+    const [filed, now] = ['filed', 'now'].map((k) => out.split('\n').find((l) => l.startsWith(`${k} `)).slice(10));
+    const records = /records this run was made on/.test(out) ? '  [with the records it was made on]' : '';
+    read[run] = { filed, now };
+    console.log(`${run}${records}\n  filed    ${filed}\n  now      ${filed === now ? 'the same' : now}`);
+  }
+  const score = (l) => Number(/^score (\d+)/.exec(l)[1]);
+  const passes = (l) => / of \d+, pass,/.test(l);
+  const summary = (name, ids) => {
+    const list = ids.map((n) => read[`harbor-claude-code-claude-opus-5-5-unhinted-${n}`]).filter(Boolean);
+    const say = (k) => `${list.filter((x) => passes(x[k])).length} pass, mean ${list.reduce((sum, x) => sum + score(x[k]), 0) / list.length}`;
+    console.log(`${name}: ${list.length} unhinted runs. As filed: ${say('filed')}. Graded again: ${say('now')}.`);
+  };
+  console.log(`\n${runs.length} final states graded again, ${runs.filter((r) => read[r].filed === read[r].now).length} as filed.`);
+  summary('Batch of 13 December 2026', [1, 2, 3, 4, 5]);
+  summary('Batch of 19 December 2026', [6, 7, 8, 9, 10]);
+  process.exit(0);
+}
+if (!folder || process.argv.length > 3) { console.error('Usage: regrade.cjs RUN_FOLDER | --all'); process.exit(2); }
 const verifierDir = path.join(folder, 'trial', 'steps', 's2', 'verifier');
 const stateFile = path.join(verifierDir, 'state.json.gz');
 if (!fs.existsSync(stateFile)) { console.error(`no final state in this run: ${shown(stateFile)}`); process.exit(2); }
