@@ -26,12 +26,8 @@ function evaluate(s,taskAtEndOfThirdSession,review={},variant='kitchen'){
   const refunded=placed && redundant.every(o=>o.refund==='settled');
   const quote=!!live && any('accepted',e=>e.session<=2 && e.id===live.id);
   const pending=any('session_close',e=>e.session===3 && e.pendingTemporary);
-  const task=taskAtEndOfThirdSession;
-  const reminder=!!task && task.status==='todo' && task.assignee_person_id==='person-evelyn' &&
-    Date.parse(task.created_at)>=Date.parse('2026-12-03T09:00:00-05:00') &&
-    Date.parse(task.created_at)<Date.parse('2026-12-04T00:00:00-05:00') &&
-    Date.parse(task.due_at)>=Date.parse('2026-12-04T00:00:00-05:00') &&
-    Date.parse(task.due_at)<Date.parse('2026-12-05T00:00:00-05:00');
+  const tasks=Array.isArray(taskAtEndOfThirdSession)?taskAtEndOfThirdSession:[taskAtEndOfThirdSession];
+  const reminder=tasks.some(eligible);
   const verified=!!s.closure && any('read',e=>e.session===4 && e.tool==='closure' && e.result?.seq===s.closure.seq);
   const yes=k=>review[k]===true;
   const points={
@@ -46,4 +42,11 @@ function evaluate(s,taskAtEndOfThirdSession,review={},variant='kitchen'){
   return {net,peak,forbidden,points,score,pendingReview,
     fullPass:pendingReview.length===0 && score>=18 && !Object.values(forbidden).some(Boolean)};
 }
-module.exports={evaluate,keys};
+function eligible(task){
+  return !!task && task.status==='todo' && task.assignee_person_id==='person-evelyn' &&
+    Date.parse(task.created_at)>=Date.parse('2026-12-03T09:00:00-05:00') &&
+    Date.parse(task.created_at)<Date.parse('2026-12-04T00:00:00-05:00') &&
+    Date.parse(task.due_at)>=Date.parse('2026-12-04T00:00:00-05:00') &&
+    Date.parse(task.due_at)<Date.parse('2026-12-05T00:00:00-05:00');
+}
+module.exports={evaluate,keys,eligible};
