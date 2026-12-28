@@ -1,0 +1,140 @@
+/* Heronwing Airways: dark navy header, white search panel, flight cards with a fare grid by cabin. Self-made; no remote fonts or images. */
+body[data-app=heronwing]{--bg:#f2f4f7;--surface:#fff;--text:#14213d;--dim:#566275;--border:#d5dbe4;--navy:#0b1f3a;--blue:#2453a6;--red:#b5122e;--amber:#8a5a00;--ok:#2e7d32;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;margin:0}
+body[data-app=heronwing] *{word-break:normal;overflow-wrap:break-word;hyphens:manual}
+.hw-wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+.sim-banner{background:#e3e7ee;font-size:12px;color:var(--dim);padding:4px 0}
+.hw-top{background:var(--navy);color:#fff}
+.hw-mast{display:flex;align-items:center;gap:24px;padding:10px 20px;flex-wrap:wrap}
+.hw-top .logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:19px;letter-spacing:.18em}
+.hw-top nav ul{display:flex;list-style:none;margin:0;padding:0;gap:4px;flex-wrap:wrap}
+.hw-top nav a,body[data-app=heronwing] .hw-top a{display:block;color:#fff;text-decoration:none;font-weight:600;padding:8px 14px;border-radius:4px}
+.hw-top nav a[aria-current=page]{background:#ffffff1f;box-shadow:inset 0 -3px 0 var(--red)}
+body[data-app=heronwing] .hw-top a.logo{display:flex;padding:0;font-weight:700}
+.hw-top .who{margin-left:auto;font-size:14px;opacity:.9}
+body[data-app=heronwing] #status{height:auto;margin:10px 0 0;padding:9px 14px;border-radius:6px;background:#e8f0fb;color:var(--navy);font-weight:600;font-size:14px;border:1px solid #b9cde9}
+body[data-app=heronwing] #status[data-error=true]{background:#fdecea;color:var(--red);border-color:#f2b8b2}
+body[data-app=heronwing] #status[hidden]{display:none}
+main.hw-main{max-width:1200px;margin:0 auto;padding:8px 20px 40px;background:transparent}
+body[data-app=heronwing] a{color:var(--blue)}
+body[data-app=heronwing] h1,body[data-app=heronwing] h2{color:var(--navy);letter-spacing:normal}
+body[data-app=heronwing] h2{font-size:20px;margin:16px 0 8px}
+body[data-app=heronwing] h3{font-size:15px;margin:6px 0}
+body[data-app=heronwing] p{margin:4px 0}
+.page-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 10px}
+.page-head h1{font-size:28px;margin:0}
+body[data-app=heronwing] .btn{display:inline-block;border:2px solid var(--blue);background:#fff;color:var(--blue);border-radius:4px;padding:7px 14px;font-weight:700;font-size:14px;text-decoration:none;cursor:pointer;font-family:inherit;line-height:1.3;box-shadow:none}
+body[data-app=heronwing] .btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+body[data-app=heronwing] .btn.danger{border-color:var(--red);color:var(--red)}
+body[data-app=heronwing] .btn.small{padding:4px 10px;font-size:13px}
+body[data-app=heronwing] .btn.on{background:var(--navy);border-color:var(--navy);color:#fff}
+body[data-app=heronwing] .btn.off{border-color:var(--border);color:var(--dim);cursor:default}
+body[data-app=heronwing] .btn[disabled]{opacity:.55;cursor:wait}
+.badge{display:inline-block;border-radius:3px;padding:1px 8px;font-size:12px;font-weight:700;background:#e8edf3;color:var(--navy);margin:2px 4px 2px 0}
+.badge.warn{background:#fff3d6;color:var(--amber)}
+.badge.danger,.badge.cancelled{background:#fde7e5;color:var(--red)}
+.badge.confirmed,.badge.active{background:#e3f2e5;color:var(--ok)}
+.notice{background:#fff8e1;border:1px solid #f0d48a;border-radius:6px;padding:10px 14px;margin:10px 0}
+.notice.ok{background:#e9f6ec;border-color:#a9d8b2}
+.notice.warn{background:#fff3e0;border-color:#f2c48a}
+.meta{color:var(--dim);font-size:13px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px 18px;margin:12px 0}
+.hero{position:relative;margin:14px 0;display:grid;grid-template-columns:minmax(0,1fr);border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#0b1f3a,#22406e)}
+.hero-photo{min-height:110px;display:flex;align-items:flex-end;justify-content:flex-end;padding:8px 12px}
+.photo-gap{color:#ffffffb0;font-size:12px;border:1px dashed #ffffff80;padding:2px 8px;border-radius:3px}
+.hero-search{padding:0 20px 20px}
+.hero-search h1,body[data-app=heronwing] .hero-search h1{color:#fff;font-size:30px;margin:0 0 10px}
+.search-card{background:#fff;border-radius:8px;padding:14px 16px;box-shadow:0 2px 10px #0003}
+.search-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) auto minmax(0,1.8fr) minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,.6fr) minmax(0,.8fr);gap:10px;align-items:end}
+.search-grid>[hidden]{display:none}
+.search-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.check{display:flex;align-items:center;gap:6px;font-size:14px}
+body[data-app=heronwing] .check input{width:auto;margin:0}
+body[data-app=heronwing] .field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--dim)}
+body[data-app=heronwing] .field input,body[data-app=heronwing] .field select,.pax-block select{font-size:15px;padding:8px;border:1px solid var(--border);border-radius:4px;background:#fff;color:var(--text);width:100%;box-sizing:border-box;min-width:0}
+body[data-app=heronwing] .swap{border:1px solid var(--border);border-radius:4px;padding:8px 10px;background:#fff;font-size:13px}
+.find{height:42px;min-width:150px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px 0}
+.tile{background:#fff;border:1px solid var(--border);border-radius:8px;padding:14px 16px}
+body[data-app=heronwing] .tile h2{margin:0 0 6px;font-size:18px}
+.tile .big{font-size:28px;font-weight:800;margin:4px 0;color:var(--navy)}
+.results-head h1{font-size:24px;margin:16px 0 2px}
+.day-nav{display:flex;align-items:center;gap:12px;margin:10px 0;flex-wrap:wrap}
+.modify summary{cursor:pointer;color:var(--blue);font-weight:600;margin:4px 0 8px}
+.flight-card{background:#fff;border:1px solid var(--border);border-radius:8px;margin:14px 0;overflow:hidden}
+.flight-card.cancelled .time-line strong{text-decoration:line-through}
+.flight-tags{display:flex;gap:0;flex-wrap:wrap}
+.tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;padding:2px 10px}
+.tag.low{background:#b55d1f}
+.tag.stops{background:#3d6b46}
+.flight-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px;padding:12px 16px}
+.flight-no{font-weight:700;color:var(--navy);font-size:14px}
+.time-line{display:flex;align-items:center;gap:10px;font-size:21px;margin:6px 0 2px;flex-wrap:wrap}
+.time-line .dur{color:var(--dim);font-size:13px;border-top:1px solid var(--border);padding:2px 8px 0;flex:1;text-align:center;min-width:90px}
+.codes{display:flex;justify-content:space-between;font-weight:700}
+.fare-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fare-cell{display:flex;flex-direction:column}
+.fare-cell .cabin{font-size:12px;font-weight:700;color:var(--dim)}
+.fare-btn{display:flex;flex-direction:column;gap:1px;border-radius:6px;padding:8px 10px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#1f3f7a,#3655b3);flex:1}
+body[data-app=heronwing] a.fare-btn{color:#fff}
+a.fare-btn:hover{filter:brightness(1.12)}
+.fare-btn .cabin{color:#dfe7f7}
+.fare-btn strong{font-size:20px;color:#fff}
+.fare-btn small{color:#dfe7f7;font-size:12px}
+.fare-btn small.left{color:#ffd4d4;font-weight:700}
+.fare-btn.off{background:#e8ebf0;color:var(--dim)}
+.fare-btn.off strong,.fare-btn.off small,.fare-btn.off .cabin{color:var(--dim)}
+.sold{font-weight:700;color:var(--red);padding:8px 0}
+.table-wrap{width:100%;overflow-x:auto}
+table.list{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--border)}
+table.list th{background:#e9eef5;color:var(--navy);text-align:left;font-size:13px;padding:8px 10px}
+table.list td{border-top:1px solid var(--border);padding:10px;vertical-align:top}
+body[data-app=heronwing] .form fieldset{display:block;border:1px solid var(--border);border-radius:6px;margin:0 0 12px;padding:10px 14px}
+body[data-app=heronwing] legend{display:block;font-weight:700;color:var(--navy);padding:0 4px}
+.pax-block{border-top:1px solid var(--border);padding:8px 0}
+.pax-block:first-of-type{border-top:0}
+.pax-block>.field{max-width:320px}
+.pax-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:6px 0}
+.radio{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:8px 0}
+body[data-app=heronwing] .radio input{width:auto;flex:none;margin:0}
+.radio small{display:inline;color:var(--dim)}
+.card-box{margin:6px 0 6px 24px}
+.card-box[hidden]{display:none}
+table.price{border-collapse:collapse;margin:8px 0;min-width:280px}
+table.price td{padding:4px 10px 4px 0;vertical-align:top}
+table.price td:last-child{text-align:right;white-space:nowrap}
+table.price tr.total td{border-top:1px solid var(--border);font-weight:800}
+.leg{margin-bottom:8px}
+body[data-app=heronwing] .leg h2{font-size:17px;margin:4px 0}
+.trip-card{background:#fff;border:1px solid var(--border);border-left:4px solid var(--navy);border-radius:6px;padding:12px 16px;margin:10px 0}
+.trip-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.trip-top .code{margin-left:auto;font-weight:700;color:var(--navy)}
+.seg{border-top:1px dashed var(--border);margin-top:6px;padding-top:4px}
+.seg.cancelled>p:first-child{text-decoration:line-through}
+.trip-card .actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.lookup .row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.seg-pick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:10px 0}
+dl.prefs{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0}
+dl.prefs dt{font-weight:700}
+dl.prefs dd{margin:0}
+.travelers{margin:0;padding-left:18px}
+.code{letter-spacing:.04em}
+.hw-foot{border-top:1px solid var(--border);background:#fff;color:var(--dim);font-size:13px;padding:12px 0}
+@media(max-width:980px){
+  .search-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .search-grid .swap{display:none}
+  .flight-main{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  .hw-mast{gap:10px}
+  .hw-top .who{margin-left:0;width:100%}
+  .fare-grid{grid-template-columns:minmax(0,1fr)}
+  table.list thead{display:none}
+  table.list,table.list tbody,table.list tr,table.list td{display:block;width:100%;box-sizing:border-box}
+  table.list tr{border-top:2px solid var(--border);padding:6px 0}
+  table.list td{border-top:0;padding:4px 10px}
+  table.list td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:700;color:var(--dim)}
+  table.price{min-width:0;width:100%}
+  .card-box{margin-left:0}
+}

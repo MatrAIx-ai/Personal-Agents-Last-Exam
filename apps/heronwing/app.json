@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "app_id": "heronwing",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:heronwing (PR #391)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/seed-credit.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "heronwing.flight.schedule_changed",
+    "heronwing.flight.cancelled",
+    "heronwing.fare.changed"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "web app on the shared Web Host (pale.web extension)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment: no real reservation, payment or ticket is ever created and nothing connects to the airline website Heronwing Airways mimics. The December 2026 and early January 2027 schedules and fares are real: 431 flights between Atlanta (ATL) and New York JFK, collected from that site's public booking search on Dec 2 to 3, 2026 (ATL to JFK every date Dec 3, 2026 to Jan 3, 2027; JFK to ATL on Wednesdays Dec 9, 16 and 23, 2026).",
+    "Travel dates 2025-01-01 to 2026-12-02 are a derived history (labelled synthetic per record): each date copies the real schedule of a drawn real date of the same weekday and each flight's cabin fares come jointly from one drawn real observation of that flight, so every fare is a real fare step. JFK to ATL is derived on Wednesdays only, matching the real sample. It is built by `npm run history` and is not committed; its SHA-256 is.",
+    "Only ATL to JFK and JFK to ATL have flights. JFK to ATL has no flights on days other than Wednesday and none on Wednesday, Dec 30, 2026; nothing is generated for these gaps.",
+    "One Heronwing Miles account per App instance; the three seed users are three seed files loaded with env.load_seed and fixtures/binding.json.",
+    "No photographs are included: the hero photograph carried over from the earlier mirror had no recorded open license, source or author and was removed. Pages that would show a photograph state \"Photo not included\".",
+    "Events: heronwing.flight.schedule_changed, heronwing.flight.cancelled and heronwing.fare.changed are accepted from Infra and matched by flight number and service date. An event with no matching flight, several matching flights, a departed or already cancelled flight changes no business state; its refusal reason is kept in event_records. A schedule change of 3 hours or more or an airline cancellation allows a free change or a refund to the original form of payment (modeled rule citing 14 CFR part 260). No outgoing notifications.",
+    "Flight Status reports schedule facts only; terminal, gate and live position are always null.",
+    "Web pages (gui/) run on the shared Web Host and use only the heronwing MCP tools; they show no data source label. No layout score is claimed: no reference page was opened for this build (the build environment cannot reach the reference site, and no further requests to it were made), so only the App side is measured (evidence/layout/README.md)."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

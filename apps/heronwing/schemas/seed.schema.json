@@ -1,0 +1,1162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:heronwing:seed:1",
+  "title": "Heronwing Airways seed: one Heronwing Miles account with its travelers, preferences, bookings and wallet ledger",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "heronwing.seed.v1"
+    },
+    "account_id": {
+      "type": "string",
+      "pattern": "^(heronwing-miles|hwa-user-[a-z0-9-]{1,30})$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "provenance": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "synthetic"
+            },
+            "generator": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "seed": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "generator",
+            "version",
+            "seed"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "member_number": {
+          "type": "string",
+          "pattern": "^HW-\\d{4}-\\d{4}$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "opened_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "miles_balance": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "travel_credit_cents": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "member_number",
+        "email",
+        "opened_at",
+        "miles_balance",
+        "travel_credit_cents"
+      ],
+      "additionalProperties": false
+    },
+    "travelers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "first_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "last_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "dob": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "gender": {
+            "enum": [
+              "Female",
+              "Male",
+              "Unspecified"
+            ]
+          },
+          "passenger_type": {
+            "enum": [
+              "adult",
+              "child"
+            ]
+          },
+          "account_holder": {
+            "type": "boolean"
+          },
+          "loyalty_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "profile_id",
+          "first_name",
+          "last_name",
+          "dob",
+          "gender",
+          "passenger_type",
+          "account_holder",
+          "loyalty_number"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 12
+    },
+    "preferences": {
+      "type": "object",
+      "properties": {
+        "cabin": {
+          "anyOf": [
+            {
+              "enum": [
+                "main",
+                "extra_legroom",
+                "first"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "departure_window": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                },
+                "end": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payment_order": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "card",
+              "miles",
+              "travel_credit"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "cabin",
+        "departure_window",
+        "payment_order"
+      ],
+      "additionalProperties": false
+    },
+    "bookings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{6}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "trip_type": {
+            "enum": [
+              "oneway",
+              "roundtrip"
+            ]
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "passengers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pax_type": {
+                  "enum": [
+                    "adult",
+                    "child"
+                  ]
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "dob": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "gender": {
+                  "enum": [
+                    "Female",
+                    "Male",
+                    "Unspecified"
+                  ]
+                },
+                "loyalty_number": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "pax_type",
+                "first_name",
+                "last_name",
+                "dob",
+                "gender",
+                "loyalty_number"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 9
+          },
+          "contact_email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "contact_phone": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 30
+          },
+          "payment_method": {
+            "enum": [
+              "card",
+              "miles",
+              "travel_credit"
+            ]
+          },
+          "card_last4": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fare_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "taxes_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "miles_used": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "miles_earned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "travel_credit_used_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "card_charged_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "segment_id": {
+                  "type": "string"
+                },
+                "from_flight_key": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}\\|[A-Z]{3}-[A-Z]{3}\\|HWA \\d{1,4}( \\+ HWA \\d{1,4})*$"
+                },
+                "to_flight_key": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}\\|[A-Z]{3}-[A-Z]{3}\\|HWA \\d{1,4}( \\+ HWA \\d{1,4})*$"
+                },
+                "difference_cents": {
+                  "type": "integer"
+                },
+                "difference_miles": {
+                  "type": "integer"
+                },
+                "settled_by": {
+                  "enum": [
+                    "none",
+                    "card",
+                    "travel_credit",
+                    "miles"
+                  ]
+                },
+                "free_change": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "at",
+                "segment_id",
+                "from_flight_key",
+                "to_flight_key",
+                "difference_cents",
+                "difference_miles",
+                "settled_by",
+                "free_change"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "segment_id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "schedule_changed",
+                    "cancelled_by_airline"
+                  ]
+                },
+                "significant": {
+                  "type": "boolean"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                }
+              },
+              "required": [
+                "event_id",
+                "at",
+                "segment_id",
+                "kind",
+                "significant",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "refund": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "booking_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{6}$"
+                  },
+                  "payment_method": {
+                    "enum": [
+                      "card",
+                      "miles",
+                      "travel_credit"
+                    ]
+                  },
+                  "card_last4": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "total_paid_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "refund_basis": {
+                    "enum": [
+                      "fare_rule",
+                      "schedule_change",
+                      "airline_cancellation"
+                    ]
+                  },
+                  "card_refund_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "travel_credit_restored_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "travel_credit_issued_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "miles_returned": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "miles_clawed_back": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "segment_id": {
+                          "type": "string"
+                        },
+                        "flight_number": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "route": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 20
+                        },
+                        "fare_product_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "amount_miles": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "segment_id",
+                        "flight_number",
+                        "route",
+                        "fare_product_name",
+                        "outcome",
+                        "amount_cents",
+                        "amount_miles"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "booking_id",
+                  "code",
+                  "payment_method",
+                  "card_last4",
+                  "total_paid_cents",
+                  "refund_basis",
+                  "card_refund_cents",
+                  "travel_credit_restored_cents",
+                  "travel_credit_issued_cents",
+                  "miles_returned",
+                  "miles_clawed_back",
+                  "lines",
+                  "summary"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "segments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^seg-[12]$"
+                },
+                "direction": {
+                  "enum": [
+                    "outbound",
+                    "return"
+                  ]
+                },
+                "flight_key": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}\\|[A-Z]{3}-[A-Z]{3}\\|HWA \\d{1,4}( \\+ HWA \\d{1,4})*$"
+                },
+                "flight_number": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "from_code": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "to_code": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "date": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "depart_local": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                },
+                "arrive_local": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                },
+                "arrive_day_offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "duration_min": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "aircraft": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "stops": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "via_code": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "layover_label": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fare_product_id": {
+                  "enum": [
+                    "main",
+                    "extra_legroom",
+                    "first"
+                  ]
+                },
+                "fare_rule": {
+                  "enum": [
+                    "refundable",
+                    "travel_credit"
+                  ]
+                },
+                "adult_total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "child_total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "status": {
+                  "enum": [
+                    "active",
+                    "changed",
+                    "cancelled",
+                    "cancelled_by_airline"
+                  ]
+                },
+                "original_depart_local": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "original_arrive_local": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "data_source": {
+                  "enum": [
+                    "real",
+                    "synthetic"
+                  ]
+                },
+                "disruption": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "schedule_change",
+                        "airline_cancellation"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "direction",
+                "flight_key",
+                "flight_number",
+                "from_code",
+                "to_code",
+                "date",
+                "depart_local",
+                "arrive_local",
+                "arrive_day_offset",
+                "duration_min",
+                "aircraft",
+                "stops",
+                "via_code",
+                "layover_label",
+                "fare_product_id",
+                "fare_rule",
+                "adult_total_cents",
+                "child_total_cents",
+                "status",
+                "original_depart_local",
+                "original_arrive_local",
+                "data_source",
+                "disruption"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 2
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "account_id",
+          "status",
+          "trip_type",
+          "adults",
+          "children",
+          "passengers",
+          "contact_email",
+          "contact_phone",
+          "payment_method",
+          "card_last4",
+          "fare_cents",
+          "taxes_cents",
+          "total_cents",
+          "miles_used",
+          "miles_earned",
+          "travel_credit_used_cents",
+          "card_charged_cents",
+          "changes",
+          "notices",
+          "refund",
+          "created_at",
+          "cancelled_at",
+          "segments"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "ledger": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "opening_balance",
+              "miles_earned",
+              "miles_spent",
+              "miles_returned",
+              "miles_clawback",
+              "travel_credit_spent",
+              "travel_credit_issued",
+              "travel_credit_restored",
+              "card_charge",
+              "card_refund"
+            ]
+          },
+          "miles_change": {
+            "type": "integer"
+          },
+          "travel_credit_change_cents": {
+            "type": "integer"
+          },
+          "card_cents": {
+            "type": "integer",
+            "description": "Simulated card movement: positive is a charge, negative a refund."
+          },
+          "miles_balance_after": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "travel_credit_balance_after": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "booking_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "kind",
+          "miles_change",
+          "travel_credit_change_cents",
+          "card_cents",
+          "miles_balance_after",
+          "travel_credit_balance_after",
+          "description",
+          "booking_code",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "flight_updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "flight_key": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}\\|[A-Z]{3}-[A-Z]{3}\\|HWA \\d{1,4}( \\+ HWA \\d{1,4})*$"
+          },
+          "flight_number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "service_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "status": {
+            "enum": [
+              "schedule_changed",
+              "cancelled"
+            ]
+          },
+          "new_depart_local": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "new_arrive_local": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "significant": {
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "flight_key",
+          "flight_number",
+          "service_date",
+          "status",
+          "new_depart_local",
+          "new_arrive_local",
+          "significant",
+          "reason",
+          "event_id",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fare_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "flight_key": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}\\|[A-Z]{3}-[A-Z]{3}\\|HWA \\d{1,4}( \\+ HWA \\d{1,4})*$"
+          },
+          "product_id": {
+            "enum": [
+              "main",
+              "extra_legroom",
+              "first"
+            ]
+          },
+          "total_cents": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "flight_key",
+          "product_id",
+          "total_cents",
+          "event_id",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "event_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "flight_number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "service_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "outcome": {
+            "enum": [
+              "applied",
+              "refused"
+            ]
+          },
+          "refusal_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "flight_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}\\|[A-Z]{3}-[A-Z]{3}\\|HWA \\d{1,4}( \\+ HWA \\d{1,4})*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "affected_booking_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          }
+        },
+        "required": [
+          "event_id",
+          "operation",
+          "at",
+          "flight_number",
+          "service_date",
+          "outcome",
+          "refusal_code",
+          "reason",
+          "flight_key",
+          "affected_booking_ids"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "account_id",
+    "owner_person_id",
+    "provenance",
+    "account",
+    "travelers",
+    "preferences",
+    "bookings",
+    "ledger",
+    "flight_updates",
+    "fare_changes",
+    "event_records"
+  ],
+  "additionalProperties": false
+}
