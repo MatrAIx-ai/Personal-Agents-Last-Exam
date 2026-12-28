@@ -1,8 +1,11 @@
 {
   "schema_version": 1,
   "app_id": "product-safety-board",
-  "version": "0.1.0-wip",
-  "core_api_version": "TBD-verify-against-upstream",
+  "version": "0.2.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:product-safety-board (PR #422)"
+  },
   "license": "MIT",
   "entrypoint": "plugin.cjs",
   "service": "service.cjs",
@@ -13,30 +16,27 @@
     "events": "schemas/events.schema.json"
   },
   "fixtures": {
-    "seed": "fixtures/minimal.json",
-    "binding": "fixtures/binding.json"
+    "seed": "fixtures/households/hh-01.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
   },
   "dependencies": [],
-  "event_types": [
-    "psb.recall.publish",
-    "psb.recall.update",
-    "psb.recall.remedy_change",
-    "psb.news.publish",
-    "psb.report.status_change",
-    "psb.claim.status_change"
-  ],
+  "event_types": [],
   "capabilities": {
     "modes": [
-      "real-recall-sample-plus-generated-households"
+      "synthetic"
     ],
     "resources": false,
-    "ui": "web app (shared Web Host) - single-file frontend present, Web Host wiring not done",
+    "ui": "web app (shared Web Host), not wired yet",
     "real_delivery": false
   },
   "limitations": [
-    "Work in progress, pushed early per author instruction. Not a runnable v1; do not register with /submit-implementation yet.",
-    "Dataset is a 6-record real sample (all RecallDate 2026-12-03), not the 2025-01-01..2026-12-31 window. Full API pull (about 965 records) pending format spec.",
-    "MCP business logic, matching/claims, Mail publisher, event handlers and Web Host GUI wiring are not implemented yet. The GUI is the standalone single-file frontend with the sample data embedded."
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment with no real delivery or payment. The recall records themselves are real (CPSC Recall Retrieval Web Service, 996 records, RecallDate 2025-01-02 to 2026-12-17, queried through 2026-12-27); only the consumer accounts and households are generated.",
+    "Coverage gap: recalls dated 2026-12-28 to 2026-12-31 are not collected (future at the last pull on 2026-12-27).",
+    "Work in progress (stage 1): recall reads, account reads, saved recalls, watchlist, preferences and alert acknowledgement run. Matching, remedy claims, product writes, reports, subscriptions, Mail delivery and the six scenario events are declared but not implemented; their tools return not_implemented.",
+    "No news releases or product safety warnings were collected; those tools return not_implemented.",
+    "No source record carries a structured model number; model search matches whole words in the record text.",
+    "The GUI in gui/index.html is still the standalone single-file frontend with its own embedded copy of the data; it is not yet connected to the App tools."
   ],
   "dataset": "contribution/dataset.json",
   "contribution": "contribution/contribution.json"

@@ -1,3 +1,8 @@
+**Not yet the App GUI.** This file is unchanged from before stage 1: it embeds its own copy of the
+978-record dataset (it does not include the 18 late-December records) and does not talk to the App
+tools. It will be replaced by Web Host pages that read and write only through the MCP tools, and the
+embedded copy deleted, so `../dataset/recalls.json` stays the only copy.
+
 # GUI
 
 `index.html` is the real standalone frontend: a single-file,

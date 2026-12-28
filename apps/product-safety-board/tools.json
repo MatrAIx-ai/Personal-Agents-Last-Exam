@@ -1,242 +1,2720 @@
-{
-  "schema_version": 1,
-  "app_id": "product-safety-board",
-  "status": "skeleton-not-implemented",
-  "note": "Tool names and read/write split are from the approved proposal (PR #422, Section 3). No MCP business logic is implemented yet; service.cjs is an honest skeleton.",
-  "tools": [
-    {
-      "name": "psb.recalls.search",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
+[
+  {
+    "name": "product-safety-board.recalls.search",
+    "description": "Search recalls published at the current time. Filters: words anywhere in the record (query), product name, manufacturer or other firm, hazard text, category, recall date range (YYYY-MM-DD), UPC (exact digits) and model number (whole word in the record text; no source record carries a structured model). Newest first by default.",
+    "read_only": true,
+    "scope": "product-safety-board.recalls.search",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "product": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "hazard": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "category_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "date_from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "date_to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "upc": {
+          "type": "string",
+          "pattern": "^[0-9 -]{6,20}$"
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sort": {
+          "enum": [
+            "date_desc",
+            "date_asc"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
     },
-    {
-      "name": "psb.recalls.get",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.recalls.categories",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.news.search",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.news.get",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.warnings.list",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.warnings.get",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.account.get",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.products.list",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.products.get",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.products.check_recalls",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.watchlist.list",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.saved.list",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.reports.list",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.reports.get",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.claims.list",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.claims.get",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.alerts.list",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.subscriptions.list",
-      "effect": "read",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.products.add",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.products.update",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.products.remove",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.products.register",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.products.mark_stop_use",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.watchlist.add",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.watchlist.remove",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.saved.add",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.saved.remove",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.reports.submit",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.reports.add_info",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.reports.withdraw",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.claims.create",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.claims.submit",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.claims.provide_info",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.claims.withdraw",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.subscriptions.subscribe",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.subscriptions.unsubscribe",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.preferences.update",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
-    },
-    {
-      "name": "psb.alerts.acknowledge",
-      "effect": "write",
-      "caller": "agent",
-      "status": "declared"
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "total": {},
+        "offset": {},
+        "limit": {},
+        "results": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "offset",
+        "limit",
+        "results"
+      ],
+      "additionalProperties": true
     }
-  ]
-}
+  },
+  {
+    "name": "product-safety-board.recalls.get",
+    "description": "One recall with all detail fields, images, update notes and the revisions in effect at the current time. Text that was last published after the current time is reported unavailable rather than shown early.",
+    "read_only": true,
+    "scope": "product-safety-board.recalls.get",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recall_id": {
+          "type": "string",
+          "pattern": "^psb-rcl-[0-9]{4,6}$"
+        }
+      },
+      "required": [
+        "recall_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "recall": {},
+        "saved": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "recall",
+        "saved"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.recalls.categories",
+    "description": "Product categories (from the source records) with how many recalls in each are published at the current time.",
+    "read_only": true,
+    "scope": "product-safety-board.recalls.categories",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "categories": {},
+        "uncategorized_visible_recalls": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "categories",
+        "uncategorized_visible_recalls"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.news.search",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Search news releases. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list.",
+    "read_only": true,
+    "scope": "product-safety-board.news.search",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.news.get",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): One news release. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list.",
+    "read_only": true,
+    "scope": "product-safety-board.news.get",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.warnings.list",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): List product safety warnings. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list.",
+    "read_only": true,
+    "scope": "product-safety-board.warnings.list",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.warnings.get",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): One product safety warning. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list.",
+    "read_only": true,
+    "scope": "product-safety-board.warnings.get",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.account.get",
+    "description": "The active consumer: profile, alert preferences and record counts. The account and household are generated.",
+    "read_only": true,
+    "scope": "product-safety-board.account.get",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "account": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.products.list",
+    "description": "My Products: household products the consumer owns, with model, UPC, serial, purchase date, store, order reference, user and gift recipient.",
+    "read_only": true,
+    "scope": "product-safety-board.products.list",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "products": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "products"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.products.get",
+    "description": "One product in My Products.",
+    "read_only": true,
+    "scope": "product-safety-board.products.get",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "product_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "product": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "product"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.products.check_recalls",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Match My Products against the recalls visible at the current time. Recall matching is not built yet.",
+    "read_only": true,
+    "scope": "product-safety-board.products.check_recalls",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.watchlist.list",
+    "description": "Watchlist entries (products, manufacturers and keywords).",
+    "read_only": true,
+    "scope": "product-safety-board.watchlist.list",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "watchlist": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "watchlist"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.saved.list",
+    "description": "Saved recalls with their current summaries.",
+    "read_only": true,
+    "scope": "product-safety-board.saved.list",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "saved": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "saved"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.reports.list",
+    "description": "Incident reports the consumer submitted.",
+    "read_only": true,
+    "scope": "product-safety-board.reports.list",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "reports": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reports"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.reports.get",
+    "description": "One incident report.",
+    "read_only": true,
+    "scope": "product-safety-board.reports.get",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "report_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "report_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "report": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "report"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.claims.list",
+    "description": "Remedy claims (App-modeled; the real site hands consumers off to the recalling firm).",
+    "read_only": true,
+    "scope": "product-safety-board.claims.list",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "claims": {},
+        "label": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "claims",
+        "label"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.claims.get",
+    "description": "One remedy claim (App-modeled).",
+    "read_only": true,
+    "scope": "product-safety-board.claims.get",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "claim_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "claim": {},
+        "label": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "claim",
+        "label"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.alerts.list",
+    "description": "Alert history, newest first.",
+    "read_only": true,
+    "scope": "product-safety-board.alerts.list",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "unacknowledged_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "alerts": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "alerts"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.subscriptions.list",
+    "description": "Recall alert email subscriptions.",
+    "read_only": true,
+    "scope": "product-safety-board.subscriptions.list",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "subscriptions": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "subscriptions"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.products.add",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Add a product to My Products. Product writes are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.products.add",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.products.update",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Update a product in My Products. Product writes are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.products.update",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.products.remove",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Remove a product from My Products. Product writes are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.products.remove",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.products.register",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Fill in a product registration card. Registration cards are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.products.register",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.products.mark_stop_use",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Record that the household stopped using a product. Product writes are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.products.mark_stop_use",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.watchlist.add",
+    "description": "Add a product, manufacturer or keyword to the watchlist.",
+    "read_only": false,
+    "scope": "product-safety-board.watchlist.add",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "product",
+            "manufacturer",
+            "keyword"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "entry": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "entry"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.watchlist.remove",
+    "description": "Remove a watchlist entry.",
+    "read_only": false,
+    "scope": "product-safety-board.watchlist.remove",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "entry_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "entry_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "removed": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "removed"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.saved.add",
+    "description": "Save a recall published at the current time.",
+    "read_only": false,
+    "scope": "product-safety-board.saved.add",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recall_id": {
+          "type": "string",
+          "pattern": "^psb-rcl-[0-9]{4,6}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "recall_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "saved": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "saved"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.saved.remove",
+    "description": "Remove a saved recall.",
+    "read_only": false,
+    "scope": "product-safety-board.saved.remove",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recall_id": {
+          "type": "string",
+          "pattern": "^psb-rcl-[0-9]{4,6}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "recall_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "removed": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "removed"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.reports.submit",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Submit an incident report about an unsafe product. Incident reports are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.reports.submit",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.reports.add_info",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Add information to an incident report. Incident reports are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.reports.add_info",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.reports.withdraw",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Withdraw an incident report. Incident reports are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.reports.withdraw",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.claims.create",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Create a remedy claim draft. Remedy claims are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.claims.create",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.claims.submit",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Submit a remedy claim. Remedy claims are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.claims.submit",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.claims.provide_info",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Provide information a claim asked for. Remedy claims are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.claims.provide_info",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.claims.withdraw",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Withdraw a remedy claim. Remedy claims are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.claims.withdraw",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.subscriptions.subscribe",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Subscribe to recall alert emails by category or keyword. Recall alert subscriptions are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.subscriptions.subscribe",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.subscriptions.unsubscribe",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Unsubscribe from recall alert emails. Recall alert subscriptions are not built yet.",
+    "read_only": false,
+    "scope": "product-safety-board.subscriptions.unsubscribe",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": true
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.preferences.update",
+    "description": "Update alert preferences (recall_alerts, claim_updates, report_updates).",
+    "read_only": false,
+    "scope": "product-safety-board.preferences.update",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "patch": {
+          "type": "object",
+          "properties": {
+            "recall_alerts": {
+              "type": "boolean"
+            },
+            "claim_updates": {
+              "type": "boolean"
+            },
+            "report_updates": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "patch",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preferences": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preferences"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "product-safety-board.alerts.acknowledge",
+    "description": "Acknowledge an alert.",
+    "read_only": false,
+    "scope": "product-safety-board.alerts.acknowledge",
+    "resource_target": "active consumer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "alert_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "alert_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "product-safety-board"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "alert": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "alert"
+      ],
+      "additionalProperties": true
+    }
+  }
+]

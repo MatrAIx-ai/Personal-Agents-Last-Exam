@@ -48,18 +48,34 @@ def sold_at(retailers):
 def names(items):
     return [ve(x.get("Name")) for x in items or []]
 
+def gap_text(query_end):
+    """The days after the last query end are not collected; they were in the future at pull time."""
+    import datetime
+    nxt = (datetime.date.fromisoformat(query_end) + datetime.timedelta(days=1)).isoformat()
+    if nxt > "2026-12-31":
+        return "none: the window 2025-01-01..2026-12-31 is fully queried"
+    return (f"{nxt}..2026-12-31: not yet collected (future at the last pull, query end {query_end}); "
+            "re-pull December 2026 after month end before final acceptance")
+
 def main():
     pool = json.loads((DS / "image-pool.json").read_text())
     pool_keys = {im["poolKey"] for im in pool["images"]}
     raw_files = sorted((DS / "raw").glob("recalls-*.json"))
-    records, by_month, crawled = [], collections.OrderedDict(), []
+    records, by_month, crawled, queries = [], collections.OrderedDict(), [], []
     for f in raw_files:
         d = json.loads(f.read_text())
         prov = d["_provenance"]
-        crawled.append(prov.get("crawled") or prov.get("crawledAt"))
+        # A monthly file can hold more than one pull (for example a late-month supplement). Each record takes
+        # the query URL and crawl time of the pull that returned it.
+        pulls = prov.get("pulls") or [prov]
+        pull_of = {i: pl for pl in pulls for i in pl.get("recallIds", [])}
+        for pl in pulls:
+            crawled.append(pl.get("crawled") or pl.get("crawledAt"))
+            queries.append(pl.get("queryUrl") or pl.get("source"))
         month = f.stem.replace("recalls-", "")
         by_month[month] = {"real": len(d["recalls"]), "generated": 0}
         for e in d["recalls"]:
+            src = pull_of.get(e["RecallID"], prov)
             date = e["RecallDate"][:10]
             last = (e.get("LastPublishDate") or "")[:10]
             tail = e["URL"].split("/Recalls/", 1)[1].rstrip("/") if "/Recalls/" in e["URL"] else f"{date[:4]}/recall-{e['RecallID']}"
@@ -117,15 +133,17 @@ def main():
                 "revisions": [],
                 "historyUnavailable": bool(last and last != date),
                 "provenance": {"label": "real",
-                               "source": prov.get("source"),
-                               "crawledAt": prov.get("crawled") or prov.get("crawledAt"),
+                               "source": src.get("source"),
+                               "crawledAt": src.get("crawled") or src.get("crawledAt"),
                                "sourceFile": f"raw/{f.name}"},
             })
     records.sort(key=lambda r: (r["date"], r["id"]), reverse=True)
+    ends = sorted(re.search(r"RecallDateEnd=(\d{4}-\d{2}-\d{2})", q).group(1) for q in queries if q and "RecallDateEnd=" in q)
+    query_end = ends[-1]
     assert len({r["id"] for r in records}) == len(records), "duplicate RecallID"
     out = {"_provenance": {
                "label": "real",
-               "note": "Normalized form of the raw CPSC API records in raw/ (24 monthly files, RecallDate 2025-01-01..2026-12-14); field-for-field the transform the frontend applies at load time (debranding included), plus products[]/revisions[]/historyUnavailable. Raw records stay verbatim in raw/. Regenerate with scripts/build-dataset.py; never hand-edit.",
+               "note": "Normalized form of the raw CPSC API records in raw/ (" + str(len(raw_files)) + " monthly files, RecallDate queries 2025-01-01.." + query_end + "); field-for-field the transform the frontend applies at load time (debranding included), plus products[]/revisions[]/historyUnavailable. Raw records stay verbatim in raw/. Regenerate with scripts/build-dataset.py; never hand-edit.",
                "source": "CPSC Recall Retrieval Web Service (saferproducts.gov), monthly RecallDate pulls; exact query URL per record in provenance.source",
                "crawledAt": max(c for c in crawled if c)},
            "recalls": records}
@@ -144,12 +162,12 @@ def main():
                         "note": "Coverage accounting for the Product Safety Board dataset. Counts are computed from the records on disk, never estimated. Regenerate with scripts/build-dataset.py."},
         "window": {"start": "2025-01-01", "end": "2026-12-31", "basis": "RecallDate"},
         "snapshot": {"crawledAt": max(c for c in crawled if c),
-                     "queryWindow": "2025-01-01..2026-12-14 (monthly)",
+                     "queryWindow": "2025-01-01.." + query_end + " (monthly; December 2026 in two pulls)" if len(ends) > len(raw_files) else "2025-01-01.." + query_end + " (monthly)",
                      "records": len(records),
                      "uniqueRecallIds": len({r["id"] for r in records}),
                      "recallDateRange": [min(dates), max(dates)]},
         "byMonth": dict(by_month),
-        "gaps": ["2026-12-15..2026-12-31: not yet collected (future at crawl time 2026-12-14); re-pull December 2026 after month end before final acceptance",
+        "gaps": [gap_text(query_end),
                  "pre-revision text unavailable for records whose LastPublishDate differs from RecallDate (historyUnavailable=true); pull is RecallDate-keyed current form only",
                  "photos: only the 13 sampled pool images are downloaded; all other records carry image metadata with placeholder=true"],
         "images": {"poolSize": len(pool["images"]),

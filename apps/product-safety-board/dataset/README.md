@@ -10,8 +10,8 @@ live counts in `coverage.json`.
 
 | File | Contents |
 |---|---|
-| `raw/recalls-YYYY-MM.json` | Verbatim CPSC API records, one file per RecallDate month (24 files, 2025-01..2026-12), each with its own `_provenance` block. Raw layer is never edited or debranded. |
-| `recalls.json` | Normalized full dataset the app reads (978 records). Field-for-field the transform the current frontend applies at load time, made explicit as data (debranding included), plus `products[]`/`revisions[]`/`historyUnavailable`. Sorted date-desc, id-desc. Regenerate with `scripts/build-dataset.py`; never hand-edit. |
+| `raw/recalls-YYYY-MM.json` | Verbatim CPSC API records, one file per RecallDate month (24 files, 2025-01..2026-12), each with its own `_provenance` block (`pulls[]` when a month holds more than one pull, as December 2026 does). Raw layer is never edited or debranded. |
+| `recalls.json` | Normalized full dataset the app reads (996 records). Field-for-field the transform the current frontend applies at load time, made explicit as data (debranding included), plus `products[]`/`revisions[]`/`historyUnavailable`. Sorted date-desc, id-desc. Regenerate with `scripts/build-dataset.py`; never hand-edit. |
 | `recalls.sample.json` | Frozen sample split: the original 6 development-sample records (RecallIDs 11080-11085), for quick runs and oracle-pin comparability. |
 | `image-pool.json` + `images/` | Sampled image pool index and the 13 extracted JPEGs. Records reference `poolKey` (`"<RecallID>-<n>"`); unsampled images carry `placeholder: true` with reason and metadata. Images are never embedded per record. |
 | `households.seed.json` | Six seeded household profiles (generated, labeled), regenerated against the full data. One active consumer per run. |
@@ -19,26 +19,36 @@ live counts in `coverage.json`.
 
 ## Current coverage (exact, from the records)
 
-- **978 real records**, 978 unique RecallIDs, `RecallDate` **2025-01-02..2026-12-10**
-  (2025: 420; 2026 Jan 1-Dec 14 query: 558). Full pull merged 2026-12-14.
+- **996 real records**, 996 unique RecallIDs, `RecallDate` **2025-01-02..2026-12-17**
+  (2025: 420; 2026: 576). Label `REAL` on every record.
 - Source: CPSC Recall Retrieval Web Service (`saferproducts.gov/RestWebServices/Recall`),
-  monthly RecallDate pulls 2025-01-01..2026-12-14, crawled 2026-12-14T08:19-08:22Z,
-  label `REAL`; exact query URL per month in each raw file's `_provenance`.
-- Remaining gap: **2026-12-15..2026-12-31 not yet collected** (future at crawl time);
-  re-pull December 2026 after month end so the window reaches 2026-12-31.
+  monthly RecallDate pulls. Two pulls make up December 2026:
+  - Pull 1, crawled 2026-12-14T08:19-08:22Z: monthly queries 2025-01-01..2026-12-14,
+    978 records (December: 21, dated Dec 3 and Dec 10).
+  - Pull 2, pulled 2026-12-27 (America/New_York, crawl time 2026-12-28T04:36:00Z), done on the
+    maintainer side because the build container cannot reach saferproducts.gov:
+    `RecallDateStart=2026-12-11&RecallDateEnd=2026-12-27`, 18 records, all RecallDate 2026-12-17,
+    RecallIDs 11101..11118. Appended verbatim to `raw/recalls-2026-12.json`; that file's
+    `_provenance.pulls[]` lists both pulls (query URL, crawl time, record count, RecallIDs) and each
+    normalized record carries the query and crawl time of the pull that returned it. A full
+    2026-12-01..2026-12-27 query returned 39 records = 21 + 18, no ID overlap; no recalls are
+    dated 2026-12-18..2026-12-27.
+- **Complete through 2026-12-27. Remaining gap: 2026-12-28..2026-12-31 not yet collected**
+  (future at the last pull); re-pull December 2026 after month end before final acceptance.
 - 13 pooled photos sampled across the Dec 2026 sample's 6 product types; the other
-  3,310 image entries are metadata-only placeholders (files not downloaded).
-- Field presence in the full set: every record has exactly 1 product (no multi-product
-  records in this pull; `products[]` still keeps all products); `Products[].Type`/
-  `CategoryID` are empty for all 420 records from 2025 and present for 160 of 558 from
-  2026 (95 distinct types); 28 records carry UPCs; **no record carries a model number**
-  (`Products[].Model` empty in all 978); `SoldAtLabel` is null in all 978 (label is
-  parsed from the first Retailers entry); remedy options Refund x654, Repair x204,
-  Replace x168, plus 5 one-off values preserved verbatim; Canada `Inconjunctions`
-  links in 151 records; 349 records have `LastPublishDate` after `RecallDate` and are
-  marked `historyUnavailable: true` (pre-revision text not recoverable from this pull).
+  3,356 image entries are metadata-only placeholders (files not downloaded).
+- Field presence: every record has exactly 1 product (`products[]` still keeps all products);
+  `Products[].Type`/`CategoryID` are empty for all 420 records from 2025 and present for part
+  of 2026 (106 distinct types overall); 28 records carry UPCs; **no record carries a model
+  number** (`Products[].Model` empty in all 996); two records (RecallNumbers 25326, 26162) carry
+  no hazard text in the source and are kept as served; remedy options are kept verbatim
+  (Refund, Repair, Replace plus a few one-off values); 349 records have `LastPublishDate` after
+  `RecallDate` and are marked `historyUnavailable: true` (pre-revision text not recoverable).
 - Households: 6 generated profiles (see labeling below), covering exact / possible /
-  near-miss / unknown / missing-field / no-match across 2025 and 2026 records.
+  near-miss / unknown / missing-field / no-match across 2025 and 2026 records. The App loads
+  them as seeds built by `scripts/build-contracts.cjs` into `../fixtures/households/hh-0N.json`
+  (invented person name and email added; `recallId`/`matchClass` ground truth stays here and never
+  enters App state).
 
 ## Schema (normalized `recalls.json`)
 
@@ -71,9 +81,9 @@ in both layers.
 
 ## How the full API pull merges in
 
-The full pull (978 records, RecallDate from 2025-01-01) landed 2026-12-14 and was merged
-into this structure without reshaping, per the steps below (December 2026 re-pull after
-month end is the only remaining step-5 item):
+The full pull (978 records, RecallDate from 2025-01-01) landed 2026-12-14 and the late-December
+supplement (18 records) on 2026-12-27; both were merged into this structure without reshaping,
+per the steps below (a December 2026 re-pull after month end is the only remaining step-5 item):
 
 1. **Raw layer**: one file per RecallDate month, `raw/recalls-YYYY-MM.json`, each with its own
    `_provenance` (exact query URL, crawl timestamp, label `real`). Records verbatim from the

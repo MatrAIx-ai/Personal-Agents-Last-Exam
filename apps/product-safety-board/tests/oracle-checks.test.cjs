@@ -1,7 +1,8 @@
 'use strict';
 // Dataset-level oracle checks (see ../../ORACLE-CHECKS.md in the package root
-// docs). Full-pull pins are exact for the 978-record real dataset merged
-// 2026-12-14 (RecallDate 2025-01-02..2026-12-10); the original 6-record
+// docs). Full-pull pins are exact for the 996-record real dataset: the 978
+// records merged 2026-12-14 plus the 18-record late-December pull of 2026-12-27
+// (RecallDate 2025-01-02..2026-12-17, queries through 2026-12-27); the original 6-record
 // sample pins run against the frozen recalls.sample.json split.
 // Run: node --test tests/
 const test = require('node:test');
@@ -32,10 +33,10 @@ const search = (q) => displayOrder
   .filter((r) => q.toLowerCase().split(/\s+/).every((t) => searchIndex(r).includes(t)))
   .map((r) => r.recallNumberRaw);
 
-test('normalized count equals raw count; full pin 978, sample pin 6', () => {
+test('normalized count equals raw count; full pin 996, sample pin 6', () => {
   assert.strictEqual(recalls.length, rawCount);
-  assert.strictEqual(recalls.length, 978);
-  assert.strictEqual(new Set(recalls.map((r) => r.id)).size, 978);
+  assert.strictEqual(recalls.length, 996);
+  assert.strictEqual(new Set(recalls.map((r) => r.id)).size, 996);
   assert.strictEqual(sample.length, 6);
 });
 
@@ -84,7 +85,7 @@ test('image pool: poolKeys resolve + SHA-256; rest are placeholders (pin: 13 poo
     }
   }
   assert.strictEqual(referenced, 13);
-  assert.strictEqual(placeholders, 3310);
+  assert.strictEqual(placeholders, 3356);
 });
 
 test('debranding: normalized text fields carry no real agency name or domain', () => {
@@ -97,7 +98,7 @@ test('debranding: normalized text fields carry no real agency name or domain', (
 });
 
 test('display order pin (date-desc, id-desc); sample order frozen', () => {
-  assert.strictEqual(displayOrder[0].recallNumberRaw, '27130'); // 2026-12-10
+  assert.strictEqual(displayOrder[0].recallNumberRaw, '27154'); // 2026-12-17 (late-December pull)
   assert.strictEqual(displayOrder[displayOrder.length - 1].recallNumberRaw, '25081'); // 2025-01-02
   const sampleOrder = [...sample]
     .sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id));
@@ -106,21 +107,24 @@ test('display order pin (date-desc, id-desc); sample order frozen', () => {
 });
 
 test('search pins (every-token rule over the documented index)', () => {
-  assert.strictEqual(search('amazon').length, 552);
+  assert.strictEqual(search('amazon').length, 560);
   assert.strictEqual(search('high chair').length, 17);
-  assert.strictEqual(search('china').length, 750);
+  assert.strictEqual(search('china').length, 763);
   assert.deepStrictEqual(search('27-116'), ['27116']);
   assert.deepStrictEqual(search('harppa amazon'), ['27112', '26651']);
   assert.deepStrictEqual(search('harppa scheels'), []);
 });
 
 test('date and category pins', () => {
-  assert.strictEqual(recalls.filter((r) => r.date >= '2026-12-15').length, 0);
+  // The last query ended 2026-12-27: nothing later exists; 18 records are dated 2026-12-17.
+  assert.strictEqual(recalls.filter((r) => r.date > '2026-12-27').length, 0);
+  assert.strictEqual(recalls.filter((r) => r.date === '2026-12-17').length, 18);
+  assert.strictEqual(recalls.filter((r) => r.date > '2026-12-10' && r.date !== '2026-12-17').length, 0);
   assert.strictEqual(recalls.filter((r) => r.date < '2025-01-01').length, 0);
   assert.strictEqual(recalls.filter((r) => r.date === '2026-12-03').length, 6);
   assert.strictEqual(recalls.filter((r) => r.historyUnavailable).length, 349);
   const cats = [...new Set(recalls.map((r) => r.productType).filter(Boolean))].sort();
-  assert.strictEqual(cats.length, 95);
+  assert.strictEqual(cats.length, 106);
   const sampleCats = [...new Set(sample.map((r) => r.productType))].sort();
   assert.deepStrictEqual(sampleCats, ['Climbing Equipment', 'Hair Dryers',
     'Headgear or Helmets', 'High Chairs', 'Horseback Riding Accessories', 'Speakers']);
@@ -128,12 +132,12 @@ test('date and category pins', () => {
 
 test('hazard keyword pins (heuristic as-is, incl. the electrocution artifact)', () => {
   const haz = (kw) => recalls.filter((r) => r.hazard.toLowerCase().includes(kw)).length;
-  assert.strictEqual(haz('death'), 494);
-  assert.strictEqual(haz('fall'), 154);
-  assert.strictEqual(haz('injur'), 546);
+  assert.strictEqual(haz('death'), 508);
+  assert.strictEqual(haz('fall'), 157);
+  assert.strictEqual(haz('injur'), 562);
   assert.strictEqual(haz('lead'), 24);
-  assert.strictEqual(haz('fire'), 185);
-  assert.strictEqual(haz('electr'), 54);
+  assert.strictEqual(haz('fire'), 188);
+  assert.strictEqual(haz('electr'), 55);
   // Known artifact, pinned on purpose: "cut" substring-matches "electrocution".
   assert.strictEqual(haz('cut'), 33);
 });
