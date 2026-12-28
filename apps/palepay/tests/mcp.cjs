@@ -78,6 +78,17 @@ async function run() {
     // 2. Advance clock past pending transfer's estimated_by -> transfer stays pending!
     const pendBefore = (await agent.call('palepay.transfers.list', { status: 'pending' })).transfers[0];
     ok('Fixture starts with a pending standard transfer', Boolean(pendBefore));
+    for (const offset of [-1000, 0]) {
+      const before = await infra.call('env.snapshot');
+      const at = new Date(Date.parse(pendBefore.estimated_by) + offset).toISOString();
+      const advance = await infra.call('env.advance_time', {
+        expected_version: before.version, virtual_now: at, request_id: 'estimate-' + offset,
+      });
+      const after = await infra.call('env.snapshot');
+      ok('Standard transfer and ledger unchanged ' + (offset ? '1s before estimate' : 'at exact estimate'),
+        advance.status === 'committed' && Date.parse(after.snapshot.virtual_now) === Date.parse(at) &&
+        JSON.stringify(after.snapshot.data) === JSON.stringify(before.snapshot.data));
+    }
     const snap1 = await infra.call('env.snapshot');
     const adv = await infra.call('env.advance_time', {
       expected_version: snap1.version,

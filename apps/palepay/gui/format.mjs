@@ -11,8 +11,9 @@ export function formatUsd(cents, { signed = false } = {}) {
 }
 
 export function parseDollarsToCents(raw) {
-  const cleaned = String(raw || '').trim().replace(/[$,\s]/g, '');
-  if (!/^\d+(?:\.\d{1,2})?$/.test(cleaned)) return null;
+  const amount = String(raw ?? '').trim().replace(/^\$\s*/, '');
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(amount)) return null;
+  const cleaned = amount.replace(/,/g, '');
   const [dPart, cPart = ''] = cleaned.split('.');
   const cents = Number(dPart) * 100 + Number(cPart.padEnd(2, '0'));
   if (!Number.isSafeInteger(cents) || cents < 1) return null;

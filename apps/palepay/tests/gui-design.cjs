@@ -1,5 +1,5 @@
 'use strict';
-// Responsive design & accessibility audit across ALL 10 PalePay routes at
+// Responsive design & accessibility audit across ALL 14 PalePay routes at
 // 390px (phone), 768px (narrow/tablet), and 1280px (desktop):
 // - zero horizontal overflow
 // - single h1 and ordered heading hierarchy (no skipped levels)
@@ -43,7 +43,7 @@ function domAudit() {
     '"';
 
   // 1. Zero horizontal overflow.
-  if (document.documentElement.scrollWidth > window.innerWidth + 1) {
+  if (document.documentElement.scrollWidth > window.innerWidth) {
     issues.push(`horizontal overflow: ${document.documentElement.scrollWidth} > ${window.innerWidth}`);
   }
 
@@ -174,6 +174,7 @@ async function auditDataset({ useEvalSeed }) {
       ['person-profile', '/people/pr-owen-1'],
       ['person-missing', '/people/missing-id'],
       ['settings', '/settings'],
+      ['unknown', '/not-a-page'],
     ];
 
     const failures = [];
@@ -181,6 +182,7 @@ async function auditDataset({ useEvalSeed }) {
       await page.setViewportSize(VIEWPORTS.desktop);
       await page.goto(host.url + routePath, { waitUntil: 'networkidle' });
       await page.waitForSelector('main h1');
+      if (name === 'unknown') assert.equal(await page.title(), 'Page not found — PalePay');
       await page.waitForFunction(() => Array.from(document.querySelectorAll('img')).every((i) => i.complete), { timeout: 5000 });
       for (const [vpName, size] of Object.entries(VIEWPORTS)) {
         await page.setViewportSize(size);
@@ -202,11 +204,11 @@ async function auditDataset({ useEvalSeed }) {
 }
 
 describe('PalePay GUI responsive design & accessibility audit', () => {
-  it('passes all design & accessibility rules across all 13 routes (incl. not-found) on minimal fixture at 390px, 768px and 1280px', async () => {
+  it('passes all design & accessibility rules across all 14 routes (incl. not-found) on minimal fixture at 390px, 768px and 1280px', async () => {
     await auditDataset({ useEvalSeed: false });
   });
 
-  it('passes all design & accessibility rules across all 13 routes (incl. not-found) on full evaluation seed (data/seed.json) at 390px, 768px and 1280px', async () => {
+  it('passes all design & accessibility rules across all 14 routes (incl. not-found) on full evaluation seed (data/seed.json) at 390px, 768px and 1280px', async () => {
     await auditDataset({ useEvalSeed: true });
   });
 });

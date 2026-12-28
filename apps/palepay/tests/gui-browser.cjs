@@ -437,3 +437,123 @@ describe('PalePay real-browser GUI tests', () => {
     });
   });
 });
+
+async function refreshAfterEvent(page, infra, id) {
+  const before = await page.locator('h1').elementHandle();
+  await page.evaluate(() => document.activeElement.blur());
+  const snap = await infra.call('env.snapshot');
+  const res = await infra.call('env.apply_event', {
+    expected_version: snap.version,
+    event: {
+      event_id: 'ev-form-' + id, at: snap.snapshot.virtual_now,
+      operation: 'palepay.profile.updated',
+      payload: { profile_id: 'pr-owen-2', patch: { display_name: 'Owen ' + id } },
+    },
+  });
+  assert.equal(res.status, 'committed');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForFunction((old) => !old.isConnected, before, { timeout: 8000 });
+}
+
+it('focus refresh preserves unsaved settings, split edits and the chosen recipient on a profile link', async () => {
+  await withSession(async ({ page, infra }) => {
+    await page.goto(new URL('/settings', page.url()).href);
+    await page.selectOption('#set-default-aud', 'private');
+    await page.uncheck('#set-email-notices');
+    await refreshAfterEvent(page, infra, 'privacy');
+    assert.equal(await page.inputValue('#set-default-aud'), 'private');
+    assert.equal(await page.isChecked('#set-email-notices'), false);
+    assert.doesNotMatch(await page.innerText('body'), /environment seed|Agent tools|scripted|synthetic USD|simulated clock/i);
+    await page.goto(new URL('/splits/sp-0001', page.url()).href);
+    await page.fill('#edit-sp-note', 'Draft ticket split');
+    await refreshAfterEvent(page, infra, 'split');
+    assert.equal(await page.inputValue('#edit-sp-note'), 'Draft ticket split');
+    await page.goto(new URL('/pay?to=pr-mira&mode=pay', page.url()).href);
+    await page.getByRole('button', { name: 'Change', exact: true }).click();
+    await page.click('[data-pick-profile="pr-theo"]');
+    await page.fill('#pay-amount', '17.00');
+    await page.fill('#pay-note', 'Tickets');
+    await page.click('[data-testid="pay-submit-btn"]');
+    await page.waitForSelector('[data-testid="confirm-pay-btn"]');
+    await refreshAfterEvent(page, infra, 'review');
+    assert.match(await page.innerText('[data-testid="selected-recipient"]'), /Theo/);
+    assert.equal(await page.locator('[data-testid="confirm-pay-btn"]').count(), 1);
+  });
+});
+
+it('two submissions in flight create just one outgoing request', async () => {
+  await withSession(async ({ page, agent }) => {
+    await page.goto(new URL('/pay?to=pr-theo&mode=request', page.url()).href);
+    await page.fill('#pay-amount', '3.25');
+    await page.fill('#pay-note', 'One lunch');
+    await page.locator('[data-testid="pay-submit-btn"]').evaluate(b => { b.click(); b.click(); });
+    await page.waitForURL('**/requests');
+    await page.waitForSelector('[data-testid="status-banner"]');
+    const rows = (await agent.call('palepay.requests.list', { direction: 'outgoing' })).requests;
+    assert.equal(rows.filter(r => r.note === 'One lunch').length, 1);
+  });
+});
+
+for (const [kind, path, amount, submit, confirm, card] of [
+  ['payments', '/pay?to=pr-theo', '#pay-amount', 'pay-submit-btn', 'confirm-pay-btn', 'payment-preview-card'],
+  ['transfers', '/balance', '#tr-amount', 'review-transfer-btn', 'confirm-transfer-btn', 'transfer-preview-card'],
+]) {
+  it('a late ' + kind + ' preview cannot authorize the amount before an edit', async () => {
+    await withSession(async ({ page }) => {
+      await page.goto(new URL(path, page.url()).href);
+      await page.fill(amount, '10');
+      if (kind === 'payments') await page.fill('#pay-note', 'Dinner');
+      let release;
+      const hold = new Promise(resolve => { release = resolve; });
+      const isPreview = req => req.url().endsWith('/api/call') && req.postDataJSON().name === 'palepay.' + kind + '.preview';
+      await page.route('**/api/call', async route => {
+        if (!isPreview(route.request())) return route.continue();
+        const response = await route.fetch();
+        await hold;
+        await route.fulfill({ response });
+      });
+      const preview = page.waitForRequest(isPreview);
+      await page.getByTestId(submit).click();
+      await preview;
+      await page.fill(amount, '20');
+      const received = page.waitForResponse(res => isPreview(res.request()));
+      release();
+      await (await received).finished();
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await page.getByTestId(confirm).count(), 0);
+      await page.getByTestId(submit).click();
+      await page.getByTestId(confirm).waitFor();
+      assert.match(await page.getByTestId(card).innerText(), /\$20\.00/);
+    });
+  });
+}
+
+it('a missing reply and a subsequent edit use distinct request IDs, while an identical retry replays', async () => {
+  await withSession(async ({ page, agent, infra }) => {
+    await page.goto(new URL('/pay?to=pr-theo&mode=request', page.url()).href);
+    await page.fill('#pay-amount', '4');
+    const calls = [];
+    await page.route('**/api/call', async route => {
+      const body = route.request().postDataJSON();
+      if (body.name !== 'palepay.requests.create') return route.continue();
+      calls.push(body.arguments);
+      const response = await route.fetch();
+      if (calls.length < 3) return route.fulfill({ status: 200, body: 'truncated' });
+      await route.fulfill({ response });
+    });
+    for (const note of ['First request', 'Second request']) {
+      await page.fill('#pay-note', note);
+      const old = await page.locator('h1').elementHandle();
+      await page.click('[data-testid="pay-submit-btn"]');
+      await page.waitForFunction(h => !h.isConnected, old);
+      assert.match(await page.innerText('[data-testid="status-banner"]'), /Connection lost/);
+      await refreshAfterEvent(page, infra, note.split(' ')[0]);
+    }
+    await page.click('[data-testid="pay-submit-btn"]');
+    await page.waitForURL('**/requests');
+    assert.notEqual(calls[0].request_id, calls[1].request_id);
+    assert.deepEqual(calls[1], calls[2]);
+    const rows = (await agent.call('palepay.requests.list', { direction: 'outgoing' })).requests;
+    assert.equal(rows.filter(r => ['First request', 'Second request'].includes(r.note)).length, 2);
+  });
+});

@@ -1,9 +1,10 @@
 # PalePay GUI Layout Comparison & N/A Documentation
 
 - **App:** `apps/palepay` (`1.0.0`, Core API `1.2.0`)
-- **Host / Repo Revision:** `a5d737b5` (`runtime` `1.6.0`)
+- **Host / Repo Revision:** `43bb3f3a` (`runtime` `1.6.0`)
 - **Reference product:** Venmo (`https://venmo.com`)
-- **Capture date:** `2026-12-19` (Help Center / fees URL reachability re-verified HTTP `200` on `2026-12-21`)
+- **PalePay profile refreshed:** `2026-12-28`
+- **Reference capture date:** `2026-12-19` (Help Center / fees URL reachability re-verified HTTP `200` on `2026-12-21`)
 - **Browser & viewport:** Playwright `1.56.1` / Chromium `141.0.7390.37` (`1280x860` desktop, plus `768x1024` tablet and `390x844` mobile)
 - **Synthetic run / account:** `layout-run` / `palepay-ana` (`Ana Morales`, `@ana-morales`, `person-ana`)
 

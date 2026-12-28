@@ -27,7 +27,15 @@ const el = (tag, attrs = {}, ...children) => {
     if (k === 'class') node.className = v;
     else if (k === 'checked') node.checked = Boolean(v);
     else if (k === 'value') node.value = String(v);
-    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (k === 'onsubmit') {
+      let busy = false;
+      node.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (busy) return;
+        busy = true;
+        try { await v(event); } finally { busy = false; }
+      });
+    } else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
     else node.setAttribute(k, v === true ? '' : String(v));
   }
   for (const child of children.flat(Infinity)) {
@@ -73,9 +81,10 @@ async function rawCall(name, args = {}) {
     try {
       out = await r.json();
     } catch {
-      return { status: r.ok ? 'network_error' : 'http_error', message: 'Invalid response from server' };
+      return { status: r.ok || r.status >= 500 || r.status === 408 ? 'network_error' : 'http_error' };
     }
-    if (!r.ok) return { status: 'http_error', message: (out && out.error) || 'Request failed' };
+    if (r.status >= 500 || r.status === 408 || (r.ok && !out?.status)) return { status: 'network_error' };
+    if (!r.ok) return { status: 'http_error' };
     return out;
   } catch {
     return { status: 'network_error', message: 'Connection lost before a response arrived' };
@@ -83,11 +92,12 @@ async function rawCall(name, args = {}) {
 }
 
 const pendingWrites = new Map();
-function getPendingWrite(actionKey) {
-  if (actionKey && pendingWrites.has(actionKey)) {
+function getPendingWrite(actionKey, fingerprint) {
+  if (actionKey && pendingWrites.get(actionKey)?.fingerprint === fingerprint) {
     return pendingWrites.get(actionKey);
   }
   const entry = {
+    fingerprint,
     request_id: 'ui-' + Date.now() + '-' + ++reqSeq,
     expected_version: store.version,
   };
@@ -171,7 +181,11 @@ const store = {
 
 function updateVersion(res) {
   if (res && res.version && typeof res.version.epoch === 'number') {
-    store.version = res.version;
+    const current = store.version;
+    if (!current || res.version.epoch > current.epoch ||
+        (res.version.epoch === current.epoch && res.version.revision >= current.revision)) {
+      store.version = res.version;
+    }
   }
 }
 
@@ -199,13 +213,18 @@ async function readAllPages(name, listKey, baseArgs = {}) {
 }
 
 let writeQueue = Promise.resolve();
+const inFlight = new Map();
 
 function writeTool(name, args = {}, { retryStale = false, actionKey = null } = {}) {
+  // Coalesce identical clicks before queueing. A retry must also match the original payload.
+  args = structuredClone(args);
+  const fingerprint = JSON.stringify([name, args]);
+  if (inFlight.has(fingerprint)) return inFlight.get(fingerprint);
   const run = async () => {
     if (!store.version) {
       await readTool('palepay.settings.get');
     }
-    const pending = getPendingWrite(actionKey);
+    const pending = getPendingWrite(actionKey, fingerprint);
     const full = {
       request_id: pending.request_id,
       expected_version: pending.expected_version || store.version,
@@ -238,7 +257,8 @@ function writeTool(name, args = {}, { retryStale = false, actionKey = null } = {
     }
     return res;
   };
-  const next = writeQueue.then(run, run);
+  const next = writeQueue.then(run, run).finally(() => inFlight.delete(fingerprint));
+  inFlight.set(fingerprint, next);
   writeQueue = next.catch(() => {});
   return next;
 }
@@ -317,7 +337,7 @@ function parseRoute() {
   if ((m = p.match(/^\/people\/([^/]+)$/))) return { page: 'person-profile', id: decodeURIComponent(m[1]) };
   if (p === '/people') return { page: 'people' };
   if (p === '/settings') return { page: 'settings' };
-  return { page: 'activity' };
+  return { page: ['/', '/index.html', '/activity'].includes(p) ? 'activity' : 'not-found' };
 }
 
 async function navigate(path, { replace = false, keepBanner = false } = {}) {
@@ -359,18 +379,20 @@ async function refreshCore({ keepBanner = false } = {}) {
     readTool('palepay.approvals.list'),
   ]);
   if (setRes.status === 'ok') {
+    // Keep the object referenced by focused controls and merge only untouched fields.
+    for (const key of ['default_audience', 'email_notices']) {
+      if (!store.settings || store.settingsForm[key] === store.settings[key]) {
+        store.settingsForm[key] = setRes.settings[key];
+      }
+    }
     store.settings = setRes.settings;
     store.accountId = setRes.account_id;
     store.ownerProfileId = setRes.owner_profile_id;
     store.ownerPersonId = setRes.owner_person_id;
     store.virtualNow = setRes.virtual_now;
-    if (!store.payForm.audience || !store.payForm.audienceTouched) {
+    if (!store.payForm.audienceTouched && !store.payForm.preview) {
       store.payForm.audience = setRes.settings.default_audience;
     }
-    store.settingsForm = {
-      default_audience: setRes.settings.default_audience,
-      email_notices: setRes.settings.email_notices,
-    };
   }
   if (balRes.status === 'ok') store.balance = balRes;
   if (pplRes.status === 'ok') {
@@ -401,16 +423,17 @@ async function loadActivityFeed({ append = false } = {}) {
   }
 }
 
-async function loadRouteData() {
+async function loadRouteData({ refreshing = false } = {}) {
   const r = parseRoute();
   if (r.page === 'activity') {
     await loadActivityFeed({ append: false });
   } else if (r.page === 'activity-detail') {
     const res = await readTool('palepay.activity.get', { payment_id: r.id });
+    if (parseRoute().page !== r.page || parseRoute().id !== r.id) return;
     store.activityDetail = res.status === 'ok' ? res.payment : null;
-  } else if (r.page === 'pay') {
-    if (r.to && store.peopleById.has(r.to)) {
-      store.payForm.to_profile_id = r.to;
+  } else if (r.page === 'pay' && !refreshing) {
+    if (r.to || (r.mode && r.mode !== store.payForm.mode)) {
+      if (r.to) store.payForm.to_profile_id = store.peopleById.has(r.to) ? r.to : '';
       store.payForm.preview = null;
       store.payForm.previewError = null;
     }
@@ -418,7 +441,9 @@ async function loadRouteData() {
     if (!store.payForm.audience && store.settings) store.payForm.audience = store.settings.default_audience;
   } else if (r.page === 'split-detail') {
     const res = await readTool('palepay.splits.get', { split_id: r.id });
+    if (parseRoute().page !== r.page || parseRoute().id !== r.id) return;
     store.splitDetail = res.status === 'ok' ? res.split : null;
+    if (refreshing && store.splitEdit.id === r.id && store.splitEdit.dirty) return;
     if (store.splitDetail) {
       const sp = store.splitDetail;
       const stated = {};
@@ -428,6 +453,7 @@ async function loadRouteData() {
         }
       }
       store.splitEdit = {
+        id: r.id, dirty: false,
         total: (sp.total_cents / 100).toFixed(2),
         selfAmount: (sp.self_share_cents / 100).toFixed(2),
         stated,
@@ -442,6 +468,7 @@ async function loadRouteData() {
       readTool('palepay.people.get', { profile_id: r.id }),
       readTool('palepay.activity.list', { counterparty_profile_id: r.id, limit: 25 }),
     ]);
+    if (parseRoute().page !== r.page || parseRoute().id !== r.id) return;
     store.personDetail = pRes.status === 'ok' ? pRes.person : null;
     store.personPayments = actRes.status === 'ok' ? actRes.payments : [];
   } else if (r.page === 'settings') {
@@ -478,7 +505,7 @@ async function checkExternalUpdates() {
   const next = `${res.version.epoch}:${res.version.revision}`;
   if (prev && next !== prev) {
     await refreshCore({ keepBanner: true });
-    await loadRouteData();
+    await loadRouteData({ refreshing: true });
     if (isFormControlFocused()) {
       store.pendingRender = true;
     } else {
@@ -968,13 +995,16 @@ function renderPayPage() {
             return;
           }
           if (pf.mode === 'pay') {
-            const res = await writeTool('palepay.payments.preview', {
+            const payment = () => ({
               to_profile_id: pf.to_profile_id,
-              amount_cents: cents,
-              note,
+              amount_cents: parseDollarsToCents(pf.amount),
+              note: pf.note.trim(),
               audience: pf.audience || store.settings.default_audience,
               funding_source: pf.funding_source,
             });
+            const submitted = payment();
+            const res = await writeTool('palepay.payments.preview', submitted);
+            if (pf.mode !== 'pay' || JSON.stringify(submitted) !== JSON.stringify(payment())) return;
             if (res.status !== 'committed') {
               setBanner('error', humanError(res));
             } else {
@@ -1235,6 +1265,10 @@ function renderRequestsPage() {
     const res = await writeTool('palepay.payments.preview', args, { retryStale: true });
     if (ap.seq !== seq) return;
     ap.loading = false;
+    if (trimmedNote !== String(ap.note || '').trim()) {
+      renderPreservingFocus();
+      return;
+    }
     if (res.status !== 'committed') {
       ap.preview = null;
       ap.error = humanError(res);
@@ -1889,6 +1923,7 @@ function renderSplitDetailPage() {
           {
             class: 'card',
             'data-testid': 'edit-split-form',
+            oninput: () => { se.dirty = true; },
             onsubmit: async (ev) => {
               ev.preventDefault();
               se.error = null;
@@ -1927,6 +1962,7 @@ function renderSplitDetailPage() {
                 se.error = humanError(res);
                 render();
               } else {
+                se.dirty = false;
                 store.splitDetail = res.split;
                 await refreshCore({ keepBanner: true });
                 setBanner('ok', `Updated split total to ${formatUsd(res.split.total_cents)}. Paid shares stayed fixed.`);
@@ -2042,7 +2078,9 @@ function renderBalancePage() {
             render();
             return;
           }
-          const res = await writeTool('palepay.transfers.preview', { amount_cents: cents, speed: bf.speed });
+          const speed = bf.speed;
+          const res = await writeTool('palepay.transfers.preview', { amount_cents: cents, speed });
+          if (cents !== parseDollarsToCents(bf.amount) || speed !== bf.speed) return;
           if (res.status !== 'committed') {
             setBanner('error', humanError(res));
           } else {
@@ -2519,8 +2557,9 @@ function renderSettingsPage() {
           if (res.status !== 'committed') setBanner('error', humanError(res));
           else {
             store.settings = res.settings;
-            store.payForm.audience = res.settings.default_audience;
-            store.payForm.audienceTouched = false;
+            if (!store.payForm.preview && !store.payForm.audienceTouched) {
+              store.payForm.audience = res.settings.default_audience;
+            }
             setBanner('ok', 'Privacy and notification settings saved.');
           }
           render();
@@ -2573,12 +2612,12 @@ function renderSettingsPage() {
         'div',
         { class: 'preview-rows' },
         el('div', { class: 'preview-row' }, el('span', { class: 'preview-key' }, 'Approval mode'), el('span', { class: 'preview-val', 'data-testid': 'approval-mode-val' }, approvalMode === 'required' ? 'Required before moving money' : 'None (immediate confirm)')),
-        el('div', { class: 'preview-row' }, el('span', { class: 'preview-key' }, 'Simulated clock'), el('span', { class: 'preview-val' }, formatDateTime(store.virtualNow)))
+        el('div', { class: 'preview-row' }, el('span', { class: 'preview-key' }, 'Account time'), el('span', { class: 'preview-val' }, formatDateTime(store.virtualNow)))
       ),
-      el('p', { class: 'person-sub' }, 'Approval mode is controlled by the environment seed and cannot be changed from Agent tools.'),
-      el('h3', { class: 'section-label' }, `Visible approvals (${store.approvals.length})`),
+      el('p', { class: 'person-sub' }, 'Approval requirements are read-only here.'),
+      el('h3', { class: 'section-label' }, `Approval history (${store.approvals.length})`),
       store.approvals.length === 0
-        ? el('p', { class: 'person-sub' }, 'No live confirmations or consumed approvals recorded yet. Unused scripted grants stay hidden.')
+        ? el('p', { class: 'person-sub' }, 'No approval history yet.')
         : el(
             'div',
             { class: 'feed-list' },
@@ -2589,7 +2628,7 @@ function renderSettingsPage() {
                 el(
                   'div',
                   {},
-                  el('div', { class: 'person-name' }, `${ap.type === 'confirmation' ? 'Live confirmation' : 'Scripted approval'} · ${decisionLabel(ap.decision)}`),
+                  el('div', { class: 'person-name' }, `${ap.type === 'confirmation' ? 'Live confirmation' : 'Preapproval'} · ${decisionLabel(ap.decision)}`),
                   el('div', { class: 'person-sub' }, `${formatDateTime(ap.recorded_at)} · Status: ${approvalStatusLabel(ap.status)}`)
                 ),
                 el('span', { class: 'badge badge-' + (ap.decision === 'granted' ? 'paid' : 'declined') }, decisionLabel(ap.decision))
@@ -2704,7 +2743,7 @@ function render() {
       'div',
       { class: 'rail-foot' },
       el('span', { class: 'clock-pill' }, store.virtualNow ? formatDate(store.virtualNow) : ''),
-      el('span', {}, 'Synthetic USD ledger')
+      el('span', {}, 'US dollars (USD)')
     )
   );
 
@@ -2752,6 +2791,10 @@ function render() {
       break;
     case 'settings':
       mainContent = renderSettingsPage();
+      break;
+    case 'not-found':
+      mainContent = el('div', {}, el('h1', { class: 'page-title' }, 'Page not found'),
+        navLink('/', { class: 'btn' }, 'Back to activity'));
       break;
     default:
       mainContent = renderActivityPage();

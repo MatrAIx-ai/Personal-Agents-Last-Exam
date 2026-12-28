@@ -21,6 +21,7 @@ describe('gui/format.mjs', () => {
     assert.equal(fmt.parseDollarsToCents('$1,700'), 170000);
     assert.equal(fmt.parseDollarsToCents('0.00'), null);
     assert.equal(fmt.parseDollarsToCents('abc'), null);
+    for (const invalid of ['1,00', '1 2', '1$2', '3,,500', '1,23,000', '4.0,0']) assert.equal(fmt.parseDollarsToCents(invalid), null, invalid);
 
     assert.equal(fmt.instantFeeCents(99), null);
     assert.equal(fmt.instantFeeCents(100), 25);
