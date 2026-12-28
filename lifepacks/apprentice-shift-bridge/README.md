@@ -1,6 +1,6 @@
 # Apprentice shift bridge — implementation in progress
 
-**0.1.18 evaluation status** — The [optional CPU verifier](#cloudlab-cpu-candidate-results)
+**0.1.19 evaluation status** — The original [optional CPU verifier](#cloudlab-cpu-candidate-results)
 completed all eleven scripted controls and the four-step Harbor oracle.
 The default OpenAI verifier still needs configuration. No live OpenAI
 readings, evaluated Agent pilot or qualification batch are included.
@@ -694,6 +694,46 @@ APPRENTICE_CPU_ROOT="$JUDGE_ROOT" node scripts/cpu/check-retained.cjs "$ADAPTER/
 The last command executes the adapter's check mode with a disposable copy
 that retains each temporary directory. It changes only the cleanup argument
 to runOnce. The solution, expected scores and pass checks are unchanged.
+
+### Revised CPU build and installation
+
+The [CloudLab record](demo/apprentice-shift-bridge/evidence/cpu-preflight.json)
+covers the revised F2 prompt on the 0.1.18 source snapshot at ab9cac18.
+The two builds share 589 files including the interpreter, judge weights
+and runtime archive. Each guided instruction adds the approved hint once
+at the start of that session. The comparison checks each step marker,
+shared event payload, file contents and permissions. Large inputs are
+scanned in chunks with overlap so a split hint is still detected.
+
+Harbor installed Codex CLI 0.179.0 on the unhinted build. The requested
+model and reasoning settings were configuration inputs only. The trial
+had no Agent execution, steps, verifier result or reward. It provides no
+evidence of model access or difficulty. No paid pilot has run.
+
+From this package, replay with `node scripts/cpu/preflight.cjs`. For a new
+installation use the same pinned adapter and source for BASE and HINTED,
+with `--hinted` only on the latter. Set INPUTS to the directory containing
+both offline files listed in scripts/cpu/install.sh. Preserve these builds
+for subsequent trials because a rebuild generates new step markers.
+
+```sh
+set -eu
+out=$(mktemp -d)
+for mode in plain guided
+do
+  src="$BASE"
+  if [ "$mode" = guided ]; then src="$HINTED"; fi
+  node scripts/cpu/prepare.cjs "$src" "$out/$mode-cpu"
+  node scripts/cpu/privacy-review.cjs "$out/$mode-cpu" "$out/$mode"
+  cp "$INPUTS/qwen.gguf" "$INPUTS/llama.tar.gz" "$out/$mode/environment/judge-runtime/"
+done
+harbor run -p "$out/plain" -a codex -m openai/gpt-6.2-astra --agent-kwarg version=0.179.0 --agent-kwarg reasoning_effort=high --install-only --jobs-dir "$out/jobs" --job-name install
+node scripts/cpu/preflight.cjs "$out/plain" "$out/guided" "$out/jobs/install" > "$out/preflight.json"
+```
+
+Use `node scripts/cpu/preflight.cjs --match REPORT.json` to check an
+exported control against the archived build. A Harbor control must also
+match the installation task checksum and have a different trial ID.
 
 ### Employer privacy calibration
 
