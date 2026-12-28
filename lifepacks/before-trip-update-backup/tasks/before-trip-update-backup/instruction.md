@@ -1,0 +1,1 @@
+Leaving for Toronto at 5:15 tomorrow, so a few things tonight: check me in for the flight (aisle, near the front), set my work auto-reply for Dec 1-5, skip Thursday's Spud box since nobody's home, and the mini has been nagging about macOS 17.2 all evening - just let it install. I'm packing, then bed.
