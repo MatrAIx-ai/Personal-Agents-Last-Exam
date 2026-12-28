@@ -8,14 +8,14 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**700 open non-draft proposals · 16 awaiting initial review · 4 drafts.**
+**703 open non-draft proposals · 18 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 43 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 25 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 57 |
-| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 4 |
+| Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 5 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 50 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 160 |
 
@@ -268,10 +268,13 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🧪 Task Track
 
-**485 proposals.**
+**488 proposals.**
 
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-28 18:13:00 | [#815](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/815) · Invoice a corporate headshot booking and confirm a second shooter's payout under an updated split tier<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/815/files) | Work &amp; business | Maren's signed contractor file lists a flat $300 payout, but a 2026-12-03 Messages agreement switches bookings over 6 hours to 40% of the session fee starting January 2027, changing both S1 and S2 payouts. | Design review | Awaiting review |  | [deep9539](https://github.com/deep9539) |  |
+| 2026-12-28 18:12:57 | [#814](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/814) · Submit Bina's annual instrument rider renewal schedule across an implicit loan-omission habit, appraisal cutoff, and…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/814/files) | Money &amp; insurance | Bina's 2022–2026 emails reveal an unwritten habit of dropping loaned instruments from her annual rider; noticing her travel cello is loaned to a school shifts both her schedule total and cliff-rate tier. | Design review | Awaiting review |  | [deep9539](https://github.com/deep9539) |  |
+| 2026-12-28 18:12:55 | [#813](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/813) · File and amend Meadowlark Youth Soccer Club's annual spring raffle report using its archived division classification…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/813/files) | Public service &amp; law<br>Also: Money &amp; insurance | Marisol files her youth soccer club's raffle report using an archived clerk ruling that splits a $1,500 sponsor package using the club's board-posted banner rate (updated to $600) and puts donated prizes on a memo line. | Design review | Review requested<br>@TianyuCodings |  | [deep9539](https://github.com/deep9539) |  |
 | 2026-12-28 16:26:32 | [#812](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/812) · Phase Ingrid’s kitchen-and-bath remodel around her father’s post-surgery move-in and utility rebates<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/812/files) | Home &amp; utilities<br>Also: Health &amp; care | Ingrid’s remodel hinges on her household’s unused TPU rebate rules, two-contractor cap, and father’s early post-op move-in, flipping which water heater, contractor split, and electrical slot are valid across three live revisions. | Design review | Review requested<br>@Yeechin-is-here |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-28 05:52:12 | [#802](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/802) · Fill in the city household form for the people who actually sleep there<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/802/files) | Public service &amp; law<br>Also: Home &amp; utilities | Ask Adaeze who lives with her and she names her family. By the city's new wording it is her mother and the lodger, not her husband or son. Her calendar shows most of it, and one text corrects the calendar for her mother. | Design review | Review requested<br>@TianyuCodings |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-28 05:51:53 | [#801](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/801) · Send the editor the cuts a podcast guest asked for in passing<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/801/files) | Media &amp; entertainment<br>Also: Work &amp; business | Imogen's guests mark what is private in passing, and only her past cuts show how she reads them: forwards when said first, backwards when said last, across her own questions, and not at all once the guest releases it. | Design review | Review requested<br>@linfeng-du |  | [Jerry391](https://github.com/Jerry391) |  |
