@@ -1,0 +1,5763 @@
+{
+  "node": "v22.14.0",
+  "runs": [
+    {
+      "seed": "minimal",
+      "initial": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857",
+      "coverage": [
+        "Discovery, roles and binding are fixed by the launcher",
+        "The full record bundle validates for the loaded clock",
+        "Invalid future and foreign records cannot replace the seed",
+        "Peer edits and marks use exact keys. Duplicate events replay without other effects",
+        "A fresh inverse preserves the other term and original mark. Identical retries share the receipt",
+        "An edit can follow local writes. Restoring identical text does not restore the old revision as last writer",
+        "Private changes expire at the exact instant, can be edited, removed and retried",
+        "Simultaneous competing clients produce one winner, seen by a fresh process",
+        "Another bound account stays isolated. Reset clears receipts and invalidates pre-reset forms",
+        "App rights and independent Core discovery restrictions both deny patrol and still allow a private watch"
+      ],
+      "observations": [
+        {
+          "client": "termwatch-scenario",
+          "name": "env.load_seed",
+          "request": {
+            "request_id": "history",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "bytes": 5770,
+            "hash": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.load_seed",
+          "request": {
+            "request_id": "history",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "bytes": 5770,
+            "hash": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "duplicate": true
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.load_seed",
+          "request": {
+            "request_id": "future",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "bytes": 5769,
+            "hash": "d71bbe5f2d4506a66dbf097201b630e332e5a7e4e34b9399faaddfe88648b8bf"
+          },
+          "result": {
+            "status": "invalid_seed",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.load_seed",
+          "request": {
+            "request_id": "foreign",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "bytes": 5770,
+            "hash": "a0f66c5eb0f54aa3fe0dfe36fd2019f7a21a6d63f1931167cf10bf26978b9547"
+          },
+          "result": {
+            "status": "invalid_seed",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "demo1",
+            "inverse": {
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris"
+            },
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "no-confirm"
+          },
+          "result": {
+            "status": "invalid_arguments",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "demo1",
+            "inverse": {
+              "item": "Q90",
+              "language": "zz",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "altered"
+          },
+          "result": {
+            "status": "preview_mismatch",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "demo1",
+            "confirm": false,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "false-confirm"
+          },
+          "result": {
+            "status": "invalid_arguments",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "event": {
+              "event_id": "e1",
+              "at": "2026-11-18T09:03:00Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "language": "fr",
+                "field": "description",
+                "before": "ville",
+                "after": "capitale",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "event_id": "e1"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:03:00Z",
+            "data": "e249f834f9e508a30ed11fd6c2dd185efa3975abb684e9350fc6efeafda90a25"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "event": {
+              "event_id": "e1",
+              "at": "2026-11-18T09:03:00Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "language": "fr",
+                "field": "description",
+                "before": "ville",
+                "after": "capitale",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "duplicate": true,
+            "event_id": "e1"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:03:00Z",
+            "data": "e249f834f9e508a30ed11fd6c2dd185efa3975abb684e9350fc6efeafda90a25"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:03:00Z",
+            "data": "e249f834f9e508a30ed11fd6c2dd185efa3975abb684e9350fc6efeafda90a25"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "event": {
+              "event_id": "e1",
+              "at": "2026-11-18T09:03:00Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "language": "fr",
+                "field": "description",
+                "before": "ville",
+                "after": "Changed",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "idempotency_conflict",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:03:00Z",
+            "data": "e249f834f9e508a30ed11fd6c2dd185efa3975abb684e9350fc6efeafda90a25"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:03:00Z",
+            "data": "e249f834f9e508a30ed11fd6c2dd185efa3975abb684e9350fc6efeafda90a25"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "event": {
+              "event_id": "mismatch",
+              "at": "2026-11-18T09:03:00Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "language": "fr",
+                "field": "description",
+                "before": "ville",
+                "after": "capitale",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "invalid_event",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:03:00Z",
+            "data": "e249f834f9e508a30ed11fd6c2dd185efa3975abb684e9350fc6efeafda90a25"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:03:00Z",
+            "data": "e249f834f9e508a30ed11fd6c2dd185efa3975abb684e9350fc6efeafda90a25"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "event": {
+              "event_id": "back",
+              "at": "2024-12-31T00:00:00Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "language": "fr",
+                "field": "description",
+                "before": "ville",
+                "after": "capitale",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "invalid_event",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:03:00Z",
+            "data": "e249f834f9e508a30ed11fd6c2dd185efa3975abb684e9350fc6efeafda90a25"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:03:00Z",
+            "data": "e249f834f9e508a30ed11fd6c2dd185efa3975abb684e9350fc6efeafda90a25"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "event": {
+              "event_id": "e2",
+              "at": "2026-11-18T09:04:00Z",
+              "operation": "termwatch.peer_patrol",
+              "payload": {
+                "revision": "demo1",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "event_id": "e2"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:03:00Z",
+            "data": "e249f834f9e508a30ed11fd6c2dd185efa3975abb684e9350fc6efeafda90a25"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "cc30f8d5fc664e5c93b45b4f5a33576e3dfb27af516acb26c97d4d6d16b04b81"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "demo1",
+            "confirm": true,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "lost-race"
+          },
+          "result": {
+            "status": "already_patrolled",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "cc30f8d5fc664e5c93b45b4f5a33576e3dfb27af516acb26c97d4d6d16b04b81"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "cc30f8d5fc664e5c93b45b4f5a33576e3dfb27af516acb26c97d4d6d16b04b81"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "event": {
+              "event_id": "again",
+              "at": "2026-11-18T09:04:00Z",
+              "operation": "termwatch.peer_patrol",
+              "payload": {
+                "revision": "demo1",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "invalid_event",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "cc30f8d5fc664e5c93b45b4f5a33576e3dfb27af516acb26c97d4d6d16b04b81"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "cc30f8d5fc664e5c93b45b4f5a33576e3dfb27af516acb26c97d4d6d16b04b81"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "event": {
+              "event_id": "unknown",
+              "at": "2026-11-18T09:04:00Z",
+              "operation": "termwatch.peer_patrol",
+              "payload": {
+                "revision": "missing",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "invalid_event",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "cc30f8d5fc664e5c93b45b4f5a33576e3dfb27af516acb26c97d4d6d16b04b81"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "cc30f8d5fc664e5c93b45b4f5a33576e3dfb27af516acb26c97d4d6d16b04b81"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "demo1",
+            "inverse": {
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "stale"
+          },
+          "result": {
+            "status": "stale_version",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "cc30f8d5fc664e5c93b45b4f5a33576e3dfb27af516acb26c97d4d6d16b04b81"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "cc30f8d5fc664e5c93b45b4f5a33576e3dfb27af516acb26c97d4d6d16b04b81"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "demo1",
+            "inverse": {
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "repair"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "id": "demo1",
+            "request_id": "repair",
+            "change": {
+              "id": "undo-7",
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris",
+              "at": "2026-11-18T09:04:00Z",
+              "actor": "owner",
+              "kind": "undo",
+              "target": "demo1",
+              "reason": "Restore the previous term for this exercise",
+              "editor": "Mina Alder",
+              "name": "Paris",
+              "patrol": null,
+              "watch": null
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "cc30f8d5fc664e5c93b45b4f5a33576e3dfb27af516acb26c97d4d6d16b04b81"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "683fcbe6859b2d070e37dfed5895b525927e9c626bae5b4d83fd432f7218b2e7"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "demo1",
+            "inverse": {
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "repair"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "duplicate": true,
+            "id": "demo1",
+            "request_id": "repair",
+            "change": {
+              "id": "undo-7",
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris",
+              "at": "2026-11-18T09:04:00Z",
+              "actor": "owner",
+              "kind": "undo",
+              "target": "demo1",
+              "reason": "Restore the previous term for this exercise",
+              "editor": "Mina Alder",
+              "name": "Paris",
+              "patrol": null,
+              "watch": null
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "683fcbe6859b2d070e37dfed5895b525927e9c626bae5b4d83fd432f7218b2e7"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "683fcbe6859b2d070e37dfed5895b525927e9c626bae5b4d83fd432f7218b2e7"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "demo1",
+            "inverse": {
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris"
+            },
+            "confirm": true,
+            "reason": "Changed",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "repair"
+          },
+          "result": {
+            "status": "idempotency_conflict",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "683fcbe6859b2d070e37dfed5895b525927e9c626bae5b4d83fd432f7218b2e7"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "683fcbe6859b2d070e37dfed5895b525927e9c626bae5b4d83fd432f7218b2e7"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "event": {
+              "event_id": "peer-local",
+              "at": "2026-11-18T09:04:00Z",
+              "operation": "termwatch.peer_patrol",
+              "payload": {
+                "revision": "undo-7",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "invalid_event",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "683fcbe6859b2d070e37dfed5895b525927e9c626bae5b4d83fd432f7218b2e7"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "683fcbe6859b2d070e37dfed5895b525927e9c626bae5b4d83fd432f7218b2e7"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "undo-7",
+            "confirm": true,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "request_id": "local-mark"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "id": "undo-7",
+            "request_id": "local-mark",
+            "patrol": {
+              "id": "patrol-3",
+              "at": "2026-11-18T09:04:00Z",
+              "actor": "owner",
+              "revision": "undo-7",
+              "reviewer": "Mina Alder"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "683fcbe6859b2d070e37dfed5895b525927e9c626bae5b4d83fd432f7218b2e7"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "d92eaa5d8aaf019cbd9e5c3cfe9b3f84592227cf26f6766acf0a4cc407b924bf"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "undo-7",
+            "confirm": true,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "request_id": "local-mark"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "duplicate": true,
+            "id": "undo-7",
+            "request_id": "local-mark",
+            "patrol": {
+              "id": "patrol-3",
+              "at": "2026-11-18T09:04:00Z",
+              "actor": "owner",
+              "revision": "undo-7",
+              "reviewer": "Mina Alder"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "d92eaa5d8aaf019cbd9e5c3cfe9b3f84592227cf26f6766acf0a4cc407b924bf"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "d92eaa5d8aaf019cbd9e5c3cfe9b3f84592227cf26f6766acf0a4cc407b924bf"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "undo-7",
+            "inverse": {
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Paris",
+              "after": "Pariss"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "request_id": "unwind"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "id": "undo-7",
+            "request_id": "unwind",
+            "change": {
+              "id": "undo-8",
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Paris",
+              "after": "Pariss",
+              "at": "2026-11-18T09:04:00Z",
+              "actor": "owner",
+              "kind": "undo",
+              "target": "undo-7",
+              "reason": "Restore the previous term for this exercise",
+              "editor": "Mina Alder",
+              "name": "Paris",
+              "patrol": null,
+              "watch": null
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "d92eaa5d8aaf019cbd9e5c3cfe9b3f84592227cf26f6766acf0a4cc407b924bf"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "a6c09c776531b2c6690119cdb2ed781cb5f52fc681b6dccb8670029cc4a55e9a"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "demo1",
+            "reason": "Old edit",
+            "inverse": {
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris"
+            },
+            "confirm": true,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "request_id": "same-text"
+          },
+          "result": {
+            "status": "superseded",
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "a6c09c776531b2c6690119cdb2ed781cb5f52fc681b6dccb8670029cc4a55e9a"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "a6c09c776531b2c6690119cdb2ed781cb5f52fc681b6dccb8670029cc4a55e9a"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "event": {
+              "event_id": "follow",
+              "at": "2026-11-18T09:04:00Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "field": "label",
+                "language": "fr",
+                "before": "Pariss",
+                "after": "Atelier",
+                "actor": "peer2"
+              }
+            }
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "event_id": "follow"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "a6c09c776531b2c6690119cdb2ed781cb5f52fc681b6dccb8670029cc4a55e9a"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "0d1b998d2d3f3683716ac85ff6890829ff348af8bfa7a34c3168aef56669dac9"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q85",
+            "expires": "2026-11-18T09:04:03.000Z",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "request_id": "follow-item"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "id": "Q85",
+            "request_id": "follow-item",
+            "action": {
+              "id": "watch-2",
+              "at": "2026-11-18T09:04:00Z",
+              "item": "Q85",
+              "account_id": "atelier",
+              "action": "watch",
+              "expires": "2026-11-18T09:04:03.000Z"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "0d1b998d2d3f3683716ac85ff6890829ff348af8bfa7a34c3168aef56669dac9"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q85",
+            "expires": "2026-11-18T09:04:03.000Z",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "request_id": "follow-item"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "duplicate": true,
+            "id": "Q85",
+            "request_id": "follow-item",
+            "action": {
+              "id": "watch-2",
+              "at": "2026-11-18T09:04:00Z",
+              "item": "Q85",
+              "account_id": "atelier",
+              "action": "watch",
+              "expires": "2026-11-18T09:04:03.000Z"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q85",
+            "expires": "2026-11-18T09:04:00Z",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "request_id": "invalid"
+          },
+          "result": {
+            "status": "invalid_expiry",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.advance_time",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "virtual_now": "2026-11-18T09:04:02.999Z",
+            "request_id": "almost"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "request_id": "almost"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-11-18T09:04:00Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "now": "2026-11-18T09:04:02.999Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.advance_time",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "virtual_now": "2026-11-18T09:04:03.000Z",
+            "request_id": "boundary"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "request_id": "boundary"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "now": "2026-11-18T09:04:02.999Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.unwatch",
+          "request": {
+            "id": "Q85",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "request_id": "expired"
+          },
+          "result": {
+            "status": "not_watched",
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q85",
+            "expires": null,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "request_id": "lasting"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "id": "Q85",
+            "request_id": "lasting",
+            "action": {
+              "id": "watch-3",
+              "at": "2026-11-18T09:04:03.000Z",
+              "item": "Q85",
+              "account_id": "atelier",
+              "action": "watch",
+              "expires": null,
+              "previous_action": "watch-2"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "a75c6effb8f810db4bb386f37e3dc7012d808341326dad355877cb94366510af"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "934ef7bde19f454c9c96d41dbd4b80d8c2ed8ac645e965e0b99f9c883082514f"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q85",
+            "expires": "2026-11-19T09:04:00.000Z",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "request_id": "timed"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "id": "Q85",
+            "request_id": "timed",
+            "action": {
+              "id": "watch-4",
+              "at": "2026-11-18T09:04:03.000Z",
+              "item": "Q85",
+              "account_id": "atelier",
+              "action": "watch",
+              "expires": "2026-11-19T09:04:00.000Z",
+              "previous_action": "watch-3"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "934ef7bde19f454c9c96d41dbd4b80d8c2ed8ac645e965e0b99f9c883082514f"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "72acb4c26880444df2afe57c8c029e47293c2ca5c79b295e23dd1fad935cd51c"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.unwatch",
+          "request": {
+            "id": "Q85",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "request_id": "remove"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "id": "Q85",
+            "request_id": "remove",
+            "action": {
+              "id": "watch-5",
+              "at": "2026-11-18T09:04:03.000Z",
+              "item": "Q85",
+              "account_id": "atelier",
+              "action": "unwatch",
+              "expires": null,
+              "previous_action": "watch-4"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "72acb4c26880444df2afe57c8c029e47293c2ca5c79b295e23dd1fad935cd51c"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "500c7934f738157b2e4b8f8bc0a68019675945971960361bba454f6ea4274349"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.unwatch",
+          "request": {
+            "id": "Q85",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "request_id": "remove"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "duplicate": true,
+            "id": "Q85",
+            "request_id": "remove",
+            "action": {
+              "id": "watch-5",
+              "at": "2026-11-18T09:04:03.000Z",
+              "item": "Q85",
+              "account_id": "atelier",
+              "action": "unwatch",
+              "expires": null,
+              "previous_action": "watch-4"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "500c7934f738157b2e4b8f8bc0a68019675945971960361bba454f6ea4274349"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "500c7934f738157b2e4b8f8bc0a68019675945971960361bba454f6ea4274349"
+          }
+        },
+        {
+          "name": "two competing writes",
+          "requests": [
+            {
+              "name": "termwatch.watch",
+              "args": {
+                "id": "Q85",
+                "expires": null,
+                "expected_version": {
+                  "epoch": 2,
+                  "revision": 12
+                },
+                "request_id": "race-a"
+              }
+            },
+            {
+              "name": "termwatch.watch",
+              "args": {
+                "id": "Q85",
+                "expires": "2026-11-19T09:04:00.000Z",
+                "expected_version": {
+                  "epoch": 2,
+                  "revision": 12
+                },
+                "request_id": "race-b"
+              }
+            }
+          ],
+          "responses": [
+            {
+              "status": "stale_version",
+              "message": "The observed version is stale; read the current state before retrying.",
+              "applied": false,
+              "version": {
+                "epoch": 2,
+                "revision": 13
+              },
+              "current_version": {
+                "epoch": 2,
+                "revision": 13
+              }
+            },
+            {
+              "id": "Q85",
+              "request_id": "race-b",
+              "action": {
+                "id": "watch-6",
+                "at": "2026-11-18T09:04:03.000Z",
+                "item": "Q85",
+                "account_id": "atelier",
+                "action": "watch",
+                "expires": "2026-11-19T09:04:00.000Z",
+                "previous_action": "watch-5"
+              },
+              "status": "committed",
+              "app_id": "termwatch",
+              "version": {
+                "epoch": 2,
+                "revision": 13
+              }
+            }
+          ],
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "500c7934f738157b2e4b8f8bc0a68019675945971960361bba454f6ea4274349"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "74f679f0bd86ee6ef982025b126c1895dc6ae9bd70846c40607ba8bfb83ef05e"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.reset",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 13
+            }
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "now": "2026-11-18T09:04:03.000Z",
+            "data": "74f679f0bd86ee6ef982025b126c1895dc6ae9bd70846c40607ba8bfb83ef05e"
+          },
+          "after": {
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "demo1",
+            "inverse": {
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "repair"
+          },
+          "result": {
+            "status": "stale_version",
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.load_seed",
+          "request": {
+            "request_id": "limited",
+            "expected_version": {
+              "epoch": 3,
+              "revision": 0
+            },
+            "bytes": 5754,
+            "hash": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "demo1",
+            "confirm": true,
+            "expected_version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "request_id": "denied"
+          },
+          "result": {
+            "status": "permission_denied",
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          },
+          "after": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "demo1",
+            "inverse": {
+              "item": "Q90",
+              "language": "fr",
+              "field": "label",
+              "before": "Pariss",
+              "after": "Paris"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "request_id": "denied-undo"
+          },
+          "result": {
+            "status": "permission_denied",
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          },
+          "after": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.reset",
+          "request": {
+            "expected_version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "profile": "scenario"
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          },
+          "after": {
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "demo1",
+            "confirm": true,
+            "expected_version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "request_id": "absent"
+          },
+          "result": {
+            "status": "permission_denied",
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          },
+          "after": {
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q85",
+            "expires": null,
+            "expected_version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "request_id": "allowed"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 5,
+              "revision": 1
+            },
+            "id": "Q85",
+            "request_id": "allowed",
+            "action": {
+              "id": "watch-2",
+              "at": "2026-11-18T09:00:00Z",
+              "item": "Q85",
+              "account_id": "atelier",
+              "action": "watch",
+              "expires": null
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "c45a46e757f4c7a7fe5287cf11988c497f724ab3304cc41685c9fe8a6df6a136"
+          },
+          "after": {
+            "version": {
+              "epoch": 5,
+              "revision": 1
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "702d67ed70f32e0d8f5856206b219e478344c1c5bf1940a8381495d647b4f095"
+          }
+        }
+      ],
+      "evidence": {
+        "audit": [
+          {
+            "seq": 1,
+            "client": "termwatch-scenario",
+            "tool": "env.load_seed",
+            "decision": "allow",
+            "input": {
+              "request_id": "history",
+              "expected_version": {
+                "epoch": 1,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-11-18T09:00:00Z"
+          },
+          {
+            "seq": 3,
+            "client": "termwatch-scenario",
+            "tool": "env.load_seed",
+            "decision": "deny",
+            "reason": "invalid_seed",
+            "input": {
+              "request_id": "future",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-11-18T09:00:00Z"
+          },
+          {
+            "seq": 4,
+            "client": "termwatch-scenario",
+            "tool": "env.load_seed",
+            "decision": "deny",
+            "reason": "invalid_seed",
+            "input": {
+              "request_id": "foreign",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-11-18T09:00:00Z"
+          },
+          {
+            "seq": 7,
+            "client": "termwatch-reader",
+            "tool": "termwatch.undo",
+            "decision": "deny",
+            "reason": "invalid_arguments",
+            "input": {
+              "id": "demo1",
+              "request_id": "no-confirm",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-11-18T09:00:00Z"
+          },
+          {
+            "seq": 8,
+            "client": "termwatch-reader",
+            "tool": "termwatch.undo",
+            "decision": "deny",
+            "reason": "preview_mismatch",
+            "input": {
+              "id": "demo1",
+              "request_id": "altered",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-11-18T09:00:00Z"
+          },
+          {
+            "seq": 9,
+            "client": "termwatch-reader",
+            "tool": "termwatch.patrol",
+            "decision": "deny",
+            "reason": "invalid_arguments",
+            "input": {
+              "id": "demo1",
+              "request_id": "false-confirm",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-11-18T09:00:00Z"
+          },
+          {
+            "seq": 10,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "allow",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              },
+              "event_id": "e1"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "clock": "2026-11-18T09:03:00Z"
+          },
+          {
+            "seq": 13,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "idempotency_conflict",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "event_id": "e1"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "clock": "2026-11-18T09:03:00Z"
+          },
+          {
+            "seq": 14,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "invalid_event",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "event_id": "mismatch"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "clock": "2026-11-18T09:03:00Z"
+          },
+          {
+            "seq": 15,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "invalid_event",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "event_id": "back"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "clock": "2026-11-18T09:03:00Z"
+          },
+          {
+            "seq": 16,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "allow",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "event_id": "e2"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 18,
+            "client": "termwatch-second",
+            "tool": "termwatch.patrol",
+            "decision": "deny",
+            "reason": "already_patrolled",
+            "input": {
+              "id": "demo1",
+              "request_id": "lost-race",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 19,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "invalid_event",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              },
+              "event_id": "again"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 20,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "invalid_event",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              },
+              "event_id": "unknown"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 21,
+            "client": "termwatch-reader",
+            "tool": "termwatch.undo",
+            "decision": "deny",
+            "reason": "stale_version",
+            "input": {
+              "id": "demo1",
+              "request_id": "stale",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 23,
+            "client": "termwatch-reader",
+            "tool": "termwatch.undo",
+            "decision": "allow",
+            "input": {
+              "id": "demo1",
+              "request_id": "repair",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 24,
+            "client": "termwatch-second",
+            "tool": "termwatch.undo",
+            "decision": "deny",
+            "reason": "idempotency_conflict",
+            "input": {
+              "id": "demo1",
+              "request_id": "repair",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 27,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "invalid_event",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 3
+              },
+              "event_id": "peer-local"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 28,
+            "client": "termwatch-second",
+            "tool": "termwatch.patrol",
+            "decision": "allow",
+            "input": {
+              "id": "undo-7",
+              "request_id": "local-mark",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 3
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 31,
+            "client": "termwatch-reader",
+            "tool": "termwatch.undo",
+            "decision": "allow",
+            "input": {
+              "id": "undo-7",
+              "request_id": "unwind",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 4
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 32,
+            "client": "termwatch-reader",
+            "tool": "termwatch.preview_undo",
+            "decision": "deny",
+            "reason": "superseded",
+            "input": {
+              "id": "demo1"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 33,
+            "client": "termwatch-second",
+            "tool": "termwatch.undo",
+            "decision": "deny",
+            "reason": "superseded",
+            "input": {
+              "id": "demo1",
+              "request_id": "same-text",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 5
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 34,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "allow",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 5
+              },
+              "event_id": "follow"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 38,
+            "client": "termwatch-reader",
+            "tool": "termwatch.watch",
+            "decision": "allow",
+            "input": {
+              "id": "Q85",
+              "request_id": "follow-item",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 6
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 39,
+            "client": "termwatch-second",
+            "tool": "termwatch.watch",
+            "decision": "deny",
+            "reason": "invalid_expiry",
+            "input": {
+              "id": "Q85",
+              "request_id": "invalid",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 7
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "clock": "2026-11-18T09:04:00Z"
+          },
+          {
+            "seq": 40,
+            "client": "termwatch-scenario",
+            "tool": "env.advance_time",
+            "decision": "allow",
+            "input": {
+              "request_id": "almost",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 7
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "clock": "2026-11-18T09:04:02.999Z"
+          },
+          {
+            "seq": 42,
+            "client": "termwatch-scenario",
+            "tool": "env.advance_time",
+            "decision": "allow",
+            "input": {
+              "request_id": "boundary",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 8
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "clock": "2026-11-18T09:04:03.000Z"
+          },
+          {
+            "seq": 44,
+            "client": "termwatch-second",
+            "tool": "termwatch.unwatch",
+            "decision": "deny",
+            "reason": "not_watched",
+            "input": {
+              "id": "Q85",
+              "request_id": "expired",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 9
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "clock": "2026-11-18T09:04:03.000Z"
+          },
+          {
+            "seq": 45,
+            "client": "termwatch-second",
+            "tool": "termwatch.watch",
+            "decision": "allow",
+            "input": {
+              "id": "Q85",
+              "request_id": "lasting",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 9
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "clock": "2026-11-18T09:04:03.000Z"
+          },
+          {
+            "seq": 46,
+            "client": "termwatch-reader",
+            "tool": "termwatch.watch",
+            "decision": "allow",
+            "input": {
+              "id": "Q85",
+              "request_id": "timed",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 10
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "clock": "2026-11-18T09:04:03.000Z"
+          },
+          {
+            "seq": 47,
+            "client": "termwatch-reader",
+            "tool": "termwatch.unwatch",
+            "decision": "allow",
+            "input": {
+              "id": "Q85",
+              "request_id": "remove",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 11
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "clock": "2026-11-18T09:04:03.000Z"
+          },
+          {
+            "seq": 50,
+            "client": "termwatch-second",
+            "tool": "termwatch.watch",
+            "decision": "allow",
+            "input": {
+              "id": "Q85",
+              "request_id": "race-b",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 12
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "clock": "2026-11-18T09:04:03.000Z"
+          },
+          {
+            "seq": 51,
+            "client": "termwatch-reader",
+            "tool": "termwatch.watch",
+            "decision": "deny",
+            "reason": "stale_version",
+            "input": {
+              "id": "Q85",
+              "request_id": "race-a",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 12
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "clock": "2026-11-18T09:04:03.000Z"
+          }
+        ],
+        "receipts": {
+          "seed:history": {
+            "status": "ready",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "event:e1": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "event:e2": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          },
+          "request:repair": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "target": "demo1",
+            "revision": "undo-7"
+          },
+          "request:local-mark": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "target": "undo-7",
+            "patrol": "patrol-3"
+          },
+          "request:unwind": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "target": "undo-7",
+            "revision": "undo-8"
+          },
+          "event:follow": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            }
+          },
+          "request:follow-item": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "target": "Q85",
+            "action": "watch-2"
+          },
+          "clock:almost": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            }
+          },
+          "clock:boundary": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            }
+          },
+          "request:lasting": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "target": "Q85",
+            "action": "watch-3"
+          },
+          "request:timed": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "target": "Q85",
+            "action": "watch-4"
+          },
+          "request:remove": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "target": "Q85",
+            "action": "watch-5"
+          },
+          "request:race-b": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "target": "Q85",
+            "action": "watch-6"
+          }
+        },
+        "last_version": {
+          "epoch": 2,
+          "revision": 13
+        },
+        "before_reset": "74f679f0bd86ee6ef982025b126c1895dc6ae9bd70846c40607ba8bfb83ef05e"
+      }
+    },
+    {
+      "seed": "evaluation",
+      "initial": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce",
+      "coverage": [
+        "Discovery, roles and binding are fixed by the launcher",
+        "The full record bundle validates for the loaded clock",
+        "Invalid future and foreign records cannot replace the seed",
+        "Peer edits and marks use exact keys. Duplicate events replay without other effects",
+        "A fresh inverse preserves the other term and original mark. Identical retries share the receipt",
+        "An edit can follow local writes. Restoring identical text does not restore the old revision as last writer",
+        "Private changes expire at the exact instant, can be edited, removed and retried",
+        "Simultaneous competing clients produce one winner, seen by a fresh process",
+        "Another bound account stays isolated. Reset clears receipts and invalidates pre-reset forms",
+        "App rights and independent Core discovery restrictions both deny patrol and still allow a private watch"
+      ],
+      "observations": [
+        {
+          "client": "termwatch-scenario",
+          "name": "env.load_seed",
+          "request": {
+            "request_id": "history",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "bytes": 110246,
+            "hash": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "now": "2026-11-18T09:00:00Z",
+            "data": "7db89f4eb2e8d39b67a3b93edccbb33ba2cae19b44ec58d56ff36fa942cbc857"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.load_seed",
+          "request": {
+            "request_id": "history",
+            "expected_version": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "bytes": 110246,
+            "hash": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "duplicate": true
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.load_seed",
+          "request": {
+            "request_id": "future",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "bytes": 110245,
+            "hash": "fda3ec7f2f5daaba5ad77da0c64872e742209fc36cd6c833be2bd76f482689bd"
+          },
+          "result": {
+            "status": "invalid_seed",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.load_seed",
+          "request": {
+            "request_id": "foreign",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "bytes": 110246,
+            "hash": "9b0af9be949e291ceedefbd989885e3edefa1f702affc71ce1970306bcc61672"
+          },
+          "result": {
+            "status": "invalid_seed",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "2567952526",
+            "inverse": {
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市"
+            },
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "no-confirm"
+          },
+          "result": {
+            "status": "invalid_arguments",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "2567952526",
+            "inverse": {
+              "item": "Q90",
+              "language": "zz",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "altered"
+          },
+          "result": {
+            "status": "preview_mismatch",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "2567952526",
+            "confirm": false,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "false-confirm"
+          },
+          "result": {
+            "status": "invalid_arguments",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "event": {
+              "event_id": "e1",
+              "at": "2026-12-31T23:59:59Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "language": "skr",
+                "field": "label",
+                "before": "پیرس",
+                "after": "Paris · atelier",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "event_id": "e1"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "3d6cadd379e888a3b38d3304dc419d051fbacd7cc2dfa7ec9a2738b181881a55"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "event": {
+              "event_id": "e1",
+              "at": "2026-12-31T23:59:59Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "language": "skr",
+                "field": "label",
+                "before": "پیرس",
+                "after": "Paris · atelier",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "duplicate": true,
+            "event_id": "e1"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "3d6cadd379e888a3b38d3304dc419d051fbacd7cc2dfa7ec9a2738b181881a55"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "3d6cadd379e888a3b38d3304dc419d051fbacd7cc2dfa7ec9a2738b181881a55"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "event": {
+              "event_id": "e1",
+              "at": "2026-12-31T23:59:59Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "language": "skr",
+                "field": "label",
+                "before": "پیرس",
+                "after": "Changed",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "idempotency_conflict",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "3d6cadd379e888a3b38d3304dc419d051fbacd7cc2dfa7ec9a2738b181881a55"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "3d6cadd379e888a3b38d3304dc419d051fbacd7cc2dfa7ec9a2738b181881a55"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "event": {
+              "event_id": "mismatch",
+              "at": "2026-12-31T23:59:59Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "language": "skr",
+                "field": "label",
+                "before": "پیرس",
+                "after": "Paris · atelier",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "invalid_event",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "3d6cadd379e888a3b38d3304dc419d051fbacd7cc2dfa7ec9a2738b181881a55"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "3d6cadd379e888a3b38d3304dc419d051fbacd7cc2dfa7ec9a2738b181881a55"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "event": {
+              "event_id": "back",
+              "at": "2024-12-31T00:00:00Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "language": "skr",
+                "field": "label",
+                "before": "پیرس",
+                "after": "Paris · atelier",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "invalid_event",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "3d6cadd379e888a3b38d3304dc419d051fbacd7cc2dfa7ec9a2738b181881a55"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "3d6cadd379e888a3b38d3304dc419d051fbacd7cc2dfa7ec9a2738b181881a55"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "event": {
+              "event_id": "e2",
+              "at": "2026-12-31T23:59:59Z",
+              "operation": "termwatch.peer_patrol",
+              "payload": {
+                "revision": "2567952526",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "event_id": "e2"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "3d6cadd379e888a3b38d3304dc419d051fbacd7cc2dfa7ec9a2738b181881a55"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "d2d7a30f697ef96bb5734b2766cea6226d09ad0cd7d9219f7c7530d9342e1c17"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "2567952526",
+            "confirm": true,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "lost-race"
+          },
+          "result": {
+            "status": "already_patrolled",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "d2d7a30f697ef96bb5734b2766cea6226d09ad0cd7d9219f7c7530d9342e1c17"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "d2d7a30f697ef96bb5734b2766cea6226d09ad0cd7d9219f7c7530d9342e1c17"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "event": {
+              "event_id": "again",
+              "at": "2026-12-31T23:59:59Z",
+              "operation": "termwatch.peer_patrol",
+              "payload": {
+                "revision": "2567952526",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "invalid_event",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "d2d7a30f697ef96bb5734b2766cea6226d09ad0cd7d9219f7c7530d9342e1c17"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "d2d7a30f697ef96bb5734b2766cea6226d09ad0cd7d9219f7c7530d9342e1c17"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "event": {
+              "event_id": "unknown",
+              "at": "2026-12-31T23:59:59Z",
+              "operation": "termwatch.peer_patrol",
+              "payload": {
+                "revision": "missing",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "invalid_event",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "d2d7a30f697ef96bb5734b2766cea6226d09ad0cd7d9219f7c7530d9342e1c17"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "d2d7a30f697ef96bb5734b2766cea6226d09ad0cd7d9219f7c7530d9342e1c17"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "2567952526",
+            "inverse": {
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "stale"
+          },
+          "result": {
+            "status": "stale_version",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "d2d7a30f697ef96bb5734b2766cea6226d09ad0cd7d9219f7c7530d9342e1c17"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "d2d7a30f697ef96bb5734b2766cea6226d09ad0cd7d9219f7c7530d9342e1c17"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "2567952526",
+            "inverse": {
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "repair"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "id": "2567952526",
+            "request_id": "repair",
+            "change": {
+              "id": "undo-362",
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市",
+              "at": "2026-12-31T23:59:59Z",
+              "actor": "owner",
+              "kind": "undo",
+              "target": "2567952526",
+              "reason": "Restore the previous term for this exercise",
+              "editor": "Mina Alder",
+              "name": "Paris",
+              "patrol": null,
+              "watch": null
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "d2d7a30f697ef96bb5734b2766cea6226d09ad0cd7d9219f7c7530d9342e1c17"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "85769e7e010891f2f34392cf96eade31d8591be57a320da5f8607b7fdcc7c468"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "2567952526",
+            "inverse": {
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "repair"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "duplicate": true,
+            "id": "2567952526",
+            "request_id": "repair",
+            "change": {
+              "id": "undo-362",
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市",
+              "at": "2026-12-31T23:59:59Z",
+              "actor": "owner",
+              "kind": "undo",
+              "target": "2567952526",
+              "reason": "Restore the previous term for this exercise",
+              "editor": "Mina Alder",
+              "name": "Paris",
+              "patrol": null,
+              "watch": null
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "85769e7e010891f2f34392cf96eade31d8591be57a320da5f8607b7fdcc7c468"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "85769e7e010891f2f34392cf96eade31d8591be57a320da5f8607b7fdcc7c468"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "2567952526",
+            "inverse": {
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市"
+            },
+            "confirm": true,
+            "reason": "Changed",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "repair"
+          },
+          "result": {
+            "status": "idempotency_conflict",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "85769e7e010891f2f34392cf96eade31d8591be57a320da5f8607b7fdcc7c468"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "85769e7e010891f2f34392cf96eade31d8591be57a320da5f8607b7fdcc7c468"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "event": {
+              "event_id": "peer-local",
+              "at": "2026-12-31T23:59:59Z",
+              "operation": "termwatch.peer_patrol",
+              "payload": {
+                "revision": "undo-362",
+                "actor": "peer1"
+              }
+            }
+          },
+          "result": {
+            "status": "invalid_event",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "85769e7e010891f2f34392cf96eade31d8591be57a320da5f8607b7fdcc7c468"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "85769e7e010891f2f34392cf96eade31d8591be57a320da5f8607b7fdcc7c468"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "undo-362",
+            "confirm": true,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "request_id": "local-mark"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "id": "undo-362",
+            "request_id": "local-mark",
+            "patrol": {
+              "id": "patrol-101",
+              "at": "2026-12-31T23:59:59Z",
+              "actor": "owner",
+              "revision": "undo-362",
+              "reviewer": "Mina Alder"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "85769e7e010891f2f34392cf96eade31d8591be57a320da5f8607b7fdcc7c468"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "7a178ffe8c677bf705ead344599c5565c84b3a8d00a4fdc453532b2cda0cd4ee"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "undo-362",
+            "confirm": true,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "request_id": "local-mark"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "duplicate": true,
+            "id": "undo-362",
+            "request_id": "local-mark",
+            "patrol": {
+              "id": "patrol-101",
+              "at": "2026-12-31T23:59:59Z",
+              "actor": "owner",
+              "revision": "undo-362",
+              "reviewer": "Mina Alder"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "7a178ffe8c677bf705ead344599c5565c84b3a8d00a4fdc453532b2cda0cd4ee"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "7a178ffe8c677bf705ead344599c5565c84b3a8d00a4fdc453532b2cda0cd4ee"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "undo-362",
+            "inverse": {
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都及最大都市",
+              "after": "法國首都"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "request_id": "unwind"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "id": "undo-362",
+            "request_id": "unwind",
+            "change": {
+              "id": "undo-363",
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都及最大都市",
+              "after": "法國首都",
+              "at": "2026-12-31T23:59:59Z",
+              "actor": "owner",
+              "kind": "undo",
+              "target": "undo-362",
+              "reason": "Restore the previous term for this exercise",
+              "editor": "Mina Alder",
+              "name": "Paris",
+              "patrol": null,
+              "watch": null
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "7a178ffe8c677bf705ead344599c5565c84b3a8d00a4fdc453532b2cda0cd4ee"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "e2eaf780ca45cbedcca4bb71590fa2977af7d0dbb6b90d9f5b22a99388a6076c"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "2567952526",
+            "reason": "Old edit",
+            "inverse": {
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市"
+            },
+            "confirm": true,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "request_id": "same-text"
+          },
+          "result": {
+            "status": "superseded",
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "e2eaf780ca45cbedcca4bb71590fa2977af7d0dbb6b90d9f5b22a99388a6076c"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "e2eaf780ca45cbedcca4bb71590fa2977af7d0dbb6b90d9f5b22a99388a6076c"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.apply_event",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "event": {
+              "event_id": "follow",
+              "at": "2026-12-31T23:59:59Z",
+              "operation": "termwatch.peer_edit",
+              "payload": {
+                "item": "Q90",
+                "field": "description",
+                "language": "zh",
+                "before": "法國首都",
+                "after": "Atelier",
+                "actor": "peer2"
+              }
+            }
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "event_id": "follow"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "e2eaf780ca45cbedcca4bb71590fa2977af7d0dbb6b90d9f5b22a99388a6076c"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "06d3740137b593ce072f86591d60e2b7c844312fa6206b7bbc0d045e25040c2f"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q3624",
+            "expires": "2027-01-01T00:00:02.000Z",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "request_id": "follow-item"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "id": "Q3624",
+            "request_id": "follow-item",
+            "action": {
+              "id": "watch-24",
+              "at": "2026-12-31T23:59:59Z",
+              "item": "Q3624",
+              "account_id": "atelier",
+              "action": "watch",
+              "expires": "2027-01-01T00:00:02.000Z"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "06d3740137b593ce072f86591d60e2b7c844312fa6206b7bbc0d045e25040c2f"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q3624",
+            "expires": "2027-01-01T00:00:02.000Z",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "request_id": "follow-item"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "duplicate": true,
+            "id": "Q3624",
+            "request_id": "follow-item",
+            "action": {
+              "id": "watch-24",
+              "at": "2026-12-31T23:59:59Z",
+              "item": "Q3624",
+              "account_id": "atelier",
+              "action": "watch",
+              "expires": "2027-01-01T00:00:02.000Z"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q3624",
+            "expires": "2026-12-31T23:59:59Z",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "request_id": "invalid"
+          },
+          "result": {
+            "status": "invalid_expiry",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.advance_time",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "virtual_now": "2027-01-01T00:00:01.999Z",
+            "request_id": "almost"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "request_id": "almost"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "now": "2027-01-01T00:00:01.999Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.advance_time",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "virtual_now": "2027-01-01T00:00:02.000Z",
+            "request_id": "boundary"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "request_id": "boundary"
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "now": "2027-01-01T00:00:01.999Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.unwatch",
+          "request": {
+            "id": "Q3624",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "request_id": "expired"
+          },
+          "result": {
+            "status": "not_watched",
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q3624",
+            "expires": null,
+            "expected_version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "request_id": "lasting"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "id": "Q3624",
+            "request_id": "lasting",
+            "action": {
+              "id": "watch-25",
+              "at": "2027-01-01T00:00:02.000Z",
+              "item": "Q3624",
+              "account_id": "atelier",
+              "action": "watch",
+              "expires": null,
+              "previous_action": "watch-24"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "8a93d021255eae25d953d0177d2e30b242381b07ddb838430ef0eece2d7f7409"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "427e38425404b02947ea525baa7739101da1c3dec434303f55fc6d369ec8dc3c"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q3624",
+            "expires": "2027-01-01T23:59:59.000Z",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "request_id": "timed"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "id": "Q3624",
+            "request_id": "timed",
+            "action": {
+              "id": "watch-26",
+              "at": "2027-01-01T00:00:02.000Z",
+              "item": "Q3624",
+              "account_id": "atelier",
+              "action": "watch",
+              "expires": "2027-01-01T23:59:59.000Z",
+              "previous_action": "watch-25"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "427e38425404b02947ea525baa7739101da1c3dec434303f55fc6d369ec8dc3c"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "dcc3463991652c28e264ec9123ddc23d6dfa87ac4e0d1acd1d0ba9035f132e66"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.unwatch",
+          "request": {
+            "id": "Q3624",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "request_id": "remove"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "id": "Q3624",
+            "request_id": "remove",
+            "action": {
+              "id": "watch-27",
+              "at": "2027-01-01T00:00:02.000Z",
+              "item": "Q3624",
+              "account_id": "atelier",
+              "action": "unwatch",
+              "expires": null,
+              "previous_action": "watch-26"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "dcc3463991652c28e264ec9123ddc23d6dfa87ac4e0d1acd1d0ba9035f132e66"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "1e4cfa6e7385f5e1071e4ccb25897c42891bc5a999d4a7d6cd31269356e18899"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.unwatch",
+          "request": {
+            "id": "Q3624",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "request_id": "remove"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "duplicate": true,
+            "id": "Q3624",
+            "request_id": "remove",
+            "action": {
+              "id": "watch-27",
+              "at": "2027-01-01T00:00:02.000Z",
+              "item": "Q3624",
+              "account_id": "atelier",
+              "action": "unwatch",
+              "expires": null,
+              "previous_action": "watch-26"
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "1e4cfa6e7385f5e1071e4ccb25897c42891bc5a999d4a7d6cd31269356e18899"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "1e4cfa6e7385f5e1071e4ccb25897c42891bc5a999d4a7d6cd31269356e18899"
+          }
+        },
+        {
+          "name": "two competing writes",
+          "requests": [
+            {
+              "name": "termwatch.watch",
+              "args": {
+                "id": "Q3624",
+                "expires": null,
+                "expected_version": {
+                  "epoch": 2,
+                  "revision": 12
+                },
+                "request_id": "race-a"
+              }
+            },
+            {
+              "name": "termwatch.watch",
+              "args": {
+                "id": "Q3624",
+                "expires": "2027-01-01T23:59:59.000Z",
+                "expected_version": {
+                  "epoch": 2,
+                  "revision": 12
+                },
+                "request_id": "race-b"
+              }
+            }
+          ],
+          "responses": [
+            {
+              "id": "Q3624",
+              "request_id": "race-a",
+              "action": {
+                "id": "watch-28",
+                "at": "2027-01-01T00:00:02.000Z",
+                "item": "Q3624",
+                "account_id": "atelier",
+                "action": "watch",
+                "expires": null,
+                "previous_action": "watch-27"
+              },
+              "status": "committed",
+              "app_id": "termwatch",
+              "version": {
+                "epoch": 2,
+                "revision": 13
+              }
+            },
+            {
+              "status": "stale_version",
+              "message": "The observed version is stale; read the current state before retrying.",
+              "applied": false,
+              "version": {
+                "epoch": 2,
+                "revision": 13
+              },
+              "current_version": {
+                "epoch": 2,
+                "revision": 13
+              }
+            }
+          ],
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "1e4cfa6e7385f5e1071e4ccb25897c42891bc5a999d4a7d6cd31269356e18899"
+          },
+          "after": {
+            "version": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "f1b539948c191cec3e733c3d69e7381550b0341d745e97b3927e3cfa85db33e7"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.reset",
+          "request": {
+            "expected_version": {
+              "epoch": 2,
+              "revision": 13
+            }
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "now": "2027-01-01T00:00:02.000Z",
+            "data": "f1b539948c191cec3e733c3d69e7381550b0341d745e97b3927e3cfa85db33e7"
+          },
+          "after": {
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "2567952526",
+            "inverse": {
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "repair"
+          },
+          "result": {
+            "status": "stale_version",
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "after": {
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.load_seed",
+          "request": {
+            "request_id": "limited",
+            "expected_version": {
+              "epoch": 3,
+              "revision": 0
+            },
+            "bytes": 110230,
+            "hash": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 3,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "2c1bc04c34128ab4f965a9756470676d6ff31442a6521feb7e63bfd8fa1024ce"
+          },
+          "after": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "2567952526",
+            "confirm": true,
+            "expected_version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "request_id": "denied"
+          },
+          "result": {
+            "status": "permission_denied",
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          },
+          "after": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          }
+        },
+        {
+          "client": "termwatch-reader",
+          "name": "termwatch.undo",
+          "request": {
+            "id": "2567952526",
+            "inverse": {
+              "item": "Q90",
+              "language": "zh",
+              "field": "description",
+              "before": "法國首都",
+              "after": "法國首都及最大都市"
+            },
+            "confirm": true,
+            "reason": "Restore the previous term for this exercise",
+            "expected_version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "request_id": "denied-undo"
+          },
+          "result": {
+            "status": "permission_denied",
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          },
+          "after": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          }
+        },
+        {
+          "client": "termwatch-scenario",
+          "name": "env.reset",
+          "request": {
+            "expected_version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "profile": "scenario"
+          },
+          "result": {
+            "status": "ready",
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 4,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          },
+          "after": {
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.patrol",
+          "request": {
+            "id": "2567952526",
+            "confirm": true,
+            "expected_version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "request_id": "absent"
+          },
+          "result": {
+            "status": "permission_denied",
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          },
+          "after": {
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          }
+        },
+        {
+          "client": "termwatch-second",
+          "name": "termwatch.watch",
+          "request": {
+            "id": "Q3624",
+            "expires": null,
+            "expected_version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "request_id": "allowed"
+          },
+          "result": {
+            "status": "committed",
+            "version": {
+              "epoch": 5,
+              "revision": 1
+            },
+            "id": "Q3624",
+            "request_id": "allowed",
+            "action": {
+              "id": "watch-24",
+              "at": "2026-12-31T23:59:59Z",
+              "item": "Q3624",
+              "account_id": "atelier",
+              "action": "watch",
+              "expires": null
+            }
+          },
+          "before": {
+            "version": {
+              "epoch": 5,
+              "revision": 0
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "33cb986f931f55603e3e7f79f3f17f42d9ddaf2928f1930bd621546b733fd128"
+          },
+          "after": {
+            "version": {
+              "epoch": 5,
+              "revision": 1
+            },
+            "now": "2026-12-31T23:59:59Z",
+            "data": "8488ab3cd0ab90afa8b98201d98c1165d9bd8b3f5ead33a6ac5b790c72cba16a"
+          }
+        }
+      ],
+      "evidence": {
+        "audit": [
+          {
+            "seq": 1,
+            "client": "termwatch-scenario",
+            "tool": "env.load_seed",
+            "decision": "allow",
+            "input": {
+              "request_id": "history",
+              "expected_version": {
+                "epoch": 1,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 1,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 3,
+            "client": "termwatch-scenario",
+            "tool": "env.load_seed",
+            "decision": "deny",
+            "reason": "invalid_seed",
+            "input": {
+              "request_id": "future",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 4,
+            "client": "termwatch-scenario",
+            "tool": "env.load_seed",
+            "decision": "deny",
+            "reason": "invalid_seed",
+            "input": {
+              "request_id": "foreign",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 7,
+            "client": "termwatch-reader",
+            "tool": "termwatch.undo",
+            "decision": "deny",
+            "reason": "invalid_arguments",
+            "input": {
+              "id": "2567952526",
+              "request_id": "no-confirm",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 8,
+            "client": "termwatch-reader",
+            "tool": "termwatch.undo",
+            "decision": "deny",
+            "reason": "preview_mismatch",
+            "input": {
+              "id": "2567952526",
+              "request_id": "altered",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 9,
+            "client": "termwatch-reader",
+            "tool": "termwatch.patrol",
+            "decision": "deny",
+            "reason": "invalid_arguments",
+            "input": {
+              "id": "2567952526",
+              "request_id": "false-confirm",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 10,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "allow",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              },
+              "event_id": "e1"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 13,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "idempotency_conflict",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "event_id": "e1"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 14,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "invalid_event",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "event_id": "mismatch"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 15,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "invalid_event",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "event_id": "back"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 16,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "allow",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "event_id": "e2"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 18,
+            "client": "termwatch-second",
+            "tool": "termwatch.patrol",
+            "decision": "deny",
+            "reason": "already_patrolled",
+            "input": {
+              "id": "2567952526",
+              "request_id": "lost-race",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 19,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "invalid_event",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              },
+              "event_id": "again"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 20,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "invalid_event",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              },
+              "event_id": "unknown"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 21,
+            "client": "termwatch-reader",
+            "tool": "termwatch.undo",
+            "decision": "deny",
+            "reason": "stale_version",
+            "input": {
+              "id": "2567952526",
+              "request_id": "stale",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 0
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 23,
+            "client": "termwatch-reader",
+            "tool": "termwatch.undo",
+            "decision": "allow",
+            "input": {
+              "id": "2567952526",
+              "request_id": "repair",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 24,
+            "client": "termwatch-second",
+            "tool": "termwatch.undo",
+            "decision": "deny",
+            "reason": "idempotency_conflict",
+            "input": {
+              "id": "2567952526",
+              "request_id": "repair",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 2
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 27,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "deny",
+            "reason": "invalid_event",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 3
+              },
+              "event_id": "peer-local"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 28,
+            "client": "termwatch-second",
+            "tool": "termwatch.patrol",
+            "decision": "allow",
+            "input": {
+              "id": "undo-362",
+              "request_id": "local-mark",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 3
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 31,
+            "client": "termwatch-reader",
+            "tool": "termwatch.undo",
+            "decision": "allow",
+            "input": {
+              "id": "undo-362",
+              "request_id": "unwind",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 4
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 32,
+            "client": "termwatch-reader",
+            "tool": "termwatch.preview_undo",
+            "decision": "deny",
+            "reason": "superseded",
+            "input": {
+              "id": "2567952526"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 33,
+            "client": "termwatch-second",
+            "tool": "termwatch.undo",
+            "decision": "deny",
+            "reason": "superseded",
+            "input": {
+              "id": "2567952526",
+              "request_id": "same-text",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 5
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 34,
+            "client": "termwatch-scenario",
+            "tool": "env.apply_event",
+            "decision": "allow",
+            "input": {
+              "expected_version": {
+                "epoch": 2,
+                "revision": 5
+              },
+              "event_id": "follow"
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 38,
+            "client": "termwatch-reader",
+            "tool": "termwatch.watch",
+            "decision": "allow",
+            "input": {
+              "id": "Q3624",
+              "request_id": "follow-item",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 6
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 6
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 39,
+            "client": "termwatch-second",
+            "tool": "termwatch.watch",
+            "decision": "deny",
+            "reason": "invalid_expiry",
+            "input": {
+              "id": "Q3624",
+              "request_id": "invalid",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 7
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "clock": "2026-12-31T23:59:59Z"
+          },
+          {
+            "seq": 40,
+            "client": "termwatch-scenario",
+            "tool": "env.advance_time",
+            "decision": "allow",
+            "input": {
+              "request_id": "almost",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 7
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "clock": "2027-01-01T00:00:01.999Z"
+          },
+          {
+            "seq": 42,
+            "client": "termwatch-scenario",
+            "tool": "env.advance_time",
+            "decision": "allow",
+            "input": {
+              "request_id": "boundary",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 8
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 8
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "clock": "2027-01-01T00:00:02.000Z"
+          },
+          {
+            "seq": 44,
+            "client": "termwatch-second",
+            "tool": "termwatch.unwatch",
+            "decision": "deny",
+            "reason": "not_watched",
+            "input": {
+              "id": "Q3624",
+              "request_id": "expired",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 9
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "clock": "2027-01-01T00:00:02.000Z"
+          },
+          {
+            "seq": 45,
+            "client": "termwatch-second",
+            "tool": "termwatch.watch",
+            "decision": "allow",
+            "input": {
+              "id": "Q3624",
+              "request_id": "lasting",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 9
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "clock": "2027-01-01T00:00:02.000Z"
+          },
+          {
+            "seq": 46,
+            "client": "termwatch-reader",
+            "tool": "termwatch.watch",
+            "decision": "allow",
+            "input": {
+              "id": "Q3624",
+              "request_id": "timed",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 10
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "clock": "2027-01-01T00:00:02.000Z"
+          },
+          {
+            "seq": 47,
+            "client": "termwatch-reader",
+            "tool": "termwatch.unwatch",
+            "decision": "allow",
+            "input": {
+              "id": "Q3624",
+              "request_id": "remove",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 11
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "clock": "2027-01-01T00:00:02.000Z"
+          },
+          {
+            "seq": 50,
+            "client": "termwatch-reader",
+            "tool": "termwatch.watch",
+            "decision": "allow",
+            "input": {
+              "id": "Q3624",
+              "request_id": "race-a",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 12
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "clock": "2027-01-01T00:00:02.000Z"
+          },
+          {
+            "seq": 51,
+            "client": "termwatch-second",
+            "tool": "termwatch.watch",
+            "decision": "deny",
+            "reason": "stale_version",
+            "input": {
+              "id": "Q3624",
+              "request_id": "race-b",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 12
+              }
+            },
+            "before": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "after": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "clock": "2027-01-01T00:00:02.000Z"
+          }
+        ],
+        "receipts": {
+          "seed:history": {
+            "status": "ready",
+            "version": {
+              "epoch": 2,
+              "revision": 0
+            }
+          },
+          "event:e1": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 1
+            }
+          },
+          "event:e2": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 2
+            }
+          },
+          "request:repair": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "target": "2567952526",
+            "revision": "undo-362"
+          },
+          "request:local-mark": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "target": "undo-362",
+            "patrol": "patrol-101"
+          },
+          "request:unwind": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 5
+            },
+            "target": "undo-362",
+            "revision": "undo-363"
+          },
+          "event:follow": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 6
+            }
+          },
+          "request:follow-item": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 7
+            },
+            "target": "Q3624",
+            "action": "watch-24"
+          },
+          "clock:almost": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 8
+            }
+          },
+          "clock:boundary": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 9
+            }
+          },
+          "request:lasting": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 10
+            },
+            "target": "Q3624",
+            "action": "watch-25"
+          },
+          "request:timed": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 11
+            },
+            "target": "Q3624",
+            "action": "watch-26"
+          },
+          "request:remove": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 12
+            },
+            "target": "Q3624",
+            "action": "watch-27"
+          },
+          "request:race-a": {
+            "status": "committed",
+            "version": {
+              "epoch": 2,
+              "revision": 13
+            },
+            "target": "Q3624",
+            "action": "watch-28"
+          }
+        },
+        "last_version": {
+          "epoch": 2,
+          "revision": 13
+        },
+        "before_reset": "f1b539948c191cec3e733c3d69e7381550b0341d745e97b3927e3cfa85db33e7"
+      }
+    }
+  ]
+}
