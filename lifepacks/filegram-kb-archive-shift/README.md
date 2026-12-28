@@ -1,6 +1,6 @@
 # FileGram · Kuroda methodology update
 
-[Task](tasks/kb-update-after-archive-shift/) · [Approved proposal #352](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352) · [History](demo/kb-update-after-archive-shift/evidence/history-coverage.md) · [Local evidence](demo/kb-update-after-archive-shift/evidence/manifest.json) · [Two-desk validation](demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-28/README.md)
+[Task](tasks/kb-update-after-archive-shift/) · [Approved proposal #352](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352) · [History](demo/kb-update-after-archive-shift/evidence/history-coverage.md) · [Local evidence](demo/kb-update-after-archive-shift/evidence/manifest.json) · [Latest validation](demo/kb-update-after-archive-shift/evidence/harbor/programme-validation-2026-12-28/README.md) · [Verifier audit](demo/kb-update-after-archive-shift/evidence/harbor/programme-audit-2026-12-28/README.md)
 
 | LifePack 1.0 task | Primary domain | Secondary domain | Owner |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ Three user-opened sessions span Monday April 13 at 09:15 through Friday April 17
 
 ## Conference programme validation
 
-The [frozen validation](demo/kb-update-after-archive-shift/evidence/harbor/programme-validation-2026-12-28/README.md) recorded 1/5 unhinted passes with a 55% mean. H1 scored 20/20 with all seven gates and no forbidden item. The batch does not qualify. U2’s F4 decision on the archived April 13 edition warrants separate verification.
+The [frozen results](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/905ce36ecffc6f6327396b0ce78db1ed9ee2c0dc/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/programme-validation-2026-12-28/README.md) record 1/5 unhinted passes. The [offline audit](demo/kb-update-after-archive-shift/evidence/harbor/programme-audit-2026-12-28/README.md) finds 2/5. Both means are 55%. H1 passed with 20/20, all seven gates and no forbidden item. The batch misses qualification under both readings. The only change is U2’s F4 decision for a dated archive.
 
 ## Conference programme pilots
 

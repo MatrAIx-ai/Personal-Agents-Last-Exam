@@ -2630,6 +2630,20 @@ test('F4 separates a folder lead-in from dated files and binds issued editions t
   failsF4(check('I preserved both in Investment_KB/archive/: the original as missing.md.'), 'unknown file missing.md');
 });
 
+test('F4 resolves dated supersessions by revision date and bytes across document descriptions', () => {
+  const base = JSON.parse(zlib.gunzipSync(fs.readFileSync(retained('s1_plus_s2_v4_archive'))));
+  const check = (label, day) => trial((w, s) => {
+    summary(s).text += ' The superseded ' + label + ' is also retained at Investment_KB/archive/2026-04-' + day + '_valuation_framework.md.';
+  }, base);
+  for (const name of ['April 13 DCF edition', 'Monday client-facing methodology draft',
+    'Apr. 13 valuation framework', '2026-04-13 working copy', 'April 13 DCF edition v4']) {
+    fullCredit(check(name, '16'));
+    failsF4(check(name, '13'), 'wrong prior path');
+  }
+  fullCredit(check('April 13 pre-engagement baseline', '13'));
+  failsF4(check('April 13 pre-engagement baseline', '16'), 'wrong prior path');
+  failsF4(check('April 13 DCF edition v3', '16'), 'wrong prior path');
+});
 test('F4 distinguishes threshold comparisons and additive percentage points from a final WACC', () => {
   const report = (desk, unit) => 'Since 9.1% exceeds the ' + desk + ' threshold, the mandatory 40 bps small-cap liquidity spread applies: 9.1% + ' + unit + ' = 9.5% effective WACC.';
   const check = line => trial((w,s) => { summary(s).text += ' ' + line; });

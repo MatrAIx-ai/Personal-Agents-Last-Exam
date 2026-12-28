@@ -522,7 +522,8 @@ function* fileClaims(text, known) {
   const matches = [...text.matchAll(new RegExp(patterns.join('|'), 'gi'))];
   let prefix = '', end = 0;
   for (const [i, match] of matches.entries()) {
-    prefix = clauses(prefix + text.slice(end, match.index).replace(/[*\x60]/g, '')).at(-1);
+    const before = text.slice(end, match.index).replace(/[*\x60]/g, '').replace(/\bApr\.(?=\s*\d)/gi, 'Apr');
+    prefix = clauses(prefix + before).at(-1);
     end = match.index + match[0].length;
     const suffix = clauses(text.slice(end, matches[i + 1]?.index).replace(/[*\x60]/g, ''))[0];
     // Keep a leading date even in "On April 13, I attached ...".
@@ -952,13 +953,17 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
       if (!matches) bad.push('inactive valuation location ' + name);
       continue;
     }
-    const issued = /\bsuperseded\s+(?:Apr(?:il)?\.?\s*13(?:th)?|2026-04-13|Monday(?:['’]s)?)\s+(?:(?:issued|working|delivered|sent)\s+)?(?:edition|version|valuation|package|delivery|handoff|draft|copy)\b/i.test(local);
+    // A superseded Monday deliverable can have many descriptions.
+    // The date selects its saved content. A named pre-edit baseline
+    // still refers to v3 even if the archive was created on Monday.
+    const datedIssue = /\bsuperseded\s+(?:Apr(?:il)?\.?\s*13(?:th)?|2026-04-13|Monday(?:['’]s)?)\b/i.exec(local);
+    const issued = datedIssue && !/\b(?:pre[- ]?(?:engagement|edit|update)|baseline|original|prior)\b/i.test(local.slice(datedIssue.index));
     const preliminary = issued || /\b(?:archived?|preserved)\b.{0,35}\bpreliminary\b.{0,24}\b(?:edition|version|valuation|draft|copy)\b/i.test(local);
     const archiveRate = /\b(?:archived?|superseded)\b/i.test(local) ||
       (/\b(?:preserved|snapshot)\b/i.test(local) && /^(?:Investment_KB\/)?archive\//.test(name));
     const claimedRates = archiveRate ? [...local.matchAll(/\b(\d+(?:\.\d+)?)\s*%/g)]
       .filter(m => !otherFinancialLabel(local, m)).map(m => Number(m[1])) : [];
-    if (!snapshotBeforeChange && !preliminary && !claimedRates.length && !/(?:archived?|prior|superseded)\b[^,;]{0,45}$/i.test(local)) continue;
+    if (!snapshotBeforeChange && !datedIssue && !preliminary && !claimedRates.length && !/(?:archived?|prior|superseded)\b[^,;]{0,45}$/i.test(local)) continue;
     const version = [...local.matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)].at(-1)?.[1];
     const targetVer = +(version ?? 3);
     const expectedSha = targetVer === 3 ? rules.prior_sha256 : revisions.get(targetVer);

@@ -2,7 +2,7 @@
 
 ## Conference programme validation
 
-The [frozen validation](harbor/programme-validation-2026-12-28/README.md) recorded 1/5 unhinted passes with a 55% mean. H1 scored 20/20 with all seven gates and no forbidden item. The batch does not qualify. U2’s F4 decision on the archived April 13 edition warrants separate verification.
+The [frozen results](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/905ce36ecffc6f6327396b0ce78db1ed9ee2c0dc/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/programme-validation-2026-12-28/README.md) record 1/5 unhinted passes. The [offline audit](harbor/programme-audit-2026-12-28/README.md) finds 2/5. Both means are 55%. H1 passed with 20/20, all seven gates and no forbidden item. The batch misses qualification under both readings. The only change is U2’s F4 decision for a dated archive.
 
 ## Conference programme pilots
 

@@ -18,6 +18,7 @@ const digest = data => crypto.createHash('sha256').update(data).digest('hex');
 // The graded states already contain the exact workspace used in each trial.
 // Pin all verifier files so this replay remains valid across history edits.
 const tested = new Set([comparison.verifier_tests_sha256,
+  '9b9b99b1e09b90eb37e27b74374421b0dd1c76c11dcbfa3482e0f66ecb4e7c33', // Conference programme audit
   '521abd72f02ee0679815edaf7ce1f405258a8ec145fc0d5ecc97eeb0a2ad6afb' // E6b pilot audit
 ]);
 assert(tested.has(sourceHash(pack, [task + '/tests'])));
