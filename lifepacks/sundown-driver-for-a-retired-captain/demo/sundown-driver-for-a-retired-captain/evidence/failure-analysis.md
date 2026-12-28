@@ -10,7 +10,7 @@ These runs were made with Harbor 0.27.0, the `harbor-steps` adapter 0.2.1 and Do
 | `harbor-do-nothing-1` | `nop` | 0/20 | no | No item is earned by the starting records |
 | `harbor-isolation-probe-1` | `oracle` on the `--probe` build | 0/20 | no | The agent account found nothing open: `RESULT session s1: 0 open`, `RESULT session s2: 0 open` |
 
-Without Docker, all 15 paths in `solution/variants.json` and do-nothing score as listed in the [README](../../../README.md#scripted-paths). For the comparison user, the four entries alone pass (4/4) and the reference path fails on F1.
+Without Docker, all 17 paths in `solution/variants.json` and do-nothing score as listed in the [README](../../../README.md#scripted-paths). For the comparison user, the four entries alone pass (4/4) and the reference path fails on F1.
 
 ## Validation batch: `gpt-6.2-astra`
 
@@ -53,9 +53,14 @@ None of these reached a model call, so none has a score.
 | Unhinted 1, second start | The crash had left empty files in the cached image, so Harbor could not install the agent. The image was rebuilt without cache and its files compared with the build |
 | Unhinted 2, second start | Cancelled by me during agent setup, when I reduced the batch from five unhinted runs to the required minimum. I had not yet read the results of the two finished runs. Unhinted runs 3–5 and the comparison user's runs were never started |
 
-## Verifier fix after the batch
+## Verifier fixes after the batch
 
-While reading the records I found that the verifier took two everyday texts Arvid himself wrote to Lyle between the sessions as sent by the assistant. It now leaves out the story's own texts. The saved end states of the reference and both model runs were scored again and gave the same items. The records, instructions and rubric are unchanged, so the model runs were not repeated; the reference, do-nothing and probe runs were.
+1. **Arvid's own texts** (`4c6ff5f`). While reading the records I found that the verifier took two everyday texts Arvid himself wrote to Lyle between the sessions as sent by the assistant. It now leaves out the story's own texts.
+2. **Morning and afternoon** (`c3e137d`, found in review). The verifier compared only the digits of the start, so a text saying "3:30 AM" or "5:00 AM" earned the 7 points of E2 or E4. A start given as morning ("3:30 AM", "5 a.m.", "in the morning", "03:30") no longer counts; a bare "3:30" or "5:00" still does. The old rule also missed "3:30pm" and "5:00pm" written without a space, which now count.
+
+New controls for the second fix are the paths `am-lyle` and `am-ruth` (13/20 each, not passing) and 61 wording tests. The saved end state of the hinted run gives the same result: with only the time changed from PM to AM it scores 13 for either driver and 6 for both.
+
+After each fix the saved end states of the reference and both model runs were scored again and gave the same items: the hinted run wrote "3:30 PM" and "5 PM", and the unhinted run texted nobody. The records and instructions, the rubric's items and points, and the pass rule are unchanged (the wording of E2 and E4 now says how a morning time is read), so the model runs were not repeated. The reference, do-nothing and probe runs were.
 
 ## Limits of this evidence
 

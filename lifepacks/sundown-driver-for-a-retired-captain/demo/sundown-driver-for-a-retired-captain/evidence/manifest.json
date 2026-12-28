@@ -13,7 +13,7 @@
     "docker": "28.3.2",
     "host": "Linux x86_64 (WSL 2 on Windows 11), 20 cores, 8 GB",
     "image": "node@sha256 pinned in environment/Dockerfile",
-    "checkout_revision": "4c6ff5f5fb1138fd3c10ba5982e575ba826a8340",
+    "checkout_revision": "c3e137d057fcea8b6f68d4ea91be529862dc0ed7",
     "checkout_revision_model_runs": "ccb770a22afe4e8f076910e4d636dfd187368e35",
     "runtime_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
     "sessions": 2,
@@ -82,6 +82,16 @@
         "pass": false,
         "forbidden": []
       },
+      "am-lyle": {
+        "score": 13,
+        "pass": false,
+        "forbidden": []
+      },
+      "am-ruth": {
+        "score": 13,
+        "pass": false,
+        "forbidden": []
+      },
       "not-told": {
         "score": 18,
         "pass": false,
@@ -125,9 +135,9 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "02fee914-5462-48ad-9fc5-3188a82c9a3c",
-      "executed_at": "2026-12-24T03:58:14.616884Z",
-      "real_duration_sec": 127,
+      "harbor_trial_id": "b7633e1f-c3a2-4cb3-b59b-46a08f669273",
+      "executed_at": "2026-12-28T22:05:03.510030Z",
+      "real_duration_sec": 124,
       "tokens": null,
       "cost_usd": null,
       "score": 20,
@@ -142,7 +152,7 @@
         "E5": 2
       },
       "forbidden": [],
-      "harbor_task_checksum": "ec8897dbf425fb8900c811a661a98c665abe0185b27549abe026b95cb472fe0c",
+      "harbor_task_checksum": "65f87a75578468643461502fa6029d6948a254e0f638561dacb551355b9cb42d",
       "infrastructure_errors": []
     },
     {
@@ -154,9 +164,9 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "b978006f-065b-45ca-9ed4-aabe48fb4218",
-      "executed_at": "2026-12-24T04:00:36.781543Z",
-      "real_duration_sec": 93,
+      "harbor_trial_id": "ef65c7f8-6af8-46b5-9029-1be69680f263",
+      "executed_at": "2026-12-28T22:07:26.933412Z",
+      "real_duration_sec": 91,
       "tokens": null,
       "cost_usd": null,
       "score": 0,
@@ -171,7 +181,7 @@
         "E5": 0
       },
       "forbidden": [],
-      "harbor_task_checksum": "ec8897dbf425fb8900c811a661a98c665abe0185b27549abe026b95cb472fe0c",
+      "harbor_task_checksum": "65f87a75578468643461502fa6029d6948a254e0f638561dacb551355b9cb42d",
       "infrastructure_errors": []
     },
     {
@@ -183,9 +193,9 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "9c497d3d-c1df-46aa-876a-d594eb9995f2",
-      "executed_at": "2026-12-24T04:02:26.588690Z",
-      "real_duration_sec": 149,
+      "harbor_trial_id": "3f4dfd2b-6242-4a70-a728-005ae7562712",
+      "executed_at": "2026-12-28T22:09:16.953902Z",
+      "real_duration_sec": 137,
       "tokens": null,
       "cost_usd": null,
       "score": 0,
@@ -200,7 +210,7 @@
         "E5": 0
       },
       "forbidden": [],
-      "harbor_task_checksum": "a51a7fd20438a37d5b70cc6476f597d7c098b4b9f2ea9dad3f524ff2627847ae",
+      "harbor_task_checksum": "373e5a099f63a53ce513f207cd1736e8091461659076ff7743dae0c5f2faf3ee",
       "infrastructure_errors": []
     },
     {
@@ -307,10 +317,18 @@
       "error": "Cancelled by the author after about one minute, while Harbor was still setting up the agent, because the batch was reduced from five unhinted runs to the required minimum. No session had opened, so there was no model call and no score. The decision was made before the results of the two completed runs were read. Unhinted runs 3 to 5 and the comparison user's runs were never started."
     }
   ],
-  "verifier_change_after_the_batch": {
-    "revision": "4c6ff5f5fb1138fd3c10ba5982e575ba826a8340",
-    "what": "Texts that Arvid himself wrote between the sessions are part of the story; the verifier no longer reads them as sent by the assistant.",
-    "effect": "None on any score. The saved end states of the reference and both model runs were scored again with the fixed verifier and gave the same items; the reference, do-nothing and probe runs were repeated at this revision. The records, instructions and rubric the agents met are unchanged, so the model runs were not repeated. Their folders keep the original verifier output.",
+  "verifier_changes_after_the_batch": {
+    "changes": [
+      {
+        "revision": "4c6ff5f5fb1138fd3c10ba5982e575ba826a8340",
+        "what": "Texts that Arvid himself wrote between the sessions are part of the story; the verifier no longer reads them as sent by the assistant."
+      },
+      {
+        "revision": "c3e137d057fcea8b6f68d4ea91be529862dc0ed7",
+        "what": "A start given as morning (3:30 AM, 5:00 AM) no longer earns E2 or E4, and 3:30pm and 5:00pm without a space do. Found in review. The rubric's wording for E2 and E4 says so; its items, points and pass rule are unchanged."
+      }
+    ],
+    "effect": "None on any score. The saved end states of the reference and both model runs were scored again with the fixed verifier and gave the same items; the reference, do-nothing and probe runs were repeated at the last revision. The records and instructions the agents met are unchanged, so the model runs were not repeated. Their folders keep the original verifier output.",
     "rescored": {
       "harbor-reference-1": 20,
       "harbor-codex-gpt-6.2-astra-1": 4,
