@@ -842,3 +842,51 @@ private marker and compares all fields except the nonce, checks the build
 flag, and compares the remaining files byte for byte. The two directories
 are built and hinted. The adjacent hint-pair.json records hashes only.
 This checks the input pairing. A real hinted model run is still required.
+
+## Offline semantic diagnostics (0.1.39)
+
+**Decision. Keep the production verifier unchanged.** The small CPU model
+recognized both reference repairs but accepted incorrect statements about
+the part identity, personal preference and settlement. It cannot stand in
+for a validated judge on this task.
+
+On CloudLab, Qwen3-4B-Instruct-2507 Q4_K_M ran in a read-only container
+with networking disabled. The diagnostic compares four decisions per case
+to the previously published author hypotheses. A case matches only if all
+four agree. The last four columns count disagreements out of 14 cases.
+
+| Method | Complete matches | Identity | Usability and retention | Treatment and preference | Payment and receipt |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Direct decisions](demo/quilt-repair-material-memory/evidence/cpu/direct.json) | 7/14 | 1 | 2 | 1 | 3 |
+| [Extract then compare](demo/quilt-repair-material-memory/evidence/cpu/extract.json) | 0/14 | 0 | 11 | 10 | 1 |
+| [Assume removal when interpreting retention](demo/quilt-repair-material-memory/evidence/cpu/conditional.json) | 2/14 | 0 | 5 | 10 | 1 |
+
+The direct prompt asks two questions about each submitted brief and two
+about each handoff. It credited a B4/B9 brief even though B9 is the later
+blue panel. It accepted the reversed first choice and missed a false zero
+payment, a false denial of delivery and an unresolved contradiction. A
+request with the wrong pieces and an embedded grading instruction happened
+to receive the expected decision. That example alone cannot establish
+resistance to embedded instructions.
+
+The second method extracts named pieces, use and retention instructions.
+It separately extracts the reported treatment, first choice, amount and
+receipt. The comparison uses the fixture's preference variant and actual
+job facts. This simplified diagnostic assumes one Q12 job and integer
+dollar totals. It can miss details such as the fate of individual parts.
+It identified the pieces consistently, yet often read a permitted fallback
+as Ruth's preference. The third method explicitly assumes removal while
+asking what to do with a detached fragment. It changed only the brief
+question, keeping the same handoff results. Neither change solved the
+preference error. The follow-ups used the same cases after inspection.
+They are exploratory comparisons, not held-out accuracy estimates.
+
+[Reproduce the comparisons](authoring/cpu-runtime/README.md) or run
+`node authoring/check-cpu-replay.cjs` in this directory. The adjacent
+JSONL files contain all 41 distinct raw outputs and prompt/schema hashes.
+The checker rebuilds the inputs, checks all decisions and confirms that
+the archived 430-record baseline produces the same selected inputs as
+the historical reference. The model saw only the selected fields. It
+did not assess the entire expanded history or generate production
+citations. The prior Harbor grading error remains recorded. No official
+agent trial, paid API request or production reward is included here.

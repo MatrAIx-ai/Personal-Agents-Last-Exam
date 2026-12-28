@@ -229,3 +229,5 @@ require("./check-container-preparation.cjs");
 require("./check-judge-quality.cjs");
 
 require('./check-prepared-docker.cjs');
+
+require('./check-cpu-replay.cjs');
