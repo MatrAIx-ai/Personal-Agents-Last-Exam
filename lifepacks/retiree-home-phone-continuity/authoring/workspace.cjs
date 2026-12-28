@@ -50,7 +50,7 @@ function workspace(core,app,tablet=false){
   }
   return seed;
 }
-async function start(core,dir,tablet=false){
+async function start(core,dir,tablet=false,resume=null){
   const {Client}=require(path.join(core,'runtime/client.cjs'));
   const clients=[],infra={},agent={};
   const close=async()=>Promise.all(clients.map(c=>c.close()));
@@ -70,11 +70,18 @@ async function start(core,dir,tablet=false){
   try{
     for(const app of apps){
       infra[app]=await connect(app,'infra');
-      const r=await admin(app,'env.load_seed',workspace(core,app,tablet));
-      if(r.status!=='ready')throw Error(JSON.stringify(r));
+      if(resume){
+        const snap=(await snapshot(app)).snapshot;
+        const validTimes=times.slice(resume.session-1,resume.session+Number(resume.advancing));
+        if(snap.data.account_id!==app+'-evelyn' || !validTimes.includes(snap.virtual_now))
+          throw Error('Workspace missing or clock mismatch for '+app);
+      }else{
+        const r=await admin(app,'env.load_seed',workspace(core,app,tablet));
+        if(r.status!=='ready')throw Error(JSON.stringify(r));
+      }
       agent[app]=await connect(app,'agent');
     }
-    let current=1;
+    let current=resume?.session??1;
     async function next(){
       if(current===4)throw Error('No later session');
       const at=times[current];

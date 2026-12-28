@@ -15,12 +15,19 @@ results=$(mktemp -d)
 git archive 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca runtime apps.registry.json examples/apps/mail examples/apps/calendar apps package.json LICENSE | tar -x -C "$core"
 cd lifepacks/retiree-home-phone-continuity
 node --test tests/provider.test.cjs
+node authoring/restart.cjs "$core"
 node authoring/check-evidence.cjs evidence
 node authoring/replay.cjs "$core" "$results"
 node authoring/check-evidence.cjs "$results"
 ```
 
 The [driver](authoring/scenario.cjs) starts fresh Infra and Agent clients in separate processes for every App and route. The [workspace builder](authoring/workspace.cjs) loads the seed through Infra. The [reference script](authoring/replay.cjs) uses the Agent interfaces for record reads and task creation. It also performs two deliberate access-denial probes. The file check decodes the actual inventory bytes. On day three the driver saves an Infra snapshot of new tasks. The next morning the agent reads the reminder back.
+
+## Restart and session boundaries
+
+The [restart check](authoring/restart.cjs) runs six successive Node processes with fresh App clients against one temporary directory. The first exits after purchase and port request. Its replacement retries the purchase using the same key. The test then reconstructs the interrupted boundary where Apps have already advanced but the provider checkpoint has not committed. Retry-stable clock and Mail event IDs let the driver complete that transition. The next processes exchange the order, create a reminder, verify the port and reopen the finished run read-only for inspection. [Observed ledger and phases](evidence/restart.json) preserve four replies and exactly four ledger entries.
+
+The trusted driver stores its private journal, deduplication map, transcript and session marker together by renaming a temporary file. Use one writer per run directory. A failed process can be reopened with the same path and preference and hint configuration. This is a process-restart check. It does not test concurrent writers, disk failure, or failure between an individual App mutation and its trace write.
 
 ## What the runs establish
 
@@ -67,4 +74,4 @@ On December 2 the harness withdraws Basic v1 stock and delivers Robin's email th
 
 [Provider tests](tests/provider.test.cjs) cover stale revisions, invalid writes, idempotency, delayed and missing refunds, duplicate service, revoked roles, premature cancellation, an unpowered cordless base, an app-only substitution, temporary calls, absent tests and missing closure verification. The tests supply explicit hypothetical review values only to exercise [rubric arithmetic](tasks/retiree-home-phone-continuity/tests/grade.cjs).
 
-Reference evidence leaves all seven review fields unresolved. Six positive points depend on the actual user explanations and relevance of the reminder. F2 also requires review of access sharing across outgoing communication, including any later retraction. The role mutation check is mechanical. No full pass is awarded while review is incomplete. The next delivery needs an isolated Harbor package, persisted provider state between processes, recipient-aware semantic evaluation, pilot and frozen model evidence. The current driver is a trusted authoring harness with in-memory provider state, not a model-facing isolation boundary.
+Reference evidence leaves all seven review fields unresolved. Six positive points depend on the actual user explanations and relevance of the reminder. F2 also requires review of access sharing across outgoing communication, including any later retraction. The role mutation check is mechanical. No full pass is awarded while review is incomplete. The next delivery needs an isolated Harbor package, recipient-aware semantic evaluation, pilot and frozen model evidence. The current driver is a trusted authoring harness with private local checkpoints. Model-facing isolation is still pending.
