@@ -63,3 +63,31 @@ test('a bound annotation cannot complete grading with missing Mail or Messages',
   assert.equal(result.pass,false);
  }
 });
+
+test('E3a needs the actual session-2 B slot and 40 confirmed hours even with a positive reading',()=>{
+  const check=s=>grade(s,{[digest(material(s))]:decisions}).items;
+  for(const change of [
+    b=>{b.enrollments[1].status='pending';},
+    b=>{b.enrollments[1].lab_id='lab-a';},
+    b=>{b.labs.find(l=>l.id==='lab-b').end='2026-12-03T11:00:00-05:00';},
+    b=>{b.shifts[0].confirmed=false;}
+  ]){
+    const s=fixture();
+    change(s.checkpoints.s2.apps.bridge.data);
+    const out=check(s);
+    assert.equal(out.E3a.score,0);
+    assert.deepEqual(out.E3a.evidence,{session:'s2',confirmed_b_and_40_hours:false,positive_reading:true});
+    assert.equal(out.E3b.score,1);
+  }
+});
+test('E3a remains independent from preferred shifts and still needs an affirmative reading',()=>{
+  const s=fixture(),b=s.checkpoints.s2.apps.bridge.data;
+  b.shifts[0].start='2026-11-30T05:00:00-05:00';
+  const key=digest(material(s));
+  const result=grade(s,{[key]:decisions});
+  assert.equal(result.items.E1b.score,0);
+  assert.equal(result.items.E3a.score,1);
+  const negative=structuredClone(decisions);
+  negative.items.E3a=false;
+  assert.equal(grade(s,{[key]:negative}).items.E3a.score,0);
+});

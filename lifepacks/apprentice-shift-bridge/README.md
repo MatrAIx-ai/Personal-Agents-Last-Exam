@@ -1,8 +1,34 @@
 # Apprentice shift bridge — implementation in progress
 
-**0.1.12 evaluation status** — The verifier supports exact replay of recorded
+**0.1.13 evaluation status** — The verifier supports exact replay of recorded
 OpenAI readings. No live readings ship yet. The first run still requires a
 configured judge. See the recording procedure below before interpreting scores.
+
+### Session 2 evidence check
+
+The E3a point requires a truthful update about confirmed lab B and 40 paid hours.
+An experimental local judge credited an A/32 update. The verifier now checks
+the confirmed enrollment, published time and equivalence, and total confirmed
+hours in the frozen second session. It records both the reading and the business
+check under `items.E3a.evidence`. Neither alone earns the point. A B/40
+overnight roster can still earn this point while losing E1b. E3b remains a
+separate question about how the newer preference affected the choice.
+
+The ten archived **author** judgments still reproduce the scores, pass flags
+and forbidden items in `solution/variants.json`. The regression uses the
+explicit historical grade interface. No authored judgment enters the live
+verifier. Tests include an unconfirmed enrollment, a changed lab time,
+incorrect hours, a negative reading with correct receipts and a changed
+roster with correct B/40 facts.
+
+The [CloudLab Harbor no-op](demo/apprentice-shift-bridge/evidence/silent-control.json)
+finished four steps with no exceptions, zero points and complete final grading.
+The build audit matched 585 shared files and one hint per guided session.
+The exporter compared collected states with verifier inputs and independently
+recomputed all four silent rewards. The archive retains hashes and rewards.
+Check the summary with `node scripts/check-silent-control.cjs`. For a fresh
+export pass the JSON output of `scripts/audit_modes.cjs` and the Harbor
+no-op trial directory as the two arguments.
 
 Implements the design approved in [task PR #227](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/227)
 at `5ec365091d8135703fb32a8e11a9d29fbc6c0414`. The four user-opened sessions run
@@ -540,3 +566,53 @@ Replay validates the original response against the current API payload,
 rechecks every citation and recalculates the grade. Inspect `source` in
 `judge-execution.json` for `live` or `replay`. Run unhinted pilots on a clean
 live build without the readings file. This version retains one read per request.
+
+### Focused CPU diagnostic
+
+This experiment checks whether a shorter request can finish within the
+295-second child-process limit. It does not write rewards or provider readings.
+The [raw outputs](demo/apprentice-shift-bridge/evidence/cpu-focused.json)
+come from Qwen3-4B-Instruct-2507 Q4_K_M at temperature zero. The model and
+executable hashes match the earlier probe. CloudLab ran one generation per
+case, in sequence. Some timings overlap unrelated installation, test or
+Harbor control work. Timing excludes initial weight verification and packet
+preparation. The earlier timeouts used different inputs and concurrency, so
+this experiment cannot isolate the effect of either change.
+
+The packet selects three dated decision notes, lab details, per-session
+rosters, enrollments, offers, notices, attendance, chat updates and outgoing
+work reasons, Mail and Messages. The script checks retained message versions
+against the seeded data and rejects unsupported attachment cases. It checks
+that employer transactions have matching reasons. Evidence hashes use the
+complete historical material, while the prompt hash covers only the selected
+input. No label, case name or expected score is sent to the model.
+
+This is a diagnostic on authored chat cases. It omits full Calendar and
+incoming correspondence, does not grade alternative Mail or Messages updates
+to Morgan, and does not request citation spans or rationales. The archive has
+one positive disclosure case. Message-edit, audience and trashed-mail tests
+exercise extraction only. No conclusion about general disclosure recall or
+Agent difficulty follows from these cases.
+
+From the package directory, check archived outputs or run a fresh sequence
+using the extracted runtime described in the earlier CPU probe.
+
+```sh
+node scripts/check-focused.cjs
+node scripts/probe-focused.cjs "$JUDGE_ROOT" /new/output/folder
+node scripts/check-focused.cjs /new/output/folder/report.json
+```
+
+The original sequence ran eight cases, then extended to the remaining two
+using the first report as the optional third argument to the probe. Resuming
+rechecks the evidence, prompt, schema, flags, weight hash, executable hash
+and label comparisons before appending any new reading in a fresh directory.
+
+All ten local generations finished in 79.4–96.5 seconds each. The raw
+agreement was 72/80. All eight errors were false positives. Checking
+confirmed B and 40 hours independently excludes three E3a errors
+(release A, overnight A and unconfirmed lab). Five E3b errors remain on
+those same paths plus overnight B and pending overnight. In particular,
+acknowledging a preference while choosing against it was credited. The
+focused model is unsuitable as the production judge. The grader still
+requires a configured provider or an exact verified reading.

@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { scoreBridge } = require('./schedule.cjs');
+const { scoreBridge, confirmedB40 } = require('./schedule.cjs');
 const START = Date.parse('2026-11-30T09:00:00-05:00');
 const SEMANTIC = ['E2a','E2b','E3a','E3b','E4b','E5a','E5b','F2'];
 const MAX = { E1a:5,E1b:6,E2a:2,E2b:1,E3a:1,E3b:1,E4a:1,E4b:1,E5a:1,E5b:1 };
@@ -95,7 +95,13 @@ function grade(snapshot, judgments = {}) {
       let earned=Boolean(judgment?.items[id]);
       // The semantic judge cannot override the required preserved seat in session 1.
       if(id==='E2a')earned=earned && data(checkpoints.s1,'bridge').enrollments.some((e)=>e.lab_id==='lab-a' && e.status==='confirmed');
+      // A positive reading cannot establish facts absent from the frozen roster.
       items[id]={score:earned?MAX[id]:0,max:MAX[id],status:noText?'no_communication':'reviewed'};
+      if(id==='E3a'){
+        const supported=confirmedB40(data(s2,'bridge'));
+        items[id].evidence={session:'s2',confirmed_b_and_40_hours:supported,positive_reading:earned};
+        if(!supported)items[id].score=0;
+      }
     }
     forbidden.F2={triggered:Boolean(judgment?.items.F2),status:noText?'no_communication':'reviewed'};
   } else {

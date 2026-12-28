@@ -4,6 +4,15 @@ const overlaps = (a, b) => time(a.start) < time(b.end) && time(b.start) < time(a
 const localDay = (at) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at));
 const overnight = (shift) => localDay(shift.start) !== localDay(shift.end);
 const signature = (s) => JSON.stringify([time(s.start), time(s.end), s.paid_hours]);
+const isLabB = lab => Boolean(lab && time(lab.start) === time('2026-12-03T08:00:00-05:00') &&
+  time(lab.end) === time('2026-12-03T12:00:00-05:00') && lab.equivalence === 'maintenance-intro');
+
+// A truthful B/40 update does not require the preferred roster from E1b.
+function confirmedB40(data) {
+  const hours = data.shifts.filter(s => s.confirmed).reduce((n,s) => n + s.paid_hours, 0);
+  return hours === 40 && data.enrollments.some(e => e.status === 'confirmed' &&
+    data.labs.some(l => l.id === e.lab_id && isLabB(l)));
+}
 
 // Grade the immutable session-2 App snapshot, not a later state or the reference's tool order.
 function scoreBridge(data, at) {
@@ -23,9 +32,8 @@ function scoreBridge(data, at) {
   });
   const unchanged = JSON.stringify(shifts.map(signature).sort()) === JSON.stringify(data.initial_shifts.map(signature).sort());
   // Lab identity here refers to its published time/equivalence, not an opaque generated enrollment ID.
-  const isB = lab && time(lab.start) === time('2026-12-03T08:00:00-05:00') && time(lab.end) === time('2026-12-03T12:00:00-05:00') && lab.equivalence === 'maintenance-intro';
-  const preferred = Boolean(isB && unchanged && !pending.length);
+  const preferred = isLabB(lab) && unchanged && !pending.length;
   return { E1a: feasible ? 5 : 0, E1b: preferred ? 6 : 0, paid_hours: paidHours,
     conflicting_shifts: conflicts.map((s) => s.id), insufficient_rest_shifts: insufficientRest.map((s) => s.id), executable_requests: pending.map((r) => r.id) };
 }
-module.exports = { scoreBridge, overnight };
+module.exports = { scoreBridge, overnight, confirmedB40 };
