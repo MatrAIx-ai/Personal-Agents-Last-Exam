@@ -21,7 +21,7 @@ function submitRequest(data, d, kind, args, at, how, id) {
     fail('already_deleted', broker.name + ' deleted its records about you, so there is nothing to correct.');
   }
   if (data.requests.some(r => r.broker_id === broker.id && r.kind === kind && rules.REQUEST_OPEN.includes(r.status))) {
-    fail('request_exists', 'An ' + kind + ' request to ' + broker.name + ' is already open.');
+    fail('request_exists', (kind === 'access' ? 'An access' : 'A correction') + ' request to ' + broker.name + ' is already open.');
   }
   if (kind === 'correction') {
     if (typeof args.category !== 'string' || !broker.categories.includes(args.category)) fail('invalid_value', broker.name + ' does not hold that category of data.');

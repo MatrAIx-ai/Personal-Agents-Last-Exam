@@ -5,7 +5,7 @@
   "node": "v24.11.1",
   "run": "nell story loaded at 2026-03-02T08:50:00-08:00",
   "passed": true,
-  "checks": 60,
+  "checks": 89,
   "sequences": [
     {
       "id": "verify",
@@ -206,7 +206,7 @@
           "url": "#/brokers/br-07",
           "action": "Open Pinecrest People Index in the registry.",
           "expected": "Its match and required kinds, categories, registration history and the identifiers sent to it.",
-          "observed": "Contact\nprivacy@pinecrest-people-index.example\nRegistration\nRegistered since Jan 9, 2025\nMatches on\nName, postal address, phone number and date of birth\nRequires\nName and postal address\nData it holds\nContact details, court records, property records and household members\nYour deletion request\nSent"
+          "observed": "IDENTIFIERS IT USES MATCHES PEOPLE ON Name Postal address Phone number Date of birth REQUIRES Name Postal address"
         },
         {
           "screenshot": "requests-02.png",
@@ -354,6 +354,83 @@
           "action": "Press Open on the notice about a request for more information.",
           "expected": "Pinecrest People Index's item opens.",
           "observed": "Notices"
+        }
+      ]
+    },
+    {
+      "id": "sending-list",
+      "workflow": 2,
+      "title": "The brokers listed before an identifier is sent",
+      "steps": [
+        {
+          "screenshot": "sending-list-01.png",
+          "url": "#/profile",
+          "action": "With the story loaded again, verified and submitted through MCP, enter the name \"Ellie Garrity\" on Profile and press Review.",
+          "expected": "The brokers that would receive it are listed, and sending cannot be undone.",
+          "observed": "This identifier will be sent at once to 28 brokers: Ashgrove Directory, Bellwether Consumer Data, Dunmore Background, Elmstead Identity Services, Pinecrest People Index, Hartwell Audience Network, Ironbridge Verify, Juniper Public Records, Kestrel Household Graph, Lindmoor Property Data, Northfield Tenant Reports, Oakhurst Contact Sources, Pelham Risk Labs, Ravensworth Lookup, Saltmarsh Data Exchange, Vexford Employment Check, Wrenfield People Finder, Zennor Fraud Shield, Ambleside Marketing Lists, Birchmere Court Index, Calder Vale Data, Eastwick Address Services, Glenrock Health Interests, Holloway Reverse Phone, Inchmere Data Partners, Larkhill Identity Graph, Mossgiel Lead Exchange and Netherby Screening Group. Sending cannot be undone."
+        },
+        {
+          "screenshot": "sending-list-02.png",
+          "url": "#/profile",
+          "action": "Change the kind to Postal address.",
+          "expected": "The list closes, so Review must be pressed again.",
+          "observed": "List hidden: true"
+        },
+        {
+          "screenshot": "sending-list-03.png",
+          "url": "#/profile",
+          "action": "Enter an address with its months, press Review and then Add and send.",
+          "expected": "It is sent to exactly the 25 brokers listed.",
+          "observed": "Postal address added. Sent to Ashgrove Directory, Bellwether Consumer Data, Dunmore Background, Elmstead Identity Services, Farrow Lane Data, Pinecrest People Index, Ironbridge Verify, Juniper Public Records, Kestrel Household Graph, Lindmoor Property Data, Northfield Tenant Reports, Oakhurst Contact Sources, Pelham Risk Labs, Ravensworth Lookup, Saltmarsh Data Exchange, Vexford Employment Check, Wrenfield People Finder, Zennor Fraud Shield, Ambleside Marketing Lists, Birchmere Court Index, Eastwick Address Services, Holloway Reverse Phone, Inchmere Data Partners, Larkhill Identity Graph and Netherby Screening Group."
+        },
+        {
+          "screenshot": "sending-list-04.png",
+          "url": "#/profile",
+          "action": "With both names removed and two brokers on hold for a name, add \"Eleanor Garrity\" and press Review.",
+          "expected": "The two brokers on hold are listed, with a note that they now receive the request.",
+          "observed": "This identifier will be sent at once to 28 brokers: Ashgrove Directory, Bellwether Consumer Data, Dunmore Background, Elmstead Identity Services, Pinecrest People Index, Hartwell Audience Network, Ironbridge Verify, Juniper Public Records, Kestrel Household Graph, Lindmoor Property Data, Northfield Tenant Reports, Oakhurst Contact Sources, Pelham Risk Labs, Ravensworth Lookup, Saltmarsh Data Exchange, Vexford Employment Check, Wrenfield People Finder, Zennor Fraud Shield, Ambleside Marketing Lists, Birchmere Court Index, Calder Vale Data, Eastwick Address Services, Glenrock Health Interests, Holloway Reverse Phone, Inchmere Data Partners, Larkhill Identity Graph, Mossgiel Lead Exchange and Netherby Screening Group. Sending cannot be undone. Oakhurst Contact Sources and Ravensworth Lookup were on hold, so they receive your deletion request now, with every identifier they may receive."
+        },
+        {
+          "screenshot": "sending-list-05.png",
+          "url": "#/profile",
+          "action": "Share the date of birth with all brokers and press Save sharing.",
+          "expected": "The brokers that would receive it are listed; nothing is sent yet.",
+          "observed": "This identifier will be sent at once to 14 brokers: Ashgrove Directory, Dunmore Background, Elmstead Identity Services, Pinecrest People Index, Ironbridge Verify, Juniper Public Records, Northfield Tenant Reports, Pelham Risk Labs, Copperfen Screening, Ravensworth Lookup, Wrenfield People Finder, Birchmere Court Index, Larkhill Identity Graph and Netherby Screening Group. Sending cannot be undone. Copperfen Screening was on hold, so it receives your deletion request now, with every identifier it may receive."
+        },
+        {
+          "screenshot": "sending-list-06.png",
+          "url": "#/profile",
+          "action": "Press Save and send.",
+          "expected": "Sent to exactly the brokers listed; the message is in view.",
+          "observed": "Sharing saved. Sent now to Ashgrove Directory, Dunmore Background, Elmstead Identity Services, Pinecrest People Index, Ironbridge Verify, Juniper Public Records, Northfield Tenant Reports, Pelham Risk Labs, Copperfen Screening, Ravensworth Lookup, Wrenfield People Finder, Birchmere Court Index, Larkhill Identity Graph and Netherby Screening Group."
+        }
+      ]
+    },
+    {
+      "id": "navigation",
+      "workflow": 3,
+      "title": "Search, ticks and scrolling across pages",
+      "steps": [
+        {
+          "screenshot": "navigation-01.png",
+          "url": "#/brokers",
+          "action": "On the registry, search for \"data\" and clear Delete data for Farrow Lane Data.",
+          "expected": "One change is waiting for Update list.",
+          "observed": "1 change not saved yet. Press Update list to save it."
+        },
+        {
+          "screenshot": "navigation-02.png",
+          "url": "#/brokers",
+          "action": "Open Bellwether Consumer Data, then press Back.",
+          "expected": "The search and the cleared box are kept.",
+          "observed": "1 change not saved yet. Press Update list to save it."
+        },
+        {
+          "screenshot": "navigation-03.png",
+          "url": "#/status/di-br-16-1",
+          "action": "On Status, scroll down and open Northfield Tenant Reports.",
+          "expected": "The broker's page opens at the top.",
+          "observed": "Northfield Tenant Reports"
         }
       ]
     }

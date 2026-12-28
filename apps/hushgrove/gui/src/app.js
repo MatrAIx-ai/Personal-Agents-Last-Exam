@@ -59,7 +59,15 @@ const ERRORS = {
   permission_denied:'This action is not allowed in this session.',
   idempotency_conflict:'This form was already sent with different values. Reload the page and try again.',
   invalid_arguments:'Some of the values are not in the expected form.',
-  host:'The Hushgrove host could not complete the request.'
+  host:'The Hushgrove host could not complete the request.',
+  connection_lost:'The connection to Hushgrove was lost before its answer arrived, so the change may already be saved. ' +
+    'Sending the same form again will not repeat it. Reload the page to see what was saved.',
+  // Checked on the page before anything is sent.
+  choose_broker:'Choose at least one broker, or choose No broker.',
+  choose_party_broker:'Choose at least one broker, or choose All brokers.',
+  choose_action:'Choose at least one thing the party may do.',
+  choose_target:'Choose the request your complaint is about.',
+  choose_ground:'Choose why you are complaining.'
 };
 
 class AppError extends Error { constructor(code, message) { super(message); this.code = code; } }
@@ -74,9 +82,10 @@ async function http(url, body) {
   let r;
   try {
     r = await fetch(url, body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json', 'X-Pale-CSRF':csrf}, body:JSON.stringify(body)});
-  } catch { throw new AppError('host', 'The connection to the Hushgrove host was interrupted. Sending the same form again will not repeat a change.'); }
+  } catch { throw new AppError('connection_lost'); }
   let out;
-  try { out = await r.json(); } catch { out = {}; }
+  // An answer cut off in transit is a lost connection too: the host may have saved the change.
+  try { out = await r.json(); } catch { if (r.ok) throw new AppError('connection_lost'); out = {}; }
   if (!r.ok) throw new AppError('host', out.error || ERRORS.host);
   return out;
 }
@@ -112,10 +121,44 @@ const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 const listText = words => words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words.at(-1);
 const kinds = list => listText(list.map(k => KIND[k].toLowerCase()));
 
-// Page parts.
+// Page parts. A message is a string, or {text, refusal:true} for a write that was stored but did not do what was asked.
 let flash = null;
 const content = () => document.querySelector('#content');
 const heading = (title, lead) => [el('h1', {class:'page-title'}, title), lead ? el('p', {class:'lead'}, lead) : null];
+// The agency's breadcrumb: Home, then the pages above this one, then this page.
+const crumbs = (...trail) => el('nav', {class:'crumbs', 'aria-label':'Breadcrumb'}, el('ol', {}, el('li', {}, link('#/status', 'Home')),
+  ...trail.map((x, n) => el('li', {}, n === trail.length - 1 ? el('span', {'aria-current':'page'}, x) : link(...x)))));
+
+// Drafts: what was typed into a form stays when the page is drawn again after
+// another write, and when the person goes elsewhere and comes back. They live in
+// this tab's memory only, and a form's draft is dropped once its write succeeds.
+const drafts = new Map();
+function keep(node, key) {
+  node.dataset.draft = key;
+  const tick = c => c.type === 'checkbox' || c.type === 'radio', id = c => c.name + (tick(c) ? '=' + c.value : '');
+  const controls = () => [...node.querySelectorAll('input[name], select[name], textarea[name]')];
+  const saved = drafts.get(key);
+  // Restored in page order, each with its event, so a choice that shows or fills later fields does so first.
+  if (saved) for (const c of controls()) {
+    if (!saved.has(id(c)) || (c.tagName === 'SELECT' && ![...c.options].some(o => o.value === saved.get(id(c))))) continue;
+    if (tick(c)) c.checked = saved.get(id(c)); else c.value = saved.get(id(c));
+    c.dispatchEvent(new Event(c.tagName === 'SELECT' || tick(c) ? 'change' : 'input', {bubbles:true}));
+  }
+  const save = () => drafts.set(key, new Map(controls().map(c => [id(c), tick(c) ? c.checked : c.value])));
+  node.addEventListener('input', save);
+  node.addEventListener('change', save);
+  return node;
+}
+// The registry page keeps its search, filters and unsaved ticks the same way.
+const brokerDraft = () => drafts.get('brokers') || drafts.set('brokers', {q:'', kind:'', identifier_kind:'', status:'registered', ticks:{}}).get('brokers');
+
+// A new page starts at the top, and Back or Forward returns to where a page was left.
+history.scrollRestoration = 'manual';
+const remember = () => history.replaceState({...(history.state || {}), y:scrollY}, '');
+function go(hash) {
+  remember();
+  if (location.hash === hash) render(true); else location.hash = hash;
+}
 const problem = () => el('p', {class:'problem', role:'alert', hidden:true});
 function show(box, error) { box.hidden = false; box.textContent = explain(error); box.dataset.code = error.code || 'request_failed'; }
 function table(caption, headers, rows, empty) {
@@ -143,8 +186,10 @@ async function submit(button, box, name, args, version, success, next) {
   try {
     const result = await write(name, args, version);
     flash = typeof success === 'function' ? success(result) : success;
+    // What was typed is dropped once it took effect; after a refusal it stays for another try.
+    if (!flash?.refusal) drafts.delete(button.closest('[data-draft]')?.dataset.draft);
     // A form that leads to another page shows its message there.
-    if (next && location.hash !== next) location.hash = next; else await render();
+    if (next && location.hash !== next) go(next); else await render();
     return result;
   } catch (error) { show(box, error); return null; }
   finally { button.disabled = false; }
@@ -159,6 +204,37 @@ const valueOf = (identifiers, id) => identifiers.find(i => i.id === id);
 const fmtPhone = v => /^\+1\d{10}$/.test(v) ? '+1 ' + v.slice(2, 5) + '-' + v.slice(5, 8) + '-' + v.slice(8) : v;
 const identifierLabel = i => i ? (i.kind === 'postal_address' ? i.value + ' (' + fmtMonth(i.from) + ' to ' + fmtMonth(i.to) + ')' : i.kind === 'date_of_birth' ? fmtDay(i.value) :
   i.kind === 'phone' ? fmtPhone(i.value) : i.value) : 'A removed identifier';
+// A due date applies only while the broker owes an answer: not on hold, while waiting for the person, or after the item closed.
+const due = t => ['sent', 'extended'].includes(t.stored_status) ? fmtDay(t.due_date) : '—';
+const latestItem = (deletion, brokerId) => deletion.items.filter(x => x.broker_id === brokerId).sort((x, y) => y.seq - x.seq)[0];
+
+// The brokers that a write would send this identifier to at once. This follows
+// propagate() in src/common.cjs step by step, from the same reads the write is
+// checked against, so the list shown before sending is the list sent. A change
+// made elsewhere in between makes the write stale, and then nothing is sent.
+const CONFIRMABLE = ['email', 'phone'], RECEIVING = ['sent', 'extended', 'info_requested', 'deleted', 'no_record_found', 'partially_exempt'];
+const allows = (sharing, id) => sharing.scope === 'all' || (sharing.scope === 'brokers' && sharing.broker_ids.includes(id));
+const usable = (i, id) => i.identifier_status === 'active' && (!CONFIRMABLE.includes(i.kind) || i.confirmation === 'confirmed') && allows(i.sharing, id);
+function receivers(identifier, profile, bs, deletion, mode) {
+  if (!deletion.request) return [];
+  const all = [...profile.filter(i => i.id !== identifier.id), identifier];
+  return bs.filter(b => {
+    if (b.broker_status !== 'registered' || b.choice === 'excluded') return false;
+    const item = latestItem(deletion, b.id), kinds = mode === 'required_only' ? b.required_kinds : b.match_kinds;
+    if (!item || item.excluded) return false;
+    // A broker on hold is released, with its whole manifest, once every kind it requires can be sent.
+    if (item.stored_status === 'held') return b.required_kinds.every(k => kinds.includes(k) && all.some(i => i.kind === k && usable(i, b.id)));
+    return RECEIVING.includes(item.stored_status) && !item.manifest.includes(identifier.id) && usable(identifier, b.id) && kinds.includes(identifier.kind);
+  });
+}
+// The step before an identifier goes out: to whom, and that sending cannot be undone.
+function sendingStep(preview, to, deletion, confirm, cancel) {
+  const held = to.filter(b => latestItem(deletion, b.id).stored_status === 'held'), one = held.length === 1;
+  preview.replaceChildren(el('p', {}, 'This identifier will be sent at once to ' + plural(to.length, 'broker') + ': ' + listText(to.map(b => b.name)) + '. Sending cannot be undone.' +
+    (held.length ? ' ' + listText(held.map(b => b.name)) + (one ? ' was' : ' were') + ' on hold, so ' + (one ? 'it receives' : 'they receive') +
+      ' your deletion request now, with every identifier ' + (one ? 'it' : 'they') + ' may receive.' : '')), el('div', {class:'actions'}, confirm, cancel));
+  preview.hidden = false;
+}
 
 // Pages. Each returns the nodes of #content.
 const PAGES = {
@@ -170,14 +246,16 @@ const PAGES = {
     const items = deletion.result.items.filter(i => !query.get('status') || i.derived_status === query.get('status'));
     const counts = Object.entries(deletion.result.counts);
     const filter = select('status', [['', 'All statuses'], ...counts.map(([s]) => [s, STATUS[s]])], query.get('status') || '', {'aria-label':'Filter by status'});
-    filter.addEventListener('change', () => { location.hash = '#/status' + (filter.value ? '?status=' + filter.value : ''); });
-    return [...heading('Your deletion request', 'Submitted ' + fmtDateTime(deletion.result.request.submitted_at) + '. Every registered data broker receives it and must answer by its due date.'),
+    filter.addEventListener('change', () => go('#/status' + (filter.value ? '?status=' + filter.value : '')));
+    const left = deletion.result.request.excluded_broker_ids.length;
+    return [...heading('Your deletion request', 'Submitted ' + fmtDateTime(deletion.result.request.submitted_at) + '. It goes to every registered data broker' +
+      (left ? ' except the ' + plural(left, 'broker') + ' you left out' : '') + ', and each must answer by its due date.'),
       el('ul', {class:'tiles', 'aria-label':'Requests by status'}, ...counts.map(([s, n]) => el('li', {class:'tile ' + tone(s)}, el('strong', {}, String(n)), el('span', {}, STATUS[s])))),
       el('div', {class:'toolbar'}, field('Show', filter)),
       table('Brokers and their answers', ['Data broker', 'Status', 'Due by', 'Answer', 'Next re-check'], items.sort((a, b) => brokerName(brokers.result.brokers, a.broker_id)
         .localeCompare(brokerName(brokers.result.brokers, b.broker_id))).map(i => [
         link('#/status/' + i.id, brokerName(brokers.result.brokers, i.broker_id) + (i.seq > 1 ? ' (request ' + i.seq + ')' : '')),
-        badge(STATUS[i.derived_status], tone(i.derived_status)), i.due_date && !i.final_answer ? fmtDay(i.due_date) : '—',
+        badge(STATUS[i.derived_status], tone(i.derived_status)), due(i),
         i.final_answer ? fmtDate(i.final_answer.at) + (i.late ? ' (late)' : '') : '—', i.next_recheck_on ? fmtDay(i.next_recheck_on) : '—']), 'No broker has this status.')];
   },
   async verify(read) {
@@ -189,15 +267,16 @@ const PAGES = {
     const form = el('form', {class:'form', 'aria-label':'Verify your identity'}, field('Legal name', name, 'Your full legal name, as on your government records.'),
       field('Date of birth', dob), field('Current residential address', address, 'Street, city and postal code. It is used only to verify you and is never sent to a broker.'), box, result,
       el('div', {class:'actions'}, button));
-    form.addEventListener('submit', async e => {
+    form.addEventListener('submit', e => {
       e.preventDefault();
-      const out = await submit(button, box, 'hushgrove.identity.verify', {legal_name:name.value, date_of_birth:dob.value, address:address.value}, read.version,
+      // A mismatch is stored as an attempt, so the page is drawn again; the details typed stay for correction.
+      submit(button, box, 'hushgrove.identity.verify', {legal_name:name.value, date_of_birth:dob.value, address:address.value}, read.version,
         r => r.result === 'verified' ? 'You are verified through ' + fmtDate(new Date(Date.parse(r.verified_until) - 1).toISOString()) + '.' :
-          'The details did not match our records. ' + (r.locked_until ? 'Verification is locked until ' + fmtDateTime(r.locked_until) + '.' : 'You have ' + plural(r.attempts_left, 'attempt') + ' left.'));
-      if (out) document.querySelector('#flash')?.focus();
+          {refusal:true, text:'The details did not match our records. ' + (r.locked_until ? 'Verification is locked until ' + fmtDateTime(r.locked_until) + '.' : 'You have ' + plural(r.attempts_left, 'attempt') + ' left.')});
     });
+    keep(form, 'verify');
     const state = v.status === 'verified' ? 'Verified through ' + fmtDay(v.expires_on) : v.status === 'expired' ? 'Your verification expired on ' + fmtDay(v.expires_on) : 'Not verified yet';
-    return [steps('verify'), ...heading('Verify your identity', 'Hushgrove compares your details with the Norhaven resident record before any request is sent.'),
+    return [crumbs('Verify your identity'), steps('verify'), ...heading('Verify your identity', 'Hushgrove compares your details with the Norhaven resident record before any request is sent.'),
       dl([['Status', state], ['Attempts left', v.locked_until ? 'None until ' + fmtDateTime(v.locked_until) : String(v.attempts_left)]]), form];
   },
   async profile(read) {
@@ -205,39 +284,54 @@ const PAGES = {
       read('hushgrove.deletion.get')]);
     const list = ids.result.identifiers, bs = brokers.result.brokers, submitted = !!deletion.result.request, mode = acct.result.account.disclosure_mode;
     const groups = Object.keys(KIND).map(kind => {
-      const rows = list.filter(i => i.kind === kind).map(i => identifierRow(read, i, bs));
+      const rows = list.filter(i => i.kind === kind).map(i => identifierRow(read, i, list, bs, deletion.result, mode));
       return el('section', {class:'group', 'aria-label':KIND_PLURAL[kind]}, el('h2', {}, KIND_PLURAL[kind]), rows.length ? el('ul', {class:'identifiers'}, ...rows) : el('p', {class:'empty'}, 'None added.'));
     });
-    return [steps('profile'), ...heading('Create your profile', 'Add the identifiers that data brokers use to find you. For each one, choose which brokers may receive it.'),
-      addForm(read, bs, deletion.result, mode, submitted), ...groups, modeForm(read, mode)];
+    return [crumbs('Create your profile'), steps('profile'), ...heading('Create your profile', 'Add the identifiers that data brokers use to find you. For each one, choose which brokers may receive it.'),
+      submitted ? el('p', {class:'callout'}, 'Your deletion request is submitted, so an identifier you add or share more widely goes at once to each broker that may receive it. ' +
+        'The page lists those brokers first, because sending cannot be undone.') : null,
+      addForm(read, list, bs, deletion.result, mode, submitted), ...groups, modeForm(read, mode)];
   },
   async brokers(read, [id]) {
     if (id) return brokerPage(read, id);
     const [brokers, deletion] = await Promise.all([read('hushgrove.brokers.list'), read('hushgrove.deletion.get')]);
-    const submitted = !!deletion.result.request, all = brokers.result.brokers;
+    const submitted = !!deletion.result.request, all = brokers.result.brokers, draft = brokerDraft();
     const q = el('input', {type:'search', name:'q', placeholder:'Search by name', 'aria-label':'Search by name'});
-    const kindSel = select('kind', [['', 'All kinds of broker'], ...Object.entries(BROKER_KIND)], '', {'aria-label':'Kind of broker'});
-    const idSel = select('identifier_kind', [['', 'Any identifier'], ...Object.entries(KIND)], '', {'aria-label':'Matches on'});
-    const statusSel = select('status', [['registered', 'Registered'], ['deregistered', 'No longer registered'], ['', 'All']], 'registered', {'aria-label':'Registration'});
+    const kindSel = select('kind', [['', 'All kinds of broker'], ...Object.entries(BROKER_KIND)], draft.kind, {'aria-label':'Kind of broker'});
+    const idSel = select('identifier_kind', [['', 'Any identifier'], ...Object.entries(KIND)], draft.identifier_kind, {'aria-label':'Matches on'});
+    const statusSel = select('status', [['registered', 'Registered'], ['deregistered', 'No longer registered'], ['', 'All']], draft.status, {'aria-label':'Registration'});
+    q.value = draft.q;
     const box = problem(), update = el('button', {type:'button', class:'primary', disabled:!submitted}, 'Update list');
-    const body = el('tbody', {});
+    const body = el('tbody', {}), unsaved = el('p', {class:'help', role:'status'});
     const boxes = new Map();
+    // A tick that differs from the saved choice is kept until Update list saves it.
+    const ticked = b => draft.ticks[b.id] ?? b.choice === 'included';
+    const count = () => {
+      for (const b of all) if (draft.ticks[b.id] === (b.choice === 'included')) delete draft.ticks[b.id];
+      const n = Object.keys(draft.ticks).length;
+      unsaved.textContent = n ? plural(n, 'change') + ' not saved yet. Press Update list to save ' + (n === 1 ? 'it.' : 'them.') : '';
+    };
     const draw = () => {
+      Object.assign(draft, {q:q.value, kind:kindSel.value, identifier_kind:idSel.value, status:statusSel.value});
       body.replaceChildren();
       for (const b of all.filter(b => (!q.value || b.name.toLowerCase().includes(q.value.toLowerCase())) && (!kindSel.value || b.kind === kindSel.value) &&
         (!idSel.value || b.match_kinds.includes(idSel.value)) && (!statusSel.value || b.broker_status === statusSel.value))) {
-        if (!boxes.has(b.id)) boxes.set(b.id, el('input', {type:'checkbox', 'aria-label':'Delete data held by ' + b.name, checked:b.choice === 'included',
-          disabled:!submitted || (b.broker_status !== 'registered' && b.choice === 'excluded')}));
+        if (!boxes.has(b.id)) {
+          const tick = el('input', {type:'checkbox', 'aria-label':'Delete data held by ' + b.name, checked:ticked(b),
+            disabled:!submitted || (b.broker_status !== 'registered' && b.choice === 'excluded')});
+          tick.addEventListener('change', () => { draft.ticks[b.id] = tick.checked; count(); });
+          boxes.set(b.id, tick);
+        }
         body.append(el('tr', {class:'row'}, el('td', {class:'check'}, boxes.get(b.id)), el('td', {}, link('#/brokers/' + b.id, b.name)), el('td', {}, BROKER_KIND[b.kind]),
           el('td', {}, kinds(b.match_kinds)), el('td', {}, b.broker_status === 'registered' ? 'Registered' : 'No longer registered'),
           el('td', {}, b.deletion_status ? STATUS[b.deletion_status] : '—')));
       }
     };
     for (const control of [q, kindSel, idSel, statusSel]) control.addEventListener(control === q ? 'input' : 'change', draw);
-    draw();
+    draw(); count();
     update.addEventListener('click', async () => {
-      const exclude = all.filter(b => boxes.has(b.id) && b.choice === 'included' && !boxes.get(b.id).checked).map(b => b.id);
-      const include = all.filter(b => boxes.has(b.id) && b.choice === 'excluded' && boxes.get(b.id).checked).map(b => b.id);
+      const exclude = all.filter(b => b.choice === 'included' && !ticked(b)).map(b => b.id);
+      const include = all.filter(b => b.choice === 'excluded' && ticked(b)).map(b => b.id);
       box.hidden = true;
       if (!exclude.length && !include.length) return show(box, {code:'already_set'});
       update.disabled = true;
@@ -245,24 +339,37 @@ const PAGES = {
         let version = read.version;
         if (exclude.length) version = (await write('hushgrove.deletion.set_broker', {action:'exclude', brokers:exclude}, version)).version;
         if (include.length) await write('hushgrove.deletion.set_broker', {action:'include', brokers:include}, version);
+        draft.ticks = {};
         flash = [exclude.length ? plural(exclude.length, 'broker') + ' left out' : null, include.length ? plural(include.length, 'broker') + ' added back' : null].filter(Boolean).join('; ') + '.';
         await render();
       } catch (error) { show(box, error); } finally { update.disabled = !submitted; }
     });
-    return [...heading('Data brokers', 'The brokers registered with the Privacy Office of Norhaven. Clear Delete data to leave a broker out of your deletion request; tick it again to add the broker back.'),
-      el('div', {class:'filters'}, q, kindSel, idSel, statusSel),
-      submitted ? null : el('p', {class:'notice'}, 'Submit your deletion request first; then you can change which brokers receive it here.'),
+    const intro = el('div', {class:'intro'}, el('h1', {class:'page-title'}, 'Norhaven Data Broker Registry'),
+      el('p', {}, 'A data broker is a business that collects personal information about people from many sources and sells it to other companies, ' +
+        'even when the person never dealt with the broker. Brokers hold contact details, court and property records, location history and more.'),
+      el('p', {}, 'Every business that acts as a data broker in Norhaven must register with the Privacy Office of Norhaven each year. The brokers below are registered, ' +
+        'and each must answer the deletion, access and correction requests that Hushgrove sends it. Open a broker to see the data it holds and its registration history.'),
+      submitted ? el('p', {class:'callout'}, 'Your deletion request of ' + fmtDate(deletion.result.request.submitted_at) + ' goes to every broker ticked under Delete data. ' +
+        'Clear a box and press Update list to leave a broker out; tick it again to add the broker back.')
+        : el('p', {class:'callout'}, 'Submit your deletion request first; then you can change here which brokers receive it. ', link('#/submit', 'Review and submit')));
+    const card = el('aside', {class:'info-card', 'aria-label':'About this registry'}, el('span', {class:'info-icon', 'aria-hidden':'true'}, 'i'),
+      el('p', {}, 'Hushgrove sends a broker only the kinds of identifier it is registered to match on. Open a broker to see which of your identifiers it received.'),
+      el('p', {}, 'To ask a broker what it holds about you, or to correct one category of data, open its entry and choose Ask what it holds or Ask for a correction.'));
+    return [crumbs('Data broker registry'), el('div', {class:'intro-grid'}, intro, card),
+      el('h2', {}, 'Registered data brokers'), el('div', {class:'filters'}, q, kindSel, idSel, statusSel),
       el('table', {class:'data-table'}, el('caption', {class:'visually-hidden'}, 'Registered data brokers'),
         el('thead', {}, el('tr', {}, ...['Delete data', 'Data broker', 'Kind', 'Matches on', 'Registration', 'Your request'].map(h => el('th', {scope:'col'}, h)))), body),
-      box, el('div', {class:'actions'}, update)];
+      box, unsaved, el('div', {class:'actions'}, update)];
   },
   async submit(read) {
     const [ids, acct, brokers, deletion] = await Promise.all([read('hushgrove.identifiers.list'), read('hushgrove.account.get'), read('hushgrove.brokers.list'),
       read('hushgrove.deletion.get')]);
     const d = deletion.result, a = acct.result;
     if (d.request) {
-      const sent = d.items.filter(i => i.sent_at).length, held = d.items.filter(i => i.derived_status === 'held').length;
-      return [steps('submit'), ...heading('Your request was submitted'), dl([['Sent', fmtDateTime(d.request.submitted_at)], ['Brokers that received it', String(sent)],
+      // A broker left out and added back has a second item, so brokers are counted, not items.
+      const sent = new Set(d.items.filter(i => i.sent_at).map(i => i.broker_id)).size;
+      const held = [...new Set(d.items.map(i => i.broker_id))].filter(id => latestItem(d, id).stored_status === 'held').length;
+      return [crumbs('Review and submit'), steps('submit'), ...heading('Your request was submitted'), dl([['Sent', fmtDateTime(d.request.submitted_at)], ['Brokers that received it', String(sent)],
         ['Brokers on hold', String(held)], ['Brokers left out', String(d.request.excluded_broker_ids.length)]]), el('p', {}, link('#/status', 'See the status of each broker'))];
     }
     const registered = brokers.result.brokers.filter(b => b.broker_status === 'registered');
@@ -277,7 +384,7 @@ const PAGES = {
         r => `Your request was sent to ${plural(r.sent_count, 'broker')}` + (r.held_count ? `, and ${plural(r.held_count, 'broker is', 'brokers are')} on hold until your profile has the identifiers ${r.held_count === 1 ? 'it requires' : 'they require'}.` : '.'));
     });
     const live = ids.result.identifiers;
-    return [steps('submit'), ...heading('Review and submit', 'Check what will be sent. Each broker receives only the identifiers it may receive under your sharing choices.'),
+    return [crumbs('Review and submit'), steps('submit'), ...heading('Review and submit', 'Check what will be sent. Each broker receives only the identifiers it may receive under your sharing choices.'),
       a.verification.status === 'verified' ? null : el('p', {class:'notice warn'}, 'You need a current verification before you can submit. ', link('#/verify', 'Verify your identity')),
       el('h2', {}, 'Your identifiers'), table('Identifiers to review', ['Kind', 'Identifier', 'May go to'], live.map(i => [KIND[i.kind], identifierLabel(i),
         i.confirmation === 'unconfirmed' ? 'Not until it is confirmed' : scopeText(i, brokers.result.brokers)]), 'You have not added any identifier yet.'),
@@ -288,17 +395,17 @@ const PAGES = {
     if (sub === 'new') return newRequest(read, query);
     const [requests, brokers, ids] = await Promise.all([read('hushgrove.requests.list'), read('hushgrove.brokers.list'), read('hushgrove.identifiers.list')]);
     const bs = brokers.result.brokers, rows = requests.result.requests.slice().sort((a, b) => Date.parse(b.sent_at) - Date.parse(a.sent_at));
-    return [...heading('Access and correction', 'Ask one broker what it holds about you, or ask it to correct one category of data.'),
+    return [crumbs('Access and correction'), ...heading('Access and correction', 'Ask one broker what it holds about you, or ask it to correct one category of data.'),
       el('p', {}, link('#/requests/new', 'Start a new request')),
       table('Access and correction requests', ['Data broker', 'Request', 'Status', 'Sent', 'Due by', 'Answer', ''], rows.map(r => [
         brokerName(bs, r.broker_id), (r.kind === 'access' ? 'What it holds' : 'Correct ' + CATEGORY[r.category].toLowerCase()) + (r.actor !== 'consumer' ? ' (sent by someone you authorized)' : ''),
-        badge(r.derived_status === 'withdrawn' ? REQUEST_WITHDRAWN : STATUS[r.derived_status], tone(r.derived_status)), fmtDate(r.sent_at), r.final_answer ? '—' : fmtDay(r.due_date),
+        badge(r.derived_status === 'withdrawn' ? REQUEST_WITHDRAWN : STATUS[r.derived_status], tone(r.derived_status)), fmtDate(r.sent_at), due(r),
         answerText(r), requestActions(read, r, ids.result.identifiers, bs)]), 'You have not sent an access or correction request.')];
   },
   async parties(read) {
     const [auths, policy, acct, brokers] = await Promise.all([read('hushgrove.authorizations.list'), read('hushgrove.policy.get'), read('hushgrove.account.get'), read('hushgrove.brokers.list')]);
     const bs = brokers.result.brokers, list = auths.result.authorizations, byId = id => list.find(a => a.id === id);
-    return [...heading('Authorized parties', 'Someone you authorize can act for you, only for the actions and brokers you choose, until the date you set.'),
+    return [crumbs('Authorized parties'), ...heading('Authorized parties', 'Someone you authorize can act for you, only for the actions and brokers you choose, until the date you set.'),
       table('Authorizations', ['Party', 'Kind', 'May', 'Brokers', 'Expires', 'Status', ''], list.map(a => [
         el('span', {}, a.party.name, a.party.organization ? el('small', {class:'sub'}, a.party.organization) : null, el('small', {class:'sub'}, a.party.email)),
         PARTY_KIND[a.party.kind], listText(a.actions.map(x => ACTION[x].toLowerCase())).replace(/^./, c => c.toUpperCase()),
@@ -315,7 +422,7 @@ const PAGES = {
     if (sub === 'new') return newComplaint(read, query);
     const [complaints, brokers] = await Promise.all([read('hushgrove.complaints.list'), read('hushgrove.brokers.list')]);
     const bs = brokers.result.brokers;
-    return [...heading('Complaints', 'Complaints you filed with the Privacy Office of Norhaven and the decisions on them.'),
+    return [crumbs('Complaints'), ...heading('Complaints', 'Complaints you filed with the Privacy Office of Norhaven and the decisions on them.'),
       el('p', {}, link('#/complaints/new', 'File a complaint')),
       table('Complaints', ['Data broker', 'About', 'Ground', 'Filed', 'Status', 'Outcome', ''], complaints.result.complaints.slice().reverse().map(c => [
         brokerName(bs, c.broker_id), TARGET[c.target.kind], GROUND[c.ground], fmtDate(c.filed_at),
@@ -328,7 +435,7 @@ const PAGES = {
     const notices = (await read('hushgrove.outbound')).result.notices.slice().reverse();
     const target = n => ({identifier:'#/profile', deletion_item:'#/status/' + n.data.source_object.object_id, access_request:'#/requests',
       correction_request:'#/requests', agent_request:'#/parties', complaint:'#/complaints'}[n.data.source_object.object_type]);
-    return [...heading('Notices', 'Messages Hushgrove sent you, newest first. They never repeat your identifiers.'),
+    return [crumbs('Notices'), ...heading('Notices', 'Messages Hushgrove sent you, newest first. They never repeat your identifiers.'),
       notices.length ? el('ul', {class:'notices'}, ...notices.map(n => el('li', {class:'notice-row'}, el('h2', {}, n.data.content.title), el('p', {class:'meta'}, fmtDateTime(n.time)),
         el('p', {}, n.data.content.body.text), link(target(n), 'Open')))) : el('p', {class:'empty'}, 'No notices yet.')];
   }
@@ -341,12 +448,13 @@ async function itemPage(read, id) {
   if (!item) return [...heading('Not found'), el('p', {class:'problem'}, ERRORS.not_found)];
   const b = brokers.result.brokers.find(x => x.id === item.broker_id), list = ids.result.identifiers;
   const answers = item.responses.map(r => el('li', {}, el('strong', {}, fmtDateTime(r.at) + ': '), responseText(r)));
-  return [el('p', {class:'crumbs'}, link('#/status', 'Your deletion request')), ...heading(b.name, BROKER_KIND[b.kind]),
+  return [crumbs(b.name), ...heading(b.name, BROKER_KIND[b.kind]),
     dl([['Status', badge(STATUS[item.derived_status], tone(item.derived_status))], ['Sent', fmtDateTime(item.sent_at)],
-      ['Due by', item.final_answer || !item.due_date ? '—' : fmtDay(item.due_date)], ['Next re-check due', item.next_recheck_on ? fmtDay(item.next_recheck_on) : '—'],
+      ['Due by', due(item)], ['Next re-check due', item.next_recheck_on ? fmtDay(item.next_recheck_on) : '—'],
       ['Missing kinds of identifier', item.missing_kinds.length ? kinds(item.missing_kinds).replace(/^./, c => c.toUpperCase()) : '—']]),
     el('h2', {}, 'Identifiers sent'), item.manifest.length ? el('ul', {}, ...item.manifest.map(x => el('li', {}, KIND[valueOf(list, x)?.kind] + ': ' + identifierLabel(valueOf(list, x))))) : el('p', {class:'empty'}, 'Nothing was sent.'),
-    item.stored_status === 'info_requested' ? infoForm(read, item, b, list) : null,
+    item.derived_status === 'info_requested' ? infoForm(read, item, b, list) : item.derived_status === 'answer_lapsed' ? el('p', {class:'notice'},
+      b.name + ' asked for ' + kinds(item.info_request.kinds) + '. The period to answer ended on ' + fmtDay(item.info_request.answer_by) + ', so you can no longer send or decline.') : null,
     el('h2', {}, 'Answers from the broker'), answers.length ? el('ul', {class:'answers'}, ...answers) : el('p', {class:'empty'}, 'No answer yet.'),
     el('h2', {}, 'Re-check reports'), item.rechecks.length ? table('Re-check reports', ['Reported', 'Result', 'On time'], item.rechecks.map(r => [fmtDate(r.at),
       r.result === 'deleted_new' ? 'Deleted ' + plural(r.records_deleted, 'new record') : 'No new records', r.late ? 'Late' : 'Yes'])) : el('p', {class:'empty'}, 'No re-check yet.'),
@@ -418,7 +526,8 @@ async function newRequest(read, query) {
     const args = kind.value === 'access' ? {broker_id:broker.value} : {broker_id:broker.value, category:category.value, requested_change:change.value};
     await submit(button, box, name, args, read.version, r => 'Your request was sent. ' + brokerName(bs, r.broker_id) + ' must answer by ' + fmtDay(r.due_date) + '.', '#/requests');
   });
-  return [el('p', {class:'crumbs'}, link('#/requests', 'Access and correction')), ...heading('New request', 'Hushgrove sends the broker only the identifiers it may receive.'), form];
+  keep(form, 'request?' + query);
+  return [crumbs(['#/requests', 'Access and correction'], 'New request'), ...heading('New request', 'Hushgrove sends the broker only the identifiers it may receive.'), form];
 }
 async function brokerPage(read, id) {
   const [brokers, deletion, disclosures, ids] = await Promise.all([read('hushgrove.brokers.list'), read('hushgrove.deletion.get'),
@@ -427,38 +536,66 @@ async function brokerPage(read, id) {
   if (!b || !disclosures) return [...heading('Not found'), el('p', {class:'problem'}, ERRORS.not_found)];
   const item = deletion.result.items.filter(i => i.broker_id === id).sort((x, y) => y.seq - x.seq)[0];
   const sent = [...new Set(disclosures.result.disclosures.flatMap(x => x.identifier_ids))].map(x => valueOf(ids.result.identifiers, x));
-  return [el('p', {class:'crumbs'}, link('#/brokers', 'Data brokers')), ...heading(b.name, BROKER_KIND[b.kind]),
-    dl([['Contact', b.contact], ['Registration', b.broker_status === 'registered' ? 'Registered since ' + fmtDate(b.registered_at) : 'No longer registered'],
-      ['Matches on', kinds(b.match_kinds).replace(/^./, c => c.toUpperCase())], ['Requires', kinds(b.required_kinds).replace(/^./, c => c.toUpperCase())],
-      ['Data it holds', listText(b.categories.map(c => CATEGORY[c].toLowerCase())).replace(/^./, c => c.toUpperCase())],
-      ['Your deletion request', item ? link('#/status/' + item.id, STATUS[item.derived_status]) : b.choice === 'excluded' ? 'Left out' : 'Not sent']]),
-    el('div', {class:'actions'}, link('#/requests/new?kind=access&broker=' + id, 'Ask what it holds'), link('#/requests/new?kind=correction&broker=' + id, 'Ask for a correction')),
-    el('h2', {}, 'Identifiers sent to this broker'), sent.length ? el('ul', {}, ...sent.map(i => el('li', {}, KIND[i?.kind] + ': ' + identifierLabel(i)))) : el('p', {class:'empty'}, 'Nothing has been sent.'),
-    el('h2', {}, 'Registration history'), table('Registration history', ['Date', 'Change', 'Matches on', 'Requires'], b.registration_history.map(h => [fmtDate(h.at),
-      {register:'Registered', update:'Renewed or updated', deregister:'Deregistered'}[h.action], kinds(h.match_kinds), kinds(h.required_kinds)]))];
+  // Laid out like an entry of the agency's registry: a title band, then headed groups of two-column facts and chips.
+  const group = (title, ...body) => el('section', {class:'record-group', 'aria-label':title}, el('h2', {}, title), ...body);
+  const pairs = list => el('dl', {class:'pairs'}, ...list.map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v ?? '—'))));
+  const chips = words => el('ul', {class:'chips'}, ...words.map(w => el('li', {class:'chip'}, w)));
+  return [crumbs(['#/brokers', 'Data broker registry'], b.name),
+    el('article', {class:'record'}, el('header', {class:'record-head'}, el('h1', {}, b.name), el('p', {}, BROKER_KIND[b.kind])),
+      group('Contact information', pairs([['Privacy contact', b.contact], ['Registration', b.broker_status === 'registered' ? 'Registered since ' + fmtDate(b.registered_at) : 'No longer registered'],
+        ['Kind of broker', BROKER_KIND[b.kind]], ['Your deletion request', item ? link('#/status/' + item.id, STATUS[item.derived_status]) : b.choice === 'excluded' ? 'Left out' : 'Not sent']])),
+      group('Identifiers it uses', el('dl', {class:'pairs'}, el('div', {}, el('dt', {}, 'Matches people on'), el('dd', {}, chips(b.match_kinds.map(k => KIND[k])))),
+        el('div', {}, el('dt', {}, 'Requires'), el('dd', {}, chips(b.required_kinds.map(k => KIND[k])))))),
+      group('Data collection includes', chips(b.categories.map(c => CATEGORY[c]))),
+      group('Identifiers sent to this broker', sent.length ? el('ul', {class:'sent'}, ...sent.map(i => el('li', {}, KIND[i?.kind] + ': ' + identifierLabel(i)))) : el('p', {class:'empty'}, 'Nothing has been sent.')),
+      group('Requests to this broker', el('p', {}, 'Ask this broker what it holds about you, or ask it to correct one category of data.'),
+        el('div', {class:'actions'}, link('#/requests/new?kind=access&broker=' + id, 'Ask what it holds'), link('#/requests/new?kind=correction&broker=' + id, 'Ask for a correction'))),
+      group('Registration history', table('Registration history', ['Date', 'Change', 'Matches on', 'Requires'], b.registration_history.map(h => [fmtDate(h.at),
+        {register:'Registered', update:'Renewed or updated', deregister:'Deregistered'}[h.action], kinds(h.match_kinds), kinds(h.required_kinds)]))))];
 }
 
 // Profile parts.
 function scopeText(i, bs) {
   return {all:'All brokers', none:'No broker'}[i.sharing.scope] || listText(i.sharing.broker_ids.map(id => brokerName(bs, id)));
 }
-function identifierRow(read, i, bs) {
+function identifierRow(read, i, profile, bs, deletion, mode) {
   const box = problem(), remove = el('button', {type:'button'}, 'Remove');
   remove.addEventListener('click', () => submit(remove, box, 'hushgrove.identifier.remove', {id:i.id}, read.version, KIND[i.kind] + ' removed. It will not be sent again.'));
   const scope = select('scope', [['all', 'All brokers'], ['none', 'No broker'], ['brokers', 'Only the brokers I choose']], i.sharing.scope, {'aria-label':'Who may receive ' + identifierLabel(i)});
-  const picks = bs.filter(b => b.broker_status === 'registered').map(b => el('label', {class:'choice'}, el('input', {type:'checkbox', value:b.id, checked:i.sharing.broker_ids.includes(b.id)}), b.name));
+  const picks = bs.filter(b => b.broker_status === 'registered').map(b => el('label', {class:'choice'}, el('input', {type:'checkbox', name:'broker', value:b.id, checked:i.sharing.broker_ids.includes(b.id)}), b.name));
   const chooser = el('div', {class:'choices compact', hidden:scope.value !== 'brokers'}, ...picks);
   scope.addEventListener('change', () => { chooser.hidden = scope.value !== 'brokers'; });
-  const save = el('button', {type:'button'}, 'Save sharing');
-  save.addEventListener('click', () => submit(save, box, 'hushgrove.identifier.set_sharing', {id:i.id, scope:scope.value,
-    ...(scope.value === 'brokers' ? {broker_ids:picks.map(p => p.querySelector('input')).filter(x => x.checked).map(x => x.value)} : {})}, read.version,
-    r => 'Sharing saved.' + (r.sent_to.length ? ' Sent now to ' + listText(r.sent_to.map(id => brokerName(bs, id))) + '.' : '')));
+  const save = el('button', {type:'button'}, 'Save sharing'), confirm = el('button', {type:'button', class:'primary'}, 'Save and send'), cancel = el('button', {type:'button'}, 'Cancel');
+  const preview = el('div', {class:'preview', hidden:true, role:'region', 'aria-label':'Before you share ' + identifierLabel(i)});
+  let reviewed = null;
+  const done = r => 'Sharing saved.' + (r.sent_to.length ? ' Sent now to ' + listText(r.sent_to.map(id => brokerName(bs, id))) + '.' : '');
+  save.addEventListener('click', () => {
+    box.hidden = true;
+    const chosen = picks.map(p => p.querySelector('input')).filter(x => x.checked).map(x => x.value).sort();
+    if (scope.value === 'brokers' && !chosen.length) return show(box, {code:'choose_broker'});
+    const sharing = {scope:scope.value, broker_ids:scope.value === 'brokers' ? chosen : []};
+    if (sharing.scope === i.sharing.scope && sharing.broker_ids.join() === [...i.sharing.broker_ids].sort().join()) return show(box, {code:'already_set'});
+    const args = {id:i.id, scope:sharing.scope, ...(sharing.scope === 'brokers' ? {broker_ids:chosen} : {})};
+    // Sharing more widely after submission sends the identifier at once, so the page first says to whom.
+    const to = receivers({...i, sharing}, profile, bs, deletion, mode);
+    if (!to.length) return submit(save, box, 'hushgrove.identifier.set_sharing', args, read.version, done);
+    reviewed = args;
+    sendingStep(preview, to, deletion, confirm, cancel);
+  });
+  confirm.addEventListener('click', () => submit(confirm, box, 'hushgrove.identifier.set_sharing', reviewed, read.version, done));
+  const close = () => { preview.hidden = true; reviewed = null; };
+  cancel.addEventListener('click', close);
+  const sharing = el('details', {class:'sharing'}, el('summary', {}, 'May go to: ' + scopeText(i, bs)), scope, chooser, el('div', {class:'actions'}, save, remove), box, preview);
+  // Any change after the list was drawn closes it, so the list always matches what would be saved.
+  sharing.addEventListener('input', close);
+  sharing.addEventListener('change', close);
+  keep(sharing, 'sharing:' + i.id);
+  if (drafts.has('sharing:' + i.id)) sharing.open = true;
   return el('li', {class:'identifier'}, el('div', {class:'identifier-main'}, el('strong', {}, identifierLabel(i)),
     el('span', {class:'meta'}, i.confirmation === 'unconfirmed' ? 'Waiting for confirmation' : i.confirmation === 'confirmed' ? 'Confirmed' : 'Added ' + fmtDate(i.created_at)),
-    el('span', {class:'meta'}, i.sent_to.length ? 'Sent to ' + plural(i.sent_to.length, 'broker') : 'Not sent to any broker')),
-    el('details', {class:'sharing'}, el('summary', {}, 'May go to: ' + scopeText(i, bs)), scope, chooser, el('div', {class:'actions'}, save, remove), box));
+    el('span', {class:'meta'}, i.sent_to.length ? 'Sent to ' + plural(i.sent_to.length, 'broker') : 'Not sent to any broker')), sharing);
 }
-function addForm(read, bs, deletion, mode, submitted) {
+function addForm(read, profile, bs, deletion, mode, submitted) {
   const kind = select('kind', Object.entries(KIND), 'name', {'aria-label':'Kind of identifier'});
   const value = el('input', {name:'value', required:true, 'aria-label':'Identifier'});
   const from = el('input', {name:'from', type:'month', 'aria-label':'Lived there from'}), to = el('input', {name:'to', type:'month', 'aria-label':'Lived there until'});
@@ -466,26 +603,34 @@ function addForm(read, bs, deletion, mode, submitted) {
   kind.addEventListener('change', () => { period.hidden = kind.value !== 'postal_address'; value.type = kind.value === 'date_of_birth' ? 'date' : 'text'; });
   const box = problem(), review = el('button', {type:'submit', class:'primary'}, submitted ? 'Review' : 'Add'), preview = el('div', {class:'preview', hidden:true, role:'region', 'aria-label':'Before you add'});
   const confirm = el('button', {type:'button', class:'primary'}, 'Add and send'), cancel = el('button', {type:'button'}, 'Cancel');
-  const args = () => ({kind:kind.value, value:value.value, ...(kind.value === 'postal_address' ? {from:from.value || undefined, to:to.value || null} : {})});
-  const send = button => submit(button, box, 'hushgrove.identifier.add', JSON.parse(JSON.stringify(args())), read.version,
+  const args = () => JSON.parse(JSON.stringify({kind:kind.value, value:value.value, ...(kind.value === 'postal_address' ? {from:from.value || undefined, to:to.value || null} : {})}));
+  let reviewed = null;
+  const send = (button, values) => submit(button, box, 'hushgrove.identifier.add', values, read.version,
     r => KIND[r.kind] + ' added.' + (r.confirmation === 'unconfirmed' ? ' Confirm it from the message Hushgrove sent before it can be used.' : r.sent_to.length ? ' Sent to ' + listText(r.sent_to.map(id => brokerName(bs, id))) + '.' : ''));
   const form = el('form', {class:'form add-form', 'aria-label':'Add an identifier'}, el('h2', {}, 'Add an identifier'), el('div', {class:'row-fields'}, field('Kind', kind), field('Identifier', value)), period, box,
     el('div', {class:'actions'}, review), preview);
   form.addEventListener('submit', e => {
     e.preventDefault();
-    if (!submitted) return send(review);
+    if (!submitted) return send(review, args());
     // After submission a new identifier goes out at once, so the page first says to whom.
-    const receivers = kind.value === 'date_of_birth' || ['email', 'phone'].includes(kind.value) ? [] : bs.filter(b => b.broker_status === 'registered' && b.choice === 'included' &&
-      (mode === 'required_only' ? b.required_kinds : b.match_kinds).includes(kind.value) && b.deletion_status && !['withdrawn', 'held', 'declined_info'].includes(b.deletion_status));
-    preview.replaceChildren(el('p', {}, receivers.length ? 'This identifier will be sent at once to ' + plural(receivers.length, 'broker') + ': ' + listText(receivers.map(b => b.name)) + '. Sending cannot be undone.'
-      : kind.value === 'date_of_birth' ? 'A date of birth starts withheld from every broker. Nothing is sent until you share it.'
-      : ['email', 'phone'].includes(kind.value) ? 'Nothing is sent until you confirm it. Then it goes to each broker that may receive it, and sending cannot be undone.'
-      : 'No broker receives it now. Brokers on hold may be released if it supplies a kind they require.'), el('div', {class:'actions'}, confirm, cancel));
+    reviewed = args();
+    // An email address or phone number waits for confirmation and sends nothing when added.
+    const k = reviewed.kind, to = CONFIRMABLE.includes(k) ? [] : receivers({kind:k, identifier_status:'active', confirmation:null,
+      sharing:{scope:k === 'date_of_birth' ? 'none' : 'all', broker_ids:[]}}, profile, bs, deletion, mode);
+    confirm.textContent = to.length ? 'Add and send' : 'Add';
+    if (to.length) return sendingStep(preview, to, deletion, confirm, cancel);
+    preview.replaceChildren(el('p', {}, k === 'date_of_birth' ? 'A date of birth starts withheld from every broker. Nothing is sent until you share it.'
+      : CONFIRMABLE.includes(k) ? 'Nothing is sent until you confirm it. Then it goes to each broker that may receive it, and sending cannot be undone.'
+      : 'No broker receives it now.'), el('div', {class:'actions'}, confirm, cancel));
     preview.hidden = false;
   });
-  confirm.addEventListener('click', () => send(confirm));
-  cancel.addEventListener('click', () => { preview.hidden = true; });
-  return form;
+  confirm.addEventListener('click', () => send(confirm, reviewed));
+  const close = () => { preview.hidden = true; reviewed = null; };
+  cancel.addEventListener('click', close);
+  // Any change after Review closes the list, so what is sent is always what was listed.
+  form.addEventListener('input', close);
+  form.addEventListener('change', close);
+  return keep(form, 'add');
 }
 function modeForm(read, mode) {
   const radios = Object.entries(MODE).map(([v, label]) => el('label', {class:'choice'}, el('input', {type:'radio', name:'mode', value:v, checked:v === mode}), label));
@@ -494,7 +639,7 @@ function modeForm(read, mode) {
     el('p', {class:'help'}, 'This applies to identifiers sent from now on. Identifiers already sent stay with the broker.'), el('fieldset', {}, el('legend', {class:'visually-hidden'}, 'Disclosure mode'), ...radios), box,
     el('div', {class:'actions'}, button));
   form.addEventListener('submit', e => { e.preventDefault(); submit(button, box, 'hushgrove.preferences.set_disclosure_mode', {mode:form.querySelector('input[name=mode]:checked').value}, read.version, 'Disclosure setting saved.'); });
-  return form;
+  return keep(form, 'mode');
 }
 
 // Authorized parties.
@@ -510,7 +655,7 @@ function authorizeForm(read, policy, acct, bs) {
   const kind = select('party_kind', Object.entries(PARTY_KIND), 'removal_service');
   const actions = Object.entries(ACTION).map(([v, label]) => el('label', {class:'choice'}, el('input', {type:'checkbox', name:'actions', value:v}), label));
   const scope = select('brokers', [['all', 'All brokers'], ['list', 'Only the brokers I choose']], 'all');
-  const picks = bs.filter(b => b.broker_status === 'registered').map(b => el('label', {class:'choice'}, el('input', {type:'checkbox', value:b.id}), b.name));
+  const picks = bs.filter(b => b.broker_status === 'registered').map(b => el('label', {class:'choice'}, el('input', {type:'checkbox', name:'broker', value:b.id}), b.name));
   const chooser = el('div', {class:'choices compact', hidden:true}, ...picks);
   scope.addEventListener('change', () => { chooser.hidden = scope.value !== 'list'; });
   const expires = el('input', {name:'expires_on', type:'date', required:true, min:today}), signature = el('input', {name:'signature', required:true, autocomplete:'off'});
@@ -522,12 +667,16 @@ function authorizeForm(read, policy, acct, bs) {
     field('Expires on', expires, 'No more than 365 days from today.'), field('Signature', signature, 'Type your verified legal name to sign.'), box, el('div', {class:'actions'}, button));
   form.addEventListener('submit', e => {
     e.preventDefault();
+    box.hidden = true;
+    const may = actions.map(a => a.querySelector('input')).filter(x => x.checked).map(x => x.value);
+    const chosen = picks.map(p => p.querySelector('input')).filter(x => x.checked).map(x => x.value);
+    if (!may.length) return show(box, {code:'choose_action'});
+    if (scope.value === 'list' && !chosen.length) return show(box, {code:'choose_party_broker'});
     submit(button, box, 'hushgrove.agent.authorize', {party_name:name.value, organization:org.value || null, party_kind:kind.value, party_email:email.value,
-      actions:actions.map(a => a.querySelector('input')).filter(x => x.checked).map(x => x.value),
-      brokers:scope.value === 'all' ? 'all' : picks.map(p => p.querySelector('input')).filter(x => x.checked).map(x => x.value),
-      expires_on:expires.value, consent_version:statement.version, signature:signature.value}, read.version, name.value + ' is now authorized.');
+      actions:may, brokers:scope.value === 'all' ? 'all' : chosen, expires_on:expires.value, consent_version:statement.version, signature:signature.value},
+      read.version, name.value + ' is now authorized.');
   });
-  return form;
+  return keep(form, 'authorize');
 }
 
 // Complaints.
@@ -561,13 +710,26 @@ async function newComplaint(read, query) {
     el('fieldset', {}, el('legend', {}, '2. Why are you complaining?'), el('div', {class:'choices'}, ...grounds), window),
     el('fieldset', {}, el('legend', {}, '3. Describe what happened'), field('Statement', statement, 'Up to 2,000 characters. Do not include identifiers you do not want the agency to keep.')),
     box, el('div', {class:'actions'}, button));
-  form.addEventListener('submit', async e => {
+  form.addEventListener('submit', e => {
     e.preventDefault();
-    const ground = grounds.map(l => l.querySelector('input')).find(i => i.checked)?.value || '';
-    await submit(button, box, 'hushgrove.complaint.file', {target:target.value, ground, statement:statement.value}, read.version,
+    box.hidden = true;
+    const ground = grounds.map(l => l.querySelector('input')).find(i => i.checked)?.value;
+    if (!target.value) return show(box, {code:'choose_target'});
+    if (!ground) return show(box, {code:'choose_ground'});
+    submit(button, box, 'hushgrove.complaint.file', {target:target.value, ground, statement:statement.value}, read.version,
       r => 'Your complaint was filed. The window for it ends on ' + fmtDay(r.window_ends_on) + '.', '#/complaints');
   });
-  return [el('p', {class:'crumbs'}, link('#/complaints', 'Complaints')), ...heading('File a complaint', 'Tell the Privacy Office of Norhaven about a data broker that did not follow the rules.'), form];
+  // A draft belongs to the link that opened the form, so a link for another request starts afresh.
+  keep(form, 'complaint?' + query);
+  // Laid out like the agency's complaint form: a centred two-line title, an introduction and a note, then the form.
+  return [el('h1', {class:'page-title centred'}, el('span', {}, 'Privacy Office of Norhaven'), el('span', {}, 'Complaint Form')),
+    el('p', {}, 'If a data broker did not follow Norhaven\'s rules on a request you sent through Hushgrove, you can file a complaint using this form.'),
+    el('p', {}, 'The Privacy Office of Norhaven enforces the data broker rules. It reviews each complaint, may direct the broker to comply, and tells you its decision. ' +
+      'It does not represent you and cannot act as your lawyer.'),
+    el('p', {}, 'A complaint must name a request you sent and a ground that applies to it, and it must be filed within 90 days of the date that gave the ground. ' +
+      'You can follow each complaint you file on the ', link('#/complaints', 'Complaints'), ' page.'),
+    el('p', {class:'note'}, 'NOTE: What you write in your statement may be shared with the broker during the review. Do not include identifiers you do not want the Privacy Office to keep.'),
+    form];
 }
 
 // Routing: each page has its own hash route, so reload, back, forward and a direct visit return the same page.
@@ -580,7 +742,8 @@ function parse() {
   return {page:PAGES[parts[0]] ? parts[0] : 'status', rest:parts.slice(1), query:new URLSearchParams(search || '')};
 }
 let ticket = 0;
-async function render() {
+// `navigated` is true when the route changed, so the page starts at the top or where Back left it.
+async function render(navigated = false) {
   const mine = ++ticket, {page, rest, query} = parse(), app = document.querySelector('#app');
   app.setAttribute('aria-busy', 'true');
   for (const a of document.querySelectorAll('nav.site-nav a')) a.setAttribute('aria-current', a.dataset.page === page ? 'page' : 'false');
@@ -592,10 +755,14 @@ async function render() {
       (account.verification.status === 'verified' ? 'Verified' : account.verification.status === 'expired' ? 'Verification expired' : 'Not verified');
     const nodes = await PAGES[page](read, rest, query);
     if (mine !== ticket) return;
-    const message = flash ? el('p', {class:'flash', id:'flash', role:'status', tabindex:'-1'}, flash) : null;
+    const refusal = !!flash?.refusal;
+    const message = flash ? el('p', {class:refusal ? 'flash refusal' : 'flash', id:'flash', role:refusal ? 'alert' : 'status', tabindex:'-1'}, refusal ? flash.text : flash) : null;
     flash = null;
     content().replaceChildren(...[message, ...nodes].filter(Boolean));
     document.title = TITLES[page] + ' · Hushgrove';
+    // The message of a write is brought into view, wherever on the page its form was.
+    if (message) { scrollTo(0, 0); message.focus({preventScroll:true}); message.scrollIntoView({block:'nearest'}); }
+    else if (navigated) scrollTo(0, history.state?.y || 0);
   } catch (error) {
     if (mine !== ticket) return;
     content().replaceChildren(el('h1', {class:'page-title'}, TITLES[page]), el('p', {class:'problem', role:'alert'}, explain(error)),
@@ -603,15 +770,30 @@ async function render() {
   } finally { if (mine === ticket) app.setAttribute('aria-busy', 'false'); }
 }
 function frame() {
-  document.querySelector('#app').replaceChildren(
-    el('a', {class:'skip', href:'#content'}, 'Skip to content'),
-    el('header', {class:'site-header'}, el('div', {class:'bar'}, el('div', {class:'brand'}, el('img', {src:'/logo.svg', alt:'', width:'44', height:'44'}),
-      el('div', {}, el('span', {class:'agency'}, 'Privacy Office of Norhaven'), el('span', {class:'portal'}, 'Hushgrove · Delete and correct what data brokers hold'))),
-      el('p', {class:'who', id:'who'}))),
-    el('nav', {class:'site-nav', 'aria-label':'Hushgrove'}, el('ul', {}, ...NAV.map(([id, label]) => el('li', {}, el('a', {href:'#/' + id, 'data-page':id}, label))))),
+  const q = el('input', {type:'search', name:'q', placeholder:'Search the data broker registry', 'aria-label':'Search the data broker registry'});
+  const search = el('form', {class:'site-search', role:'search'}, q, el('button', {type:'submit'}, 'Search'));
+  search.addEventListener('submit', e => {
+    e.preventDefault();
+    // A search opens the registry with every broker whose name matches, registered or not.
+    Object.assign(brokerDraft(), {q:q.value.trim(), kind:'', identifier_kind:'', status:''});
+    go('#/brokers');
+  });
+  // The skip link moves focus to the page's content without changing the route.
+  const skip = el('a', {class:'skip', href:'#content'}, 'Skip to content');
+  skip.addEventListener('click', e => { e.preventDefault(); content().focus(); });
+  // The agency's frame: a utility bar, the masthead with the site search, and the navigation.
+  document.querySelector('#app').replaceChildren(skip,
+    el('header', {class:'site-header'},
+      el('div', {class:'utility'}, el('div', {class:'bar'}, el('p', {class:'state'}, el('span', {class:'state-mark'}, 'Norhaven'), link('#/status', 'Home')),
+        el('p', {class:'who', id:'who'}))),
+      el('div', {class:'masthead'}, el('div', {class:'bar'}, el('a', {class:'brand', href:'#/status'}, el('img', {src:'/logo.svg', alt:'', width:'44', height:'44'}),
+        el('span', {}, el('span', {class:'agency'}, 'Privacy Office of Norhaven'), el('span', {class:'portal'}, 'Hushgrove · Delete and correct what data brokers hold'))), search)),
+      el('nav', {class:'site-nav', 'aria-label':'Hushgrove'}, el('ul', {}, ...NAV.map(([id, label]) => el('li', {}, el('a', {href:'#/' + id, 'data-page':id}, label)))))),
     el('main', {id:'content', tabindex:'-1'}, el('p', {}, 'Opening Hushgrove…')),
     el('footer', {class:'site-footer'}, el('div', {class:'bar'}, el('p', {}, 'Hushgrove is a synthetic portal of the fictional Privacy Office of Norhaven. Every person, broker and record in it is invented.'),
       el('ul', {}, el('li', {}, link('#/notices', 'Notices')), el('li', {}, link('#/complaints', 'Complaints')), el('li', {}, link('#/brokers', 'Data broker registry'))))));
+  // Leaving a page by a link records where it was, for Back.
+  document.addEventListener('click', e => { if (e.target.closest?.('a[href^="#/"]')) remember(); });
 }
 async function start() {
   frame();
@@ -624,7 +806,7 @@ async function start() {
     document.querySelector('#app').setAttribute('aria-busy', 'false');
     return;
   }
-  window.addEventListener('hashchange', render);
+  window.addEventListener('hashchange', () => render(true));
   await render();
 }
 start();

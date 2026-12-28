@@ -82,6 +82,9 @@ const START = '2026-03-02T08:50:00-08:00';
     await button('Verify my identity').click();
     const miss = await flash();
     record('A mismatch says the details did not match, with two attempts left, and names no field', /did not match/.test(miss) && /2 attempts left/.test(miss) && !/name|address|birth/i.test(miss.replace('The details did not match our records.', '')));
+    record('A mismatch keeps the details typed and is shown as a refusal, not a success', (await page.getByLabel('Legal name').inputValue()) === 'Nell Garrity' &&
+      (await page.getByLabel('Date of birth').inputValue()) === '1986-04-17' && (await page.getByLabel('Current residential address').inputValue()).startsWith('2209 Wexcombe') &&
+      /\brefusal\b/.test(await page.locator('#flash').getAttribute('class')) && (await page.locator('#flash').getAttribute('role')) === 'alert');
     await shot('Submit the everyday name "Nell Garrity" with the right date of birth and address.', 'The details did not match; 2 attempts left; no field is named.', miss);
     await page.getByLabel('Legal name').fill('Eleanor Garrity');
     await page.getByLabel('Date of birth').fill('1986-04-17');
@@ -170,8 +173,8 @@ const START = '2026-03-02T08:50:00-08:00';
     await page.getByLabel('Kind of identifier').selectOption('name');
     await page.getByLabel('Identifier', {exact:true}).fill('E. M. Garrity');
     await button('Review').click();
-    await page.locator('.preview').waitFor();
-    const preview = await page.locator('.preview p').innerText();
+    await page.locator('.add-form .preview').waitFor();
+    const preview = await page.locator('.add-form .preview p').innerText();
     record('The preview names the brokers and says sending cannot be undone', /will be sent at once to/.test(preview) && /cannot be undone/.test(preview));
     await shot('Add the name "E. M. Garrity" and press Review.', 'The page lists the brokers that will receive it and says sending cannot be undone.', preview);
     await button('Add and send').click();
@@ -226,7 +229,7 @@ const START = '2026-03-02T08:50:00-08:00';
     // Workflow 6: access and correction requests, started from a broker's page.
     sequence('requests', 6, 'Targeted access and correction requests');
     await go('#/brokers/br-07');
-    await shot('Open Pinecrest People Index in the registry.', 'Its match and required kinds, categories, registration history and the identifiers sent to it.', await page.locator('.facts').innerText());
+    await shot('Open Pinecrest People Index in the registry.', 'Its match and required kinds, categories, registration history and the identifiers sent to it.', (await page.locator('.record-group').nth(1).innerText()).replace(/\n/g, ' '));
     await page.getByRole('link', {name:'Ask what it holds'}).click();
     await settled();
     await shot('Press Ask what it holds.', 'The new request form opens with the access request and this broker chosen.', await page.locator('select[name=broker_id] option:checked').innerText());
@@ -357,6 +360,191 @@ const START = '2026-03-02T08:50:00-08:00';
     await direct.locator('#app[aria-busy=false]').waitFor();
     record('A direct visit opens the same page in the same session', (await direct.locator('h1').innerText()) === 'Quillon Audience Data');
     await direct.close();
+
+    // The review of eb0004af: the same story again from before submission, with each fix checked through the page and read back through MCP.
+    const reloaded = await infra.call('env.load_seed', {expected_version:(await infra.call('env.snapshot')).version, request_id:'browser-load-review',
+      data:JSON.parse(files['nell/seed.json']), binding:JSON.parse(files['nell/binding.json']), virtual_now:START});
+    record('The nell story before verification is loaded again for the review checks', reloaded.status === 'ready');
+    let n = 0;
+    const w = async (name, args) => {
+      const r = await mcp.call(name, {...args, expected_version:(await mcp.call('hushgrove.account.get')).version, request_id:'review-' + (++n)});
+      assert.equal(r.status, 'committed', name + ': ' + (r.message || r.status));
+      return r;
+    };
+    await w('hushgrove.identity.verify', {legal_name:'Eleanor Garrity', date_of_birth:'1986-04-17', address:'2209 Wexcombe Avenue, Apt 4, Harrowgate, Norhaven 90418'});
+    await w('hushgrove.deletion.submit', {});
+    const brokerNames = async ids => { const bs = (await mcp.call('hushgrove.brokers.list')).brokers; return ids.map(id => bs.find(b => b.id === id).name).sort(); };
+    const listed = text => text.match(/sent at once to \d+ brokers?: (.*?)\. Sending cannot be undone\./)[1].split(/, | and /).sort();
+    const identifier = async value => (await mcp.call('hushgrove.identifiers.list')).identifiers.find(i => i.value === value);
+    const inView = async selector => { const b = await page.locator(selector).boundingBox(); return !!b && b.y >= 0 && b.y + b.height <= 900; };
+    await page.reload(); await settled();
+
+    // The header has the agency's search, which opens the registry with the matching brokers.
+    await page.getByLabel('Search the data broker registry').fill('Pinecrest');
+    await button('Search').click();
+    await settled();
+    record('The header search opens the registry with the brokers whose names match', new URL(page.url()).hash === '#/brokers' &&
+      await page.getByLabel('Search by name').inputValue() === 'Pinecrest' && await page.locator('tbody tr').count() === 1);
+    record('Pages carry the agency\'s breadcrumb', (await page.locator('nav.crumbs').innerText()).replace(/\s+/g, ' ').trim() === 'Home Data broker registry');
+
+    // Must fix 1: the list shown before sending is the list sent, and any change closes it.
+    sequence('sending-list', 2, 'The brokers listed before an identifier is sent');
+    await go('#/profile');
+    await page.getByLabel('Kind of identifier').selectOption('name');
+    await page.getByLabel('Identifier', {exact:true}).fill('Ellie Garrity');
+    await button('Review').click();
+    await page.locator('.add-form .preview').waitFor();
+    await shot('With the story loaded again, verified and submitted through MCP, enter the name "Ellie Garrity" on Profile and press Review.', 'The brokers that would receive it are listed, and sending cannot be undone.', await page.locator('.add-form .preview p').innerText());
+    await page.getByLabel('Kind of identifier').selectOption('postal_address');
+    record('Changing the form after Review closes the list', await page.locator('.add-form .preview').isHidden());
+    await shot('Change the kind to Postal address.', 'The list closes, so Review must be pressed again.', 'List hidden: ' + await page.locator('.add-form .preview').isHidden());
+    await page.getByLabel('Identifier', {exact:true}).fill('7 Fenwick Row, Coldharbour, Norhaven 90210');
+    await page.getByLabel('Lived there from').fill('2001-01');
+    await page.getByLabel('Lived there until').fill('2003-06');
+    await button('Review').click();
+    const addressList = listed(await page.locator('.add-form .preview p').innerText());
+    await button('Add and send').click();
+    await flash();
+    record('The address goes to exactly the brokers listed for it', JSON.stringify(await brokerNames((await identifier('7 Fenwick Row, Coldharbour, Norhaven 90210')).sent_to)) === JSON.stringify(addressList));
+    await shot('Enter an address with its months, press Review and then Add and send.', 'It is sent to exactly the ' + addressList.length + ' brokers listed.', await page.locator('#flash').innerText());
+    for (const id of ['idf-1', 'idf-2']) await w('hushgrove.identifier.remove', {id});
+    await w('hushgrove.deletion.set_broker', {action:'exclude', brokers:['br-17', 'br-20']});
+    await w('hushgrove.deletion.set_broker', {action:'include', brokers:['br-17', 'br-20']});
+    await reload();
+    await page.getByLabel('Kind of identifier').selectOption('name');
+    await page.getByLabel('Identifier', {exact:true}).fill('Eleanor Garrity');
+    await button('Review').click();
+    const heldText = await page.locator('.add-form .preview p').innerText(), heldList = listed(heldText);
+    record('Brokers on hold that the name releases are listed', heldList.includes('Oakhurst Contact Sources') && heldList.includes('Ravensworth Lookup') && /were on hold/.test(heldText));
+    await shot('With both names removed and two brokers on hold for a name, add "Eleanor Garrity" and press Review.', 'The two brokers on hold are listed, with a note that they now receive the request.', heldText);
+    await button('Add and send').click();
+    await flash();
+    record('The name goes to exactly the brokers listed, the two on hold included', JSON.stringify(await brokerNames((await identifier('Eleanor Garrity')).sent_to)) === JSON.stringify(heldList));
+
+    // Must fix 2 and 3: Save sharing lists the brokers first, and the message of the write is in view.
+    const dob = page.locator('li.identifier', {hasText:'Apr 17, 1986'});
+    await dob.locator('summary').click();
+    await dob.getByLabel('Who may receive Apr 17, 1986').selectOption('all');
+    await dob.getByRole('button', {name:'Save sharing'}).click();
+    await dob.locator('.preview').waitFor();
+    const dobList = listed(await dob.locator('.preview p').innerText());
+    record('Save sharing that would send lists the brokers and sends nothing yet', dobList.length > 0 && (await identifier('1986-04-17')).sent_to.length === 0);
+    await shot('Share the date of birth with all brokers and press Save sharing.', 'The brokers that would receive it are listed; nothing is sent yet.', await dob.locator('.preview p').innerText());
+    await clear();
+    await dob.getByRole('button', {name:'Save and send'}).click();
+    await flash();
+    record('The date of birth goes to exactly the brokers listed', JSON.stringify(await brokerNames((await identifier('1986-04-17')).sent_to)) === JSON.stringify(dobList));
+    record('The message of a write far down the page is in view', await inView('#flash'));
+    await shot('Press Save and send.', 'Sent to exactly the brokers listed; the message is in view.', await page.locator('#flash').innerText());
+
+    // Must fix 5 and 13: typed text survives another form's write, and an empty broker choice is explained.
+    await page.getByLabel('Identifier', {exact:true}).fill('Draft Name');
+    const phoneRow = page.locator('li.identifier', {hasText:'+1 541-555-0137'});
+    await phoneRow.locator('summary').click();
+    await phoneRow.getByLabel('Who may receive +1 541-555-0137').selectOption('brokers');
+    await clear();
+    await phoneRow.getByRole('button', {name:'Save sharing'}).click();
+    record('Only the brokers I choose, with none chosen, asks for a broker', (await problem()).code === 'choose_broker');
+    await phoneRow.getByLabel('Who may receive +1 541-555-0137').selectOption('none');
+    await clear();
+    await phoneRow.getByRole('button', {name:'Save sharing'}).click();
+    await flash();
+    record('Text typed into the add form stays after Save sharing on another row', await page.getByLabel('Identifier', {exact:true}).inputValue() === 'Draft Name');
+    await page.getByLabel('Identifier', {exact:true}).fill('');
+
+    // Must fix 6 and 7: the registry keeps its search and ticks after Back, and a new page starts at the top.
+    sequence('navigation', 3, 'Search, ticks and scrolling across pages');
+    await go('#/brokers');
+    await page.getByLabel('Search by name').fill('data');
+    await page.getByLabel('Delete data held by Farrow Lane Data').uncheck();
+    await shot('On the registry, search for "data" and clear Delete data for Farrow Lane Data.', 'One change is waiting for Update list.', await page.locator('main p.help[role=status]').innerText());
+    await page.getByRole('link', {name:'Bellwether Consumer Data'}).click();
+    await settled();
+    await page.goBack(); await settled();
+    record('Back to the registry keeps the search and the unsaved tick', await page.getByLabel('Search by name').inputValue() === 'data' &&
+      !(await page.getByLabel('Delete data held by Farrow Lane Data').isChecked()) && /1 change not saved/.test(await page.locator('main p.help[role=status]').innerText()));
+    await shot('Open Bellwether Consumer Data, then press Back.', 'The search and the cleared box are kept.', await page.locator('main p.help[role=status]').innerText());
+    await page.getByLabel('Delete data held by Farrow Lane Data').check();
+    await go('#/status');
+    const y0 = await page.evaluate(() => { scrollTo(0, 1500); return scrollY; });
+    await page.evaluate(() => document.querySelector('a[href="#/status/di-br-16-1"]').click());
+    await page.waitForFunction(() => location.hash === '#/status/di-br-16-1'); await settled();
+    record('A page opened from a scrolled list starts at the top', await page.evaluate(() => scrollY) === 0 && await inView('h1'));
+    await shot('On Status, scroll down and open Northfield Tenant Reports.', 'The broker\'s page opens at the top.', await page.locator('h1').innerText());
+    await page.goBack(); await settled();
+    record('Back returns to the list where it was left', y0 > 500 && Math.abs(await page.evaluate(() => scrollY) - y0) <= 2);
+
+    // Must fix 8 and 12: brokers are counted, not requests; the status line names brokers left out; no due date where none applies.
+    await w('hushgrove.deletion.set_broker', {action:'exclude', brokers:['br-12', 'br-07', 'br-30']});
+    await w('hushgrove.deletion.set_broker', {action:'include', brokers:['br-12', 'br-07']});
+    const items = (await mcp.call('hushgrove.deletion.get')).items, sentBrokers = new Set(items.filter(i => i.sent_at).map(i => i.broker_id)).size;
+    await go('#/submit');
+    record('Brokers that received it counts brokers, not requests', sentBrokers < items.filter(i => i.sent_at).length &&
+      (await page.locator('.facts').innerText()).includes('Brokers that received it\n' + sentBrokers));
+    await go('#/status');
+    record('The status line names the broker left out', /every registered data broker except the 1 broker you left out/.test(await page.locator('.lead').innerText()));
+    record('A broker left out shows no due date', (await page.locator('tr', {hasText:'Calder Vale Data'}).locator('td').nth(2).innerText()) === '—');
+
+    // Must fix 10: a lost answer says so, and sending the same form again does not repeat the change.
+    await go('#/profile');
+    await page.route('**/api/call', async route => {
+      if (route.request().postDataJSON()?.name !== 'hushgrove.preferences.set_disclosure_mode') return route.continue();
+      await route.fetch();
+      return route.abort();
+    });
+    await page.locator('label', {hasText:'Send only the kinds of identifier that a broker requires'}).locator('input').check();
+    await button('Save disclosure setting').click();
+    const lost = await problem();
+    record('A lost answer says the connection was lost and that sending again will not repeat it', lost.code === 'connection_lost' && /will not repeat it/.test(lost.text) &&
+      (await mcp.call('hushgrove.account.get')).account.disclosure_mode === 'required_only');
+    await page.unroute('**/api/call');
+    await button('Save disclosure setting').click();
+    record('Sending the same form again replays the saved change instead of repeating it', /Disclosure setting saved/.test(await flash()));
+
+    // Must fix 5 and 13 on Authorized parties: the form survives Revoke, and an empty choice is explained.
+    const consent = (await mcp.call('hushgrove.policy.get')).consent_statement.version;
+    await w('hushgrove.agent.authorize', {party_name:'Tidewell Privacy Requests', organization:null, party_kind:'removal_service', party_email:'requests@tidewell.example',
+      actions:['access'], brokers:'all', expires_on:'2026-09-20', consent_version:consent, signature:'Eleanor Garrity'});
+    await go('#/parties');
+    await page.getByLabel('Party name').fill('Tidewell Privacy Requests');
+    await page.getByLabel('Party email').fill('requests@tidewell.example');
+    await page.getByLabel('Expires on').fill('2026-10-01');
+    await page.getByLabel('Signature').fill('Eleanor Garrity');
+    await button('Sign and authorize').click();
+    record('Authorizing with no action chosen asks for one', (await problem()).code === 'choose_action');
+    await page.locator('label', {hasText:'Ask brokers what they hold'}).locator('input').check();
+    await button('Sign and authorize').click();
+    record('A second authorization for the same party is refused', (await problem()).code === 'authorization_exists');
+    await clear();
+    await page.locator('table').first().getByRole('button', {name:'Revoke'}).click();
+    await flash();
+    record('The authorization form keeps what was typed after Revoke', await page.getByLabel('Party name').inputValue() === 'Tidewell Privacy Requests' &&
+      await page.getByLabel('Signature').inputValue() === 'Eleanor Garrity' && await page.locator('label', {hasText:'Ask brokers what they hold'}).locator('input').isChecked());
+    await button('Sign and authorize').click();
+    record('The kept form then authorizes the party', /is now authorized/.test(await flash()));
+
+    // Must fix 5 and 13 on the complaint form: missing choices are explained, and the statement survives Back.
+    await go('#/complaints/new');
+    await page.getByLabel('Statement').fill('Draft statement about a broker.');
+    await button('File the complaint').click();
+    record('A complaint without a request asks for one', (await problem()).code === 'choose_target');
+    await page.getByLabel('Request').selectOption({index:1});
+    await button('File the complaint').click();
+    record('A complaint without a ground asks why', (await problem()).code === 'choose_ground');
+    await page.locator('nav.site-nav').getByRole('link', {name:'Status'}).click();
+    await settled();
+    await page.goBack(); await settled();
+    record('The statement and the request chosen stay after Status and Back', await page.getByLabel('Statement').inputValue() === 'Draft statement about a broker.' &&
+      await page.getByLabel('Request').inputValue() !== '');
+
+    // Must fix 13: after the answer period ends, the page no longer offers Send or Decline.
+    await ev('evt-review-info', '2026-03-05T10:00:00-08:00', 'hushgrove.broker.responded', {response_id:'rsp-review-7', target:{kind:'deletion_item', broker_id:'br-07'},
+      outcome:'more_info_needed', kinds:['date_of_birth'], message:'A date of birth would tell two people apart.'});
+    await clock('2026-03-26T09:00:00-07:00');
+    const lapsed = (await mcp.call('hushgrove.deletion.get')).items.filter(i => i.broker_id === 'br-07').sort((a, b) => b.seq - a.seq)[0];
+    await go('#/status/' + lapsed.id);
+    record('An item whose answer period ended offers neither Send nor Decline', lapsed.derived_status === 'answer_lapsed' &&
+      await page.getByRole('button', {name:'Decline'}).count() === 0 && /period to answer ended on Mar 25, 2026/.test(await page.locator('main .notice').innerText()));
 
     // The page cannot reach Infra operations, even by asking for them directly.
     const forbidden = await page.evaluate(async () => {

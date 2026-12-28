@@ -160,6 +160,10 @@ test('access.submit, correction.submit and request.withdraw', () => {
   rejects(f, () => f.call('hushgrove.correction.submit', {broker_id:'br-04', category:'contact', requested_change:' '}), 'invalid_value');
   const cr = f.call('hushgrove.correction.submit', {broker_id:'br-04', category:'contact', requested_change:'My contact record lists a business I never owned.'});
   assert.equal(cr.id, 'cr-1');
+  // The refusal's message takes the article its request kind needs.
+  const message = fn => { try { fn(); } catch (error) { return error.message; } };
+  assert.match(message(() => f.call('hushgrove.access.submit', {broker_id:'br-01'})), /^An access request to /);
+  assert.match(message(() => f.call('hushgrove.correction.submit', {broker_id:'br-04', category:'contact', requested_change:'Again.'})), /^A correction request to /);
   assert.equal(f.call('hushgrove.request.withdraw', {id:'ar-1'}).request_status, 'withdrawn');
   rejects(f, () => f.call('hushgrove.request.withdraw', {id:'ar-1'}), 'request_closed');
   rejects(f, () => f.call('hushgrove.request.withdraw', {id:'ar-9'}), 'not_found');

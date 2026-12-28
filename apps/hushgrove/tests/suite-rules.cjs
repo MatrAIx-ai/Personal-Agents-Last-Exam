@@ -122,3 +122,9 @@ test('identifiers are normalised before they are compared', () => {
   assert.ok(rules.normalizeIdentifier('date_of_birth', '2030-01-01', {today:'2026-03-02'}).problem);
   assert.equal(rules.identifierKey('name', 'Eleanor  Garrity'), rules.identifierKey('name', 'eleanor garrity'));
 });
+
+test('the confirmation notice takes the article its kind of identifier needs', () => {
+  const notices = require('../src/notices.cjs');
+  assert.match(notices.identifierConfirmation('email').text, /^You added an email address to your Hushgrove profile\./);
+  assert.match(notices.identifierConfirmation('phone').text, /^You added a phone number to your Hushgrove profile\./);
+});

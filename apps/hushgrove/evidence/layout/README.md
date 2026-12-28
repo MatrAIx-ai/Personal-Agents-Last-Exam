@@ -1,6 +1,6 @@
 # Layout comparison with the agency's public pages
 
-All three scored pairs of the plan were measured and scored on 28 December 2026. Their average is **0.73** against the pass mark of 0.50, so the run reads **pass**. The score is a measurement, not the bar; what still differs by eye is listed below with its reason. The report page is [report/index.html](report/index.html). It opens from a checkout, because GitHub shows an HTML file as source.
+All three scored pairs of the plan were measured and scored on 28 December 2026, and the Hushgrove side was measured again on the same day after the implementation review. The average is now **0.84** against the pass mark of 0.50, so the run reads **pass**. The score is a measurement, not the bar; what still differs by eye is listed below with its reason. The report page is [report/index.html](report/index.html). It opens from a checkout, because GitHub shows an HTML file as source.
 
 | File | Contents |
 | :--- | :--- |
@@ -19,7 +19,9 @@ Both sides run the skill's own `FACTS` function from `skills/env/skills/gui-layo
 
 The reference pictures are screenshots of the window, scaled to 892 by 440 pixels. They illustrate the pages, and the scores come from the facts only. The Hushgrove pictures are the 2,400-pixel page pictures that `layout_facts.py` takes.
 
-The Hushgrove side was measured in a new run of the evaluation account `hushgrove-nell` at its clock, 2026-12-31T18:00:00-08:00, served by `node apps/hushgrove/dev/serve.cjs --run layout-nell --port 8795 --state-dir <temporary folder>`. The `broker` pair uses Pinecrest People Index, `br-07`. The App is the commit that adds this evidence. Before measuring, the main column's largest width was raised from 1,140 to 1,250 pixels in `gui/style.css`, to match the agency's page container. The first measurement, at 1,140 pixels, averaged 0.68 and also passed.
+The Hushgrove side was measured in a new run of the evaluation account `hushgrove-nell` at its clock, 2026-12-31T18:00:00-08:00, served by `node apps/hushgrove/dev/serve.cjs --run layout-nell --port 8795 --state-dir <temporary folder>`. The `broker` pair uses Pinecrest People Index, `br-07`. The App is the commit that adds this evidence.
+
+The review of commit `eb0004af` found that the pages did not yet read as the agency's pages at a glance. In answer, every page now has the agency's three-part header: a utility bar, the masthead with a search box for the registry, and the navigation. Every page except the status page, which is the home page, has the breadcrumb. The registry has an introduction, a highlighted note and an information card on the right. A broker's entry has a title band, headed groups, two columns of facts and chips. The complaint form has a centred two-line title, an introduction and a note before the form. All of these use Hushgrove's own brand and wording. Earlier measurements averaged 0.68 with a 1,140-pixel main column and 0.73 with a 1,250-pixel column.
 
 From the repository root, with the GUI started as above:
 
@@ -34,17 +36,18 @@ To measure the reference side again, open each page below in Chrome at the same 
 
 | Pair | Hushgrove page | Reference page, measured live on 2026-12-28 | Score | Workflows |
 | :--- | :--- | :--- | ---: | :--- |
-| `registry` | `#/brokers` | California Data Broker Registry, `https://cppa.ca.gov/data_broker_registry/`, with its filters and broker table | 0.79 | 3 |
-| `broker` | `#/brokers/br-07` | The same registry page with the first entry's View details dialog open | 0.70 | 3, 6 |
-| `complaint` | `#/complaints/new` | The agency's online complaint form, `https://cppa.ca.gov/webapplications/complaint`, empty and not submitted | 0.69 | 8 |
+| `registry` | `#/brokers` | California Data Broker Registry, `https://cppa.ca.gov/data_broker_registry/`, with its filters and broker table | 0.86 | 3 |
+| `broker` | `#/brokers/br-07` | The same registry page with the first entry's View details dialog open | 0.76 | 3, 6 |
+| `complaint` | `#/complaints/new` | The agency's online complaint form, `https://cppa.ca.gov/webapplications/complaint`, empty and not submitted | 0.90 | 8 |
 
 What still differs, from the structure tables in `layout-compare.txt`:
 
-- **Top bar.** The agency's band is 213 pixels: a "DROP is live" strip, the state bar, the agency header with its search box, and the navigation. Hushgrove's band is 138 pixels, with no announcement strip and no search box, because the portal has nothing to announce or search. With the details dialog open, the measured band on the reference shrinks to 150 pixels, so the `broker` pair agrees more on this fact.
-- **Content start on `registry` (48 percent).** Hushgrove's table starts with the Delete data check box column, which holds no text, so the page's text starts further right than the agency's, whose first column is the broker's name. The check box column is the plan's own design, taken from DROP's broker list.
-- **Rows on `broker` and `complaint`.** On `broker`, the reference is the registry table under a dialog, with 54-pixel rows of five cells. Hushgrove gives each broker a page of its own, as the plan's routes require, so the skill finds its short history rows instead. On `complaint`, the agency's form is a list of 39-pixel field rows, while Hushgrove's form groups its fields into three numbered fieldsets, which the skill reads as 152-pixel rows. The numbered sections follow the agency's form, but group several fields each.
-- **Colours.** These are listed but not scored. Hushgrove keeps its own green header, where the agency's header is white with a dark state bar.
-- The scorer notes that `registry` is "more alike" the `broker` reference, and `broker` the `complaint` reference. The two registry references are the same page, with and without the dialog, and the agency's pages share one template. Each pair was checked against its pictures and shows the intended page.
+- **Top bar.** The agency's band is 213 pixels: a "DROP is live" strip, the state bar, the agency header with its search box, and the navigation. Hushgrove's band is now 158 pixels, with the same three parts but no announcement strip, because the portal has nothing to announce. With the details dialog open, the measured band on the reference shrinks to 150 pixels, so the `broker` pair agrees closely on this fact.
+- **Content start on `registry` (72 percent).** Hushgrove's table starts with the Delete data check box column, which holds no text, so the page's text starts further right than the agency's, whose first column is the broker's name. The check box column is the plan's own design, taken from DROP's broker list.
+- **Rows and width on `broker`.** The reference is the registry table under a dialog, with 54-pixel rows of five cells across the full page. Hushgrove gives each broker a page of its own, as the plan's routes require, so the skill reads the entry's headed groups as 176-pixel rows, and its text runs narrower than the table behind the dialog.
+- **Rows on `complaint` (76 percent).** The agency's form is a list of 39-pixel field rows. Hushgrove's form groups its fields into three numbered fieldsets, which follow the agency's numbered sections; the skill now reads their rows as 51 pixels.
+- **Colours.** These are listed but not scored. Hushgrove keeps its own green utility bar and a pale green masthead, where the agency has a dark blue state bar and a white header.
+- The scorer notes that `registry` is "more alike" the `broker` reference. The two registry references are the same page, with and without the dialog. The pair was checked against its pictures and shows the intended page.
 
 ## The eight pairs that are not applicable
 

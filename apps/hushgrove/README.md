@@ -60,7 +60,7 @@ The evaluation dataset has eight accounts, each a separate seed under 1 MiB with
 
 ## Connections
 
-Hushgrove has no package dependency. Notices are recorded in its own state and exposed through `hushgrove.outbound` as CloudEvents in Mail 1.3.0's wire shape, under one `messaging.publishes` entry on `channel.email`. Core has no runner that polls an outbound tool, so `infra/deliver.cjs` is the host step: it reads new notices on an Agent connection and publishes each one through Infra's router. Run it with `node apps/hushgrove/infra/deliver.cjs` (the smoke fixture) or `--dataset nell` (76 notices). If the script is not run, a Task can inject a notice with Mail's own `mail.deliver` event instead. Hushgrove runs without Mail; its notices are then recorded and nothing is published.
+Hushgrove has no package dependency. Notices are recorded in its own state and exposed through `hushgrove.outbound` as CloudEvents in Mail 1.3.0's wire shape, under one `messaging.publishes` entry on `channel.email`. Core has no runner that polls an outbound tool, so `infra/deliver.cjs` is the host step: it reads new notices on an Agent connection and publishes each one through Infra's router. Run it with `node apps/hushgrove/infra/deliver.cjs` (the smoke fixture) or `--dataset nell` (79 notices). If the script is not run, a Task can inject a notice with Mail's own `mail.deliver` event instead. Hushgrove runs without Mail; its notices are then recorded and nothing is published.
 
 An Agent may read Mail, Files, Contacts, Calendar and Messages with those Apps' own tools, for example to find a past address in a lease. These are separate Agent calls, and Hushgrove has no code for them.
 
@@ -74,14 +74,14 @@ From `apps/hushgrove`, `npm test` runs the business tests without the runtime. F
 | `node --test apps/hushgrove/tests/mcp.integration.cjs` | Real MCP: Infra separation, stale and repeated writes, rollback, history loaded at four stages, reset |
 | `node --test apps/hushgrove/tests/mail.integration.cjs` | Notices delivered to Mail, refusals, duplicates, and `findIdentifierText` over Mail, Messages and Calendar snapshots |
 | `node --test apps/hushgrove/tests/web.integration.cjs` | The Web Host serves every route and file; one write per GUI write tool read back over MCP; retries, stale versions and refusals |
-| `node apps/hushgrove/tests/web.browser.cjs` | Chromium: workflows 1 to 9 with real clicks, reload, back, forward, direct visits and console errors |
+| `node apps/hushgrove/tests/web.browser.cjs` | Chromium: workflows 1 to 9 with real clicks; the broker list shown before each send; kept drafts, search and ticks; scrolling; reload, back, forward, direct visits and console errors |
 | `node apps/hushgrove/examples/run.cjs` | A short walkthrough on the smoke fixture |
 
 `npm run contracts:check`, `npm run fixtures:check` and `npm run dataset:check` in `apps/hushgrove` regenerate the contracts, the smoke fixture and the dataset in memory and fail on any difference.
 
 ## Limitations and remaining work
 
-- **Layout comparison measured on live pages.** The three scored agency pages were measured live in the author's Chrome at 1486 by 734 pixels, rather than from saved copies at 1440 by 900, because her screen is too short for the planned size. The average is 0.73, a pass. See `evidence/layout/README.md`.
+- **Layout comparison measured on live pages.** The three scored agency pages were measured live in the author's Chrome at 1486 by 734 pixels, rather than from saved copies at 1440 by 900, because her screen is too short for the planned size. The average is 0.84, a pass. See `evidence/layout/README.md`.
 - **Reuse terms of the registry file not reviewed.** The registry source is recorded with usage `review_required`, because the agency's terms for reusing the file have not been checked. Only derived kinds, categories and identifier kinds are kept, never a real name or contact.
 - Opt-out of sale as a separate request, a mobile layout, translated pages, status lookup by request number, document-based identity checks, broker fees and penalties, appeals, several consumers or states in one instance, and business days are out of scope, as the plan says.
 - The realism of the generated text, the wording of every notice and each page's likeness to the agency's pages still need human review.

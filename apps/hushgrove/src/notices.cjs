@@ -18,11 +18,11 @@ function record(data, {type, at, object_type, object_id, title, text}) {
 
 const day = (date) => new Intl.DateTimeFormat('en-US', {timeZone:'UTC', dateStyle:'long'}).format(new Date(date + 'T00:00:00Z'));
 const WHAT = {deletion_item:'your deletion request', access_request:'your request to see the data it holds', correction_request:'your correction request'};
-const KIND_WORD = {email:'email address', phone:'phone number'};
+const KIND_WORD = {email:'email address', phone:'phone number'}, ARTICLE = {email:'an', phone:'a'};
 
 function identifierConfirmation(kind) {
   return {title:'Confirm your new ' + KIND_WORD[kind],
-    text:`You added an ${KIND_WORD[kind]} to your Hushgrove profile. It is not sent to any data broker until it is confirmed. Sign in to Hushgrove to see its status.`};
+    text:`You added ${ARTICLE[kind]} ${KIND_WORD[kind]} to your Hushgrove profile. It is not sent to any data broker until it is confirmed. Sign in to Hushgrove to see its status.`};
 }
 function brokerAnswer(brokerName, targetKind, response, zone) {
   const what = WHAT[targetKind], o = response.outcome;

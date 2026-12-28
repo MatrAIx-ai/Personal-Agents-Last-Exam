@@ -9,7 +9,9 @@ One page (`index.html`) and one controller (`src/app.js`), declared in `contribu
 - A form sends the version the page read. If anything changed since, Hushgrove refuses the write with `stale_version` and the page says so. An unchanged retry reuses its request ID, so a lost reply does not repeat a change.
 - Errors appear on the page where they happen, in words, and change nothing.
 - Dates are shown in the agency's time zone. Pages show brokers by name and identifiers by value, never raw IDs or status names.
-- After the deletion request is submitted, the add form first lists the brokers that will receive a new identifier and says that sending it cannot be undone.
+- After the deletion request is submitted, the add form and Save sharing first list the brokers that will receive the identifier and say that sending it cannot be undone. The list follows the App's own sending rule on the same reads the write is checked against, and any change to the form closes it.
+- What was typed into a form, and the registry's search, filters and unsaved ticks, stay when the page is drawn again after another write and when the person comes back to the page. They are kept in the tab's memory only. A new page starts at the top, and Back returns to where a page was left.
+- Every page has the agency's frame in Hushgrove's own brand: a utility bar, the masthead with a search box for the registry, the navigation and a breadcrumb.
 
 ## Files and limits
 
