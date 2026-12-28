@@ -1,0 +1,300 @@
+{
+  "schema_version": "pale.app-contribution.v1",
+  "contract_revision": "0.4.0",
+  "app_id": "porchswap",
+  "app_categories": [
+    "external"
+  ],
+  "runtime_manifest_ref": "app.json",
+  "interfaces": [
+    {
+      "interface_id": "agent-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "agent"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role agent",
+      "operations": [
+        {
+          "name": "porchswap.listing.search",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.listing.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.listing.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.listing.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.listing.set_status",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.offer.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.offer.make",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.offer.respond",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.thread.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.thread.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.thread.send",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.order.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.order.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.checkout.start",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.order.cancel",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.pickup.propose",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.pickup.respond",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.pickup.handoff",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.balance.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.payout.request",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.member.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.notification.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.account.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.report.submit",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "porchswap.member.block",
+          "effect": "write",
+          "caller": "agent"
+        }
+      ]
+    },
+    {
+      "interface_id": "infra-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "infra"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role infra",
+      "operations": [
+        {
+          "name": "env.reset",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.load_seed",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.apply_event",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.snapshot",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.event_status",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.validate_bundle",
+          "effect": "admin",
+          "caller": "infra"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "owner": "app",
+    "isolation_keys": [
+      "run_id",
+      "app_id"
+    ],
+    "seed_schema_ref": "schemas/seed.schema.json",
+    "snapshot_includes_assets": true,
+    "reset_scope": "app_instance",
+    "version_checks": "implemented",
+    "idempotent_writes": "implemented",
+    "concurrency_control": "Per-App lock and optimistic epoch/revision check",
+    "commit_confirmation": "committed + epoch/revision; failures preserve business state",
+    "outbox_atomic_with_business_state": "unsupported"
+  },
+  "events": {
+    "accepts": [
+      {
+        "type": "porchswap.member.offer",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "porchswap.member.message",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "porchswap.member.checkout",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "porchswap.member.handoff",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "porchswap.listing.import",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "porchswap.platform.notice",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "porchswap.account.code_issue",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "porchswap.pickup.no_show",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      }
+    ],
+    "emits": [],
+    "trigger_owner": "task_and_infra"
+  },
+  "shared_data": {
+    "identity_binding_ref": "fixtures/binding.json",
+    "account_model_ref": "schemas/seed.schema.json",
+    "cross_app_references": false,
+    "asset_catalog_refs": [
+      "assets.catalog.json"
+    ]
+  },
+  "gui_ref": "gui.json",
+  "notification_channels": [
+    "channel.email"
+  ],
+  "subscriptions": {
+    "business_owner": "source_app",
+    "routing_owner": "infra",
+    "task_binding_required": true,
+    "preferences_seed_ref": null,
+    "status": "unsupported"
+  },
+  "dependencies": {
+    "core_api": "1.2.0",
+    "required_apps": [],
+    "services": []
+  },
+  "extensions": [],
+  "asset_runtime": {
+    "implemented_descriptor_versions": [
+      "pale.asset-descriptor.v1"
+    ],
+    "implemented_mime_types": [],
+    "implemented_storage_adapters": [
+      "storage.file",
+      "storage.inline"
+    ],
+    "max_assets": 64,
+    "max_bundle_bytes": 1048576
+  },
+  "messaging": {
+    "publishes": [
+      {
+        "channel": "channel.email",
+        "schema_id": "urn:pale:email-message:2",
+        "schema_ref": "schemas/router-message.schema.json",
+        "status": "implemented",
+        "event_type": "org.pale.mail.notification.v1",
+        "payload_schema_id": "urn:pale:email-payload:1"
+      }
+    ],
+    "receives": [],
+    "envelope": "cloudevents/1.0"
+  }
+}

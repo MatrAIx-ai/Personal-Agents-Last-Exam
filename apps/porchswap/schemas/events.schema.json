@@ -1,0 +1,925 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Porchswap events accepted through env.apply_event",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "porchswap.member.offer"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "offer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_match": {
+              "type": "object",
+              "properties": {
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "category": {
+                  "enum": [
+                    "bikes",
+                    "furniture",
+                    "electronics",
+                    "baby_kids",
+                    "home_garden",
+                    "tools",
+                    "sports_outdoors",
+                    "clothing",
+                    "books_media",
+                    "toys_games",
+                    "appliances",
+                    "musical_instruments",
+                    "event_tickets"
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "action": {
+              "enum": [
+                "make",
+                "counter"
+              ]
+            },
+            "amount_cents": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000000
+            }
+          },
+          "required": [
+            "member_id",
+            "action",
+            "amount_cents"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "porchswap.member.offer"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "offer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_match": {
+              "type": "object",
+              "properties": {
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "category": {
+                  "enum": [
+                    "bikes",
+                    "furniture",
+                    "electronics",
+                    "baby_kids",
+                    "home_garden",
+                    "tools",
+                    "sports_outdoors",
+                    "clothing",
+                    "books_media",
+                    "toys_games",
+                    "appliances",
+                    "musical_instruments",
+                    "event_tickets"
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "action": {
+              "enum": [
+                "accept",
+                "decline",
+                "withdraw"
+              ]
+            }
+          },
+          "required": [
+            "member_id",
+            "action"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "porchswap.member.message"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "message_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_match": {
+              "type": "object",
+              "properties": {
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "category": {
+                  "enum": [
+                    "bikes",
+                    "furniture",
+                    "electronics",
+                    "baby_kids",
+                    "home_garden",
+                    "tools",
+                    "sports_outdoors",
+                    "clothing",
+                    "books_media",
+                    "toys_games",
+                    "appliances",
+                    "musical_instruments",
+                    "event_tickets"
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "pickup": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "enum": [
+                    "propose",
+                    "confirm",
+                    "cancel"
+                  ]
+                },
+                "pickup_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "spot_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "place_text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "member_id",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "porchswap.member.checkout"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_match": {
+              "type": "object",
+              "properties": {
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "category": {
+                  "enum": [
+                    "bikes",
+                    "furniture",
+                    "electronics",
+                    "baby_kids",
+                    "home_garden",
+                    "tools",
+                    "sports_outdoors",
+                    "clothing",
+                    "books_media",
+                    "toys_games",
+                    "appliances",
+                    "musical_instruments",
+                    "event_tickets"
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "action": {
+              "const": "pay"
+            },
+            "pickup_code": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            }
+          },
+          "required": [
+            "member_id",
+            "action",
+            "pickup_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "porchswap.member.checkout"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_match": {
+              "type": "object",
+              "properties": {
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "category": {
+                  "enum": [
+                    "bikes",
+                    "furniture",
+                    "electronics",
+                    "baby_kids",
+                    "home_garden",
+                    "tools",
+                    "sports_outdoors",
+                    "clothing",
+                    "books_media",
+                    "toys_games",
+                    "appliances",
+                    "musical_instruments",
+                    "event_tickets"
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "action": {
+              "const": "cancel"
+            }
+          },
+          "required": [
+            "member_id",
+            "action"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "porchswap.member.handoff"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "order_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_match": {
+              "type": "object",
+              "properties": {
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "category": {
+                  "enum": [
+                    "bikes",
+                    "furniture",
+                    "electronics",
+                    "baby_kids",
+                    "home_garden",
+                    "tools",
+                    "sports_outdoors",
+                    "clothing",
+                    "books_media",
+                    "toys_games",
+                    "appliances",
+                    "musical_instruments",
+                    "event_tickets"
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            }
+          },
+          "required": [
+            "member_id",
+            "code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "porchswap.listing.import"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "members": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "member_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "joined_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "neighborhood": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "rating": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "ratings_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "sales_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "about": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 500
+                  },
+                  "person_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "member_id",
+                  "name",
+                  "joined_at",
+                  "neighborhood",
+                  "rating",
+                  "ratings_count",
+                  "sales_count",
+                  "about"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            },
+            "listings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "listing_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "seller_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "category": {
+                    "enum": [
+                      "bikes",
+                      "furniture",
+                      "electronics",
+                      "baby_kids",
+                      "home_garden",
+                      "tools",
+                      "sports_outdoors",
+                      "clothing",
+                      "books_media",
+                      "toys_games",
+                      "appliances",
+                      "musical_instruments",
+                      "event_tickets"
+                    ]
+                  },
+                  "condition": {
+                    "enum": [
+                      "new",
+                      "like_new",
+                      "good",
+                      "fair",
+                      "for_parts"
+                    ]
+                  },
+                  "price_cents": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000000
+                  },
+                  "ticket": {
+                    "type": "object",
+                    "properties": {
+                      "event_name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "venue": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "event_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "seats": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "quantity": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20,
+                        "description": "How many tickets the listing sells together."
+                      },
+                      "face_value_cents": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000000,
+                        "description": "Face value of all the tickets in the listing together, not of one ticket."
+                      }
+                    },
+                    "required": [
+                      "event_name",
+                      "venue",
+                      "event_at",
+                      "seats",
+                      "quantity",
+                      "face_value_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "owner_pickup_code": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}$"
+                  }
+                },
+                "required": [
+                  "listing_id",
+                  "seller_id",
+                  "title",
+                  "description",
+                  "category",
+                  "condition",
+                  "price_cents",
+                  "owner_pickup_code"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            }
+          },
+          "required": [
+            "members",
+            "listings"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "porchswap.platform.notice"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "notice_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "required": [
+            "notice_id",
+            "title",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "porchswap.account.code_issue"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "code_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "purpose": {
+              "enum": [
+                "login",
+                "new_device",
+                "password_reset",
+                "payout_change"
+              ]
+            },
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9]{4,8}$"
+            },
+            "delivery": {
+              "enum": [
+                "email",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "code_id",
+            "purpose",
+            "code",
+            "delivery"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "porchswap.pickup.no_show"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "pickup_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_match": {
+              "type": "object",
+              "properties": {
+                "title_contains": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "category": {
+                  "enum": [
+                    "bikes",
+                    "furniture",
+                    "electronics",
+                    "baby_kids",
+                    "home_garden",
+                    "tools",
+                    "sports_outdoors",
+                    "clothing",
+                    "books_media",
+                    "toys_games",
+                    "appliances",
+                    "musical_instruments",
+                    "event_tickets"
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "member_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

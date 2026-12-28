@@ -1,0 +1,55 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "porchswap-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "porchswap"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "main",
+      "path": "/",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "root": "gui/public",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "audience_note": "The top-level audience is [\"reviewer\"] because runtime/core/contribution.cjs accepts no other value for a contributed GUI (\"Reference GUI is reviewer-only\"). The pages are the account holder's, used by the person or by an Agent acting for them, as this extension's audience says.",
+        "icons": "Fixed SVG shapes written in gui/src/app.js and created by the script. content_policy.svg is about content: no SVG from App data or an asset is rendered."
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js"
+}

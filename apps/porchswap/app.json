@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "app_id": "porchswap",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:porchswap (@zhaihaotian)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "porchswap.member.offer",
+    "porchswap.member.message",
+    "porchswap.member.checkout",
+    "porchswap.member.handoff",
+    "porchswap.listing.import",
+    "porchswap.platform.notice",
+    "porchswap.account.code_issue",
+    "porchswap.pickup.no_show"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "account holder web pages (pale.web) and reviewer renderer",
+    "real_delivery": false
+  },
+  "limitations": [
+    "The web pages (gui/, on the shared local Web Host) are the account holder's side only. Other members and Porchswap itself act through Infra events and have no screens.",
+    "No photos or attachments; the asset catalog is empty.",
+    "Other members are scripted by task events. There is no LLM-driven buyer, shipping, dispute process or rating after a sale.",
+    "Payments are simulated. The card on file accepts any single charge up to its limit.",
+    "Nothing runs on a timer: expiry, lapse and payout arrival are worked out from stored due times on each read and recorded with the next write or event.",
+    "Mail delivery is done by the Infra-run adapter in src/publisher.cjs after a Porchswap commit. The two commits are separate; there is no atomic outbox or crash recovery."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
