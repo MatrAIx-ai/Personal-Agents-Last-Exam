@@ -6,6 +6,7 @@
 // Usage: node scripts/fixture.cjs [--check]
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const media = require('./media.cjs');
+const portraits = require('./portraits.cjs');
 const {RULES, OFFICES} = require('./published.cjs');
 const root = path.resolve(__dirname, '..');
 const tools = require('../tools.json');
@@ -17,7 +18,7 @@ const assetId = (objectId, filename, sha) => 'att-' + crypto.createHash('sha256'
   .update(JSON.stringify(['merrowby', ACCOUNT, 'application', objectId, filename, sha])).digest('hex').slice(0, 40);
 
 function build() {
-  const photo = media.portrait('fixture-ada-2027'), photoFile = media.file('photo-ap-2.jpg', 'image/jpeg', photo.bytes);
+  const photo = portraits.forApplicant('fixture'), photoFile = media.file('photo-ap-2.jpg', 'image/jpeg', photo.bytes);
   const photoMeta = {filename:photoFile.filename, mime_type:'image/jpeg', size:photo.bytes.length, sha256:photoFile.sha256,
     asset_id:assetId('ap-2', photoFile.filename, photoFile.sha256), added_at:'2027-03-01T21:38:00-06:00', cause:'seed'};
   const draft = (id, over) => ({id, channel:'online', product:'book', service:'routine', return_delivery:'standard', name_to_print:NAME,

@@ -121,6 +121,16 @@ test('dataset: records cover every month of 2025 and 2026 on at least 300 distin
   assert.deepEqual(coverage.accounts.map(a => [a.account, a.distinct_dates]), index.accounts.map(a => [a.name, a.distinct_dates]));
 });
 
+// The text a JPEG carries outside its image data: its comment segments.
+function jpegComments(b) {
+  const out = [];
+  for (let i = 2; i + 4 < b.length && b[i] === 0xff && b[i + 1] !== 0xda;) {
+    const length = b.readUInt16BE(i + 2);
+    if (b[i + 1] === 0xfe) out.push(b.toString('latin1', i + 4, i + 2 + length));
+    i += 2 + length;
+  }
+  return out.join('\n');
+}
 test('dataset: every email address and host name ends in .example, and no local path appears', () => {
   const emails = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+/g, hosts = /https?:\/\/([^/\s"')]+)/g;
   const check = (text, where) => {
@@ -133,7 +143,11 @@ test('dataset: every email address and host name ends in .example, and no local 
     // The rule sources and office pages cite the State Department pages that the published values come from; they are not personal data.
     check(JSON.stringify({...seed, rules:{...seed.rules, sources:[]}, offices:seed.offices.map(o => ({...o, source_url:null}))}), entry.name + ' seed');
     for (const file of ['binding.json', 'assets.catalog.json']) check(fs.readFileSync(path.join(app, 'data/evaluation', entry.name, file), 'utf8'), entry.name + ' ' + file);
-    for (const asset of read(entry.name, 'assets.catalog.json').assets) check(fs.readFileSync(path.join(app, asset.storage.path)).toString('latin1'), asset.storage.path);
+    // A photo's compressed bytes can look like any text, so only its comment segments are read; a PDF is read whole.
+    for (const asset of read(entry.name, 'assets.catalog.json').assets) {
+      const bytes = fs.readFileSync(path.join(app, asset.storage.path));
+      check(asset.mime_type === 'image/jpeg' ? jpegComments(bytes) : bytes.toString('latin1'), asset.storage.path);
+    }
   }
   for (const file of ['index.json', 'coverage.json', 'coverage.md', 'README.md']) check(fs.readFileSync(path.join(app, 'data/evaluation', file), 'utf8'), file);
 });

@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const media = require('../scripts/media.cjs');
+const portraits = require('../scripts/portraits.cjs');
 const app = path.resolve(__dirname, '..'), root = path.resolve(app, '../..');
 const available = ['runtime/client.cjs', 'examples/apps/mail', 'apps/files'].every(p => fs.existsSync(path.join(root, p)));
 const report = {checks:[], sources:[]};
@@ -20,7 +21,8 @@ const ada = {person_id:'person-ada', name:'Ada Linden'};
 const binding = accounts => ({people:[ada], accounts, objects:{}});
 const CERTIFICATE = media.file('marriage-certificate.pdf', 'application/pdf',
   media.nameDocument({kind:'marriage_certificate', issuedOn:'2026-10-03', formerName:'Ada Linden', newName:'Ada Okafor', place:'Corvane'}));
-const portrait = media.portrait('files-integration-ada');
+// The closer crop of Ada's own CC0 portrait, a new photo she keeps in Files.
+const portrait = portraits.forApplicant('fixture', true);
 const PHOTO = media.file('passport-photo.jpg', 'image/jpeg', portrait.bytes, {image:{width:portrait.width, height:portrait.height}});
 
 test('a certificate from Mail and a photo from Files are attached to a Merrowby application with the same bytes', {skip:!available}, async () => {

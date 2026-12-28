@@ -16,6 +16,7 @@ const plugin = require('../plugin.cjs');
 const rules = require('../src/rules.cjs');
 const time = require('../src/time.cjs');
 const media = require('./media.cjs');
+const portraits = require('./portraits.cjs');
 const {RULES, OFFICES} = require('./published.cjs');
 
 const SEED = 'merrowby-evaluation-v1';
@@ -136,10 +137,9 @@ function replay(spec, until = CLOCK) {
     if (!card) fail('payment at ' + iso(when), 'no card on file is valid.');
     return card.id;
   }
-  // One or two portraits per applicant: the same drawing at two sizes, used in turn, so an answer to a photo request is a new file.
-  const portraits = [400, 360].map(size => media.portrait('merrowby-evaluation-' + account, size));
+  // Two crops of the applicant's own CC0 portrait, used in turn, so an answer to a photo request is a new file of the same person.
   function photo(filename) {
-    const p = portraits[uploads++ % 2];
+    const p = portraits.forApplicant(account, uploads++ % 2 === 1);
     return media.file(filename, 'image/jpeg', p.bytes, {image:{width:p.width, height:p.height}});
   }
   function nameDocumentFile(doc, former, filename, copy) {

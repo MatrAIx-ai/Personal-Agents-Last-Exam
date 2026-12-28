@@ -21,6 +21,7 @@ const app = path.resolve(__dirname, '..'), root = path.resolve(app, '../..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs')), {Client} = require(path.join(root, 'runtime/client.cjs'));
 const {EVENTS} = require('./support.cjs');
 const media = require('../scripts/media.cjs');
+const portraits = require('../scripts/portraits.cjs');
 const out = path.resolve(process.env.MERROWBY_WEB_REPORT_DIR || path.join(root, '.artifacts/merrowby-web'));
 const registry = path.join(app, 'registry.local.json');
 const ROUTES = ['#/home', '#/documents', '#/card', '#/fees', '#/times', '#/renew', '#/renew/ap-2/product', '#/renew/ap-2/name', '#/renew/ap-2/travel',
@@ -174,7 +175,7 @@ async function openRun(browser, run, errors) {
     record('Step 2 saves the address on the application', page.url().endsWith('/travel') && (await a.application('ap-2')).mailing_address.line2 === 'Unit 2');
     await a.redraw(() => a.button('Save and continue').click());
     record('Step 3 with unchanged answers moves on', page.url().endsWith('/photo'));
-    const photo = media.portrait('browser-photo-a').bytes;
+    const photo = portraits.forApplicant('fixture', true).bytes;
     await page.locator('input[type=file]').setInputFiles({name:'ada-renewal.jpg', mimeType:'image/jpeg', buffer:photo});
     record('A chosen photo is previewed', await page.locator('.photo-preview img').count() === 1);
     await a.redraw(() => a.button('Upload photo').click());
@@ -260,7 +261,7 @@ async function openRun(browser, run, errors) {
     await a.go('#/applications/ap-2');
     record('A correction shows its reason and deadline', (await page.locator('#section-correction').innerText()).includes('June 8, 2027') &&
       (await page.locator('#section-correction').innerText()).includes('Shadow on face'));
-    const corrected = media.portrait('browser-photo-b').bytes;
+    const corrected = portraits.forApplicant('fixture').bytes;
     await page.locator('#section-correction input[type=file]').setInputFiles({name:'ada-corrected.jpg', mimeType:'image/jpeg', buffer:corrected});
     await a.redraw(() => a.button('Send the new photo').click());
     ap2 = await a.application('ap-2');

@@ -10,7 +10,7 @@ The pages are for the applicant and for a computer-use agent acting for the appl
 
 - Node.js 18 or newer. No npm install is needed to serve the pages.
 - The public Web Host, `runtime/web/server.cjs`, from the same checkout. It reads the `pale.web` extension in `contribution/gui.json`, which names the page, the controller, the stylesheet and the icon.
-- The Host serves only those four files, `/shared/client.js` and `/shared/style.css`. Its content security policy allows scripts, styles and images from the same origin only. The controller therefore sets no inline style attribute and writes no markup strings, and the office map is drawn as SVG elements built in the page.
+- The Host serves only those four files, `/shared/client.js`, `/shared/style.css` and the files of the declared root folder `gui/public/`, which holds the office map. Its content security policy allows scripts, styles and images from the same origin only. The controller therefore sets no inline style attribute and writes no markup strings. The office map is the public-domain USGS National Map image `gui/public/usgs-central-us.jpg`, with the offices marked by SVG elements built in the page.
 - The browser talks to the Host's `/session`, `/api/tools` and `/api/call` endpoints only. A write needs the session cookie and the CSRF token that the session returns.
 - Browser tests need the repository's pinned Playwright and its Chromium.
 

@@ -2,7 +2,7 @@
 
 Twenty-four synthetic applicant accounts for Merrowby, covering 2025-01-01 to 2026-12-31 in America/Chicago. Each account is a separate seed for a separate run. Each applicant's two years were replayed through Merrowby's own tool and event handlers, so every status, fee, deadline and notice is the one a live run computes. Every seed reads as of 2026-12-31T18:00:00-06:00.
 
-Every record is synthetic. Passport applications are private government records with no public source, so no real applicant data was collected. Every applicant, street, town and carrier is invented, every account carries synthetic: true, every email address ends in .example, and card numbers are masked and start with 9. Photos are illustrated portraits drawn by scripts/media.cjs, and name documents are one-page PDFs marked as synthetic.
+Every record is synthetic. Passport applications are private government records with no public source, so no real applicant data was collected. Every applicant, street, town and carrier is invented, every account carries synthetic: true, every email address ends in .example, and card numbers are masked and start with 9. Photos are CC0 portraits of real stock models from Wikimedia Commons, listed with their sources in assets/portraits/sources.json and used only as the photos of fictional applicants. Name documents are one-page PDFs marked as synthetic.
 
 ## Accounts
 
@@ -56,7 +56,7 @@ Dates: 1032 dated occurrences on 337 distinct local dates, from 2025-01-02 to 20
 
 Each folder `data/evaluation/<account>/` holds four files. `seed.json` is the App data, `binding.json` names the applicant and the account, `clock.json` gives the initial virtual time, and `assets.catalog.json` describes the files whose bytes are kept. Those files are under `assets/evaluation/<account>/<application>/`. `index.json` lists each account with its counts and file hashes, `coverage.json` and `coverage.md` report the date coverage, and `contribution/dataset.evaluation.json` declares the dataset with the generator version, seed and output hashes.
 
-Files added in the 365 days before the clock keep their bytes, newest first, within 16 files and 400 KiB per seed. Older files, and repeated uploads of the same bytes, stay in the seed as metadata with their hash and asset_id null. In all 70 files were uploaded and 28 keep their bytes (675710 bytes). Each seed is under 1 MiB.
+Files added in the 365 days before the clock keep their bytes, newest first, within 16 files and 400 KiB per seed. Older files, and repeated uploads of the same bytes, stay in the seed as metadata with their hash and asset_id null. In all 70 files were uploaded and 28 keep their bytes (1144836 bytes). Each seed is under 1 MiB.
 
 ## Regenerate and check
 

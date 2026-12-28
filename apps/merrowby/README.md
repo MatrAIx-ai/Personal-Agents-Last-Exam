@@ -4,7 +4,7 @@ Merrowby is a resettable, synthetic passport portal of a fictional national pass
 
 Approved scope: [environment proposal](../../proposals/environment/merrowby-passport-renewal.md), approved at commit `94acd9a395f8cc999bc1b8e1320d4dfedfb2aa6d`. Runtime baseline: public runtime 1.6.0, Core API 1.2.0. App version 1.0.0. Interfaces: 23 MCP tools and a web GUI of fifteen pages served by the shared Web Host.
 
-All records are synthetic. Every applicant, street, town, card number and email address is invented; email addresses end in `.example`; stored card numbers are masked and start with 9. Applicant photos are illustrated portraits drawn by `scripts/media.cjs`; they depict no real person. The GUI follows the layout of the U.S. Department of State's public passport pages but keeps Merrowby's own name, wordmark, colours and wording. No seal, logo or text was copied.
+All records are synthetic. Every applicant, street, town, card number and email address is invented; email addresses end in `.example`; stored card numbers are masked and start with 9. Applicant photos are CC0 portraits of real stock models from Wikimedia Commons, each used only as the photo of a fictional applicant; `assets/portraits/sources.json` gives every photo's Commons page, author, licence and crop. The office map is a public-domain image from the USGS National Map. The GUI follows the layout of the U.S. Department of State's public passport pages but keeps Merrowby's own name, wordmark, colours and wording. No seal, logo or text was copied.
 
 ## Status
 
@@ -12,8 +12,7 @@ Version 1 builds the approved plan: the 23 Agent tools, the seven Infra events w
 
 Known gaps, named in the evidence index:
 
-- The layout comparison against the State Department's pages passes at the pass mark only (average 0.5001 over ten pairs); it was measured on the live pages at the author's Chrome window size rather than at the planned 1440 by 900. See [evidence/layout/README.md](evidence/layout/README.md).
-- Applicant photos are illustrated synthetic portraits rather than the real CC0 portraits the plan names; downloading those waits for the author's approval.
+- The layout comparison against the State Department's pages passes at the pass mark only (average 0.501 over ten pairs); it was measured on the live pages at the author's Chrome window size rather than at the planned 1440 by 900. See [evidence/layout/README.md](evidence/layout/README.md).
 - Three published rules differ in kind from the plan and the plan's workflows are kept (see "Rule values and their sources").
 - The dataset's shipment, carrier-scan and notice counts are below the plan's figures, which conflict with its own document count and with the approved carrier event; [data/evaluation/README.md](data/evaluation/README.md) gives the counts and the reasons.
 
@@ -148,8 +147,9 @@ Merrowby records eight notice types: renewal submitted, service upgraded, correc
 | :--- | :--- |
 | `src/` | Rule functions, derived values and selection, eligibility, tools, events, notices, views and seed checks |
 | `dev/contracts.cjs` | Generates `tools.json` and the seed, event and state schemas |
-| `scripts/` | Published rule values, synthetic media, the fixture writer, the dataset generator and the coverage report |
+| `scripts/` | Published rule values, name-document PDFs, the portrait pool and its one-time import, the fixture writer, the dataset generator and the coverage report |
 | `fixtures/`, `assets/fixture/` | Smoke fixture, binding, clock, policies and the fixture photo |
+| `assets/portraits/` | The 25 CC0 portraits, two crops each, with `sources.json` |
 | `data/evaluation/`, `assets/evaluation/` | The evaluation dataset of 24 accounts |
 | `gui/` | The web page and controller, see [gui/README.md](gui/README.md) |
 | `infra/` | The notice sender and router configurations |

@@ -153,12 +153,14 @@ function descriptor(index, outputs) {
         generation:{method:'simulation through the App handlers', tool:'apps/merrowby/' + GENERATOR.name, tool_version:GENERATOR.version, seed:GENERATOR.seed,
           parameters:{window:WINDOW, count_zone:ZONE, clock:CLOCK, accounts:index.accounts.map(a => a.name), files_per_seed:BUDGET.assets,
             bytes_per_seed:BUDGET.bytes, keep_files_days:KEEP_DAYS, output_sha256:outputs}}},
-      {source_id:'portraits', kind:'synthetic', description:'Illustrated head-and-shoulders portraits drawn and encoded as baseline JPEG by scripts/media.cjs: ' +
-        'one drawing per applicant at 400 and 360 pixels, used in turn so that an answer to a photo request is a new file. They depict no real person and ' +
-        'stand in for the real portraits under a free licence that the plan names, which have not been downloaded.',
-        uri:null, license:'MIT', usage:'permitted', collection:null,
-        generation:{method:'script', tool:'apps/merrowby/scripts/media.cjs', tool_version:'1.0.0', seed:'merrowby-evaluation-<account>',
-          parameters:{sizes:[400, 360], quality:82}}},
+      {source_id:'portraits', kind:'collected', description:'Applicant photos: 25 CC0 portraits from Wikimedia Commons (Unsplash and Pexels uploads), ' +
+        'downloaded on 2026-12-28 with the author\'s approval and cropped by scripts/import-media.cjs to two 400 by 400 head-and-shoulders crops each. ' +
+        'Each applicant has one fixed person (scripts/portraits.cjs), whose two crops are used in turn so that an answer to a photo request is a new file. ' +
+        'The people are real stock models; each is used only as the photo of a fictional applicant. assets/portraits/sources.json gives every photo\'s ' +
+        'Commons page, author, licence, crop and SHA-256.',
+        uri:'https://commons.wikimedia.org/', license:'CC0-1.0', usage:'permitted',
+        collection:{method:'Commons thumbnails downloaded with curl and cropped with macOS sips by scripts/import-media.cjs', collected_at:'2026-12-28T08:48:41Z'},
+        generation:null},
       {source_id:'name-documents', kind:'synthetic', description:'One-page PDF name documents (marriage certificates, a divorce decree and a court order) ' +
         'written by scripts/media.cjs, each headed SYNTHETIC DOCUMENT - NOT A REAL RECORD and under 6 KiB. The courts and counties named are invented.',
         uri:null, license:'MIT', usage:'permitted', collection:null,
@@ -201,7 +203,8 @@ function readme(index, cov) {
       `is the one a live run computes. Every seed reads as of ${CLOCK}.`, '',
     'Every record is synthetic. Passport applications are private government records with no public source, so no real applicant data was collected. ' +
       'Every applicant, street, town and carrier is invented, every account carries synthetic: true, every email address ends in .example, and card numbers ' +
-      'are masked and start with 9. Photos are illustrated portraits drawn by scripts/media.cjs, and name documents are one-page PDFs marked as synthetic.', '',
+      'are masked and start with 9. Photos are CC0 portraits of real stock models from Wikimedia Commons, listed with their sources in ' +
+      'assets/portraits/sources.json and used only as the photos of fictional applicants. Name documents are one-page PDFs marked as synthetic.', '',
     '## Accounts', '',
     row(['Folder', 'Applicant', 'Story', 'Applications at the clock']), row(['---', '---', '---', '---']),
     ...index.accounts.map(a => row([a.name, a.applicant + ' (' + a.state + ')', a.summary, list(a.counts.application_status)])), '',

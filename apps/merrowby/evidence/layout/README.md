@@ -1,6 +1,6 @@
 # Layout comparison
 
-The layout comparison with the U.S. Department of State's passport pages was run on 2026-12-28 with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-compare/SKILL.md`). All ten scored pairs were measured and scored. Their average is **0.5001**, at the pass mark of 0.50, so the run reads **pass**, and only just. The score is a measurement, not the bar; the low pairs are explained below. The report page is `report/index.html` (it opens from a checkout; GitHub shows HTML as source).
+The layout comparison with the U.S. Department of State's passport pages was run on 2026-12-28 with the `gui-layout-compare` skill (`skills/env/skills/gui-layout-compare/SKILL.md`). All ten scored pairs were measured and scored. Their average is **0.501**, at the pass mark of 0.50, so the run reads **pass**, and only just. The score is a measurement, not the bar; the low pairs are explained below. The report page is `report/index.html` (it opens from a checkout; GitHub shows HTML as source).
 
 | File | Contents |
 | :--- | :--- |
@@ -32,7 +32,7 @@ The Merrowby side was measured in the evaluation account `quintero` at its clock
 | `renew` | `#/renew` | Renew Your Passport Online, `https://travel.state.gov/en/passports/renew-replace/online.html` | 0.73 | 3 |
 | `status` | `#/applications/ap-1` | Check Your Application Status, `https://travel.state.gov/en/passports/after-you-apply/application-status.html` | 0.43 | 4, 5 |
 | `offices` | `#/offices` | Make an Appointment at a Passport Agency, `https://travel.state.gov/en/passports/apply/get-fast/make-appointment.html` | 0.49 | 6 |
-| `office` | `#/offices/of-2` | Chicago Passport Agency, `https://travel.state.gov/en/passports/apply/get-fast/make-appointment/chicago.html` | 0.37 | 6 |
+| `office` | `#/offices/of-2` | Chicago Passport Agency, `https://travel.state.gov/en/passports/apply/get-fast/make-appointment/chicago.html` | 0.38 | 6 |
 | `book` | `#/appointments/new` | Online Passport Appointment System, `https://passportappointment.travel.state.gov/`, first page only | 0.51 | 6 |
 | `report` | `#/report` | U.S. Passport Form Filler, `https://pptform.state.gov/`, first page only | 0.09 | 7 |
 
@@ -40,7 +40,7 @@ What still differs, from the structure tables in `layout-compare.txt`:
 
 - **Top bar.** The State Department pages carry a 300-pixel band (an official-site strip, a two-line alert about agency closures, the header and the navigation); Merrowby's band is 189 pixels, with no alert. This lowers every pair from `home` to `office` by the same amount.
 - **Page cards.** The skill finds a row of six small cards (233 by 83 pixels) on most State Department pages, where Merrowby has a row of three larger "Related information" cards. This is the main gap on `times`, `fees`, `status` and `offices`.
-- **`office` (0.37).** The skill finds a two-column layout on the Chicago page that Merrowby's office page does not have; Merrowby's page is one column, with the released slots in a table.
+- **`office` (0.38).** The skill finds a two-column layout on the Chicago page that Merrowby's office page does not have; Merrowby's page is one column, with the released slots in a table.
 - **`report` (0.09).** The Form Filler's first page is a narrow acknowledgement form with too little text for the skill to find a content column, and no cards. Merrowby's report page has a content column and three cards, so most of its structures have nothing to agree with. By eye the two pages share the header and a single narrow form; the measurement does not capture that.
 - The scorer notes for most pairs that the Merrowby page is "more alike" another reference page. The State Department's information pages share one template, so their facts are close to each other; each pair was checked against its screenshot and shows the intended page.
 

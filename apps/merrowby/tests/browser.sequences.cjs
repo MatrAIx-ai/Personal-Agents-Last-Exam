@@ -17,6 +17,7 @@ const app = path.resolve(__dirname, '..'), root = path.resolve(app, '../..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs')), {Client} = require(path.join(root, 'runtime/client.cjs'));
 const {EVENTS, AP2_TOTAL} = require('./support.cjs');
 const media = require('../scripts/media.cjs');
+const portraits = require('../scripts/portraits.cjs');
 const manifest = require(path.join(app, 'app.json'));
 const evidence = path.join(app, 'evidence/gui'), pages = path.join(evidence, 'pages');
 const registry = path.join(app, 'registry.local.json');
@@ -167,7 +168,7 @@ async function renewalSequence(browser) {
   const seq = sequence('renewal', 'Continue the draft, change the service, add a photo and submit', 3,
     'Renew online and the six renewal steps for draft AP-2, ending with the submission and its payment.');
   const r = await openRun(browser, seq.id);
-  const photo = media.portrait('sequence-renewal').bytes;
+  const photo = portraits.forApplicant('fixture', true).bytes;
   try {
     await r.go('#/renew');
     await frame(r, seq, {action:'Open "Renew online".', expected:'The conditions for online renewal, the warning that submitting cancels the current passport, and the draft in progress with Continue and Discard.',
@@ -274,7 +275,7 @@ async function statusSequence(browser) {
   const seq = sequence('status', 'Follow the application: a photo correction, approval, mailing and delivery', 4,
     'Application status pages. AP-2 is submitted through the Agent tools first; the agency and carrier events of tests/support.cjs then move it on.');
   const r = await openRun(browser, seq.id);
-  const photo = media.portrait('sequence-correction').bytes;
+  const photo = portraits.forApplicant('fixture', true).bytes;
   const shipments = async () => (await r.app2()).shipments.map(s => s.id + ' ' + s.document_kind + ' ' + s.method + ' ' + s.status + ', expected ' + s.expected_on + ', scans ' + s.scans.length);
   try {
     await submitAp2(r);
@@ -380,7 +381,7 @@ async function appointmentsSequence(browser) {
   try {
     await r.event(EVENTS['evt-sr-4']);
     await r.go('#/offices');
-    await frame(r, seq, {action:'Open "Urgent travel".', expected:'The offices on a map drawn from their own coordinates, then a table with address, services and hours.', focus:'#section-find', limit:8,
+    await frame(r, seq, {action:'Open "Urgent travel".', expected:'The offices marked on a USGS National Map image, then a table with address, services and hours.', focus:'#section-find', limit:8,
       mcp:async () => (await r.get('merrowby.offices.list')).offices.map(o => 'Agent merrowby.offices.list: ' + o.id + ' ' + o.name)});
     await r.redraw(() => r.page.locator('#section-find table').getByRole('link', {name:'Chicago Passport Office'}).click());
     await frame(r, seq, {action:'Click "Chicago Passport Office".', expected:'The office\'s address, hours, location and its released times for the next two weeks.', focus:'#section-slots', limit:10, scroll:'#section-slots',
@@ -475,7 +476,7 @@ async function noticesSequence(browser) {
     await submitAp2(r);
     await r.event(EVENTS['evt-sc-1']);
     await r.event(EVENTS['evt-cr-1']);
-    await r.write('merrowby.application.photo.set', {id:'ap-2', file:media.file('ada-corrected.jpg', 'image/jpeg', media.portrait('sequence-notices').bytes, {image:{width:400, height:400}})});
+    await r.write('merrowby.application.photo.set', {id:'ap-2', file:media.file('ada-corrected.jpg', 'image/jpeg', portraits.forApplicant('fixture', true).bytes, {image:{width:400, height:400}})});
     await r.event(EVENTS['evt-ap-1']);
     await r.event(EVENTS['evt-dm-1']);
     await r.redraw(() => r.page.locator('.utility').getByRole('link', {name:/Notices/}).click());

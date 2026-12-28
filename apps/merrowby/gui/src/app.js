@@ -1253,17 +1253,19 @@ async function accountPage(params, m, rd) {
       section('email', 'Change your contact email', can('merrowby.profile.update') ? emailForm : para(acc.contact_email))]};
 }
 
-// Offices, drawn on a map built from the offices' own coordinates. No tiles or outside images.
-const OUTLINE = 'M-16 76L10 80L17 63L496 63L503 54L593 84L614 78L676 108L683 117L697 126L718 193L706 212L716 221L777 195L774 184L822 180L833 162L852 149L907 149L919 141L933 113L947 96L972 104L972 134L985 154L954 165L930 177L923 201L916 208L933 219L909 227L883 232L864 245L864 260L848 281L845 292L831 318L824 325L838 361L819 372L796 389L774 405L762 413L735 465L739 485L749 508L760 545L753 578L741 580L729 550L711 519L713 498L697 476L685 474L663 472L631 467L610 465L593 469L598 491L577 493L555 485L520 480L503 489L473 511L461 524L458 560L428 550L407 513L388 478L360 495L334 482L300 435L270 435L270 446L220 446L156 420L116 420L93 394L55 374L32 331L22 307L-1 262L-8 236L-13 197L-4 123Z';
+// Offices, marked on a USGS National Map image served with the page (gui/public). Each office's
+// position is stored in pixels on that 960 by 720 image, so no tiles or outside images are fetched.
+const MAP = {src:'/usgs-central-us.jpg', width:960, height:720};
 function officeMap(offices, focus) {
-  const map = svg('svg', {viewBox:'-30 40 1030 560', class:'map', role:'group', 'aria-label':'Map of passport offices'});
-  map.append(svg('path', {d:OUTLINE, class:'land'}));
+  const map = svg('svg', {viewBox:'0 0 ' + MAP.width + ' ' + MAP.height, class:'map', role:'group', 'aria-label':'Map of passport offices'});
+  map.append(svg('image', {href:MAP.src, x:0, y:0, width:MAP.width, height:MAP.height}));
   for (const o of offices) {
     const marker = svg('a', {href:'#/offices/' + encodeURIComponent(o.id), class:'marker' + (o.id === focus ? ' focus' : ''), 'aria-label':o.name});
-    marker.append(svg('title', {}, o.name), svg('circle', {cx:o.map.x, cy:o.map.y, r:12}), svg('text', {x:o.map.x + 18, y:o.map.y + 7}, o.town));
+    marker.append(svg('title', {}, o.name), svg('circle', {cx:o.map.x, cy:o.map.y, r:11}), svg('text', {x:o.map.x + 16, y:o.map.y - 12}, o.town));
     map.append(marker);
   }
-  return el('figure', {class:'map-figure'}, map, el('figcaption', {}, focus ? 'Location of this office.' : 'Passport offices. Select an office for its hours and available times.'));
+  return el('figure', {class:'map-figure'}, map, el('figcaption', {}, (focus ? 'Location of this office.' : 'Passport offices. Select an office for its hours and available times.') +
+    ' Map: USGS The National Map.'));
 }
 const hoursList = hours => el('ul', {class:'hours'}, hours.map(h => el('li', {}, listText(h.days.map(d => WEEKDAYS[d - 1])) + ': ' + fmtClock(h.opens) + ' to ' + fmtClock(h.closes))));
 const servicesText = list => listText(list.map(s => OFFICE_SERVICE[s] || plain(s)));

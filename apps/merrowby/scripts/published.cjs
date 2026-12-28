@@ -34,18 +34,19 @@ const RULES = {
 };
 
 const page = slug => BASE + '/apply/get-fast/make-appointment/' + slug + '.html';
+// map is the office's position in pixels on gui/public/usgs-central-us.jpg (960 by 720, Web Mercator), from its town's coordinates.
 const OFFICES = [
   {id:'of-1', name:'Minneapolis Passport Office', street:'212 3rd Ave S', town:'Minneapolis', state:'MN', postal_code:'55401',
     time_zone:'America/Chicago', services:['urgent_travel', 'visa_travel'], hours:[{days:[1, 2, 4, 5], opens:'08:00', closes:'15:30'}, {days:[3], opens:'08:30', closes:'15:30'}],
-    map:{x:520, y:150}, source_url:page('minneapolis'), accessed_on:ACCESSED},
+    map:{x:456, y:68}, source_url:page('minneapolis'), accessed_on:ACCESSED},
   {id:'of-2', name:'Chicago Passport Office', street:'101 Ida B. Wells Drive', town:'Chicago', state:'IL', postal_code:'60605',
     time_zone:'America/Chicago', services:['urgent_travel', 'visa_travel'], hours:[{days:[1, 2, 3, 5], opens:'08:00', closes:'15:00'}, {days:[4], opens:'10:00', closes:'15:00'}],
-    map:{x:620, y:215}, source_url:page('chicago'), accessed_on:ACCESSED},
+    map:{x:633, y:203}, source_url:page('chicago'), accessed_on:ACCESSED},
   {id:'of-3', name:'Dallas Passport Office', street:'Earle Cabell Federal Building', town:'Dallas', state:'TX', postal_code:'75242',
     time_zone:'America/Chicago', services:['urgent_travel', 'visa_travel'], hours:[{days:[1, 2, 3, 4], opens:'08:00', closes:'15:00'}, {days:[5], opens:'09:00', closes:'15:00'}],
-    map:{x:470, y:420}, source_url:page('dallas'), accessed_on:ACCESSED},
+    map:{x:345, y:564}, source_url:page('dallas'), accessed_on:ACCESSED},
   {id:'of-4', name:'New Orleans Passport Center', street:'One Canal Place', town:'New Orleans', state:'LA', postal_code:'70130',
     time_zone:'America/Chicago', services:['urgent_travel', 'visa_travel'], hours:[{days:[1, 2, 3, 4, 5], opens:'08:00', closes:'15:30'}],
-    map:{x:600, y:470}, source_url:page('new-orleans'), accessed_on:ACCESSED}
+    map:{x:557, y:668}, source_url:page('new-orleans'), accessed_on:ACCESSED}
 ];
 module.exports = {ACCESSED, SOURCES, RULES, OFFICES};
