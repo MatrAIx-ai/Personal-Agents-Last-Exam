@@ -39,7 +39,7 @@ const DEFS = [
   ['news.get', true, 'One news release.', {}, [], []],
   ['warnings.list', true, 'List product safety warnings.', {}, [], []],
   ['warnings.get', true, 'One product safety warning.', {}, [], []],
-  ['account.get', true, 'The active consumer: profile, alert preferences and record counts. The account and household are generated.', {}, [], ['account']],
+  ['account.get', true, 'The active consumer: profile, alert preferences and record counts, plus as_of (the run\'s current time). The account and household are generated.', {}, [], ['account']],
   ['products.list', true, 'My Products: household products the consumer owns, with model, UPC, serial, purchase date, store, order reference, user and gift recipient.', {}, [], ['products']],
   ['products.get', true, 'One product in My Products.', { product_id: ID }, ['product_id'], ['product']],
   ['products.check_recalls', true, 'Match My Products (or one product) against the recalls visible at the current time. Each product gets exact, possible, unknown (insufficient data), mismatch (confirmed mismatch only) or no_match, with per-field evidence (manufacturer, product, UPC, model, sold-date window, retailer as support). Only exact may be claimed. No match is never proof of safety.', { product_id: ID }, [], ['checked_at', 'results', 'claim_rule', 'note']],

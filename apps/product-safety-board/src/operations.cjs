@@ -79,7 +79,7 @@ const handlers = {
   'recalls.search': (d, now, a) => C.search(a, d.content, now),
   'recalls.get': (d, now, a) => ({ recall: C.detail(C.find(a.recall_id, d.content, now), d.content, now), saved: d.saved.some(s => s.recall_id === a.recall_id) }),
   'recalls.categories': (d, now) => C.categories(d.content, now),
-  'account.get': (d, now, a, ctx) => ({ account: account(d, now, ctx) }),
+  'account.get': (d, now, a, ctx) => ({ account: account(d, now, ctx), as_of: now }),
   'products.list': d => ({ products: copy(d.products) }),
   'products.check_recalls': (d, now, a) => {
     const list = a.product_id ? [byId(d.products, 'product_id', a.product_id, 'Product')] : d.products;

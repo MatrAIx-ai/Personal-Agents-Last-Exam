@@ -23,6 +23,9 @@
   "dependencies": [],
   "event_types": [
     "psb.recall.publish",
+    "psb.recall.update",
+    "psb.recall.remedy_change",
+    "psb.claim.status_change",
     "psb.notification.delivery_recorded"
   ],
   "capabilities": {
@@ -30,17 +33,17 @@
       "synthetic"
     ],
     "resources": false,
-    "ui": "web app (shared Web Host), not wired yet",
+    "ui": "web app on the shared Web Host (pale.web extension)",
     "real_delivery": false
   },
   "limitations": [
     "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment with no real delivery or payment. The recall records themselves are real (CPSC Recall Retrieval Web Service, 996 records, RecallDate 2025-01-02 to 2026-12-17, queried through 2026-12-27); only the consumer accounts and households are generated.",
     "Coverage gap: recalls dated 2026-12-28 to 2026-12-31 are not collected (future at the last pull on 2026-12-27).",
-    "Work in progress (stages 1 to 3): recall reads, account reads, My Products writes, recall matching (exact / possible / unknown / confirmed mismatch), remedy claims (App-modeled, exact matches only), saved recalls, watchlist, preferences, alerts, the psb.recall.publish event and Mail copies delivered through Messaging with the outcome recorded in App state run. Incident reports, alert subscriptions, the recall update, remedy change, report status and claim status events are declared but not implemented; their tools and events return not_implemented.",
+    "Implemented: recall reads, account reads, My Products writes, recall matching (exact / possible / unknown / confirmed mismatch), remedy claims (App-modeled, exact matches only), saved recalls, watchlist, preferences, alerts, the events psb.recall.publish, psb.recall.update (from a crawled source record only), psb.recall.remedy_change (labelled origin scenario), psb.claim.status_change and psb.notification.delivery_recorded, Mail copies delivered through Messaging with the outcome recorded in App state, and Web Host pages. Incident reports and alert subscriptions by category are not built: their tools, psb.report.status_change and their pages are not implemented.",
     "No news releases or product safety warnings were collected; those tools return not_implemented and psb.news.publish is not implemented.",
     "No source record carries a structured model number; model search and matching use whole words in the record text. Sold-date windows are derived from the real sold-at text (985 of 996 records parse); a record without a readable window caps a match at possible.",
     "Mail copies are queued by the App and published by src/publisher.cjs; automatic invocation after each commit belongs to the planned runner. Alerts are created at product writes, claim writes and events; time passing on its own (env.advance_time) creates no alert.",
-    "The GUI in gui/index.html is still the standalone single-file frontend with its own embedded copy of the data; it is not yet connected to the App tools."
+    "The GUI (gui/index.html, gui/src/app.js) runs on the shared Web Host and reads and writes only through the App's MCP tools; dataset/recalls.json is the only copy of the data. Only 13 recall photos are in the package; other recalls show a 'Photo not included' placeholder. News, warnings, incident report and alert sign-up pages are not built."
   ],
   "dataset": "contribution/dataset.json",
   "contribution": "contribution/contribution.json"

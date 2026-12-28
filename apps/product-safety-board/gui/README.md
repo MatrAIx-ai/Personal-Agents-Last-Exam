@@ -1,28 +1,58 @@
-**Not yet the App GUI.** This file is unchanged from before stage 1: it embeds its own copy of the
-978-record dataset (it does not include the 18 late-December records) and does not talk to the App
-tools. It will be replaced by Web Host pages that read and write only through the MCP tools, and the
-embedded copy deleted, so `../dataset/recalls.json` stays the only copy.
-
 # GUI
 
-`index.html` is the real standalone frontend: a single-file,
-hash-routed React app (3,275,023 bytes), debranded at render time
-(agency name/domains rewritten to Product Safety Board / PSB / psb.example),
-with the full 978-record dataset embedded (synced 2026-12-14 from the
-verified local package at `pale-local-packages/product-safety-board/`,
-byte-identical). It makes zero network requests and runs by opening the
-file in a browser.
+The Product Safety Board pages run on the shared PALE Web Host (`runtime/web/server.cjs`) through the `pale.web`
+extension in `../contribution/gui.json`. They read and write only through the App's MCP tools on the Host's fixed
+Agent connection, so the pages and an agent share one state. There is no embedded data: `../dataset/recalls.json`
+is the only copy of the recall records, loaded by `src/corpus.cjs` inside the App.
 
-Refactor still owed before this is the PR GUI (see `../../GAP-REPORT.md`
-items 4 and 8):
-- Read from `../dataset/` as the single source of truth instead of the
-  embedded copy, so the full pull drops in without a rebuild; serve photos
-  from the image pool by poolKey.
-- Split into `gui/index.html` + `gui/src/app.js` on the shared Web Host
-  (`pale.web` extension, declared in `../contribution/gui.json`), connected
-  to the same Agent MCP process so GUI and tools share state.
-- Add the missing account pages (My Products, matching, claims, watchlist,
-  saved, alert history, preferences) and deterministic form reference ids
-  (today they derive from `Date.now()`).
-- Reference captures and `gui-layout-compare` evidence do not exist yet
-  (see `../evidence/layout/README.md`).
+| File | Role |
+| --- | --- |
+| `index.html` | Entry page (loads the shared Host stylesheet, `style.css` and `app.js`) |
+| `src/app.js` | Pages, routes, forms and versioned writes |
+| `src/style.css` | Agency look: navy header, red accent, white panels. Self-made, no remote fonts or images |
+| `src/view.js` | Legacy reviewer renderer kept for older validators (`renderer_ref`) |
+
+Start it from the repository root and open the printed access link:
+
+```sh
+node runtime/web/server.cjs --app product-safety-board --registry apps/product-safety-board/registry.json --run web-demo
+```
+
+## Pages and routes
+
+Routes live in the URL hash, so reload, back/forward and direct visits restore the same page.
+
+| Route | Page |
+| --- | --- |
+| `#/` | Home: recall search box, latest recalls, account summary |
+| `#/recalls` | Recalls list with filters (words, product, manufacturer, hazard, category, UPC, model, date range, sort) and paging |
+| `#/recalls/:recall_id` | Recall detail: photo, hazard, remedy, units, contact, description, incidents, sold at, firms, UPCs, models, updates |
+| `#/account` | Account dashboard |
+| `#/account/products` | My Products with each product's recall check |
+| `#/account/products/:product_id` | Product detail: match evidence per field, registration card, stop-use, remove, claims |
+| `#/account/products/new` | Add a product |
+| `#/account/claims`, `#/account/claims/:claim_id`, `#/account/claims/new` | Remedy claims (App-modeled), claim detail, claim form |
+| `#/account/watchlist`, `#/account/saved`, `#/account/alerts`, `#/account/preferences` | Watchlist, saved recalls, alert history, email preferences |
+
+Writes send the version of the last read and keep one `request_id` per intended change. A page that is out of date
+shows the conflict and a Refresh button instead of overwriting. A remedy can be requested only from an exact match;
+a direct visit to the claim form for any other pair is refused by the App (`match_not_exact`) and the message shown.
+
+## Pictures
+
+The Host serves `../dataset/images/` as the `pale.web` `root`, so the 13 recall photos in the image pool load from
+the same origin. Every other recall shows a "Photo not included" box with the reason from the record (the photo was
+not sampled into the package's image pool); the source photo URL stays in the MCP data.
+
+## Name and text
+
+Recall text is real crawled text and is shown unchanged, except that the real agency name and domains are
+replaced on screen by Product Safety Board, PSB and psb.example. The MCP data keeps the captured text.
+
+## Not built
+
+News releases, product safety warnings, incident reports (report form and status, my reports) and category alert
+sign-up have no pages: no news or warning data was collected and reports and subscriptions are not implemented.
+They are listed as not in this build in the page footer, so there are no dead controls.
+
+Browser acceptance: `node apps/product-safety-board/tests/browser.test.cjs` (see `../evidence/README.md`).

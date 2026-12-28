@@ -56,6 +56,49 @@
     },
     "inbox_unchanged": true
   },
+  "case6_remedy_change_and_claim_status": {
+    "remedy_change": {
+      "action": "env.apply_event psb.recall.remedy_change (origin scenario)",
+      "claim_flag": {
+        "at": "2026-12-29T09:00:00-05:00",
+        "revision_id": "rev-0001",
+        "remedy_options": [
+          "Refund",
+          "Replace"
+        ],
+        "option_still_offered": true
+      },
+      "app_outcome": "delivered",
+      "mail_record": {
+        "id": "router-a70f2767bd4e8ab85a9761b43adca8a2",
+        "subject": "Recall 27-116: the remedy changed",
+        "from": "product-safety-board@pale.example",
+        "to": [
+          "maya.main@example.com"
+        ],
+        "excerpt": "Remedy changed (scenario update psb-rcl-27116-r2, not from the source record): options now Refund, Replace.\n\nRecall 27-116: Fantasia Trading Recalls AnkerWork S"
+      }
+    },
+    "claim_status": {
+      "action": "env.apply_event psb.claim.status_change acknowledged",
+      "claim_status": "acknowledged",
+      "app_outcome": "delivered",
+      "mail_record": {
+        "id": "router-46844e7b57068297743c82ac7ffe0ba9",
+        "subject": "Remedy claim clm-0001 is acknowledged",
+        "from": "product-safety-board@pale.example",
+        "to": [
+          "maya.main@example.com"
+        ],
+        "excerpt": "App-modeled remedy claim (the real site hands consumers off to the recalling firm).\n\nClaim clm-0001 for \"AnkerWork S500 Portable Conference Speaker\" under recal"
+      }
+    },
+    "illegal_transition": {
+      "to": "closed",
+      "status": "invalid_event"
+    },
+    "inbox_total_added": 2
+  },
   "case4_missing_recipient": {
     "messaging_receipt": "rejected",
     "code": "recipient_unavailable",
@@ -77,4 +120,4 @@
     "inbox_unchanged": true
   }
 }
-PASS: Product Safety Board -> Messaging -> Mail, 5 cases.
+PASS: Product Safety Board -> Messaging -> Mail, 6 cases.

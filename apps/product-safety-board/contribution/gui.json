@@ -15,112 +15,72 @@
   "routes": [
     {
       "route_id": "home",
-      "path": "/",
+      "path": "/#/",
       "asset_bindings": []
     },
     {
       "route_id": "recalls",
-      "path": "/recalls",
+      "path": "/#/recalls",
       "asset_bindings": []
     },
     {
       "route_id": "recall-detail",
-      "path": "/recalls/:year/:slug",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "news",
-      "path": "/news",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "news-detail",
-      "path": "/news/:id",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "warnings",
-      "path": "/warnings",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "warning-detail",
-      "path": "/warnings/:id",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "report",
-      "path": "/report",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "report-status",
-      "path": "/reports/:id",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "alert-signup",
-      "path": "/alerts/signup",
+      "path": "/#/recalls/:recall_id",
       "asset_bindings": []
     },
     {
       "route_id": "account",
-      "path": "/account",
+      "path": "/#/account",
       "asset_bindings": []
     },
     {
       "route_id": "my-products",
-      "path": "/account/products",
+      "path": "/#/account/products",
       "asset_bindings": []
     },
     {
       "route_id": "product-detail",
-      "path": "/account/products/:id",
+      "path": "/#/account/products/:product_id",
       "asset_bindings": []
     },
     {
       "route_id": "register-product",
-      "path": "/account/products/register",
+      "path": "/#/account/products/new",
       "asset_bindings": []
     },
     {
       "route_id": "watchlist",
-      "path": "/account/watchlist",
+      "path": "/#/account/watchlist",
       "asset_bindings": []
     },
     {
       "route_id": "saved-recalls",
-      "path": "/account/saved",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "my-reports",
-      "path": "/account/reports",
+      "path": "/#/account/saved",
       "asset_bindings": []
     },
     {
       "route_id": "my-claims",
-      "path": "/account/claims",
+      "path": "/#/account/claims",
       "asset_bindings": []
     },
     {
       "route_id": "claim-detail",
-      "path": "/account/claims/:id",
+      "path": "/#/account/claims/:claim_id",
       "asset_bindings": []
     },
     {
       "route_id": "claim-form",
-      "path": "/account/claims/new",
+      "path": "/#/account/claims/new",
       "asset_bindings": []
     },
     {
       "route_id": "alert-history",
-      "path": "/account/alerts",
+      "path": "/#/account/alerts",
       "asset_bindings": []
     },
     {
       "route_id": "preferences",
-      "path": "/account/preferences",
+      "path": "/#/account/preferences",
       "asset_bindings": []
     }
   ],
@@ -145,12 +105,15 @@
         ],
         "host": "runtime/web/server.cjs",
         "transport": "agent-mcp-bridge",
-        "status": "planned: the Web Host pages are not built yet; gui/index.html is the standalone frontend with embedded data"
+        "status": "implemented",
+        "style": "gui/src/style.css",
+        "root": "dataset/images"
       }
     }
   ],
   "observation": {
     "mechanism": "screen_observation",
     "payload_policy": "visible_surface_only"
-  }
+  },
+  "renderer_ref": "gui/src/view.js"
 }

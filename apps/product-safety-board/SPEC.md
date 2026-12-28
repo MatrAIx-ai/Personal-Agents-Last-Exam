@@ -1,4 +1,4 @@
-# Product Safety Board: behaviour specification (stages 1 to 3)
+# Product Safety Board: behaviour specification 
 
 Approved proposal: `proposals/environment/product-safety-board.md` (PR #422). This file states what the
 package does now and the rules it follows. Anything the proposal lists that is not here is not built yet.
@@ -8,8 +8,8 @@ package does now and the rules it follows. Anything the proposal lists that is n
 1. **Recall corpus.** `dataset/recalls.json`, read only, loaded once per process, pinned by SHA-256 in every
    seed (`corpus.dataset_id`, `corpus.sha256`). It is the only copy of the recall data the App reads.
 2. **Run content overlay.** `content` in the account data: `held_back` (recalls hidden until a publish
-   event), `released` (filled by `psb.recall.publish`) and `revisions` (event revisions with their time; the
-   events that add revisions are not implemented yet). Seed hh-01 holds back recall 27-116 (the AnkerWork
+   event), `released` (filled by `psb.recall.publish`) and `revisions` (event revisions with their time, added by
+   `psb.recall.update` and `psb.recall.remedy_change`; a revision is in effect only from its time). Seed hh-01 holds back recall 27-116 (the AnkerWork
    speaker it owns); the other seeds hold nothing back.
 3. **Account state.** One active consumer per run (one of the six generated households): profile and alert
    preferences, My Products, watchlist, saved recalls, reports, claims, the match log (which product and
@@ -77,8 +77,8 @@ remedy options in effect now (`remedy_not_offered` otherwise; case is ignored an
 and no open claim for the same product and recall (`duplicate_open_claim`). States: `draft -> submitted ->
 acknowledged -> approved -> fulfilled -> closed`, `submitted -> needs_info -> submitted` (consumer
 `provide_info`), `submitted -> rejected`, `draft | submitted -> withdrawn`. Consumer writes cover create,
-submit (exact match and option checked again), provide_info and withdraw; the event-driven moves are part of
-`psb.claim.status_change`, not implemented yet. Each claim keeps a history and its match snapshot. A product
+submit (exact match and option checked again), provide_info and withdraw; the firm-side moves come from the event
+`psb.claim.status_change`. Each claim keeps a history and its match snapshot. A product
 with an open claim cannot be removed.
 
 ## Alerts and Mail
@@ -105,6 +105,21 @@ with an open claim cannot be removed.
   alerts as above.
 - `psb.notification.delivery_recorded {notification_id, status, code, stop_run, router_event_id}`: once per
   copy; a second outcome or an unknown copy is `invalid_event`.
+- `psb.recall.update {recall_id, source_recall_id, kind update|expansion}`: adds a revision to a visible recall
+  from another real record (for example a reannouncement or expansion), which must itself be dated no later than
+  the event. Its UPCs and models are added, its units and sold-at text appended, with an update note naming the
+  source record. A source already applied, or no source, is `invalid_event`: no update text is invented. New exact
+  or possible matches alert as above. A run whose clock is before the event never sees the revision.
+- `psb.recall.remedy_change {recall_id, remedy_options, remedy_ref, remedy_text?}`: the pulled records carry no
+  remedy revisions, so the new options come from the scenario and the revision is labelled `origin: scenario`
+  and "not from the source record" wherever it is shown. Open claims on the recall get `remedy_changed` (time,
+  revision, new options, whether their option is still offered; the claim keeps its option). Consumers with an
+  exact or possible match or an open claim get a `remedy_change` alert and a Mail copy (`recall_alerts`). New
+  claims must use the new options.
+- `psb.claim.status_change {claim_id, to, reason?, fulfillment?}`: firm-side moves `submitted -> acknowledged |
+  needs_info | rejected`, `acknowledged -> approved`, `approved -> fulfilled` (needs fulfillment details),
+  `fulfilled -> closed`; anything else is `invalid_event`. Each move adds history (by `event`), a `claim_status`
+  alert and a Mail copy (`claim_updates`).
 - Event time must equal the virtual now Core sets from it; Core deduplicates a repeated event_id.
 
 ## Other writes
@@ -113,9 +128,8 @@ with an open claim cannot be removed.
 (duplicate kind and value refused), `preferences.update` (`recall_alerts`, `claim_updates`,
 `report_updates`), `alerts.acknowledge`. IDs come from per-account counters and never repeat.
 
-## Not implemented yet
+## Not implemented
 
-Incident reports, alert subscriptions, the events `psb.recall.update`, `psb.recall.remedy_change`,
-`psb.report.status_change` and `psb.claim.status_change`, and the Web Host GUI. News releases and safety
+Incident reports, alert subscriptions and the event `psb.report.status_change`, with their pages. News releases and safety
 warnings were not collected, so their tools and `psb.news.publish` return `not_implemented`. See
 `FUNCTIONS.md`.

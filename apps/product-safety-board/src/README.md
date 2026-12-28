@@ -9,8 +9,9 @@
 - `notify.cjs`: alerts (recall match, watchlist, claim status) and the Mail copies queued in the outbox.
 - `publisher.cjs`: publishes pending copies through Messaging (Mail's `channel.email` contract) and records each
   outcome with `psb.notification.delivery_recorded`.
-- `events.cjs`: implemented `psb.recall.publish` and `psb.notification.delivery_recorded`; the other proposal
-  events are declared and return `not_implemented`.
+- `events.cjs`: implemented `psb.recall.publish`, `psb.recall.update`, `psb.recall.remedy_change`,
+  `psb.claim.status_change` and `psb.notification.delivery_recorded`; `psb.news.publish` and
+  `psb.report.status_change` are declared and return `not_implemented`.
 - `model.cjs`: seed validation (binding, corpus pin, UPC check digits, dates not after virtual now, references)
   and the record and object lists Core counts.
 - `util.cjs`: errors, IDs, US Eastern date helpers.

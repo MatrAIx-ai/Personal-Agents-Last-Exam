@@ -1,0 +1,99 @@
+{
+  "app": "product-safety-board",
+  "passed": true,
+  "checks": [
+    "Home lists the latest visible recalls",
+    "The real agency name is not shown",
+    "Search by model from the filter form",
+    "Search by UPC",
+    "Malformed UPC shows an error, not results",
+    "Recall detail shows hazard, remedy and the real photo",
+    "Save writes through MCP",
+    "Watch the firm writes a manufacturer watchlist entry",
+    "Reload restores the recall and its saved state",
+    "My Products shows each product with its recall check",
+    "Product page shows the exact match with field evidence",
+    "Registration card writes through MCP",
+    "Mark stop-use writes through MCP",
+    "Claim form route",
+    "Claim draft created through MCP",
+    "Submit moves the claim to submitted",
+    "Scenario event shows on reload and provide_info resubmits",
+    "Claim on a non-matching recall is refused and explained",
+    "Add a product writes through MCP and opens its page",
+    "The new product is matched by UPC",
+    "Stale write is refused and explained",
+    "After refresh the write goes through",
+    "Published recall creates a visible alert",
+    "Acknowledge writes through MCP",
+    "Watchlist add writes through MCP",
+    "Preferences write through MCP",
+    "Back returns to the previous page",
+    "Phone width has no horizontal scroll",
+    "No page errors",
+    "No request leaves the local Host",
+    "The page never loads the dataset file"
+  ],
+  "sequences": [
+    {
+      "workflow": "search by model",
+      "start": "Recalls page",
+      "action": "Model number BHC001, Apply filters",
+      "result": "2 recalls"
+    },
+    {
+      "workflow": "search by UPC",
+      "start": "Recalls page",
+      "action": "UPC 698904871507",
+      "result": "1 recall"
+    },
+    {
+      "workflow": "search by UPC (error path)",
+      "start": "Recalls page",
+      "action": "UPC 12",
+      "result": "A UPC is the 6 to 20 digit number under the bar code. Check it and search again."
+    },
+    {
+      "workflow": "save a recall",
+      "start": "Recall 27-112",
+      "action": "Save this recall",
+      "result": "saved list holds psb-rcl-27112"
+    },
+    {
+      "workflow": "recall check",
+      "start": "My Products",
+      "action": "Open Harppa high chair",
+      "result": "Exact match with recall 27-112 (brand, name, sold date)"
+    },
+    {
+      "workflow": "register and stop use",
+      "start": "Product page",
+      "action": "Send registration card; Mark as stopped using",
+      "result": "registration card and stop_use recorded"
+    },
+    {
+      "workflow": "create and submit a claim",
+      "start": "Exact match on product page",
+      "action": "Request a remedy, Save claim, Submit claim",
+      "result": "claim clm-0001 submitted; Mail copy queued"
+    },
+    {
+      "workflow": "claim with a non-matching recall (error path)",
+      "start": "Claim form for psb-rcl-26061",
+      "action": "Save claim",
+      "result": "Only an exact match can be claimed. prd-hh-01-01 against psb-rcl-26061 is a confirmed mismatch (disagrees: sold_date). Nothing was changed."
+    },
+    {
+      "workflow": "add a product",
+      "start": "Add a product form",
+      "action": "Name, brand, UPC, date; Add product",
+      "result": "product prd-0001 with recall check Exact match"
+    },
+    {
+      "workflow": "stale form conflict",
+      "start": "Product page loaded before another change",
+      "action": "Mark as stopped using",
+      "result": "This page changed since it was loaded. Refresh the page before trying again."
+    }
+  ]
+}

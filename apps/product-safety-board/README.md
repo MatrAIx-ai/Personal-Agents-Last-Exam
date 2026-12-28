@@ -1,21 +1,23 @@
-# Product Safety Board (work in progress, stages 1 to 3)
+# Product Safety Board
 
 A fictional federal consumer product safety agency website that mimics cpsc.gov, for PALE. Approved proposal:
 `proposals/environment/product-safety-board.md` (PR #422, plan-approved 2026-12-07). The agency name and seal
 of cpsc.gov are not used anywhere; agency names and domains in record text are rewritten at build time.
 
-**Status, honestly.** Work in progress, pushed early. Stages 1 to 3 run on the shared runtime:
+**Status, honestly.** The package runs end to end on the shared runtime:
 - recall search and detail over the real dataset, gated by virtual time
 - one generated consumer per run, with My Products, registration cards and stop-use
 - recall matching: exact / possible / unknown (insufficient data) / confirmed mismatch, with per-field evidence
 - remedy claims, labelled App-modeled; only an exact match may be claimed
 - saved recalls, watchlist, preferences and alerts
-- the `psb.recall.publish` event
+- the events `psb.recall.publish`, `psb.recall.update` (from a crawled source record), `psb.recall.remedy_change`
+  (labelled origin scenario), `psb.claim.status_change` and `psb.notification.delivery_recorded`
 - Mail copies delivered through Messaging to the real Mail App, with the delivery outcome written back into App state
+- Web Host pages (`gui/`) that read and write only through the App tools; the recall dataset has no second copy
 
 30 of the 39 declared tools are implemented. The other 9 (news, warnings, incident reports, subscriptions)
-return `not_implemented` and say so in `tools.json` and `FUNCTIONS.md`. Four of the six proposal events
-(recall update, remedy change, report status, claim status) and the Web Host GUI are the next stages.
+return `not_implemented` and say so in `tools.json` and `FUNCTIONS.md`; so do `psb.report.status_change` and
+`psb.news.publish`. Evidence with commands and results: `evidence/README.md`.
 
 ## Data
 
@@ -55,7 +57,8 @@ node apps/product-safety-board/scripts/coverage.cjs            # coverage report
 | `fixtures/` | Clock, binding, policies and the six household seeds (generated) |
 | `tests/` | Business tests (with matching and notification cases), dataset oracle checks, harness, MCP cases for `app:verify` |
 | `examples/` | `run.cjs` and `scenario.json` (used by `app:verify`), `mail-integration/run.cjs` (real Mail demonstration) |
-| `gui/` | Still the standalone single-file frontend with its own embedded data copy; to be replaced by Web Host pages that read through the App tools |
+| `gui/` | Web Host pages (`index.html`, `src/app.js`, `src/style.css`); MCP tools only, no embedded data. See `gui/README.md` |
+| `evidence/` | Evidence index, Mail demonstration output, layout measurement (`layout/`) |
 | `FUNCTIONS.md`, `SPEC.md` | Tool table with status, behaviour rules |
 
 Licence: MIT for code. Recall records are US government works, generally public domain; firm-supplied photos

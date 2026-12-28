@@ -17,7 +17,7 @@ All functions are MCP tools on the Agent connection (`service.cjs --role agent`)
 | `product-safety-board.news.get` | `psb.news.get` | read | not_implemented | - | One news release. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list. |
 | `product-safety-board.warnings.list` | `psb.warnings.list` | read | not_implemented | - | List product safety warnings. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list. |
 | `product-safety-board.warnings.get` | `psb.warnings.get` | read | not_implemented | - | One product safety warning. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list. |
-| `product-safety-board.account.get` | `psb.account.get` | read | implemented | none | The active consumer: profile, alert preferences and record counts. The account and household are generated. |
+| `product-safety-board.account.get` | `psb.account.get` | read | implemented | none | The active consumer: profile, alert preferences and record counts, plus as_of (the run's current time). The account and household are generated. |
 | `product-safety-board.products.list` | `psb.products.list` | read | implemented | none | My Products: household products the consumer owns, with model, UPC, serial, purchase date, store, order reference, user and gift recipient. |
 | `product-safety-board.products.get` | `psb.products.get` | read | implemented | product_id | One product in My Products. |
 | `product-safety-board.products.check_recalls` | `psb.products.check_recalls` | read | implemented | product_id? | Match My Products (or one product) against the recalls visible at the current time. Each product gets exact, possible, unknown (insufficient data), mismatch (confirmed mismatch only) or no_match, with per-field evidence (manufacturer, product, UPC, model, sold-date window, retailer as support). Only exact may be claimed. No match is never proof of safety. |
@@ -55,11 +55,11 @@ All functions are MCP tools on the Agent connection (`service.cjs --role agent`)
 | Event | Status |
 | --- | --- |
 | `psb.recall.publish` | implemented |
-| `psb.recall.update` | declared, returns not_implemented |
-| `psb.recall.remedy_change` | declared, returns not_implemented |
+| `psb.recall.update` | implemented |
+| `psb.recall.remedy_change` | implemented |
 | `psb.news.publish` | declared, returns not_implemented |
 | `psb.report.status_change` | declared, returns not_implemented |
-| `psb.claim.status_change` | declared, returns not_implemented |
+| `psb.claim.status_change` | implemented |
 | `psb.notification.delivery_recorded` | implemented |
 
 Payloads: `schemas/events.schema.json`. Rules and effects: `SPEC.md`.

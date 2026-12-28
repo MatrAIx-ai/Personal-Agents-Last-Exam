@@ -2,7 +2,7 @@
 
 Run from the repository root: `node --test apps/product-safety-board/tests/*.test.cjs`
 
-- `business.test.cjs` (12 tests, plus the two case files it loads, so `app:verify` runs them all): dataset
+- `business.test.cjs` (12 tests, plus the three case files it loads, so `app:verify` runs them all): dataset
   counts and provenance, virtual-time visibility, history-unavailable gating, every search filter, recall
   detail and images, account reads, the six household seeds, invalid seeds, saved / watchlist / preferences /
   alerts writes, version and request_id rules, not-implemented tools and events change nothing.
@@ -14,8 +14,15 @@ Run from the repository root: `node --test apps/product-safety-board/tests/*.tes
 - `notifications.cases.cjs` (6 tests): held-back recall published by event, alerts only for the new recall,
   refusal rules, watchlist alerts, preference off, rejected delivery recorded with the alert kept, the wire
   message validated against the pinned Mail schema.
+- `events.cases.cjs` (4 tests): recall expansion from a crawled record changes matching only from the event
+  time and is invisible to a run dated before it; a source must itself be public; remedy change flags open claims
+  and alerts, new claims follow the new options; claim status transitions with Mail copies, illegal moves and the
+  needs_info round trip.
+- `browser.test.cjs` (Playwright, 31 checks): real clicks on the Web Host pages, each write checked in App state
+  through Infra MCP; screenshots and `report.json` in `.artifacts/web/product-safety-board/`. It skips when
+  Playwright is not installed.
 - `oracle-checks.test.cjs` (10 tests): dataset-level pins over the 996 records.
 - `harness.cjs`: App-only Core simulator (schema checks on every input, output and data; versions;
   request_id; rollback). `cases.json`: the read used by `app:verify`.
 
-The real Mail run is `../examples/mail-integration/run.cjs`. Still to add: the remaining events, browser test.
+The real Mail run is `../examples/mail-integration/run.cjs`.

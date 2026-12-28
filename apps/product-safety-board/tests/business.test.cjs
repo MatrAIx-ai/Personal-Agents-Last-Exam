@@ -206,3 +206,4 @@ test('declared events that are not built return not_implemented and change nothi
 // Workflow cases kept in separate files; loaded here so app:verify runs them too.
 require('./matching.cases.cjs');
 require('./notifications.cases.cjs');
+require('./events.cases.cjs');

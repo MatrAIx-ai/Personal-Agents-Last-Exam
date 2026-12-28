@@ -11,6 +11,7 @@
 //   4 missing recipient: the consumer's person has no Mail account; Messaging rejects with recipient_unavailable,
 //                    the alert stays committed and the copy is recorded delivery_failed; the inbox is unchanged.
 //   5 not granted:   the publisher has no grant to the Mail account; rejected recipient_not_authorized, same outcome.
+//   6 remedy change and claim status events: each copy is delivered and recorded; an illegal claim move is refused.
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), assert = require('node:assert/strict');
 const pkg = path.resolve(__dirname, '../..');
 let root = pkg; while (!fs.existsSync(path.join(root, 'runtime/client.cjs'))) { const up = path.dirname(root); if (up === root) throw Error('Run inside the PALE checkout'); root = up; }
@@ -107,6 +108,27 @@ async function main() {
     assert.equal(republish.duplicate, true);
     assert.equal((await w.inbox()).length, count);
     report.case3_duplicates = { same_event_id_again: { duplicate: again.duplicate, alerts: 1, copies: d.outbox.length }, republish_delivered_copy: { duplicate: republish.duplicate }, inbox_unchanged: true };
+
+    // Case 6: remedy change on the recall with the open claim (scenario revision), then a claim status change from
+    // the firm side, and a watchlist hit on another published recall. Each copy lands in the inbox.
+    const remedy = await w.apply({ event_id: 'ev-rem-01', at: '2026-12-29T09:00:00-05:00', operation: 'psb.recall.remedy_change',
+      payload: { recall_id: 'psb-rcl-27116', remedy_options: ['Refund', 'Replace'], remedy_ref: 'psb-rcl-27116-r2' } });
+    assert.equal(remedy.status, 'committed');
+    const status = await w.apply({ event_id: 'ev-clm-01', at: '2026-12-29T11:00:00-05:00', operation: 'psb.claim.status_change', payload: { claim_id: 'clm-0001', to: 'acknowledged' } });
+    assert.equal(status.status, 'committed');
+    const illegal = await w.apply({ event_id: 'ev-clm-02', at: '2026-12-29T11:30:00-05:00', operation: 'psb.claim.status_change', payload: { claim_id: 'clm-0001', to: 'closed' } });
+    const sent6 = await publisher.deliver({ infra: w.infra, router: w.router });
+    assert.deepEqual(sent6.map(x => x.receipt.status), ['committed', 'committed']);
+    d = await w.data();
+    const nRem = d.outbox.find(n => n.alert_id === d.alerts.find(a => a.kind === 'remedy_change').alert_id);
+    const nSt = d.outbox.filter(n => n.kind === 'remedy_claim').at(-1);
+    const mRem = await mailRecord(w, nRem), mSt = await mailRecord(w, nSt);
+    assert.match(mRem.subject, /Recall 27-116: the remedy changed/);
+    assert.match(mSt.subject, /Remedy claim clm-0001 is acknowledged/);
+    report.case6_remedy_change_and_claim_status = {
+      remedy_change: { action: 'env.apply_event psb.recall.remedy_change (origin scenario)', claim_flag: d.claims[0].remedy_changed, app_outcome: nRem.status, mail_record: brief(mRem) },
+      claim_status: { action: 'env.apply_event psb.claim.status_change acknowledged', claim_status: d.claims[0].status, app_outcome: nSt.status, mail_record: brief(mSt) },
+      illegal_transition: { to: 'closed', status: illegal.status }, inbox_total_added: (await w.inbox()).length - count };
   } finally { await w.close(); }
 
   // Case 4: missing recipient (the consumer's person has no Mail account).
@@ -139,5 +161,5 @@ async function main() {
   return report;
 }
 module.exports = { main, world };
-if (require.main === module) main().then(r => { console.log(JSON.stringify(r, null, 2)); console.log('PASS: Product Safety Board -> Messaging -> Mail, 5 cases.'); })
+if (require.main === module) main().then(r => { console.log(JSON.stringify(r, null, 2)); console.log('PASS: Product Safety Board -> Messaging -> Mail, 6 cases.'); })
   .catch(e => { console.error(e); process.exitCode = 1; });
