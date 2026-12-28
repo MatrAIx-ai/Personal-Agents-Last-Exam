@@ -76,6 +76,7 @@ h4{margin:0}
 .kx-nav a[aria-current=page]{color:#fff}
 .kx-nav a[aria-current=page]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#6fd3c6}
 #status{max-width:1280px;margin:0 auto;padding:4px 24px 6px;font-size:12px;color:var(--muted);background:transparent}
+#status[data-pinned]{position:sticky;top:var(--head,0);z-index:4}
 #status[data-error=true]{max-width:none;padding:9px 24px;color:var(--red);background:var(--red-soft);font-weight:500}
 .page{max-width:1280px;margin:0 auto;padding:16px 24px 64px}
 .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 12px;font-size:13px;color:var(--muted)}
@@ -521,6 +522,7 @@ const CSS3 = `
 .log-main textarea{min-height:120px}
 .log-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:12px 20px;background:var(--page);border-top:1px solid var(--line)}
 .log-foot .inline-error{margin-right:auto;flex:1}
+.log-dialog>[data-changed-elsewhere]{margin:0 28px 16px}
 .log-foot>a,.log-foot>button{flex-shrink:0;white-space:nowrap}
 @media (max-width:560px){
 .ep{grid-template-columns:88px minmax(0,1fr)}
@@ -535,6 +537,7 @@ const CSS3 = `
 .lb-layout{grid-template-columns:minmax(0,1fr);gap:20px}
 .lb-bar{justify-content:flex-start}
 .log-body{grid-template-columns:minmax(0,1fr);padding:16px}
+.log-dialog>[data-changed-elsewhere]{margin:0 16px 12px}
 .log-body .poster{width:90px}
 .log-foot{flex-wrap:wrap}
 .log-foot .inline-error{flex-basis:100%}
@@ -878,6 +881,11 @@ const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'C
 const nav = el('nav', {class: 'kx-nav', 'aria-label': 'Kinodex sections'});
 // The search box takes what titles.search takes: at most 200 characters (its schema's maxLength).
 const searchBox = el('input', {type: 'search', name: 'query', maxlength: String(SEARCH_MAX), placeholder: 'Search films and series', 'aria-label': 'Search titles'});
+// The page sets the box when a page opens or the person asks for a redraw (the Titles page: its address's words; any other:
+// none), never in a redraw that keeps what was typed, nor over words typed since that redraw began.
+let searchEdits = 0;
+searchBox.addEventListener('input', () => { searchEdits++; });
+const setSearch = (r, words) => { if (!r.keepSearch && r.searchEdits === searchEdits) searchBox.value = words; };
 const searchForm = el('form', {class: 'kx-search', role: 'search', onsubmit: e => { e.preventDefault(); ui.titles = {}; const h = hashOf('titles', searchBox.value.trim()); if (location.hash === h) refresh(); else location.hash = h; }},
   el('span', {class: 'lens', 'aria-hidden': 'true'}), searchBox);
 const who = link(['account'], {class: 'kx-account', 'data-account': ''});
@@ -916,17 +924,72 @@ function renderHeader(r) {
 // confirmation), "none" (a page that shows no data, such as Not found) or "error" (a refusal, with data-error and data-code).
 function sayState(state, text, code) {
   status.textContent = text; status.dataset.state = state;
-  delete status.dataset.error;
+  delete status.dataset.error; delete status.dataset.pinned; status.setAttribute('aria-live', 'polite');
   if (code) status.dataset.code = code; else delete status.dataset.code;
 }
 const say = text => sayState('message', text);
 const fresh = () => sayState('fresh', 'Up to date.');
 const current = () => (['not-found', 'access', 'busy', 'error'].includes(root.dataset.view) ? sayState('none', '') : fresh());
+// A refusal is said on the status line and, where there is one, in its form's own message box, beside Save: the form may
+// have been drawn anew since (boxNow). It is announced once: by the box (role=alert), or by the line when no box shows it.
+// The line then stays under the header while the page is scrolled (CSS: #status[data-pinned]).
 function fail(error, box) {
-  sayState('error', scrub(error.message), error.code || 'error');
-  status.dataset.error = 'true';
-  if (box) { box.textContent = scrub(error.message); box.dataset.code = error.code || 'error'; }
+  const at = boxNow(box), text = scrub(error.message);
+  if (at) status.setAttribute('aria-live', 'off');
+  status.textContent = text; status.dataset.state = 'error'; status.dataset.code = error.code || 'error'; status.dataset.error = 'true';
+  if (at) { delete status.dataset.pinned; at.setAttribute('role', 'alert'); at.textContent = text; at.dataset.code = error.code || 'error'; } else { status.setAttribute('aria-live', 'polite'); pin(); }
+  return at;
 }
+const pin = () => { headHeight(); status.dataset.pinned = ''; };
+// The background check draws the page anew under a message the person has not acted on yet: the message goes on in the box
+// that takes its place, and in sight if it was; with no such box left, a refusal is pinned on the line. It was announced
+// when it came, so the new box says it without role=alert until it holds another message. A note with what was entered in a
+// form that is gone (notKept) goes on too, on its record's card or at the top of the page: nothing else shows those words.
+function holdMessage() {
+  const box = [...page.querySelectorAll('.inline-error:not([data-still-saving])')].find(n => n.textContent), notes = [...page.querySelectorAll('[data-not-kept]')].filter(n => !n.closest('form'));
+  if (!box && !notes.length) return null;
+  const b = box?.getBoundingClientRect(), seen = b && b.top >= header.getBoundingClientRect().bottom && b.bottom <= innerHeight;
+  return () => {
+    for (const n of notes) { const card = cardNow(n); if (card) card.append(n); else page.prepend(n); }
+    if (!box) return;
+    const at = boxNow(box);
+    if (at) { at.removeAttribute('role'); at.textContent = box.textContent; at.dataset.code = box.dataset.code || ''; if (seen) inSight(at); }
+    else if (status.dataset.error) pin();
+  };
+}
+// The message box that stands where `box` stood: on the same record's card, in the same form, or on the page itself.
+function boxNow(box) {
+  if (!box || box.closest('dialog')) return box?.isConnected && dialog.open ? box : null;
+  const shown = n => (n && !n.closest('details:not([open])') ? n : null);
+  if (box.isConnected) return shown(box);
+  const card = box.closest('article'), record = card && RECORD_ATTRS.find(a => card.hasAttribute(a));
+  if (record) return shown(page.querySelector('article[' + record + '="' + cssEscape(card.getAttribute(record)) + '"] .inline-error'));
+  const form = box.closest('form'), kind = form && form.getAttributeNames().find(a => /^data-.*-form$/.test(a));
+  if (form) return kind ? shown(page.querySelector('form[' + kind + '="' + cssEscape(form.getAttribute(kind)) + '"] .inline-error')) : null;
+  return page.querySelector(':scope > .inline-error');
+}
+// One message at a time: a form's own message (a field missing, nothing to save) takes the place of an earlier refusal, on
+// the line or in another box, and is brought into sight.
+function ownMessage(box) {
+  if (!box) return;
+  if (status.dataset.error) sayState('none', '');
+  clearBoxes(box); box.setAttribute('role', 'alert');
+  inSight(box);
+}
+function clearBoxes(but) { for (const n of page.querySelectorAll('.inline-error')) if (n !== but) { n.textContent = ''; delete n.dataset.code; n.setAttribute('role', 'alert'); } }
+// After Save the refusal and the notes it left are brought into the part of the window the header leaves free; if they do
+// not all fit, the message itself (or, with none, the first note).
+const headHeight = () => root.style.setProperty('--head', header.offsetHeight + 'px');
+function inSight(box) {
+  const from = Math.max(header.getBoundingClientRect().bottom, 'pinned' in status.dataset ? status.getBoundingClientRect().bottom : 0), room = innerHeight - from;
+  const span = xs => { const rects = xs.map(n => n.getBoundingClientRect()); return {top: Math.min(...rects.map(x => x.top)) - 8, bottom: Math.max(...rects.map(x => x.bottom)) + 8}; };
+  const own = box?.isConnected && box.textContent ? [box] : [], notes = [...page.querySelectorAll('[data-changed-elsewhere], [data-titles-choice], [data-not-kept]')];
+  if (!own.length && !notes.length) return;
+  let at = span([...notes, ...own]);
+  if (at.bottom - at.top > room) at = span(own.length ? own : [notes[0]]);
+  if (at.top < from || at.bottom - at.top > room) window.scrollBy(0, at.top - from); else if (at.bottom > innerHeight) window.scrollBy(0, at.bottom - innerHeight);
+}
+window.addEventListener('resize', () => { if ('pinned' in status.dataset) headHeight(); });
 // While a read runs the page is marked busy and its write buttons are off. A page that stays (a filter, Show more, the
 // same address again) is dimmed under "Loading…"; a page change shows a loading panel in its place (placeholder()), so
 // the old page never stands under the new address (CSS: #app[aria-busy=true]).
@@ -959,9 +1022,20 @@ const placeholder = () => el('div', {class: 'kx-loading', 'data-loading': ''}, e
 // Views draw through paint(r, …): only the render that is still current may replace the page, and only then does the page
 // take that render's version.
 let ticket = 0, rendering = null;
+// What each field was drawn with (in an edit form, its saved value): a redraw tells from it what the person entered, and,
+// in an edit form, a field changed elsewhere from one that was not (keepView, below).
+const drawn = new WeakMap(), fieldValue = n => (['checkbox', 'radio'].includes(n.type) ? n.checked : n.value);
+const fieldsOnPage = () => [...page.querySelectorAll('input[name], select[name], textarea[name]')];
 function paint(r, ...xs) {
   if (r.ticket !== ticket) return false;
+  // What is open, typed or focused is taken as the page is replaced, not when its reads began: a person may type meanwhile.
+  const putBack = r.keep?.(), sayOn = r.quiet && holdMessage(), focused = document.activeElement, moved = focused !== r.focusAt && page.contains(focused) && focusKey(focused);
+  const caret = moved && ['text', 'search', 'textarea'].includes(focused.type) ? [focused.selectionStart, focused.selectionEnd] : null;
   page.replaceChildren(...xs.flat(Infinity).filter(x => x != null && x !== false));
+  for (const n of fieldsOnPage()) drawn.set(n, fieldValue(n));
+  putBack?.();
+  if (moved && refocus(moved) && caret && document.activeElement.setSelectionRange) document.activeElement.setSelectionRange(...caret);
+  if (sayOn) sayOn();
   pageVersion = r.version || latest;
   return true;
 }
@@ -976,7 +1050,7 @@ function focusKey(node) {
   const own = ['data-action', 'data-filter', 'data-source', 'data-season', 'data-field'].find(a => node.hasAttribute(a));
   let sel = own ? node.tagName.toLowerCase() + '[' + own + '="' + cssEscape(node.getAttribute(own)) + '"]'
     : node.tagName === 'A' && node.getAttribute('href') ? 'a[href="' + cssEscape(node.getAttribute('href')) + '"]'
-    : node.name ? node.tagName.toLowerCase() + '[name="' + cssEscape(node.name) + '"]' + (['checkbox', 'radio'].includes(node.type) ? '[value="' + cssEscape(node.value) + '"]' : '')
+    : node.name ? node.tagName.toLowerCase() + '[name="' + cssEscape(node.name) + '"]' + (['checkbox', 'radio'].includes(node.type) && node.hasAttribute('value') ? '[value="' + cssEscape(node.value) + '"]' : '')
     : node.tagName === 'SUMMARY' && node.parentElement?.dataset.panel ? 'details[data-panel="' + cssEscape(node.parentElement.dataset.panel) + '"] > summary' : null;
   if (!sel) return null;
   const holder = node.parentElement?.closest(RECORD_ATTRS.map(a => '[' + a + ']').join(','));
@@ -985,25 +1059,104 @@ function focusKey(node) {
 }
 const refocus = key => { const n = key && root.querySelector(key); if (n && !n.disabled) { n.focus({preventScroll: true}); return document.activeElement === n; } return false; };
 // What a person had open or typed on the page, kept when the same address is drawn anew: open panels (<details>), and the
-// values of form fields when the page draws itself anew (the background check, the re-read after a stale refusal, or a
-// write made elsewhere on the page, such as "+ Add to watchlist" beside a half-filled alert form). A redraw the person
-// asked for (Refresh, Clear, Apply) shows what was read, not what was typed before, and so does the form whose write it
-// follows (`skip`), which starts afresh. The fields of an edit form (form[data-edit-record]: a form filled from a stored
-// record that saves changes to it) are never put back: a redraw shows the record as it now is, so old values never stand
-// under a newer record and version (2026-12-20).
+// values the person entered in form fields when the page draws itself anew (the background check, the re-read after
+// a stale refusal, a write made elsewhere on the page, such as "+ Add to watchlist" beside a half-filled alert form, or a
+// redraw that saves nothing, such as "Show it anyway" or Next). A redraw the person asked for (Refresh, Clear, Apply) shows
+// what was read, not what was typed before, and so does the form whose write it follows (`skip`), which starts afresh;
+// what is typed while its reads run stays there too. A field the person left alone shows what was read. The header search
+// is outside the page: only setSearch() (below) writes it.
+// An edit form (form[data-edit-record]: a form filled from a stored record that saves changes to it) is kept field by
+// field (2026-12-27): a field whose saved value is drawn as before keeps what was typed; a field whose saved value changed
+// elsewhere shows the new one, and a form that held typed changes then says which fields those are. So an old value never
+// stands over a newer one, and the save, which compares with the record as now drawn, sends only what the person changed.
+// What the person entered that the page can no longer hold is named, never dropped silently (notKept): a choice no longer
+// offered, or the entries of a form that is gone because its record was closed elsewhere.
+// keepView() is called as a redraw begins and answers r.keep: paint() calls it just before it replaces the page, and calls
+// what that answers just after. A second paint of the same redraw starts again from the first one's fields.
 function keepView({fields: keepFields = false, skip = null} = {}) {
-  const open = [...page.querySelectorAll('details[open]')].map(d => d.dataset.panel || d.querySelector(':scope > summary')?.textContent);
-  const fields = keepFields ? [...page.querySelectorAll('input[name], select[name], textarea[name]')].filter(n => !n.closest('form[data-edit-record]') && !skip?.contains(n))
-    .map(n => ({key: focusKey(n), type: n.type, value: n.value, checked: n.checked})) : [];
+  let start = new Map(fieldsOnPage().map(n => [n, fieldValue(n)])), kept = null;
+  const inEdit = n => !!n.closest('form[data-edit-record]');
+  const differs = n => drawn.has(n) && fieldValue(n) !== drawn.get(n);
   return () => {
-    for (const d of page.querySelectorAll('details')) if (open.includes(d.dataset.panel || d.querySelector(':scope > summary')?.textContent)) d.open = true;
-    for (const f of fields) {
-      const n = f.key && root.querySelector(f.key);
-      if (!n) continue;
-      if (['checkbox', 'radio'].includes(n.type)) n.checked = f.checked; else if (n.value !== f.value) { n.value = f.value; n.dispatchEvent(new Event('change')); }
-    }
+    const open = [...page.querySelectorAll('details[open]')].map(d => d.dataset.panel || d.querySelector(':scope > summary')?.textContent);
+    const now = fieldsOnPage(), typed = n => fieldValue(n) !== start.get(n);
+    const typedIn = new Set(now.filter(differs).map(n => n.closest('form')));
+    // data-chosen: a preselected choice the rest of the form is about counts as chosen once anything else is entered.
+    const take = n => ({node: n, form: n.closest('form'), key: focusKey(n), entered: differs(n) || ('chosen' in n.dataset && typedIn.has(n.closest('form'))),
+      value: n.value, checked: n.checked, edit: inEdit(n), was: drawn.get(n), typed: typedIn.has(n.closest('form'))});
+    const fields = [...(kept || []).filter(f => !f.now || !typed(f.now)), ...now.filter(n => typed(n) || (!kept && keepFields && !skip?.contains(n))).map(take)];
+    return () => {
+      for (const d of page.querySelectorAll('details')) if (open.includes(d.dataset.panel || d.querySelector(':scope > summary')?.textContent)) d.open = true;
+      const changed = new Map(), lost = new Map(), standing = new Map();
+      const lose = f => { if (f.form && f.entered) lost.set(f.form, [...(lost.get(f.form) || []), f.node]); };
+      for (const f of fields) {
+        const n = f.now = f.key && page.querySelector(f.key);
+        if (!n) { lose(f); continue; }
+        standing.set(f.form, n.closest('form'));
+        if (f.edit && inEdit(n) && drawn.get(n) !== f.was) { if (f.typed) { const form = n.closest('form'); changed.set(form, [...(changed.get(form) || []), fieldName(n)]); } continue; }
+        if (!f.entered) continue;
+        if (n.tagName === 'SELECT' && ![...n.options].some(o => o.value === f.value)) { lose(f); if (f.edit || !f.form) continue; }
+        if (fieldValue(n) === (['checkbox', 'radio'].includes(n.type) ? f.checked : f.value)) continue;
+        if (['checkbox', 'radio'].includes(n.type)) n.checked = f.checked; else n.value = f.value;
+        for (const type of ['input', 'change']) n.dispatchEvent(new Event(type, {bubbles: true}));
+      }
+      kept = fields; start = new Map(fieldsOnPage().map(n => [n, fieldValue(n)]));
+      for (const [form, xs] of changed) changedElsewhere(form, xs);
+      for (const [form, xs] of lost) notKept(form, standing.get(form), xs);
+    };
   };
 }
+// A field's name in that note: its label, or data-note-name where the label alone would not name it ("Below").
+function fieldName(n) {
+  const group = n.closest('.field'), own = n.closest('label');
+  return n.dataset.noteName || ((group ? group.querySelector(':scope > span') : own?.querySelector('strong') || own)?.textContent || '').replace(/\s*\(required\)$/, '').trim();
+}
+// The note an edit form or the list editor gets when fields the person had not saved were replaced: which ones changed
+// elsewhere, by name, beside the form's Save. A field the person then changes leaves the note, which goes with the last one:
+// it no longer shows the saved value. `left` hears of each.
+function changedElsewhere(form, xs, left) {
+  const names = [...new Set(xs.filter(Boolean))], one = names.length === 1 && names[0] !== 'Titles';
+  const note = el('div', {class: 'banner warn full', role: 'note', 'data-changed-elsewhere': names.join('|')}, el('p', {},
+    (names.length ? 'Changed elsewhere since you opened this: ' + names.join(', ') + '. ' + (one ? 'It now shows the saved value' : 'They now show the saved values')
+      : 'Part of this changed elsewhere since you opened it, and now shows the saved values') + '; the rest of what you typed is kept.'));
+  const at = form.querySelector('button[type=submit]')?.closest('.form-actions, .log-foot');
+  if (at) at.before(note); else form.append(note);
+  form.addEventListener('input', function drop(e) {
+    if (!note.isConnected) return form.removeEventListener('input', drop);
+    const name = fieldName(e.target);
+    if (!names.includes(name)) return;
+    form.removeEventListener('input', drop); note.remove(); left?.(name);
+    const rest = names.filter(x => x !== name);
+    if (rest.length) changedElsewhere(form, rest, left);
+  });
+}
+// The card of the record `old` was on, as now drawn; null when it is gone or in a closed panel.
+function cardNow(old) {
+  const item = old.closest('article'), attr = item && RECORD_ATTRS.find(a => item.hasAttribute(a));
+  const card = attr && page.querySelector('article[' + attr + '="' + cssEscape(item.getAttribute(attr)) + '"]');
+  return card && !card.closest('details:not([open])') ? card : null;
+}
+// The note for what was entered in the form `old` and could not be kept: in that form as now drawn (`now`), beside its
+// Save, for a choice no longer offered; or, when the form is gone, on its record's card, or at the top of the page if the
+// card is not in sight.
+function notKept(old, now, nodes) {
+  const what = nodes.map(n => {
+    if (['checkbox', 'radio'].includes(n.type)) return '“' + (n.closest('label')?.textContent.trim() || fieldName(n)) + '” ' + (n.checked ? 'ticked' : 'not ticked');
+    const text = n.tagName === 'SELECT' ? n.selectedOptions[0]?.textContent || '' : n.type === 'date' && n.value ? day(n.value) : n.value.trim();
+    return fieldName(n) + (text ? ' “' + text + '”' : ' left empty');
+  }).join(', ');
+  const item = old.closest('article'), card = cardNow(old);
+  const name = !card && item?.querySelector('h3')?.textContent;
+  const note = el('div', {class: 'banner warn full', role: 'note', 'data-not-kept': ''}, el('p', {}, now
+    ? 'No longer offered since you opened this: ' + what + '. Choose again; the rest of what you entered is kept.'
+    : (name ? name + ': the' : 'The') + ' form you were filling in is no longer on this page, so what you entered was not saved: ' + what + '.'));
+  const at = now?.querySelector('button[type=submit]')?.closest('.form-actions, .log-foot');
+  if (now) now.addEventListener('input', e => { if (nodes.some(n => n.name === e.target.name)) note.remove(); });
+  if (at) at.before(note); else if (now || card) (now || card).append(note); else page.prepend(note);
+}
+// A redraw that saves nothing and that the person did not ask to start afresh (a spoiler review shown, a page of results,
+// a filter chip or menu, Show more) keeps what was typed in the page's forms, as a write elsewhere on the page does.
+const redraw = () => refresh({keepFields: true});
 // A summary says whether its panel is open (aria-expanded), and Escape closes an open panel, giving its summary the focus.
 const markPanels = () => { for (const s of page.querySelectorAll('details > summary')) s.setAttribute('aria-expanded', String(s.parentElement.open)); };
 document.addEventListener('toggle', e => { const s = e.target.querySelector?.(':scope > summary'); if (s) s.setAttribute('aria-expanded', String(e.target.open)); }, true);
@@ -1077,18 +1230,20 @@ function explain(error) {
 // "Loading…" until its data is read; then the line confirms the write. A write refused as stale reads the page again,
 // so it shows the current state (a record deleted elsewhere disappears), and closes a dialog built from the old record;
 // the line then says what is true: the page now shows the current state, the record is gone, or the current state could
-// not be read. An editor (`stale`) keeps the person's unsaved changes and says how to start again, unless its record is
-// gone (`exists`, a read of it): then the editor closes and the page says Not found.
+// not be read. An editor (`editor`, its own re-read: rebase(), below) keeps the person's unsaved changes and takes the
+// version just read, so the next save can go through, unless its record is gone: then the page says Not found.
 const GONE = 'This record is no longer in Kinodex: it was deleted elsewhere since this page was loaded, so nothing was changed.';
 const UNREAD = 'Something changed since this page was loaded, and Kinodex could not read the current state just now. Nothing was changed: Refresh, then try again.';
-const afterStale = (code, outcome) => Object.assign(Error(outcome === 'not-found' ? GONE : ['drawn', 'superseded'].includes(outcome) ? MESSAGES[code] : UNREAD), {code});
+const KEPT_UNREAD = 'Something changed since you opened this, and Kinodex could not read the current state just now. Nothing was changed, and your changes are kept here: try again in a moment.';
+const CLASH = 'The titles or their order changed elsewhere since you opened this. Nothing was saved, and your own are still shown: choose which to keep, then save.';
+const afterStale = (code, outcome) => Object.assign(Error(outcome === 'clash' ? CLASH : outcome === 'kept-unread' ? KEPT_UNREAD : outcome === 'not-found' ? GONE : ['drawn', 'superseded'].includes(outcome) ? MESSAGES[code] : UNREAD), {code});
 const STILL_SAVING = 'Still saving the previous change. Nothing else was sent; try again when it is done.';
 function stillSaving(box) {
   const where = box || (dialog.open ? dialog.querySelector('form, [data-lists-loading], .chooser-body') || dialog : page);
   const note = box || where.querySelector(':scope > [data-still-saving]') || where.insertBefore(el('p', {class: 'inline-error', role: 'alert', 'data-still-saving': ''}), where.firstChild);
   note.textContent = STILL_SAVING; note.dataset.code = 'write_pending';
 }
-async function write(tool, args, {done, then, box, version, stale, exists} = {}) {
+async function write(tool, args, {done, then, box, form, version, editor} = {}) {
   // Only one write at a time. Its controls are off while it runs; one that is reached all the same (a form sent with
   // Enter, a key on a focused control, any other path) sends nothing and says so where it was asked: in its form's box, in
   // the open dialog (which stays open) or at the top of the page. The status line keeps "Saving…".
@@ -1101,12 +1256,13 @@ async function write(tool, args, {done, then, box, version, stale, exists} = {})
   sayState('saving', 'Saving…');
   const locked = [...document.querySelectorAll('button[data-write]:not(:disabled)')]; for (const b of locked) b.disabled = true;
   heldByWrite.push(...locked);
-  if (box) { box.textContent = ''; delete box.dataset.code; }
+  clearBoxes();
   try {
     const result = await call(tool, {...full, request_id: pending.get(signature)});
     pending.delete(signature);
-    // Drawn anew in place, the page keeps what was typed in its other forms; the form that made the write starts afresh.
-    if (then) await then(result); else await refresh({keepStatus: true, keepFields: true, skip: box?.closest('form') || null});
+    // Drawn anew in place, the page keeps what was typed in its other forms; the form that made the write (`form`, the
+    // one its message box is in, or the card of a record it closed) starts afresh.
+    if (then) await then(result); else await refresh({keepStatus: true, keepFields: true, skip: form || box?.closest('form') || null});
     if (!sessionExpired) {
       const said = typeof done === 'function' ? done(result) : done || 'Saved.';
       // The write is done even when the page it moves to could not load: both are said.
@@ -1117,19 +1273,22 @@ async function write(tool, args, {done, then, box, version, stale, exists} = {})
     if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
     if (error.code === 'access_link') { linkView(); return null; }
     if (error.code === 'session_expired') { expired(); return null; }
+    let said;
     const conflict = ['stale_version', 'object_version_conflict'].includes(error.code);
-    if (conflict && !stale) {
+    if (conflict) {
       if (dialog.open) dialog.close();
-      fail(afterStale(error.code, await refresh({keepStatus: true, keepFields: true})), box);
-    } else if (conflict && exists && !(await exists())) {
-      fail(afterStale(error.code, await refresh({keepStatus: true})), box);
-    } else fail(conflict ? Object.assign(Error(stale), {code: error.code}) : explain(error), box);
+      said = fail(afterStale(error.code, await (editor ? editor() : refresh({keepStatus: true, keepFields: true}))), box);
+    } else said = fail(explain(error), box);
+    inSight(said);
     return null;
   } finally { busy = false; writes++; if (drawTicket !== ticket) release(); }
 }
 // A confirmation that can be cancelled; resolves true only for the confirming button. A confirmation closed by a route
 // change answers nothing: its page is gone, so neither the action nor its "kept" message runs.
 function confirmDialog({title, text, ok, okClass = 'danger'}) {
+  // A new press takes an earlier refusal away, also when it is then cancelled.
+  if (status.dataset.error) sayState('none', '');
+  clearBoxes();
   return new Promise(resolve => {
     dialog.replaceChildren(el('form', {method: 'dialog', onsubmit: e => { if (busy && e.submitter?.value !== 'cancel') { e.preventDefault(); stillSaving(); } }},
       el('h2', {id: 'dialog-title'}, title), el('p', {}, text),
@@ -1340,7 +1499,7 @@ function reviewEl(rv, {withPoster = false, catalogInfo, entry} = {}) {
       withPoster ? el('h4', {}, link(['title', rv.title_id], {}, rv.title_name), catalogInfo ? el('small', {class: 'muted'}, ' ' + catalogInfo.year) : null) : null,
       el('p', {class: 'review-by'}, stars(rv.rating), el('span', {class: 'by'}, avatar(rv.source === 'mine' ? ownerName() : rv.author), by[0]), ...by.slice(1), rv.source === 'mine' ? badge(label(rv.visibility)) : null, rv.contains_spoilers && !gate ? badge('Contains spoilers', 'warn') : null),
       gate ? el('div', {class: 'spoiler-gate', 'data-spoiler-gate': ''}, el('span', {}, 'This review contains spoilers.'),
-        el('button', {type: 'button', class: 'linkish', 'data-action': 'reveal', onclick: () => { ui.revealed.add(rv.review_id); refresh(); }}, 'Show it anyway'))
+        el('button', {type: 'button', class: 'linkish', 'data-action': 'reveal', onclick: () => { ui.revealed.add(rv.review_id); redraw(); }}, 'Show it anyway'))
         : el('p', {class: 'review-text'}, rv.text)));
 }
 // Letterboxd's ratings histogram, and the average IMDb shows beside the title: from the public reviews read.
@@ -1428,7 +1587,7 @@ async function showTitles(r) {
   // Words from the address: blank words are no search, and words longer than titles.search takes are not sent.
   let query = (r.args[0] || '').trim();
   if (query.length > SEARCH_MAX) { notes.push('A search is at most ' + SEARCH_MAX + ' characters, so those words were left out. Search again with fewer words.'); query = ''; }
-  searchBox.value = query;
+  setSearch(r, query);
   const args = {limit: 25, offset: f.offset || 0};
   if (query) args.query = query;
   for (const k of ['kind', 'genre']) if (f[k]) args[k] = f[k];
@@ -1456,7 +1615,7 @@ async function showTitles(r) {
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-action': 'apply-filters'}, 'Apply'),
       el('button', {type: 'button', 'data-action': 'clear-filters', onclick: () => { ui.titles = {}; refresh(); }}, 'Clear')), yearBox);
   const from = args.offset + 1, to = args.offset + result.titles.length;
-  const page_ = d => { ui.titles = {...f, offset: Math.max(0, (f.offset || 0) + d)}; refresh(); };
+  const page_ = d => { ui.titles = {...f, offset: Math.max(0, (f.offset || 0) + d)}; redraw(); };
   paint(r,
     el('h2', {class: 'title-l'}, query ? 'Results for “' + query + '”' : 'Browse titles'),
     pageNote(notes), form,
@@ -1612,7 +1771,7 @@ function alertText(a) {
 // chooser then takes its place and the line says what it said before. Closed meanwhile (Escape, a click outside, Back), it
 // gives the line back at once and draws nothing when the reads end; a refusal is shown in the dialog and on the line.
 async function listDialog(t) {
-  const at = location.hash, before = {state: status.dataset.state || 'none', text: status.textContent, code: status.dataset.code, error: status.dataset.error === 'true'};
+  const at = location.hash, before = {state: status.dataset.state || 'none', text: status.textContent, code: status.dataset.code, error: status.dataset.error === 'true', pinned: 'pinned' in status.dataset};
   const body = el('div', {class: 'chooser-body', 'aria-busy': 'true', 'aria-live': 'polite', 'data-lists-loading': ''},
     el('div', {class: 'kx-loading in-dialog'}, el('span', {class: 'kx-spinner', 'aria-hidden': 'true'}), el('p', {}, 'Loading your lists…')));
   let done = false;
@@ -1621,7 +1780,7 @@ async function listDialog(t) {
     if (done) return;
     done = true; body.removeAttribute('aria-busy'); delete body.dataset.listsLoading;
     if (refreshing || busy) return;
-    if (status.dataset.state === 'loading') { sayState(before.state, before.text, before.code); if (before.error) status.dataset.error = 'true'; }
+    if (status.dataset.state === 'loading') { sayState(before.state, before.text, before.code); if (before.error) status.dataset.error = 'true'; if (before.pinned) status.dataset.pinned = ''; }
     loading(false);
   };
   dialog.replaceChildren(el('div', {},
@@ -1714,7 +1873,7 @@ async function showGuide(r, id, version) {
   r.title = 'Parents guide: ' + t.name + ' (' + yearOf(t) + ')';
   const spoilerItems = CATEGORIES.flatMap(([k, text]) => g.categories[k].items.filter(i => i.spoiler).map(i => ({...i, category: text})));
   const withheld = CATEGORIES.reduce((n, [k]) => n + g.categories[k].withheld_items, 0);
-  const toggle = on => { if (on) ui.guideSpoilers.add(id); else ui.guideSpoilers.delete(id); refresh(); };
+  const toggle = on => { if (on) ui.guideSpoilers.add(id); else ui.guideSpoilers.delete(id); redraw(); };
   const here = certHere(t), elsewhere = t.releases.filter(x => x !== here);
   const worst = CATEGORIES.map(([k, text]) => [text, g.categories[k].severity]).filter(([, s]) => s === 'moderate' || s === 'severe');
   paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Parents guide'}),
@@ -1772,7 +1931,7 @@ async function showEpisodes(r, id, season, person) {
     el('p', {class: 'muted'}, plural(t.seasons.length, 'season') + ' · ' + plural(t.seasons.reduce((n, x) => n + x.episode_count, 0), 'episode')),
     el('div', {class: 'chips', 'aria-label': 'Seasons'}, ...t.seasons.map(x => link(['title', id, 'episodes', x.season_number, person], {class: 'chip', 'aria-current': x.season_number === s ? 'page' : false, 'data-season': x.season_number}, x.name))),
     el('div', {class: 'filters'}, field('Spoiler-safe for', pick),
-      el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': all ? 'hide-synopses' : 'show-synopses', onclick: () => { if (all) ui.allSynopses.delete(id); else ui.allSynopses.add(id); refresh(); }},
+      el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': all ? 'hide-synopses' : 'show-synopses', onclick: () => { if (all) ui.allSynopses.delete(id); else ui.allSynopses.add(id); redraw(); }},
         all ? 'Hide synopses after the last one watched' : 'Show every synopsis'))),
     all ? el('p', {class: 'banner warn', 'data-boundary': 'off'}, 'Every synopsis is shown, including spoilers.') :
       el('p', {class: 'banner info', 'data-boundary': b?.furthest_episode ? epCode(b.furthest_episode) : 'none'}, b?.furthest_episode
@@ -1822,6 +1981,9 @@ async function showEdit(r, id, fieldName) {
       guide_item: items.map(i => [i.item_id, i.category + ': ' + i.text, i])
     }[fieldName];
     const target = select('target', targets.map(([v, text]) => [v, text]));
+    // Blank only when the item chosen is no longer offered (a guide item taken out elsewhere): a new choice is asked for.
+    target.dataset.chosen = '';
+    target.dataset.required = 'Choose what to correct: the one you chose is no longer offered.';
     const current = el('p', {class: 'muted', 'data-current': ''});
     const evidence = el('textarea', {name: 'evidence', rows: 3, maxlength: 2000, placeholder: 'Where did you see the right value? For example: the end credits, the box, the broadcaster’s listing.'});
     let inputs;
@@ -1833,12 +1995,20 @@ async function showEdit(r, id, fieldName) {
       role: select('role', ROLES.map(([v, , one]) => [v, one]))};
     else inputs = {text: el('textarea', {name: 'text', rows: 3, maxlength: 500}), spoiler: el('input', {type: 'checkbox', name: 'spoiler'})};
     const cur = () => targets.find(x => x[0] === target.value)?.[2];
+    // The fields drawn from the record chosen: each is noted as drawn with the record's value, so one the person leaves
+    // alone follows the record. With no choice (above) they are empty, and the next choice keeps what was entered.
+    const follow = c => (fieldName === 'credit' ? [[inputs.character, c?.character || ''], [inputs.billing, String(c?.billing_order ?? '')], [inputs.role, c?.role || '']]
+      : fieldName === 'guide_item' ? [[inputs.text, c?.text || ''], [inputs.spoiler, !!c?.spoiler]] : []);
+    let asking = false;
     const sync = () => {
       const c = cur();
-      current.textContent = 'Kinodex shows: ' + (fieldName === 'credit' ? 'role ' + label(c.role) + ', character ' + (c.character || '—') + ', billing ' + c.billing_order
+      current.textContent = !c ? '' : 'Kinodex shows: ' + (fieldName === 'credit' ? 'role ' + label(c.role) + ', character ' + (c.character || '—') + ', billing ' + c.billing_order
         : fieldName === 'guide_item' ? '“' + c.text + '”' + (c.spoiler ? ' (spoiler)' : '') : valueText(fieldName, c));
-      if (fieldName === 'credit') { inputs.character.value = c.character || ''; inputs.billing.value = c.billing_order; inputs.role.value = c.role; }
-      if (fieldName === 'guide_item') { inputs.text.value = c.text; inputs.spoiler.checked = c.spoiler; }
+      for (const [n, v] of follow(c)) {
+        if (!(asking && fieldValue(n) !== drawn.get(n))) { if (n.type === 'checkbox') n.checked = v; else n.value = v; }
+        drawn.set(n, v);
+      }
+      asking = !c;
     };
     target.addEventListener('change', sync);
     if (targets.length) sync();
@@ -1917,7 +2087,7 @@ async function showWatch(r) {
   const rows = result.results.filter(x => x.offers.length || !(f.leaving || f.types.length)).sort((a, b) => f.watchlist ? pos.get(a.title_id) - pos.get(b.title_id) : 0);
   const leaving = rows.filter(x => x.my_subscriptions?.status === 'leaving_soon'), rest = rows.filter(x => !leaving.includes(x));
   const shownN = ui.watchShown || 50;
-  const toggle = (k, v) => { ui.watchShown = 50; ui.watch = {...f, [k]: v}; refresh(); };
+  const toggle = (k, v) => { ui.watchShown = 50; ui.watch = {...f, [k]: v}; redraw(); };
   const typeChip = (type, text) => el('button', {type: 'button', class: 'chip', 'aria-pressed': String(f.types.includes(type)), 'data-filter': type,
     onclick: () => toggle('types', f.types.includes(type) ? f.types.filter(x => x !== type) : [...f.types, type])}, text);
   const q = el('input', {type: 'search', name: 'q', value: query, maxlength: String(SEARCH_MAX), placeholder: 'Title', 'aria-label': 'Search where to watch'});
@@ -1960,16 +2130,60 @@ async function showWatch(r) {
     leaving.length ? el('section', {class: 'section', 'data-leaving-group': ''}, head('Leaving your services within 7 days'), el('div', {class: 'card'}, ...leaving.map(resultEl))) : null,
     rest.length ? el('section', {class: 'section', 'data-other-group': ''}, leaving.length ? head(f.watchlist ? 'Also on your watchlist' : 'Other titles') : null, el('div', {class: 'card'}, ...rest.slice(0, shownN).map(resultEl)),
       rest.length > shownN ? el('p', {class: 'meta-line'}, el('span', {class: 'muted', 'data-shown': shownN}, 'Showing ' + shownN + ' of ' + rest.length),
-        el('button', {type: 'button', class: 'btn', 'data-action': 'show-more', onclick: () => { ui.watchShown = shownN + 50; refresh(); }}, 'Show ' + Math.min(50, rest.length - shownN) + ' more')) : null) : null,
+        el('button', {type: 'button', class: 'btn', 'data-action': 'show-more', onclick: () => { ui.watchShown = shownN + 50; redraw(); }}, 'Show ' + Math.min(50, rest.length - shownN) + ' more')) : null) : null,
     result.total > result.results.length ? el('p', {class: 'muted', 'data-capped': ''}, 'Only the first ' + result.results.length + ' of ' + result.total + ' matching titles are listed. Narrow the search to see the rest.') : null);
 }
 
+// ---------- The list and watchlist editors after a save refused because something changed elsewhere (2026-12-27) ----------
+// Both hold {base, lv, items, original}: the versions and the record they were opened with, and the titles as the person
+// has them. rebase() reads the record again and compares it with `original`. What did not change elsewhere keeps the
+// person's changes; a name, description or visibility changed elsewhere shows the saved value, with the edit forms' note.
+// Titles changed elsewhere are shown if the person had not touched theirs; if both changed, the person's stay and `saved`
+// holds the others until the person chooses (titlesChoice), and nothing is saved before that. It answers as refresh()
+// does, or 'clash' (a choice is waiting) or 'kept-unread' (the record could not be read: nothing moved).
+const idsOf = xs => xs.map(x => x.title_id).join();
+const titlesOf = xs => xs.map(x => ({title_id: x.title_id, name: x.name}));
+const clashes = s => !!s.saved && idsOf(s.saved) !== idsOf(s.items);
+async function rebase(s, read, close) {
+  const before = {changed: [], saved: null, added: '', removed: '', ...s};
+  let now;
+  try { now = await read(); }
+  catch (error) { if (error.code !== 'not_found') return 'kept-unread'; close(); return refresh({keepStatus: true}); }
+  const was = s.original, changed = [];
+  for (const [k, text] of [['name', 'Name'], ['visibility', 'Who can see it'], ['description', 'Description']]) if (now.original[k] !== was[k]) { s[k] = now[k]; changed.push(text); }
+  let saved = null;
+  if (idsOf(now.items) !== idsOf(was.items) && idsOf(now.items) !== idsOf(s.items)) {
+    if (idsOf(s.items) === idsOf(was.items)) { s.items = now.items; changed.push('Titles'); }
+    else {
+      const names = (xs, ys) => xs.filter(x => !ys.some(y => y.title_id === x.title_id)).map(x => x.name).join(', ');
+      saved = now.items; s.added = names(now.items, was.items); s.removed = names(was.items, now.items);
+    }
+  }
+  Object.assign(s, {base: now.base, lv: now.lv, original: now.original, changed, saved});
+  // Another page opened meanwhile: the editor, if it is opened again, is drawn from what it now holds.
+  if (location.hash !== writeHash) return 'drawn';
+  const outcome = await refresh({local: true});
+  if (outcome === 'kept') { Object.assign(s, before); return 'kept-unread'; }
+  return outcome === 'drawn' && saved ? 'clash' : outcome;
+}
+function titlesChoice(s) {
+  // Settled by hand (moved into the saved order): the line that asked for the choice goes with it.
+  if (!clashes(s)) { if (status.textContent === CLASH) sayState('none', ''); return null; }
+  const choose = (items, line) => async () => { Object.assign(s, {items, saved: null}); await refresh({local: true}); say(line); };
+  return el('div', {class: 'banner warn', role: 'note', 'data-titles-choice': ''}, el('div', {},
+    el('p', {}, 'The titles or their order changed elsewhere since you opened this. ' + (s.added ? 'Added elsewhere: ' + s.added + '. ' : '') + (s.removed ? 'Removed elsewhere: ' + s.removed + '. ' : '')
+      + 'Your own are still shown. If you keep yours, Save replaces the saved ones with them; if you use the saved ones, your changes to the titles are dropped.'),
+    el('div', {class: 'form-actions'},
+      el('button', {type: 'button', 'data-action': 'keep-mine', onclick: choose(s.items, 'Your titles and their order are kept. Nothing is saved until you save.')}, 'Keep mine'),
+      el('button', {type: 'button', 'data-action': 'use-saved', onclick: choose(s.saved, 'The saved titles and their order are shown now.')}, 'Use the saved ones'))));
+}
+const choiceFirst = box => { box.textContent = 'Choose which titles to keep first: yours or the saved ones.'; box.dataset.code = 'titles_choice'; ownMessage(box); return null; };
 // ---------- Watchlist: a poster grid, and an ordered editor saved once ----------
 // A filter and sort bar over a grid: the choices are page state, not records; changing one re-reads the page.
 function filterBar(state, controls, extra) {
   return el('div', {class: 'lb-bar', 'aria-label': 'Filter and sort'}, extra || null, ...controls.map(([name, text, options]) => {
     const s = select(name, options, state[name] || '');
-    s.addEventListener('change', () => { state[name] = s.value; refresh(); });
+    s.addEventListener('change', () => { state[name] = s.value; redraw(); });
     return el('label', {}, text, s);
   }));
 }
@@ -2015,14 +2229,12 @@ async function showWatchlist(r) {
 }
 async function showWatchlistEdit(r) {
   if (!can(T.saveWatchlist)) return readOnlyPage(r, 'Edit watchlist order', ['watchlist']);
-  if (!ui.order) {
-    const wl = await call(T.watchlist);
-    ui.order = {base: wl.version, wv: wl.watchlist_version, original: wl.items.map(x => x.title_id), items: wl.items.map(x => ({title_id: x.title_id, name: x.name}))};
-  }
+  const read = async () => { const wl = await call(T.watchlist), items = titlesOf(wl.items); return {base: wl.version, lv: wl.watchlist_version, items, original: {items}}; };
+  if (!ui.order) ui.order = await read();
   const o = ui.order, box = errorBox();
   // Moving or removing a title redraws the editor from what it holds; nothing is read or saved until "Save order".
   const move = (i, j) => { const xs = o.items.slice(), [x] = xs.splice(i, 1); xs.splice(j, 0, x); o.items = xs; refresh({local: true}); };
-  const changed = o.items.map(x => x.title_id).join() !== o.original.join();
+  const changed = idsOf(o.items) !== idsOf(o.original.items);
   paint(r, crumbs({text: 'Watchlist', path: ['watchlist']}, {text: 'Edit order'}),
     el('h2', {class: 'title-l'}, 'Edit watchlist order'),
     el('p', {class: 'muted'}, 'Move titles up or down, then save once.'),
@@ -2033,10 +2245,10 @@ async function showWatchlistEdit(r) {
         el('button', {type: 'button', 'data-action': 'up', disabled: i === 0, 'aria-label': 'Move ' + x.name + ' up', onclick: () => move(i, i - 1)}, '↑'),
         el('button', {type: 'button', 'data-action': 'down', disabled: i === o.items.length - 1, 'aria-label': 'Move ' + x.name + ' down', onclick: () => move(i, i + 1)}, '↓'),
         el('button', {type: 'button', 'data-action': 'remove', 'aria-label': 'Remove ' + x.name, onclick: () => { o.items = o.items.filter((_, k) => k !== i); refresh({local: true}); }}, 'Remove'))))),
+    titlesChoice(o),
     el('div', {class: 'form-actions'},
-      button('Save order', {class: 'primary', 'data-action': 'save-order', ...(changed ? {} : {disabled: true, 'data-off': ''})}, () =>
-        write(T.saveWatchlist, {title_ids: o.items.map(x => x.title_id), expected_watchlist_version: o.wv}, {box, version: o.base,
-          stale: 'Your watchlist changed since you started editing (in another window, by your assistant or a catalog update). Refresh to start again from the saved order; this unsaved order is discarded.',
+      button('Save order', {class: 'primary', 'data-action': 'save-order', ...(changed ? {} : {disabled: true, 'data-off': ''})}, () => clashes(o) ? choiceFirst(box) :
+        write(T.saveWatchlist, {title_ids: o.items.map(x => x.title_id), expected_watchlist_version: o.lv}, {box, version: o.base, editor: () => rebase(o, read, () => { ui.order = null; }),
           then: async () => { ui.order = null; await navigate(['watchlist']); }, done: res => 'Watchlist saved: ' + plural(res.count, 'title') + '.'})),
       el('button', {type: 'button', 'data-action': 'discard', onclick: () => { ui.order = null; location.hash = hashOf('watchlist'); }}, 'Discard changes')), box);
 }
@@ -2050,7 +2262,7 @@ async function showDiary(r) {
   const notes = r.args[0] !== undefined && year !== r.args[0] ? ['Your diary has no entries in “' + echo(r.args[0]) + '”' + (year ? ', so this is ' + year + '.' : '.')] : [];
   const entries = all.entries.filter(e => e.watched_on.startsWith(year || ''));
   const withPick = select('with', [['', 'Everyone'], ...people.filter(p => !p.owner).map(p => [p.person_id, 'With ' + p.name])], ui.diaryWith || '');
-  withPick.addEventListener('change', () => { ui.diaryWith = withPick.value || null; refresh(); });
+  withPick.addEventListener('change', () => { ui.diaryWith = withPick.value || null; redraw(); });
   let month = '';
   const rows = entries.map(e => {
     const m = e.watched_on.slice(0, 7), first = m !== month; month = m;
@@ -2210,7 +2422,7 @@ async function showReviews(r) {
         el('p', {class: 'muted'}, 'Newest first. Reviews marked as containing spoilers stay hidden until you choose to read them.'),
         reviews.length ? el('div', {class: 'card pad', 'data-review-list': ''}, ...reviews.map(rv => reviewEl(rv, {withPoster: true, catalogInfo: cat.get(rv.title_id), entry: entries.get(rv.review_id)}))) : empty('No reviews yet', 'Write a review when you log a watch.'),
         reviews.length ? el('p', {class: 'meta-line'}, el('span', {class: 'muted', 'data-shown': reviews.length}, 'Showing ' + reviews.length + ' of ' + total),
-          reviews.length < total ? el('button', {type: 'button', class: 'btn', 'data-action': 'show-more', onclick: () => { ui.reviewPages[source] = pages + 1; refresh(); }}, 'Show ' + Math.min(50, total - reviews.length) + ' more') : null) : null),
+          reviews.length < total ? el('button', {type: 'button', class: 'btn', 'data-action': 'show-more', onclick: () => { ui.reviewPages[source] = pages + 1; redraw(); }}, 'Show ' + Math.min(50, total - reviews.length) + ' more') : null) : null),
       el('aside', {class: 'lb-side', 'aria-label': 'About these reviews'}, el('h4', {class: 'side-head'}, 'About these reviews'),
         el('div', {class: 'side-stat'}, el('span', {}, 'Reviews here'), el('strong', {'data-total': total}, String(total))),
         el('div', {class: 'side-stat'}, el('span', {}, 'Yours'), el('strong', {}, String(source === 'public' ? 0 : mineTotal))),
@@ -2271,39 +2483,39 @@ async function showList(r) {
 async function showListEdit(r, id) {
   const isNew = id === 'new';
   if (!can(isNew ? T.createList : T.saveList)) return readOnlyPage(r, isNew ? 'New list' : 'Edit list', isNew ? ['lists'] : ['list', id]);
-  if (!ui.listEdit || ui.listEdit.id !== id) {
-    if (isNew) ui.listEdit = {id, name: '', description: '', visibility: 'private', items: [], original: null, query: ''};
-    else {
-      const read = await own(call(T.list, {list_id: id})), l = read.list;
-      ui.listEdit = {id, base: read.version, lv: l.list_version, name: l.name, description: l.description, visibility: l.visibility, items: l.items.map(x => ({title_id: x.title_id, name: x.name})),
-        original: {name: l.name, description: l.description, visibility: l.visibility, ids: l.items.map(x => x.title_id)}, query: ''};
-    }
-  }
+  const read = async () => {
+    const {version, list: l} = await own(call(T.list, {list_id: id})), kept = {name: l.name, description: l.description, visibility: l.visibility, items: titlesOf(l.items)};
+    return {base: version, lv: l.list_version, ...kept, original: kept};
+  };
+  if (!ui.listEdit || ui.listEdit.id !== id) ui.listEdit = isNew ? {id, name: '', description: '', visibility: 'private', items: [], original: null, query: ''} : {id, ...await read(), query: ''};
   const s = ui.listEdit, box = errorBox();
   r.title = isNew ? 'New list' : 'Edit list: ' + s.original.name;
   const found = s.query ? (await call(T.search, {query: s.query, limit: 8})).titles : [];
   // Editing redraws the editor from what it holds; only "Find" reads (titles.search).
   const rerender = () => refresh({local: true});
-  const move = (i, j) => { const xs = s.items.slice(), [x] = xs.splice(i, 1); xs.splice(j, 0, x); s.items = xs; rerender(); };
+  // The person's own change to the titles: the note no longer says they show the saved ones.
+  const retitle = xs => { s.items = xs; s.changed = s.changed?.filter(x => x !== 'Titles'); rerender(); };
+  const move = (i, j) => { const xs = s.items.slice(), [x] = xs.splice(i, 1); xs.splice(j, 0, x); retitle(xs); };
   const name = el('input', {name: 'name', maxlength: 120, value: s.name}); name.addEventListener('input', () => { s.name = name.value; });
   const desc = el('textarea', {name: 'description', rows: 3, maxlength: 1000}); desc.value = s.description; desc.addEventListener('input', () => { s.description = desc.value; });
   const vis = select('visibility', [['private', 'Private'], ['friends', 'Friends'], ['public', 'Public']], s.visibility); vis.addEventListener('change', () => { s.visibility = vis.value; });
-  const q = el('input', {type: 'search', name: 'add', value: s.query, maxlength: String(SEARCH_MAX), placeholder: 'Find a title to add', 'aria-label': 'Find a title to add'});
+  // The Find box keeps its words, found or not yet, when moving, removing or adding a title redraws the editor.
+  const q = el('input', {type: 'search', name: 'add', value: s.findText ?? s.query, maxlength: String(SEARCH_MAX), placeholder: 'Find a title to add', 'aria-label': 'Find a title to add'});
+  q.addEventListener('input', () => { s.findText = q.value; });
   const save = () => {
     const ids = s.items.map(x => x.title_id);
     if (isNew) return write(T.createList, {name: s.name.trim(), description: s.description.trim(), visibility: s.visibility, title_ids: ids}, {box,
       then: async res => { ui.listEdit = null; await navigate(['list', res.id]); }, done: 'List “' + s.name.trim() + '” created.'});
+    if (clashes(s)) return choiceFirst(box);
     const patch = {};
     if (s.name.trim() !== s.original.name) patch.name = s.name.trim();
     if (s.description.trim() !== s.original.description) patch.description = s.description.trim();
     if (s.visibility !== s.original.visibility) patch.visibility = s.visibility;
-    if (ids.join() !== s.original.ids.join()) patch.title_ids = ids;
+    if (idsOf(s.items) !== idsOf(s.original.items)) patch.title_ids = ids;
     if (!Object.keys(patch).length) { box.textContent = 'No changes to save.'; box.dataset.code = 'no_change'; return null; }
-    // A stale save reads the list: still there, the editor stays with the person's changes and says how to start again;
-    // deleted elsewhere, the editor closes and the page says Not found.
-    return write(T.saveList, {id, patch, expected_list_version: s.lv}, {box, version: s.base,
-      stale: 'This list changed since you started editing it. Refresh to start again from the saved list; your unsaved changes are discarded.',
-      exists: () => call(T.list, {list_id: id}).then(() => true, e => { if (e.code !== 'not_found') return true; ui.listEdit = null; return false; }),
+    // A stale save reads the list again: still there, the editor stays with the person's changes (rebase()); deleted
+    // elsewhere, the editor closes and the page says Not found.
+    return write(T.saveList, {id, patch, expected_list_version: s.lv}, {box, version: s.base, editor: () => rebase(s, read, () => { ui.listEdit = null; }),
       then: async () => { ui.listEdit = null; await navigate(['list', id]); }, done: res => 'List saved.'});
   };
   // Enter in the Find box finds; it does not save the list.
@@ -2319,13 +2531,15 @@ async function showListEdit(r, id) {
         el('span', {class: 'mini'},
           el('button', {type: 'button', 'data-action': 'up', disabled: i === 0, 'aria-label': 'Move ' + x.name + ' up', onclick: () => move(i, i - 1)}, '↑'),
           el('button', {type: 'button', 'data-action': 'down', disabled: i === s.items.length - 1, 'aria-label': 'Move ' + x.name + ' down', onclick: () => move(i, i + 1)}, '↓'),
-          el('button', {type: 'button', 'data-action': 'remove', 'aria-label': 'Remove ' + x.name, onclick: () => { s.items = s.items.filter((_, k) => k !== i); rerender(); }}, 'Remove'))))) : el('p', {class: 'muted'}, 'No titles yet.'),
+          el('button', {type: 'button', 'data-action': 'remove', 'aria-label': 'Remove ' + x.name, onclick: () => retitle(s.items.filter((_, k) => k !== i))}, 'Remove'))))) : el('p', {class: 'muted'}, 'No titles yet.'),
       el('div', {class: 'section'}, el('div', {class: 'inline-search'}, q, el('button', {type: 'button', 'data-action': 'find', onclick: find}, 'Find')),
         found.length ? el('div', {class: 'pick', 'data-found': ''}, ...found.map(t => el('div', {'data-title-id': t.title_id}, poster(t, 'xs'), el('span', {}, t.name + ' (' + yearOf(t) + ')'),
-          s.items.some(x => x.title_id === t.title_id) ? el('small', {class: 'muted'}, 'On the list') : el('button', {type: 'button', 'data-action': 'add', onclick: () => { s.items = [...s.items, {title_id: t.title_id, name: t.name}]; rerender(); }}, 'Add')))) :
+          s.items.some(x => x.title_id === t.title_id) ? el('small', {class: 'muted'}, 'On the list') : el('button', {type: 'button', 'data-action': 'add', onclick: () => retitle([...s.items, {title_id: t.title_id, name: t.name}])}, 'Add')))) :
           s.query ? el('p', {class: 'muted'}, 'No titles match “' + s.query + '”.') : null),
+      titlesChoice(s),
       el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'save-list'}, isNew ? 'Create list' : 'Save'),
         el('button', {type: 'button', 'data-action': 'discard', onclick: () => { ui.listEdit = null; location.hash = isNew ? hashOf('lists') : hashOf('list', id); }}, 'Cancel')), box));
+  if (s.changed?.length && r.ticket === ticket) changedElsewhere(page.querySelector('[data-list-form]'), s.changed, name => { s.changed = s.changed.filter(x => x !== name); });
 }
 
 // ---------- Alerts ----------
@@ -2336,7 +2550,7 @@ async function showAlerts(r) {
     const box = errorBox(), tr = a.trigger;
     let edit = null;
     if (a.status === 'active' && can(T.updateAlert)) {
-      const th = a.kind === 'price_below' ? el('input', {name: 'threshold', type: 'number', step: '0.01', min: '0.01', max: '9999.99', value: a.threshold}) : null;
+      const th = a.kind === 'price_below' ? el('input', {name: 'threshold', type: 'number', step: '0.01', min: '0.01', max: '9999.99', value: a.threshold, 'data-note-name': 'Price'}) : null;
       const today = parts(as_of)?.date;
       const ex = el('input', {name: 'expires', type: 'date', value: a.expires_at ? localDate(a.expires_at) : '', ...(today ? {min: today} : {}), max: '2099-12-31'});
       edit = el('details', {class: 'amend', 'data-panel': 'alert-' + a.alert_id}, el('summary', {'data-action': 'edit-alert', 'aria-expanded': 'false'}, 'Change'),
@@ -2347,13 +2561,13 @@ async function showAlerts(r) {
           if (th && Number(th.value) !== a.threshold) patch.threshold = Number(th.value);
           if (ex.value !== localDate(a.expires_at)) patch.expires_at = ex.value ? zoned(ex.value, '23:59', as_of) : null;
           if (!Object.keys(patch).length) { box.textContent = 'No changes to save.'; return; }
-          write(T.updateAlert, {id: a.alert_id, patch}, {box, done: 'Alert updated.'});
+          write(T.updateAlert, {id: a.alert_id, patch}, {box, form: e.currentTarget, done: 'Alert updated.'});
         }}, th ? needed('Below', th, 'Enter the price to watch for.') : null, field('Stop watching after (optional)', ex),
         el('div', {class: 'form-actions full'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'save-alert'}, 'Save'))));
     }
     const del = async () => {
       if (!(await confirmDialog({title: 'Delete this alert?', text: a.title_name + ': ' + alertText(a) + '. Kinodex stops watching for it.', ok: 'Delete alert'}))) return say('Nothing was deleted.');
-      write(T.deleteAlert, {id: a.alert_id}, {box, done: 'Alert deleted.'});
+      write(T.deleteAlert, {id: a.alert_id}, {box, form: box.closest('article'), done: 'Alert deleted.'});
     };
     return el('article', {class: 'card corr', 'data-alert-id': a.alert_id, 'data-status': a.status, 'data-kind': a.kind},
       el('div', {class: 'meta-line'}, el('h3', {}, link(['title', a.title_id], {}, a.title_name)), alertStatus(a)),
@@ -2403,7 +2617,7 @@ async function showCorrections(r) {
         if (ev.value.trim() !== c.evidence) patch.evidence = ev.value.trim();
         if (pv) { const v = c.field === 'runtime' ? Number(pv.value) : pv.value.trim(); if (v !== c.proposed_value) patch.proposed_value = v; }
         if (!Object.keys(patch).length) { box.textContent = 'Change the evidence or the proposed value first.'; return; }
-        write(T.amend, {id: c.correction_id, patch}, {box, done: 'Correction amended and sent back for a decision.'});
+        write(T.amend, {id: c.correction_id, patch}, {box, form: e.currentTarget, done: 'Correction amended and sent back for a decision.'});
       }}, pv ? needed('Proposed value', pv, 'Enter the value you propose.') : null, needed('Evidence', ev, 'Say where you saw the right value: the evidence is required.', {class: 'field full'}),
       el('div', {class: 'form-actions full'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'amend'}, 'Amend and resubmit')));
       amend = [el('p', {'data-asked': ''}, el('strong', {}, 'Kinodex asked for more information. '), 'You can amend this correction once.'),
@@ -2411,7 +2625,7 @@ async function showCorrections(r) {
     }
     const withdraw = async () => {
       if (!(await confirmDialog({title: 'Withdraw this correction?', text: FIELD_LABEL[c.field] + ' of ' + c.title_name + ': ' + valueText(c.field, c.proposed_value) + '. Kinodex will not decide it.', ok: 'Withdraw'}))) return say('Nothing was withdrawn.');
-      write(T.withdraw, {id: c.correction_id}, {box, done: 'Correction withdrawn.'});
+      write(T.withdraw, {id: c.correction_id}, {box, form: box.closest('article'), done: 'Correction withdrawn.'});
     };
     return el('article', {class: 'card corr', 'data-correction-id': c.correction_id, 'data-status': c.status},
       el('div', {class: 'meta-line'}, el('h3', {}, link(['title', c.title_id], {}, c.title_name)), corrStatus(c)),
@@ -2538,7 +2752,9 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
   const writesAtStart = writes, draws = !quiet && !local;
   let outcome = 'drawn';
   r.ticket = mine; r.version = null; r.missed = []; rendering = r;
-  const keyBefore = pendingFocus || focusKey(document.activeElement), restore = same && !local ? keepView({fields: quiet || keepFields, skip}) : null;
+  const keyBefore = pendingFocus || focusKey(document.activeElement), keeps = same && (quiet || keepFields);
+  if (same && !local) r.keep = keepView({fields: keeps, skip});
+  r.quiet = quiet; r.keepSearch = keeps; r.searchEdits = searchEdits; r.focusAt = document.activeElement;
   pendingFocus = null;
   if (!quiet && !local) {
     // A page change: a loading panel in place of the old page, and "Loading…" (also after a write, which then confirms).
@@ -2556,7 +2772,7 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
     if (mine !== ticket) return 'superseded';
     const known = !noPage(r);
     renderHeader(known ? r : {view: ''});
-    if (r.view !== 'titles') searchBox.value = '';
+    if (r.view !== 'titles') setSearch(r, '');
     try {
       if (!known) throw notFound();
       await VIEWS[r.view](r);
@@ -2592,7 +2808,6 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
     }
     if (mine !== ticket) return 'superseded';
     markPanels();
-    if (restore) restore();
     // The control that had the focus is found again; if it is gone (the record changed), the page itself takes the focus.
     const lost = !document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected;
     if (keyBefore && lost && !refocus(keyBefore) && !dialog.open) page.focus({preventScroll: true});
@@ -2600,7 +2815,7 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
     if (quiet) {
       // Read and drawn anew: a line that said a change was waiting, that a check failed, or that confirmed an earlier
       // action now says "Up to date."; a refusal stays until the person's next action.
-      if (r.partial) sayState('message', r.partial, 'partial'); else if (['changed', 'sync', 'fresh', 'message'].includes(status.dataset.state)) current();
+      if (r.partial && !status.dataset.error) sayState('message', r.partial, 'partial'); else if (['changed', 'sync', 'fresh', 'message'].includes(status.dataset.state)) current();
       root.dataset.syncs = String(++syncs);
       return outcome;
     }
@@ -2703,7 +2918,8 @@ const POLL_MS = 3000;
 let polling = false, syncFailures = 0;
 // An editor, or an open edit form (a diary entry's editor, the Account page's region and services, an alert's Change
 // panel when it is open, a correction's amend form): the check does not draw it anew, so its save carries the version it
-// was opened with and a change made elsewhere is refused as stale; the page then shows the record as it now is.
+// was opened with and a change made elsewhere is refused as stale; the page then shows the record as it now is, with what
+// was typed kept in each field whose saved value did not change (keepView).
 const editing = () => { const r = route(); return (r.view === 'watchlist' && r.args[0] === 'edit') || (r.view === 'list' && (r.args[0] === 'new' || r.args[1] === 'edit'))
   || [...page.querySelectorAll('form[data-edit-record]')].some(f => !f.closest('details:not([open])')); };
 function idle() {
@@ -2712,6 +2928,8 @@ function idle() {
     && !(a && root.contains(a) && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !['button', 'submit', 'checkbox', 'radio'].includes(a.type))));
 }
 page.addEventListener('input', e => e.target.closest?.('form')?.setAttribute('data-dirty', ''));
+// After the form has set its own message.
+page.addEventListener('submit', e => { if (!busy) ownMessage((e.target.closest('article') || e.target.parentElement || e.target).querySelector('.inline-error:not(:empty)')); });
 function expired() {
   sayState('expired', MESSAGES.session_expired, 'session_expired');
   status.append(' ', el('button', {type: 'button', class: 'linkish', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload'));

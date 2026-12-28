@@ -913,14 +913,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await click(page, '[data-reorder] li[data-title-id="' + HL + '"] [data-action=top]');
       return 'Editor order: ' + (await ids(page, '[data-reorder] li', 'data-title-id')).slice(0, 3).join(', ') + '…';
     }, {shot: false});
-    await step(page, 'A separate Agent MCP session removes ' + TM.name + ' from the watchlist; then click "Save order" on the open editor.', 'Refused: the page says the watchlist changed since editing started; nothing is saved.', async () => {
+    await step(page, 'A separate Agent MCP session removes ' + TM.name + ' from the watchlist; then click "Save order" on the open editor.', 'Refused, and nothing is saved: the editor keeps its own order, says the titles changed elsewhere, names ' + TM.name + ' as removed, and asks which to keep.', async () => {
       const w = await a.agent.call('kinodex.watchlist.get');
       const r = await a.write('kinodex.watchlist.save', {title_ids: w.items.map(x => x.title_id).filter(x => x !== MARROW)});
       await page.click('[data-action=save-order]'); await refused(page, 'stale_version');
       const after = await a.agent.call('kinodex.watchlist.get');
       check('S1 the stale editor save is refused and the independent save stands', r.status === 'committed' && after.watchlist_version === w.watchlist_version + 1 && after.items[0].title_id !== HL
-        && (await text(page, '.inline-error')).includes('Refresh to start again'));
-      return 'MCP watchlist.save ' + r.status + '; page: "' + (await text(page, '.inline-error')) + '"';
+        && (await ids(page, '[data-reorder] li', 'data-title-id'))[0] === HL && /changed elsewhere since you opened this\. Nothing was saved, and your own are still shown/.test(await status(page))
+        && (await text(page, '[data-titles-choice]')).includes('Removed elsewhere: ' + TM.name + '.'));
+      return 'MCP watchlist.save ' + r.status + '; page: "' + (await status(page)) + '"';
     });
     await step(page, 'Click "Refresh".', 'The editor starts again from the saved watchlist, without ' + TM.name + '.', async () => {
       await click(page, '[data-action=refresh]');
@@ -1840,17 +1841,21 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('G10 a list deleted elsewhere while its editor is open: Save shows Not found with a true line', x.view === 'not-found' && GONE_LINE.test(x.status) && !/Refresh to start again/.test(x.status));
       return '"' + x.status + '"';
     });
-    await step(g, 'Open the list editor of another list made over MCP and change its name; a separate Agent MCP session renames the list; click "Save".', 'The list still exists, so the editor stays with the typed name and says the list changed since editing began and how to start again.', async () => {
+    await step(g, 'Open the list editor of another list made over MCP and change its name and description; a separate Agent MCP session renames the list; click "Save", then "Save" again.', 'The list still exists, so the editor stays: it shows the new name with a note that the name changed elsewhere, and keeps the typed description. The second save stores that description under the new name.', async () => {
       const made = await a.write('kinodex.lists.create', {name: 'Editor check 2', title_ids: [SALT]});
       await route(g, '#/list/' + made.id + '/edit');
-      await g.fill('input[name=name]', 'Typed here');
+      await g.fill('input[name=name]', 'Typed here'); await g.fill('textarea[name=description]', 'Described here');
       await a.write('kinodex.lists.save', {id: made.id, patch: {name: 'Renamed over MCP'}});
       await g.click('[data-action=save-list]'); await refused(g, 'stale_version');
-      const x = await look(g), typed = await g.inputValue('input[name=name]');
-      check('G10 a list changed (not deleted) elsewhere: the editor stays with the person\'s changes and says how to start again', x.view === 'list' && typed === 'Typed here' && /Refresh to start again from the saved list/.test(x.status));
-      await click(g, '[data-action=discard]');
+      const x = await look(g), shown = {name: await g.inputValue('input[name=name]'), description: await g.inputValue('textarea[name=description]'), note: await g.getAttribute('[data-list-form] [data-changed-elsewhere]', 'data-changed-elsewhere')};
+      const between = (await a.agent.call('kinodex.lists.get', {list_id: made.id})).list;
+      check('G10 a list changed (not deleted) elsewhere: the editor stays, shows the name set elsewhere with a note naming it, keeps the typed description, and nothing is saved', x.view === 'list'
+        && same(shown, {name: 'Renamed over MCP', description: 'Described here', note: 'Name'}) && /The page now shows the current state/.test(x.status) && between.name === 'Renamed over MCP' && between.description === '');
+      await g.click('[data-action=save-list]'); await statusIs(g, 'List saved');
+      const back = (await a.agent.call('kinodex.lists.get', {list_id: made.id})).list;
+      check('G10 saved again, the list keeps the name set elsewhere and takes the typed description', back.name === 'Renamed over MCP' && back.description === 'Described here');
       await a.write('kinodex.lists.delete', {id: made.id});
-      return '"' + x.status + '"; the name field still says "' + typed + '"';
+      return '"' + x.status + '"; shown ' + JSON.stringify(shown);
     });
     await step(g, 'Open a film that is not on the watchlist and focus its alert form; a separate Agent MCP session logs a watch (so the page is stale); let every title-page read meet a busy Host (planted, 403); click "+ Add to watchlist".',
       'The stale save is refused; the re-read cannot get through, so the page stays as drawn and the line says the current state could not be read and nothing was changed, never that the page now shows the current state.', async () => {
@@ -2614,8 +2619,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     // An edit form and a change made elsewhere (2026-12-20): the background check does not draw an open edit form anew, so
     // its save carries the version it was opened with; a change made over MCP meanwhile is refused as stale, never undone.
-    await step(g, 'For each edit form (a diary entry\'s editor, the Account page, an alert\'s Change panel, a correction\'s Amend panel): open it, change the same record over MCP, wait 5 s, change one other field on the page and save; then save once more.',
-      'After the change made elsewhere the open form keeps its values, is not drawn anew, and the line says something changed elsewhere, never "Up to date.". The save is refused with "Something changed since this page was loaded …", the form then shows the record as it now is, and the tools still have the change made over MCP. Saved again, the page\'s own change is applied on top of it.', async () => {
+    // After the refusal the form is kept field by field (2026-12-27): the field changed over MCP shows its new value, with a
+    // note naming it, and the field changed on the page keeps what was typed, so the next save needs nothing typed again.
+    await step(g, 'For each edit form (a diary entry\'s editor, the Account page, an alert\'s Change panel, a correction\'s Amend panel): open it, change the same record over MCP, wait 5 s, change one other field on the page and save; then save once more without typing anything.',
+      'After the change made elsewhere the open form keeps its values, is not drawn anew, and the line says something changed elsewhere, never "Up to date.". The save is refused with "Something changed since this page was loaded …"; the form then shows the field changed over MCP at its new value, with a note naming that field, and keeps the field changed on the page as typed; the tools still have the change made over MCP. Saved again, the page\'s own change is applied on top of it.', async () => {
       const wait = ms => new Promise(x => setTimeout(x, ms));
       const said = [];
       const line = async () => ({text: await status(g), state: await g.getAttribute('#status', 'data-state')});
@@ -2637,16 +2644,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await g.selectOption('form[data-log-form] select[name=visibility]', vis);
       await g.click('[data-action=save-entry]');
       const dRef = await refusedStale();
-      const dShown = {rating: await value('form[data-log-form] select[name=rating]', x => x.value), vis: await value('form[data-log-form] select[name=visibility]', x => x.value), line: dRef.text.slice(0, 40)};
+      const dShown = {rating: await value('form[data-log-form] select[name=rating]', x => x.value), vis: await value('form[data-log-form] select[name=visibility]', x => x.value), line: dRef.text.slice(0, 40),
+        note: await value('form[data-log-form] [data-changed-elsewhere]', x => x.dataset.changedElsewhere)};
       const dBack = (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === ent.entry_id);
-      check('G3 a diary entry\'s editor is not drawn anew after a change made elsewhere; its save is refused as stale, it then shows rating 2 and the stored visibility, and the tools keep rating 2'
+      check('G3 a diary entry\'s editor is not drawn anew after a change made elsewhere; its save is refused as stale, it then shows rating 2 with a note naming Rating, keeps the visibility chosen on the page, and the tools keep rating 2'
         + ' (kept ' + dKept + ', line ' + JSON.stringify(dLine.text.slice(0, 40)) + ', redraws ' + (d1 - d0) + ', shown ' + JSON.stringify(dShown) + ')',
-        dKept === String(ent.rating) && d1 === d0 && dLine.state === 'changed' && STALE.test(dRef.text) && dShown.rating === '2' && dShown.vis === ent.review.visibility && dBack.rating === 2 && dBack.review.visibility === ent.review.visibility);
-      await g.selectOption('form[data-log-form] select[name=visibility]', vis);
+        dKept === String(ent.rating) && d1 === d0 && dLine.state === 'changed' && STALE.test(dRef.text) && dShown.rating === '2' && dShown.vis === vis && dShown.note === 'Rating' && dBack.rating === 2 && dBack.review.visibility === ent.review.visibility);
       await g.click('[data-action=save-entry]'); await saved(/^Diary entry saved\./);
       const dAgain = (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === ent.entry_id);
       check('G3 saved again, the entry keeps rating 2 and takes the page\'s visibility', dAgain.rating === 2 && dAgain.review.visibility === vis);
-      said.push('diary entry: rating ' + ent.rating + ' kept on the open form, refused, then 2 shown; saved again: rating 2, ' + vis);
+      said.push('diary entry: rating ' + ent.rating + ' kept on the open form, refused, then 2 shown with a note naming Rating and ' + vis + ' kept; saved again: rating 2, ' + vis);
       // (2) The Account page: a service added over MCP, another ticked on the page.
       const acc0 = (await a.agent.call('kinodex.account.get')).account;
       const [X, Y] = (await a.agent.call('kinodex.services.list')).services.map(x => x.service_id).filter(id => !acc0.service_ids.includes(id));
@@ -2659,18 +2666,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await g.check(box(Y));
       await g.click('[data-action=save-services]');
       const aRef = await refusedStale();
-      const aShown = {X: await value(box(X), x => x.checked), Y: await value(box(Y), x => x.checked), line: aRef.text.slice(0, 40)};
+      const aShown = {X: await value(box(X), x => x.checked), Y: await value(box(Y), x => x.checked), line: aRef.text.slice(0, 40), note: await value('[data-services-form] [data-changed-elsewhere]', x => x.dataset.changedElsewhere)};
+      const xName = (await a.agent.call('kinodex.services.list')).services.find(x => x.service_id === X).name;
       const aBack = (await a.agent.call('kinodex.account.get')).account;
-      check('G3 the Account page is not drawn anew after a change made elsewhere; its save is refused as stale, it then shows the service added over MCP, and the tools keep it'
+      check('G3 the Account page is not drawn anew after a change made elsewhere; its save is refused as stale, it then shows the service added over MCP with a note naming it, keeps the service ticked on the page, and the tools keep the one added over MCP'
         + ' (line ' + JSON.stringify(aLine.text.slice(0, 40)) + ', redraws ' + (a1 - a0) + ', shown ' + JSON.stringify(aShown) + ')',
-        !aKept && a1 === a0 && aLine.state === 'changed' && STALE.test(aRef.text) && aShown.X && !aShown.Y && aBack.service_ids.includes(X) && !aBack.service_ids.includes(Y));
-      await g.check(box(Y));
+        !aKept && a1 === a0 && aLine.state === 'changed' && STALE.test(aRef.text) && aShown.X && aShown.Y && aShown.note === xName && aBack.service_ids.includes(X) && !aBack.service_ids.includes(Y));
       await g.click('[data-action=save-services]'); await saved(/^Saved: /);
       const aAgain = (await a.agent.call('kinodex.account.get')).account, aWords = await status(g);
       check('G3 saved again, the account keeps the service added over MCP and takes the page\'s; the line names the region the write returned',
         aAgain.service_ids.includes(X) && aAgain.service_ids.includes(Y) && aWords.includes(' in ' + aAgain.region + '.'));
       await a.write('kinodex.services.update', {patch: {service_ids: acc0.service_ids}, expected_settings_version: aAgain.settings_version});
-      said.push('account: ' + X + ' added over MCP stayed; ' + Y + ' refused, then saved on top');
+      said.push('account: ' + X + ' added over MCP stayed, named in the note; ' + Y + ' refused, kept ticked, then saved on top');
       // (3) An alert's Change panel: the price changed over MCP, the expiry on the page.
       const actives = (await a.agent.call('kinodex.alerts.list', {status: 'active'})).alerts;
       const rentRow = (await a.agent.call('kinodex.offers.search', {types: ['rent'], limit: 200})).results
@@ -2688,16 +2695,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await g.fill(panel + ' input[name=expires]', until);
       await g.click(panel + ' [data-action=save-alert]');
       const lRef = await refusedStale();
-      const lShown = {open: await value(panel, x => x.open), threshold: await value(panel + ' input[name=threshold]', x => x.value), expires: await value(panel + ' input[name=expires]', x => x.value), line: lRef.text.slice(0, 40)};
+      const lShown = {open: await value(panel, x => x.open), threshold: await value(panel + ' input[name=threshold]', x => x.value), expires: await value(panel + ' input[name=expires]', x => x.value), line: lRef.text.slice(0, 40),
+        note: await value(panel + ' [data-changed-elsewhere]', x => x.dataset.changedElsewhere)};
       const lBack = (await a.agent.call('kinodex.alerts.list')).alerts.find(x => x.alert_id === alertId);
-      check('G3 an open alert Change panel is not drawn anew after a change made elsewhere; its save is refused as stale, it then shows the new price, and the tools keep it'
+      check('G3 an open alert Change panel is not drawn anew after a change made elsewhere; its save is refused as stale, it then shows the new price with a note naming it, keeps the end day typed on the page, and the tools keep the new price'
         + ' (kept ' + lKept + ', line ' + JSON.stringify(lLine.text.slice(0, 40)) + ', redraws ' + (l1 - l0) + ', shown ' + JSON.stringify(lShown) + ')',
-        Number(lKept) === 0.5 && l1 === l0 && lLine.state === 'changed' && STALE.test(lRef.text) && lShown.open && Number(lShown.threshold) === 0.25 && lShown.expires === '' && lBack.threshold === 0.25 && lBack.expires_at === null);
-      await g.fill(panel + ' input[name=expires]', until);
+        Number(lKept) === 0.5 && l1 === l0 && lLine.state === 'changed' && STALE.test(lRef.text) && lShown.open && Number(lShown.threshold) === 0.25 && lShown.expires === until && lShown.note === 'Price' && lBack.threshold === 0.25 && lBack.expires_at === null);
       await g.click(panel + ' [data-action=save-alert]'); await saved(/^Alert updated\./);
       const lAgain = (await a.agent.call('kinodex.alerts.list')).alerts.find(x => x.alert_id === alertId);
       check('G3 saved again, the alert keeps the price set over MCP and takes the page\'s expiry', lAgain.threshold === 0.25 && (lAgain.expires_at || '').slice(0, 10) === until);
-      said.push('alert: price 0.5 kept on the open panel, refused, then 0.25 shown; saved again: 0.25 until ' + until);
+      said.push('alert: price 0.5 kept on the open panel, refused, then 0.25 shown with a note naming it and the end day kept; saved again: 0.25 until ' + until);
       // (4) A correction's amend form: a correction asked for more information, amended over MCP, then amended on the page.
       const corrs = (await a.agent.call('kinodex.corrections.list')).corrections;
       const film = SEED.titles.filter(t => t.kind === 'film').reverse().find(t => !corrs.some(c => c.title_id === t.title_id && c.field === 'runtime' && ['submitted', 'needs_info'].includes(c.status)));
@@ -3298,6 +3305,810 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         const words = {'#/corrections': 'Character: —', '#/alerts': 'my services in US'}[hash] || 'posted';
         check('The ' + what + ' at 390 px fits the screen and says "' + words + '"', got.width <= PHONE.width && got.text.includes(words) && !/\bnull\b/.test(got.text));
         return 'Page width ' + got.width + ' px';
+      });
+    }
+
+    // ---------- G6: the round of 2026-12-27: what was typed stays when the page is drawn anew without saving it, when
+    // another record on the page changes, and after a refused save, field by field; a run of its own at the dataset clock ----------
+    sequence('g6', 'What was typed stays: a redraw that saves nothing, another record changed on the page, and a refused save (round of 2026-12-27)', REF.alerts);
+    const t6 = await host('browser-kinodex-typed');
+    const p6 = await open(t6), p6m = await open(t6, PHONE);
+    const header = '.kx-search input[name=query]', notes6 = (pg, sel) => pg.locator(sel + ' [data-changed-elsewhere]').count();
+    const reorder6 = async () => { const wl = await t6.agent.call('kinodex.watchlist.get'), xs = wl.items.map(x => x.title_id); await t6.write('kinodex.watchlist.save', {title_ids: [...xs.slice(1), xs[0]], expected_watchlist_version: wl.watchlist_version}); };
+    // The reviewer's title: Wonder Woman, which has a review hidden for spoilers (any such film if the data changes).
+    const SPOILED = SEED.titles.find(t => t.name === 'Wonder Woman' && SEED.public_reviews.some(x => x.title_id === t.title_id && x.contains_spoilers))
+      || SEED.titles.find(t => t.kind === 'film' && SEED.public_reviews.some(x => x.title_id === t.title_id && x.contains_spoilers));
+    await step(p6, 'On ' + SPOILED.name + ', type "harbor" in the header search without searching; under Set an alert choose "When the price drops below", Rent, and type 2.50; then click "Show it anyway" on the review hidden for spoilers.',
+      'The review\'s text appears; the alert form still says "When the price drops below", Rent and 2.50, and the header search still says "harbor". Nothing is saved.', async () => {
+      await route(p6, '#/title/' + SPOILED.title_id);
+      const before = (await t6.agent.call('kinodex.alerts.list', {title_id: SPOILED.title_id})).alerts.length;
+      await p6.fill(header, 'harbor');
+      await p6.selectOption('[data-alert-form] select[name=kind]', 'price_below'); await p6.selectOption('[data-alert-form] select[name=offer_type]', 'rent');
+      await p6.fill('[data-alert-form] input[name=threshold]', '2.50');
+      const id = await p6.$eval('[data-reviews] [data-spoiler-gate]', x => x.closest('[data-review-id]').dataset.reviewId);
+      await click(p6, '[data-review-id="' + id + '"] [data-action=reveal]');
+      const kept = await p6.evaluate(() => { const f = document.querySelector('[data-alert-form]'), th = f.querySelector('input[name=threshold]');
+        return {kind: f.querySelector('select[name=kind]').value, type: f.querySelector('select[name=offer_type]').value, price: th.value, shown: !th.closest('[hidden]'), search: document.querySelector('.kx-search input[name=query]').value}; });
+      const shown = await p6.locator('[data-review-id="' + id + '"] .review-text').count(), after = (await t6.agent.call('kinodex.alerts.list', {title_id: SPOILED.title_id})).alerts.length;
+      check('"Show it anyway" draws the page anew and keeps a half-filled price alert (When the price drops below, Rent, 2.50) and the header search\'s words (' + JSON.stringify(kept) + ')',
+        shown === 1 && same(kept, {kind: 'price_below', type: 'rent', price: '2.50', shown: true, search: 'harbor'}) && after === before);
+      return 'After "Show it anyway": ' + JSON.stringify(kept);
+    });
+    await step(p6, 'Open Browse titles; set Released from to 2010 and Genre to Drama without Apply; click "Next", then "Previous".',
+      'Next shows titles 26–50 and Previous 1–25 of the same unfiltered list; both times Released from still says 2010 and Genre still says Drama, not yet applied.', async () => {
+      await route(p6, '#/titles');
+      await p6.fill('form.filters input[name=year_from]', '2010'); await p6.selectOption('form.filters select[name=genre]', 'Drama');
+      const read = async () => ({year: await p6.inputValue('form.filters input[name=year_from]'), genre: await p6.inputValue('form.filters select[name=genre]'), range: await text(p6, '.pager .muted')});
+      await click(p6, '[data-action=next]'); const next = await read();
+      await click(p6, '[data-action=prev]'); const prev = await read();
+      check('Next and Previous keep filters chosen but not applied: Released from 2010 and Genre Drama (' + JSON.stringify([next, prev]) + ')',
+        /^26–50 of /.test(next.range) && /^1–25 of /.test(prev.range) && next.range.split(' of ')[1] === prev.range.split(' of ')[1] && [next, prev].every(x => x.year === '2010' && x.genre === 'Drama'));
+      return 'Next: ' + JSON.stringify(next) + '; Previous: ' + JSON.stringify(prev);
+    });
+    await step(p6, 'On Where to watch type "harbor" in its search box without searching and click the "Rent" filter; on Watchlist type "harbor" under Add a title and choose Sort by Title.',
+      'Each filter draws its page anew and the words typed stay in the box.', async () => {
+      await route(p6, '#/watch');
+      await p6.fill('input[name=q]', 'harbor'); await click(p6, '[data-filter=rent]');
+      const watch = {words: await p6.inputValue('input[name=q]'), rent: await p6.getAttribute('[data-filter=rent]', 'aria-pressed')};
+      await route(p6, '#/watchlist');
+      await p6.fill('input[name=add_title]', 'harbor'); await act(p6, () => p6.selectOption('.lb-bar select[name=sort]', 'name'));
+      const list = {words: await p6.inputValue('input[name=add_title]'), sort: await p6.inputValue('.lb-bar select[name=sort]')};
+      check('A filter chip on Where to watch and a sort on Watchlist keep the words typed in the page\'s search box (' + JSON.stringify([watch, list]) + ')',
+        same(watch, {words: 'harbor', rent: 'true'}) && same(list, {words: 'harbor', sort: 'name'}));
+      await act(p6, () => p6.selectOption('.lb-bar select[name=sort]', ''));
+      return 'Where to watch: ' + JSON.stringify(watch) + '; Watchlist: ' + JSON.stringify(list);
+    });
+    // The reviewer's alerts: The Guilty's price alert (al-04) and Pulp Fiction's (al-21), any such active pair if the data changes.
+    const CHG = SEED.alerts.find(x => x.alert_id === 'al-04' && x.status === 'active' && x.kind === 'price_below') || SEED.alerts.find(x => x.status === 'active' && x.kind === 'price_below');
+    const DEL = SEED.alerts.find(x => x.alert_id === 'al-21' && x.status === 'active') || SEED.alerts.find(x => x.status === 'active' && x.alert_id !== CHG.alert_id);
+    await step(p6, 'On Alerts open "Change" on ' + nameOf(CHG.title_id) + ' and type 1.75; type "harbor" in the header search; delete the ' + nameOf(DEL.title_id) + ' alert and confirm; then save the Change panel.',
+      'The ' + nameOf(DEL.title_id) + ' alert is deleted; the Change panel stays open with 1.75 and no note, and the header search still says "harbor". Its Save then stores 1.75.', async () => {
+      await route(p6, '#/alerts');
+      const panel = '[data-panel="alert-' + CHG.alert_id + '"]';
+      await p6.click(panel + ' > summary'); await p6.fill(panel + ' input[name=threshold]', '1.75');
+      await p6.fill(header, 'harbor');
+      await p6.click('[data-alert-id="' + DEL.alert_id + '"] [data-action=delete-alert]'); await p6.waitForSelector('dialog[open]');
+      await p6.click('dialog [data-action=dialog-ok]'); await statusIs(p6, 'Alert deleted');
+      const kept = {open: await p6.$eval(panel, x => x.open), price: await p6.inputValue(panel + ' input[name=threshold]'), notes: await notes6(p6, panel), search: await p6.inputValue(header),
+        deleted: await p6.getAttribute('article[data-alert-id="' + DEL.alert_id + '"]', 'data-status')};
+      await p6.click(panel + ' [data-action=save-alert]'); await statusIs(p6, 'Alert updated');
+      const back = (await t6.agent.call('kinodex.alerts.list')).alerts, saved = back.find(x => x.alert_id === CHG.alert_id), gone = back.find(x => x.alert_id === DEL.alert_id);
+      const fresh = {price: await p6.inputValue(panel + ' input[name=threshold]'), notes: await notes6(p6, panel)};
+      check('Deleting another alert keeps an open Change panel as typed (1.75), with no note, and the header search (' + JSON.stringify(kept) + ')',
+        same(kept, {open: true, price: '1.75', notes: 0, search: 'harbor', deleted: 'deleted'}) && gone.status === 'deleted');
+      check('Its Save then stores 1.75, and the panel shows the saved price with no note (' + JSON.stringify(fresh) + ')', saved.threshold === 1.75 && Number(fresh.price) === 1.75 && fresh.notes === 0);
+      return 'After the delete: ' + JSON.stringify(kept) + '; after Save: ' + (await status(p6));
+    });
+    // A correction asked for more information (made over MCP, decided by a catalog event), and the open co-03 beside it.
+    const clock6 = (await t6.agent.call('kinodex.offers.search', {limit: 1})).as_of;
+    const AFILM = SEED.titles.filter(t => t.kind === 'film').find(t => !SEED.corrections.some(c => c.title_id === t.title_id));
+    const AED = (await t6.agent.call('kinodex.titles.get', {title_id: AFILM.title_id})).title.editions[0];
+    const ASKED = (await t6.write('kinodex.corrections.submit', {title_id: AFILM.title_id, field: 'runtime', target: {edition_id: AED.edition_id}, proposed_value: AED.runtime_minutes + 3, evidence: 'The running time on the cinema listing.'})).correction;
+    await t6.apply({event_id: 'browser-typed-needs-info', at: clock6, operation: 'correction.decision',
+      payload: {correction_ref: {title_id: AFILM.title_id, field: 'runtime', target: {edition_id: AED.edition_id}}, decision: 'needs_info', note: 'Which cut? Please say where you saw the running time.'}});
+    const WD = SEED.corrections.find(c => c.correction_id === 'co-03' && c.status === 'submitted') || SEED.corrections.find(c => c.status === 'submitted');
+    await step(p6, 'On Corrections open "Amend" on ' + AFILM.name + ' (asked for more information) and type new evidence; withdraw the ' + nameOf(WD.title_id) + ' correction and confirm; then click "Amend and resubmit".',
+      'The other correction is withdrawn; the Amend panel stays open with the evidence as typed and no note. The amendment then stores that evidence.', async () => {
+      await route(p6, '#/corrections');
+      const panel = '[data-panel="amend-' + ASKED.correction_id + '"]', typed = 'The end credits of the cinema print, seen twice.';
+      await p6.click(panel + ' > summary'); await p6.fill(panel + ' textarea[name=evidence]', typed);
+      await p6.click('[data-correction-id="' + WD.correction_id + '"] [data-action=withdraw]'); await p6.waitForSelector('dialog[open]');
+      await p6.click('dialog [data-action=dialog-ok]'); await statusIs(p6, 'Correction withdrawn');
+      const kept = {open: await p6.$eval(panel, x => x.open), evidence: await p6.inputValue(panel + ' textarea[name=evidence]'), notes: await notes6(p6, panel)};
+      await p6.click(panel + ' [data-action=amend]'); await statusIs(p6, 'Correction amended');
+      const back = (await t6.agent.call('kinodex.corrections.list')).corrections, mine = back.find(c => c.correction_id === ASKED.correction_id), other = back.find(c => c.correction_id === WD.correction_id);
+      check('Withdrawing another correction keeps an open Amend panel\'s typed evidence, with no note (' + JSON.stringify(kept) + ')', same(kept, {open: true, evidence: typed, notes: 0}) && other.status === 'withdrawn');
+      check('"Amend and resubmit" then stores the typed evidence', mine.status === 'submitted' && mine.evidence === typed);
+      return 'After the withdrawal: ' + JSON.stringify(kept) + '; after Amend: ' + (await status(p6));
+    });
+    // The reviewer's entry, Dana's de-0012 (any entry with a review if the data changes).
+    const DE = SEED.diary.find(e => e.entry_id === 'de-0012' && e.review) || SEED.diary.find(e => e.review && !e.episode_ids.length);
+    await step(p6, 'Open "Edit" on the ' + DE.watched_on + ' diary entry for ' + nameOf(DE.title_id) + ' and write a new review; meanwhile a separate Agent MCP session reorders the watchlist (watchlist.save); click "Save", then "Save" again.',
+      'The first save is refused because something changed elsewhere, and the written review stays in the form with no note: the entry itself did not change. The second save stores it.', async () => {
+      await route(p6, '#/entry/' + DE.entry_id + '/edit');
+      const review = 'Seen again on a big screen; the hotel feels larger every time.';
+      await p6.fill('form[data-log-form] textarea[name=review]', review);
+      await reorder6();
+      await p6.click('[data-action=save-entry]'); await refused(p6, 'stale_version');
+      const kept = {review: await p6.inputValue('form[data-log-form] textarea[name=review]'), notes: await notes6(p6, 'form[data-log-form]')}, line = await status(p6);
+      const between = (await t6.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === DE.entry_id);
+      await click(p6, '[data-action=save-entry]'); await statusIs(p6, 'Diary entry saved');
+      const back = (await t6.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === DE.entry_id);
+      check('A diary edit refused only because the watchlist changed keeps the written review, with no note (' + JSON.stringify(kept) + ', "' + line.slice(0, 60) + '")',
+        same(kept, {review, notes: 0}) && /^Something changed since this page was loaded/.test(line) && between.review.text === DE.review.text);
+      check('Saved again, the entry stores the written review', back.review.text === review && back.rating === DE.rating);
+      return 'After the refusal: ' + JSON.stringify(kept) + '; after the second Save: ' + (await status(p6));
+    });
+    await step(p6, 'On Account choose another region; meanwhile a separate Agent MCP session reorders the watchlist; click "Save", then "Save" again.',
+      'The first save is refused and the region chosen stays chosen, with no note; the second save stores it.', async () => {
+      const acc0 = (await t6.agent.call('kinodex.account.get')).account;
+      await route(p6, '#/account');
+      const region = (await p6.$$eval('[data-services-form] select[name=region] option', xs => xs.map(x => x.value))).find(x => x !== acc0.region);
+      await p6.selectOption('[data-services-form] select[name=region]', region);
+      await reorder6();
+      await p6.click('[data-action=save-services]'); await refused(p6, 'stale_version');
+      const kept = {region: await p6.inputValue('[data-services-form] select[name=region]'), notes: await notes6(p6, '[data-services-form]')};
+      await p6.click('[data-action=save-services]'); await statusIs(p6, 'Saved:');
+      const back = (await t6.agent.call('kinodex.account.get')).account;
+      check('An Account save refused only because the watchlist changed keeps the region chosen, with no note (' + JSON.stringify(kept) + ')', same(kept, {region, notes: 0}));
+      check('Saved again, the account is in ' + region, back.region === region && same(back.service_ids, acc0.service_ids));
+      await t6.write('kinodex.services.update', {patch: {region: acc0.region}, expected_settings_version: back.settings_version});
+      return 'After the refusal: ' + JSON.stringify(kept) + '; after the second Save: ' + (await status(p6));
+    });
+    const LIST6 = SEED.lists.find(l => l.title_ids.length >= 3);
+    await step(p6, 'Open the list editor of "' + LIST6.name + '"; type "harbor" under Find a title to add without clicking Find; click "Remove" on the first title, then "↓" on the next.',
+      'The list loses that title and the next one moves down, and the Find box still says "harbor" after each. Nothing is saved until "Save".', async () => {
+      await route(p6, '#/list/' + LIST6.list_id + '/edit');
+      await p6.fill('input[name=add]', 'harbor');
+      const n0 = await p6.locator('[data-list-form] [data-action=remove]').count();
+      await click(p6, '[data-list-form] [data-action=remove]'); const afterRemove = await p6.inputValue('input[name=add]');
+      await click(p6, '[data-list-form] [data-action=down]'); const afterMove = await p6.inputValue('input[name=add]');
+      const n1 = await p6.locator('[data-list-form] [data-action=remove]').count(), stored = (await t6.agent.call('kinodex.lists.get', {list_id: LIST6.list_id})).list.items.length;
+      check('Removing and moving titles in the list editor keep the words typed in its Find box (' + JSON.stringify([afterRemove, afterMove]) + ')', afterRemove === 'harbor' && afterMove === 'harbor' && n1 === n0 - 1 && stored === LIST6.title_ids.length);
+      await click(p6, '[data-action=discard]');
+      return n0 + ' titles, then ' + n1 + '; the Find box says "' + afterMove + '"';
+    });
+    // A field changed elsewhere while the person edits another: the form shows its new value with a note, at both widths.
+    for (const [pg, w] of [[p6, DESKTOP.width], [p6m, PHONE.width]]) {
+      let e0, rating, review;
+      await step(pg, (w === PHONE.width ? 'At 390×844, open' : 'Open') + ' "Edit" on the same entry and write another review; meanwhile a separate Agent MCP session changes the entry\'s rating; click "Save".',
+        'The save is refused; the form shows the new rating with a note beside Save that the rating changed elsewhere, and keeps the review as written' + (w === PHONE.width ? ', with no sideways scrolling.' : '.'), async () => {
+        e0 = (await t6.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === DE.entry_id);
+        rating = e0.rating === 3 ? 2.5 : 3; review = 'Written at ' + w + ' px: the maze scene still works.';
+        await route(pg, '#/entry/' + DE.entry_id + '/edit');
+        await pg.fill('form[data-log-form] textarea[name=review]', review);
+        await t6.write('kinodex.diary.update', {id: DE.entry_id, patch: {rating}});
+        await pg.click('[data-action=save-entry]'); await refused(pg, 'stale_version');
+        await show(pg, '[data-changed-elsewhere]');
+        const got = {rating: await pg.inputValue('form[data-log-form] select[name=rating]'), review: await pg.inputValue('form[data-log-form] textarea[name=review]'), note: await text(pg, 'form[data-log-form] [data-changed-elsewhere]'),
+          width: await pg.evaluate(() => document.documentElement.scrollWidth)};
+        check('At ' + w + ' px a diary edit whose rating changed elsewhere shows the new rating with a note naming it, and keeps the written review (' + JSON.stringify(got) + ')',
+          got.rating === String(rating) && got.review === review && got.note === 'Changed elsewhere since you opened this: Rating. It now shows the saved value; the rest of what you typed is kept.' && got.width <= w);
+        return JSON.stringify(got);
+      });
+      await step(pg, 'Click "Save" again.', 'The entry stores the written review and keeps the rating set elsewhere.', async () => {
+        await click(pg, '[data-action=save-entry]'); await statusIs(pg, 'Diary entry saved');
+        const back = (await t6.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === DE.entry_id);
+        check('At ' + w + ' px, saved again: the written review with the rating set elsewhere', back.review.text === review && back.rating === rating);
+        return await status(pg);
+      });
+    }
+
+    // The list editor and the watchlist editor after a refused save, at both widths: a change elsewhere to another record,
+    // to the list's name, to its titles, and to their order.
+    p6.expected.push(/Failed to load resource: the server responded with a status of 403/);
+    for (const [pg, w] of [[p6, DESKTOP.width], [p6m, PHONE.width]]) {
+      const at = w === PHONE.width ? 'At 390×844, ' : 'At 1360×900, ', T6 = [SALT, HL, LH, PELL], ED = '[data-reorder] li';
+      const getList = async id => (await t6.agent.call('kinodex.lists.get', {list_id: id})).list, listIds = async id => (await getList(id)).items.map(x => x.title_id);
+      const watch = () => t6.agent.call('kinodex.watchlist.get'), watchIds = async () => (await watch()).items.map(x => x.title_id);
+      const order = () => ids(pg, ED, 'data-title-id'), wide = () => pg.evaluate(() => document.documentElement.scrollWidth);
+      const press = (id, action) => click(pg, ED + '[data-title-id="' + id + '"] [data-action=' + action + ']');
+      const shown = async () => ({name: await pg.inputValue('input[name=name]'), description: await pg.inputValue('textarea[name=description]'), order: await order(),
+        note: await pg.locator('[data-changed-elsewhere]').count() ? await pg.getAttribute('[data-changed-elsewhere]', 'data-changed-elsewhere') : null, choice: await pg.locator('[data-titles-choice]').count()});
+      const LINE = /^Something changed since this page was loaded .*The page now shows the current state/, CHOOSE = /^The titles or their order changed elsewhere since you opened this\. Nothing was saved/;
+      const refuse = async (action, code = 'stale_version') => { await pg.click('[data-action=' + action + ']'); await refused(pg, code); };
+      const moved = [HL, SALT, LH, PELL];
+      let made;
+      const start = async description => { made = (await t6.write('kinodex.lists.create', {name: 'Trip ' + w, title_ids: T6})).id; await route(pg, '#/list/' + made + '/edit'); if (description) await pg.fill('textarea[name=description]', description); };
+      const done = () => t6.write('kinodex.lists.delete', {id: made});
+      await step(pg, at + 'open the list editor of a list made over MCP; change its name and description and move its first title down; meanwhile a separate Agent MCP session reorders the watchlist; click "Save", then "Save" again.',
+        'The first save is refused because something changed elsewhere; the list did not, so every change stays, with no note. The second save stores them all.', async () => {
+        await start('For the train.'); await pg.fill('input[name=name]', 'Trip, renamed'); await press(SALT, 'down');
+        const v0 = (await getList(made)).list_version; await reorder6(); const v1 = (await getList(made)).list_version;
+        await refuse('save-list');
+        const got = await shown(), line = await status(pg), between = await getList(made);
+        check(at + 'a list save refused only because the watchlist changed keeps the name, description and order, with no note (' + JSON.stringify(got) + ')',
+          v0 === v1 && between.list_version === v0 && LINE.test(line) && same(got, {name: 'Trip, renamed', description: 'For the train.', order: moved, note: null, choice: 0}));
+        await pg.click('[data-action=save-list]'); await statusIs(pg, 'List saved');
+        const back = await getList(made);
+        check(at + 'saved again, the list stores the name, description and order', back.name === 'Trip, renamed' && back.description === 'For the train.' && same(await listIds(made), moved) && back.list_version === v0 + 1);
+        await done(); return JSON.stringify(got);
+      });
+      await step(pg, at + 'open the list editor of another such list; change its name and description and move its first title down; meanwhile a separate Agent MCP session renames the list; click "Save", then "Save" again.',
+        'The save is refused; the form shows the name set elsewhere with a note beside Save, and keeps the description and the order. The second save stores those two under the new name.', async () => {
+        await start('For the train.'); await pg.fill('input[name=name]', 'Typed here'); await press(SALT, 'down');
+        await t6.write('kinodex.lists.save', {id: made, patch: {name: 'Renamed elsewhere'}});
+        await refuse('save-list'); await show(pg, '[data-changed-elsewhere]');
+        const got = await shown(), note = await text(pg, '[data-changed-elsewhere]'), px = await wide();
+        check(at + 'a list renamed elsewhere shows that name with a note naming it, and keeps the description and order (' + JSON.stringify(got) + ', page width ' + px + ')',
+          same(got, {name: 'Renamed elsewhere', description: 'For the train.', order: moved, note: 'Name', choice: 0}) && note === 'Changed elsewhere since you opened this: Name. It now shows the saved value; the rest of what you typed is kept.' && px <= w);
+        await pg.click('[data-action=save-list]'); await statusIs(pg, 'List saved');
+        const back = await getList(made);
+        check(at + 'saved again, the list keeps the name set elsewhere with the description and order of the page', back.name === 'Renamed elsewhere' && back.description === 'For the train.' && same(await listIds(made), moved));
+        await done(); return note;
+      });
+      const theirs = [SALT, HL, LH, PELL, QUIET];
+      await step(pg, at + 'open the list editor of another such list and move its first title down; meanwhile a separate Agent MCP session adds ' + TQ.name + ' to the list; click "Save", then "Save" again.',
+        'The save is refused; the page keeps its own order, says the titles changed elsewhere, names the added title and offers "Keep mine" and "Use the saved ones". The second save sends nothing and asks for that choice.', async () => {
+        await start('For the train.'); await press(SALT, 'down');
+        await t6.write('kinodex.lists.save', {id: made, patch: {title_ids: theirs}});
+        await refuse('save-list'); await show(pg, '[data-titles-choice]');
+        const got = await shown(), line = await status(pg), note = await text(pg, '[data-titles-choice]'), px = await wide();
+        await pg.click('[data-action=save-list]');
+        const asked = await text(pg, '.inline-error'), stored = await listIds(made);
+        check(at + 'titles changed elsewhere: the page\'s order stays, the note names the added title, and nothing is overwritten (' + JSON.stringify(got) + ', page width ' + px + ')',
+          CHOOSE.test(line) && same(got.order, moved) && got.choice === 1 && got.note === null && got.description === 'For the train.' && note.includes('Added elsewhere: ' + TQ.name + '.') && px <= w);
+        check(at + 'Save before the choice stores nothing and asks for it ("' + asked + '")', /^Choose which titles to keep first/.test(asked) && same(stored, theirs));
+        return note;
+      });
+      await step(pg, 'Click "Keep mine", then "Save".', 'The choice goes away and the page\'s titles, in its order, replace the saved ones.', async () => {
+        await click(pg, '[data-action=keep-mine]'); const kept = await shown(), before = await listIds(made);
+        await pg.click('[data-action=save-list]'); await statusIs(pg, 'List saved');
+        check(at + '"Keep mine" saves nothing by itself; the next Save stores the page\'s titles', kept.choice === 0 && same(kept.order, moved) && same(before, theirs) && same(await listIds(made), moved) && (await getList(made)).description === 'For the train.');
+        await done(); return 'Stored: ' + moved.join(', ');
+      });
+      const turned = [PELL, LH, HL, SALT];
+      await step(pg, at + 'open the list editor of another such list, write a description and move its first title down; meanwhile a separate Agent MCP session reverses the list\'s order; click "Save", "Use the saved ones", then "Save".',
+        'The save is refused and the page keeps its own order until the choice; then it shows the order set elsewhere, keeps the description, and Save stores the description alone.', async () => {
+        await start('For the train.'); await press(SALT, 'down');
+        await t6.write('kinodex.lists.save', {id: made, patch: {title_ids: turned}});
+        await refuse('save-list');
+        const got = await shown(); await click(pg, '[data-action=use-saved]'); const after = await shown();
+        await pg.click('[data-action=save-list]'); await statusIs(pg, 'List saved');
+        check(at + 'an order changed elsewhere, then "Use the saved ones": that order is shown and kept, and the description is stored', same(got.order, moved) && got.choice === 1 && same(after.order, turned) && after.choice === 0
+          && after.description === 'For the train.' && same(await listIds(made), turned) && (await getList(made)).description === 'For the train.');
+        await done(); return 'After the choice: ' + after.order.join(', ');
+      });
+      await step(pg, at + 'open the list editor of another such list and write only a description; meanwhile a separate Agent MCP session reverses the list\'s order; click "Save", then "Save" again.',
+        'The page had no change to the titles, so it shows the order set elsewhere with a note, and keeps the description; the second save stores it.', async () => {
+        await start('For the train.');
+        await t6.write('kinodex.lists.save', {id: made, patch: {title_ids: turned}});
+        await refuse('save-list'); const got = await shown();
+        await pg.click('[data-action=save-list]'); await statusIs(pg, 'List saved');
+        check(at + 'titles changed only elsewhere are shown with a note, and stay after the description is saved (' + JSON.stringify(got) + ')', same(got.order, turned) && got.note === 'Titles' && got.choice === 0
+          && got.description === 'For the train.' && same(await listIds(made), turned) && (await getList(made)).description === 'For the train.');
+        await done(); return JSON.stringify(got);
+      });
+      if (pg === p6) await step(pg, 'Open the list editor of another such list and write a description; meanwhile a separate Agent MCP session reorders the watchlist, and every read of the list meets a busy Host (planted, 403); click "Save"; let the reads through and click "Save" twice.',
+        'The line says the current state could not be read and that the changes are kept; they are. Once the list can be read, the save is refused once more and the next one stores the description.', async () => {
+        await start('For the train.'); await reorder6();
+        const busy = r => { let b = {}; try { b = r.request().postDataJSON() || {}; } catch { /* not JSON */ } return b.name === 'kinodex.lists.get' ? r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error: 'Business operation not permitted'})}) : r.fallback(); };
+        await pg.route('**/api/call', busy);
+        await refuse('save-list'); const line = await status(pg), got = await shown();
+        await pg.unroute('**/api/call', busy);
+        await pg.click('[data-action=save-list]'); await pg.waitForFunction(() => /now shows the current state/.test(document.querySelector('#status').textContent)); await settled(pg);
+        await pg.click('[data-action=save-list]'); await statusIs(pg, 'List saved');
+        check('A refused list save whose re-read meets a busy Host keeps the changes and says so ("' + line + '")', /could not read the current state just now\. Nothing was changed, and your changes are kept here/.test(line) && got.description === 'For the train.' && (await getList(made)).description === 'For the train.');
+        await done(); return '"' + line + '"';
+      });
+      if (pg === p6) await step(pg, 'Open the list editor of another such list and change its name; meanwhile a separate Agent MCP session renames the list, and the account read the page makes before drawing meets a busy Host (planted, 403); click "Save"; let the reads through, move the first title down and click "Save".',
+        'The page could not be drawn anew, so nothing in the editor moves: the typed name stays, with no note, also after a move redraws it. The next save is refused again and shows the name set elsewhere with its note.', async () => {
+        await start(); await pg.fill('input[name=name]', 'Typed here');
+        await t6.write('kinodex.lists.save', {id: made, patch: {name: 'Renamed elsewhere'}});
+        const busy = r => { let b = {}; try { b = r.request().postDataJSON() || {}; } catch { /* not JSON */ } return b.name === 'kinodex.account.get' && !r.request().headers()['x-kinodex-check'] ? r.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error: 'Business operation not permitted'})}) : r.fallback(); };
+        await pg.route('**/api/call', busy);
+        await refuse('save-list'); const line = await status(pg);
+        await pg.unroute('**/api/call', busy);
+        await press(SALT, 'down'); const got = await shown();
+        await pg.click('[data-action=save-list]'); await pg.waitForSelector('[data-changed-elsewhere]'); await settled(pg); const again = await shown();
+        check('A refused list save whose redraw meets a busy Host moves nothing in the editor (' + JSON.stringify([got, again]) + ')', /could not read the current state just now\. Nothing was changed, and your changes are kept here/.test(line)
+          && same(got, {name: 'Typed here', description: '', order: moved, note: null, choice: 0}) && same(again, {name: 'Renamed elsewhere', description: '', order: moved, note: 'Name', choice: 0}));
+        await done(); return '"' + line + '"';
+      });
+      let mine, saved;
+      await step(pg, at + 'open Watchlist, "Edit order" and click "Top" on the third title; meanwhile a separate Agent MCP session creates a list; click "Save order", then "Save order" again.',
+        'The first save is refused; the watchlist did not change, so the order stays, with no note. The second save stores it.', async () => {
+        await route(pg, '#/watchlist/edit'); const w0 = await watch(); await press(w0.items[2].title_id, 'top'); mine = await order();
+        await t6.write('kinodex.lists.create', {name: 'Made elsewhere ' + w, title_ids: [SALT]});
+        await refuse('save-order');
+        const got = await order(), line = await status(pg), notes = await pg.locator('[data-changed-elsewhere], [data-titles-choice]').count(), v = (await watch()).watchlist_version;
+        await pg.click('[data-action=save-order]'); await statusIs(pg, 'Watchlist saved');
+        const back = await watch();
+        check(at + 'a watchlist order refused only because a list was made elsewhere stays, with no note, and the next Save stores it', LINE.test(line) && notes === 0 && same(got, mine) && v === w0.watchlist_version
+          && back.watchlist_version === v + 1 && same(back.items.map(x => x.title_id), mine));
+        return await status(pg);
+      });
+      await step(pg, at + 'open "Edit order" and click "Top" on the third title; meanwhile a separate Agent MCP session removes the last title from the watchlist; click "Save order", then "Save order" again.',
+        'The save is refused; the page keeps its own order, names the title removed elsewhere and offers "Keep mine" and "Use the saved ones". The second save sends nothing and asks for that choice.', async () => {
+        await route(pg, '#/watchlist/edit'); const w0 = await watch(); await press(w0.items[2].title_id, 'top'); mine = await order();
+        saved = w0.items.slice(0, -1).map(x => x.title_id); await t6.write('kinodex.watchlist.save', {title_ids: saved});
+        await refuse('save-order'); await show(pg, '[data-titles-choice]');
+        const got = await order(), line = await status(pg), note = await text(pg, '[data-titles-choice]'), px = await wide();
+        await pg.click('[data-action=save-order]'); const asked = await text(pg, '.inline-error');
+        check(at + 'watchlist titles changed elsewhere: the page\'s order stays, the note names the removed title, and nothing is overwritten (page width ' + px + ')', CHOOSE.test(line) && same(got, mine)
+          && note.includes('Removed elsewhere: ' + w0.items.at(-1).name + '.') && /^Choose which titles to keep first/.test(asked) && same(await watchIds(), saved) && px <= w);
+        return note;
+      });
+      await step(pg, 'Click "Keep mine", then "Save order".', 'The page\'s titles, in its order, replace the saved ones.', async () => {
+        await click(pg, '[data-action=keep-mine]'); const before = await watchIds();
+        await pg.click('[data-action=save-order]'); await statusIs(pg, 'Watchlist saved');
+        check(at + '"Keep mine" saves nothing by itself; the next Save order stores the page\'s order', same(before, saved) && same(await watchIds(), mine));
+        return await status(pg);
+      });
+      await step(pg, at + 'open "Edit order" and click "Top" on the third title; meanwhile a separate Agent MCP session moves the first title to the end; click "Save order", then "Use the saved ones".',
+        'The save is refused and the page keeps its own order until the choice; then it shows the order set elsewhere, with nothing left to save.', async () => {
+        await route(pg, '#/watchlist/edit'); const w0 = await watch(); await press(w0.items[2].title_id, 'top'); mine = await order();
+        await reorder6(); saved = await watchIds();
+        await refuse('save-order'); const got = await order();
+        await click(pg, '[data-action=use-saved]'); const after = await order(), off = await pg.isDisabled('[data-action=save-order]');
+        check(at + 'a watchlist order changed elsewhere, then "Use the saved ones": that order is shown and stays stored', same(got, mine) && same(after, saved) && !same(mine, saved) && off && same(await watchIds(), saved));
+        return await status(pg);
+      });
+    }
+
+    // A guide's items that hide nothing, in the page's order of categories; an object's keys in one order, to compare.
+    const CATS = g => Object.values(g.categories).flatMap(c => c.items).filter(i => !i.spoiler);
+    const sorted = v => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => x.localeCompare(y))) : v);
+    // Two refused saves in a row, for each edit form and both editors, at both widths: the first and the second save each
+    // follow a write to another record, and the third goes through. Then a choice, or a whole form, that a change made
+    // elsewhere takes away: the page names what was entered.
+    for (const [pg, w] of [[p6, DESKTOP.width], [p6m, PHONE.width]]) {
+      const at = w === PHONE.width ? 'At 390×844, ' : 'At 1360×900, ', agent = t6.agent;
+      let n = 0;
+      // A list made and one more word in its description each time: a write that touches none of the records under test.
+      const side = (await t6.write('kinodex.lists.create', {name: 'Beside ' + w, title_ids: [SALT]})).id;
+      const elsewhere = () => t6.write('kinodex.lists.save', {id: side, patch: {description: 'Write ' + (++n)}});
+      const notes = () => pg.locator('[data-changed-elsewhere], [data-titles-choice], [data-not-kept]').count();
+      // What a refusal leaves unseen, without scrolling: its message (in the message box of the form Save belongs to; with no
+      // such form left, on the status line) and every note, each whole, inside the window and not under the header. It is also
+      // to be announced once: in one live region.
+      const unseen = (save = null) => pg.evaluate(save => {
+        const seen = n => { const b = n.getBoundingClientRect(), hit = y => { const x = document.elementFromPoint(b.left + b.width / 2, y); return !!x && (n.contains(x) || x.contains(n)) && !x.closest('.kx-header'); };
+          return b.height > 0 && b.top >= document.querySelector('.kx-header').getBoundingClientRect().bottom - 1 && b.bottom <= innerHeight && hit(b.top + 3) && hit(b.bottom - 3); };
+        const line = document.querySelector('#status'), at = save && document.querySelector(save), box = at && (at.closest('article') || at.closest('form') || document.querySelector('#page')).querySelector('.inline-error'), out = [];
+        if (at ? !(box?.textContent && seen(box)) : !(line.dataset.error && seen(line))) out.push('message');
+        for (const n of document.querySelectorAll('[data-changed-elsewhere], [data-titles-choice], [data-not-kept]')) if (!seen(n)) out.push('note');
+        const live = [...document.querySelectorAll('[role=alert]')].filter(n => n.textContent.trim()).length + (line.dataset.error && line.getAttribute('aria-live') !== 'off' ? 1 : 0);
+        if (live !== 1) out.push('announced ' + live + ' times');
+        return out;
+      }, save);
+      const centre = save => pg.$eval(save, n => n.scrollIntoView({block: 'center'}));
+      const twice = async (what, save, read, typed, saved) => {
+        const seen = [];
+        for (let i = 0; i < 2; i++) {
+          await elsewhere();
+          // The line changes from the first refusal to the second only through "Saving…", so the answer itself is awaited.
+          const answered = pg.waitForResponse(r => r.url().endsWith('/api/call') && /expected_version/.test(r.request().postData() || ''));
+          await centre(save); await pg.click(save); await answered; await refused(pg, 'stale_version'); seen.push({...await read(), notes: await notes(), unseen: await unseen(save)});
+        }
+        await pg.click(save); await statusIs(pg, saved);
+        check(at + what + ': two refused saves in a row keep what was entered, with no note and the refusal in sight, and the third save goes through (' + JSON.stringify(seen) + ')', seen.every(x => same(x, {...typed, notes: 0, unseen: []})));
+        return JSON.stringify(seen[1]) + '; then "' + (await status(pg)) + '"';
+      };
+      const entry = async () => (await agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === DE.entry_id);
+      const TWICE = 'Both saves are refused and everything entered stays each time, with no note; the third save stores it.';
+      const between = 'before the first save and again before the second, a separate Agent MCP session writes to another record; click "Save" three times.';
+      await step(pg, at + 'open "Edit" on the diary entry for ' + nameOf(DE.title_id) + '; write a review, choose another rating and change who watched along; ' + between, TWICE, async () => {
+        const e0 = await entry(), F = 'form[data-log-form] '; await route(pg, '#/entry/' + DE.entry_id + '/edit');
+        const rating = e0.rating === 4 ? '3.5' : '4', [person, was] = await pg.$eval(F + 'input[name=with]', x => [x.value, x.checked]), review = 'Three tries at ' + w + ' px.';
+        await pg.fill(F + 'textarea[name=review]', review); await pg.selectOption(F + 'select[name=rating]', rating); await pg.setChecked(F + 'input[name=with][value="' + person + '"]', !was);
+        const read = async () => ({review: await pg.inputValue(F + 'textarea[name=review]'), rating: await pg.inputValue(F + 'select[name=rating]'), person: await pg.isChecked(F + 'input[name=with][value="' + person + '"]')});
+        const said = await twice('a diary entry', '[data-action=save-entry]', read, {review, rating, person: !was}, 'Diary entry saved');
+        const back = await entry(); check(at + 'the diary entry stores them', back.review.text === review && back.rating === Number(rating) && back.watched_with.includes(person) === !was);
+        return said;
+      });
+      await step(pg, at + 'open Account; choose another region and tick a service; ' + between, TWICE, async () => {
+        const a0 = (await agent.call('kinodex.account.get')).account, F = '[data-services-form] '; await route(pg, '#/account');
+        const region = (await pg.$$eval(F + 'select[name=region] option', xs => xs.map(x => x.value))).find(x => x !== a0.region), svc = await pg.$eval(F + 'input[name=service]:not(:checked)', x => x.value);
+        await pg.selectOption(F + 'select[name=region]', region); await pg.check(F + 'input[value="' + svc + '"]');
+        const said = await twice('the Account page', '[data-action=save-services]', async () => ({region: await pg.inputValue(F + 'select[name=region]'), service: await pg.isChecked(F + 'input[value="' + svc + '"]')}), {region, service: true}, 'Saved:');
+        const back = (await agent.call('kinodex.account.get')).account; check(at + 'the account stores them', back.region === region && back.service_ids.includes(svc));
+        await t6.write('kinodex.services.update', {patch: {region: a0.region, service_ids: a0.service_ids}, expected_settings_version: back.settings_version});
+        return said;
+      });
+      // A title without alerts, so nothing here fires or repeats one.
+      const rows = (await agent.call('kinodex.offers.search', {types: ['rent'], limit: 200})).results, has = new Set((await agent.call('kinodex.alerts.list', {status: 'active'})).alerts.map(x => x.title_id));
+      const RENT = rows.find(x => !has.has(x.title_id) && x.offers.some(o => o.type === 'rent' && o.price > 1) && x.offers.every(o => o.type !== 'rent' || o.price == null || o.price > 1));
+      const al = (await t6.write('kinodex.alerts.create', {kind: 'price_below', title_id: RENT.title_id, offer_type: 'rent', threshold: 0.5})).alert.alert_id, AP = '[data-panel="alert-' + al + '"]';
+      const until = new Date(Date.parse(clock6.slice(0, 10) + 'T12:00:00Z') + 30 * 864e5).toISOString().slice(0, 10);
+      await step(pg, at + 'on Alerts open "Change" on the price alert for ' + nameOf(RENT.title_id) + '; type a price and an end day; ' + between, TWICE, async () => {
+        await route(pg, '#/alerts'); await pg.click(AP + ' > summary'); await pg.fill(AP + ' input[name=threshold]', '0.75'); await pg.fill(AP + ' input[name=expires]', until);
+        const said = await twice('an alert\'s Change panel', AP + ' [data-action=save-alert]', async () => ({open: await pg.$eval(AP, x => x.open), price: await pg.inputValue(AP + ' input[name=threshold]'), until: await pg.inputValue(AP + ' input[name=expires]')}), {open: true, price: '0.75', until}, 'Alert updated');
+        const back = (await agent.call('kinodex.alerts.list')).alerts.find(x => x.alert_id === al); check(at + 'the alert stores them', back.threshold === 0.75 && back.expires_at.slice(0, 10) >= until);
+        return said;
+      });
+      await step(pg, 'Open "Change" on the same alert and type a price; meanwhile a separate Agent MCP session deletes the alert; click "Save".',
+        'The save is refused and the alert is under Deleted, so its form is gone; the refusal and a note at the top of the page are brought into sight, and the note names the alert and the price that was typed and not kept.', async () => {
+        await route(pg, '#/lists'); await route(pg, '#/alerts'); await pg.click(AP + ' > summary'); await pg.fill(AP + ' input[name=threshold]', '0.65');
+        await t6.write('kinodex.alerts.delete', {id: al}); await centre(AP + ' [data-action=save-alert]'); await pg.click(AP + ' [data-action=save-alert]'); await refused(pg, 'stale_version'); const hid = await unseen(), note = await text(pg, '[data-not-kept]');
+        const px = await pg.evaluate(() => document.documentElement.scrollWidth);
+        check(at + 'a price typed for an alert deleted elsewhere is named, not dropped silently ("' + note + '")', note.startsWith(nameOf(RENT.title_id) + ': ') && note.includes('Price “0.65”') && await notes() === 1 && px <= w && !hid.length);
+        return note;
+      });
+      const FILM = SEED.titles.filter(t => t.kind === 'film' && t.title_id !== AFILM.title_id && !SEED.corrections.some(c => c.title_id === t.title_id))[w === PHONE.width ? 1 : 0];
+      const FED = (await agent.call('kinodex.titles.get', {title_id: FILM.title_id})).title.editions[0];
+      const ask = async k => {
+        const c = (await t6.write('kinodex.corrections.submit', {title_id: FILM.title_id, field: 'runtime', target: {edition_id: FED.edition_id}, proposed_value: FED.runtime_minutes + 3, evidence: 'The running time on the cinema listing.'})).correction.correction_id;
+        await t6.apply({event_id: 'browser-twice-needs-info-' + k + '-' + w, at: clock6, operation: 'correction.decision', payload: {correction_ref: {title_id: FILM.title_id, field: 'runtime', target: {edition_id: FED.edition_id}}, decision: 'needs_info', note: 'Which cut?'}});
+        return c;
+      };
+      await step(pg, at + 'on Corrections open "Amend" on ' + FILM.name + ' (asked for more information); type a proposed value and evidence; ' + between.replace('"Save"', '"Amend and resubmit"'), TWICE, async () => {
+        const co = await ask(1), P = '[data-panel="amend-' + co + '"]', minutes = String(FED.runtime_minutes + 5), evidence = 'The end credits, timed twice.';
+        await route(pg, '#/corrections'); await pg.click(P + ' > summary'); await pg.fill(P + ' input[name=proposed]', minutes); await pg.fill(P + ' textarea[name=evidence]', evidence);
+        const said = await twice('a correction\'s Amend panel', P + ' [data-action=amend]', async () => ({open: await pg.$eval(P, x => x.open), minutes: await pg.inputValue(P + ' input[name=proposed]'), evidence: await pg.inputValue(P + ' textarea[name=evidence]')}), {open: true, minutes, evidence}, 'Correction amended');
+        const back = (await agent.call('kinodex.corrections.list')).corrections.find(c => c.correction_id === co); check(at + 'the correction stores them', back.status === 'submitted' && back.proposed_value === Number(minutes) && back.evidence === evidence);
+        await t6.write('kinodex.corrections.withdraw', {id: co}); return said;
+      });
+      await step(pg, 'Open "Amend" on another such correction and type evidence; meanwhile a separate Agent MCP session withdraws it; click "Amend and resubmit".',
+        'The amendment is refused and the correction is withdrawn, so its form is gone; its card names the evidence that was typed and not kept.', async () => {
+        const co = await ask(2), P = '[data-panel="amend-' + co + '"]'; await route(pg, '#/corrections'); await pg.click(P + ' > summary'); await pg.fill(P + ' textarea[name=evidence]', 'The box of the disc.');
+        await t6.write('kinodex.corrections.withdraw', {id: co}); await centre(P + ' [data-action=amend]'); await pg.click(P + ' [data-action=amend]'); await refused(pg, 'stale_version'); const hid = await unseen('[data-correction-id="' + co + '"] h3');
+        const note = await text(pg, '[data-correction-id="' + co + '"] [data-not-kept]');
+        check(at + 'evidence typed for a correction withdrawn elsewhere is named on its card ("' + note + '")', note.includes('Evidence “The box of the disc.”') && await notes() === 1 && !hid.length);
+        return note;
+      });
+      const T3 = [SALT, HL, LH], EDIT = '[data-reorder] li';
+      await step(pg, at + 'open the list editor of a list made over MCP; change its name, description and visibility and move its first title down; ' + between, TWICE, async () => {
+        const id = (await t6.write('kinodex.lists.create', {name: 'Three tries ' + w, title_ids: T3})).id, typed = {name: 'Third time', description: 'Kept.', visibility: 'friends', order: [HL, SALT, LH]}; await route(pg, '#/list/' + id + '/edit');
+        await pg.fill('input[name=name]', typed.name); await pg.fill('textarea[name=description]', typed.description); await pg.selectOption('select[name=visibility]', typed.visibility); await click(pg, EDIT + '[data-title-id="' + SALT + '"] [data-action=down]');
+        const said = await twice('the list editor', '[data-action=save-list]', async () => ({name: await pg.inputValue('input[name=name]'), description: await pg.inputValue('textarea[name=description]'), visibility: await pg.inputValue('select[name=visibility]'), order: await ids(pg, EDIT, 'data-title-id')}), typed, 'List saved');
+        const l = (await agent.call('kinodex.lists.get', {list_id: id})).list; check(at + 'the list stores them', same({name: l.name, description: l.description, visibility: l.visibility, order: l.items.map(x => x.title_id)}, typed));
+        await t6.write('kinodex.lists.delete', {id}); return said;
+      });
+      await step(pg, at + 'open "Edit order" on the watchlist and click "Top" on the third title; ' + between.replace('"Save"', '"Save order"'), TWICE, async () => {
+        await route(pg, '#/watchlist/edit'); await click(pg, EDIT + ':nth-child(3) [data-action=top]'); const order = await ids(pg, EDIT, 'data-title-id');
+        const said = await twice('the watchlist editor', '[data-action=save-order]', async () => ({order: await ids(pg, EDIT, 'data-title-id')}), {order}, 'Watchlist saved');
+        check(at + 'the watchlist stores the order', same((await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id), order)); return said;
+      });
+      // A film whose guide has two items that hide nothing: the chosen one is taken out by a new guide version.
+      const guided = SEED.guides.filter(g => g.title_id !== LH && Object.values(g.versions.at(-1).categories).flatMap(c => c.items).filter(i => !i.spoiler).length > 1)[w === PHONE.width ? 1 : 0];
+      await step(pg, at + 'on ' + nameOf(guided.title_id) + ' open Suggest an edit, Parents guide item; choose the last item, type its text and evidence; meanwhile a catalog event takes that item out of the guide; click "Submit" twice, then choose an item and click "Submit".',
+        'The first submit is refused and a note names the item no longer offered; the text and the evidence stay, also when another item is chosen. The second asks for an item and sends nothing. With an item chosen, the correction is sent for that one.', async () => {
+        const F = '[data-edit-form] '; await route(pg, '#/title/' + guided.title_id + '/edit/guide_item');
+        const opts = await pg.$$eval(F + 'select[name=target] option', xs => xs.map(x => [x.value, x.textContent])), [gone, label] = opts.at(-1);
+        await pg.selectOption(F + 'select[name=target]', gone); await pg.fill(F + 'textarea[name=text]', 'Reworded.'); await pg.fill(F + 'textarea[name=evidence]', 'Seen last night.');
+        const g = (await agent.call('kinodex.guide.get', {title_id: guided.title_id})).guide, cat = Object.keys(g.categories).find(k => g.categories[k].items.some(i => i.item_id === gone));
+        await t6.apply({event_id: 'browser-item-gone-' + w, at: clock6, operation: 'title.update', payload: {title_id: guided.title_id, guide_version: {version: g.version + 1, reason: 'published_update', categories: {[cat]: {remove_items: [gone]}}}}});
+        const count = async () => (await agent.call('kinodex.corrections.list')).corrections.filter(c => c.title_id === guided.title_id).length, c0 = await count();
+        await pg.click('[data-action=submit-correction]'); await refused(pg, 'stale_version'); await show(pg, '[data-not-kept]');
+        const note = await text(pg, F + '[data-not-kept]'), kept = {target: await pg.inputValue(F + 'select[name=target]'), evidence: await pg.inputValue(F + 'textarea[name=evidence]')};
+        await pg.click('[data-action=submit-correction]'); const asked = await text(pg, F + '.inline-error'), c1 = await count();
+        await pg.selectOption(F + 'select[name=target]', opts[0][0]); const words = await pg.inputValue(F + 'textarea[name=text]');
+        await pg.click('[data-action=submit-correction]'); await statusIs(pg, 'Correction submitted');
+        const sent = (await agent.call('kinodex.corrections.list')).corrections.find(c => c.title_id === guided.title_id && c.field === 'guide_item' && c.evidence === 'Seen last night.');
+        check(at + 'a guide item no longer offered is named ("' + note + '"), nothing is sent until an item is chosen ("' + asked + '"), and the evidence and the new text stay', words === 'Reworded.' && note.includes('“' + label + '”') && same(kept, {target: '', evidence: 'Seen last night.'})
+          && /^Choose /.test(asked) && c1 === c0 && sent.target.item_id === opts[0][0] && sent.proposed_value.text === 'Reworded.');
+        return note;
+      });
+      // Every kind of field (date, tick box with and without a value, select, number, text), ticked and unticked, in the diary
+      // editor, Log a watch and Suggest an edit.
+      const F = 'form[data-log-form] ', DAY = '2026-11-20', KINDS = {rewatch: 'input[name=rewatch]', spoilers: 'input[name=contains_spoilers]'};
+      const [ED1, ED2] = TS.editions.map(e => e.edition_id), entryOf = async id => (await agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === id);
+      const readLog = async () => ({date: await pg.inputValue(F + 'input[name=watched_on]'), rewatch: await pg.isChecked(F + KINDS.rewatch), spoilers: await pg.isChecked(F + KINDS.spoilers), edition: await pg.inputValue(F + 'select[name=edition_id]'),
+        jules: await pg.isChecked(F + 'input[name=with][value="' + JULES + '"]'), rating: await pg.inputValue(F + 'select[name=rating]'), visibility: await pg.inputValue(F + 'select[name=visibility]'), review: await pg.inputValue(F + 'textarea[name=review]')});
+      const fillLog = async v => {
+        await pg.fill(F + 'input[name=watched_on]', v.date); await pg.setChecked(F + KINDS.rewatch, v.rewatch); await pg.selectOption(F + 'select[name=edition_id]', v.edition); await pg.fill(F + 'textarea[name=review]', v.review);
+        await pg.setChecked(F + KINDS.spoilers, v.spoilers); await pg.selectOption(F + 'select[name=visibility]', v.visibility); await pg.setChecked(F + 'input[name=with][value="' + JULES + '"]', v.jules); await pg.selectOption(F + 'select[name=rating]', v.rating);
+      };
+      const stored = e => ({date: e.watched_on, rewatch: e.rewatch, spoilers: e.review.contains_spoilers, edition: e.edition_id, jules: e.watched_with.includes(JULES), rating: String(e.rating), visibility: e.review.visibility, review: e.review.text});
+      for (const on of [true, false]) await step(pg, at + 'open "Edit" on an entry logged over MCP and change every field, ' + (on ? 'ticking' : 'unticking') + ' each tick box; ' + between, TWICE, async () => {
+        const id = (await t6.write('kinodex.diary.log', {title_id: SALT, watched_on: DAY, rewatch: !on, edition_id: ED1, watched_with: on ? [] : [JULES], rating: 3, review: {text: 'As logged.', contains_spoilers: !on, visibility: 'private'}})).id;
+        const v = {date: '2026-11-22', rewatch: on, spoilers: on, edition: ED2, jules: on, rating: '4.5', visibility: 'friends', review: 'All of it changed.'};
+        await route(pg, '#/entry/' + id + '/edit'); await fillLog(v);
+        const said = await twice('a diary entry with every field changed, tick boxes ' + (on ? 'ticked' : 'unticked'), '[data-action=save-entry]', readLog, v, 'Diary entry saved');
+        check(at + 'the entry stores every field, tick boxes ' + (on ? 'ticked' : 'unticked'), same(stored(await entryOf(id)), v)); await t6.write('kinodex.diary.delete', {id}); return said;
+      });
+      for (const on of [true, false]) await step(pg, at + 'open Log a watch on ' + TS.name + ' and fill every field, ' + (on ? 'ticking' : 'unticking') + ' the tick boxes; ' + between, TWICE, async () => {
+        const first = on ? null : (await t6.write('kinodex.diary.log', {title_id: SALT, watched_on: DAY})).id;   // logged before: "I've watched this before" starts ticked
+        await route(pg, '#/log/' + SALT);
+        const v = {date: '2026-11-23', rewatch: on, spoilers: on, edition: ED2, jules: on, rating: '2.5', visibility: 'public', review: 'Logged in three tries.'}; await pg.setChecked(F + KINDS.rewatch, !on); await pg.setChecked(F + KINDS.spoilers, !on); await fillLog(v);
+        const said = await twice('Log a watch with every field filled, tick boxes ' + (on ? 'ticked' : 'unticked'), '[data-action=save-log]', readLog, v, 'Logged ');
+        const e = (await agent.call('kinodex.diary.list', {limit: 500})).entries.find(x => x.title_id === SALT && x.review?.text === v.review);
+        check(at + 'the new entry stores every field, tick boxes ' + (on ? 'ticked' : 'unticked'), same(stored(e), v)); for (const id of [e.entry_id, first]) if (id) await t6.write('kinodex.diary.delete', {id}); return said;
+      });
+      await step(pg, at + 'open Log on an episode of ' + TH.name + ', untick it and tick two others; ' + between, TWICE, async () => {
+        const eps = SEED.episodes.filter(e => e.title_id === HL && e.season_number === 1).slice(0, 3).map(e => e.episode_id), E = id => F + 'input[name=episode][value="' + id + '"]';
+        await route(pg, '#/log/' + HL + '/' + eps[0]); await pg.uncheck(E(eps[0])); await pg.check(E(eps[1])); await pg.check(E(eps[2])); await pg.fill(F + 'textarea[name=review]', 'Two at ' + w);
+        const said = await twice('Log a watch of episodes', '[data-action=save-log]', async () => ({ticked: await pg.$$eval(F + 'input[name=episode]:checked', xs => xs.map(x => x.value))}), {ticked: eps.slice(1)}, 'Logged ');
+        const e = (await agent.call('kinodex.diary.list', {limit: 500})).entries.find(x => x.review?.text === 'Two at ' + w); check(at + 'the log stores the two episodes', same(e.episodes.map(x => x.episode_id), eps.slice(1))); await t6.write('kinodex.diary.delete', {id: e.entry_id}); return said;
+      });
+      await step(pg, at + 'on the page of a title sold to buy choose "When the price drops below", Buy, a price and an end day under Set an alert; ' + between.replace('"Save"', '"Set alert"'), TWICE, async () => {
+        const A = '[data-alert-form] ', v = {kind: 'price_below', type: 'buy', price: '0.35', until};
+        const BUY = (await agent.call('kinodex.offers.search', {types: ['buy'], limit: 200})).results.find(x => !has.has(x.title_id) && x.offers.some(o => o.type === 'buy' && o.price > 1) && x.offers.every(o => o.type !== 'buy' || o.price == null || o.price > 1)); await route(pg, '#/title/' + BUY.title_id);
+        await pg.selectOption(A + 'select[name=kind]', v.kind); await pg.selectOption(A + 'select[name=offer_type]', v.type); await pg.fill(A + 'input[name=threshold]', v.price); await pg.fill(A + 'input[name=expires]', until);
+        const said = await twice('Set an alert', '[data-action=create-alert]', async () => ({kind: await pg.inputValue(A + 'select[name=kind]'), type: await pg.inputValue(A + 'select[name=offer_type]'), price: await pg.inputValue(A + 'input[name=threshold]'), until: await pg.inputValue(A + 'input[name=expires]')}), v, 'Alert set');
+        const made = (await agent.call('kinodex.alerts.list', {status: 'active'})).alerts.find(x => x.title_id === BUY.title_id && x.threshold === 0.35); check(at + 'the alert set holds them', made.offer_type === 'buy' && made.threshold === 0.35 && !!made.expires_at);
+        await t6.write('kinodex.alerts.delete', {id: made.alert_id}); return said;
+      });
+      await step(pg, at + 'start a new list; type a name and a description and choose who can see it; ' + between.replace('"Save"', '"Create list"'), TWICE, async () => {
+        const v = {name: 'New in three tries ' + w, description: 'Kept.', visibility: 'public'}; await route(pg, '#/lists'); await route(pg, '#/list/new');
+        await pg.fill('input[name=name]', v.name); await pg.fill('textarea[name=description]', v.description); await pg.selectOption('select[name=visibility]', v.visibility);
+        const said = await twice('a new list', '[data-action=save-list]', async () => ({name: await pg.inputValue('input[name=name]'), description: await pg.inputValue('textarea[name=description]'), visibility: await pg.inputValue('select[name=visibility]')}), v, 'created');
+        const l = (await agent.call('kinodex.lists.list')).lists.find(x => x.name === v.name); check(at + 'the new list holds them', l.description === v.description && l.visibility === v.visibility); await t6.write('kinodex.lists.delete', {id: l.list_id}); return said;
+      });
+      // Suggest an edit: each of its five forms. `values` is what is entered, by field name.
+      const SF = '[data-edit-form] ', busyTitles = new Set((await agent.call('kinodex.corrections.list')).corrections.map(c => c.title_id));
+      const free = SEED.titles.filter(t => t.kind === 'film' && !busyTitles.has(t.title_id) && ![AFILM.title_id, LH, SALT].includes(t.title_id) && t.releases.length > 1
+        && Object.values(SEED.guides.find(g => g.title_id === t.title_id).versions.at(-1).categories).flatMap(c => c.items).filter(i => !i.spoiler).length > 1), [SUG, SUG2, SUG3] = w === PHONE.width ? free.slice(3) : free;
+      const enter = async values => { for (const [k, v] of Object.entries(values)) { const sel = SF + '[name=' + k + ']'; if (typeof v === 'boolean') await pg.setChecked(sel, v); else if (await pg.$eval(sel, n => n.tagName) === 'SELECT') await pg.selectOption(sel, v); else await pg.fill(sel, v); } };
+      const entered = async values => Object.fromEntries(await Promise.all(Object.entries(values).map(async ([k, v]) => [k, typeof v === 'boolean' ? await pg.isChecked(SF + '[name=' + k + ']') : await pg.inputValue(SF + '[name=' + k + ']')])));
+      const lastSent = async field => (await agent.call('kinodex.corrections.list')).corrections.filter(c => c.title_id === SUG.title_id && c.field === field && c.status === 'submitted')[0];
+      const plain = SEED.guides.find(g => g.title_id === SUG.title_id).versions.at(-1), items = CATS(plain), credit = SEED.credits.filter(c => c.title_id === SUG.title_id && c.role === 'actor' && c.character)[1];
+      const region = SUG.releases.at(-1).region, cert = SUG.releases.map(x => x.certification).at(-1), editionId = SUG.editions[0].edition_id;
+      const before1 = d => new Date(Date.parse(d + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10), release = SUG.releases.at(-1).date;
+      const certs = {US: ['PG', 'R'], UK: ['12A', '15'], CA: ['PG', '14A']}[region];
+      const FORMS = [
+        ['runtime', {target: editionId, proposed: String(SUG.editions[0].runtime_minutes + 7), evidence: 'Timed it.'}, SUG.editions[0].runtime_minutes + 7],
+        ['release_date', {target: region, proposed: before1(before1(release)), evidence: 'The poster.'}, before1(before1(release))],
+        ['certification', {target: region, proposed: certs.find(x => x !== cert), evidence: 'The box.'}, certs.find(x => x !== cert)],
+        ['credit', {target: credit.credit_id, character: 'Somebody Else', billing_order: '44', role: 'producer', evidence: 'The end credits.'}, {character: 'Somebody Else', billing_order: 44, role: 'producer'}],
+        ['guide_item', {target: items[1].item_id, text: 'Said otherwise.', spoiler: true, evidence: 'Seen last night.'}, {text: 'Said otherwise.', spoiler: true}]];
+      for (const [field, values, proposed] of FORMS) await step(pg, at + 'on ' + SUG.name + ' open Suggest an edit, ' + field.replace('_', ' ') + '; fill every field; ' + between.replace('"Save"', '"Submit"'), TWICE, async () => {
+        await route(pg, '#/title/' + SUG.title_id + '/edit/' + field); await enter(values);
+        const said = await twice('Suggest an edit, ' + field.replace('_', ' '), '[data-action=submit-correction]', () => entered(values), values, 'Correction submitted');
+        const c = await lastSent(field); check(at + 'the ' + field.replace('_', ' ') + ' correction sent holds what was entered', same(sorted(c.proposed_value), sorted(proposed)) && Object.values(c.target)[0] === values.target && c.evidence === values.evidence);
+        await t6.write('kinodex.corrections.withdraw', {id: c.correction_id}); return said;
+      });
+      // The same five forms when the record itself is corrected elsewhere: what was left alone follows it.
+      let ev = 0;
+      const approve = async (field, target, proposed_value) => {
+        await t6.write('kinodex.corrections.submit', {title_id: SUG.title_id, field, target, proposed_value, evidence: 'Elsewhere.'});
+        await t6.apply({event_id: 'browser-follow-' + w + '-' + (++ev), at: clock6, operation: 'correction.decision', payload: {correction_ref: {title_id: SUG.title_id, field, target}, decision: 'approved', note: 'Checked.'}});
+      };
+      const lookalike = certs.find(x => x === cert) ? certs.find(x => x !== cert) : certs[0], third = {US: 'PG-13', UK: '18', CA: 'R'}[region];
+      for (const [field, target, elsewhereValue, mine, follows, sent, shows] of [
+        ['credit', {credit_id: credit.credit_id}, {character: 'Named Elsewhere'}, {billing_order: '45'}, {character: 'Named Elsewhere', role: 'actor'}, {billing_order: 45}, 'Named Elsewhere'],
+        ['guide_item', {item_id: items[1].item_id}, {text: 'Reworded elsewhere.'}, {spoiler: true}, {text: 'Reworded elsewhere.'}, {spoiler: true}, 'Reworded elsewhere.'],
+        ['runtime', {edition_id: editionId}, SUG.editions[0].runtime_minutes + 2, {proposed: String(SUG.editions[0].runtime_minutes + 9)}, {}, SUG.editions[0].runtime_minutes + 9, SUG.editions[0].runtime_minutes + 2 + ' min'],
+        ['release_date', {region}, before1(release), {proposed: before1(before1(before1(release)))}, {}, before1(before1(before1(release))), String(Number(before1(release).slice(8)))],
+        ['certification', {region}, lookalike, {proposed: third}, {}, third, lookalike]]) {
+        await step(pg, at + 'on ' + SUG.name + ' open Suggest an edit, ' + field.replace('_', ' ') + ', choose a record and change only ' + Object.keys(mine).join().replace('_', ' ') + '; meanwhile a correction of the same record made elsewhere is approved; click "Submit" twice.',
+          'The first submit is refused; the page shows the corrected record, the fields left alone follow it, and what was entered stays. The second sends only what was entered.', async () => {
+          await route(pg, '#/title/' + SUG.title_id + '/edit/' + field); const id = Object.values(target)[0]; await enter({target: id, ...mine, evidence: 'My own.'});
+          await approve(field, target, elsewhereValue);
+          await pg.click('[data-action=submit-correction]'); await refused(pg, 'stale_version');
+          const all = {target: id, ...mine, ...follows, evidence: 'My own.'}, got = await entered(all), current = await text(pg, SF + '[data-current]'), hid = await unseen('[data-action=submit-correction]');
+          await pg.click('[data-action=submit-correction]'); await statusIs(pg, 'Correction submitted'); const c = await lastSent(field);
+          check(at + 'a ' + field.replace('_', ' ') + ' corrected elsewhere: untouched fields follow it and only the change is sent (' + JSON.stringify([got, current, c.proposed_value, hid]) + ')', same(got, all) && current.includes(shows) && same(c.proposed_value, sent) && !hid.length);
+          await t6.write('kinodex.corrections.withdraw', {id: c.correction_id}); return current;
+        });
+      }
+      await step(pg, at + 'on ' + SUG2.name + ' open Suggest an edit, Parents guide item; leave the first item chosen, tick the spoiler box and type evidence; meanwhile a catalog event takes that item out of the guide; click "Submit", then choose an item.',
+        'The submit is refused and the note names the first item, as for one chosen by hand. The choice and the text drawn from it are empty, and what was entered stays; the next choice fills the text from its item, and the note goes.', async () => {
+        await route(pg, '#/title/' + SUG2.title_id + '/edit/guide_item'); await enter({spoiler: true, evidence: 'Seen last night.'});
+        const opts = await pg.$$eval(SF + '[name=target] option', xs => xs.map(x => [x.value, x.textContent])), [gone, label] = opts[0], g = (await agent.call('kinodex.guide.get', {title_id: SUG2.title_id})).guide, cat = Object.keys(g.categories).find(k => g.categories[k].items.some(i => i.item_id === gone));
+        await t6.apply({event_id: 'browser-first-gone-' + w, at: clock6, operation: 'title.update', payload: {title_id: SUG2.title_id, guide_version: {version: g.version + 1, reason: 'published_update', categories: {[cat]: {remove_items: [gone]}}}}});
+        await pg.click('[data-action=submit-correction]'); await refused(pg, 'stale_version'); await pg.waitForSelector('[data-not-kept]', {timeout: 5000});
+        const note = await text(pg, '[data-not-kept]'), blank = await entered({target: '', text: '', spoiler: true, evidence: ''}), hid = await unseen('[data-action=submit-correction]');
+        await pg.selectOption(SF + '[name=target]', opts[1][0]); const next = await entered({text: '', spoiler: true, evidence: ''}), item = Object.values(g.categories).flatMap(c => c.items).find(i => i.item_id === opts[1][0]);
+        check(at + 'the first guide item, never chosen by hand, is named when it goes ("' + note + '")', note.includes('“' + label + '”') && same(blank, {target: '', text: '', spoiler: true, evidence: 'Seen last night.'}) && same(next, {text: item.text, spoiler: true, evidence: 'Seen last night.'}) && await notes() === 0 && !hid.length);
+        return note;
+      });
+      // Typing while a redraw's reads run: each read answers late, so the words land before the page is replaced.
+      const late = async (names, run) => { const h = async r => { let b = {}; try { b = r.request().postDataJSON() || {}; } catch { /* not JSON */ } if (names.includes(b.name)) await new Promise(x => setTimeout(x, 900)); return r.fallback(); }; await pg.route('**/api/call', h); try { return await run(); } finally { await pg.unroute('**/api/call', h); } };
+      await step(pg, at + 'on Browse titles click "Next" and, while it loads, type "harbor" in the header search, then 1999 in Released from; then click "Apply" and type in the header search while that loads.',
+        'The words and the year typed while each redraw ran are still there when it ends, and typing goes on where it was. Apply empties the header search as it begins; what is typed after that stays.', async () => {
+        await route(pg, '#/titles'); await pg.fill(header, '');
+        const got = await late(['kinodex.titles.search'], async () => {
+          const a1 = await renders(pg); await pg.click('[data-action=next]'); await pg.click(header); await pg.keyboard.type('harbor'); await after(pg, a1); const words = await pg.inputValue(header);
+          const a2 = await renders(pg); await pg.click('[data-action=next]'); await pg.click('.filters input[name=year_from]'); await pg.keyboard.type('19'); await after(pg, a2); await pg.keyboard.type('99'); const year = await pg.inputValue('.filters input[name=year_from]');
+          const a3 = await renders(pg); await pg.click('[data-action=apply-filters]'); await pg.click(header); await pg.keyboard.type('lights'); await after(pg, a3);
+          return {words, year, apply: await pg.inputValue(header)};
+        });
+        check(at + 'words typed while a redraw runs stay (' + JSON.stringify(got) + ')', same(got, {words: 'harbor', year: '1999', apply: 'lights'}));
+        await pg.click('[data-action=clear-filters]'); await settled(pg); return JSON.stringify(got);
+      });
+      await step(pg, at + 'on ' + SUG3.name + ', wait for the background check to draw the page anew after a change made elsewhere; while its reads run, type in the header search and in the price alert\'s price.',
+        'Both stay when the page has been drawn anew.', async () => {
+        await route(pg, '#/title/' + SUG3.title_id); await pg.selectOption('[data-alert-form] select[name=kind]', 'price_below'); await pg.evaluate(() => { document.activeElement.blur(); document.querySelector('[data-alert-form]').removeAttribute('data-dirty'); });
+        const got = await late(['kinodex.titles.get'], async () => {
+          const s0 = Number(await pg.getAttribute('#app', 'data-syncs') || 0), asked = pg.waitForRequest(r => /kinodex\.titles\.get/.test(r.postData() || ''), {timeout: 12000}); await elsewhere(); await asked;
+          await pg.fill(header, 'harbor'); await pg.fill('[data-alert-form] input[name=threshold]', '2.25');
+          await pg.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, s0, {timeout: 12000});
+          return {words: await pg.inputValue(header), kind: await pg.inputValue('[data-alert-form] select[name=kind]'), price: await pg.inputValue('[data-alert-form] input[name=threshold]')};
+        });
+        check(at + 'words typed while the background check draws the page stay (' + JSON.stringify(got) + ')', same(got, {words: 'harbor', kind: 'price_below', price: '2.25'})); return JSON.stringify(got);
+      });
+      await step(pg, at + 'open the list editor of a list made over MCP and change its visibility; meanwhile its name and description are changed elsewhere; click "Save", type in Name, then in Description.',
+        'The note names both, loses Name once a name is typed (also after a title is moved), and goes once a description is typed.', async () => {
+        const id = (await t6.write('kinodex.lists.create', {name: 'Note ' + w, title_ids: [SALT, HL, LH]})).id, named = () => pg.locator('[data-changed-elsewhere]').evaluateAll(xs => xs.map(x => x.dataset.changedElsewhere));
+        await route(pg, '#/list/' + id + '/edit'); await pg.selectOption('select[name=visibility]', 'public'); await t6.write('kinodex.lists.save', {id, patch: {name: 'Elsewhere', description: 'Elsewhere.'}});
+        await pg.click('[data-action=save-list]'); await refused(pg, 'stale_version'); const hid = await unseen('[data-action=save-list]'), seen = [await named()];
+        await pg.fill('input[name=name]', 'Mine again'); seen.push(await named()); await click(pg, '[data-list-form] [data-action=down]'); seen.push(await named()); await pg.fill('textarea[name=description]', 'Mine too.'); seen.push(await named());
+        check(at + 'the list editor\'s note leaves out each field once it is typed in (' + JSON.stringify([seen, hid]) + ')', same(seen, [['Name|Description'], ['Description'], ['Description'], []]) && !hid.length);
+        await click(pg, '[data-action=discard]'); await t6.write('kinodex.lists.delete', {id}); return JSON.stringify(seen);
+      });
+      // A refusal with a note, and a form's own message, for the forms not seen above: all of it is in sight after Save.
+      await step(pg, at + 'refuse a save whose same field was changed elsewhere on the diary editor (its review), Account (the region), an alert\'s Change (the price), the list editor (a title) and the watchlist editor (a title); then leave a required field empty on Log a watch, Suggest an edit and an alert.',
+        'Each time the line, the note or the form\'s message is whole inside the window without scrolling. A field changed on both sides shows the saved value and is named.', async () => {
+        const seen = {}, look1 = async (k, sel, save) => { seen[k] = {hid: await unseen(save), said: await pg.locator(sel).first().textContent()}; };
+        const id = (await t6.write('kinodex.diary.log', {title_id: SALT, watched_on: DAY, review: {text: 'As logged.', contains_spoilers: false, visibility: 'private'}})).id;
+        await route(pg, '#/entry/' + id + '/edit'); await pg.fill(F + 'textarea[name=review]', 'Mine.'); await t6.write('kinodex.diary.update', {id, patch: {review: {text: 'Theirs.', contains_spoilers: false, visibility: 'private'}}});
+        await pg.click('[data-action=save-entry]'); await refused(pg, 'stale_version'); await look1('entry', '[data-changed-elsewhere]', '[data-action=save-entry]'); const review = await pg.inputValue(F + 'textarea[name=review]');
+        const a0 = (await agent.call('kinodex.account.get')).account; await route(pg, '#/account'); await pg.selectOption('[data-services-form] select[name=region]', 'UK');
+        const a1 = await t6.write('kinodex.services.update', {patch: {region: 'CA'}, expected_settings_version: a0.settings_version}); await pg.click('[data-action=save-services]'); await refused(pg, 'stale_version'); await look1('account', '[data-changed-elsewhere]', '[data-action=save-services]');
+        await t6.write('kinodex.services.update', {patch: {region: a0.region}, expected_settings_version: (await agent.call('kinodex.account.get')).account.settings_version});
+        const al2 = (await t6.write('kinodex.alerts.create', {kind: 'price_below', title_id: RENT.title_id, offer_type: 'rent', threshold: 0.4})).alert.alert_id, P2 = '[data-panel="alert-' + al2 + '"] ';
+        await route(pg, '#/alerts'); await pg.click(P2 + '> summary'); await pg.fill(P2 + 'input[name=threshold]', '0.45'); await t6.write('kinodex.alerts.update', {id: al2, patch: {threshold: 0.35}}); await pg.click(P2 + '[data-action=save-alert]'); await refused(pg, 'stale_version'); await look1('alert', '[data-changed-elsewhere]', P2 + '[data-action=save-alert]');
+        await pg.fill(P2 + 'input[name=threshold]', ''); await pg.click(P2 + '[data-action=save-alert]'); await look1('alert, no price', '[data-alert-id="' + al2 + '"] .inline-error', P2 + '[data-action=save-alert]'); await t6.write('kinodex.alerts.delete', {id: al2});
+        const l = (await t6.write('kinodex.lists.create', {name: 'Sight ' + w, title_ids: SEED.titles.slice(0, 12).map(x => x.title_id)})).id; await route(pg, '#/list/' + l + '/edit'); await click(pg, '[data-list-form] [data-action=down]');
+        await t6.write('kinodex.lists.save', {id: l, patch: {title_ids: SEED.titles.slice(0, 11).map(x => x.title_id)}}); await pg.click('[data-action=save-list]'); await refused(pg, 'stale_version'); await look1('list', '[data-titles-choice]', '[data-action=save-list]');
+        await pg.click('[data-action=save-list]'); await look1('list, no choice', '#page .inline-error:not(:empty)', '[data-action=save-list]'); await t6.write('kinodex.lists.delete', {id: l});
+        await route(pg, '#/watchlist/edit'); await click(pg, '[data-reorder] li:nth-child(3) [data-action=top]'); const wl = (await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id);
+        await t6.write('kinodex.watchlist.save', {title_ids: wl.slice(0, -1)}); await pg.click('[data-action=save-order]'); await refused(pg, 'stale_version'); await look1('watchlist', '[data-titles-choice]', '[data-action=save-order]'); await t6.write('kinodex.watchlist.save', {title_ids: wl});
+        await route(pg, '#/log/' + SALT); await pg.fill(F + 'input[name=watched_on]', ''); await pg.click('[data-action=save-log]'); await look1('log, no day', F + '.inline-error', '[data-action=save-log]');
+        await route(pg, '#/title/' + SUG3.title_id + '/edit/credit'); await pg.fill(SF + '[name=character]', 'X'); await pg.click('[data-action=submit-correction]'); await look1('suggest, no evidence', SF + '.inline-error', '[data-action=submit-correction]');
+        await t6.write('kinodex.diary.delete', {id});
+        check(at + 'a refused save\'s line and note, and a form\'s own message, are in sight after Save (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => !x.hid.length && x.said));
+        check(at + 'a review changed on both sides shows the saved one, and the note names Review', review === 'Theirs.' && /^Changed elsewhere since you opened this: Review\./.test(seen.entry.said)); return Object.keys(seen).join('; ');
+      });
+      // The buttons that save outside a form: a refusal is in sight where the button is, and a success is not pinned.
+      await step(pg, at + 'scroll each button that saves outside a form into view and press it just after a change made elsewhere: "+ Add to watchlist", "Add to a list", "Notify me", "Delete" on an alert, "Withdraw" on a correction, "Delete" on a diary entry and "Delete list"; then press "+ Add to watchlist" twice.',
+        'Each is refused, nothing is saved, and the message is whole inside the window, under the header and not covered by it. The next action takes it away: the second press saves, and its confirmation is not pinned.', async () => {
+        const ok = 'dialog[open] [data-action=dialog-ok]', seen = {}, onList = (await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id), T = free.find(x => !onList.includes(x.title_id) && ![SUG, SUG2, SUG3].includes(x)) || SEED.titles.find(x => !onList.includes(x.title_id));
+        const id = (await t6.write('kinodex.diary.log', {title_id: SALT, watched_on: DAY, review: {text: 'Long. '.repeat(300).trim(), contains_spoilers: false, visibility: 'private'}})).id, l = (await t6.write('kinodex.lists.create', {name: 'Buttons ' + w, title_ids: [SALT, HL]})).id;
+        const other = rows.find(x => x !== RENT && !has.has(x.title_id) && x.offers.some(o => o.type === 'rent' && o.price > 1) && x.offers.every(o => o.type !== 'rent' || o.price == null || o.price > 1));
+        const al3 = (await t6.write('kinodex.alerts.create', {kind: 'price_below', title_id: other.title_id, offer_type: 'rent', threshold: 0.3})).alert.alert_id;
+        const co = (await t6.write('kinodex.corrections.submit', {title_id: T.title_id, field: 'runtime', target: {edition_id: T.editions[0].edition_id}, proposed_value: T.editions[0].runtime_minutes + 4, evidence: 'Timed.'})).correction.correction_id;
+        const card = (attr, x) => '[data-' + attr + '="' + x + '"] ';
+        const one = async (name, hash, sel, {then, own = false} = {}) => {
+          await route(pg, hash); await centre(sel); const top = await pg.evaluate(() => scrollY);
+          if (!then) { await elsewhere(); await pg.click(sel); } else { await pg.click(sel); await pg.waitForSelector(then); await elsewhere(); await pg.click(then); }
+          await refused(pg, 'stale_version'); seen[name] = {scrolled: top, hid: await unseen(own ? sel : null)};
+        };
+        const list = 'dialog[open] [data-list-id="' + l + '"]';
+        await one('Add to a list', '#/title/' + T.title_id, '[data-action=add-to-list]', {then: list});
+        await one('Notify me', '#/watch', '[data-action=notify]', {own: true});
+        await one('Delete an alert', '#/alerts', card('alert-id', al3) + '[data-action=delete-alert]', {then: ok, own: true});
+        await one('Withdraw', '#/corrections', card('correction-id', co) + '[data-action=withdraw]', {then: ok, own: true});
+        await one('Delete an entry', '#/entry/' + id, '[data-action=delete-entry]', {then: ok});
+        await one('Delete a list', '#/list/' + l, '[data-action=delete-list]', {then: ok});
+        await one('Add to watchlist', '#/title/' + T.title_id, '[data-action=watchlist]');
+        // The same refusal from the foot of the page, wherever the button stood.
+        await pg.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); seen['Add to watchlist, at the foot of the page'] = {scrolled: await pg.evaluate(() => scrollY), hid: await unseen()};
+        const kept = (await agent.call('kinodex.watchlist.get')).items.length === onList.length && (await agent.call('kinodex.lists.get', {list_id: l})).list.items.length === 2 && !!(await entryOf(id)) && (await agent.call('kinodex.alerts.list', {status: 'active'})).alerts.some(x => x.alert_id === al3);
+        await pg.click('[data-action=watchlist]'); await statusIs(pg, 'Added to your watchlist'); const position = await pg.$eval('#status', n => getComputedStyle(n).position);
+        check(at + 'a refused button outside a form shows its message in sight, and the next success is not pinned (' + JSON.stringify([seen, position]) + ')', Object.values(seen).every(x => !x.hid.length) && kept && position === 'static');
+        await t6.write('kinodex.watchlist.save', {title_ids: onList}); await t6.write('kinodex.diary.delete', {id}); await t6.write('kinodex.lists.delete', {id: l}); await t6.write('kinodex.alerts.delete', {id: al3}); await t6.write('kinodex.corrections.withdraw', {id: co});
+        return Object.entries(seen).map(([k, x]) => k + ' (scrolled ' + Math.round(x.scrolled) + ' px)').join('; ');
+      });
+      // "Add to a list" shows lists as read when it opened. A refusal closes it, so none of that is left on the page.
+      await step(pg, at + 'on a title open "Add to a list"; meanwhile a separate Agent MCP session adds the title to a second list, renames a third and deletes a fourth; choose the first list, then open "Add to a list" again and choose it once more.',
+        'The first choice is refused: the panel closes, the message is in sight, nothing is added. Opened again, the panel shows the lists as they are now: the title already on the second, the third under its new name, the fourth gone. The second choice saves.', async () => {
+        const T = SEED.titles.find(x => ![SALT, HL].includes(x.title_id)).title_id, make = async name => (await t6.write('kinodex.lists.create', {name: name + ' ' + w, title_ids: [SALT]})).id;
+        const [A, B, C, D] = [await make('First'), await make('Second'), await make('Third'), await make('Fourth')], open = 'dialog[open] [data-list-id]', pick = 'dialog[open] [data-list-id="' + A + '"]';
+        const shown = () => pg.$$eval(open, (xs, ids) => Object.fromEntries(xs.filter(x => ids.includes(x.dataset.listId)).map(x => [x.querySelector('span').textContent, x.disabled ? 'on it' : 'can be chosen'])), [A, B, C, D]);
+        const openPanel = async () => { await centre('[data-action=add-to-list]'); await pg.click('[data-action=add-to-list]'); await pg.waitForSelector(pick); await settled(pg); return shown(); };
+        await route(pg, '#/title/' + T); const before = await openPanel();
+        await t6.write('kinodex.lists.save', {id: B, patch: {title_ids: [SALT, T]}}); await t6.write('kinodex.lists.save', {id: C, patch: {name: 'Renamed ' + w}}); await t6.write('kinodex.lists.delete', {id: D});
+        await pg.click(pick); await refused(pg, 'stale_version');
+        const closed = !(await pg.$('dialog[open]')), said = await text(pg, '#status'), hid = await unseen(), kept = (await agent.call('kinodex.lists.get', {list_id: A})).list.items.length;
+        const again = await openPanel(); await pg.click(pick); await statusIs(pg, 'Added to'); const items = (await agent.call('kinodex.lists.get', {list_id: A})).list.items.map(x => x.title_id);
+        check(at + '"Add to a list" keeps no old lists after a refusal (' + JSON.stringify({before, closed, said, hid, kept, again}) + ')', closed && !hid.length && kept === 1 && /^Something changed since this page was loaded/.test(said)
+          && same(before, {['First ' + w]: 'can be chosen', ['Second ' + w]: 'can be chosen', ['Third ' + w]: 'can be chosen', ['Fourth ' + w]: 'can be chosen'})
+          && same(again, {['First ' + w]: 'can be chosen', ['Second ' + w]: 'on it', ['Renamed ' + w]: 'can be chosen'}) && same(items, [SALT, T]));
+        for (const id of [A, B, C]) await t6.write('kinodex.lists.delete', {id});
+        return said;
+      });
+      // The background check draws the page anew after one more change elsewhere: a message nobody has acted on yet stays.
+      await step(pg, at + 'have "Set alert" refused with its defaults, "Delete" on the last alert, and "Withdraw" on a correction; touch nothing while another change made elsewhere has the background check draw the page anew; then delete that alert elsewhere; press "+ Add to watchlist"; press "Save" on Log a watch with no episode chosen; each before one more such redraw.',
+        'Each message is still in its box beside the button and in sight, and is not announced again; when its box is gone, the refusal is in sight on the status line. After a newer message the old one does not come back.', async () => {
+        const seen = {}, onList = (await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id), ok = 'dialog[open] [data-action=dialog-ok]';
+        const corrected = (await agent.call('kinodex.corrections.list')).corrections.map(x => x.title_id);
+        const T = SEED.titles.find(x => x.kind === 'film' && !onList.includes(x.title_id) && ![SALT, HL].includes(x.title_id) && !has.has(x.title_id) && !corrected.includes(x.title_id));
+        const other = rows.find(x => x !== RENT && !has.has(x.title_id) && x.offers.some(o => o.type === 'rent' && o.price > 1) && x.offers.every(o => o.type !== 'rent' || o.price == null || o.price > 1));
+        const al3 = (await t6.write('kinodex.alerts.create', {kind: 'price_below', title_id: other.title_id, offer_type: 'rent', threshold: 0.3})).alert.alert_id;
+        const co = (await t6.write('kinodex.corrections.submit', {title_id: T.title_id, field: 'runtime', target: {edition_id: T.editions[0].edition_id}, proposed_value: T.editions[0].runtime_minutes + 4, evidence: 'Timed.'})).correction.correction_id;
+        const redrawn = async (change = elsewhere) => {
+          // What a screen reader is told from here on: text new in a live region.
+          await pg.evaluate(() => {
+            const live = () => [...document.querySelectorAll('[role=alert]'), document.querySelector('#status')].filter(n => n.textContent.trim() && n.getAttribute('aria-live') !== 'off').map(n => [n, n.textContent]), had = new Map(live());
+            window.__told?.stop(); const told = [], o = new MutationObserver(() => { for (const [n, x] of live()) if (had.get(n) !== x) { had.set(n, x); if (!/^Up to date/.test(x)) told.push(x.slice(0, 40)); } });
+            o.observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['role', 'aria-live']}); window.__told = {told, stop: () => o.disconnect()};
+          });
+          const n = await pg.$eval('#app', x => Number(x.dataset.syncs || 0)); await change();
+          await pg.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, n, {timeout: 25000}); await settled(pg);
+        };
+        // The messages on the page: the forms' and cards' boxes, the line when it holds a refusal, and which can be read.
+        const now = async name => { seen[name] = await pg.evaluate(() => {
+          const top = document.querySelector('.kx-header').getBoundingClientRect().bottom - 1, line = document.querySelector('#status'), short = n => n.textContent.slice(0, 17);
+          const read = n => { const b = n.getBoundingClientRect(), hit = y => { const x = document.elementFromPoint(b.left + b.width / 2, y); return !!x && n.contains(x); }; return b.height > 0 && b.top >= top && b.bottom <= innerHeight && hit(b.top + 3) && hit(b.bottom - 3); };
+          const boxes = [...document.querySelectorAll('#page .inline-error')].filter(n => n.textContent.trim());
+          return {boxes: boxes.map(short), line: line.dataset.error ? short(line) : '', read: [...boxes, ...(line.dataset.error ? [line] : [])].filter(read).length > 0, told: window.__told.told};
+        }); };
+        const A = '[data-action=create-alert]', D = '[data-alert-id="' + al3 + '"] [data-action=delete-alert]', W = '[data-correction-id="' + co + '"] [data-action=withdraw]';
+        await route(pg, '#/title/' + T.title_id); await centre(A); await elsewhere(); await pg.click(A); await refused(pg, 'stale_version'); await redrawn(); await now('Set alert'); await redrawn(); await now('Set alert, a second redraw');
+        await centre('[data-action=watchlist]'); await pg.click('[data-action=watchlist]'); await statusIs(pg, 'Added to your watchlist'); await redrawn(); await now('after a confirmation');
+        await route(pg, '#/corrections'); await centre(W); await pg.click(W); await pg.waitForSelector(ok); await elsewhere(); await pg.click(ok); await refused(pg, 'stale_version'); await redrawn(); await now('Withdraw');
+        await route(pg, '#/alerts'); await centre(D); await pg.click(D); await pg.waitForSelector(ok); await elsewhere(); await pg.click(ok); await refused(pg, 'stale_version'); await redrawn(); await now('Delete');
+        await redrawn(() => t6.write('kinodex.alerts.delete', {id: al3})); await now('Delete, the alert gone');
+        await route(pg, '#/log/' + HL); await centre('[data-action=save-log]'); await pg.click('[data-action=save-log]'); await redrawn(); await now('no episode chosen');
+        await pg.evaluate(() => window.__told.stop()); await t6.write('kinodex.watchlist.save', {title_ids: onList}); await t6.write('kinodex.corrections.withdraw', {id: co});
+        const OLD = 'Something changed', held = x => same(x.boxes, [OLD]) && x.line === OLD && x.read && !x.told.length;
+        check(at + 'a message stays in sight through the background check\'s redraw, once, until the next action (' + JSON.stringify(seen) + ')', ['Set alert', 'Set alert, a second redraw', 'Withdraw', 'Delete'].every(k => held(seen[k]))
+          && seen['Delete, the alert gone'].read && seen['Delete, the alert gone'].line === OLD && !seen['Delete, the alert gone'].told.length
+          && same(seen['after a confirmation'], {boxes: [], line: '', read: false, told: []}) && same(seen['no episode chosen'], {boxes: ['Choose at least o'], line: '', read: true, told: []}));
+        return Object.entries(seen).map(([k, x]) => k + ': ' + (x.boxes[0] || x.line || 'none')).join('; ');
+      });
+      // The choice between the page's titles and the saved ones, settled by hand.
+      await step(pg, at + 'in the list editor and in the watchlist\'s Edit order move the first title down while a separate Agent MCP session saves another order; save, so the choice appears; then move the titles by hand into the saved order, and one of them away again.',
+        'Once the order is the saved one the choice goes, and the status line no longer asks for it. Moved away again, the choice is back and nothing has been saved.', async () => {
+        const seen = {}, onList = (await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id), three = SEED.titles.slice(0, 3).map(x => x.title_id), l = (await t6.write('kinodex.lists.create', {name: 'By hand ' + w, title_ids: three})).id;
+        const down = async i => { await pg.locator('#page [data-action=down]').nth(i).click(); await settled(pg); };
+        const now = () => pg.evaluate(() => ({choice: document.querySelectorAll('[data-titles-choice]').length, line: document.querySelector('#status').textContent, boxes: [...document.querySelectorAll('#page .inline-error')].map(n => n.textContent).join('')}));
+        for (const [name, hash, save, ids, store, stored] of [
+          ['list', '#/list/' + l + '/edit', '[data-action=save-list]', three, xs => t6.write('kinodex.lists.save', {id: l, patch: {title_ids: xs}}), async () => (await agent.call('kinodex.lists.get', {list_id: l})).list.items.map(x => x.title_id)],
+          ['watchlist', '#/watchlist/edit', '[data-action=save-order]', onList, xs => t6.write('kinodex.watchlist.save', {title_ids: xs}), async () => (await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id)]]) {
+          const [a, b, c, ...rest] = ids, theirs = [a, c, b, ...rest];
+          // The watchlist editor keeps unsaved changes, an earlier step's too: it starts afresh here.
+          await route(pg, hash); if (name === 'watchlist') { await click(pg, '[data-action=discard]'); await route(pg, hash); }
+          await down(0); await store(theirs); await pg.click(save); await refused(pg, 'stale_version'); const asked = await now();
+          await down(0); const between = await now(); await down(1); const settledByHand = await now(); await down(0); const away = await now();
+          seen[name] = {asked, between, settledByHand, away, kept: same(await stored(), theirs)};
+        }
+        await route(pg, '#/titles'); await t6.write('kinodex.watchlist.save', {title_ids: onList}); await t6.write('kinodex.lists.delete', {id: l});
+        const ASKS = /choose which to keep/;
+        check(at + 'the line goes with the choice when the titles are moved into the saved order (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.asked.choice === 1 && ASKS.test(x.asked.line) && x.between.choice === 1
+          && x.settledByHand.choice === 0 && !ASKS.test(x.settledByHand.line) && x.settledByHand.boxes === '' && x.away.choice === 1 && x.kept));
+        return 'After moving by hand: "' + seen.list.settledByHand.line + '" and "' + seen.watchlist.settledByHand.line + '"';
+      });
+      // The note with the entries of a form that is gone stays through the background check's redraws, as the refusal does.
+      const redraw = async change => { const n = await pg.$eval('#app', x => Number(x.dataset.syncs || 0)); await change(); await pg.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, n, {timeout: 25000}); await settled(pg); };
+      const rental = rows.find(x => x !== RENT && !has.has(x.title_id) && x.offers.some(o => o.type === 'rent' && o.price > 1) && x.offers.every(o => o.type !== 'rent' || o.price == null || o.price > 1)).title_id;
+      await step(pg, at + 'type a price in an alert\'s "Change" and save it after the alert was deleted elsewhere; type evidence in a correction\'s "Amend" and send it after the correction was withdrawn elsewhere; after each, let the background check draw the page anew twice for other changes, then press "Refresh".',
+        'The note with the words typed stays where it was, once and in sight, through both redraws, and goes with the next action.', async () => {
+        const seen = {}, note = () => pg.$$eval('[data-not-kept]', xs => xs.map(x => (x.closest('article') ? 'card: ' : 'page: ') + x.textContent)), al5 = (await t6.write('kinodex.alerts.create', {kind: 'price_below', title_id: rental, offer_type: 'rent', threshold: 0.3})).alert.alert_id, co = await ask(3);
+        for (const [name, hash, P, field, words, save, gone, line] of [
+          ['alert', '#/alerts', '[data-panel="alert-' + al5 + '"] ', 'input[name=threshold]', '0.4', '[data-action=save-alert]', () => t6.write('kinodex.alerts.delete', {id: al5}), null],
+          ['correction', '#/corrections', '[data-panel="amend-' + co + '"] ', 'textarea[name=evidence]', 'The box of the tape.', '[data-action=amend]', () => t6.write('kinodex.corrections.withdraw', {id: co}), '[data-correction-id="' + co + '"] h3']]) {
+          await route(pg, hash); await pg.click(P + '> summary'); await pg.fill(P + field, words); await gone(); await centre(P + save); await pg.click(P + save); await refused(pg, 'stale_version');
+          const first = await note(), after = []; for (let i = 0; i < 2; i++) { await redraw(elsewhere); after.push({same: same(await note(), first), hid: (await unseen(line)).filter(x => !x.startsWith('announced'))}); }
+          await click(pg, '[data-action=refresh]'); seen[name] = {first, after, refreshed: await note()};
+        }
+        check(at + 'the note with the words that could not be kept stays until the next action (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.first.length === 1 && x.after.every(a => a.same && !a.hid.length) && !x.refreshed.length)
+          && /^page: .*Price “0\.4”/.test(seen.alert.first[0]) && /^card: .*Evidence “The box of the tape\.”/.test(seen.correction.first[0]));
+        return seen.alert.first[0] + ' / ' + seen.correction.first[0];
+      });
+      await step(pg, at + 'have "Delete" on an alert and "Withdraw" on a correction refused; press the same button again, then "Cancel"; then let the background check draw the page anew.',
+        'The new press takes the refusal away; after Cancel the page says only that nothing was deleted, or withdrawn, and the refusal does not come back.', async () => {
+        const seen = {}, al5 = (await t6.write('kinodex.alerts.create', {kind: 'price_below', title_id: rental, offer_type: 'rent', threshold: 0.3})).alert.alert_id, co = await ask(4);
+        const now = () => pg.evaluate(() => { const line = document.querySelector('#status'); return [...(['error', 'message'].includes(line.dataset.state) ? [line] : []), ...document.querySelectorAll('#page .inline-error')].map(n => n.textContent.slice(0, 22)).filter(Boolean); });
+        for (const [name, hash, B] of [['Delete', '#/alerts', '[data-alert-id="' + al5 + '"] [data-action=delete-alert]'], ['Withdraw', '#/corrections', '[data-correction-id="' + co + '"] [data-action=withdraw]']]) {
+          await route(pg, hash); await centre(B); await pg.click(B); await pg.waitForSelector('dialog[open]'); await elsewhere(); await pg.click('dialog[open] [data-action=dialog-ok]'); await refused(pg, 'stale_version'); const before = await now();
+          await pg.click(B); await pg.waitForSelector('dialog[open]'); const pressed = await now(); await pg.click('dialog[open] [data-action=dialog-cancel]'); await pg.waitForFunction(() => /^Nothing was/.test(document.querySelector('#status').textContent), null, {timeout: 9000}); const cancelled = await now();
+          await redraw(elsewhere); seen[name] = {before, pressed, cancelled, later: await now()};
+        }
+        await t6.write('kinodex.alerts.delete', {id: al5}); await t6.write('kinodex.corrections.withdraw', {id: co});
+        check(at + 'a new press, or its Cancel, takes the old refusal away (' + JSON.stringify(seen) + ')', Object.entries(seen).every(([k, x]) => x.before.length === 2 && x.before.every(m => m.startsWith('Something changed')) && !x.pressed.length
+          && same(x.cancelled, [k === 'Delete' ? 'Nothing was deleted.' : 'Nothing was withdrawn.']) && !x.later.length));
+        return seen.Delete.cancelled.concat(seen.Withdraw.cancelled).join(' / ');
+      });
+      // A refusal gives way to whatever is said next: the page's own checks and a confirmation.
+      await step(pg, at + 'have an action refused with its message under the header, or on another card; then press a form\'s button with a field missing, a price of 0, an end day in the past, nothing chosen and nothing changed; then once with everything right.',
+        'Each time the page holds one message, the newest, and it is in sight and not covered; the refusal is gone. The confirmation replaces it too, and is not pinned.', async () => {
+        const seen = {}, A = '[data-alert-form] ', PAST = '2020-01-01';
+        // Every message on the page (the status line when it holds one, and the forms' boxes), with whether it can be read.
+        const said = async name => { seen[name] = await pg.evaluate(() => {
+          const top = document.querySelector('.kx-header').getBoundingClientRect().bottom - 1, line = document.querySelector('#status');
+          return [...(['error', 'message'].includes(line.dataset.state) ? [line] : []), ...document.querySelectorAll('#page .inline-error')].filter(n => n.textContent.trim()).map(n => {
+            const b = n.getBoundingClientRect(), hit = y => { const x = document.elementFromPoint(b.left + b.width / 2, y); return !!x && n.contains(x); };
+            return (b.top >= top && b.bottom <= innerHeight && hit(b.top + 3) && hit(b.bottom - 3) ? 'seen: ' : 'NOT SEEN: ') + n.textContent.slice(0, 48);
+          });
+        }); };
+        const press = async sel => { await centre(sel); await pg.click(sel); await settled(pg); };
+        const onList = (await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id);
+        const free1 = rows.find(x => x !== RENT && !has.has(x.title_id) && !onList.includes(x.title_id) && x.offers.some(o => o.type === 'rent' && o.price > 1) && x.offers.every(o => o.type !== 'rent' || o.price == null || o.price > 1));
+        await route(pg, '#/title/' + free1.title_id); await pg.selectOption(A + 'select[name=kind]', 'price_below');
+        const pin = async () => { await elsewhere(); await centre('[data-action=watchlist]'); await pg.click('[data-action=watchlist]'); await refused(pg, 'stale_version'); check(at + 'the refusal is pinned', await pg.$eval('#status', n => getComputedStyle(n).position) === 'sticky'); };
+        await pin(); await said('refused'); await press('[data-action=create-alert]'); await said('price missing');
+        await pin(); await pg.fill(A + 'input[name=threshold]', '0'); await press('[data-action=create-alert]'); await said('price of 0');
+        await pin(); await pg.fill(A + 'input[name=threshold]', '0.3'); await pg.fill(A + 'input[name=expires]', PAST); await press('[data-action=create-alert]'); await said('day in the past');
+        await pin(); await pg.fill(A + 'input[name=expires]', until); await centre('[data-action=create-alert]'); await pg.click('[data-action=create-alert]'); await statusIs(pg, 'Alert set').catch(async e => { throw Error('no confirmation: ' + await pg.evaluate(() => document.querySelector('#status').textContent + ' | ' + [...document.querySelectorAll('#page .inline-error')].map(n => n.textContent).join('/') + ' | ' + [...document.querySelectorAll('[data-alert-form] input, [data-alert-form] select')].map(n => n.name + '=' + n.value).join(' '))); });
+        const still = await pg.$eval('#status', n => getComputedStyle(n).position); await pg.evaluate(() => scrollTo(0, 0)); await said('saved');
+        // Another card's box: a refused Delete there, then this card's own checks.
+        const mine = (await agent.call('kinodex.alerts.list', {status: 'active'})).alerts.find(x => x.title_id === free1.title_id).alert_id, P3 = '[data-panel="alert-' + mine + '"] ';
+        const next = (await agent.call('kinodex.alerts.list', {status: 'active'})).alerts.find(x => x.alert_id !== mine).alert_id;
+        await route(pg, '#/alerts'); await pg.click(P3 + '> summary');
+        for (const [name, values] of [['another card: price missing', ['', until]], ['another card: price of 0', ['0', until]], ['another card: day in the past', ['0.3', PAST]], ['another card: nothing changed', ['0.3', until]]]) {
+          await pg.click('[data-alert-id="' + next + '"] [data-action=delete-alert]'); await pg.waitForSelector('dialog[open]'); await elsewhere(); await pg.click('dialog[open] [data-action=dialog-ok]'); await refused(pg, 'stale_version');
+          await pg.fill(P3 + 'input[name=threshold]', values[0]); await pg.fill(P3 + 'input[name=expires]', values[1]); await press(P3 + '[data-action=save-alert]'); await said(name);
+        }
+        await pg.fill(P3 + 'input[name=threshold]', '0.2'); await pg.click(P3 + '[data-action=save-alert]'); await statusIs(pg, 'Alert updated'); await pg.evaluate(() => scrollTo(0, 0)); await said('another card: saved');
+        await t6.write('kinodex.alerts.delete', {id: mine});
+        // A Refresh the Host stays too busy for leaves the page as it was, with the refusal under the header.
+        const provoked = /Failed to load resource: the server responded with a status of 403|^\/session$/;
+        const pinBusy = async () => {
+          pg.expected.push(provoked); await pg.route('**/api/call', x => x.fulfill({status: 403, contentType: 'application/json', body: JSON.stringify({error: 'Business operation not permitted'})}));
+          await pg.click('[data-action=refresh]'); await pg.waitForSelector('#status[data-code=busy]', {timeout: 25000}); await settled(pg); await pg.unroute('**/api/call'); pg.expected.splice(pg.expected.indexOf(provoked), 1);
+        };
+        await route(pg, '#/log/' + HL); await pinBusy(); await said('busy'); await press('[data-action=save-log]'); await said('no episode chosen');
+        await route(pg, '#/account'); await pinBusy(); await press('[data-action=save-services]'); await said('no change');
+        // An access link that is no longer valid says so over Titles, whose filters have a check of their own.
+        pg.expected.push(provoked); await pg.evaluate(() => { location.hash = '#access=' + '0'.repeat(64); }); await pg.waitForSelector('#status[data-code=link_refused]'); await settled(pg); pg.expected.splice(pg.expected.indexOf(provoked), 1);
+        await said('old link'); await pg.fill('input[name=year_from]', '1800'); await press('[data-action=apply-filters]'); await said('bad year');
+        check(at + 'one message at a time, the newest, in sight and uncovered (' + JSON.stringify(seen) + ')', Object.values(seen).every(x => x.length === 1 && x[0].startsWith('seen: ')) && /Something changed/.test(seen.refused) && /Alert set/.test(seen.saved)
+          && Object.entries(seen).every(([k, x]) => ['refused', 'busy', 'old link'].includes(k) || !/Something changed|is busy|no longer opens/.test(x[0])) && still === 'static' && same((await agent.call('kinodex.watchlist.get')).items.map(x => x.title_id), onList));
+        return Object.entries(seen).map(([k, x]) => k + ': ' + x.join(' + ')).join('; ');
       });
     }
 
