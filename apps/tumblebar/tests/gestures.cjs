@@ -17,7 +17,7 @@ instance(async({host,agent,admin,load,snapshot})=>{
     const capture=async name=>{
       if (!output) return;
       await page.evaluate(()=>Promise.all(Array.from(document.images,img=>img.decode())));
-      await page.screenshot({path:require('node:path').join(output,name+'.png'),fullPage:name!=='mobile-repeat'});
+      await page.screenshot({path:require('node:path').join(output,name+'.png'),fullPage:!['mobile-repeat','move-denied','offline-refresh','offline-crate'].includes(name)});
     };
     const errors=[],charges=[];
     page.on('pageerror',e=>errors.push(e.message));
@@ -114,6 +114,22 @@ instance(async({host,agent,admin,load,snapshot})=>{
     const moved=(await read()).board.cells.find(x=>x.row===7&&x.col===9);
     assert.deepEqual(moved.item,start.board.cells.find(x=>x.row===3&&x.col===4).item);
     console.log('left swipe preserved board, deliberate touch move reached column nine');
+    // A finger drag must start on the previously selected tile.
+    await reset(fixture('minimal'));
+    await tile(3,6).tap();
+    await ready();
+    const [sx,sy]=await center(tile(3,6));
+    const [dx,dy]=await center(tile(3,7));
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:sx,y:sy}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:dx,y:dy}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await page.locator('#status').filter({hasText:'Equipment merged.'}).waitFor();
+    await ready();
+    const merged=await read();
+    assert.equal(merged.board.cells.find(x=>x.row===3&&x.col===7).item.level,2);
+    assert.ok(!merged.board.cells.some(x=>x.row===3&&x.col===6));
+    await capture('touch-merge');
+    console.log('selected tile merged with a touch drag');
     const two=fixture('minimal');
     two.accounts[0].counters.stamina=2;
     two.accounts[0].selected={row:4,col:5};
@@ -232,6 +248,47 @@ instance(async({host,agent,admin,load,snapshot})=>{
     await page.setViewportSize({width:1360,height:980});
     assert.equal(await page.locator('img').count(),52);
     await capture('equipment');
+    for (const width of [1280,390]) {
+      await page.setViewportSize({width,height:width===1280?900:844});
+      await capture('equipment-'+width);
+    }
+
+    await page.setViewportSize({width:1280,height:900});
+    await reset(fixture('minimal'));
+    const visibleStatus=async text=>{
+      await page.locator('#status').filter({hasText:text}).waitFor();
+      await ready();
+      assert.equal(await page.locator('#status').innerText(),text);
+      assert.ok(await page.locator('.message').evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return scrollY===0 && r.top>=0 && r.bottom<=innerHeight;
+      }),text+' must fit without scrolling');
+    };
+    const initial=await read();
+    await tile(6,8).dragTo(tile(6,7));
+    await visibleStatus('Top-level equipment stays in place.');
+    assert.deepEqual(await read(),initial);
+    await capture('move-denied');
+    await page.context().setOffline(true);
+    try {
+      await page.locator('#refresh').click();
+      await visibleStatus('Could not reach the game. Press Refresh to reconnect.');
+      assert.ok(await page.locator('#retry').isHidden());
+      await capture('offline-refresh');
+      await crate.click();
+      await visibleStatus('Could not reach the game. Press Retry request.');
+      assert.ok(await page.locator('#retry').isVisible());
+      assert.deepEqual(await read(),initial);
+      await capture('offline-crate');
+    } finally {
+      await page.context().setOffline(false);
+    }
+    await page.locator('#retry').click();
+    await visibleStatus('New item dropped.');
+    assert.equal((await read()).stamina,initial.stamina-1);
+    assert.equal((await snapshot()).snapshot.data.accounts[0].event_log.length,1);
+    assert.ok(await page.locator('#retry').isHidden());
+    console.log('desktop denial visible, offline refresh and crate, one successful retry');
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 }).catch(error=>{console.error(error);process.exitCode=1;});

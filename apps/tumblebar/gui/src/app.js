@@ -13,8 +13,11 @@ function status(text,error=false) {
   $('warning').textContent=error ? text : '';
 }
 async function request(url,body) {
-  const response=await fetch(url,body ? {method:'POST',headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf||''},
-    body:JSON.stringify(body)} : {});
+  const options=body ? {method:'POST',headers:{'Content-Type':'application/json','X-Pale-CSRF':csrf||''},
+    body:JSON.stringify(body)} : {};
+  const response=await fetch(url,options).catch(()=>{
+    throw Error('Could not reach the game.'+(pending?'':' Press Refresh to reconnect.'));
+  });
   const data=await response.json();
   if (!response.ok) throw Error(data.error || 'Host unavailable.');
   return data;
@@ -153,7 +156,10 @@ async function run(action) {
   busy=true;
   board.setAttribute('aria-busy','true');
   try { await action(); }
-  catch (error) {status(error.message+(pending?' Retry the same request.':' Refresh to read current state.'),true);}
+  catch (error) {
+    const reason=error.message.trim().replace(/([^.!?])$/,'$1.');
+    status(reason+(pending?' Press Retry request.':''),true);
+  }
   finally {
     busy=false;
     board.setAttribute('aria-busy','false');
@@ -191,8 +197,9 @@ modal.oncancel=e=>{e.preventDefault();if (!settling) write('dialog.respond',{but
 board.onpointerdown=e=>{
   const tile=e.target.closest('.tile.filled');
   ignoreClick=false;
-  // On a touch screen, swiping scrolls. Use the visible Move to… path.
-  if (e.pointerType==='touch' || !tile || busy || moving || e.button!==0) return;
+  if (!tile || busy || moving || e.button!==0 || !e.isPrimary) return;
+  // Only a previously selected tile is a touch drag handle. Other swipes scroll.
+  if (e.pointerType==='touch' && tile.getAttribute('aria-pressed')!=='true') return;
   if (!same(tap?.pos,cell(tile))) cancelTap();
   drag={tile,id:e.pointerId,x:e.clientX,y:e.clientY};
   tile.setPointerCapture(e.pointerId);
@@ -211,9 +218,9 @@ board.onpointercancel=()=>{
 };
 board.onpointerup=e=>{
   if (!drag || drag.id!==e.pointerId) return;
-  const src=drag.tile,dst=target(e);
+  const {tile:src,x:startX,y:startY}=drag,dst=target(e);
   board.onpointercancel();
-  if (dst && src!==dst) {
+  if (dst && src!==dst && (e.pointerType!=='touch' || Math.hypot(e.clientX-startX,e.clientY-startY)>=12)) {
     ignoreClick=true;
     write('board.move',{from:cell(src),to:cell(dst)});
   }

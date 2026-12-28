@@ -19,7 +19,7 @@ Use the **App-local registry** for this version. The shared clock regression in 
 
 ### Controls
 
-A mouse or pen can drag. On touch screens and keyboards, select the source, choose **Move to…** and select the destination. A swipe scrolls without dragging a tile. On smaller screens each tile shows its level or reward amount. Selecting it reveals the full item name and coordinates.
+A mouse or pen can drag. On a touch screen, tap once to select a tile, then drag that tile. Swiping an unselected tile still scrolls. For touch or keyboard control, you can also select the source, choose **Move to…** and select the destination. On smaller screens each tile shows its level or reward amount. Selecting it reveals the full item name and coordinates.
 
 A new or refreshed offer focuses **Close** or **Skip**. Wait 550 ms for its buttons to become available, then deliberately choose an action. Held keys cannot authorize a payment. The delay is a browser input safeguard. It does not advance virtual time or change the tool contract.
 

@@ -134,6 +134,7 @@ instance(async({host,snapshot,agent,admin,load})=>{
     },{times:1});
     await page.locator('#crate').click();
     await page.locator('#retry').waitFor();
+    assert.equal(await page.locator('#status').innerText(),'Could not reach the game. Press Retry request.');
     await capture('lost-response');
     await action(()=>page.locator('#retry').click(),'dropped','retry');
     assert.equal(steps.at(-2).joined[0].request.arguments.request_id,steps.at(-1).joined[0].request.arguments.request_id);
