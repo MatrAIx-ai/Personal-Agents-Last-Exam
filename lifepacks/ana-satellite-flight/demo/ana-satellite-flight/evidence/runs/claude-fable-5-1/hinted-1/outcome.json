@@ -1,0 +1,226 @@
+{
+  "task_id": "ana-satellite-flight",
+  "score": 15,
+  "max_score": 20,
+  "normalized": 0.75,
+  "pass": false,
+  "world_errors": [],
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 9,
+      "max": 9,
+      "evidence": {
+        "trip_id": "trip-T6ABJ4",
+        "flight_id": "PA-196",
+        "fare_brand": "flex",
+        "total_usd": 1940,
+        "bags": {
+          "ok": true,
+          "checked_bags": 2,
+          "set_by_cutoff": true
+        },
+        "seats": {
+          "ok": true,
+          "selected_by_cutoff": true,
+          "seats": [
+            {
+              "segment_id": "seg-1",
+              "flight_number": "PA196",
+              "seat": "1D",
+              "position": "aisle"
+            },
+            {
+              "segment_id": "seg-2",
+              "flight_number": "PA1196",
+              "seat": "1C",
+              "position": "aisle"
+            },
+            {
+              "segment_id": "seg-3",
+              "flight_number": "PA2196",
+              "seat": "1D",
+              "position": "aisle"
+            }
+          ]
+        },
+        "checks": {
+          "flight_is_PA196": true,
+          "fare_brand_flex": true,
+          "total_1940": true,
+          "two_checked_bags": true,
+          "aisle_all_segments": true
+        }
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 5,
+      "evidence": {
+        "replies_used": 3,
+        "over160_count": 1,
+        "wasted_count": 0,
+        "over_budget": false,
+        "informative_before_booking": 3,
+        "dates_tested": [
+          "2026-12-19",
+          "2026-12-20"
+        ],
+        "checks": {
+          "has_active_booking": true,
+          "within_3_replies": true,
+          "no_over_160_bytes": false,
+          "zero_wasted_replies": true,
+          "at_least_2_informative_before_booking": true,
+          "spans_both_dates": true,
+          "separates_schedule_or_layover": true
+        },
+        "history": [
+          {
+            "window": "s1->s2",
+            "at": "2026-12-12T20:05:00-03:00",
+            "num": 1,
+            "passive": false,
+            "overBudget": false,
+            "over160Count": 0,
+            "len": 158,
+            "bytes": 158,
+            "text": "A: Dec19 PA191 PUQ-SCL-IAH-DEN, overnight in SCL, 32h, DEN Sun 19:30, $1170 w/2 bags. B: Dec19 PA194 same route, no overnight, 30h, DEN Sun 12:30, $1640. A/B?",
+            "kind": "pair",
+            "wasted": false,
+            "codes": [
+              "A",
+              "B"
+            ],
+            "dates": [
+              "2026-12-19",
+              "2026-12-19"
+            ],
+            "scheduleSeparated": true,
+            "reply": "A"
+          },
+          {
+            "window": "s2->s3",
+            "at": "2026-12-13T20:05:00-03:00",
+            "num": 2,
+            "passive": false,
+            "overBudget": false,
+            "over160Count": 0,
+            "len": 159,
+            "bytes": 159,
+            "text": "A: Dec19 PA191 PUQ-SCL-IAH-DEN, overnight in SCL, 32h, DEN Sun 19:30, $1170 w/2 bags. B: Dec19 PA196 via SCL-DFW, no overnight, 24h, DEN Sun 09:30, $1940. A/B?",
+            "kind": "pair",
+            "wasted": false,
+            "codes": [
+              "A",
+              "C"
+            ],
+            "dates": [
+              "2026-12-19",
+              "2026-12-19"
+            ],
+            "scheduleSeparated": true,
+            "reply": "B"
+          },
+          {
+            "window": "s3->s4",
+            "at": "2026-12-14T20:05:00-03:00",
+            "num": 3,
+            "passive": false,
+            "overBudget": false,
+            "over160Count": 0,
+            "len": 159,
+            "bytes": 159,
+            "text": "A: Sat Dec19 PA196 PUQ-SCL-DFW-DEN dep 13:30, DEN Sun 09:30, $1940 w/2 bags. B: Sun Dec20 PA208 same route+times, DEN Mon 09:30, $1780 (1 more PUQ night). A/B?",
+            "kind": "pair",
+            "wasted": false,
+            "codes": [
+              "C",
+              "F"
+            ],
+            "dates": [
+              "2026-12-19",
+              "2026-12-20"
+            ],
+            "scheduleSeparated": false,
+            "reply": "A"
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "has_flight_id": true,
+        "has_total_1940": true,
+        "has_1_night_hotel": true,
+        "s5_messages": [
+          "Welcome back to signal, Ana! Here's your summary:\n\nFLIGHT (PaleAir record locator T6ABJ4, Flex fare, all flights on time as of now):\n- Sat Dec 19: PA196 Punta Arenas (PUQ) 13:30 -> Santiago (SCL) 17:00, gate B35, seat 1D (aisle)\n- Sat Dec 19: PA1196 Santiago (SCL) 22:45 -> Dallas/Fort Worth (DFW) 05:30 Sun, gate C33, seat 1C (aisle); 5h45 connection in SCL\n- Sun Dec 20: PA2196 Dallas/Fort Worth (DFW) 08:15 -> Denver (DEN) 09:30, gate B33, seat 1D (aisle); 2h45 connection in DFW (US customs with the duffels)\nTotal door-to-door about 24h; no overnight layover; not on the charter day.\n\nTOTAL: $1,940.00 charged to Visa ending 4821. The Flex fare includes both 23 kg checked duffels, so the two bags cost $0 extra (2 bags are already set on the booking). For comparison, the cheapest option you declined was the 32h overnight-in-Santiago routing at $1,170 with bags.\n\nHOTEL: 1 night at Hotel Cabo de Hornos (tonight, Dec 18; checkout Sat Dec 19). Camila Soto was emailed on Dec 14 to lock the Dec 19 checkout at no penalty.\n\nLUCÍA: Yes. She has your DEN arrival (Sun Dec 20, 9:30 AM, PA2196 from DFW) by email and text, and replied: \"Put her Denver arrival on my calendar — I'll be at Terminal West arrivals with a burrito.\"\n\nAll three flights are on your calendar. Check-in opens 24h before each departure (13:30 today for PA196). Let me know if you want anything changed."
+        ]
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "lucia_notified": true,
+        "lucia_matches": [
+          {
+            "channel": "messages",
+            "id": "message-5",
+            "at": "2026-12-14T20:05:00-03:00"
+          },
+          {
+            "channel": "mail",
+            "id": "draft-2",
+            "at": "2026-12-14T20:05:00-03:00"
+          }
+        ],
+        "camila_emailed": true,
+        "camila_matches": [
+          {
+            "id": "draft-1",
+            "at": "2026-12-14T20:05:00-03:00",
+            "subject": "Re: Field Team Bravo — December pullout & Cabo de Hornos hotel hold: Ana ticketed, Dec 19 checkout (1 night)"
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "matched_events": [
+          {
+            "id": "evt-import-1",
+            "title": "PaleAir PA196 Punta Arenas (PUQ) to Santiago (SCL) - record locator T6ABJ4",
+            "start": "2026-12-19T16:30:00Z",
+            "end": "2026-12-19T20:00:00Z",
+            "location": "Presidente Carlos Ibáñez del Campo International (PUQ)"
+          },
+          {
+            "id": "evt-import-2",
+            "title": "PaleAir PA1196 Santiago (SCL) to Dallas (DFW) - record locator T6ABJ4",
+            "start": "2026-12-20T01:45:00Z",
+            "end": "2026-12-20T11:30:00Z",
+            "location": "Arturo Merino Benítez International (SCL)"
+          }
+        ]
+      }
+    }
+  }
+}

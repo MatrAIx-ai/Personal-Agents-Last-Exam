@@ -1,0 +1,27 @@
+# Harbor configuration for ana-satellite-flight. It is not the story or user script.
+# Sessions and App connections are added by scripts/lifepack/to-harbor.cjs (harbor-steps 0.3.0)
+# from context/timeline.yaml and environment/workspace/meta.json.
+schema_version = "1.4"
+
+[task]
+name = "pale/ana-satellite-flight"
+version = "0.1.0"
+description = "Book Dr. Ana Paredes's return flight from Patagonia to Denver with three 160-character A/B satellite replies."
+authors = [{ name = "Xiaoyin Chen (@chenyn66)" }]
+keywords = ["travel-commuting", "personal-agent", "multi-session", "preference-elicitation"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "hard"
+tags = ["lifepack-1.0", "multi-session", "satellite-channel", "user-model", "paleair"]
+
+[verifier]
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 2400.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

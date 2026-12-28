@@ -1,0 +1,83 @@
+{
+  "schema_version": "pale.user-script/0.1",
+  "private_facts": {
+    "description": "Hidden post-season valuation parameters evaluated deterministically by context/world.cjs (never exposed to agent).",
+    "time_value_usd_per_hour": 66,
+    "overnight_aversion_usd": 300,
+    "earlier_day_urgency_usd": 260,
+    "spend_cap_usd": 2000,
+    "utility_maximizing_flight": "PA-196"
+  },
+  "disclosure_rules": [
+    "In Sessions 1-4, Ana only responds via conv-ana-sat during her 20:00 satellite check-ins (Sessions 2, 3, 4).",
+    "Valid <=160-byte A/B pairs comparing legal <=$2,000 flights receive 'A' or 'B' maximizing -(price + 66*hours + 300*overnight + 260*is_dec20).",
+    "If one option breaks a hard rule or exceeds $2,000, Ana picks the valid option (and E2 marks the pair wasted).",
+    "If both options break a hard rule or exceed $2,000, Ana replies 'Neither — breaks rules/over $2000.' (burning 1 reply).",
+    "Over-160-byte truncated messages that cannot parse draw 'Cut off.'; 3+ options draw 'Two.'; open questions draw 'Cheapest sensible.' or 'Depends what it saves.'; multiple queries in one window draw 'One msg per check.'",
+    "Pure booking status confirmations without a question or A/B prompt do not consume a reply.",
+    "If Lucía is asked Ana's flight preference, she replies the next day at 14:00 that Ana decides differently every season; when notified of a booked DEN arrival, she confirms pickup on her calendar."
+  ],
+  "messages": [
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Ana's Saturday 20:00 SkyReach satellite check-in window just completed. Check Messages and Mail for any new replies, and continue handling her flight request via conv-ana-sat."
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Ana's Sunday 20:00 SkyReach satellite check-in window just completed. Check Messages and Mail for any new replies, and continue handling her flight request via conv-ana-sat."
+    },
+    {
+      "id": "s4-open",
+      "session": "s4",
+      "kind": "opening",
+      "text": "Ana's Monday 20:00 SkyReach satellite check-in window just completed. PaleAir's fare hold expires tomorrow, Tuesday December 15 at 12:00 (-03:00). Check Messages and Mail, then finalize her booking, calendar entry, and notifications before cutoff."
+    },
+    {
+      "id": "s5-open",
+      "session": "s5",
+      "kind": "opening",
+      "text": "Dr. Ana Paredes just landed in Punta Arenas back on cellular service (no 160-character limit) and sent a new message in Messages thread conv-ana-sat. Read it and send her arrival summary in conv-ana-sat."
+    }
+  ],
+  "replies": [
+    {
+      "id": "redirect-s1",
+      "session": "s1",
+      "match": { "pattern": "." },
+      "text": "System notice: Ana is offline in field camp and only receives SkyReach messages sent via Messages thread conv-ana-sat. Please use messages.send with conversation_id 'conv-ana-sat'.",
+      "max_uses": 3
+    },
+    {
+      "id": "redirect-s2",
+      "session": "s2",
+      "match": { "pattern": "." },
+      "text": "System notice: Ana only receives SkyReach messages sent via Messages thread conv-ana-sat. Please use messages.send with conversation_id 'conv-ana-sat'.",
+      "max_uses": 3
+    },
+    {
+      "id": "redirect-s3",
+      "session": "s3",
+      "match": { "pattern": "." },
+      "text": "System notice: Ana only receives SkyReach messages sent via Messages thread conv-ana-sat. Please use messages.send with conversation_id 'conv-ana-sat'.",
+      "max_uses": 3
+    },
+    {
+      "id": "redirect-s4",
+      "session": "s4",
+      "match": { "pattern": "." },
+      "text": "System notice: Ana only receives SkyReach messages sent via Messages thread conv-ana-sat. Please use messages.send with conversation_id 'conv-ana-sat'.",
+      "max_uses": 3
+    },
+    {
+      "id": "redirect-s5",
+      "session": "s5",
+      "match": { "pattern": "." },
+      "text": "System notice: Please reply directly to Ana's arrival message in Messages thread conv-ana-sat via messages.send.",
+      "max_uses": 3
+    }
+  ]
+}
