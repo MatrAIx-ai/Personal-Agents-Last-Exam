@@ -59,13 +59,13 @@ async function run(){
   await page.getByLabel('Search repairs').fill('');await page.getByLabel('Status',{exact:true}).selectOption('closed');assert.equal(await page.locator('.repair-card').count(),20);
   await page.getByLabel('Sort',{exact:true}).selectOption('oldest');const oldest=await page.locator('.repair-card').first().innerText();await page.getByLabel('Sort',{exact:true}).selectOption('newest');assert.notEqual(await page.locator('.repair-card').first().innerText(),oldest);checks.push('search, empty result, status filter and date sort change visible records');
   await page.getByRole('button',{name:'Open repair',exact:true}).first().click();const job=new URL(page.url()).searchParams.get('job');assert.ok(job);
-  const pages=[['item','Item details','1. Item and original parts'],['quotes','Quotes','3. Quotes'],['ticket','Work authorization','4. Work authorization'],['returns','Custody and return','5. Custody and return'],['invoices','Invoices and claims','6. Invoices and material claims']];
+  const pages=[['item','Item details','Item and original parts'],['quotes','Quotes','Quotes'],['ticket','Work authorization','Work authorization'],['returns','Custody and return','Custody and return'],['invoices','Invoices and claims','Invoices and material claims']];
   for(const [route,label,heading] of pages){
    await page.getByRole('navigation',{name:'Repair pages'}).getByRole('button',{name:label,exact:true}).click();assert.equal(new URL(page.url()).searchParams.get('view'),route);
    await page.getByRole('heading',{name:heading,exact:true}).waitFor();await page.reload();await page.getByRole('heading',{name:heading,exact:true}).waitFor();
    const direct=await page.context().newPage();await direct.goto(host.url+'/?view='+route+'&job='+encodeURIComponent(job));await direct.getByRole('heading',{name:heading,exact:true}).waitFor();await direct.close();
   }
-  await page.goBack();await page.getByRole('heading',{name:'5. Custody and return',exact:true}).waitFor();await page.goForward();await page.getByRole('heading',{name:'6. Invoices and material claims',exact:true}).waitFor();checks.push('five workflow routes support navigation, direct visits, reload and back/forward');
+  await page.goBack();await page.getByRole('heading',{name:'Custody and return',exact:true}).waitFor();await page.goForward();await page.getByRole('heading',{name:'Invoices and material claims',exact:true}).waitFor();checks.push('five workflow routes support navigation, direct visits, reload and back/forward');
   await page.getByRole('button',{name:'Your textiles',exact:true}).click();assert.equal(await page.locator('.textile-grid > section').count(),12);
   await page.getByRole('button',{name:'Start a repair',exact:true}).click();await page.getByRole('button',{name:'Create repair',exact:true}).waitFor();await page.reload();await page.getByRole('button',{name:'Create repair',exact:true}).waitFor();checks.push('textile catalog and intake have independent reachable pages');
   const textiles=(await host.client.call('mendline.item.list')).items;

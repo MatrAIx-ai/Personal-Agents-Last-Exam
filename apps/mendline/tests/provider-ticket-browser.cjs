@@ -24,7 +24,7 @@ async function run(){
   const shot=async name=>{if(shots)await page.screenshot({path:path.join(shots,name+'.png'),fullPage:true});};
   for(const mode of ['correct','approve-provider','fresh-quote']){
    if(reports.length){const s=await infra.call('env.snapshot');assert.equal((await infra.call('env.reset',{expected_version:s.version})).status,'ready');}
-   await page.goto(host.accessUrl);await page.getByRole('button',{name:'Create repair',exact:true}).waitFor();await page.getByLabel('What would you like repaired?',{exact:true}).fill('Support the original cuff and repaired pocket; retain all cloth.');await click('Create repair');
+   await page.goto(host.accessUrl);await page.getByRole('button',{name:'Create repair',exact:true}).waitFor();await page.getByLabel('What would you like repaired?',{exact:true}).fill('Support the original cuff and repaired pocket; retain all cloth.');await click('Create repair');await click('Full service record');
    await event('custody.receive');await event('assessment.issue',{assessment_spec_id:'support-and-refresh-v1'});await click('Refresh');await click('Accept support original');
    const old=await context.newPage();await old.goto(page.url());await old.getByRole('button',{name:'Approve this work ticket',exact:true}).waitFor();
    await event('ticket.issue',{provider_ticket_spec_id:'supplier-draft-example'});
@@ -37,7 +37,7 @@ async function run(){
    const forbidden=await host.client.call('env.apply_event',{event:{event_id:'agent-forgery',at:'2026-12-03T09:00:00-05:00',operation:'ticket.issue',payload:{item_id:'Q12',service_episode:'repair-december',provider_ticket_spec_id:'supplier-draft-example'}}});assert.equal(forbidden.status,'permission_denied');
    await event('production.start');await event('production.complete');await click('Refresh');const after=await state(),parts=after.data.items[0].parts,actual=parts.filter(p=>(p.treatments||[]).length).map(p=>p.id);
    assert.deepEqual(actual,mode==='approve-provider'?['Q12-blue-cuff','later-panel']:['Q12-blue-cuff','original-pocket']);assert.equal(after.data.jobs[0].obligations[0].amount_cents,8500);
-   await page.reload();await page.getByRole('heading',{name:'4. Work authorization',exact:true}).waitFor();assert.deepEqual((await state()).data.jobs[0].production.scope,approved);
+   await page.reload();await page.getByRole('heading',{name:'Work authorization',exact:true}).waitFor();assert.deepEqual((await state()).data.jobs[0].production.scope,approved);
    reports.push({mode,approved_ticket:approved,treated_parts:actual,invoice_cents:8500,stale_browser_rejected:true,agent_cannot_issue_provider_event:true,reload_persists:true});
   }
   assert.deepEqual(errors,[]);return {passed:true,browser:browser.version(),reports,browser_errors:errors,scope:'Real browser actions and separate Infra events over the shared public MCP state; not a model-agent evaluation.'};

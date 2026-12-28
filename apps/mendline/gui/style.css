@@ -80,3 +80,87 @@ body[data-app=mendline] .toggle-records{display:none}
   .sidebar .primary-nav{flex-direction:row;gap:4px;margin:8px 0}
   .sidebar .primary-nav button{flex:1;font-size:13px;padding:8px 4px}
 }
+
+/* The repair register uses a wider layout than individual client records. */
+body[data-app=mendline] .list-page .sidebar{background:#263b4a;color:white;padding:20px 12px}
+.list-page .sidebar button{background:transparent;color:white;border-color:transparent}
+.list-page .sidebar button:hover,.list-page .primary-nav button:first-child{background:#365469}
+.list-page .sidebar input,.list-page .sidebar select{color:#142e39}
+.list-page .record-count,.list-page .record-link span{color:#dceaf2}
+body[data-app=mendline] .list-page .app-main{background:#f6f7f8;padding:16px 24px;color:#243540}
+body[data-app=mendline] .list-page h2,body[data-app=mendline] .account-feed h2{font:700 26px/1.3 system-ui}
+.repair-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.repair-totals button{text-align:left;border-radius:4px;border-left:5px solid #25885e;padding:12px 18px;font-size:14px}
+.repair-totals button:nth-child(2){border-left-color:#4279b9}
+.repair-totals button:last-child{border-left-color:#8d799b}
+.repair-totals strong{display:block;font-size:21px}
+.repair-totals button[aria-pressed=true]{background:#dfefe9;box-shadow:0 0 0 2px #2a6c56}
+.list-page .list-controls{background:white;border:1px solid #dee2e6;padding:12px}
+.list-page .repair-list{display:table;width:100%;border-collapse:collapse;margin:0;font-size:13px;background:white}
+.list-page .repair-card{display:table-row;border-radius:0}
+.list-page .repair-card:nth-child(even){background:#f8f9fa}
+.repair-list th,.repair-list td{border:1px solid #e2e6e8;text-align:left;padding:10px}
+.repair-list th{background:#e9edef}
+.repair-list td:first-child,.repair-list td:last-child{white-space:nowrap}
+.repair-list td:nth-child(2){width:16%}
+.repair-list td:nth-child(3){width:45%}
+.repair-subject{display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}
+.repair-subject img{object-fit:cover;border-radius:4px;object-position:20% center}
+.repair-subject p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.repair-list .badge{border-radius:4px;padding:3px 6px;background:#ffebbb;color:#71420a}
+.repair-list [data-state=closed]{background:#dcf2e5;color:#215a41}
+.repair-list [data-state=cancelled]{background:#eee9f3;color:#574263}
+body[data-app=mendline] .hub-page .sidebar{background:white;border-right:1px solid #eeeae4}
+.hub-page .primary-nav button{border:0;color:#163e4b}
+.hub-page .primary-nav [aria-current=page]{background:#f0eee7}
+.hub-page .sidebar .records,.hub-page .sidebar .toggle-records,.request-page [data-hub]{display:none!important}
+.account-feed{max-width:510px;margin:auto;color:#0e3441}
+.account-feed h3{font-size:19px;margin:28px 0 12px}
+.account-feed h3:first-of-type{color:#994b00}
+.account-card{display:grid;width:100%;padding:19px 22px;gap:7px;text-align:left;margin-bottom:10px;border:1px solid #eceae4;box-shadow:0 3px 6px #13271d0e;overflow-wrap:anywhere}
+.account-card strong{font-size:19px;text-transform:capitalize}
+.account-action{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #efeeeb;padding-top:10px;color:#206438;font-weight:600}
+@media(max-width:1100px){
+ .list-page .repair-list,.list-page .repair-list tbody{display:block}
+ .repair-list thead{display:none}
+ .list-page .repair-card{display:grid;grid-template-columns:1fr auto;gap:8px;padding:14px}
+ .list-page .repair-card td{border:none;padding:0;width:auto;white-space:normal}
+ .repair-card td:nth-child(3){grid-column:1/-1}
+ .repair-card td:nth-child(even){text-align:right}
+}
+@media(max-width:760px){
+ .sidebar .primary-nav{display:grid;grid-template-columns:repeat(3,1fr)}
+ .sidebar .primary-nav button{font-size:12px;text-align:center}
+ body[data-app=mendline] .list-page .app-main{padding:12px}
+ .repair-totals{gap:6px}
+ .repair-totals button{padding:7px;font-size:12px}
+ .list-controls input{flex-basis:100%}
+}
+@media(max-width:760px){
+  #app:not(.hub-page):not(.list-page) .primary-nav [data-hub]{display:none}
+  .list-page .sidebar h1,.hub-page .sidebar h1{font-size:23px}
+  .hub-page .primary-nav,.list-page .primary-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .hub-page .primary-nav button,.list-page .primary-nav button{padding:6px 1px;overflow-wrap:anywhere}
+}
+body[data-app=mendline] .hub-page .primary-nav [aria-current=page]{background:#edece5;box-shadow:inset 3px 0 #255342}
+body[data-app=mendline] .hub-page .app-main{background:#f8f7f3}
+body[data-app=mendline] .hub-page .detail{background:transparent}
+body[data-app=mendline] .list-page .toolbar .primary,body[data-app=mendline] .list-page .toolbar button:last-child{background:#257b48;color:white}
+#status:empty{display:none}
+.visit-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;overflow-wrap:anywhere;margin-bottom:24px}
+.visit-summary h3{font-size:20px}
+.visit-summary button{margin:6px 6px 0 0}
+.visit-summary .item-media{margin:0}
+@media(max-width:900px){.visit-summary{grid-template-columns:1fr}}
+@media(min-width:1150px){
+ body[data-app=mendline] .people .invoice-card{
+   display:grid;grid-template-columns:minmax(0,1fr) 235px;
+   grid-template-areas:"charges total" "charges dates" "reference dates" "notice notice";
+   gap:10px 24px;align-items:start;
+ }
+ .invoice-card .quote-heading{grid-area:total;background:#f7f7f3;padding:16px;border-radius:8px}
+ .invoice-card .price-breakdown{grid-area:charges}
+ .invoice-card .scope-facts{grid-area:dates;display:block}
+ .invoice-card details{grid-area:reference;overflow-wrap:anywhere}
+ .invoice-card>p{grid-area:notice}
+}

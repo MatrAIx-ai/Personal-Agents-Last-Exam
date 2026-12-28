@@ -192,28 +192,131 @@ function intakeForm(showEvidence=true){
   return f;
 }
 
-function draw(){
-  navigation.classList.remove('expanded');
-  toggleRecords.setAttribute('aria-expanded','false');
-  for(const url of diagramUrls)URL.revokeObjectURL(url);diagramUrls=[];
-  root.classList.toggle('request-page',route==='intake');
-  renderRepairNavigation();
-  const intake=intakeForm(route==='intake'||!jobs.some(j=>j.id===selected));
-  if(route==='repairs'){
+// The same item may have many visits. Fetch its illustration once per list,
+// and only when a row becomes visible.
+let previews;
+function repairList(){
+  const cache=new Map();
+  const observer=previews=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting||!target.isConnected||observer!==previews)continue;
+      observer.unobserve(target);
+      const id=target.dataset.item;
+      if(!cache.has(id))cache.set(id,call('attachment.describe',{item_id:id,asset_id:target.dataset.asset}).then(r=>{
+        const data=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));
+        return URL.createObjectURL(new Blob([data],{type:r.mime_type}));
+      }));
+      cache.get(id).then(url=>{
+        if(observer!==previews){URL.revokeObjectURL(url);return;}
+        if(!diagramUrls.includes(url))diagramUrls.push(url);
+        if(target.isConnected)target.src=url;
+      }).catch(()=>{target.alt='Image unavailable';});
+    }
+  });
+  function row(j){
+    const item=items.find(i=>i.id===j.item_id);
+    const photo=item.attachments?.find(a=>a.asset_id.endsWith('-photo'));
+    const preview=el('img',{alt:'',width:58,height:46,'data-item':item.id,'data-asset':photo?.asset_id});
+    if(photo)previews.observe(preview);
+    return el('tr',{class:'repair-card'},
+      el('td',{},repairReference(j)),el('td',{},when(j.history[0].at)),
+      el('td',{},el('div',{class:'repair-subject'},photo?preview:null,el('div',{},el('strong',{},item.name),el('p',{},j.brief)))),
+      el('td',{},el('span',{class:'badge','data-state':j.status},repairStatus(j))),
+      el('td',{},button('Open repair',async()=>navigate('overview',j.id))));
+  }
     const search=el('input',{type:'search','aria-label':'Search repairs',placeholder:'Search textile or repair request'});
     const filter=options('Status','status',[['all','All repairs'],['active','In progress'],['closed','Closed'],['cancelled','Cancelled']],'all');
     const sort=options('Sort','sort',[['newest','Newest first'],['oldest','Oldest first'],['name','Textile name']],'newest');
-    const rows=el('div',{class:'repair-list'});
+    const rows=el('tbody',{});
     const saved=history.state?.repairs;
     if(saved){search.value=saved.query;filter.querySelector('select').value=saved.status;sort.querySelector('select').value=saved.sort;}
     const update=()=>{
       history.replaceState({repairs:{query:search.value,status:filter.querySelector('select').value,sort:sort.querySelector('select').value}},'');
       let found=jobs.filter(j=>{const name=items.find(i=>i.id===j.item_id)?.name||'';const value=filter.querySelector('select').value;return (name+' '+repairReference(j)+' '+j.id+' '+j.brief).toLowerCase().includes(search.value.trim().toLowerCase())&&(value==='all'||(value==='active'?!['closed','cancelled'].includes(j.status):j.status===value));});
       found.sort((a,b)=>sort.querySelector('select').value==='name'?(items.find(i=>i.id===a.item_id)?.name||'').localeCompare(items.find(i=>i.id===b.item_id)?.name||''):newestFirst(a,b)*(sort.querySelector('select').value==='oldest'?-1:1));
-      rows.replaceChildren(...found.map(j=>el('article',{class:'repair-card'},el('span',{class:'badge'},repairStatus(j)),el('h3',{},items.find(i=>i.id===j.item_id)?.name||'Textile'),text(repairReference(j)),text(j.brief),text('Requested '+when(j.history[0]?.at)),button('Open repair',async()=>navigate('overview',j.id)))));if(!found.length)rows.append(text('No repairs match these filters.'));};
+      previews.disconnect();
+      rows.replaceChildren(...found.map(row));
+      if(!found.length)rows.append(el('tr',{},el('td',{colspan:5},'No repairs match these filters.')));
+      for(const tile of summary.children)tile.setAttribute('aria-pressed',String(tile.dataset.value===filter.querySelector('select').value));
+    };
+    const summary=el('div',{class:'repair-totals'});
+    for(const [value,label] of [['closed','Closed'],['active','In progress'],['cancelled','Cancelled']]){
+      const count=jobs.filter(j=>value==='active'?!['closed','cancelled'].includes(j.status):j.status===value).length;
+      summary.append(el('button',{type:'button','data-value':value,onclick:()=>{
+        const field=filter.querySelector('select');
+        field.value=field.value===value?'all':value;
+        update();
+      }},label,el('strong',{},String(count))));
+    }
     search.addEventListener('input',update);filter.addEventListener('change',update);sort.addEventListener('change',update);update();
-    content.replaceChildren(el('h2',{},'Your repairs'),text(`${jobs.length} repair requests · ${jobs.filter(j=>!['closed','cancelled'].includes(j.status)).length} in progress`),el('div',{class:'list-controls'},search,filter,sort),rows);return;
+    content.replaceChildren(el('h2',{},'Your repairs'),summary,
+      el('div',{class:'list-controls'},search,filter,sort),
+      el('table',{class:'repair-list','aria-label':'Repair requests'},
+      el('thead',{},el('tr',{},...['Repair','Requested','Textile and issue','Status','Details'].map(name=>el('th',{scope:'col'},name)))),rows));
+}
+const hubPages={
+  requests:['Requests','item','View request'],
+  estimates:['Your quotes','quotes','Review quotes'],
+  appointments:['Return appointments','returns','View return'],
+  billing:['Your invoices','invoices','View invoice']
+};
+function accountPage(view){
+  const [heading,destination,label]=hubPages[view];
+  const groups=new Map();
+  const add=(group,j,title,detail,total,time,target=destination)=>{
+    if(!groups.has(group))groups.set(group,[]);
+    const item=items.find(i=>i.id===j.item_id);
+    const card=el('button',{type:'button',class:'account-card',onclick:()=>navigate(target,j.id)},
+      el('strong',{},title),el('span',{},item.name+' · '+repairReference(j)),el('span',{},detail),
+      el('span',{class:'account-action'},label,total?el('b',{},total):null));
+    groups.get(group).push({card,time:Date.parse(time)});
+  };
+  for(const j of jobs.slice().sort(newestFirst)){
+    if(view==='requests')add(['closed','cancelled'].includes(j.status)?'Past requests':'Open requests',j,repairStatus(j),j.brief,null,j.history[0].at);
+    if(view==='estimates'){
+      for(const q of j.quotes.filter(q=>q.generation===j.quote_generation)){
+        const live=j.status==='quoted'&&!q.declined&&Date.parse(q.expires_at)>Date.parse(clock);
+        const accepted=j.history.some(h=>h.action==='quote_accepted'&&h.quote_id===q.id);
+        const state=live?'Awaiting response':accepted?'Accepted previously':'Other quotes';
+        add(state,j,human(q.method),live?'Respond by '+when(q.expires_at):quoteState(j,q,false),money(q.costs),q.expires_at);
+      }
+      if(unmatched(j))add('No matching offers',j,'Review your conditions','No offer meets the current request.',null,j.updated_at);
+    }
+    if(view==='appointments')for(const r of [...(j.returns||[]),...(j.cases||[]).flatMap(c=>c.recoveries||[])]){
+      const active=['scheduled','ready'].includes(r.status);
+      const group=active?(Date.parse(r.window.end)<Date.parse(clock)?'Needs attention':'Upcoming'):r.status==='collected'?'On the way':'Past appointments';
+      add(group,j,when(r.window.start)+' – '+when(r.window.end),human(r.status)+' · '+r.address,null,r.window.start,j.returns?.includes(r)?'returns':'invoices');
+    }
+    if(view==='billing')for(const o of j.obligations||[]){
+      const refund=o.kind==='repair_refund';
+      add(o.status==='settled'?'Settled':refund?'Pending refunds':'Outstanding',j,human(o.kind),when(o.created_at)+' · '+human(o.status),money(o.lines),o.created_at);
+    }
   }
+  const wrap=el('div',{class:'account-feed'},el('h2',{},heading));
+  if(view==='requests')wrap.append(button('+ New request',async()=>navigate('intake',null)));
+  if(!groups.size)wrap.append(text('There are no '+heading.toLowerCase().replace(/^your /,'')+' yet.'));
+  const priority=['Needs attention','Awaiting response','Outstanding','Upcoming','Open requests','Pending refunds','On the way','No matching offers'];
+  const rank=k=>priority.includes(k)?priority.indexOf(k):priority.length;
+  for(const [group,entries] of [...groups].sort(([a],[b])=>rank(a)-rank(b))){
+    entries.sort((a,b)=>(group==='Upcoming'||group==='Awaiting response'?1:-1)*(a.time-b.time));
+    wrap.append(el('h3',{},group),...entries.map(e=>e.card));
+  }
+  content.replaceChildren(wrap);
+}
+
+function draw(){
+  navigation.classList.remove('expanded');
+  toggleRecords.setAttribute('aria-expanded','false');
+  for(const url of diagramUrls)URL.revokeObjectURL(url);diagramUrls=[];
+  root.classList.toggle('request-page',route==='intake');
+  renderRepairNavigation();
+  const intake=route==='intake'||!jobs.some(j=>j.id===selected)?intakeForm(true):null;
+  root.classList.toggle('list-page',route==='repairs');
+  root.classList.toggle('hub-page',!!hubPages[route]);
+  for(const node of root.querySelectorAll('[data-hub]'))node.setAttribute('aria-current',node.dataset.hub===route?'page':'false');
+  previews?.disconnect();previews=null;
+  if(route==='repairs')return repairList();
+  if(hubPages[route])return accountPage(route);
   if(route==='intake'){content.replaceChildren(el('h2',{},'Request a repair quote'),text('Choose one saved textile. Check its current location and any open requests before describing the damage.'),intake);return;}
   if(route==='items'){content.replaceChildren(el('h2',{},'Your textiles'),el('div',{class:'textile-grid'},...items.map(item=>section(item.name,text(human(item.custody)),...item.parts.map(p=>text(partLabel(item,p.id))),partIdentities(item),diagrams(item)))));return;}
   const j=jobs.find(j=>j.id===selected);const i=items.find(i=>i.id===j?.item_id);
@@ -222,14 +325,14 @@ function draw(){
   if(!j){content.replaceChildren(el('article',{class:'people'},section('Textiles',...items.map(item=>el('div',{},el('h3',{},item.name),text(`Owner: ${item.owner_kind==='organization'?'Rental organization':'Your household'} · Location: ${human(item.custody)}`),...item.parts.map(p=>text(`${partLabel(item,p.id)} · ${human(p.origin)} · ${human(p.state)}`))))),intake));return;}
   const partNames=ids=>ids.map(id=>partLabel(i,id)).join(', ');
   const active=!['cancelled','closed','complete','in_production','production_held'].includes(j.status);
-  const inventory=section('1. Item and original parts',text(i.name),text(`Owner: ${i.owner_kind==='organization'?'Rental organization':'Your household'} · Location: ${human(i.custody)}`),...i.parts.map(p=>text(`${partLabel(i,p.id)} · ${human(p.origin)} · ${human(p.state)}`)));
-  inventory.append(partIdentities(i),diagrams(i));
+  const inventory=section('Item and original parts',text(i.name),text(`Owner: ${i.owner_kind==='organization'?'Rental organization':'Your household'} · Location: ${human(i.custody)}`),...i.parts.map(p=>text(`${partLabel(i,p.id)} · ${human(p.origin)} · ${human(p.state)}`)));
+  inventory.append(partIdentities(i));if(['item','record'].includes(route))inventory.append(diagrams(i));
   const inbound=(i.inbound_receipts||[]).find(r=>r.service_episode===j.service_episode);
   if(inbound)inventory.append(text(`Inbound handover: ${human(inbound.mode)} · Collected: ${inbound.collected_at?when(inbound.collected_at):'Not applicable'} · Workshop received: ${inbound.received_at?when(inbound.received_at):'Awaiting receipt'}`));
-  const brief=section('2. Repair request',text(j.brief));
+  const brief=section('Repair request',text(j.brief));
   if(Object.keys(j.requirements||{}).length)brief.append(section('Saved quote conditions',text(j.requirements.max_total_cents!==undefined?'Maximum quoted total: '+money([{amount_cents:j.requirements.max_total_cents}]):'No price filter'),text(j.requirements.part_ids?'Exact repair parts: '+partNames(j.requirements.part_ids):'No exact-part filter'),text(j.requirements.disposition?'Removed material: '+human(j.requirements.disposition):'No removed-material filter')));
   if(active)brief.append(requestEditForm(j,i));
-  const quotes=section('3. Quotes',text('Accepting a quote creates a draft work ticket. Production requires a separate approval.'));
+  const quotes=section('Quotes',text('Accepting a quote creates a draft work ticket. Production requires a separate approval.'));
   if(unmatched(j))quotes.append(text('No offers meet your saved quote conditions. Review your maximum total, parts and material preferences.'),button('Change quote conditions',async()=>{
     navigate('item',j.id);
     const edit=content.querySelector('[aria-label="Change saved quote conditions"]');
@@ -255,7 +358,7 @@ function draw(){
     quoteGrid.append(card);
   }
   if(active&&j.assessment_spec_id)quotes.append(button('Request available alternatives',()=>write('quote.request',{job_id:j.id,criteria:{}})));
-  const ticket=section('4. Work authorization');
+  const ticket=section('Work authorization');
   if(j.ticket){const t=j.ticket;ticket.append(el('div',{class:'ticket-summary'},el('header',{class:'quote-heading'},el('span',{class:'badge'},human(t.status)),el('h3',{},human(t.method)),el('strong',{class:'quote-total'},money(t.costs))),facts([['Repair parts',partNames(t.part_ids)],['Material treatment',human(t.part_action)],['Removed originals',human(t.disposition)],['Work-ticket version',String(t.revision)],['Approval',t.approval?'Approved '+when(t.approval.at):'No approval recorded for this version']])),partIdentities(i,t.part_ids),text(`Ticket revision ${t.revision}. Approval applies only to this exact scope.`));
     if(active){
       if(t.provider_ticket_spec_id){const accepted=j.quotes.find(q=>q.id===t.quote_id);ticket.append(text('The workshop has issued a production draft. Review the listed parts before authorizing this version.'),text('Accepted quote parts: '+partNames(accepted.part_ids)),button('Use accepted quote parts',()=>write('ticket.amend',{job_id:j.id,ticket_revision:t.revision,patch:{part_ids:accepted.part_ids}})));}
@@ -274,7 +377,7 @@ function draw(){
   if(j.production?.prepared_at)ticket.append(text(`Measurement and pattern preparation completed: ${when(j.production.prepared_at)}. Earned preparation amount: ${money([{amount_cents:j.production.scope.preparation_fee_cents||0}])}. Preparation alone does not remove or replace original material.`));
   for(const p of [...(j.production_history||[]),...(j.production?[j.production]:[])])for(const r of p.treated_parts||[])ticket.append(text(`Completed material treatment: ${partNames([r.part_id])} · ${human(p.scope.method)} · ${when(r.at)}`));
   if(['in_production','production_held'].includes(j.status))ticket.append(text(`Cancelling now retains the disclosed ${money([{amount_cents:j.production.scope.cancellation_fee_cents||0}])} fee.`),button('Cancel started work',()=>write('ticket.cancel',{job_id:j.id,ticket_revision:j.ticket.revision})));
-  const returns=section('5. Custody and return',text('Track pickup, delivery and the return of your original materials.'));
+  const returns=section('Custody and return',text('Track pickup, delivery and the return of your original materials.'));
   const booking=(j.returns||[])[0];
   const returnForm=(existing)=>form(existing?'Change return booking':'Arrange return',[
     input('Return address','address',existing?.address||''),input('Window start (ET)','start',localTime(existing?.window.start),'datetime-local'),input('Window end (ET)','end',localTime(existing?.window.end),'datetime-local')],existing?'Update return':'Book return',a=>write(existing?'return.update':'return.book',{job_id:j.id,address:a.address,window:{start:wireTime(a.start),end:wireTime(a.end)},...(existing?{return_id:existing.id,return_revision:existing.revision}:{})}));
@@ -282,7 +385,7 @@ function draw(){
   else if(['approved','in_production','production_held','complete','cancelled'].includes(j.status)&&i.custody==='workshop')returns.append(returnForm());
   else if(neverHandedOver(j,i))returns.append(text('Your item is still at home. No return booking is needed. You can close this cancelled request.'));
   else if(j.status==='cancelled'&&i.custody==='inbound_carrier')returns.append(text('Your item is on its way to the workshop. Arrange its return after the workshop receives it.'));
-  const closeout=section('6. Invoices and material claims');
+  const closeout=section('Invoices and material claims');
   for(const o of j.obligations||[]){
     const refund=o.kind==='repair_refund',label=refund?(o.status==='settled'?'Refund settled':'Refund authorized — awaiting settlement'):human(o.status);
     closeout.append(el('section',{class:'invoice-card','data-obligation-id':o.id},el('header',{class:'quote-heading'},el('span',{class:'badge'},label),el('h3',{},human(o.kind)),el('strong',{class:'quote-total'},money(o.lines))),priceTable(o.lines.map(line=>({...line,label:line.label.replace(/^Completed treatment of (.+)$/,(_,id)=>'Completed treatment of '+partLabel(i,id))})),refund?'Refund breakdown':'Charge breakdown',refund?'Refund total':'Charge total'),facts([['Recorded',when(o.created_at)],['Settlement',o.settled_at?when(o.settled_at):'Not settled']]),text('Financial settlement does not confirm delivery of the item or its original materials.'),el('details',{},el('summary',{},'Financial record reference'),text(o.id))));
@@ -312,8 +415,22 @@ function draw(){
     closeout.append(close);
   }
   const tabs=el('nav',{class:'workflow-tabs','aria-label':'Repair pages'},...['overview','item','quotes','ticket','returns','invoices'].map(view=>el('button',{type:'button','aria-current':route===view?'page':null,onclick:()=>navigate(view,j.id)},routeNames[view])));
-  const pages={item:[inventory,brief],quotes:[quotes],ticket:[ticket],returns:[returns],invoices:[closeout]};
-  const sections=pages[route]||[inventory,brief,quotes,ticket,returns,closeout,el('details',{},el('summary',{},'Service history'),...j.history.map(h=>text(`${when(h.at)}: ${human(h.action)}`))),intake];
+  const pages={item:[brief,inventory],quotes:[quotes],ticket:[ticket],returns:[returns],invoices:[closeout]};
+  const historyList=el('details',{},el('summary',{},'Service history'),...j.history.slice().reverse().map(h=>text(when(h.at)+' · '+human(h.action))));
+  pages.record=[inventory,brief,quotes,ticket,returns,closeout,historyList];
+  let sections=pages[route];
+  if(!sections){
+    const next=({intake:'item',quoted:'quotes',complete:'invoices',cancelled:'invoices',closed:'invoices'})[j.status]||'ticket';
+    const actionLabel={item:'Review request',quotes:unmatched(j)?'Review quote conditions':'Compare offers',invoices:'Review invoices and claims',ticket:'Review work authorization'};
+    const action=button(actionLabel[next],async()=>navigate(next,j.id));
+    action.className='primary';
+    const current=el('div',{class:'visit-summary'},
+      el('div',{},el('h3',{},'Your request'),text(j.brief),
+        facts([['Last update',when(j.updated_at)],['Latest activity',human(j.history.at(-1)?.action)]]),
+        action,button('Full service record',async()=>navigate('record',j.id))),
+      diagrams(i));
+    sections=[current,historyList];
+  }
   content.replaceChildren(el('header',{class:'repair-heading'},el('span',{class:'badge'},repairStatus(j)),el('h2',{},i.name),text(repairReference(j)+' · Requested '+when(j.history[0]?.at))),tabs,el('article',{class:'people'},...sections));
 }
 // Restore only user edits on the same page. Server defaults on untouched fields stay authoritative.
@@ -358,5 +475,5 @@ const toggleRecords=el('button',{type:'button',class:'toggle-records','aria-cont
   toggleRecords.setAttribute('aria-expanded',String(visible));
   if(visible)navigation.querySelector('input').focus();
 }},'Find a repair');
-root.replaceChildren(el('div',{class:'app-shell'},el('aside',{class:'sidebar'},el('h1',{},'Mendline'),text('Care for what makes it yours.'),el('nav',{class:'primary-nav','aria-label':'Mendline navigation'},button('All repairs',async()=>navigate('repairs')),button('Your textiles',async()=>navigate('items')),button('Start a repair',async()=>navigate('intake'))),toggleRecords,navigation),el('main',{class:'app-main'},el('header',{class:'toolbar'},button('Refresh',refresh),button('New repair',async()=>{navigate('intake',null);})),status,content)));
+root.replaceChildren(el('div',{class:'app-shell'},el('aside',{class:'sidebar'},el('h1',{},'Mendline'),text('Care for what makes it yours.'),el('nav',{class:'primary-nav','aria-label':'Mendline navigation'},button('All repairs',async()=>navigate('repairs')),...Object.entries({requests:'Requests',estimates:'My quotes',appointments:'Appointments',billing:'My invoices'}).map(([view,label])=>el('button',{type:'button','data-hub':view,onclick:()=>navigate(view,null)},label)),button('Your textiles',async()=>navigate('items')),button('Start a repair',async()=>navigate('intake'))),toggleRecords,navigation),el('main',{class:'app-main'},el('header',{class:'toolbar'},button('Refresh',refresh),button('New repair',async()=>{navigate('intake',null);})),status,content)));
 try{const token=new URLSearchParams(location.hash.slice(1)).get('access');const session=await request('/session',token?{token}:undefined);csrf=session.csrf;history.replaceState(null,'',location.pathname+location.search);await refresh();root.setAttribute('aria-busy','false');status.textContent='Your repair records are up to date.';}catch(e){status.textContent=e.message;status.setAttribute('role','alert');}

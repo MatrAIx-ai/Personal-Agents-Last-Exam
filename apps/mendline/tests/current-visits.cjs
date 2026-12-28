@@ -34,7 +34,7 @@ async function run(){
         await page.getByLabel('Textile',{exact:true}).selectOption(persona+'-item-1');
         await page.getByLabel('What would you like repaired?',{exact:true}).fill('Inspect the original seam before cutting.');
         await click('Create repair');
-        await click('Cancel before work starts');
+        await click('Work authorization');await click('Cancel before work starts');
         await click('Invoices and claims');
         await click('Close repair');
         const closed=(await data()).jobs.at(-1);

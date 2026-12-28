@@ -1,4 +1,8 @@
-# Layout capture — incomplete
+# Mendline layout evidence
+
+[Current portal comparisons](portal/README.md) cover the repair list, requests, quotes, appointments and invoices using the published screenshots specified in the [re-review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/274#issuecomment-8116265307). Each portal comparison is N/A for automatic scoring because a help page cannot be scored. The existing Rugged Thread intake score was accepted. The portal pairs still need manual review.
+
+## Earlier capture history
 
 This report covers all six promised workflows on the implementation side, retains the failed approved-reference intake capture, and includes one measured supplemental intake pair. It is not the completed comparison requested in #274.
 On 2026-12-04, two real Chrome visits to
