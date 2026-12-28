@@ -18,7 +18,7 @@ import {formField, textBox, passwordField, selectBox, checkbox, MESSAGES} from '
 import {toast, errorToast} from '../components/toast.js';
 import {needsUpgrade} from '../components/upgrade.js';
 import {strengthMeter} from '../components/strength.js';
-import {base, access, guard, denied, settingsCrumbs, settingsHome, upgradeGate, outsideLink} from './admin-common.js';
+import {base, guard, denied, settingsCrumbs, settingsHome, outsideLink} from './admin-common.js';
 import {download} from '/shared/client.js';
 
 const IDP = 'Single sign-on needs an outside identity provider, which Keyhollow does not reach.';
@@ -344,11 +344,9 @@ function openPolicyDrawer(ctx, policy, onSaved) {
 
 async function policiesPage(ctx) {
   const org = ctx.organization;
-  if (!guard(ctx, 'policies', {plan:'gate'})) return;
+  // Bitwarden refuses Policies on a plan without them, with no upgrade page and no Settings entry.
+  if (!guard(ctx, 'policies')) return;
   ctx.shell.header({breadcrumbs:settingsCrumbs(ctx, 'Policies')});
-  if (access(org, 'policies') === 'plan_required') {
-    return ctx.shell.body.append(upgradeGate(ctx, {title:'Upgrade organization', text:'Policies are available to Enterprise organizations.'}));
-  }
   const slot = h('div', {class:'policy-list'});
   ctx.shell.body.append(slot);
   let policies = [], drawer = null;
@@ -424,8 +422,8 @@ async function importPage(ctx) {
   });
   const importButton = button('Import', {variant:'primary', onClick:event => busy(event.currentTarget, run)});
   ctx.shell.body.append(h('div', {class:'settings-page'},
-    h('h2', {class:'section-title'}, 'Destination'), h('div', {class:'card'}, formField({label:'Shared folder', control:folder.box}).el),
-    h('h2', {class:'section-title'}, 'Data'), h('div', {class:'card'}, formatField.el, instructions,
+    h('h2', {class:'section-title import-heading'}, 'Destination'), h('div', {class:'card'}, formField({label:'Shared folder', control:folder.box}).el),
+    h('h2', {class:'section-title import-heading'}, 'Data'), h('div', {class:'card'}, formatField.el, instructions,
       formField({label:'Select the import file', control:h('div', {class:'file-pick'}, h('label', {class:'button'}, h('span', {}, 'Choose File'), file), fileName)}).el,
       formField({label:'or copy/paste the import file contents', control:paste.box}).el),
     importButton));

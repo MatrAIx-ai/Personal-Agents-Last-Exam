@@ -181,7 +181,7 @@ function adminEntries(org, path) {
       children:[child('Subscription', 'billing/subscription'), child('Payment details', 'billing/payment-details'), child('Billing history', 'billing/history')]}));
   }
   if (org.plan === 'teams' || org.plan === 'enterprise') rows.push(row('Integrations', 'msp', 'integrations'));
-  const settings = [can('organization_info') && child('Organization info', 'settings/account'), can('policies') && child('Policies', 'settings/policies'),
+  const settings = [can('organization_info') && child('Organization info', 'settings/account'), area('policies') === 'allowed' && child('Policies', 'settings/policies'),
     org.me.role === 'owner' && (org.plan === 'teams' || org.plan === 'enterprise') && child('Two-step login', 'settings/two-factor'),
     can('import_export') && child('Import', 'settings/tools/import'), can('import_export') && child('Export', 'settings/tools/export'),
     org.plan === 'enterprise' && child('Claimed domains', 'settings/domain-verification'), org.plan === 'enterprise' && child('Single sign-on', 'settings/sso'),
@@ -283,14 +283,17 @@ export function renderShell(root, {data, location, product = 'pm', organization 
     title(text) { document.title = (text ? text + ' | ' : '') + 'Keyhollow Web vault'; },
     fill(on = true) { main.classList.toggle('fill', on); },
     header({title, tile, breadcrumbs, titleMenu, subtitle, actions = [], tabs} = {}) {
-      const crumbs = breadcrumbs?.length > 1 ? h('nav', {class:'breadcrumbs', 'aria-label':'Breadcrumbs'},
-        breadcrumbs.slice(0, -1).flatMap((c, i) => [i ? h('span', {class:'sep', 'aria-hidden':'true'}, '/') : null,
-          h('a', {href:c.href}, c.tile || (c.icon && icon(c.icon)), c.label)]).filter(Boolean)) : null;
       const heading = breadcrumbs?.length ? breadcrumbs.at(-1).label : title;
-      const titleRow = h('div', {class:'page-title'}, h('h1', {title:heading}, tile, h('span', {class:'title-text'}, heading)), titleMenu);
+      const h1 = h('h1', {title:heading}, tile, h('span', {class:'title-text'}, heading));
+      // The web vault draws a page with parents as one 20 px line: each parent, an arrow, and the page itself as the heading.
+      const titleRow = breadcrumbs?.length > 1
+        ? h('div', {class:'page-title crumbs'}, h('nav', {class:'breadcrumbs', 'aria-label':'Breadcrumbs'},
+          breadcrumbs.slice(0, -1).flatMap(c => [h('a', {href:c.href}, c.tile || (c.icon && icon(c.icon)), h('span', {class:'title-text'}, c.label)),
+            h('span', {class:'sep', 'aria-hidden':'true'}, icon('angle-right'))]), h1), titleMenu)
+        : h('div', {class:'page-title'}, h1, titleMenu);
       clear(headerNode,
         h('div', {class:'page-header-row'},
-          h('div', {class:'page-title-block'}, crumbs, titleRow, subtitle && h('div', {class:'page-subtitle'}, subtitle)),
+          h('div', {class:'page-title-block'}, titleRow, subtitle && h('div', {class:'page-subtitle'}, subtitle)),
           [actions].flat().filter(Boolean).length ? h('div', {class:'page-actions'}, actions) : null),
         tabs?.length ? h('nav', {class:'page-tabs', 'aria-label':heading + ' tabs'}, tabs.map(t => h('a', {href:t.href, class:t.active && 'active',
           'aria-current':t.active ? 'page' : null}, t.label))) : null);

@@ -109,9 +109,11 @@ async function generatorPage(ctx) {
     const type = typeOf();
     const types = policy?.password_type ? [policy.password_type, 'username'] : ['password', 'passphrase', 'username'];
     clear(toggles, types.map(t => h('button', {type:'button', 'aria-pressed':String(t === type), onclick:() => { if (t !== type) save({type:t}); }}, capital(t))));
-    const body = type === 'password' ? passwordOptions() : type === 'passphrase' ? passphraseOptions() : usernameOptions();
-    clear(optionsSlot, h('div', {class:'section-header'}, h('h3', {}, 'Options')), h('div', {class:'card'}, body,
-      policy && type !== 'username' ? h('p', {class:'field-hint policy-line'}, 'Enterprise policy requirements have been applied to your generator options.') : null));
+    // Password options come in two cards, Length and then Include, as in the web vault; the others in one.
+    const cards = type === 'password' ? passwordOptions() : [type === 'passphrase' ? passphraseOptions() : usernameOptions()];
+    const note = policy && type !== 'username' ? h('p', {class:'field-hint policy-line'}, 'Enterprise policy requirements have been applied to your generator options.') : null;
+    clear(optionsSlot, h('div', {class:'section-header'}, h('h3', {}, 'Options')),
+      cards.map((body, i) => h('div', {class:'card'}, body, i === cards.length - 1 ? note : null)));
     drawValue();
   }
   // A number field saves when it changes; out of range, the field shows the tool's words and keeps the saved value.
@@ -135,9 +137,9 @@ async function generatorPage(ctx) {
   };
   function passwordOptions() {
     const p = options.password, min = Math.max(5, policy?.min_length || 0);
-    return [
+    return [[
       numberField('Length', p.length, min, 128, 'Value must be between ' + min + ' and 128.' + (p.length <= 14 ? ' Use 14 characters or more to generate a strong password.' : ''),
-        (length, refused) => save({password:{length}}, refused)),
+        (length, refused) => save({password:{length}}, refused))], [
       h('p', {class:'include-label'}, 'Include'),
       h('div', {class:'include-row'},
         check('A-Z', p.uppercase, on => save({password:{uppercase:on}}), {title:'Include uppercase characters', fixed:policy?.uppercase}),
@@ -147,7 +149,7 @@ async function generatorPage(ctx) {
       h('div', {class:'field-row'},
         numberField('Minimum numbers', p.min_numbers, policy?.min_numbers || 0, 9, null, (min_numbers, refused) => save({password:{min_numbers}}, refused)),
         numberField('Minimum special', p.min_special, policy?.min_special || 0, 9, null, (min_special, refused) => save({password:{min_special}}, refused))),
-      check('Avoid ambiguous characters', p.avoid_ambiguous, on => save({password:{avoid_ambiguous:on}}))];
+      check('Avoid ambiguous characters', p.avoid_ambiguous, on => save({password:{avoid_ambiguous:on}}))]];
   }
   function passphraseOptions() {
     const q = options.passphrase, min = Math.max(3, policy?.min_words || 0);
@@ -298,8 +300,8 @@ async function importPage(ctx) {
   }
   format.select.addEventListener('change', drawFormat);
   const form = h('form', {class:'tool-page', novalidate:true},
-    h('section', {}, h('div', {class:'section-header'}, h('h3', {}, 'Destination')), h('div', {class:'card'}, formField({label:'Vault', control:vault.box}).el, folderSlot)),
-    h('section', {}, h('div', {class:'section-header'}, h('h3', {}, 'Data')), h('div', {class:'card'}, formField({label:'File format', control:format.box}).el,
+    h('section', {}, h('div', {class:'section-header'}, h('h3', {class:'import-heading'}, 'Destination')), h('div', {class:'card'}, formField({label:'Vault', control:vault.box}).el, folderSlot)),
+    h('section', {}, h('div', {class:'section-header'}, h('h3', {class:'import-heading'}, 'Data')), h('div', {class:'card'}, formField({label:'File format', control:format.box}).el,
       instructions, methodSlot, keepass.el, fileField.el, pasteField.el)),
     submitSlot);
   drawFormat();

@@ -151,8 +151,8 @@ module.exports = async function settingsChecks({page, browser, host, mcp, infra,
   record('A weak master password asks first, and "No" returns to the form without a change', await until(async () => !(await alert('Weak master password').count())) &&
     (await account()).master_password.changed_at === changedAt && await page.getByLabel(/^New master password/).inputValue() === 'rinaokafor2026');
 
-  await go('#/settings/security/passkeys');
-  record('Passkeys keeps Turn on disabled with its reason', await button('Turn on').isDisabled() && /authenticator/.test(await reason(button('Turn on'))));
+  await go('#/settings/security/password');
+  record('Log in with passkey, on the Master password tab, keeps Turn on disabled with its reason', await button('Turn on').isDisabled() && /authenticator/.test(await reason(button('Turn on'))));
 
   // Two-step login: the recovery code, and the email provider set up with its emailed code, then turned off.
   await go('#/settings/security/two-factor');

@@ -1,11 +1,11 @@
 /*
- * Settings, Security: the tab bar and its six tabs. Session timeout saves each change
+ * Settings, Security: the tab bar and its five tabs. Session timeout saves each change
  * at once; Master password rates the new password with the strength meter, asks
- * before a weak one, changes the password and logs out; Passkeys stays visible
- * with its reason; Two-step login sets up the email and authenticator providers and
- * shows the recovery code; Devices lists the account's devices and answers another
- * device's log-in request; Keys changes the encryption key settings, rotates the
- * account key and shows or rotates the API key.
+ * before a weak one, changes the password and logs out, and below it Log in with
+ * passkey stays visible with its reason; Two-step login sets up the email and
+ * authenticator providers and shows the recovery code; Devices lists the account's
+ * devices and answers another device's log-in request; Keys changes the encryption
+ * key settings, rotates the account key and shows or rotates the API key.
  *
  *   SECURITY_ROUTES  /settings/security, which opens Session timeout, and
  *                    /settings/security/:tab.
@@ -29,7 +29,7 @@ import {strengthMeter, confirmWeak} from '../components/strength.js';
 import {qrCode} from '../components/qr.js';
 import {settingsHeader, column, section, paragraph} from './settings-common.js';
 
-const TABS = [['session-timeout', 'Session timeout'], ['password', 'Master password'], ['passkeys', 'Passkeys'], ['two-factor', 'Two-step login'],
+const TABS = [['session-timeout', 'Session timeout'], ['password', 'Master password'], ['two-factor', 'Two-step login'],
   ['device-management', 'Devices'], ['security-keys', 'Keys']];
 const PASSKEY_REASON = 'Log in with passkey needs a hardware or platform authenticator, which the test browser cannot provide.';
 const BREACH_REASON = 'Checking a typed password needs Have I Been Pwned\'s range service, which Keyhollow does not reach.';
@@ -40,8 +40,10 @@ async function securityPage(ctx) {
   if (!tab) return go('/settings/security/session-timeout', {replace:true});
   ctx.shell.title(tab[1]);
   settingsHeader(ctx, 'Security', {tabs:TABS.map(([key, label]) => ({label, href:href('/settings/security/' + key), active:key === tab[0]}))});
-  const draw = {'session-timeout':sessionTimeout, password:masterPassword, passkeys, 'two-factor':twoStep, 'device-management':devices, 'security-keys':keys}[tab[0]];
+  const draw = {'session-timeout':sessionTimeout, password:masterPassword, 'two-factor':twoStep, 'device-management':devices, 'security-keys':keys}[tab[0]];
   ctx.shell.body.append(await draw(ctx));
+  // Bitwarden keeps Log in with passkey under the master password form, not on a tab of its own.
+  if (tab[0] === 'password') ctx.shell.body.append(passkeys());
 }
 
 /* ---------------- Session timeout ---------------- */

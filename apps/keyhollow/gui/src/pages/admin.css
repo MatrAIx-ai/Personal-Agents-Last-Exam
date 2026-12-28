@@ -110,26 +110,14 @@
 :where(.admin-console) .events-upgrade { position: relative; }
 :where(.admin-console) .events-upgrade tr.masked td { color: var(--fg-muted); }
 :where(.admin-console) .upgrade-overlay {
-  position: absolute; left: 0; right: 0; bottom: 0; height: 62%; display: flex; align-items: center; justify-content: center;
+  /* It covers only the six masked rows, so the five example rows show in full, as in the web vault. */
+  position: absolute; left: 0; right: 0; bottom: 0; height: 50%; display: flex; align-items: center; justify-content: center;
   background: rgba(255, 255, 255, 0.94);
 }
 :where(.admin-console) .upgrade-card { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 520px; padding: 24px; text-align: center; }
 :where(.admin-console) .upgrade-card > .icon { width: 28px; height: 28px; color: var(--brand); }
 
 /* ---------- reports ---------- */
-:where(.admin-console) .report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 288px)); gap: 24px; }
-:where(.admin-console) .report-card {
-  position: relative; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-xl); overflow: hidden;
-  background: var(--bg); color: var(--fg-heading); text-decoration: none;
-}
-:where(.admin-console) .report-card:hover { text-decoration: none; box-shadow: 0 4px 12px rgba(29, 41, 61, 0.12); }
-:where(.admin-console) .report-card h3 { margin: 16px 16px 8px; font-size: 18px; }
-:where(.admin-console) .report-card p { margin: 0 16px 20px; color: var(--fg-body); font-size: 14px; }
-:where(.admin-console) .report-band { display: flex; align-items: center; justify-content: center; height: 112px; background: var(--brand-soft); color: var(--brand); }
-:where(.admin-console) .report-band .icon { width: 48px; height: 48px; stroke-width: 1.5; }
-:where(.admin-console) .report-card.disabled .report-band { background: var(--bg-alt); color: var(--fg-muted); }
-:where(.admin-console) .report-card.disabled h3, :where(.admin-console) .report-card.disabled p { color: var(--fg-muted); }
-:where(.admin-console) .report-badge { position: absolute; top: 12px; left: 12px; }
 :where(.admin-console) .table .col-icon { width: 64px; }
 :where(.admin-console) .table .col-measure { width: 200px; }
 

@@ -11,7 +11,6 @@
  *   guard(ctx, area, {plan})  true when the page may draw; plan:"gate" lets a page show its
  *                             own upgrade state for "plan_required".
  *   settingsCrumbs(ctx, label), reportsCrumbs(ctx, label)  header breadcrumbs.
- *   upgradeGate(ctx, {title, text})  the in-page upgrade state of a page the plan lacks.
  *   outsideLink(label)        a help link to an outside site, kept and disabled with its reason.
  *   money(cents), longDate(iso), fileStamp(zone), csv(columns, rows), saveCsv(name, columns, rows)
  *   eventMessage(event, org, {onMember, onSend, hideSend})  the Event column as nodes.
@@ -26,7 +25,6 @@ import {dateTime} from '../core/format.js';
 import {button} from '../components/controls.js';
 import {openDialog} from '../components/dialog.js';
 import {errorToast} from '../components/toast.js';
-import {planGate} from '../components/upgrade.js';
 import {download} from '/shared/client.js';
 
 export const DENIED = 'Access denied. You do not have permission to view this page.';
@@ -70,13 +68,6 @@ export function guard(ctx, area, {plan = 'deny'} = {}) {
 
 export const settingsCrumbs = (ctx, label) => [{label:'Settings', icon:'cog', href:href(settingsHome(ctx.organization) || base(ctx.organization))}, {label}];
 export const reportsCrumbs = (ctx, label) => [{label:'Reports', icon:'sliders', href:href(base(ctx.organization) + '/reporting/reports')}, {label}];
-
-export function upgradeGate(ctx, {title = 'Upgrade organization', text}) {
-  const owner = ctx.organization.me.role === 'owner';
-  if (!owner) return h('div', {class:'empty-state plan-gate'}, h('div', {class:'illustration', 'aria-hidden':'true'}, icon('premium')), h('h2', {}, title),
-    h('p', {}, text), h('p', {class:'muted'}, 'Contact your organization owner to upgrade.'));
-  return planGate({title, text, action:'Upgrade organization', href:href(base(ctx.organization) + '/billing/subscription', {upgrade:'true'})});
-}
 
 export const outsideLink = (label, reason = OUTSIDE) => withReason(h('button', {type:'button', class:'link-button'}, label), reason);
 

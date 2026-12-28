@@ -269,7 +269,7 @@ module.exports = async function adminChecks({browser, record, errors, out, start
 
     // Reports: the cards, a report, the member access report and its export.
     await go(office + '/reporting/reports');
-    record('Reports shows the five vault health cards and Member access', await page.locator('.report-card').count() === 6);
+    record('Reports shows the five vault health cards and Member access', await page.locator('.report-tile').count() === 6);
     await page.getByRole('link', {name:/Member access/}).click();
     await settled();
     const access = await mcp.call('keyhollow.member_access.report', {organization_id:OFFICE});
@@ -297,8 +297,10 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     record('Event logs on Families shows the upgrade state with example rows', await page.getByText('Upgrade to see event logs from your organization.').first().isVisible() &&
       await page.locator('main table tbody tr').count() === 11 && await button('Update').isDisabled());
     await shot('admin-events-upgrade');
+    record('A Families organization has no Policies entry', await page.getByRole('navigation', {name:'Side navigation'}).getByText('Policies', {exact:true}).count() === 0);
     await go(home + '/settings/policies');
-    record('Policies on Families shows the upgrade state', await page.getByText('Policies are available to Enterprise organizations.').isVisible());
+    await toast('Access denied. You do not have permission to view this page.');
+    record('Policies on Families is refused with the web vault\'s words', !page.url().endsWith('/settings/policies'));
     await go(home + '/groups');
     await toast('Access denied. You do not have permission to view this page.');
     record('Groups on Families is refused with the web vault\'s words', !page.url().endsWith('/groups'));

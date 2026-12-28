@@ -53,7 +53,8 @@ function mount(anchor, el, options) {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeMenu(); anchor?.focus(); }
     else if (event.key === 'Tab' && options.closeOnTab !== false) closeMenu();
   };
-  const reflow = () => closeMenu();
+  // The web vault's menus follow their button when the window resizes, instead of closing.
+  const reflow = () => place(el, anchor, options);
   document.addEventListener('mousedown', outside, true);
   document.addEventListener('keydown', key, true);
   window.addEventListener('resize', reflow);

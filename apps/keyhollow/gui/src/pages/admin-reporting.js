@@ -11,7 +11,7 @@ import {icon} from '../core/icons.js';
 import {read} from '../core/api.js';
 import {go, href} from '../core/router.js';
 import {dateTime} from '../core/format.js';
-import {button, busy, avatar} from '../components/controls.js';
+import {button, busy, avatar, upgradeChip} from '../components/controls.js';
 import {simpleDialog} from '../components/dialog.js';
 import {dataTable} from '../components/table.js';
 import {searchBox} from '../components/filters.js';
@@ -133,17 +133,17 @@ async function eventsPage(ctx) {
 /* ---------------- Reports (inventory 6.2) ---------------- */
 
 const REPORTS = [
-  {kind:'exposed_passwords', route:'exposed-passwords-report', title:'Exposed passwords', icon:'warning',
+  {kind:'exposed_passwords', route:'exposed-passwords-report', title:'Exposed passwords', art:'exposed-passwords',
     text:'Passwords exposed in a data breach are easy targets for attackers. Change these passwords to prevent potential break-ins.'},
-  {kind:'reused_passwords', route:'reused-passwords-report', title:'Reused passwords', icon:'refresh',
+  {kind:'reused_passwords', route:'reused-passwords-report', title:'Reused passwords', art:'reused-passwords',
     text:'Reusing passwords makes it easier for attackers to break into multiple accounts. Change these passwords so that each is unique.'},
-  {kind:'weak_passwords', route:'weak-passwords-report', title:'Weak passwords', icon:'lock',
+  {kind:'weak_passwords', route:'weak-passwords-report', title:'Weak passwords', art:'weak-passwords',
     text:'Weak passwords can be easily guessed by attackers. Change these passwords to strong ones using the password generator.'},
-  {kind:'unsecured_websites', route:'unsecured-websites-report', title:'Unsecure websites', icon:'globe',
+  {kind:'unsecured_websites', route:'unsecured-websites-report', title:'Unsecure websites', art:'unsecured-websites',
     text:'URLs that start with http:// don’t use the best available encryption. Change the login URIs for these accounts to https:// for safer browsing.'},
-  {kind:'inactive_two_step', route:'inactive-two-factor-report', title:'Inactive two-step login', icon:'mobile',
+  {kind:'inactive_two_step', route:'inactive-two-factor-report', title:'Inactive two-step login', art:'inactive-two-step',
     text:'Two-step login adds a layer of protection to your accounts. Set up two-step login using Bitwarden authenticator for these accounts or use an alternative method.'}];
-const MEMBER_ACCESS = {route:'member-access-report', title:'Member access', icon:'user',
+const MEMBER_ACCESS = {route:'member-access-report', title:'Member access', art:'member-access',
   text:'Ensure members have access to the right credentials and their accounts are secure. Use this report to obtain a CSV of member access and account configurations.'};
 
 // The plan guards' dialogs: paid plans for the five reports, Enterprise for member access.
@@ -161,13 +161,17 @@ async function reportsHome(ctx) {
   if (!guard(ctx, 'reports', {plan:'gate'})) return;
   const org = ctx.organization, b = base(org);
   ctx.shell.header({title:'Reports'});
-  const card = (r, {enabled, badge, enterprise}) => h('a', {class:['report-card', !enabled && 'disabled'], href:href(b + '/reporting/reports/' + r.route),
-    onclick:event => { if (!enabled) { event.preventDefault(); planDialog(ctx, enterprise); } }},
-    h('span', {class:'report-band', 'aria-hidden':'true'}, icon(r.icon)), badge ? h('span', {class:'badge brand report-badge'}, 'Upgrade') : null,
-    h('h3', {}, r.title), h('p', {}, r.text));
-  ctx.shell.body.append(h('p', {class:'page-intro'}, 'Identify and close security gaps in your organization vault by clicking the reports below.'),
-    h('div', {class:'report-grid'}, REPORTS.map(r => card(r, {enabled:paid(org), badge:!paid(org)})),
-      card(MEMBER_ACCESS, {enabled:org.plan === 'enterprise', badge:false, enterprise:true})));
+  // The same cards and pictures as the account's Reports page, as in the web vault; a report the plan lacks is greyed.
+  const card = (r, {enabled, badge, enterprise}) => h('div', {class:'report-tile-cell'},
+    h('a', {class:['report-tile', !enabled && 'locked'], href:href(b + '/reporting/reports/' + r.route),
+      onclick:event => { if (!enabled) { event.preventDefault(); planDialog(ctx, enterprise); } }},
+      h('span', {class:'report-tile-art'}, h('img', {src:'/public/report-art/' + r.art + '.svg', alt:''})),
+      h('span', {class:'report-tile-text'}, h('h3', {}, r.title), h('p', {}, r.text))),
+    badge ? upgradeChip(() => planDialog(ctx, enterprise)) : null);
+  ctx.shell.body.append(h('div', {class:'reports-home'},
+    h('p', {class:'reports-intro'}, 'Identify and close security gaps in your organization vault by clicking the reports below.'),
+    h('div', {class:'report-tiles'}, REPORTS.map(r => card(r, {enabled:paid(org), badge:!paid(org)})),
+      card(MEMBER_ACCESS, {enabled:org.plan === 'enterprise', badge:false, enterprise:true}))));
 }
 
 function reportPage(spec) {

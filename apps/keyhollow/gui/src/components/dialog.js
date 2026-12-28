@@ -10,7 +10,8 @@
  *     an icon. buttons: [{label, value, variant}]. Resolves to the chosen value, or null.
  *   confirm({title, text, accept, cancel, danger, type})  resolves to true or false.
  *     The defaults are "Yes" and "No", as the web vault's simple dialogs use.
- *   openDrawer({title, body, footer, onClose})  a panel on the right side of the page.
+ *   openDrawer({title, body, footer, onClose})  a panel on the right side of the page, which
+ *     narrows the main column instead of dimming it, as the web vault's drawer does.
  */
 import {h, append, uniqueId} from '../core/dom.js';
 import {icon} from '../core/icons.js';
@@ -77,8 +78,9 @@ export function openDrawer({title, body = [], footer = [], onClose}) {
   const footerNode = append(h('footer', {class:'dialog-footer'}), [footer]);
   el.append(h('header', {class:'dialog-header'}, h('h2', {id:titleId}, title), iconButton('close', 'Close', {large:true, onClick:() => el.close()})),
     bodyNode, footerNode);
-  el.addEventListener('close', () => { el.remove(); onClose?.(); });
+  el.addEventListener('close', () => { el.remove(); document.body.classList.remove('drawer-open'); onClose?.(); });
   document.body.append(el);
+  document.body.classList.add('drawer-open');
   el.showModal();
   return {el, body:bodyNode, footer:footerNode, close:() => el.close()};
 }
