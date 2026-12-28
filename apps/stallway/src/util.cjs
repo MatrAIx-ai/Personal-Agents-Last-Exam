@@ -27,7 +27,8 @@ const HOLIDAYS = new Set(['2025-01-01', '2025-01-20', '2025-02-17', '2025-05-26'
 const isBusinessDay = date => { const day = new Date(date + 'T00:00:00Z').getUTCDay(); return day !== 0 && day !== 6 && !HOLIDAYS.has(date); };
 function addBusinessDays(date, n) { let d = date, left = n; while (left > 0) { d = addDays(d, 1); if (isBusinessDay(d)) left -= 1; } return d; }
 const DAY = new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric'}), DAY_YEAR = new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric'});
-const sayDate = date => DAY.format(new Date(date + 'T00:00:00Z')), sayDateYear = date => DAY_YEAR.format(new Date(date + 'T00:00:00Z'));
+// With `now`, a day of another year says its year.
+const sayDate = (date, now) => DAY.format(new Date(date + 'T00:00:00Z')) + (now && localDate(now).slice(0, 4) !== date.slice(0, 4) ? ', ' + date.slice(0, 4) : ''), sayDateYear = date => DAY_YEAR.format(new Date(date + 'T00:00:00Z'));
 const TIME = new Intl.DateTimeFormat('en-US', {timeZone: ZONE, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true});
 const sayTime = iso => TIME.format(new Date(iso)) + ' ' + ZONE_NAME;
 

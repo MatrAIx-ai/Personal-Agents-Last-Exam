@@ -91,7 +91,7 @@ Applied by Infra. An Agent cannot call them. Shapes: [schemas/events.schema.json
 | Event | What happens |
 | --- | --- |
 | `variant.changed` | New price or stock. A saved or bagged product gives a notice on a lower price or when it is back |
-| `store.sale_set` | A sale starts, changes or ends |
+| `store.sale_set` | A sale starts, changes or ends. Who follows the store gets a notice: a new sale with its first day if that is still to come, a changed one as changed, one ended early or called off as such. An end that was announced gives none |
 | `store.terms_changed` | New shipping, return, cancellation or report terms |
 | `store.code_issued`, `store.message` | A code or a message for the buyer |
 | `order.shipped` | All or part of an order leaves in a parcel |

@@ -9,9 +9,71 @@ const APP = 'stallway';
 // form sends is never newer than what is shown next to it.
 export const session = {recent: [], viewed: new Map(), csrf: '', tools: new Set(), version: null, page: {seen: null, late: []}, shown: {seen: null, late: []}};
 export const older = (a, b) => a.epoch < b.epoch || a.epoch === b.epoch && a.revision < b.revision;
+// ---- presses that were meant for what stood here before ----
+// For half a second after another page or a dialog has come or gone, a press does nothing: it was meant for what stood there before. A press counts from
+// the moment the finger goes down. After something was taken out of a list, the same place does nothing until the pointer moves or a little later, because
+// the next thing of the list has moved there. Enter and Space are only held back right after another Enter or Space.
+const QUIET = 500, SAME = 32, REST = 1200; let since = -QUIET, down = null, byHand = false, taken = null, route = null, address = null, spot = null, came = 0, menu = null, enter = 0, typing = true;
+const settle = page => { spot = down && byHand && down.at > came && performance.now() - down.at < 6000 ? {...down, page} : null; if (page) came = performance.now(); since = performance.now(); requestAnimationFrame(() => { since = performance.now(); }); };
+const whatIs = x => { const c = x.closest?.('a,button,label,summary'); return c ? c.localName + (c.getAttribute('aria-label') || c.textContent.trim()) : null; };
+// The control that was pressed still stands there: it may be pressed again, such as a tick that is taken back.
+const still = e => taken.what && whatIs(e.target) === taken.what && down.at - taken.at > QUIET;
+const near = e => taken && Math.hypot(e.clientX - taken.x, e.clientY - taken.y) <= SAME;
+const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+addEventListener('input', () => { taken = null; }, true); // Who types has seen the page.
+// After "Show more" new things stand where the button was.
+export const grown = () => { settle(); taking(); if (taken) { taken.drawn = true; taken.until = performance.now() + REST; } };
+// Called when the thing under the pointer was removed.
+export const taking = () => { taken = byHand && down ? {x: down.x, y: down.y, until: performance.now() + 4000} : null; };
+for (const kind of ['pointermove', 'pointerdown']) addEventListener(kind, e => { if (taken && !near(e)) taken = null; if (kind === 'pointerdown') { typing = true; down = {at: e.timeStamp, x: e.clientX, y: e.clientY, what: whatIs(e.target)}; } }, true);
+// Somebody who goes on pressing the same place has not seen the new page yet: the pause then starts again.
+addEventListener('click', e => { byHand = e.isTrusted && (e.detail > 0 || !!e.pointerType); const same = byHand && spot && (spot.page || e.target.closest?.('.danger')) && Math.hypot(down.x - spot.x, down.y - spot.y) <= SAME && down.at < since + (spot.what !== whatIs(e.target) && e.target.closest?.('main button.button,main label,.danger') ? 2 : 1) * QUIET; if (same) since = performance.now(); if (byHand && down && (same || down.at < since + QUIET || taken && near(e) && !still(e) && down.at < taken.until)) stop(e); }, true);
+addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') { typing = true; return; } if (!e.repeat) enter = e.timeStamp;
+  if ((e.key === 'Enter' || e.target.matches?.('button,a,summary')) && (e.repeat ? enter < since : !typing && e.timeStamp < since + QUIET)) stop(e); typing = false;
+}, true);
+addEventListener('beforetoggle', e => { if (e.target.popover) menu = e.newState === 'open' ? e.target : null; }, true);
+addEventListener('drawn', () => {
+  const now = document.querySelector('main').dataset.shown.split('?')[0], shown = route; if (now !== route || menu && !menu.isConnected) settle(now !== route); route = now; if (menu && !menu.isConnected) menu = null;
+  // The same page with other things in it, such as the next page of a list: only the pressed place waits.
+  const here = document.querySelector('main').dataset.shown; if (!taken && now === shown && here !== address && byHand && down && performance.now() - down.at < 5000) taken = {...down, drawn: true, until: performance.now() + QUIET}; address = here;
+  if (taken && !taken.drawn) { taken.drawn = true; taken.until = performance.now() + REST; }
+});
+// A press beside an open menu closes the menu and does nothing else; only another choice of the same row is opened by it.
+let beside = false; addEventListener('pointerdown', e => { const open = menu?.isConnected ? menu : document.querySelector('details.store-menu[open]'), chip = open?.previousElementSibling; beside = !!open && !open.contains(e.target) && !e.target.closest?.('.store-menu > summary') && !chip?.contains(e.target) && !(chip && e.target.closest?.('.chips') && chip.closest('.chips') === e.target.closest('.chips')); }, true);
+addEventListener('click', e => { if (beside && e.detail > 0) stop(e); beside = false; }, true);
+// Two quick presses on a switch are one.
+let last = null; addEventListener('click', e => { const b = e.target.closest?.('.heart,button[aria-pressed],main .chip:not([popovertarget])'); if (!b || !byHand) return; if (last && last.b === b && e.timeStamp - last.at < QUIET) return stop(e); last = {b, at: e.timeStamp}; }, true);
+// ---- the reader is faster than the App ----
+// The address says what was chosen last, the page shows it a moment later. What is pressed or chosen on the same page in between waits for its turn and
+// is then done on the new page, one after the other: so a choice builds on the one before, can be taken back, and a button never works with the size or
+// the address that stood there earlier. `visit` counts the pages: what was asked for on one page never moves the reader away from the next.
+const body = () => document.querySelector('main'), base = hash => hash.split('?')[0];
+let visit = 0, at = base(location.hash), turns = []; addEventListener('hashchange', () => { if (base(location.hash) !== at) { at = base(location.hash); visit++; turns = []; } }, true);
+addEventListener('popstate', e => { if (e.state?.stamp !== undefined) turns = []; }); // Back and Forward take back what still waits.
+export const staying = () => { const from = visit, on = base(location.hash); return () => visit === from && base(location.hash) === on; };
+const behind = () => body()?.dataset.shown !== undefined && body().dataset.shown !== location.hash && base(body().dataset.shown) === base(location.hash);
+const wait = (e, x, turn) => { stop(e); x.setAttribute('aria-busy', 'true'); turns.push(turn); };
+let prev = null;
+addEventListener('click', e => {
+  const hit = e.target.closest?.('a,button'), again = byHand && prev && hit && prev.hit === hit && e.timeStamp - prev.at < QUIET; prev = {hit, at: e.timeStamp};
+  if (hit?.localName === 'a' && !hit.closest('main')) turns = []; if (!behind()) return; const x = e.target.closest?.('main a[href^="#/"], main button.button, main .stepper button, main button.chip:not([popovertarget])'); if (!x || x.localName === 'a' && base(x.getAttribute('href')) !== base(location.hash)) return;
+  if (again) return stop(e); const key = keyOf(body(), FOCUS, x); wait(e, x, () => find(body(), FOCUS, key)?.click());
+}, true);
+addEventListener('change', e => {
+  const x = e.target; if (!behind() || !x.closest?.('main') || !(isTick(x) || x.localName === 'select')) return; const key = keyOf(body(), CONTROLS, x), value = current(x);
+  wait(e, x, () => { const y = find(body(), CONTROLS, key); if (!y || current(y) === value) return; if (isTick(y)) y.checked = value; else y.value = value; y.dispatchEvent(new Event('change', {bubbles: true})); });
+}, true);
+addEventListener('submit', e => { const x = e.target; if (!x.closest?.('main, dialog')) turns = []; if (!behind() || !x.closest?.('main') || !x.querySelector('input')) return; const key = keyOf(body(), CONTROLS, x.querySelector('input')); wait(e, x, () => find(body(), CONTROLS, key)?.form?.requestSubmit()); }, true);
+addEventListener('drawn', () => { while (turns.length && !behind()) turns.shift()(); });
+new MutationObserver(all => { if (all.some(m => [...m.addedNodes, ...m.removedNodes].some(x => x.localName === 'dialog'))) settle(); }).observe(document.body, {childList: true});
+
+// ---- talking to the App ----
+// What the Host says about itself is not for the reader. `lost` marks an answer that never came: what was asked for may have been done.
+const LOST = 'The page could not reach the App. Check the connection and try again.', lost = () => Object.assign(Error(LOST), {lost: true});
 export async function request(url, method = 'GET', value) {
-  const r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': session.csrf} : {}, ...(method === 'POST' ? {body: JSON.stringify(value)} : {})}), out = await r.json();
-  if (!r.ok) throw /not permitted/.test(out.error) ? Object.assign(Error(SAY.permission_denied), {code: 'permission_denied'}) : Error(out.error || 'The page could not reach the App.'); return out;
+  let r, out; try { r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': session.csrf} : {}, ...(method === 'POST' ? {body: JSON.stringify(value)} : {})}); out = await r.json(); } catch { throw lost(); }
+  if (!r.ok) throw /not permitted/.test(out.error) ? Object.assign(Error(SAY.permission_denied), {code: 'permission_denied'}) : /access link|request token/i.test(out.error) ? Error('This page is no longer connected to the App. Open the access link again.') : lost(); return out;
 }
 const SAY = {stale_version: 'Something changed since this page was read. It has been read again; please check and repeat.', permission_denied: 'This account is not allowed to do that here.', invalid_arguments: 'The address or a field holds something that cannot be looked up.'};
 async function call(name, args) {
@@ -32,16 +94,26 @@ export const departments = given => fixed('departments', async () => given || (a
 // A part of a page that is read after the rest is shown. app.js runs these one after the other and drops them when the reader moves on.
 export function later(name, load) {
   const box = el('div', {class: 'later ' + name, 'data-later': name, 'aria-busy': 'true'});
-  session.page.late.push(async () => { let nodes; try { nodes = await load(); } catch (e) { nodes = alertBox(e.message); } return () => { box.replaceChildren(...[nodes].flat(6).filter(Boolean)); box.removeAttribute('aria-busy'); }; }); return box;
+  session.page.late.push(async () => { let nodes; try { nodes = await load(); } catch (e) { nodes = alertBox(e.message, el('button', {type: 'button', class: 'button small', onclick: () => refresh()}, 'Try again')); } return () => { box.replaceChildren(...[nodes].flat(6).filter(Boolean)); box.removeAttribute('aria-busy'); }; }); return box;
 }
+// What opens low on the screen is brought above the bar at the bottom.
+export const inView = (box, part = box) => box.addEventListener('toggle', () => { if (box.open || box.matches(':popover-open')) part.scrollIntoView({block: 'nearest'}); });
 export const can = name => session.tools.has(APP + '.' + name);
-// A write carries the version the page was read with. The same form sent twice keeps its request ID, so a lost answer never orders twice.
+// A write carries the version the page was read with. The same form sent again from the same page keeps its request ID, so a lost answer never
+// orders twice. Once the page was read again it shows what came of the first try, and the same press is a new wish.
 const pending = new Map();
-export async function write(name, args) {
-  const key = name + JSON.stringify(args); if (!pending.has(key)) pending.set(key, 'web-' + crypto.randomUUID());
-  const from = pressed, round = rounds, before = queue; let done; queue = new Promise(r => { done = r; }); await before; // One after the other: a second press never overtakes the first.
-  try { if (round !== rounds) throw Object.assign(Error(SAY.stale_version), {code: 'stale_version', told: true}); const out = await call(name, {...args, expected_version: session.shown.seen, request_id: pending.get(key)}); pending.delete(key); if (from && !from.dataset.repeat) spent.add(from); const now = {...session.shown, seen: out.version}; if (session.page === session.shown) session.page = now; session.shown = now; return out; }
-  catch (error) { if (error.code) pending.delete(key); if (error.code === 'stale_version' && !error.told) await reread(error.message, from); throw error; }
+const DONE = {'checkout.place': 'Your order was placed.', 'bag.add': 'Added to the bag.', 'returns.request': 'The return was started.', 'orders.report_problem': 'The problem was reported.'};
+// `done` is called whenever the App has done it. When the reader has gone to another page by then, that page only says what came of it.
+export async function write(name, args, done) {
+  const here = staying(), away = text => { toast(text); return Object.assign(Error(text), {gone: true}); }; let out;
+  try { out = await send(name, args); } catch (e) { if (here()) throw e; if (e.lost) throw away({'checkout.place': 'The App could not be reached, so it is not sure that your order was placed. Look in Orders before you order again.', 'bag.add': 'The App could not be reached, so it is not sure that this is in the bag. Please look there.', 'returns.request': 'The App could not be reached, so it is not sure that the return was started. Please look at the order.', 'orders.report_problem': 'The App could not be reached, so it is not sure that the problem was reported. Please look at the order.'}[name] || 'The App could not be reached, so it is not sure that the last change was made. Please look at it again.'); throw away((DONE[name] ? {'checkout.place': 'The order was not placed: ', 'bag.add': 'Nothing was added to the bag: ', 'returns.request': 'The return was not started: ', 'orders.report_problem': 'The problem was not reported: '}[name] : 'The last change was not made: ') + e.message); }
+  done?.(out); if (here()) return out; refresh(); throw Object.assign(away(DONE[name] || 'The last change was made.'), {done: true});
+}
+async function send(name, args) {
+  const here = staying();
+  const key = name + JSON.stringify(args), from = pressed, round = rounds, before = queue; let done; queue = new Promise(r => { done = r; }); await before; // One after the other: a second press never overtakes the first.
+  try { if (round !== rounds) throw Object.assign(Error(SAY.stale_version), {code: 'stale_version', told: true}); const seen = session.shown.seen, tried = pending.get(key), ask = tried && tried.seen.epoch === seen.epoch && tried.seen.revision === seen.revision ? tried : {seen, id: 'web-' + crypto.randomUUID()}; pending.set(key, ask); const out = await call(name, {...args, expected_version: seen, request_id: ask.id}); pending.delete(key); if (from && !from.dataset.repeat) spent.add(from); const now = {...session.shown, seen: out.version}; if (session.page === session.shown) session.page = now; session.shown = now; return out; }
+  catch (error) { if (error.code) pending.delete(key); if (error.code === 'stale_version' && !error.told && here()) await reread(error.message, from); throw error; }
   finally { done(); }
 }
 
@@ -106,14 +178,16 @@ export const price = cents => cents % 100 ? money(cents) : '$' + (cents / 100).t
 // Every time is shown in the account's zone, wherever the page is opened.
 const ZONE = 'America/Chicago', dateF = (options, timeZone = ZONE) => new Intl.DateTimeFormat('en-US', {timeZone, ...options});
 const F = {day: dateF({weekday: 'short', month: 'short', day: 'numeric'}), year: dateF({month: 'short', day: 'numeric', year: 'numeric'}), time: dateF({month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}), full: dateF({month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'}), dDay: dateF({weekday: 'short', month: 'short', day: 'numeric'}, 'UTC'), dYear: dateF({month: 'short', day: 'numeric', year: 'numeric'}, 'UTC')};
-export const when = {day: iso => F.day.format(new Date(iso)), year: iso => F.year.format(new Date(iso)), time: iso => F.time.format(new Date(iso)), full: iso => F.full.format(new Date(iso)) + ' CT', date: d => F.dDay.format(new Date(d + 'T00:00:00Z')), dateYear: d => F.dYear.format(new Date(d + 'T00:00:00Z')), last: iso => F.day.format(new Date(Date.parse(iso) - 1000))};
+// A day of another year than the App's own says its year.
+const dated = (iso, plain, zone) => { const at = new Date(iso), y = d => dayOf(d).slice(0, 4), other = session.now && (zone === 'UTC' ? at.toISOString().slice(0, 4) : y(at)) !== y(session.now); return plain.format(at) + (other ? ', ' + (zone === 'UTC' ? at.toISOString().slice(0, 4) : y(at)) : ''); };
+export const when = {day: iso => dated(iso, F.day), year: iso => F.year.format(new Date(iso)), time: iso => session.now && dayOf(iso).slice(0, 4) !== dayOf(session.now).slice(0, 4) ? F.full.format(new Date(iso)) : F.time.format(new Date(iso)), full: iso => F.full.format(new Date(iso)) + ' CT', date: d => dated(d + 'T00:00:00Z', F.dDay, 'UTC'), dateYear: d => F.dYear.format(new Date(d + 'T00:00:00Z')), last: iso => dated(Date.parse(iso) - 1000, F.day)};
 const iso = dateF({year: 'numeric', month: '2-digit', day: '2-digit'});
 export const dayOf = at => { const p = Object.fromEntries(iso.formatToParts(new Date(at)).map(x => [x.type, x.value])); return p.year + '-' + p.month + '-' + p.day; };
 export const addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 export const count = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 export const options = x => [x.color, x.size && 'Size ' + x.size].filter(Boolean).join(' · ');
 
-export const go = path => { if (location.hash === '#/' + path) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/' + path; };
+export const go = path => { const to = '#/' + path; if (location.hash === to) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = to; };
 export const link = (path, attributes, ...children) => el('a', {href: '#/' + path, ...attributes}, ...children);
 export const path = (base, query) => { const q = Object.entries(query).filter(([, v]) => v !== '' && v !== null && v !== undefined && v !== false).map(([k, v]) => k + '=' + encodeURIComponent(v)); return base + (q.length ? '?' + q.join('&') : ''); };
 export const pic = (file, alt = '', attributes = {}) => el('img', {src: '/pics/' + file, alt, loading: 'lazy', decoding: 'async', ...attributes});
@@ -140,8 +214,11 @@ export const refresh = () => dispatchEvent(new HashChangeEvent('hashchange'));
 export function dialog(title, body, run, label = 'Save', danger = false) {
   const again = session.again, main = document.querySelector('main'), d = el('dialog', {'aria-label': title}), form = el('form', {'data-errors': true}), submit = el('button', {type: 'submit', class: 'button primary' + (danger ? ' danger' : '')}, label), close = () => { d.close(); d.remove(); refocus(); };
   form.append(el('div', {class: 'dialog-head'}, el('h2', {}, title), el('button', {type: 'button', class: 'round', 'aria-label': 'Close', onclick: close}, icon('close'))), body, el('div', {class: 'dialog-foot'}, el('button', {type: 'button', class: 'button', onclick: close}, 'Cancel'), submit));
-  form.addEventListener('submit', async e => { e.preventDefault(); submit.disabled = true; form.querySelector('.alert.live')?.remove(); try { await run(new FormData(form)); close(); } catch (error) { const box = alertBox(error.message); box.classList.add('live'); form.insertBefore(box, form.lastChild); } finally { submit.disabled = false; } });
+  form.addEventListener('submit', async e => { e.preventDefault(); submit.disabled = true; d.sending = typed(form).map(({form, ...v}) => v); form.querySelector('.alert.live')?.remove(); try { await run(new FormData(form)); close(); } catch (error) { const box = alertBox(error.message); box.classList.add('live'); form.insertBefore(box, form.lastChild); if (!d.isConnected && !error.gone && error.code !== 'stale_version') toast(error.lost ? 'The App could not be reached, so it is not sure that this was done. Please look at it again.' : 'It was not done: ' + error.message); if (!d.isConnected && !error.done && d.sending.length) session.drafts.set(d.draft, {values: d.sending}); } finally { submit.disabled = false; } });
   d.append(form); d.addEventListener('cancel', e => { e.preventDefault(); close(); }); d.opener = pressed && main.contains(pressed) ? keyOf(main, 'button', pressed) : null; document.body.append(d);
+  // Left by Back or a link, not by Cancel: what was typed is there when the form is opened again.
+  d.draft = 'dialog|' + base(location.hash) + '|' + (d.opener || title); d.typed = () => submit.disabled ? [] : typed(form); // What is being sent is kept only if it does not arrive.
+  d.sending = []; const kept = !again && session.drafts.get(d.draft); session.drafts.delete(d.draft); if (kept) retype(d, kept.values);
   if (again) { session.again = null; const news = retype(d, again.typed), box = alertBox([again.message, ...news].join(' ')); box.classList.add('live'); form.insertBefore(box, form.lastChild); again.form.remove(); again.open?.(); }
   d.showModal(); if (!d.contains(document.activeElement) || document.activeElement.matches('.round')) (form.querySelector('.fields input:not([type=radio],[type=checkbox]),.fields textarea') || document.activeElement).focus(); return d;
 }
@@ -162,8 +239,8 @@ export async function pages({q, at, load, key, id, size, param = 'show', total =
   return {first, rows: [...rows.values()], more: (box, draw) => {
     if (rows.size >= first[total]) return null;
     const say = el('p', {class: 'soft'}, rows.size + ' of ' + first[total]), foot = el('div', {class: 'more'}, say, act('Show more', async () => {
-      const r = await load({limit: size, offset: rows.size}), here = '#/' + at({...q, [param]: rows.size + size}); history.replaceState(history.state, '', here); if (older(first.version, r.version)) return refresh();
-      const nodes = add(r).map(draw); box.append(...nodes); document.querySelector('main').dataset.shown = here; say.textContent = rows.size + ' of ' + first[total]; if (rows.size >= first[total]) foot.remove(); nodes[0]?.querySelector('a')?.focus({preventScroll: true});
+      const from = location.hash;      const r = await load({limit: size, offset: rows.size}); if (location.hash !== from) return; const here = '#/' + at({...q, [param]: rows.size + size}); history.replaceState(history.state, '', here); if (older(first.version, r.version)) return refresh();
+      const nodes = add(r).map(draw); box.append(...nodes); document.querySelector('main').dataset.shown = here; grown(); say.textContent = rows.size + ' of ' + first[total]; if (rows.size >= first[total]) foot.remove(); nodes[0]?.querySelector('a')?.focus({preventScroll: true});
     })); return foot;
   }};
 }
@@ -176,7 +253,7 @@ export function productCard(p, note) {
   const heart = el('button', {type: 'button', class: 'heart', 'data-title': p.title, 'data-opens': 'heart'}); heartOf(heart, p.saved);
   if (can('saved.set')) heart.addEventListener('click', async e => { e.preventDefault(); const all = () => [...document.querySelectorAll('.product[data-product-id="' + CSS.escape(p.product_id) + '"] > .heart')], busy = all();
     for (const x of busy) x.disabled = true;
-    try { const saved = await toggleSave({...p, saved: heart.getAttribute('aria-pressed') === 'true'}); for (const x of all()) heartOf(x, saved); if (document.querySelector('main').dataset.route === 'saved') refresh(); } catch (error) { toast(error.message); } finally { for (const x of busy) x.disabled = false; }
+    try { const saved = await toggleSave({...p, saved: heart.getAttribute('aria-pressed') === 'true'}); for (const x of all()) heartOf(x, saved); if (document.querySelector('main').dataset.route === 'saved') { if (!saved) taking(); refresh(); } } catch (error) { toast(error.message); } finally { for (const x of busy) x.disabled = false; }
   }); else heart.hidden = true;
   const range = p.price_from_cents !== p.price_to_cents, asked = p.asked_cents ?? null; // A search by price shows the price that fits, not the lowest of all options.
   return el('article', {class: 'product', 'data-product-id': p.product_id}, link('product/' + p.product_id, {class: 'product-link'}, el('div', {class: 'tile'}, pic(p.picture, ''), p.sale_percent && el('span', {class: 'badge sale'}, p.sale_percent + '% off'), !p.in_stock && el('span', {class: 'badge out'}, 'Sold out')),

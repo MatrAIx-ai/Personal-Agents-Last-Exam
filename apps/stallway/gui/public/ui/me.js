@@ -1,4 +1,4 @@
-import {el, session, read, known, pages, write, can, act, link, path, go, pic, icon, money, when, count, dialog, field, toast, refresh, empty, crumb, productCard} from '/ui/kit.js';
+import {el, allStores, session, read, known, pages, write, can, act, link, path, go, pic, icon, money, when, count, dialog, field, toast, refresh, empty, crumb, productCard} from '/ui/kit.js';
 import {mine, later, rail, squares, chevron, tidy, notes, isId, whole} from '/ui/browse.js';
 // What belongs to the buyer: saved items, notices, addresses, cards and credit.
 export async function saved(_, given) {
@@ -47,7 +47,7 @@ export async function you() {
 const MOVE = {earned: 'Earned', reversed: 'Taken back after a refund', refund: 'Refund', spent: 'Spent', gift: 'Given to you'};
 export async function credit(_, given) {
   const {q, said} = tidy(given, {wallet: ['credit', isId]});
-  const list = await pages({q, at: x => path('credit', x), load: a => read('credits.history', {...(q.wallet && {wallet: q.wallet}), ...a}), key: 'entries', id: 'entry_id', size: 30}), r = list.first, name = w => r.balances.find(b => b.wallet === w)?.name || 'Store credit';
+  const list = await pages({q, at: x => path('credit', x), load: a => read('credits.history', {...(q.wallet && {wallet: q.wallet}), ...a}), key: 'entries', id: 'entry_id', size: 30}), r = list.first, homes = await allStores(), name = w => r.balances.find(b => b.wallet === w)?.name || (homes.has(w) ? homes.get(w).name + ' credit' : 'Store credit');
   const row = e => el('div', {class: 'wallet'}, el('div', {}, el('p', {}, MOVE[e.reason] || 'Credit', e.order_id && [' · ', link('order/' + e.order_id, {}, 'order ' + e.order_number)]), el('small', {class: 'soft'}, name(e.wallet) + ' · ' + when.year(e.at))), el('strong', {class: e.amount_cents > 0 ? 'good-text' : ''}, (e.amount_cents > 0 ? '+' : '') + money(e.amount_cents))), box = el('div', {class: 'box ledger'}, list.rows.map(row));
   return mine('credit', el('div', {class: 'mine-head'}, el('h1', {}, 'Credit')), el('div', {class: 'chips'}, link('credit', {class: 'chip', 'aria-current': q.wallet ? false : 'true'}, 'All'), r.balances.map(b => link(path('credit', {wallet: b.wallet}), {class: 'chip', 'aria-current': q.wallet === b.wallet ? 'true' : false}, b.name + ' ' + money(b.balance_cents)))), notes(said),
     r.total ? box : empty('No credit yet', 'Credit shows here when you earn or get some.'), list.more(box, row));

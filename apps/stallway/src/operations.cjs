@@ -222,7 +222,7 @@ const WRITE = {
     for (const i of items) p.setOffer(data, i.variant_id, {stock: p.offer(data, i.variant_id, now).stock - i.quantity}, now);
     r.credit(ctx, data, s.store_id, -m.store_credit_cents, 'spent', id); r.credit(ctx, data, 'stallway', -m.stallway_credit_cents, 'spent', id);
     data.bag.lines = data.bag.lines.filter(l => c.variantById.get(l.variant_id).product.store_id !== s.store_id); data.bag.codes = data.bag.codes.filter(x => x.store_id !== s.store_id);
-    r.notify(ctx, data, 'order_placed', s.store_id, s.name + ' has your order ' + number + ' for ' + dollars(m.total_cents) + '. It should arrive by ' + sayDate(arrive_by) + '.', {order_id: id});
+    r.notify(ctx, data, 'order_placed', s.store_id, s.name + ' has your order ' + number + ' for ' + dollars(m.total_cents) + '. It should arrive by ' + sayDate(arrive_by, ctx.virtual_now) + '.', {order_id: id});
     return [id, {id, number, total_cents: m.total_cents, card_cents: m.card_cents, arrive_by, cancel_until: o.cancelUntil(data.orders[data.orders.length - 1])}];
   },
   'orders.cancel'(ctx, data, a) {
@@ -238,7 +238,7 @@ const WRITE = {
   'returns.request'(ctx, data, a) {
     const x = order(data, a.id), rows = checkReturn(data, x, a.items, ctx.virtual_now), parts = o.returnParts(data, x, rows, ctx.virtual_now), money = o.returnQuote(x, parts), id = r.nextId(data, 'return'), send = addDays(localDate(ctx.virtual_now), o.RETURN_SHIP_DAYS), s = p.store(x.store_id);
     data.returns.push({return_id: id, order_id: x.order_id, requested_at: ctx.virtual_now, items: rows.map((i, n) => ({item_id: i.item_id, quantity: i.quantity, reason: i.reason, items_cents: parts[n].net, tax_cents: parts[n].tax})), note: optional(a.note, 'The note', 500), label: money.label, label_fee_cents: money.label_fee_cents, restocking_cents: money.restocking_cents, refund_cents: money.refund_cents, refund_to: money.refund_to, send_by: send, status: 'requested', received_at: null, refund_id: null, cancelled_at: null, store_note: null});
-    r.notify(ctx, data, 'return_started', x.store_id, 'Return started for order ' + x.number + '. Send it by ' + sayDate(send) + '. ' + s.name + ' will give back ' + dollars(money.refund_cents) + (money.refund_to === 'store_credit' ? ' as store credit' : '') + ' after it arrives.', {order_id: x.order_id});
+    r.notify(ctx, data, 'return_started', x.store_id, 'Return started for order ' + x.number + '. Send it by ' + sayDate(send, ctx.virtual_now) + '. ' + s.name + ' will give back ' + dollars(money.refund_cents) + (money.refund_to === 'store_credit' ? ' as store credit' : '') + ' after it arrives.', {order_id: x.order_id});
     return [id, {id, order_id: x.order_id, refund_cents: money.refund_cents, refund_to: money.refund_to, label: money.label, label_fee_cents: money.label_fee_cents, restocking_cents: money.restocking_cents, send_by: send}];
   },
   'returns.cancel'(ctx, data, a) {

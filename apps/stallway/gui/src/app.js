@@ -1,4 +1,4 @@
-import {el, session, request, read, known, link, icon, go, alertBox, act, path, refresh, mark, pic, stars, allStores, departments, dayOf, typed, retype, focused} from '/ui/kit.js';
+import {el, grown, session, request, read, known, link, icon, go, alertBox, act, path, refresh, mark, pic, stars, allStores, departments, dayOf, typed, retype, focused} from '/ui/kit.js';
 import * as shop from '/ui/shop.js';
 import * as bag from '/ui/bag.js';
 import * as orders from '/ui/orders.js';
@@ -14,7 +14,7 @@ const form = el('form', {class: 'searchbox', role: 'search', onsubmit: e => { e.
 // On a store's page the box searches that store, as its mark in the box says; pressing the mark gives every store back.
 function scoped(s) { const words = 'Search ' + (s ? s.name : 'for products'); form.dataset.store = s ? s.id : ''; scope.hidden = !s; if (s) scope.replaceChildren(mark(s.name), icon('close')); box.placeholder = words; box.setAttribute('aria-label', words); }
 // ---- what opens under the search box ----
-const panel = el('div', {class: 'search-panel', role: 'group', 'aria-label': 'Suggestions'}), dim = el('div', {class: 'search-dim', onclick: () => fold()}), finder = el('div', {class: 'finder'}, form, panel); let asked = 0, typing;
+const panel = el('div', {class: 'search-panel', role: 'group', 'aria-label': 'Suggestions'}), dim = el('div', {class: 'search-dim', onclick: () => { fold(); grown(); }}), finder = el('div', {class: 'finder'}, form, panel); let asked = 0, typing;
 function fold() { asked++; clearTimeout(typing); if (document.activeElement === box) box.blur(); delete top.dataset.finding; }
 // The letters that were typed stay thin, the rest of a suggestion is bold.
 const bold = (text, words) => { const at = text.toLowerCase().indexOf(words.toLowerCase()); return words && at >= 0 ? [at > 0 && el('b', {}, text.slice(0, at)), text.slice(at, at + words.length), el('b', {}, text.slice(at + words.length))] : [text]; };
@@ -43,7 +43,7 @@ document.querySelector('#app').replaceChildren(top, main, foot, el('nav', {class
 
 // Back and Forward lead to an entry of the history that was here before: `stamp` marks each one. What such an address says goes before what was chosen or
 // searched for on the page since; a text that no address holds stays.
-let stamp = 0, travelled = false; addEventListener('popstate', e => { travelled = e.state?.stamp !== undefined; });
+let stamp = Date.now(), travelled = false; addEventListener('popstate', e => { travelled = e.state?.stamp !== undefined; });
 const held = v => ['text', 'textarea', 'output'].includes(v.kind);
 let ticket = 0, settling, press = null, wipe = false, sent = [];
 // A page is never exchanged under a finger: the drawing waits until the button is let go and the click has done its work.
@@ -53,37 +53,54 @@ main.addEventListener('click', e => { wipe = /^(Clear|Reset)\b/.test(e.target.cl
 // What a form has sent is in the new address: the new page shows it from there.
 main.addEventListener('submit', e => { sent = typed(main).filter(v => v.form === e.target); }, true);
 history.scrollRestoration = 'manual'; // Back and reload return to the place in the page, which each entry of the history remembers.
-addEventListener('scroll', () => { clearTimeout(settling); settling = setTimeout(() => { if (main.getAttribute('aria-busy') === 'false') history.replaceState({...history.state, y: scrollY}, ''); }, 120); }, {passive: true});
+addEventListener('scroll', ({target: x}) => { if (x !== document && !main.contains(x)) return; if (x !== document) slid(x); clearTimeout(settling); settling = setTimeout(() => { if (main.getAttribute('aria-busy') === 'false') history.replaceState({...history.state, ...place()}, ''); }, 120); }, {passive: true, capture: true});
+// The rows of the page that were moved sideways, each known by its kind and what it stands under. One that is drawn again, or read later than the rest, is put back.
+let rows = new Map(); const about = x => [x.classList[0], x.closest('section')?.querySelector('h2')?.textContent, x.closest('[data-store-id]')?.dataset.storeId, x.closest('[data-later]')?.dataset.later].join('|'), alike = x => x.classList[0] ? [...main.getElementsByClassName(x.classList[0])].filter(o => about(o) === about(x)) : [x];
+function slid(x) { const key = about(x) + '|' + alike(x).indexOf(x), row = rows.get(key); if (!row || row.on === x || x.scrollLeft !== row.got) rows.set(key, {left: x.scrollLeft, on: x}); }
+function slide() { for (const [key, row] of rows) { if (row.on?.isConnected) continue; const [kind] = key.split('|'), cut = key.lastIndexOf('|'), x = kind && [...main.getElementsByClassName(kind)].filter(o => about(o) === key.slice(0, cut))[key.slice(cut + 1)]; if (!x) continue; x.scrollTo({left: row.left, behavior: 'instant'}); row.got = x.scrollLeft; if (Math.abs(row.got - row.left) < 2) row.on = x; } }
+new MutationObserver(() => { if (rows.size) slide(); }).observe(main, {childList: true, subtree: true});
+const place = () => ({y: scrollY, rows: Object.fromEntries([...rows].filter(([, r]) => r.left > 0).map(([key, r]) => [key, r.left]))});
+// Where each page was left: for Back and Forward by the entry of the history, and by address for the link at the top of a page that leads up, such as
+// "Orders" on an order, which so returns to the same filter and place. Home starts anew. A form marked data-draft keeps what it holds until it is sent.
+const left = new Map(), places = new Map(), upTo = a => places.get(a.hash.slice(2)); let drawn = null, resume = null, byHand = false; session.drafts = new Map();
+for (const x of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(x, () => { byHand = true; }, {passive: true, capture: true}); // The reader has moved on in the page: its place is no longer put back.
+main.addEventListener('click', e => { const a = e.target.closest?.('.crumb'); if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey) resume = [...places.values()].find(p => p.hash === a.hash) || null; });
+function keep() { const all = typed(main); for (const f of main.querySelectorAll('form[data-draft]')) { const values = all.filter(v => v.form === f).map(({form, ...v}) => v); if (values.length) session.drafts.set(f.dataset.draft, {values, about: f.dataset.about}); else session.drafts.delete(f.dataset.draft); } }
 const CARDS = ['', 'search', 'store', 'stores', 'saved'], ghost = name => el('div', {class: 'ghost ' + (CARDS.includes(name) ? 'cards' : 'lines'), 'aria-hidden': 'true'}, Array.from({length: CARDS.includes(name) ? 14 : 6}, () => el('span')));
 // An address typed by hand can hold a % that stands for nothing: it is then taken as it is.
 const readable = text => { try { return decodeURI(text); } catch { return text; } };
 async function show() {
   clearTimeout(settling); if (history.state?.stamp === undefined) history.replaceState({...history.state, stamp: ++stamp}, '');
-  const here = location.hash, opened = main.querySelector('[popover]:popover-open')?.id, raw = readable(location.hash.replace(/^#\/?/, '')), [where, search = ''] = [raw.split('?')[0].replace(/\/+$/, ''), raw.includes('?') ? location.hash.slice(location.hash.indexOf('?') + 1) : ''], [name, ...rest] = where.split('/'), id = rest.join('/'), query = Object.fromEntries(new URLSearchParams(search)), mine = ++ticket, key = name + '/' + id, page = session.page = {seen: null, late: []}, moved = show.key !== key, y = history.state?.y;
-  document.querySelectorAll('dialog').forEach(d => { if (d !== session.again?.form) d.remove(); }); const clear = wipe, gone = here === show.shown ? [] : sent; wipe = false; sent = []; if (show.last !== here) fold(); show.last = here; main.setAttribute('aria-busy', 'true'); top.setAttribute('aria-busy', 'true');
+  const here = location.hash, opened = main.querySelector('[popover]:popover-open')?.id, raw = readable(location.hash.replace(/^#\/?/, '')), [where, search = ''] = [raw.split('?')[0].replace(/\/+$/, ''), raw.includes('?') ? location.hash.slice(location.hash.indexOf('?') + 1) : ''], [name, ...rest] = where.split('/'), id = rest.join('/'), query = Object.fromEntries(new URLSearchParams(search)), mine = ++ticket, key = name + '/' + id, page = session.page = {seen: null, late: []}, ghostly = !!main.querySelector(':scope > .ghost'), moved = show.key !== key || ghostly, now = history.state.stamp;
+  if (drawn && drawn.stamp !== now && !ghostly) { const at = place(); left.set(drawn.stamp, at); places.set(drawn.key.replace(/\/$/, ''), {...at, hash: main.dataset.shown}); } if (!name && !travelled) places.clear();
+  const to = resume?.hash === location.hash && !travelled ? resume : left.get(now) || history.state, y = to.y; resume = null; byHand = false; if (moved) keep();
+  document.querySelectorAll('dialog').forEach(d => { if (d === session.again?.form || !moved && here === show.last && !d.classList.contains('drawer')) return; const values = moved && d.typed?.() || []; if (values.length) session.drafts.set(d.draft, {values: values.map(({form, ...v}) => v)}); d.remove(); }); const clear = wipe, gone = here === show.shown ? [] : sent; wipe = false; sent = []; if (show.last !== here) fold(); show.last = here; main.setAttribute('aria-busy', 'true'); top.setAttribute('aria-busy', 'true');
   for (const a of document.querySelectorAll('[data-tab]')) { if (a.dataset.tab === (tab[name] ?? (name === '' ? '' : null))) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   for (const a of document.querySelectorAll('.places a')) { if (a.hash.slice(2) === (name === 'category' ? 'explore' : name)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   const words = ['search', 'store'].includes(name) ? query.q || '' : ''; if (moved || clear || travelled || show.words !== words) box.value = words; show.words = words; top.dataset.route = name;
   // Another page: its outline is shown at once. The same page: what is there stays until the answer is in.
-  const wait = moved && setTimeout(() => { main.dataset.route = name || 'home'; main.replaceChildren(ghost(name)); scrollTo(0, 0); }, 60);
+  const wait = moved && setTimeout(() => { keep(); main.dataset.route = name || 'home'; main.replaceChildren(ghost(name)); scrollTo(0, 0); }, 60);
   let nodes;
-  try { nodes = await (ROUTES[name] || (() => { throw Object.assign(Error('There is no such page.'), {code: 'not_found'}); }))(id, query); }
+  try { session.now = (await known('account.get')).now; nodes = await (ROUTES[name] || (() => { throw Object.assign(Error('There is no such page.'), {code: 'not_found'}); }))(id, query); }
   catch (error) { nodes = [el('div', {class: 'narrow'}, el('h1', {}, error.code === 'not_found' ? 'Not here' : 'That did not work'), alertBox(error.message), el('div', {class: 'actions'}, act('Try again', async () => refresh()), link('', {class: 'button'}, 'Go home')))]; }
   clearTimeout(wait); if (!moved && press) await press; if (mine !== ticket) return false;
   const chip = main.contains(document.activeElement) && document.activeElement.closest('[popover]')?.id.replace('menu-', 'chip-'), values = moved || clear ? [] : typed(main).filter(v => (!travelled || held(v)) && !gone.some(g => g.key === v.key && g.value === v.value)), focus = moved ? null : focused(main);
   const before = new Map(moved ? [] : [...main.querySelectorAll('[data-later]')].map(x => [x.dataset.later, [...x.childNodes]])), after = [nodes].flat().filter(Boolean);
   // While the old page is gone the window has nothing to stand on: the place is put back at once. A menu opened in the meantime stays open.
-  const place = scrollY, menu = !moved && main.querySelector('[popover]:popover-open')?.id;
-  main.replaceChildren(...after); if (!moved) scrollTo(0, place); if (menu && menu !== opened) document.getElementById(menu)?.showPopover(); for (const x of main.querySelectorAll('[data-later]')) x.replaceChildren(...(before.get(x.dataset.later) || []));
+  const height = scrollY, menu = !moved && main.querySelector('[popover]:popover-open')?.id;
+  if (moved) keep(); if (moved || travelled) rows = new Map(Object.entries(to.rows || {}).map(([key, x]) => [key, {left: x}])); else if (show.search !== search) for (const key of [...rows.keys()]) if (key.startsWith('thumbs|')) rows.delete(key);
+  main.replaceChildren(...after); if (!moved) scrollTo(0, height); for (const a of main.querySelectorAll('.crumb')) { const up = upTo(a); if (up) a.hash = up.hash; } if (menu && menu !== opened) document.getElementById(menu)?.showPopover(); for (const x of main.querySelectorAll('[data-later]')) x.replaceChildren(...(before.get(x.dataset.later) || []));
   session.shown = session.page; main.dataset.route = name || 'home'; main.dataset.shown = show.shown = here; main.setAttribute('aria-busy', 'false'); scoped(page.scope);
-  const h = main.querySelector('h1')?.textContent; document.title = (h || TITLES[name] || 'Stallway') + ' · Stallway'; retype(main, values); if (chip && menu === opened) document.getElementById(chip)?.focus({preventScroll: true}); else focus?.();
+  const h = main.querySelector('h1')?.textContent; document.title = (h || TITLES[name] || 'Stallway') + ' · Stallway'; retype(main, moved ? [...main.querySelectorAll('form[data-draft]')].flatMap(f => session.drafts.get(f.dataset.draft)?.values || []) : values); slide(); if (moved) for (const row of main.querySelectorAll('.chips, .mine-menu')) { const on = row.querySelector('[aria-current]:not([aria-current=false]), [aria-pressed=true], .on'); if (on && !row.scrollLeft && on.getBoundingClientRect().right > row.getBoundingClientRect().right - 16) row.scrollLeft = on.getBoundingClientRect().left - row.getBoundingClientRect().left - 16; } drawn = {stamp: now, key}; if (chip && menu === opened) document.getElementById(chip)?.focus({preventScroll: true}); else focus?.();
   if (moved || show.search !== search) { if (moved || travelled || !['checkout', 'product'].includes(name)) scrollTo(0, y || 0); show.key = key; show.search = search; }
   if (!moved && !travelled) history.replaceState({...history.state, y: scrollY}, '');
   travelled = false; dispatchEvent(new Event('drawn')); afterwards(mine, page, y); return true;
 }
 // What is not needed to read the page comes afterwards, one read at a time, and stops when the reader goes on to another page.
 async function afterwards(mine, page, y) {
-  for (const part of [bagCount, ...page.late, account]) { let put; try { put = await part(); } catch { put = null; } if (mine !== ticket) return; put?.(); if (y > scrollY) scrollTo(0, y); }
+  // The page can grow after its last part is in, as pictures arrive: the place is kept until the reader moves.
+  if (y) { const grow = new ResizeObserver(() => { if (mine !== ticket || byHand) return grow.disconnect(); if (Math.abs(scrollY - y) > 1) scrollTo(0, y); }); grow.observe(main); setTimeout(() => grow.disconnect(), 6000); }
+  for (const part of [bagCount, ...page.late, account]) { let put; try { put = await part(); } catch { put = null; } if (mine !== ticket) return; put?.(); if (y && !byHand && y !== scrollY) scrollTo(0, y); }
   top.setAttribute('aria-busy', 'false');
 }
 const bagCount = async () => { const b = await known('bag.get'); return () => { badge.textContent = b.item_count || ''; badge.hidden = !b.item_count; }; };

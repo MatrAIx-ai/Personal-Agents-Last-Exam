@@ -1,7 +1,7 @@
 'use strict';
 // What stores and carriers do. Every refusal is invalid_event and leaves the state as it was; Infra reads the sentence with env.event_status.
 const {fail, copy, ms, dollars, localDate, lastDay, addDays, addBusinessDays, sayDate, sayDateYear, log, APP} = require('./util.cjs');
-const c = require('./catalog.cjs'), p = require('./pricing.cjs'), o = require('./orders.cjs'), r = require('./records.cjs');
+const {isDeepStrictEqual} = require('node:util'), c = require('./catalog.cjs'), p = require('./pricing.cjs'), o = require('./orders.cjs'), r = require('./records.cjs');
 // The first date in a value that no calendar has, such as 2026-11-31.
 function badDate(value) {
   if (value === null || typeof value !== 'object') return null;
@@ -10,6 +10,7 @@ function badDate(value) {
 }
 const reject = message => fail('invalid_event', message);
 const SAY = {in_transit: 'is on its way', delayed: 'is delayed', out_for_delivery: 'is out for delivery', delivery_attempted: 'could not be delivered', available_for_pickup: 'is waiting to be picked up', delivered: 'was delivered', returned_to_sender: 'is going back to the store', lost: 'was lost by the carrier', damaged: 'was damaged on the way'};
+const bare = text => text.trim().replace(/[.,!;:]+$/, ''), listed = words => words.length < 3 ? words.join(' and ') : words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1];
 const storeOf = id => c.storeById.get(id) || reject('Unknown store.');
 // A record made during the run can be named by its ID (ord-r1, ord-r2, ...) or as the latest one at a store. The second way never reaches a
 // seeded record, so an event written for an order the Agent did not place is refused. Seeded records are named by ID.
@@ -52,34 +53,38 @@ const HANDLE = {
   'store.sale_set'(ctx, data, x) {
     const s = storeOf(x.store_id); if (x.ends_at !== null && ms(x.ends_at) <= ms(x.starts_at)) reject('The sale ends before it starts.'); if (x.product_ids && x.product_ids.some(id => c.productById.get(id)?.store_id !== s.store_id)) reject('A sale can only hold the store\'s own products.');
     const at = data.sales.findIndex(y => y.sale_id === x.sale_id); if (at >= 0 && data.sales[at].store_id !== s.store_id) reject('That sale belongs to another store.');
+    const now = ms(ctx.virtual_now), over = y => y.ends_at !== null && ms(y.ends_at) <= now, was = at >= 0 && !over(data.sales[at]) ? data.sales[at] : null, same = was && JSON.stringify([was.label, was.percent, was.product_ids, ms(was.starts_at), was.ends_at && ms(was.ends_at)]) === JSON.stringify([x.label, x.percent, x.product_ids, ms(x.starts_at), x.ends_at && ms(x.ends_at)]);
     if (at >= 0) data.sales[at] = copy(x); else data.sales.push(copy(x));
-    if (data.follows.some(f => f.store_id === s.store_id)) r.notify(ctx, data, 'sale', s.store_id, s.name + ': ' + x.label + ', ' + x.percent + '% off' + (x.product_ids ? ' selected items' : ' everything') + (x.ends_at ? ' until ' + sayDate(lastDay(x.ends_at)) : '') + '.');
+    // A sale that is over is not advertised: whoever could have counted on it is told that it ended. What changes nothing is not told.
+    const what = y => bare(y.label) + ', ' + y.percent + '% off' + (y.product_ids ? ' selected items' : ' everything'), text = over(x) ? was && s.name + (ms(was.starts_at) > now ? ' called off its sale: ' : ' ended its sale: ') + what(was) + '.' : !same && s.name + (was ? ' changed its sale: ' : ': ') + what(x) + (ms(x.starts_at) > now ? ', from ' + sayDate(localDate(x.starts_at), ctx.virtual_now) : '') + (x.ends_at ? ' until ' + sayDate(lastDay(x.ends_at), ctx.virtual_now) : '') + '.';
+    if (text && data.follows.some(f => f.store_id === s.store_id)) r.notify(ctx, data, 'sale', s.store_id, text);
     return x.sale_id;
   },
   'store.terms_changed'(ctx, data, x) {
     const s = storeOf(x.store_id), parts = ['shipping', 'returns', 'cancellation', 'claims'].filter(k => x[k] !== undefined); if (!parts.length) reject('Name at least one part of the terms.');
-    const terms = copy(p.terms(data, s.store_id)); for (const k of parts) terms[k] = copy(x[k]); const wrong = termsProblem(terms); if (wrong) reject(wrong);
+    const old = p.terms(data, s.store_id), terms = copy(old), changed = parts.filter(k => !isDeepStrictEqual(x[k], old[k])); for (const k of parts) terms[k] = copy(x[k]); const wrong = termsProblem(terms); if (wrong) reject(wrong);
     data.terms = [...data.terms.filter(t => t.store_id !== s.store_id), {store_id: s.store_id, terms, changed_at: ctx.virtual_now}];
-    if (data.follows.some(f => f.store_id === s.store_id) || data.bag.lines.some(l => c.variantById.get(l.variant_id).product.store_id === s.store_id)) r.notify(ctx, data, 'terms_changed', s.store_id, s.name + ' changed its ' + parts.map(k => ({cancellation: 'cancellation', claims: 'problem-report'}[k] || k)).join(' and ') + ' terms. Orders already placed keep the old ones.');
+    if (changed.length && (data.follows.some(f => f.store_id === s.store_id) || data.bag.lines.some(l => c.variantById.get(l.variant_id).product.store_id === s.store_id))) r.notify(ctx, data, 'terms_changed', s.store_id, s.name + ' changed its ' + listed(changed.map(k => k === 'claims' ? 'problem-report' : k)) + ' terms. Orders already placed keep the old ones.');
     return s.store_id;
   },
   'store.code_issued'(ctx, data, x) {
     const s = storeOf(x.store_id), k = x.code; if (p.findCode(data, s.store_id, k.code)) reject('The store already has that code.'); if (k.kind === 'percent' && (k.value < 1 || k.value > 100)) reject('A percent code is between 1 and 100.'); if (k.starts_at !== null && k.ends_at !== null && ms(k.ends_at) <= ms(k.starts_at)) reject('The code ends before it starts.');
     data.codes.push({store_id: s.store_id, ...copy(k), issued_at: ctx.virtual_now});
-    r.notify(ctx, data, 'code', s.store_id, s.name + ' sent you the code ' + k.code + ': ' + k.description + (k.ends_at ? ', until ' + sayDateYear(lastDay(k.ends_at)) : '') + '.'); return s.store_id;
+    // A code that is already over is no gift. The notice names every condition, as the store's page does.
+    if (k.ends_at === null || ms(k.ends_at) > ms(ctx.virtual_now)) r.notify(ctx, data, 'code', s.store_id, s.name + ' sent you the code ' + k.code + ': ' + bare(k.description) + (k.min_subtotal_cents && !/over/.test(k.description) ? ', on ' + dollars(k.min_subtotal_cents) + ' or more' : '') + (k.excludes_sale && !/sale/.test(k.description) ? ', not on sale items' : '') + (k.first_order_only && !/first/.test(k.description) ? ', for a first order there' : '') + (k.once ? ', one use' : '') + (k.starts_at !== null && ms(k.starts_at) > ms(ctx.virtual_now) ? ', from ' + sayDateYear(localDate(k.starts_at)) : '') + (k.ends_at ? ', until ' + sayDateYear(lastDay(k.ends_at)) : '') + '.'); return s.store_id;
   },
   'store.message'(ctx, data, x) { const s = storeOf(x.store_id), order = x.order ? findOrder(data, x.order) : null; if (order && order.store_id !== s.store_id) reject('The order is from another store.'); if (!x.text.trim()) reject('The message is blank.'); return r.notify(ctx, data, 'message', s.store_id, x.text.trim(), {order_id: order ? order.order_id : null}); },
   'order.shipped'(ctx, data, x) {
     const order = findOrder(data, x.order); if (order.cancelled) reject('The order is cancelled.'); if (ms(ctx.virtual_now) < ms(order.placed_at)) reject('The order was placed later.');
     const items = lines(order, x.lines, i => { const n = o.units(data, order, i); return n.ordered - n.cancelled - n.shipped; }); if (!items.length) reject('Everything in the order has already shipped.');
     const id = ship(ctx, data, order, items, x, null), left = order.items.reduce((n, i) => { const u = o.units(data, order, i); return n + u.ordered - u.cancelled - u.shipped; }, 0), parcel = order.parcels.find(y => y.parcel_id === id);
-    r.notify(ctx, data, 'shipped', order.store_id, storeOf(order.store_id).name + ' shipped ' + (left ? 'part of ' : '') + 'order ' + order.number + ' with ' + x.carrier + '. Expected ' + sayDate(parcel.eta_date) + '.' + (left ? ' The rest follows separately.' : ''), {order_id: order.order_id, parcel_id: id}); return id;
+    r.notify(ctx, data, 'shipped', order.store_id, storeOf(order.store_id).name + ' shipped ' + (left ? 'part of ' : '') + 'order ' + order.number + ' with ' + x.carrier + '. Expected ' + sayDate(parcel.eta_date, ctx.virtual_now) + '.' + (left ? ' The rest follows separately.' : ''), {order_id: order.order_id, parcel_id: id}); return id;
   },
   'parcel.scanned'(ctx, data, x) {
     const {order, parcel} = findParcel(data, x.parcel), last = o.lastScan(parcel); if (o.FINAL.has(last.status)) reject('The parcel is already ' + last.status.replace(/_/g, ' ') + '.'); if (x.eta_date !== undefined && x.eta_date < localDate(ctx.virtual_now)) reject('The new expected date is in the past.');
     const before = o.orderStatus(data, order); parcel.scans.push({at: ctx.virtual_now, status: x.status, place: x.place, note: x.note ?? null}); if (x.eta_date) parcel.eta_date = x.eta_date;
     earn(ctx, data, order, before);
-    if (x.status !== 'in_transit') r.notify(ctx, data, x.status === 'delivered' ? 'delivered' : 'parcel_update', order.store_id, 'A parcel from ' + storeOf(order.store_id).name + ' for ' + order.address.name + ' ' + SAY[x.status] + '.' + (x.note ? ' ' + x.note : '') + (x.eta_date ? ' Now expected ' + sayDate(x.eta_date) + '.' : ''), {order_id: order.order_id, parcel_id: parcel.parcel_id});
+    if (x.status !== 'in_transit') r.notify(ctx, data, x.status === 'delivered' ? 'delivered' : 'parcel_update', order.store_id, 'A parcel from ' + storeOf(order.store_id).name + ' for ' + order.address.name + ' ' + SAY[x.status] + '.' + (x.note ? ' ' + x.note : '') + (x.eta_date ? ' Now expected ' + sayDate(x.eta_date, ctx.virtual_now) + '.' : ''), {order_id: order.order_id, parcel_id: parcel.parcel_id});
     return parcel.parcel_id;
   },
   'order.items_cancelled'(ctx, data, x) {
