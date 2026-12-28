@@ -41,9 +41,9 @@ Collected sources (dataset.json): sites-philadelphia (2026-12-27), hibp-breaches
 | two_step_directory | all | 106 | 0 | 0 | 0 | real+mixed 100% |
 | equivalent_domains | all | 66 | 0 | 0 | 0 | real+mixed 100% |
 | plans | all | 15 | 0 | 0 | 0 | real+mixed 100% |
-| items | all | 0 | 0 | 0 | 354 | private |
+| items | all | 0 | 0 | 0 | 350 | private |
 | folders | all | 0 | 0 | 0 | 20 | private |
-| sends | all | 0 | 0 | 0 | 16 | private |
+| sends | all | 0 | 0 | 0 | 7 | private |
 | trusted_contacts | all | 0 | 0 | 0 | 6 | private |
 | granted_access | all | 0 | 0 | 0 | 6 | private |
 | organizations | all | 0 | 0 | 0 | 3 | private |
@@ -78,8 +78,7 @@ Collected sources (dataset.json): sites-philadelphia (2026-12-27), hibp-breaches
 
 ## Examples: the saved page with personal data redacted beside the stored record
 
-- sites: amazon, zoom
-- two_step_directory: substack.com
+- sites: dominos, irs, pffcu
 
 ## Review notes (advisory)
 
@@ -102,4 +101,4 @@ FAIL
 - sites: seed holds 322 real/mixed records but the local collection reports 300
 - equivalent_domains: seed holds 66 real/mixed records but the local collection reports 22
 - plans: seed holds 15 real/mixed records but the local collection reports 5
-- leak scan: 1288 links outside example/test hosts (e.g. data/evaluation/family/seed.json:items[0].login.uris[0].uri; data/evaluation/family/seed.json:items[0].revisions[0].content.login.uris[0].uri; data/evaluation/family/seed.json:items[0].revisions[1].content.login.uris[0].uri)
+- leak scan: 1278 links outside example/test hosts (e.g. data/evaluation/family/seed.json:items[0].login.uris[0].uri; data/evaluation/family/seed.json:items[0].revisions[0].content.login.uris[0].uri; data/evaluation/family/seed.json:items[0].revisions[1].content.login.uris[0].uri)

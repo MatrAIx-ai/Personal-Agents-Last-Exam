@@ -45,7 +45,7 @@ test('sends.list shows every Send with its status flags, sorted by name, with se
   const all = list();
   assert.deepEqual(all.sends.map(s => [s.id, s.password_protected, s.pending_deletion, s.expired, s.max_access_count_reached, s.available]), [
     ['send-1', false, false, false, false, true], ['send-2', true, false, false, false, true],
-    ['send-3', false, true, true, false, false], ['send-4', false, false, false, true, false]]);
+    ['send-3', false, false, true, false, false], ['send-4', false, false, false, true, false]]);
   assert.deepEqual([all.count, all.send_removed, all.available_types], [4, false, ['text', 'file']]);
   assert.ok(!JSON.stringify(all).includes('laundry'), 'rows carry no content');
   // Search reaches the name, the private note, the text and the file name, ignoring case.
@@ -53,7 +53,7 @@ test('sends.list shows every Send with its status flags, sorted by name, with se
     assert.deepEqual(list({search}).sends.map(s => s.id), ids, search);
   }
   assert.deepEqual(list({type:'file'}).sends.map(s => s.id), ['send-2']);
-  assert.deepEqual(list({sort:'deletion_date'}).sends.map(s => s.id), ['send-3', 'send-4', 'send-2', 'send-1']);
+  assert.deepEqual(list({sort:'deletion_date'}).sends.map(s => s.id), ['send-4', 'send-2', 'send-1', 'send-3']);
   assert.deepEqual(list({sort:'name', direction:'desc'}).sends.map(s => s.id), ['send-4', 'send-3', 'send-2', 'send-1']);
   rejects(f, () => list({sort:'size'}), 'invalid_value');
   rejects(f, () => list({type:'item'}), 'invalid_value');
@@ -128,7 +128,7 @@ test('send.update edits the options the drawer allows and keeps the access count
   rejects(f, () => f.call('keyhollow.send.update', {id:'send-2', text:'x'}), 'invalid_value', /file Send has no text/);
   rejects(f, () => f.call('keyhollow.send.update', {id:'send-1', name:'Directions'}), 'invalid_value', /changes nothing/);
   rejects(f, () => f.call('keyhollow.send.update', {id:'send-9', name:'x'}), 'not_found');
-  // Editing a Send past its deletion date with a new date makes it reachable again.
+  // The drawer's deletion date also sets the expiration date, so an expired Send given a new date is reachable again.
   assert.equal(f.call('keyhollow.send.update', {id:'send-3', deletion:'1 day'}).send.available, true);
 });
 
@@ -167,7 +167,7 @@ test('send.access opens a link as the public page does: password, sender email a
   rejects(f, () => f.call('keyhollow.send.access', {url:good.slice(0, -1) + (good.endsWith('A') ? 'B' : 'A')}), 'invalid_value', /unexpected error/);
   rejects(f, () => f.call('keyhollow.send.access', {url:good.replace(/send\/[^/]+/, 'send/' + 'Z'.repeat(22))}), 'not_found', /does not exist or is no longer available/);
   rejects(f, () => f.call('keyhollow.send.access', {url:'https://example.com/#/send/x/y'}), 'invalid_value', /whole Send link/);
-  // Closed Sends: past the deletion date, and at the maximum access count.
+  // Closed Sends: past the expiration date, and at the maximum access count.
   rejects(f, () => open(f, 'send-3'), 'send_closed', /no longer available/);
   rejects(f, () => open(f, 'send-4'), 'send_closed');
 });
@@ -195,6 +195,21 @@ test('send.access boundaries: deletion date, expiration date, maximum access cou
   // A disabled Send stays closed.
   const off = fixture({seed:seedWith(s => { s.sends[0].disabled = true; })});
   rejects(off, () => open(off, 'send-1'), 'send_closed');
+});
+
+test('A Send past its deletion date is listed as pending deletion until the five-minute cleanup removes it', () => {
+  // send-4's deletion date is 2026-12-29 19:30; Bitwarden's cleanup runs every five minutes.
+  const f = onPlan('teams'), ids = () => f.call('keyhollow.sends.list').sends.map(s => s.id);
+  f.at('2026-12-29T19:34:59.999-05:00');
+  assert.equal(f.call('keyhollow.send.get', {id:'send-4'}).send.pending_deletion, true);
+  f.at('2026-12-29T19:35:00-05:00');
+  assert.deepEqual(ids(), ['send-1', 'send-2', 'send-3']);
+  rejects(f, () => f.call('keyhollow.send.get', {id:'send-4'}), 'not_found');
+  // A read leaves the stored record; the next write removes it, and the cleanup records no event.
+  assert.ok(f.data.sends.some(s => s.id === 'send-4'));
+  f.call('keyhollow.send.create', {type:'text', name:'Gate code', text:'4471'});
+  assert.ok(!f.data.sends.some(s => s.id === 'send-4'));
+  assert.ok(!f.data.organizations.flatMap(o => o.events).some(e => e.send_id === 'send-4' && e.type === 2508));
 });
 
 test('keyhollow.send.accessed counts an outside opening and records "Accessed" where event logs are kept', () => {

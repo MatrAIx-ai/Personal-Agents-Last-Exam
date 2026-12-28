@@ -21,6 +21,7 @@ const time = require('../src/time.cjs');
 const kc = require('../src/core/crypto.cjs');
 const model = require('../src/core/items.cjs');
 const orgEvents = require('../src/core/org-events.cjs');
+const {sweep} = require('../src/core/cleanup.cjs');
 const {nextId} = require('../src/core/ids.cjs');
 const {breachRecord} = require('../src/areas/reference.cjs');
 const domains = require('../src/domains.cjs');
@@ -533,6 +534,8 @@ function build(spec) {
     if (dirty) { ops.push(...ops.splice(i + 1).sort(order)); dirty = false; }
   }
   if (data.session.status !== 'logged_out') { now = CLOCK; call('keyhollow.session.logout'); }
+  // Bitwarden's cleanup jobs keep running after the last step, so the seed holds what they leave at the clock.
+  sweep(data, CLOCK);
   // Event logs list newest last within the organization; their IDs follow the counter.
   for (const o of data.organizations) o.events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || Number(a.id.split('-')[1]) - Number(b.id.split('-')[1]));
   // Which emergency requests opened through the wait, as the App works out from the clock.

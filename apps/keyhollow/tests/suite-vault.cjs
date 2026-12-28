@@ -233,6 +233,23 @@ test('item.delete, item.restore and item.delete_permanently move items through t
   rejects(g, () => g.call('keyhollow.item.delete', {id:'item-8'}), 'organization_access_denied');
 });
 
+test('An item leaves the trash at the first midnight UTC after 30 days there, as Bitwarden\'s cleanup does', () => {
+  // item-7 went to the trash on 2026-12-10 at 19:12, which is 00:12 UTC on 11 December.
+  const f = fixture(), trash = () => ids(f.call('keyhollow.items.list', {scope:'trash'}).items);
+  f.at('2027-01-10T18:59:59.999-05:00');
+  assert.deepEqual(trash(), ['item-7']);
+  f.at('2027-01-10T19:00:00-05:00');
+  assert.deepEqual(trash(), []);
+  rejects(f, () => f.call('keyhollow.item.get', {id:'item-7'}), 'not_found');
+  // Restoring before the cleanup keeps the item, and a new deletion starts a new 30 days.
+  const g = fixture();
+  g.at('2027-01-10T18:00:00-05:00');
+  g.call('keyhollow.item.restore', {id:'item-7'});
+  g.call('keyhollow.item.delete', {id:'item-7'});
+  g.at('2027-01-10T19:00:00-05:00');
+  assert.deepEqual(ids(g.call('keyhollow.items.list', {scope:'trash'}).items), ['item-7']);
+});
+
 test('item.archive needs Premium; item.unarchive does not; archived items leave the vault list', () => {
   const f = fixture();
   assert.equal(f.call('keyhollow.item.archive', {id:'item-3'}).message, 'Item archived');
