@@ -13,9 +13,12 @@ function summary(data, thread, now) {
     id: thread.id, source_id: thread.source_id, category: thread.category, zone_ids: thread.zone_ids, status: alertStatus(thread, now),
     event: eff.event, severity: eff.severity, urgency: eff.urgency, certainty: eff.certainty, onset: eff.onset, ends: eff.ends, headline: last.headline,
     latest_message_id: last.message_id, latest_message_type: last.type, message_count: thread.messages.length, acknowledged: isAcknowledged(data, thread),
-    zones: thread.zone_ids.map(id => ({ id, name: data.zones.find(z => z.id === id)?.name ?? id })), timezone: zoneTime(data, thread),
+    zones: thread.zone_ids.map(id => ({ id, name: data.zones.find(z => z.id === id)?.name ?? id })), office_id: officeOf(data, thread), timezone: zoneTime(data, thread),
+    place_ids: data.places.filter(p => sharesZone(p, thread)).map(p => p.id),
   };
 }
+// The forecast office of a thread's zones, when the zones name one.
+const officeOf = (data, thread) => thread.zone_ids.map(id => data.zones.find(z => z.id === id)?.office).find(Boolean) ?? null;
 // The time zone an alert's times are read in: its zones' own, else that of a place in them, else the account's.
 function zoneTime(data, thread) {
   for (const id of thread.zone_ids) { const z = data.zones.find(x => x.id === id); if (z?.timezone) return z.timezone; }
@@ -54,7 +57,7 @@ function get(ctx, data, args) {
   const ix = index(data), now = ms(ctx.virtual_now), thread = needAlert(ix, args.id);
   return {
     alert: {
-      ...summary(data, thread, now), source: sourceRef(ix.sources.get(thread.source_id)), messages: thread.messages,
+      ...summary(data, thread, now), source: sourceRef(ix.sources.get(thread.source_id)), ...(thread.polygon ? { polygon: thread.polygon } : {}), messages: thread.messages,
       acknowledgements: data.acknowledgements.filter(a => a.alert_id === thread.id).map(a => ({ message_id: a.message_id, acknowledged_at: a.acknowledged_at })),
       affected_places: data.places.filter(p => sharesZone(p, thread)).map(p => ({ id: p.id, name: p.name, saved: ix.saved.has(p.id), label: ix.saved.get(p.id)?.label ?? null })),
     },

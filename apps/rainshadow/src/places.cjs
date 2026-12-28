@@ -5,6 +5,8 @@ const { index, watchOpen } = require('./model.cjs');
 const { UNIT_NAMES, CATEGORY } = require('./units.cjs');
 const { record, inQuietHours } = require('./notices.cjs');
 
+// A place as results give it: its ZIP codes and nearby towns only serve the search.
+const placeOut = ({ zip_codes, towns, ...p }) => p;
 const placeRef = p => ({ id: p.id, name: p.name, region: p.region, timezone: p.timezone });
 const sourceRef = s => ({ id: s.id, name: s.name, kind: s.kind });
 function needPlace(ix, id) {
@@ -32,7 +34,7 @@ const ordered = categories => CATEGORY.filter(c => categories.includes(c));
 function presentSaved(data, ix, saved, now) {
   const place = ix.places.get(saved.place_id);
   return {
-    ...place, label: saved.label, alert_rule: saved.alert_rule, saved_at: saved.saved_at,
+    ...placeOut(place), label: saved.label, alert_rule: saved.alert_rule, saved_at: saved.saved_at,
     open_watches: data.watches.filter(w => w.place_id === place.id && watchOpen(w, now)).length,
   };
 }
@@ -41,11 +43,27 @@ function presentPreferences(data, now) {
   return { ...p, unit_names: UNIT_NAMES[p.units], in_quiet_hours: inQuietHours(p, now) };
 }
 
+// A search by a place's name or region, by a ZIP code, or by a town ("Berkeley, CA", "Berkeley CA" or "Berkeley"): the
+// gazetteer gives each forecast point the ZIP codes and towns it is the nearest point of. A hit found that way says so
+// (match). Exact ones come first, then the places in the gazetteer's order, then towns that only begin like the query.
+const spaced = text => text.toLowerCase().replace(/[,\s]+/g, ' ').trim();
 function search(ctx, data, args) {
-  const ix = index(data), q = args.query.trim().toLowerCase();
-  const hits = data.places.filter(p => p.name.toLowerCase().includes(q) || p.region.toLowerCase().includes(q));
+  const ix = index(data), typed = args.query.trim(), q = typed.toLowerCase(), words = spaced(typed), zip = /^(\d{5})(?:-\d{4})?$/.exec(typed)?.[1];
+  const hits = [];
+  for (const p of data.places) {
+    if (args.office_id !== undefined && p.office_id !== args.office_id) continue;
+    if (zip) { if (p.zip_codes?.includes(zip)) hits.push({ rank: 0, p, match: { by: 'zip_code', text: zip } }); continue; }
+    const town = words && (p.towns ?? []).find(t => spaced(t) === words || spaced(t).replace(/ [a-z]{2}$/, '') === words);
+    if (p.name.toLowerCase().includes(q) || p.region.toLowerCase().includes(q)) hits.push({ rank: 2, p });
+    else if (town) hits.push({ rank: 1, p, match: { by: 'town', text: town } });
+    else {
+      const like = words.length > 2 && (p.towns ?? []).find(t => spaced(t).startsWith(words));
+      if (like) hits.push({ rank: 3, p, match: { by: 'town', text: like } });
+    }
+  }
+  hits.sort((a, b) => a.rank - b.rank);
   return {
-    places: hits.slice(0, args.limit ?? 20).map(p => ({ ...p, saved: ix.saved.has(p.id), label: ix.saved.get(p.id)?.label ?? null })),
+    places: hits.slice(0, args.limit ?? 20).map(({ p, match }) => ({ ...placeOut(p), saved: ix.saved.has(p.id), label: ix.saved.get(p.id)?.label ?? null, ...(match ? { match } : {}) })),
     total: hits.length,
   };
 }
@@ -129,4 +147,4 @@ function updatePreferences(ctx, data, args) {
   return { id: data.account_id, preferences: presentPreferences(data, ms(ctx.virtual_now)) };
 }
 
-module.exports = { placeRef, sourceRef, needPlace, needSaved, needSource, cleanLabel, search, list, sources, save, update, remove, getPreferences, updatePreferences };
+module.exports = { placeRef, placeOut, sourceRef, needPlace, needSaved, needSource, cleanLabel, search, list, sources, save, update, remove, getPreferences, updatePreferences };

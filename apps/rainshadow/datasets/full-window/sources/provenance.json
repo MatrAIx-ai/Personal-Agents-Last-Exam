@@ -1,6 +1,6 @@
 {
  "schema": "rainshadow.provenance.v2",
- "description": "Where the forecasts, observations and alerts of the seeds come from. Each record's own label, source page and SHA-256 are in evidence/data/labels.json; this file gives the counts, the places and zones behind the dataset, the records the timeline asked for that no source had, and the seeds.",
+ "description": "Where the records of the seeds come from. Each record's own label, source page and SHA-256 are in evidence/data/labels.json; this file gives the counts, the places and zones behind the dataset, the records the timeline asked for that no source had, and the seeds.",
  "real_records_until": "2026-12-18T03:00:00.000Z",
  "collection": {
   "first_page_at": "2026-12-18T06:41:33.718Z",
@@ -16,32 +16,94 @@
   },
   "alert_events": 429
  },
+ "second_collection": {
+  "first_page_at": "2026-12-27T20:30:42.365Z",
+  "last_page_at": "2026-12-28T04:23:34.913Z",
+  "pages": 4031
+ },
  "counts": {
   "issuances": {
-   "real": 383,
+   "real": 1490,
    "mixed": 187,
    "synthetic": 18
   },
   "observations": {
-   "real": 6622,
+   "real": 14725,
    "mixed": 0,
    "synthetic": 6
   },
   "alerts": {
    "real": 0,
-   "mixed": 516,
+   "mixed": 665,
    "synthetic": 4
   },
-  "left_out": 17
+  "products": 2872,
+  "hazard_maps": 24,
+  "pictures": 48,
+  "left_out": 41
  },
+ "offices": [
+  {
+   "id": "MTR",
+   "name": "San Francisco Bay Area, CA",
+   "points": 6
+  },
+  {
+   "id": "BOU",
+   "name": "Denver/Boulder, CO",
+   "points": 6
+  },
+  {
+   "id": "SEW",
+   "name": "Seattle/Tacoma, WA",
+   "points": 5
+  },
+  {
+   "id": "LOX",
+   "name": "Los Angeles, CA",
+   "points": 5
+  },
+  {
+   "id": "PSR",
+   "name": "NWS Phoenix",
+   "points": 5
+  },
+  {
+   "id": "FWD",
+   "name": "Fort Worth/Dallas, TX",
+   "points": 5
+  },
+  {
+   "id": "LOT",
+   "name": "Chicago, IL",
+   "points": 5
+  },
+  {
+   "id": "OKX",
+   "name": "New York, NY",
+   "points": 5
+  },
+  {
+   "id": "LWX",
+   "name": "Baltimore/Washington",
+   "points": 5
+  },
+  {
+   "id": "MFL",
+   "name": "Miami - South Florida",
+   "points": 5
+  }
+ ],
  "places": [
   {
    "id": "pl-granby",
    "name": "Granby",
    "region": "Grand County, CO",
+   "office_id": "BOU",
    "zone_ids": [
     "COZ032",
-    "COZ213"
+    "COZ213",
+    "COC049"
    ],
    "station": "KGNB"
   },
@@ -49,9 +111,11 @@
    "id": "pl-rocky-mountain-airport",
    "name": "Rocky Mountain Airport",
    "region": "Jefferson County, CO",
+   "office_id": "BOU",
    "zone_ids": [
     "COZ039",
-    "COZ239"
+    "COZ239",
+    "COC059"
    ],
    "station": "KBJC"
   },
@@ -59,9 +123,11 @@
    "id": "pl-copper-mountain",
    "name": "Copper Mountain, Red Cliff Pass",
    "region": "Summit County, CO",
+   "office_id": "BOU",
    "zone_ids": [
     "COZ034",
-    "COZ212"
+    "COZ212",
+    "COC117"
    ],
    "station": "KCCU"
   },
@@ -69,8 +135,10 @@
    "id": "pl-san-francisco-airport",
    "name": "San Francisco Airport",
    "region": "San Mateo County, CA",
+   "office_id": "MTR",
    "zone_ids": [
-    "CAZ508"
+    "CAZ508",
+    "CAC081"
    ],
    "station": "KSFO"
   },
@@ -78,8 +146,10 @@
    "id": "pl-oakland-airport",
    "name": "Oakland Airport",
    "region": "Alameda County, CA",
+   "office_id": "MTR",
    "zone_ids": [
-    "CAZ508"
+    "CAZ508",
+    "CAC001"
    ],
    "station": "KOAK"
   },
@@ -87,10 +157,539 @@
    "id": "pl-livermore-airport",
    "name": "Livermore Airport",
    "region": "Alameda County, CA",
+   "office_id": "MTR",
    "zone_ids": [
-    "CAZ510"
+    "CAZ510",
+    "CAC001"
    ],
    "station": "KLVK"
+  },
+  {
+   "id": "pl-monterey-airport",
+   "name": "Monterey Airport",
+   "region": "Monterey County, CA",
+   "office_id": "MTR",
+   "zone_ids": [
+    "CAZ530",
+    "CAC053"
+   ],
+   "station": "KMRY"
+  },
+  {
+   "id": "pl-san-jose-airport",
+   "name": "San Jose Airport",
+   "region": "Santa Clara County, CA",
+   "office_id": "MTR",
+   "zone_ids": [
+    "CAZ513",
+    "CAC085"
+   ],
+   "station": "KSJC"
+  },
+  {
+   "id": "pl-santa-rosa-airport",
+   "name": "Santa Rosa Airport",
+   "region": "Sonoma County, CA",
+   "office_id": "MTR",
+   "zone_ids": [
+    "CAZ506",
+    "CAC097"
+   ],
+   "station": "KSTS"
+  },
+  {
+   "id": "pl-denver",
+   "name": "Denver",
+   "region": "Denver County, CO",
+   "office_id": "BOU",
+   "zone_ids": [
+    "COZ040",
+    "COZ240",
+    "COC031"
+   ],
+   "station": "KBKF"
+  },
+  {
+   "id": "pl-boulder",
+   "name": "Boulder",
+   "region": "Boulder County, CO",
+   "office_id": "BOU",
+   "zone_ids": [
+    "COZ039",
+    "COZ239",
+    "COC013"
+   ],
+   "station": "KBDU"
+  },
+  {
+   "id": "pl-fort-collins",
+   "name": "Fort Collins",
+   "region": "Larimer County, CO",
+   "office_id": "BOU",
+   "zone_ids": [
+    "COZ038",
+    "COZ238",
+    "COC069"
+   ],
+   "station": "KFNL"
+  },
+  {
+   "id": "pl-seattle",
+   "name": "Seattle",
+   "region": "King County, WA",
+   "office_id": "SEW",
+   "zone_ids": [
+    "WAZ316",
+    "WAZ654",
+    "WAC033"
+   ],
+   "station": "KSEA"
+  },
+  {
+   "id": "pl-olympia",
+   "name": "Olympia",
+   "region": "Thurston County, WA",
+   "office_id": "SEW",
+   "zone_ids": [
+    "WAZ317",
+    "WAZ655",
+    "WAC067"
+   ],
+   "station": "KOLM"
+  },
+  {
+   "id": "pl-bellingham",
+   "name": "Bellingham",
+   "region": "Whatcom County, WA",
+   "office_id": "SEW",
+   "zone_ids": [
+    "WAZ310",
+    "WAZ653",
+    "WAC073"
+   ],
+   "station": "KBLI"
+  },
+  {
+   "id": "pl-everett",
+   "name": "Everett",
+   "region": "Snohomish County, WA",
+   "office_id": "SEW",
+   "zone_ids": [
+    "WAZ313",
+    "WAZ653",
+    "WAC061"
+   ],
+   "station": "KPAE"
+  },
+  {
+   "id": "pl-port-angeles",
+   "name": "Port Angeles",
+   "region": "Clallam County, WA",
+   "office_id": "SEW",
+   "zone_ids": [
+    "WAZ325",
+    "WAZ653",
+    "WAC009"
+   ],
+   "station": "KCLM"
+  },
+  {
+   "id": "pl-downtown-los-angeles",
+   "name": "Downtown Los Angeles",
+   "region": "Los Angeles County, CA",
+   "office_id": "LOX",
+   "zone_ids": [
+    "CAZ368",
+    "CAC037"
+   ],
+   "station": "KHHR"
+  },
+  {
+   "id": "pl-santa-barbara",
+   "name": "Santa Barbara",
+   "region": "Santa Barbara County, CA",
+   "office_id": "LOX",
+   "zone_ids": [
+    "CAZ350",
+    "CAC083"
+   ],
+   "station": "KSBA"
+  },
+  {
+   "id": "pl-los-angeles-airport",
+   "name": "Los Angeles Airport",
+   "region": "Los Angeles County, CA",
+   "office_id": "LOX",
+   "zone_ids": [
+    "CAZ366",
+    "CAC037"
+   ],
+   "station": "KLAX"
+  },
+  {
+   "id": "pl-long-beach-airport",
+   "name": "Long Beach Airport",
+   "region": "Los Angeles County, CA",
+   "office_id": "LOX",
+   "zone_ids": [
+    "CAZ368",
+    "CAC037"
+   ],
+   "station": "KLGB"
+  },
+  {
+   "id": "pl-lancaster-airport",
+   "name": "Lancaster Airport",
+   "region": "Los Angeles County, CA",
+   "office_id": "LOX",
+   "zone_ids": [
+    "CAZ383",
+    "CAC037"
+   ],
+   "station": "KWJF"
+  },
+  {
+   "id": "pl-phoenix",
+   "name": "Phoenix",
+   "region": "Maricopa County, AZ",
+   "office_id": "PSR",
+   "zone_ids": [
+    "AZZ543",
+    "AZZ132",
+    "AZC013"
+   ],
+   "station": "KPHX"
+  },
+  {
+   "id": "pl-yuma",
+   "name": "Yuma",
+   "region": "Yuma County, AZ",
+   "office_id": "PSR",
+   "zone_ids": [
+    "AZZ532",
+    "AZZ131",
+    "AZC027"
+   ],
+   "station": "KNYL"
+  },
+  {
+   "id": "pl-scottsdale",
+   "name": "Scottsdale",
+   "region": "Maricopa County, AZ",
+   "office_id": "PSR",
+   "zone_ids": [
+    "AZZ546",
+    "AZZ132",
+    "AZC013"
+   ],
+   "station": "KSDL"
+  },
+  {
+   "id": "pl-casa-grande",
+   "name": "Casa Grande",
+   "region": "Pinal County, AZ",
+   "office_id": "PSR",
+   "zone_ids": [
+    "AZZ553",
+    "AZZ132",
+    "AZC021"
+   ],
+   "station": "KCGZ"
+  },
+  {
+   "id": "pl-blythe",
+   "name": "Blythe",
+   "region": "Riverside County, CA",
+   "office_id": "PSR",
+   "zone_ids": [
+    "CAZ570",
+    "CAZ232",
+    "CAC065"
+   ],
+   "station": "KBLH"
+  },
+  {
+   "id": "pl-dfw-airport",
+   "name": "DFW Airport",
+   "region": "Dallas County, TX",
+   "office_id": "FWD",
+   "zone_ids": [
+    "TXZ118",
+    "TXZ119",
+    "TXC113"
+   ],
+   "station": "KDFW"
+  },
+  {
+   "id": "pl-waco-airport",
+   "name": "Waco Airport",
+   "region": "McLennan County, TX",
+   "office_id": "FWD",
+   "zone_ids": [
+    "TXZ159",
+    "TXC309"
+   ],
+   "station": "KACT"
+  },
+  {
+   "id": "pl-dallas-love-field",
+   "name": "Dallas Love Field",
+   "region": "Dallas County, TX",
+   "office_id": "FWD",
+   "zone_ids": [
+    "TXZ119",
+    "TXC113"
+   ],
+   "station": "KDAL"
+  },
+  {
+   "id": "pl-denton",
+   "name": "Denton",
+   "region": "Denton County, TX",
+   "office_id": "FWD",
+   "zone_ids": [
+    "TXZ103",
+    "TXC121"
+   ],
+   "station": "KDTO"
+  },
+  {
+   "id": "pl-paris",
+   "name": "Paris",
+   "region": "Lamar County, TX",
+   "office_id": "FWD",
+   "zone_ids": [
+    "TXZ095",
+    "TXC277"
+   ],
+   "station": "KPRX"
+  },
+  {
+   "id": "pl-chicago-ohare-international-airport",
+   "name": "Chicago O'Hare International Airport",
+   "region": "Cook County, IL",
+   "office_id": "LOT",
+   "zone_ids": [
+    "ILZ104",
+    "ILZ014",
+    "ILC031"
+   ],
+   "station": "KORD"
+  },
+  {
+   "id": "pl-greater-rockford-airport",
+   "name": "Greater Rockford Airport",
+   "region": "Winnebago County, IL",
+   "office_id": "LOT",
+   "zone_ids": [
+    "ILZ003",
+    "ILC201"
+   ],
+   "station": "KRFD"
+  },
+  {
+   "id": "pl-chicago-midway-airport",
+   "name": "Chicago Midway Airport",
+   "region": "Cook County, IL",
+   "office_id": "LOT",
+   "zone_ids": [
+    "ILZ104",
+    "ILZ014",
+    "ILC031"
+   ],
+   "station": "KMDW"
+  },
+  {
+   "id": "pl-waukegan",
+   "name": "Waukegan",
+   "region": "Lake County, IL",
+   "office_id": "LOT",
+   "zone_ids": [
+    "ILZ006",
+    "ILC097"
+   ],
+   "station": "KUGN"
+  },
+  {
+   "id": "pl-joliet",
+   "name": "Joliet",
+   "region": "Will County, IL",
+   "office_id": "LOT",
+   "zone_ids": [
+    "ILZ106",
+    "ILZ022",
+    "ILC197"
+   ],
+   "station": "KJOT"
+  },
+  {
+   "id": "pl-central-park",
+   "name": "Central Park",
+   "region": "New York County (Manhattan), NY",
+   "office_id": "OKX",
+   "zone_ids": [
+    "NYZ072",
+    "NYZ212",
+    "NYC061"
+   ],
+   "station": "KNYC"
+  },
+  {
+   "id": "pl-laguardia-airport",
+   "name": "LaGuardia Airport",
+   "region": "Queens County, NY",
+   "office_id": "OKX",
+   "zone_ids": [
+    "NYZ176",
+    "NYZ212",
+    "NYC081"
+   ],
+   "station": "KLGA"
+  },
+  {
+   "id": "pl-jfk-airport",
+   "name": "JFK Airport",
+   "region": "Queens County, NY",
+   "office_id": "OKX",
+   "zone_ids": [
+    "NYZ178",
+    "NYZ212",
+    "NYC081"
+   ],
+   "station": "KJFK"
+  },
+  {
+   "id": "pl-newark",
+   "name": "Newark",
+   "region": "Essex County, NJ",
+   "office_id": "OKX",
+   "zone_ids": [
+    "NJZ106",
+    "NJC013"
+   ],
+   "station": "KEWR"
+  },
+  {
+   "id": "pl-new-haven",
+   "name": "New Haven",
+   "region": "New Haven County, CT",
+   "office_id": "OKX",
+   "zone_ids": [
+    "CTZ010",
+    "CTC009"
+   ],
+   "station": "KHVN"
+  },
+  {
+   "id": "pl-reagan-national-airport",
+   "name": "Reagan National Airport",
+   "region": "Arlington County, VA",
+   "office_id": "LWX",
+   "zone_ids": [
+    "VAZ054",
+    "VAC013"
+   ],
+   "station": "KDCA"
+  },
+  {
+   "id": "pl-baltimore-washington-airport",
+   "name": "Baltimore/Washington Airport",
+   "region": "Anne Arundel County, MD",
+   "office_id": "LWX",
+   "zone_ids": [
+    "MDZ013",
+    "MDZ014",
+    "MDC003"
+   ],
+   "station": "KBWI"
+  },
+  {
+   "id": "pl-washington-dulles-airport",
+   "name": "Washington Dulles Airport",
+   "region": "Loudoun County, VA",
+   "office_id": "LWX",
+   "zone_ids": [
+    "VAZ506",
+    "VAC107"
+   ],
+   "station": "KIAD"
+  },
+  {
+   "id": "pl-charlottesville-airport",
+   "name": "Charlottesville Airport",
+   "region": "Albemarle County, VA",
+   "office_id": "LWX",
+   "zone_ids": [
+    "VAZ037",
+    "VAC003"
+   ],
+   "station": "KCHO"
+  },
+  {
+   "id": "pl-hagerstown-airport",
+   "name": "Hagerstown Airport",
+   "region": "Washington County, MD",
+   "office_id": "LWX",
+   "zone_ids": [
+    "MDZ003",
+    "MDC043"
+   ],
+   "station": "KHGR"
+  },
+  {
+   "id": "pl-miami",
+   "name": "Miami",
+   "region": "Miami-Dade County, FL",
+   "office_id": "MFL",
+   "zone_ids": [
+    "FLZ074",
+    "FLC086"
+   ],
+   "station": "KMIA"
+  },
+  {
+   "id": "pl-fort-lauderdale",
+   "name": "Fort Lauderdale",
+   "region": "Broward County, FL",
+   "office_id": "MFL",
+   "zone_ids": [
+    "FLZ172",
+    "FLC011"
+   ],
+   "station": "KFLL"
+  },
+  {
+   "id": "pl-west-palm-beach",
+   "name": "West Palm Beach",
+   "region": "Palm Beach County, FL",
+   "office_id": "MFL",
+   "zone_ids": [
+    "FLZ068",
+    "FLC099"
+   ],
+   "station": "KDJT"
+  },
+  {
+   "id": "pl-naples",
+   "name": "Naples",
+   "region": "Collier County, FL",
+   "office_id": "MFL",
+   "zone_ids": [
+    "FLZ069",
+    "FLC021"
+   ],
+   "station": "KAPF"
+  },
+  {
+   "id": "pl-homestead-general",
+   "name": "Homestead General",
+   "region": "Miami-Dade County, FL",
+   "office_id": "MFL",
+   "zone_ids": [
+    "FLZ073",
+    "FLC086"
+   ],
+   "station": "KHST"
   }
  ],
  "zones": [
@@ -170,6 +769,692 @@
    "type": "fire",
    "office": "BOU",
    "timezone": "America/Denver"
+  },
+  {
+   "id": "CAC001",
+   "name": "Alameda",
+   "type": "county",
+   "office": "MTR",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAZ530",
+   "name": "Southern Monterey Bay and Big Sur Coast",
+   "type": "public",
+   "office": "MTR",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAC053",
+   "name": "Monterey",
+   "type": "county",
+   "office": "MTR",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAC081",
+   "name": "San Mateo",
+   "type": "county",
+   "office": "MTR",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAZ513",
+   "name": "Santa Clara Valley Including San Jose",
+   "type": "public",
+   "office": "MTR",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAC085",
+   "name": "Santa Clara",
+   "type": "county",
+   "office": "MTR",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAZ506",
+   "name": "North Bay Interior Valleys",
+   "type": "public",
+   "office": "MTR",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAC097",
+   "name": "Sonoma",
+   "type": "county",
+   "office": "MTR",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "COZ040",
+   "name": "North Douglas County Below 6000 Feet/Denver/West Adams and Arapahoe Counties/East Broomfield County",
+   "type": "public",
+   "office": "BOU",
+   "timezone": "America/Denver"
+  },
+  {
+   "id": "COZ240",
+   "name": "North Douglas County Below 6000 Feet/Denver/West Adams and Arapahoe Counties/East Broomfield County",
+   "type": "fire",
+   "office": "BOU",
+   "timezone": "America/Denver"
+  },
+  {
+   "id": "COC031",
+   "name": "Denver",
+   "type": "county",
+   "office": "BOU",
+   "timezone": "America/Denver"
+  },
+  {
+   "id": "COC013",
+   "name": "Boulder",
+   "type": "county",
+   "office": "BOU",
+   "timezone": "America/Denver"
+  },
+  {
+   "id": "COZ038",
+   "name": "Larimer County Below 6000 Feet/Northwest Weld County",
+   "type": "public",
+   "office": "BOU",
+   "timezone": "America/Denver"
+  },
+  {
+   "id": "COZ238",
+   "name": "Larimer County Below 6000 Feet/Northwest Weld County",
+   "type": "fire",
+   "office": "BOU",
+   "timezone": "America/Denver"
+  },
+  {
+   "id": "COC069",
+   "name": "Larimer",
+   "type": "county",
+   "office": "BOU",
+   "timezone": "America/Denver"
+  },
+  {
+   "id": "COC049",
+   "name": "Grand",
+   "type": "county",
+   "office": "BOU",
+   "timezone": "America/Denver"
+  },
+  {
+   "id": "COC059",
+   "name": "Jefferson",
+   "type": "county",
+   "office": "BOU",
+   "timezone": "America/Denver"
+  },
+  {
+   "id": "COC117",
+   "name": "Summit",
+   "type": "county",
+   "office": "BOU",
+   "timezone": "America/Denver"
+  },
+  {
+   "id": "WAZ316",
+   "name": "Lowlands of Pierce and Southern King Counties",
+   "type": "public",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAZ654",
+   "name": "Central and South Puget Sound Lowlands",
+   "type": "fire",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAC033",
+   "name": "King",
+   "type": "county",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAZ317",
+   "name": "Olympia and Southern Puget Sound",
+   "type": "public",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAZ655",
+   "name": "Black Hills and Southwest Interior Lowlands",
+   "type": "fire",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAC067",
+   "name": "Thurston",
+   "type": "county",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAZ310",
+   "name": "Lowlands of Western Whatcom County",
+   "type": "public",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAZ653",
+   "name": "Strait of Juan De Fuca and Northwest Interior Lowlands",
+   "type": "fire",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAC073",
+   "name": "Whatcom",
+   "type": "county",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAZ313",
+   "name": "Shoreline / Lynnwood / South Everett Area",
+   "type": "public",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAC061",
+   "name": "Snohomish",
+   "type": "county",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAZ325",
+   "name": "Eastern Strait of Juan de Fuca",
+   "type": "public",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "WAC009",
+   "name": "Clallam",
+   "type": "county",
+   "office": "SEW",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAZ368",
+   "name": "Los Angeles County Inland Coast including Downtown Los Angeles",
+   "type": "public",
+   "office": "LOX",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAC037",
+   "name": "Los Angeles",
+   "type": "county",
+   "office": "LOX",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAZ350",
+   "name": "Santa Barbara County Southeastern Coast",
+   "type": "public",
+   "office": "LOX",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAC083",
+   "name": "Santa Barbara",
+   "type": "county",
+   "office": "LOX",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAZ366",
+   "name": "Los Angeles County Beaches",
+   "type": "public",
+   "office": "LOX",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAZ383",
+   "name": "Antelope Valley",
+   "type": "public",
+   "office": "LOX",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "AZZ543",
+   "name": "Central Phoenix",
+   "type": "public",
+   "office": "PSR",
+   "timezone": "America/Phoenix"
+  },
+  {
+   "id": "AZZ132",
+   "name": "Central Deserts",
+   "type": "fire",
+   "office": "PSR",
+   "timezone": "America/Phoenix"
+  },
+  {
+   "id": "AZC013",
+   "name": "Maricopa",
+   "type": "county",
+   "office": "PSR",
+   "timezone": "America/Phoenix"
+  },
+  {
+   "id": "AZZ532",
+   "name": "Yuma",
+   "type": "public",
+   "office": "PSR",
+   "timezone": "America/Phoenix"
+  },
+  {
+   "id": "AZZ131",
+   "name": "Yuma/Martinez Lake and Vicinity/Lower Colorado River Valley AZ",
+   "type": "fire",
+   "office": "PSR",
+   "timezone": "America/Phoenix"
+  },
+  {
+   "id": "AZC027",
+   "name": "Yuma",
+   "type": "county",
+   "office": "PSR",
+   "timezone": "America/Phoenix"
+  },
+  {
+   "id": "AZZ546",
+   "name": "Scottsdale/Paradise Valley",
+   "type": "public",
+   "office": "PSR",
+   "timezone": "America/Phoenix"
+  },
+  {
+   "id": "AZZ553",
+   "name": "Northwest Pinal County",
+   "type": "public",
+   "office": "PSR",
+   "timezone": "America/Phoenix"
+  },
+  {
+   "id": "AZC021",
+   "name": "Pinal",
+   "type": "county",
+   "office": "PSR",
+   "timezone": "America/Phoenix"
+  },
+  {
+   "id": "CAZ570",
+   "name": "Chuckwalla Valley",
+   "type": "public",
+   "office": "PSR",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAZ232",
+   "name": "Imperial County And Eastern Riverside County",
+   "type": "fire",
+   "office": "PSR",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "CAC065",
+   "name": "Riverside",
+   "type": "county",
+   "office": "SGX",
+   "timezone": "America/Los_Angeles"
+  },
+  {
+   "id": "TXZ118",
+   "name": "Tarrant",
+   "type": "public",
+   "office": "FWD",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "TXZ119",
+   "name": "Dallas",
+   "type": "fire",
+   "office": "FWD",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "TXC113",
+   "name": "Dallas",
+   "type": "county",
+   "office": "FWD",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "TXZ159",
+   "name": "McLennan",
+   "type": "public",
+   "office": "FWD",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "TXC309",
+   "name": "McLennan",
+   "type": "county",
+   "office": "FWD",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "TXZ103",
+   "name": "Denton",
+   "type": "public",
+   "office": "FWD",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "TXC121",
+   "name": "Denton",
+   "type": "county",
+   "office": "FWD",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "TXZ095",
+   "name": "Lamar",
+   "type": "public",
+   "office": "FWD",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "TXC277",
+   "name": "Lamar",
+   "type": "county",
+   "office": "FWD",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "ILZ104",
+   "name": "Central Cook",
+   "type": "public",
+   "office": "LOT",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "ILZ014",
+   "name": "Cook",
+   "type": "fire",
+   "office": "LOT",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "ILC031",
+   "name": "Cook",
+   "type": "county",
+   "office": "LOT",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "ILZ003",
+   "name": "Winnebago",
+   "type": "public",
+   "office": "LOT",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "ILC201",
+   "name": "Winnebago",
+   "type": "county",
+   "office": "LOT",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "ILZ006",
+   "name": "Lake",
+   "type": "public",
+   "office": "LOT",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "ILC097",
+   "name": "Lake",
+   "type": "county",
+   "office": "LOT",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "ILZ106",
+   "name": "Northern Will",
+   "type": "public",
+   "office": "LOT",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "ILZ022",
+   "name": "Will",
+   "type": "fire",
+   "office": "LOT",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "ILC197",
+   "name": "Will",
+   "type": "county",
+   "office": "LOT",
+   "timezone": "America/Chicago"
+  },
+  {
+   "id": "NYZ072",
+   "name": "New York (Manhattan)",
+   "type": "public",
+   "office": "OKX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "NYZ212",
+   "name": "New York City",
+   "type": "fire",
+   "office": "OKX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "NYC061",
+   "name": "New York (Manhattan)",
+   "type": "county",
+   "office": "OKX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "NYZ176",
+   "name": "Northern Queens",
+   "type": "public",
+   "office": "OKX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "NYC081",
+   "name": "Queens",
+   "type": "county",
+   "office": "OKX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "NYZ178",
+   "name": "Southern Queens",
+   "type": "public",
+   "office": "OKX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "NJZ106",
+   "name": "Eastern Essex",
+   "type": "public",
+   "office": "OKX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "NJC013",
+   "name": "Essex",
+   "type": "county",
+   "office": "OKX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "CTZ010",
+   "name": "Southern New Haven",
+   "type": "public",
+   "office": "OKX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "CTC009",
+   "name": "New Haven",
+   "type": "county",
+   "office": "OKX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "VAZ054",
+   "name": "Arlington/Falls Church/Alexandria",
+   "type": "public",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "VAC013",
+   "name": "Arlington",
+   "type": "county",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "MDZ013",
+   "name": "Prince Georges",
+   "type": "public",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "MDZ014",
+   "name": "Anne Arundel",
+   "type": "fire",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "MDC003",
+   "name": "Anne Arundel",
+   "type": "county",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "VAZ506",
+   "name": "Eastern Loudoun",
+   "type": "public",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "VAC107",
+   "name": "Loudoun",
+   "type": "county",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "VAZ037",
+   "name": "Albemarle",
+   "type": "public",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "VAC003",
+   "name": "Albemarle",
+   "type": "county",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "MDZ003",
+   "name": "Washington",
+   "type": "public",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "MDC043",
+   "name": "Washington",
+   "type": "county",
+   "office": "LWX",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "FLZ074",
+   "name": "Metropolitan Miami Dade",
+   "type": "public",
+   "office": "MFL",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "FLC086",
+   "name": "Miami-Dade",
+   "type": "county",
+   "office": "MFL",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "FLZ172",
+   "name": "Coastal Broward County",
+   "type": "public",
+   "office": "MFL",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "FLC011",
+   "name": "Broward",
+   "type": "county",
+   "office": "MFL",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "FLZ068",
+   "name": "Metro Palm Beach County",
+   "type": "public",
+   "office": "MFL",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "FLC099",
+   "name": "Palm Beach",
+   "type": "county",
+   "office": "MFL",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "FLZ069",
+   "name": "Coastal Collier County",
+   "type": "public",
+   "office": "MFL",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "FLC021",
+   "name": "Collier",
+   "type": "county",
+   "office": "MFL",
+   "timezone": "America/New_York"
+  },
+  {
+   "id": "FLZ073",
+   "name": "Inland Miami-Dade County",
+   "type": "public",
+   "office": "MFL",
+   "timezone": "America/New_York"
   }
  ],
  "left_out": [
@@ -184,24 +1469,6 @@
    "what": "air-quality forecast",
    "place": "pl-oakland-airport",
    "reason": "no AirNow forecast for the reporting area that day"
-  },
-  {
-   "at": "2025-04-30T18:59:00-07:00",
-   "what": "nws forecast",
-   "place": "pl-san-francisco-airport",
-   "reason": "no forecast products for the point by then"
-  },
-  {
-   "at": "2025-04-30T18:59:00-07:00",
-   "what": "nws forecast",
-   "place": "pl-oakland-airport",
-   "reason": "no forecast products for the point by then"
-  },
-  {
-   "at": "2025-04-30T18:59:00-07:00",
-   "what": "nws forecast",
-   "place": "pl-livermore-airport",
-   "reason": "no forecast products for the point by then"
   },
   {
    "at": "2025-06-19T10:00:00-07:00",
@@ -274,157 +1541,319 @@
    "what": "air-quality forecast",
    "place": "pl-copper-mountain",
    "reason": "no AirNow forecast for the reporting area that day"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302011-KMFL-FZUS52-SRFMFL",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302300-KLWX-SRUS41-RVALWX",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611301507-KLWX-SXUS51-HYDLWX",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302118-KWBC-FZPN26-OFFPZ6",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302106-KWBC-FZPN25-OFFPZ5",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302045-KWBC-FZNT21-OFFNT1",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302047-KWBC-FZNT22-OFFNT2",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302230-KWBC-FZPN01-HSFEP1",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302230-KWBC-FZNT01-HSFAT1",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611191330-KWBC-FXUS05-PMD90D",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302335-KSEW-FNUS56-FWFSEW",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611292312-KLOX-FNUS56-FWFLOX",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302153-KPSR-FNUS55-FWFPSR",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611301903-KFWD-FNUS54-FWFFWD",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611302143-KLOT-FNUS53-FWFLOT",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611300641-KOKX-FNUS51-FWFOKX",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611301831-KLWX-FNUS51-FWFLWX",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611301822-KMFL-FNUS52-FWFMFL",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611292150-KBOU-NWUS55-LSRBOU",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-11-30T20:00:00-07:00",
+   "what": "text product",
+   "product": "202611301630-KLWX-NWUS51-LSRLWX",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-12-17T20:00:00-07:00",
+   "what": "text product",
+   "product": "202612171839-KFWD-FNUS54-FWFFWD",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-12-17T20:00:00-07:00",
+   "what": "text product",
+   "product": "202612171037-KLOT-FNUS53-FWFLOT",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-12-17T20:00:00-07:00",
+   "what": "text product",
+   "product": "202612171831-KLWX-FNUS51-FWFLWX",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-12-17T20:00:00-07:00",
+   "what": "text product",
+   "product": "202612171822-KMFL-FNUS52-FWFMFL",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-12-17T20:00:00-07:00",
+   "what": "text product",
+   "product": "202612170010-KLOT-NWUS53-LSRLOT",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-12-17T20:00:00-07:00",
+   "what": "text product",
+   "product": "202612171307-KLWX-NWUS51-LSRLWX",
+   "reason": "the seed would pass the size of one request"
+  },
+  {
+   "at": "2026-12-17T20:00:00-07:00",
+   "what": "text product",
+   "product": "202612172118-KMFL-NWUS52-LSRMFL",
+   "reason": "the seed would pass the size of one request"
   }
  ],
  "seeds": {
   "seeds/2025-01.json": {
-   "bytes": 792044,
-   "sha256": "3710867ae8e292ef35fdc8744e60f18ed86f7644d91f4a24ff2af4b03a6b5bea",
-   "records": 377,
+   "bytes": 1677039,
+   "sha256": "aa6947f48fe37e7a66567977f15d61cc9b5012dec65afe40d0a3aeb8aad93872",
+   "records": 1018,
    "synthetic_period": false
   },
   "seeds/2025-02.json": {
-   "bytes": 769083,
-   "sha256": "0fa8c4e5ad17f5d5d7b2b6da884718d5ef50b16b2fc98382661628bcb7b6673f",
-   "records": 372,
+   "bytes": 1669078,
+   "sha256": "77369103363a801690319c77b7d562ea7cd7c5a4b154f74ae14ade5070afff5b",
+   "records": 1008,
    "synthetic_period": false
   },
   "seeds/2025-03.json": {
-   "bytes": 497683,
-   "sha256": "1637337a93b8a1324c04d62e496c84ce0c42dcb77bccfdddd9495feeab99ed81",
-   "records": 331,
+   "bytes": 1380302,
+   "sha256": "3aa9b7d3bb19532b18dbf185a664fb3ce3bbd15d0afdc1f20ac0704ccf7f1e8b",
+   "records": 963,
    "synthetic_period": false
   },
   "seeds/2025-04.json": {
-   "bytes": 250433,
-   "sha256": "af39eaccddb1917faec5d164b739cba3b5fc54d981891d4bd9a5144f00842545",
-   "records": 226,
+   "bytes": 1078360,
+   "sha256": "cdc5260ce02ee9e66f7b360011bd36aedea1061ec94f7d2de6f62cd5b5d3bf7c",
+   "records": 842,
    "synthetic_period": false
   },
   "seeds/2025-05.json": {
-   "bytes": 335845,
-   "sha256": "bb26c5ee61bd006730e5d285409620955801ce78600f0b98219fc1b2aade481b",
-   "records": 261,
+   "bytes": 1195215,
+   "sha256": "00210a6981c46adee179ab3f64952c83b853163a114432530589b438b9575830",
+   "records": 901,
    "synthetic_period": false
   },
   "seeds/2025-06.json": {
-   "bytes": 271179,
-   "sha256": "e3fdd9f5671d436d5a5deade4073eaead625231f00a3984555959e4cb7c8333e",
-   "records": 244,
+   "bytes": 1171881,
+   "sha256": "5f336046f02abdf67e2059e77519e91f31fed6e017357d8391abff94aecbab6a",
+   "records": 880,
    "synthetic_period": false
   },
   "seeds/2025-07.json": {
-   "bytes": 275583,
-   "sha256": "6f8f40bc43dd76fc448aa31b75530538f373ebd4855c9ff13adffb39c62e5819",
-   "records": 251,
+   "bytes": 1144702,
+   "sha256": "1a6f8571204aab339a3b1f8e3ff1a311aa7d028a958c1129f2631d5a90bcc237",
+   "records": 892,
    "synthetic_period": false
   },
   "seeds/2025-08.json": {
-   "bytes": 406523,
-   "sha256": "260ec4c1dc8346c47958199ef1def1e0f9113f1801b6c37e7980f336316df663",
-   "records": 307,
+   "bytes": 1237654,
+   "sha256": "949c031fc7a1d803980da8eaf0b22300cfd4ef6a3429bca25b8f66a9c7fa0b66",
+   "records": 935,
    "synthetic_period": false
   },
   "seeds/2025-09.json": {
-   "bytes": 271884,
-   "sha256": "8d46fc7a22ae57400f483bb2e952fb95375699ecfff007a1ac7d5ead2f666612",
-   "records": 285,
+   "bytes": 1073445,
+   "sha256": "06e13696b2bfb9380e8566571dcf04d01817abfd566a455557e918dba2abd297",
+   "records": 923,
    "synthetic_period": false
   },
   "seeds/2025-10.json": {
-   "bytes": 296842,
-   "sha256": "1dc365d663112ea8e548e64a08f9dfac2df20f8c43cb5118ccacf19314f4b9b5",
-   "records": 214,
+   "bytes": 1103353,
+   "sha256": "79c3566f259b6aa2161ae07c9f2f72b4a010eae8bd52e09f25f6ed42ac4ef497",
+   "records": 844,
    "synthetic_period": false
   },
   "seeds/2025-11.json": {
-   "bytes": 409218,
-   "sha256": "8102792507b17a535e3100d9bc8053c05c766b8368c18d396cd79ccec81ffe16",
-   "records": 251,
+   "bytes": 1291840,
+   "sha256": "5c68e5a9ab15d0b51e1a275b6f373b3e7bdb8ea90d4699c69e8ccef9a2645c5f",
+   "records": 882,
    "synthetic_period": false
   },
   "seeds/2025-12.json": {
-   "bytes": 880518,
-   "sha256": "b543a4eeca24ce888882c3e10d2a742fb8afd80fd9b067afb23aef2c8007bc55",
-   "records": 366,
+   "bytes": 1798180,
+   "sha256": "c0defab1be5e354d3c3623a9ccf297a21155ff81de41c6e260b31723085ee471",
+   "records": 1001,
    "synthetic_period": false
   },
   "seeds/2026-01.json": {
-   "bytes": 540228,
-   "sha256": "01cc4d9b57daad3f4aa815f31ff30682f974a2a96efa37d558978405d1a0916a",
-   "records": 307,
+   "bytes": 1584177,
+   "sha256": "2c1a089224d40ff8a55222b9fe6cfc3ac35cabc7d2d54588e9e5a3faf4fc62c4",
+   "records": 957,
    "synthetic_period": false
   },
   "seeds/2026-02.json": {
-   "bytes": 648061,
-   "sha256": "7f6a882ee4c08c98adf8a8f7aeed3dabf7d894160c0696d787c7657f72bd2a10",
-   "records": 299,
+   "bytes": 1442583,
+   "sha256": "cbc76283299aaa10dd0d3139befb79a7ad2ab9fab26ebcdfe29dd3671b8da652",
+   "records": 925,
    "synthetic_period": false
   },
   "seeds/2026-03.json": {
-   "bytes": 599354,
-   "sha256": "c7c50eab2eb2b3cb642dcb9563ae3c019397d41b3e5c2b87e8be446c53bbc350",
-   "records": 305,
+   "bytes": 1456123,
+   "sha256": "e90ea207fdb270ac12db49568032590919a4cce443dbe6acbce75bb8e817ab55",
+   "records": 934,
    "synthetic_period": false
   },
   "seeds/2026-04.json": {
-   "bytes": 335007,
-   "sha256": "376f1e3c395680de0762ab64a0ffb02793d5133f34d0d0f7bb854ead9c2726da",
-   "records": 225,
+   "bytes": 1142134,
+   "sha256": "0348c464b49984066485ca5c4410d40ebb6c9e59189ed327a8574a1c30bd5ae6",
+   "records": 857,
    "synthetic_period": false
   },
   "seeds/2026-05.json": {
-   "bytes": 409119,
-   "sha256": "447697a3278b01fa22df4f18896e1266b78ae3dd8f512dff20aea4f6a3f70663",
-   "records": 248,
+   "bytes": 1216547,
+   "sha256": "b4767b5b5bb1e8f34781f53fbdd1d2cf1f0c71c2baa2d085e30c6f2efe447f99",
+   "records": 880,
    "synthetic_period": false
   },
   "seeds/2026-06.json": {
-   "bytes": 761867,
-   "sha256": "20bf4466384aca050cdee91bfa4e7be8fcc6f70e4ff0973c990218f83b1446da",
-   "records": 333,
+   "bytes": 1794113,
+   "sha256": "2a5e9e04c8edfed408226ae27a930ff7d9f83424a0789c824d932ffcbcbde0c7",
+   "records": 976,
    "synthetic_period": false
   },
   "seeds/2026-07.json": {
-   "bytes": 409821,
-   "sha256": "21c6b6669f1c412a6a4489ac83af7b54d17a5ea4ccb7486553be39c5172074fd",
-   "records": 261,
+   "bytes": 1700753,
+   "sha256": "322c6fa85d009682ccd3bfee36b3701d202106b33c7601d1c9fed5660c299744",
+   "records": 899,
    "synthetic_period": false
   },
   "seeds/2026-08.json": {
-   "bytes": 402889,
-   "sha256": "066b34b3efb1aa3161fa14d5e229f8805015c8e5df9c4e46151f0e95dca29051",
-   "records": 289,
+   "bytes": 1281615,
+   "sha256": "3a1c2ae226352ea434a4b0de97658bb8f7b30232830bce83e6d40be98ee0c8ab",
+   "records": 917,
    "synthetic_period": false
   },
   "seeds/2026-09.json": {
-   "bytes": 315265,
-   "sha256": "42d8e0d46463e6d329c478984423e822fef616b88050457356171dc49f8bb630",
-   "records": 271,
+   "bytes": 1146546,
+   "sha256": "07ae411ad471e39e6d00517e275e4830ec74c7377edd5554d531ddd1012e5d55",
+   "records": 902,
    "synthetic_period": false
   },
   "seeds/2026-10.json": {
-   "bytes": 573715,
-   "sha256": "c72cd4214626ca604eb701a7b35b9ea3d58a2a51b3b160425b41fc8dd7d2408b",
-   "records": 303,
+   "bytes": 1584157,
+   "sha256": "fb1735edc5ba4002cc6bb8a9a67e99611d92dd50ac84970e22373a6f16c0250d",
+   "records": 941,
    "synthetic_period": false
   },
   "seeds/2026-11.json": {
-   "bytes": 1685585,
-   "sha256": "6ddf73b5ff79fad7889858119d3458fee44b3b450013d78d3ef1c37aa68fd675",
-   "records": 1354,
+   "bytes": 2080227,
+   "sha256": "625eccf0dd328a16e98e21faf3abd496e5c1f45f43d96b2803375281cd311298",
+   "records": 1983,
    "synthetic_period": false
   },
   "seeds/2026-12.json": {
-   "bytes": 1789589,
-   "sha256": "f6b322cc3f13b7e3f1f9bec4b0032108ae2198c004c963b8567b923e8d58db7e",
-   "records": 1560,
+   "bytes": 2079929,
+   "sha256": "a3333ff37b5b535ad21f4a8599470652a606693630e6419fd7987d4cef9cec8d",
+   "records": 2971,
    "synthetic_period": false
   },
   "seeds/2026-12-late.json": {
-   "bytes": 198555,
-   "sha256": "c2b7edeee83477026b1878e6e09a1e82be7651c889b9998947ed7d894ef144f4",
-   "records": 74,
+   "bytes": 1095161,
+   "sha256": "a072eb0efcbdb7664987c9f1428c22c9c6db22023c4da3fbbc0745c096e00883",
+   "records": 705,
    "synthetic_period": true
   }
  }

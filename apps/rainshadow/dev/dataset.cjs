@@ -5,8 +5,11 @@
 //                                 contribution/dataset.json
 //   node dev/dataset.cjs --check  exit 1 if a committed file differs from a fresh build
 //
-// The full-window evaluation dataset: one account's use of Rainshadow from 1 January 2025 to 31 December 2026, for
-// six forecast points of the National Weather Service's Denver/Boulder and San Francisco Bay Area offices. Until the
+// The full-window evaluation dataset: one account's use of Rainshadow from 1 January 2025 to 31 December 2026. The account
+// lives among six forecast points of the National Weather Service's Denver/Boulder and San Francisco Bay Area offices (the
+// first collection, dev/noaa.cjs); around them every seed has 46 further points, 52 in all under ten forecast offices, with
+// their newest forecasts, reports and alerts, the offices' and the national centers' text products, the nation's hazards and
+// a radar and a satellite picture at its clock (the second collection, dev/national.cjs). Until the
 // dataset clock (Thursday 17 December 2026, 20:00 in Denver, the evening the records were collected) every forecast,
 // observation, air-quality forecast and alert is a real one, as dev/noaa.cjs read it from the archived pages; the
 // account (its saved places, preferences, watches and acknowledgements, and the notices and activity the App writes
@@ -25,13 +28,37 @@ const plugin = require('../plugin.cjs');
 const { compile } = require('../tests/schema-validator.cjs');
 const { HOUR, DAY, isoAt, localDate, localMinutes, localToInstant, addDays, ms } = require('../src/util.cjs');
 const { alertStatus, alertOpen, watchOpen, latestMessage, effectiveMessage } = require('../src/model.cjs');
+const { toTable, headlineOf } = require('../src/rows.cjs');
+const { reported } = require('../src/metar.cjs');
 const fx = require('./build-fixture.cjs'), H = require('./history.cjs');
 
-const VERSION = '2.0.0', SEED = 20251217;
+const VERSION = '3.0.0', SEED = 20251217;
+const range = (min, max) => ({ min, max });
+const SKY_CLASSES = {
+  nws: { CL: range(0, 5), FW: range(5, 25), SC: range(25, 50), B1: range(50, 69), B2: range(69, 87), OV: range(87, 100) },
+  'gfs-mos': { CL: range(0, 0), FW: range(1, 25), SC: range(26, 50), BK: range(51, 99), OV: range(100, 100) },
+};
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'datasets/full-window');
 const REC = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(OUT, 'sources/noaa-records.json.gz'))).toString('utf8'));
-// The places and zones as the seeds hold them; WP keeps the pages each was read from, for its label.
-const WP = REC.world, W = { ...WP, places: WP.places.map(({ pages, ...p }) => p), zones: WP.zones.map(({ pages, ...z }) => z) }, REAL_END = ms(REC.real_end);
+// The second collection (dev/national.cjs): 46 more forecast points of eight more offices, and at every seed's clock the
+// forecasts, reports and products in effect for all 52 points, the offices' and national centers' text products, the
+// national hazard map and the pictures.
+const NAT = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(OUT, 'sources/national-records.json.gz'))).toString('utf8'));
+const WP = REC.world, REAL_END = ms(REC.real_end), bare = ({ pages, page, ...x }) => x;
+// The six points the account's history plays on come first, with what the second collection adds to them: their office,
+// their county (some products are written for counties) and the ZIP codes and towns the search finds them by.
+const MORE = new Map(NAT.world.places.map(p => [p.id, p]));
+const worldPlace = ({ short, known, wfo, pfm, ...p }) => p;
+const W = {
+  offices: NAT.world.offices.map(bare),
+  places: [...WP.places.map(p => { const m = MORE.get(p.id); return { ...bare(p), zone_ids: [...p.zone_ids, m.zone_ids.at(-1)], office_id: m.office_id, zip_codes: m.zip_codes, towns: m.towns }; }),
+    ...NAT.world.places.filter(p => !p.known).map(p => worldPlace(bare(p)))],
+  zones: [...WP.zones.map(bare), ...NAT.world.zones.filter(z => !WP.zones.some(x => x.id === z.id)).map(bare)],
+  // What a class of cloud cover stands for, in per cent of the sky: the forecast matrices' classes as the "PFM
+  // Specifications" define them, the MOS guidance's as MDL's technical bulletin does (in eighths of the sky).
+  sources: WP.sources.map(s => ({ ...s, ...(SKY_CLASSES[s.id] ? { sky_classes: SKY_CLASSES[s.id] } : {}) })),
+};
+const FOLLOWED = W.places.slice(0, WP.places.length);
 const A = 'America/Denver', B = 'America/Los_Angeles';
 const at = (date, hhmm, tz) => localToInstant(date, hhmm, tz);
 const iso = (date, hhmm, tz) => isoAt(at(date, hhmm, tz), tz);
@@ -42,7 +69,7 @@ const tools = new Map(require('../tools.json').map(t => [t.name, compile(t.input
 // ---- the fixture's world, and what stands for it here ---------------------------------------------------------------
 const PLACE = { 'pl-wren-lake': 'pl-granby', 'pl-quillmere': 'pl-rocky-mountain-airport', 'pl-cinderhorn-pass': 'pl-copper-mountain', 'pl-port-brindle': 'pl-san-francisco-airport', 'pl-marrowby': 'pl-oakland-airport', 'pl-tamsin-heights': 'pl-livermore-airport' };
 const SOURCE = { 'src-pfo': 'nws', 'src-skyline': 'gfs-mos', 'src-aqb': 'airnow' };
-const SHORT = { 'pl-granby': 'granby', 'pl-rocky-mountain-airport': 'bjc', 'pl-copper-mountain': 'copper', 'pl-san-francisco-airport': 'sfo', 'pl-oakland-airport': 'oak', 'pl-livermore-airport': 'lvk' };
+const SHORT = { ...Object.fromEntries(NAT.world.places.filter(p => !p.known).map(p => [p.id, p.short])), 'pl-granby': 'granby', 'pl-rocky-mountain-airport': 'bjc', 'pl-copper-mountain': 'copper', 'pl-san-francisco-airport': 'sfo', 'pl-oakland-airport': 'oak', 'pl-livermore-airport': 'lvk' };
 const TZ = Object.fromEntries(W.places.map(p => [p.id, p.timezone]));
 const MOM = 'pl-oakland-airport', CABIN = 'pl-copper-mountain', LAKE = 'pl-granby';
 // Thresholds the account holder gave in km/h, in the miles per hour she uses with this account.
@@ -84,7 +111,7 @@ function replay(seed, now) {
 function base() {
   return {
     account_id: 'rainshadow-maya', owner_person_id: 'person-maya',
-    zones: W.zones, places: W.places, sources: W.sources, issuances: [], observations: [], alerts: [],
+    offices: W.offices, zones: W.zones, places: W.places, sources: W.sources, issuances: [], observations: [], alerts: [],
     // The account as it was opened: nothing saved, no quiet hours and no email copies yet; US units.
     preferences: { units: 'us', default_source_id: 'nws', default_air_source_id: 'airnow', timezone: A, quiet_hours: { enabled: false, start: '22:00', end: '07:00' }, email_notices: false },
     saved_places: [], acknowledgements: [], watches: [], notices: [], activity: [],
@@ -105,14 +132,20 @@ function newest(source, placeId, t, within = Infinity) {
 }
 const air = new Map(REC.air.map(a => [a.place_id + '|' + a.issue_date, a]));
 
-const PROV = { issuances: {}, observations: {}, alerts: {}, left_out: [] };
+const PROV = { issuances: {}, observations: {}, alerts: {}, national: {}, left_out: [] };
 const pageOf = k => PAGES[k];
+// A day as the seeds store it: a headline that is the first sentence of its words is left to the App to read from them.
+function lean(day) {
+  const { headline, night_headline, ...d } = day, out = {};
+  for (const k of Object.keys(day)) if (!(k === 'headline' && headline === headlineOf(d.summary ?? '')) && !(k === 'night_headline' && night_headline === headlineOf(d.night_summary ?? ''))) out[k] = day[k];
+  return out;
+}
 function forecastEvent(eventId, t, real) {
   const tz = TZ[real.place_id], id = issuanceId(real);
   PROV.issuances[id] = { label: 'real', source: 'noaa-nws-iem', pages: real.pages.map(pageOf), products: real.products.map(p => p.id) };
   return {
     event_id: eventId, at: isoAt(t, tz), operation: 'rainshadow.forecast.issued',
-    payload: { issuance_id: id, source_id: real.source_id, place_id: real.place_id, issued_at: real.issued_at, products: real.products, elements: real.elements, hourly: real.hourly, daily: real.daily },
+    payload: { issuance_id: id, source_id: real.source_id, place_id: real.place_id, issued_at: real.issued_at, products: real.products, elements: real.elements, hours: toTable(real.hourly), daily: real.daily.map(lean) },
   };
 }
 // AirNow gives the forecast's issue date, not its time: the forecast arrives at the time the timeline has it (10:00).
@@ -197,8 +230,8 @@ function monthEnds() {
   const out = [];
   for (let m = '2025-01'; m <= '2026-11'; m = addDays(m + '-28', 7).slice(0, 7)) {
     const [y, mo] = m.split('-').map(Number), last = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
-    for (const place of W.places) {
-      out.push({ t: at(last, '19:59', A), place: place.id, source: 'nws', within: 12 * HOUR });
+    for (const place of FOLLOWED) {
+      out.push({ t: at(last, '19:59', A), place: place.id, source: 'nws', within: DAY });
       // June and July 2025, when the account read GFS MOS by default: its afternoon run too.
       if (m === '2025-06' || m === '2025-07') out.push({ t: at(last, '19:59', A), place: place.id, source: 'gfs-mos', within: 12 * HOUR });
     }
@@ -210,7 +243,7 @@ function monthEnds() {
 // place (the afternoon one only, before the last three days), GFS MOS every morning and the Bay Area's air quality daily.
 function lastWeek() {
   const out = [];
-  for (const place of W.places) {
+  for (const place of FOLLOWED) {
     const tz = place.timezone;
     for (let date = '2026-12-11'; date <= '2026-12-17'; date = addDays(date, 1)) {
       for (const hhmm of date >= '2026-12-15' ? ['06:00', '18:00'] : ['18:00']) out.push({ t: Math.min(at(date, hhmm, tz), REAL_END - 1), place: place.id, source: 'nws', within: 9 * HOUR });
@@ -235,14 +268,17 @@ function account(me) {
 }
 
 // Every real alert thread: each product that named one of the zones is a message of its thread, as an App event.
-const KEEP_MESSAGE = ['message_id', 'type', 'sent_at', 'event', 'severity', 'urgency', 'certainty', 'onset', 'ends', 'headline', 'description', 'instruction', 'product_id', 'action', 'vtec', 'title', 'office', 'issued', 'areas'];
+const KEEP_MESSAGE = ['message_id', 'type', 'sent_at', 'event', 'severity', 'urgency', 'certainty', 'onset', 'ends', 'headline', 'description', 'instruction', 'product_id', 'action', 'vtec', 'title', 'office', 'issued', 'ugc', 'codes', 'areas'];
+const mixedAlert = changed => ({
+  fields: ['messages.severity', 'messages.urgency', 'messages.certainty', ...changed],
+  reason: 'The archive keeps the text products, not their CAP messages: severity, urgency and certainty are set from the event type (warning: severe, likely, expected; watch: severe, possible, future; advisory: moderate or minor, likely, expected; statement: minor)' + (changed.length ? '; web addresses in the text are written without "https://", "http://" or "www.", which the real-data check does not admit' : '') + '.',
+});
 function realAlerts(push) {
   for (const a of REC.threads) {
     const tz = a.id.includes('-bou-') ? A : B, messages = a.messages.filter(m => ms(m.sent_at) <= REAL_END);
     if (!messages.length) continue;
     PROV.alerts[a.id] = { label: 'mixed', source: 'noaa-nws-iem', page: pageOf(a.page), vtec: a.vtec, products: a.products,
-      fields: ['messages.severity', 'messages.urgency', 'messages.certainty', ...a.changed],
-      reason: 'The archive keeps the text products, not their CAP messages: severity, urgency and certainty are set from the event type (warning: severe, likely, expected; watch: severe, possible, future; advisory: moderate or minor, likely, expected; statement: minor)' + (a.changed.length ? '; web addresses in the text are written without "https://", "http://" or "www.", which the real-data check does not admit' : '') + '.' };
+      ...mixedAlert(a.changed) };
     messages.forEach((m, k) => {
       const message = Object.fromEntries(KEEP_MESSAGE.filter(x => m[x] !== undefined).map(x => [x, m[x]]));
       const ev = id => ({ event_id: id, at: m.sent_at, operation: 'rainshadow.' + (k === 0 ? 'alert.issued' : m.type === 'cancel' ? 'alert.cancelled' : 'alert.updated'),
@@ -381,7 +417,7 @@ function translate(name, args) {
 
 // ---- build: the replay, then the seeds ---------------------------------------------------------------------------------
 function build() {
-  Object.assign(PROV, { issuances: {}, observations: {}, alerts: {}, left_out: [] });
+  Object.assign(PROV, { issuances: {}, observations: {}, alerts: {}, national: {}, left_out: [] });
   SYNTH_OBS.length = 0;
   // The replay opens before the window: a few events of New Year's Day 2025 were announced on 31 December 2024.
   const app = replay(base(), iso('2024-12-30', '00:00', A));
@@ -442,19 +478,66 @@ function slice(data, period, previous) {
   for (const i of d.issuances) { const k = i.place_id + '|' + i.source_id; if (!latest.has(k) || ms(i.issued_at) > ms(latest.get(k).issued_at)) latest.set(k, i); }
   for (const i of latest.values()) wantIssuances.add(i.id);
   const issuances = d.issuances.filter(i => inside(i.issued_at) || wantIssuances.has(i.id));
-  const observations = [...realObservations(from, to), ...(period.synthetic ? synthObservations() : [])];
+  const more = atClock(period), known = new Set(realObservations(from, to).map(o => o.id));
+  const observations = [...realObservations(from, to), ...more.observations.filter(o => !known.has(o.id)), ...(period.synthetic ? synthObservations() : [])];
+  issuances.push(...more.issuances);
+  alerts.push(...more.alerts);
   const seed = {
-    account_id: d.account_id, owner_person_id: d.owner_person_id, zones: d.zones, places: d.places, sources: d.sources,
-    issuances, observations, alerts, preferences: d.preferences, saved_places: d.saved_places, acknowledgements: acks,
+    account_id: d.account_id, owner_person_id: d.owner_person_id, offices: d.offices, products: more.products, hazard_maps: more.hazard_maps, pictures: more.pictures, zones: d.zones,
+    places: d.places.map(p => ({ ...p, drought: more.drought.get(p.id) })), sources: d.sources, issuances, observations, alerts, preferences: d.preferences, saved_places: d.saved_places, acknowledgements: acks,
     watches: watches.sort((a, b) => (a.id < b.id ? -1 : 1)), notices, activity: d.activity.filter(r => inside(r.at)),
   };
+  // One env.load_seed request holds 2 MiB: the further products go in one by one, in their order, up to 16 KiB below it.
+  let size = Buffer.byteLength(JSON.stringify(seed));
+  for (const { product, take } of more.further) {
+    const { page, ...own } = product, bytes = Buffer.byteLength(JSON.stringify(own)) + 1;
+    if (size + bytes > SEED_BYTES) { PROV.left_out.push({ at: period.clock, what: 'text product', product: product.id, reason: 'the seed would pass the size of one request' }); continue; }
+    seed.products.push(take()); size += bytes;
+  }
   if (!schemas.seed(seed)) throw Error('Seed ' + period.name + ' does not match the seed schema' + (process.env.WHY ? ': ' + require(process.env.WHY)(seed) : ''));
   plugin.validateSeed({ app_id: 'rainshadow', run_id: 'dataset', role: 'infra', virtual_now: period.clock, binding: fx.binding }, seed);
   return { name: period.name, clock: period.clock, synthetic: !!period.synthetic, seed };
 }
 
-// Observations: the real ones of the period (the newest before it too, so that every place has current conditions).
-const OBS = REC.observations.map((o, k) => ({ ...o, id: 'ob-' + SHORT[o.place_id] + '-' + compact(ms(o.observed_at)) }));
+// ---- what the second collection holds for a seed's clock ------------------------------------------------------------------
+// The 46 further points' newest forecasts, the hourly reports before the clock for all 52 (24 hours in the default seed, six
+// in the others), the products in effect for the further points' zones and every point's county, the text products, the
+// national hazard map and the pictures. The synthetic last seed keeps the map, products and pictures of the 17 December
+// clock (nothing newer was collected), and those points' last real forecasts and reports.
+const natPage = k => NAT.pages[k];
+const CHANGED = new Map();
+for (const c of NAT.clocks) for (const t of c.threads) for (const f of t.changed) (CHANGED.get(t.id) ?? CHANGED.set(t.id, new Set()).get(t.id)).add(f);
+const SEED_BYTES = 2 * 1024 * 1024 - 16 * 1024;
+function atClock(period) {
+  const c = NAT.clocks.find(x => x.name === (period.synthetic ? '2026-12' : period.name)), hours = period.name === '2026-12' ? 24 : 6, out = {};
+  if (!period.synthetic && ms(c.clock) !== period.clockMs) throw Error('The clock of ' + period.name + ' is not the second collection\'s');
+  out.issuances = c.issuances.map(({ pages, ...i }) => { PROV.issuances[i.id] = { label: 'real', source: 'noaa-nws-iem', pages: pages.map(natPage) }; return { ...i, daily: i.daily.map(lean) }; });
+  out.observations = c.observations.filter(o => ms(o.observed_at) > ms(c.clock) - hours * HOUR).map(({ page, ...o }) => {
+    const id = 'ob-' + SHORT[o.place_id] + '-' + compact(ms(o.observed_at));
+    PROV.observations[id] ??= { label: 'real', source: 'noaa-nws-iem', page: natPage(page) };
+    return { ...o, id };
+  });
+  out.alerts = period.synthetic ? [] : c.threads.map(t => {
+    PROV.alerts[t.id] = { label: 'mixed', source: 'noaa-nws-iem', page: natPage(t.page), ...mixedAlert([...CHANGED.get(t.id) ?? []].sort()) };
+    return { id: t.id, source_id: t.source_id, category: t.category, zone_ids: t.zone_ids, ...(t.polygon ? { polygon: t.polygon } : {}), messages: t.messages.map(m => Object.fromEntries(KEEP_MESSAGE.filter(k => m[k] !== undefined).map(k => [k, m[k]]))) };
+  });
+  const record = (x, source) => { const { page, ...r } = x; PROV.national[r.id] = r.note ? { label: 'mixed', source, page: natPage(page), fields: ['text', 'note'], reason: (r.type === 'CWF' ? 'A coastal waters forecast has a segment for each of the office\'s marine zones (9 to 22 KB): the seeds keep its synopsis and the waters beside the office\'s forecast points here' : 'A fire weather forecast has a segment for each of the office\'s fire weather zones (14 to 146 KB): the seeds keep its discussion, its outlook and the segments of the office\'s forecast points here') + ', as published (note); a web address in them is written without its scheme and "www.".' } : { label: 'real', source, page: natPage(page) }; return r; };
+  out.products = c.products.filter(p => !p.further).map(p => record(p, 'noaa-nws-iem'));
+  // The other products and the points' drought classes are added to the finished seed, the products while they fit.
+  out.further = c.products.filter(p => p.further).map(({ further, ...p }) => ({ product: p, take: () => record(p, 'noaa-nws-iem') }));
+  out.drought = new Map(c.drought.map(({ place_id, page, ...x }) => [place_id, x]));
+  out.hazard_maps = [record(c.hazard_map, 'noaa-nws-iem')].map(h => ({ id: h.id, valid_at: h.valid_at, source: 'NWS watches, warnings and advisories in effect, as archived by the Iowa Environmental Mesonet', hazards: h.hazards }));
+  out.pictures = c.pictures.map(p => record(p, 'noaa-nws-iem'));
+  return out;
+}
+// Observations: the real ones of the period (the newest before it too, so that every place has current conditions), each
+// stored as its report; the App reads the values from it. The records file has them as dev/noaa.cjs read them.
+const OBS = REC.observations.map(o => {
+  const { place_id, source_id, observed_at, metar, page, ...values } = o, stored = { id: 'ob-' + SHORT[place_id] + '-' + compact(ms(observed_at)), place_id, source_id, observed_at, metar };
+  const read = reported(stored);
+  for (const [k, v] of Object.entries(values)) if (JSON.stringify(read[k]) !== JSON.stringify(v)) throw Error(stored.id + ': the report gives ' + k + ' ' + JSON.stringify(read[k]) + ', the records ' + JSON.stringify(v));
+  return { ...stored, page };
+});
 function realObservations(from, to) {
   const out = [], newest = new Map();
   for (const o of OBS) {
@@ -465,7 +548,7 @@ function realObservations(from, to) {
   for (const o of newest.values()) if (!out.some(x => x.place_id === o.place_id)) out.unshift(o);
   return out.map(({ page, ...o }) => {
     PROV.observations[o.id] = { label: 'real', source: 'noaa-nws-iem', page: pageOf(page) };
-    return { id: o.id, place_id: o.place_id, source_id: o.source_id, observed_at: o.observed_at, conditions: o.conditions, ...o };
+    return o;
   });
 }
 function synthObservations() {
@@ -497,13 +580,20 @@ const PRIVATE_LABEL = { label: 'synthetic' };
 function labels(seeds) {
   const out = new Map();
   const put = (id, label) => { const k = String(id), known = out.get(k); if (known && JSON.stringify(known) !== JSON.stringify(label)) throw Error('Two labels for ' + k); out.set(k, label); };
-  for (const p of WP.places) put(p.id, pageLabel('real', 'nws-api', [...p.pages.slice(1), p.pages[0]].map(pageOf), { reason_note: 'name, position and elevation as the Point Forecast Matrices print them; county, time zone, zones and station from api.weather.gov' }));
+  for (const o of NAT.world.offices) put(o.id, pageLabel('real', 'nws-api', o.pages.map(natPage)));
+  const found = 'zip_codes and towns, by which the search finds the point, from the Census Bureau\'s and GeoNames\' lists (source census-geonames)';
+  // The class of drought of a place is another source's: its weekly values are in a page of their own.
+  const dry = new Map(NAT.clocks[0].drought.map(x => [x.place_id, natPage(x.page)])), droughtNote = '; the drought class is the U.S. Drought Monitor\'s at the point (us-drought-monitor), on the newest map out by the seed\'s clock';
+  for (const p of NAT.world.places) if (!p.known) put(p.id, pageLabel('real', 'nws-api', [...p.pages.map(natPage), dry.get(p.id)], { reason_note: found + droughtNote }));
+  for (const z of NAT.world.zones) if (!WP.zones.some(x => x.id === z.id)) put(z.id, pageLabel('real', 'nws-api', z.pages.map(natPage)));
+  for (const p of WP.places) put(p.id, pageLabel('real', 'nws-api', [...[...p.pages.slice(1), p.pages[0]].map(pageOf), dry.get(p.id)], { reason_note: 'name, position and elevation as the Point Forecast Matrices print them; county, time zone, zones and station from api.weather.gov; ' + found + droughtNote }));
   for (const z of WP.zones) put(z.id, pageLabel('real', 'nws-api', z.pages.map(pageOf)));
   for (const s of seeds) {
     const d = s.seed;
     for (const i of d.issuances) put(i.id, labelOf(PROV.issuances, i.id));
     for (const o of d.observations) put(o.id, labelOf(PROV.observations, o.id));
     for (const a of d.alerts) put(a.id, labelOf(PROV.alerts, a.id));
+    for (const x of [...d.products, ...d.hazard_maps, ...d.pictures]) put(x.id, labelOf(PROV.national, x.id));
     for (const x of d.saved_places) put(x.label, PRIVATE_LABEL);
     for (const x of d.watches) put(x.id, PRIVATE_LABEL);
     for (const x of d.notices) put(x.id, PRIVATE_LABEL);
@@ -528,9 +618,10 @@ function files() {
   const kinds = map => ({ real: count(map, 'real'), mixed: count(map, 'mixed'), synthetic: count(map, 'synthetic') });
   const provenance = {
     schema: 'rainshadow.provenance.v2',
-    description: 'Where the forecasts, observations and alerts of the seeds come from. Each record\'s own label, source page and SHA-256 are in evidence/data/labels.json; this file gives the counts, the places and zones behind the dataset, the records the timeline asked for that no source had, and the seeds.',
-    real_records_until: REC.real_end, collection: REC.collection, counts: { issuances: kinds(PROV.issuances), observations: kinds(PROV.observations), alerts: kinds(PROV.alerts), left_out: PROV.left_out.length },
-    places: W.places.map(p => ({ id: p.id, name: p.name, region: p.region, zone_ids: p.zone_ids, station: p.station.id })), zones: W.zones,
+    description: 'Where the records of the seeds come from. Each record\'s own label, source page and SHA-256 are in evidence/data/labels.json; this file gives the counts, the places and zones behind the dataset, the records the timeline asked for that no source had, and the seeds.',
+    real_records_until: REC.real_end, collection: REC.collection, second_collection: NAT.collection, counts: { issuances: kinds(PROV.issuances), observations: kinds(PROV.observations), alerts: kinds(PROV.alerts), products: Object.keys(PROV.national).filter(k => !/^(hazards|radar|satellite)-/.test(k)).length, hazard_maps: Object.keys(PROV.national).filter(k => k.startsWith('hazards-')).length, pictures: Object.keys(PROV.national).filter(k => /^(radar|satellite)-/.test(k)).length, left_out: PROV.left_out.length },
+    offices: W.offices.map(o => ({ id: o.id, name: o.name, points: W.places.filter(p => p.office_id === o.id).length })),
+    places: W.places.map(p => ({ id: p.id, name: p.name, region: p.region, office_id: p.office_id, zone_ids: p.zone_ids, station: p.station.id })), zones: W.zones,
     left_out: PROV.left_out, seeds: sizes,
   };
   void real;
@@ -539,25 +630,37 @@ function files() {
   const def = seeds.find(x => 'seeds/' + x.name + '.json' === DEFAULT).seed;
   const dataset = {
     schema_version: 'pale.dataset.v1', dataset_id: 'rainshadow-full-window', version: VERSION,
-    description: 'Full-window evaluation dataset for Rainshadow: one account\'s use of the app from 1 January 2025 to 31 December 2026 for six forecast points of the National Weather Service\'s Denver/Boulder and San Francisco Bay Area offices (Granby, Rocky Mountain Airport and Copper Mountain in Colorado; San Francisco, Oakland and Livermore airports in California), in ' + seeds.length + ' seeds, one a month (datasets/full-window/seeds/, each with its clock in clocks.json). Until the dataset clock, 17 December 2026 at 20:00 in Denver, every forecast, observation, air-quality forecast and alert is a real record of those points, their stations, zones and AirNow reporting areas, as published; the account (saved places, preferences, watches, acknowledgements) and the notices and activity the App writes from it are synthetic, and so is every record after the clock (the last seed). The default seed (fixtures.seed in app.json) is ' + DEFAULT + '; expected_counts are its records. The smoke-test fixture fixtures/minimal.json is synthetic and separate.',
-    record_source_ids: ['noaa-nws-iem', 'nws-api', 'epa-airnow', 'rainshadow-dataset-generator'],
+    description: 'Full-window evaluation dataset for Rainshadow: one account\'s use of the App from 1 January 2025 to 31 December 2026, in ' + seeds.length + ' seeds, one a month (datasets/full-window/seeds/, each with its clock in clocks.json). The world is ' + W.places.length + ' forecast points of ' + W.offices.length + ' forecast offices of the National Weather Service (' + W.offices.map(o => o.name.replace(/^NWS /, '') + ' ' + W.places.filter(p => p.office_id === o.id).length).join('; ') + '); at every clock each point has its newest forecast, its station\'s reports and the alerts for its zones, each office its text products, and the nation its map of watches, warnings and advisories, a radar mosaic and a satellite picture. The account\'s own places are among six points of the Denver/Boulder and San Francisco Bay Area offices, for which the whole window is held: every alert, daily reports and the forecasts the account read. Until the dataset clock, 17 December 2026 at 20:00 in Denver, every one of these records is real, as published; the account (saved places, preferences, watches, acknowledgements) and the notices and activity the App writes from it are synthetic, and so are the records after the clock (the last seed). The default seed (fixtures.seed in app.json) is ' + DEFAULT + '; expected_counts are its records. The smoke-test fixture fixtures/minimal.json is synthetic and separate.',
+    record_source_ids: ['noaa-nws-iem', 'nws-api', 'epa-airnow', 'us-drought-monitor', 'census-geonames', 'rainshadow-dataset-generator'],
     sources: [{
       source_id: 'noaa-nws-iem', kind: 'collected',
-      description: 'National Weather Service records as the Iowa Environmental Mesonet archives them, 1 January 2025 to 17 December 2026: Point Forecast Matrices and Zone Forecast Products of the Denver/Boulder and San Francisco Bay Area offices (the forecast office\'s issuances), GFS MOS guidance for the stations, the ASOS reports of the six stations (KGNB, KBJC, KCCU, KSFO, KOAK, KLVK) and every watch, warning and advisory (VTEC event) of the eight public zones and three fire weather zones, with all their products.',
+      description: 'National Weather Service records as the Iowa Environmental Mesonet archives them, 1 January 2025 to 17 December 2026. For the account\'s six points: Point Forecast Matrices and Zone Forecast Products of the Denver/Boulder and San Francisco Bay Area offices (the forecast office\'s issuances), GFS MOS guidance, the ASOS reports of their stations (KGNB, KBJC, KCCU, KSFO, KOAK, KLVK) and every watch, warning and advisory (VTEC event) of eight public zones and three fire weather zones, with all their products. For all ' + W.places.length + ' points of the ' + W.offices.length + ' offices, at each of the ' + NAT.clocks.length + ' clocks: the matrices and zone forecasts in effect, the station reports of the 24 hours before, the VTEC events in effect or announced for the points\' zones and counties, the text products of the offices (forecast discussions, hazardous weather outlooks, aerodrome, climate, marine, surf zone, fire weather and recreational forecasts, river, buoy, storm, drought and balloon reports, as far as an office issues them) and of the national centers (convective and fire weather outlooks to day 8, short range, extended, rainfall, snow, monthly and seasonal discussions, tropical outlooks, coded surface charts, offshore and high seas forecasts, convective SIGMETs, the UV index, tsunami messages, space weather), the map of every watch, warning and advisory in the nation, the NEXRAD mosaic and a GOES infrared picture.',
       uri: 'https://mesonet.agron.iastate.edu/', license: 'Public domain: works of the U.S. National Weather Service (17 U.S.C. 105), as archived by the Iowa Environmental Mesonet', usage: 'permitted',
-      collection: { method: 'Requested with the account owner\'s browser from the archive (api/1/nws/afos/list.json, api/1/nwstext, api/1/mos.json, cgi-bin/request/asos.py, json/vtec_events_byugc.py, json/vtec_event.py) into a raw folder kept outside the repository (' + REC.collection.pages + ' pages; every record\'s page and its SHA-256 are in evidence/data/labels.json); read by dev/noaa.cjs into sources/noaa-records.json.gz.', collected_at: REC.collection.first_page_at },
+      collection: { method: 'Requested with the account owner\'s browser from the archive (api/1/nws/afos/list.json, api/1/nwstext, api/1/mos.json, cgi-bin/request/asos.py, json/vtec_events_byugc.py, json/vtec_event.py) into a raw folder kept outside the repository: ' + REC.collection.pages + ' pages on ' + REC.collection.first_page_at.slice(0, 10) + ', read by dev/noaa.cjs into sources/noaa-records.json.gz, and ' + NAT.collection.pages + ' pages on ' + NAT.collection.first_page_at.slice(0, 10) + ' and ' + NAT.collection.last_page_at.slice(0, 10) + ' (UTC; also api/1/vtec/county_zone.json, api/1/vtec/events_status.json, the n0q radar service and the GOES archive), read by dev/national.cjs into sources/national-records.json.gz. Every record\'s page and its SHA-256 are in evidence/data/labels.json.', collected_at: REC.collection.first_page_at },
       generation: null,
     }, {
       source_id: 'nws-api', kind: 'collected',
-      description: 'The National Weather Service\'s API records of the points, stations, forecast and fire weather zones and counties (names, positions, zone outlines for the maps) and its forecast icons, used for the places\' names, regions, zones and stations and for the pages\' pictures.',
+      description: 'The National Weather Service\'s API records of the forecast offices, points, stations, forecast and fire weather zones and counties, and its forecast icons: the offices\' names, addresses and telephones, the places\' regions, zones and stations, and the pages\' weather pictures.',
       uri: 'https://api.weather.gov/', license: 'Public domain: works of the U.S. National Weather Service', usage: 'permitted',
-      collection: { method: 'Requested with the account owner\'s browser (api.weather.gov/points, /stations, /zones/forecast, /zones/fire, /zones/county, /icons) into the same raw folder.', collected_at: REC.collection.first_page_at },
+      collection: { method: 'Requested with the account owner\'s browser (api.weather.gov/points, /stations, /offices, /zones/forecast, /zones/fire, /zones/county, /icons) into the same raw folder, on the same two days.', collected_at: REC.collection.first_page_at },
       generation: null,
     }, {
       source_id: 'epa-airnow', kind: 'collected',
-      description: 'AirNow\'s air-quality forecasts (AQI) of the reporting areas San Francisco, Oakland and Livermore, from the daily reportingarea.dat files, the days forecast with an AQI number (the days given only a category, and Colorado\'s forecasts, which give categories only, are left out).',
-      uri: 'https://files.airnowtech.org/airnow/', license: 'Public U.S. EPA AirNow data, used under the AirNow Data Use Guidelines: preliminary data; credit to the reporting agency (Bay Area Air District) and the EPA AirNow program', usage: 'permitted',
+      description: 'AirNow\'s air-quality forecasts (AQI) of the reporting areas Oakland, Livermore, San Francisco and, on three days, Rocky Mountain National Park, from the daily reportingarea.dat files, the days forecast with an AQI number (the days given only a category, and Denver-Boulder\'s forecasts, which give categories only, are left out).',
+      uri: 'https://files.airnowtech.org/airnow/', license: 'Public U.S. EPA AirNow data, used under the AirNow Data Use Guidelines: preliminary data; credit to the reporting agencies (Bay Area Air District, National Park Service) and the EPA AirNow program', usage: 'permitted',
       collection: { method: 'Range requests on files.airnowtech.org/airnow/YYYY/YYYYMMDD/reportingarea.dat with the account owner\'s browser, into the same raw folder.', collected_at: REC.collection.first_page_at },
+      generation: null,
+    }, {
+      source_id: 'us-drought-monitor', kind: 'collected',
+      description: 'The class of the U.S. Drought Monitor (D0 to D4, or none) at each of the ' + W.places.length + ' forecast points on its weekly maps from 24 December 2024 to 15 December 2026; a seed has the newest map published by its clock.',
+      uri: 'https://droughtmonitor.unl.edu/', license: 'Free to use with credit: the U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the U.S. Department of Agriculture and the National Oceanic and Atmospheric Administration; credited on the About page', usage: 'permitted',
+      collection: { method: 'Requested by position from the Iowa Environmental Mesonet (api/1/usdm_bypoint.json) with the account owner\'s browser, into the same raw folder.', collected_at: NAT.collection.last_page_at },
+      generation: null,
+    }, {
+      source_id: 'census-geonames', kind: 'collected',
+      description: 'The ZIP codes and towns each forecast point is the nearest point of, by which the place search finds it: the U.S. Census Bureau\'s ZIP Code Tabulation Areas and GeoNames\' cities of 4,000 people or more, each within 20 km of the point (a point with none has its nearest ZIP code).',
+      uri: 'https://www.geonames.org/', license: 'ZIP codes: public domain (U.S. Census Bureau). Towns: GeoNames, CC BY 4.0; credited on the About page', usage: 'permitted',
+      collection: { method: 'The Census Bureau\'s gazetteer file through the npm package us-zip-centroids 1.2.0 and GeoNames\' cities through the npm package all-the-cities 3.1.0.', collected_at: NAT.collection.first_page_at },
       generation: null,
     }, {
       source_id: 'rainshadow-dataset-generator', kind: 'synthetic',
@@ -567,14 +670,16 @@ function files() {
         parameters: { seeds: seeds.length, default_seed: DEFAULT, clock: CLOCK, end_clock: END_CLOCK, provenance: provenance.counts } },
     }],
     transformations: [
-      'Reading (dev/noaa.cjs): forecast rows at the hours the Point Forecast Matrices and GFS MOS give them, in their units (degrees F, mph or knots, inches); a 12-hour (PFM) or 6-hour (MOS) chance of precipitation and amount on the rows of the period it covers, marked with its length; gusts only where forecast; the day and night words of the Zone Forecast Product\'s periods, each period on its date by its name; observations as the METAR reports give them (degrees C, knots, statute miles, inches of mercury), with the report itself; every alert product a message of its event\'s thread, its own headline and text.',
+      'Reading (dev/noaa.cjs): forecast rows at the hours the Point Forecast Matrices and GFS MOS give them, in their units (degrees F, mph or knots, inches); a 12-hour (PFM) or 6-hour (MOS) chance of precipitation and amount on the rows of the period it covers, marked with its length; gusts only where forecast; the day and night words of the Zone Forecast Product\'s periods, each period on its date by its name; observations as the METAR reports give them (degrees C, knots, statute miles, inches of mercury), with the report itself; every alert product a message of its event\'s thread, its own headline and text, its zone line and event codes; a text product whole, as issued.',
+      'Stored short, read the same: a forecast\'s hours as the lines the matrices print (src/rows.cjs), a station\'s report as its METAR alone (src/metar.cjs), a period\'s headline as the first sentence of its words. The fire weather forecasts keep their discussion, outlook and the segments of the points\' zones, the coastal waters forecasts of five offices their synopsis and the waters beside the points, and say so (label mixed).',
       'Changed values, named per record in evidence/data/labels.json (label mixed): alert messages\' CAP severity, urgency and certainty, set from the event type because the archive keeps the text products, not their CAP messages; web addresses in alert texts written without "https://", "http://" or "www."; AirNow forecasts\' time of day (AirNow gives the issue date only).',
       'Selection: the forecasts the account\'s history and a steady schedule ask for (the newest issued by each time), every forecast office issuance of the last week, the report nearest noon of every day, every report of the last three days, hourly reports of two Task weeks and of the account\'s watch windows, and every alert thread of the zones (' + REC.collection.alert_events + ' events).',
-      'Seeds: the replay is cut into one seed a month; each holds its month\'s records, the records they refer to and the latest forecast of each place and source, with the account as it was at the month\'s clock (compact JSON).',
+      'Selection for all ' + W.places.length + ' points, the same rule at every clock: the matrices and the zone forecast in effect at the clock; the hourly reports before it (24 hours in the default seed, six in the others); every VTEC event in effect or announced for the points\' public and fire zones and counties; of each product type the newest issued before the clock (the three newest discussions of the Denver/Boulder and San Francisco Bay Area offices); the hazard map, the drought classes and the pictures of the clock. The products of the third round (evening of 27 December 2026) go in in a fixed order while a seed stays 16 KiB below the 2 MiB of one request; those that no longer fit are listed in sources/provenance.json (left_out).',
+      'Seeds: the replay is cut into one seed a month; each holds its month\'s records, the records they refer to and the latest forecast of each place and source, with the account as it was at the month\'s clock (compact JSON), and the second collection\'s records at that clock.',
     ],
     expected_counts: { records: plugin.objects(def).length, assets: 0 },
     quality_policy: { duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared' },
-    review: { status: 'pending', reviewer: null, notes: 'Automated checks (the seed rules after every replayed event, the seed schema per seed, dev/noaa.cjs --check against the raw folder, dev/coverage.cjs, the env-real-data check, tests/dataset.integration.cjs) do not replace human review of the reading of the products and of the account\'s history.' },
+    review: { status: 'pending', reviewer: null, notes: 'Automated checks (the seed rules after every replayed event, the seed schema per seed, dev/noaa.cjs --check and dev/national.cjs --check against the raw folder, dev/coverage.cjs, the env-real-data check, tests/dataset.integration.cjs) do not replace human review of the reading of the products and of the account\'s history.' },
   };
   out['contribution/dataset.json'] = JSON.stringify(dataset, null, 2) + '\n';
   return out;

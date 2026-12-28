@@ -17,7 +17,8 @@
 // they are set from the event's type) and web addresses in the alert texts, written without "https://" or "www.".
 const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), crypto = require('node:crypto');
 const { isoAt, localDate, localMinutes, addDays, localToInstant } = require('../src/util.cjs');
-const T = require('./nws-text.cjs'), METAR = require('./metar.cjs');
+const { headlineOf } = require('../src/rows.cjs');
+const T = require('./nws-text.cjs'), METAR = require('../src/metar.cjs');
 
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'datasets/full-window/sources/noaa-records.json.gz');
 const IEM = 'https://mesonet.agron.iastate.edu', NWS_API = 'https://api.weather.gov';
@@ -56,14 +57,17 @@ let FETCHED = null;   // raw path -> { url, fetched_at }
 function fetchLog() {
   const out = {};
   for (const f of ['fetch-log.json', 'fetch-log-2.json']) if (exists(f)) for (const x of json(f).index) out[x.path] = { url: x.url, fetched_at: x.fetched_at };
+  // The collections of 27 December 2026 (dev/national.cjs reads them) are the folders r7 and r8 of the same raw folder.
+  if (exists('r7/fetch-log-3.json')) for (const x of json('r7/fetch-log-3.json').index) out['r7/' + x.path] = { url: x.url, fetched_at: x.fetched_at };
+  if (exists('r8/fetch-log-4.json')) for (const x of json('r8/fetch-log-4.json').index) out['r8/' + x.path] = { url: x.url, fetched_at: x.fetched_at };
   return out;
 }
+function open(dir) { RAW = path.resolve(dir); FETCHED = fetchLog(); Object.assign(EVENT_NAMES, EVENT_TYPES); }
 const page = rel => ({ page: rel, sha256: sha256(rel), url: FETCHED[rel]?.url ?? null, collected_at: FETCHED[rel]?.fetched_at ?? null });
 
 // ---- small helpers ---------------------------------------------------------------------------------------------------
 const tzOf = wfo => (wfo === 'BOU' ? DENVER : LA);
 const num = s => (s === undefined || s === null || s === '' || isNaN(+s) ? null : +s);
-const sentence = text => { const m = /^(.*?[.!?])(\s|$)/.exec(text); return (m ? m[1] : text).replace(/[.!?]$/, '').trim(); };
 const clip = (s, n) => (s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…');
 const SKY_OF = { CL: 'clear', FW: 'mostly_clear', SC: 'partly_cloudy', B1: 'mostly_cloudy', B2: 'mostly_cloudy', BK: 'mostly_cloudy', OV: 'cloudy' };
 const COMPASS = new Set(['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']);
@@ -207,7 +211,7 @@ function pfmDays(m, periods, tz) {
   for (const e of maxmin) { const [d, half] = dayOf(e); get(d)[half === 'day' ? 'high_f' : 'low_f'] = e.v; }
   for (const e of pop) { const [d, half] = dayOf(e); get(d)[half === 'day' ? 'pop_day' : 'pop_night'] = e.v; }
   for (const p of periods) {
-    const r = get(p.date), first = clip(sentence(p.text), 160), words = clip(p.text, 1200);
+    const r = get(p.date), first = headlineOf(p.text), words = clip(p.text, 1200);
     if (p.half === 'day' && !r.summary) Object.assign(r, { day_name: p.name, headline: first, summary: words });
     if (p.half === 'night' && !r.night_summary) Object.assign(r, { night_name: p.name, night_headline: first, night_summary: words });
   }
@@ -337,53 +341,54 @@ function unlink(text) {
   return { text: out, changed };
 }
 const titleCase = s => s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
-function alertThreads(world) {
+// The threads of one event for a set of zones: one per group of zones that always share a segment. idOf names a thread
+// from the event's base ID, whether the event is split, and the group's zones.
+const baseId = e => 'al-' + String(e.year) + '-' + e.wfo.toLowerCase() + '-' + (e.phenomena + '-' + e.significance).toLowerCase() + '-' + String(e.etn).padStart(4, '0');
+function threadsOf(e, ours, tz, { idOf, until = REAL_END, page: pageRel = null }) {
+  const ev = { wfo: e.wfo, phenomena: e.phenomena, significance: e.significance, eventid: e.etn };
+  const name = (e.report?.text && titleCase(T.header(e.report.text).title || '')) || null;
+  const products = [e.report, ...(e.svs || [])].filter(p => p && p.text).map(p => ({ id: p.product_id, text: p.text, h: T.header(p.text) })).filter(p => p.h.at).sort((a, b) => a.h.at - b.h.at);
+  const zones = e.ugcs.map(u => u.ugc).filter(z => ours.has(z));
+  if (!zones.length) return [];
+  const eventName = EVENT_NAMES[e.phenomena + '.' + e.significance] || (e.ph_name ? e.ph_name + ' ' + e.sig_name : name);
+  // The messages each of the zones received: for every product, the segment that names the zone.
+  const perZone = new Map();
+  for (const z of zones) {
+    const msgs = [];
+    for (const p of products) {
+      const seg = T.segments(p.text).find(s => s.zones.includes(z));
+      const f = seg && T.vtecSegment(seg, ev);
+      if (!f) continue;
+      msgs.push({ p, f, zonesInSegment: seg.zones.filter(x => ours.has(x)).sort() });
+    }
+    perZone.set(z, msgs);
+  }
+  // Zones that always share a segment share a thread.
+  const groups = new Map();
+  for (const [z, msgs] of perZone) {
+    if (!msgs.length) continue;
+    const key = msgs.map(m => m.p.id + ':' + m.zonesInSegment.join(',')).join('|');
+    if (!groups.has(key)) groups.set(key, { zones: [], msgs });
+    groups.get(key).zones.push(z);
+  }
+  return [...groups.values()].map(g => { const id = idOf(baseId(e), groups.size > 1, g.zones); return { id, thread: toThread(id, e, eventName, g, tz, until, pageRel) }; });
+}
+function alertThreads() {
   const ours = new Set([...PUBLIC_ZONES, ...FIRE_ZONES]), out = [], skipped = [];
   for (const f of list('vtec/events')) {
-    const e = json('vtec/events/' + f), ev = { wfo: e.wfo, phenomena: e.phenomena, significance: e.significance, eventid: e.etn };
-    const tz = tzOf(e.wfo), name = (e.report?.text && titleCase(T.header(e.report.text).title || '')) || null;
-    const products = [e.report, ...(e.svs || [])].filter(p => p && p.text).map(p => ({ id: p.product_id, text: p.text, h: T.header(p.text) })).filter(p => p.h.at).sort((a, b) => a.h.at - b.h.at);
-    const zones = e.ugcs.map(u => u.ugc).filter(z => ours.has(z));
-    if (!zones.length) continue;
-    const eventName = EVENT_NAMES[e.phenomena + '.' + e.significance] || (e.ph_name ? e.ph_name + ' ' + e.sig_name : name);
-    // The messages each of our zones received: for every product, the segment that names the zone.
-    const perZone = new Map();
-    for (const z of zones) {
-      const msgs = [];
-      for (const p of products) {
-        const seg = T.segments(p.text).find(s => s.zones.includes(z));
-        const f2 = seg && T.vtecSegment(seg, ev);
-        if (!f2) continue;
-        msgs.push({ p, f: f2, zonesInSegment: seg.zones.filter(x => ours.has(x)).sort() });
-      }
-      perZone.set(z, msgs);
-    }
-    // Zones that always share a segment share a thread.
-    const groups = new Map();
-    for (const [z, msgs] of perZone) {
-      if (!msgs.length) continue;
-      const key = msgs.map(m => m.p.id + ':' + m.zonesInSegment.join(',')).join('|');
-      if (!groups.has(key)) groups.set(key, { zones: [], msgs });
-      groups.get(key).zones.push(z);
-    }
-    const base = 'al-' + String(e.year) + '-' + e.wfo.toLowerCase() + '-' + (e.phenomena + '-' + e.significance).toLowerCase() + '-' + String(e.etn).padStart(4, '0');
-    const split = groups.size > 1;
-    for (const g of groups.values()) {
-      const id = base + (split ? '-' + g.zones.slice().sort()[0].toLowerCase() : '');
-      const thread = toThread(id, e, eventName, g, tz, world);
-      if (thread) out.push(thread); else skipped.push(id);
-    }
+    const e = json('vtec/events/' + f);
+    for (const { id, thread } of threadsOf(e, ours, tzOf(e.wfo), { idOf: (base, split, zones) => base + (split ? '-' + zones.slice().sort()[0].toLowerCase() : '') })) if (thread) out.push(thread); else skipped.push(id);
   }
   return { threads: out.sort((a, b) => Date.parse(a.messages[0].sent_at) - Date.parse(b.messages[0].sent_at) || (a.id < b.id ? -1 : 1)), skipped };
 }
 const EVENT_NAMES = {};
-function toThread(id, e, eventName, g, tz) {
+function toThread(id, e, eventName, g, tz, until = REAL_END, pageOf = null) {
   const cap = capOf(e.phenomena, e.significance), messages = [], pages = [], changed = new Set();
   const expire = Math.max(...e.ugcs.filter(u => g.zones.includes(u.ugc)).map(u => Date.parse(u.utc_expire) || 0));
   let onset = null, ends = null;
   for (const { p, f } of g.msgs) {
     const sent = p.h.at;
-    if (sent > REAL_END) break;
+    if (sent > until) break;
     const last = messages[messages.length - 1];
     if (last && last.type === 'cancel') break;
     const type = !messages.length ? 'alert' : f.action === 'CAN' ? 'cancel' : 'update';
@@ -400,7 +405,8 @@ function toThread(id, e, eventName, g, tz) {
       message_id: id + '-' + new Date(sent).toISOString().slice(0, 16).replace(/[-:T]/g, ''), type, sent_at: isoAt(sent, tz),
       ...(type === 'cancel' ? {} : { event: eventName, ...cap, onset: isoAt(onset, tz), ends: isoAt(ends, tz) }),
       headline: clip(headline, 300), description: clip(d.text, 8000), ...(ins.text ? { instruction: clip(ins.text, 4000) } : {}),
-      product_id: p.id, action: f.action, vtec: f.vtec, title: clip(p.h.title || '', 160) || undefined, office: p.h.office || undefined, issued: f.issued || p.h.issued || undefined, areas: f.areas ? clip(f.areas, 2000) : undefined,
+      product_id: p.id, action: f.action, vtec: f.vtec, title: clip(p.h.title || '', 160) || undefined, office: p.h.office || undefined, issued: f.issued || p.h.issued || undefined,
+      ugc: clip(f.ugc, 600), codes: clip(f.codes, 800) || undefined, areas: f.areas ? clip(f.areas, 2000) : undefined,
     };
     for (const k of Object.keys(message)) if (message[k] === undefined) delete message[k];
     // One message per minute: a later product of the same minute (a correction) stands for both.
@@ -411,7 +417,7 @@ function toThread(id, e, eventName, g, tz) {
   return {
     id, source_id: 'nws', category: CATEGORY[e.phenomena] ?? 'other', zone_ids: g.zones.slice().sort(), messages,
     vtec: [e.wfo, e.phenomena, e.significance, String(e.etn).padStart(4, '0'), e.year].join('.'), changed: [...changed], products: pages,
-    page: 'vtec/events/' + [e.wfo, e.phenomena, e.significance, e.etn, e.year].join('.') + '.json',
+    page: pageOf ?? 'vtec/events/' + [e.wfo, e.phenomena, e.significance, e.etn, e.year].join('.') + '.json',
   };
 }
 
@@ -457,8 +463,6 @@ function convert(rawDir, { parsedOut = null } = {}) {
     for (const [placeId, rs] of Object.entries(reports)) for (const r of rs) line('observations', 'noaa-nws-iem', r.page, isoAt(r.t, 'UTC'), { place_id: placeId, metar: r.metar.slice(0, 12) });
     // One line per alert message (a product's segment for the thread): the seed's alert threads are made of them.
     for (const t of threads) for (const m of t.messages) line('alerts', 'noaa-nws-iem', t.page, m.sent_at, { thread: t.id, event: m.event, action: m.action, product_id: m.product_id, zone_ids: t.zone_ids.join(' ') });
-    for (const pl of w.places) line('places', 'nws-api', pl.pages[1] || pl.pages[0], null, { name: pl.name, region: pl.region });
-    for (const z of w.zones) line('zones', 'nws-api', 'nws/zones/' + z.id + '.json', null, { name: z.name, type: z.type });
   }
   return { world: w, pfo, mos, air, threads, skipped, reports, parsed };
 }
@@ -521,7 +525,7 @@ function records(out) {
   const air = out.air.map(a => ({ ...strip(a), pages: a.pages.map(ref) }));
   const threads = out.threads.map(t => ({ ...strip(t), page: ref(t.page) }));
   const observations = selectObservations(out.reports, out.world).map(o => ({ ...strip(o), page: ref(o.page) }));
-  const files = Object.entries(FETCHED);
+  const files = Object.entries(FETCHED).filter(([rel]) => !/^r[78]\//.test(rel));
   return {
     schema: 'rainshadow.noaa-records.v2',
     description: 'The real records of the full-window dataset as dev/noaa.cjs reads them from the raw pages (kept outside the repository). pages lists each raw page a record was read from with its SHA-256; records name them by index.',
@@ -535,7 +539,8 @@ function records(out) {
   };
 }
 
-module.exports = { convert, records, POINTS, PUBLIC_ZONES, FIRE_ZONES, SOURCES, REAL_END, START, OUT, observationOf, placePeriods, pfmRows, pfmDays };
+module.exports = { open, page, json, read, exists, list, threadsOf, placePeriods, unlink, EVENT_TYPES, HOUR,
+  convert, records, POINTS, PUBLIC_ZONES, FIRE_ZONES, SOURCES, REAL_END, START, OUT, observationOf, pfmRows, pfmDays };
 
 if (require.main === module) {
   const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };

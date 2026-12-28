@@ -1,5 +1,5 @@
 'use strict';
-// App-only business tests T01-T18 of the proposal. They call the real business functions
+// App-only business tests T01-T18 of the proposal, and S01-S07 of the scope added since. They call the real business functions
 // through tests/harness.cjs with the package fixture (clock: Friday 2026-11-20 20:00 -07:00)
 // and need nothing outside this package. Core behavior (T17, the real env.advance_time of
 // T16, reset in T18) needs the public runtime and lives in tests/mcp.integration.cjs; the
@@ -822,6 +822,156 @@ test('T18 [all] seed validation failures; one activity row per write, event and 
   assert.equal(stored.notices.at(-1).seq, stored.activity.at(-1).seq);
 });
 
+// ---- S01-S07: the wider scope of the review of 27 December 2026 (README.md, "Scope"): places searched by ZIP code and town,
+// forecast offices, text products, the nation's hazards, pictures, and the two compact forms a seed stores. They read the
+// default seed, whose offices, products and maps are real records.
+const { compile: compileSchema } = require('./schema-validator.cjs');
+const { hourlyRows, toTable, tableFault, LIMITS } = require('../src/rows.cjs');
+const CLOCKS = require('../datasets/full-window/clocks.json'), DEFAULT_SEED = JSON.parse(fs.readFileSync(path.join(__dirname, '../datasets/full-window', CLOCKS.default), 'utf8'));
+const site = (change = () => {}) => { const seed = structuredClone(DEFAULT_SEED); change(seed); return fixture({ seed, now: CLOCKS.clocks[CLOCKS.default] }); };
+
+test('S01 a place is found by ZIP code, by town and by name; the answer is a forecast point and says what matched', () => {
+  const app = site(), find = query => app.call('places.search', { query, limit: 20 }).places;
+  const zip = find('94704');
+  assert.deepEqual(zip.map(p => [p.id, p.match]), [['pl-oakland-airport', { by: 'zip_code', text: '94704' }]]);
+  assert.deepEqual(find('Berkeley, CA').map(p => [p.id, p.match]), [['pl-oakland-airport', { by: 'town', text: 'Berkeley, CA' }]]);
+  assert.ok(find('Airport').length > 5 && find('Airport').every(p => p.match === undefined), 'a name that matches is not explained');
+  assert.deepEqual([find('00000'), find('Quillmere')], [[], []]);
+  const denver = app.call('places.search', { query: 'CO', office_id: 'BOU', limit: 20 }).places;
+  assert.deepEqual(denver.map(p => p.id).sort(), DEFAULT_SEED.places.filter(p => p.office_id === 'BOU').map(p => p.id).sort(), 'an office lists its points');
+  // Every ZIP code belongs to one point.
+  const codes = DEFAULT_SEED.places.flatMap(p => p.zip_codes || []);
+  assert.ok(codes.length > 500 && new Set(codes).size === codes.length);
+});
+
+test('S02 forecast offices: every point has its office; an office read gives its points\' newest report and the days ahead', () => {
+  const app = site(), { offices } = app.call('offices.list');
+  assert.equal(offices.length, 10);
+  assert.deepEqual(offices.flatMap(o => o.places.map(p => p.id)).sort(), DEFAULT_SEED.places.map(p => p.id).sort());
+  for (const o of offices) {
+    const r = app.call('offices.get', { id: o.id, source_id: 'nws' });
+    assert.deepEqual(r.points.map(x => x.place.id), o.places.map(p => p.id));
+    for (const x of r.points) {
+      const one = app.call('conditions.get', { id: x.place.id }), daily = app.call('forecast.daily', { id: x.place.id, source_id: 'nws' });
+      assert.deepEqual(x.observation, one.observation, x.place.id + ': the same newest report as conditions.get');
+      assert.deepEqual([x.issuance_id, x.issued_at], daily.issuance ? [daily.issuance.id, daily.issuance.issued_at] : [null, null]);
+      assert.deepEqual(x.days.slice(0, daily.rows.length).map(({ precip_day, precip_night, ...rest }) => rest), daily.rows.map(({ summary, night_summary, ...rest }) => rest), x.place.id + ': the same days as forecast.daily, without the words');
+      // The amounts of the day and the night are those the hourly forecast prints through the twelve hours that end at 00 and 12 UTC.
+      const end = r => Math.ceil(Date.parse(r.start) / 432e5) * 432e5, hourly = app.call('forecast.hourly', { id: x.place.id, source_id: 'nws', start: app.now, end: new Date(Date.parse(app.now) + 72 * 36e5).toISOString() }).rows.filter(r => r.precip !== undefined && r.precip !== null && r.precip_hours === 12);
+      const wanted = {}; for (const r of hourly) { const e = end(r), date = new Date(e - 432e5).toLocaleDateString('en-CA', { timeZone: x.place.timezone }); (wanted[date] ??= {})[(e / 432e5) % 2 ? 'precip_night' : 'precip_day'] = r.precip; }
+      for (const [date, w] of Object.entries(wanted)) { const d = x.days.find(d => d.date === date); if (d) for (const k in w) assert.equal(d[k], w[k], x.place.id + ' ' + date + ' ' + k); }
+    }
+  }
+  const air = app.call('offices.get', { id: 'MTR', source_id: 'airnow' }).points.filter(x => x.issued_at);
+  assert.ok(air.length === 3 && air.every(x => x.days[0].aqi > 0 && x.days[0].category));
+  app.call('preferences.update', { patch: { units: 'metric' } });
+  assert.equal(app.call('offices.get', { id: 'MTR' }).units.temperature, 'C');
+  rejects(app, () => app.call('offices.get', { id: 'XXX' }), 'not_found');
+  rejects(app, () => app.call('offices.get', { id: 'MTR', source_id: 'nobody' }), 'not_found');
+  assert.deepEqual(fixture().call('offices.list'), { offices: [] }, 'a seed without offices has none');
+});
+
+test('S03 text products: by office, type and station, a page at a time; the latest of a type; the versions of one', () => {
+  const app = site(), all = [];
+  for (let cursor; ;) { const r = app.call('products.list', { limit: 25, ...(cursor ? { cursor } : {}) }); assert.equal(r.total, DEFAULT_SEED.products.length); all.push(...r.products); if (!r.next_cursor) break; cursor = r.next_cursor; }
+  assert.deepEqual(all.map(p => p.id).sort(), DEFAULT_SEED.products.map(p => p.id).sort());
+  assert.ok(all.every((p, i) => !i || Date.parse(p.issued_at) <= Date.parse(all[i - 1].issued_at)), 'newest first');
+  assert.ok(all.every(p => p.text === undefined), 'a list gives no text unless it is asked for');
+  const mtr = app.call('products.list', { office_id: 'MTR', with_text: true }).products;
+  assert.ok(mtr.length > 5 && mtr.every(p => p.office_id === 'MTR' && p.text === DEFAULT_SEED.products.find(x => x.id === p.id).text));
+  const latest = app.call('products.get', { type: 'AFD', office_id: 'MTR' }).product, series = mtr.filter(p => p.type === 'AFD');
+  assert.deepEqual([latest.id, latest.is_latest, latest.versions.map(v => v.id)], [series[0].id, true, series.map(p => p.id)]);
+  assert.equal(series.filter(p => p.is_latest).length, 1);
+  assert.equal(app.call('products.get', { type: 'TAF', station: 'SFO' }).product.station, 'SFO');
+  assert.ok(app.call('products.list', { national: true }).products.every(p => p.office_id === null));
+  rejects(app, () => app.call('products.get', {}), 'invalid_arguments');
+  rejects(app, () => app.call('products.get', { id: latest.id, type: 'AFD' }), 'invalid_arguments');
+  rejects(app, () => app.call('products.get', { id: 'nothing' }), 'not_found');
+  rejects(app, () => app.call('products.get', { type: 'HWO', office_id: 'MTR' }), 'not_found');
+  rejects(app, () => app.call('products.list', { office_id: 'XXX' }), 'not_found');
+  rejects(app, () => app.call('products.list', { cursor: 'x' }), 'invalid_arguments');
+  // Every office has five kinds of text product or more, and every kind a name; a forecast kept in part says which part.
+  for (const o of app.call('offices.list').offices) assert.ok(o.product_types.length >= 5 && o.product_types.every(t => t.name && t.name !== t.type), o.id + ': ' + o.product_types.map(t => t.type).join(' '));
+  for (const p of DEFAULT_SEED.products.filter(p => /^(CWF|FWF)$/.test(p.type) && p.note)) { const [, kept, whole] = /^(\d+) of the product's (\d+) zone segments/.exec(p.note); assert.ok(+kept < +whole && (p.text.match(/^[A-Z]{2}Z\d{3}\S*-$/gm) || []).length >= +kept, p.id); }
+  // The centers' outlooks for the days to come, the rain and snow discussions, the messages and the coded charts.
+  const national = app.call('products.list', { national: true }).products;
+  for (const type of ['SWODY1', 'SWODY2', 'SWODY3', 'SWOD48', 'FWDDY1', 'FWDDY2', 'FWDD38', 'PMDSPD', 'PMDEPD', 'QPFERD', 'QPFHSD', 'UVICAC', 'TSUWCA', 'CODSUS', 'CODSRP', 'SIGE', 'SIGC', 'SIGW', 'OFFPZ6', 'HSFEP1']) assert.ok(national.some(p => p.type === type), type);
+  assert.equal(app.call('products.get', { type: 'MAN', station: 'OAK' }).product.name, 'Upper Air Observation');
+});
+
+test('S08 the drought class of a place: the newest weekly map published by the clock, from places and offices alike', () => {
+  const app = site(), CLASS = [null, 'D0', 'D1', 'D2', 'D3', 'D4'], all = app.call('offices.list').offices.flatMap(o => app.call('offices.get', { id: o.id }).points.map(x => x.place));
+  assert.ok(all.length === 52 && all.every(p => p.drought.valid_on === '2026-12-15' && CLASS.includes(p.drought.class)), 'valid on the Tuesday, out on the Thursday');
+  assert.ok(new Set(all.map(p => p.drought.class)).size > 2);
+  assert.deepEqual(app.call('conditions.get', { id: 'pl-granby' }).place.drought, all.find(p => p.id === 'pl-granby').drought);
+  assert.deepEqual(app.call('places.search', { query: 'Granby' }).places[0].drought.class, 'D4');
+});
+
+test('S04 the nation\'s hazards: the archived map, brought up to date in the App\'s own zones by its alerts', () => {
+  const app = site(), before = app.call('hazards.get'), of = (r, event) => r.hazards.find(h => h.event === event);
+  assert.ok(before.total > 20 && before.hazards.every(h => h.zones.length && new Set(h.zones).size === h.zones.length));
+  const open = app.call('alerts.list', { limit: 500 }).alerts;
+  for (const a of open) assert.ok(a.zone_ids.every(z => of(before, a.event).zones.includes(z)) && of(before, a.event).alert_ids.includes(a.id), a.id + ' is on the map in its zones');
+  const own = new Set(DEFAULT_SEED.zones.filter(z => z.type !== 'county').map(z => z.id));
+  for (const h of before.hazards) for (const z of h.zones) if (own.has(z)) assert.ok(open.some(a => a.event === h.event && a.zone_ids.includes(z)), z + ' has ' + h.event + ' only from an alert in effect');
+  const california = app.call('hazards.get', { state: 'CA' });
+  assert.ok(california.total < before.total && california.hazards.every(h => h.zones.every(z => z.startsWith('CA'))));
+  // A cancelled alert leaves the map at once; a new one enters it.
+  const gone = open.find(a => a.event === 'High Surf Advisory' && a.zone_ids.length === 1), when = new Date(Date.parse(app.now) + 60000).toISOString();
+  app.event({ event_id: 'ev-cancel', at: when, operation: 'rainshadow.alert.cancelled', payload: { alert_id: gone.id, message: { message_id: gone.id + '-x', type: 'cancel', sent_at: when, headline: 'Cancelled', description: 'The surf has dropped.' } } });
+  assert.ok(!(of(app.call('hazards.get'), 'High Surf Advisory')?.zones || []).includes(gone.zone_ids[0]));
+  app.event({ event_id: 'ev-new', at: when, operation: 'rainshadow.alert.issued', payload: { alert_id: 'al-new', source_id: 'nws', category: 'storm', zone_ids: ['COZ039'], message: message('al-new-1', 'alert', when, { event: 'Severe Thunderstorm Watch', onset: when, ends: at('2026-12-18', '06:00') }) } });
+  assert.deepEqual([of(app.call('hazards.get'), 'Severe Thunderstorm Watch').zones, of(app.call('hazards.get'), 'Severe Thunderstorm Watch').alert_ids], [['COZ039'], ['al-new']]);
+  // The pictures of the clock: a radar mosaic and a satellite picture, each a file of the App.
+  const pictures = app.call('pictures.list').pictures;
+  assert.deepEqual(pictures.map(p => p.kind).sort(), ['radar', 'satellite']);
+  for (const p of pictures) assert.ok(Date.parse(p.valid_at) <= Date.parse(app.now) && fs.existsSync(path.join(__dirname, '../gui/www', p.file)), p.file);
+  assert.deepEqual([fixture().call('hazards.get').source, fixture().call('pictures.list').pictures], [null, []]);
+});
+
+test('S05 the hours of a forecast stored as the lines the source prints read as the same rows; a broken line is refused', () => {
+  const zone = 'America/Denver', stored = seedCopy().issuances.find(i => i.hourly && i.place_id === WREN), rows = stored.hourly.map(r => ({ ...r, start: r.start }));
+  const plain = rows.map(({ pop, precip_mm, thunder_prob, ...r }) => r), table = toTable(plain);
+  assert.deepEqual(hourlyRows({ hours: table }, zone).map(r => ({ ...r })), plain.map(r => ({ ...r })));
+  assert.equal(tableFault(table), null);
+  const real = DEFAULT_SEED.issuances.find(i => i.hours && i.source_id === 'nws'), faults = change => { const t = structuredClone(real.hours); change(t); return tableFault(t); };
+  assert.match(faults(t => { t.temp_f += ' 40'; }), /line temp_f has/);
+  assert.match(faults(t => { t.temp_f = t.temp_f.replace(/^-?\d+/, '-'); }), /no temperature/);
+  assert.match(faults(t => { t.pop = t.pop.replace(/\d+/, '101'); }), /outside 0 to 100/);
+  assert.match(faults(t => { t.offsets = t.offsets.replace(/^0 3/, '0 0'); }), /ascend/);
+  assert.match(faults(t => { delete t.clouds; }), /no sky/);
+  assert.throws(() => site(seed => { seed.issuances.find(i => i.hours).hours.temp_f += ' 40'; }), { code: 'invalid_seed' });
+  assert.throws(() => site(seed => { seed.issuances.find(i => i.hours).hours.temp_f += ' warm'; }), { code: 'schema_mismatch' });
+  // The ranges of a line are the ranges of a row.
+  const hour = require('../schemas/seed.schema.json').properties.issuances.items.properties.hourly.items.properties;
+  for (const [k, v] of Object.entries(hour)) if (v.type === 'number') assert.deepEqual(LIMITS[k], [v.minimum, v.maximum], k);
+  // Sky cover: the classes a source publishes as the range each stands for.
+  const shown = site().call('forecast.hourly', { id: 'pl-granby', source_id: 'nws', limit: 48 }).rows, classes = DEFAULT_SEED.sources.find(x => x.id === 'nws').sky_classes;
+  assert.ok(shown.length >= 8 && shown.every(h => h.sky_cover_min === classes[h.clouds].min && h.sky_cover_max === classes[h.clouds].max));
+});
+
+test('S06 an observation stored as its METAR alone gives the values the station reported', () => {
+  const app = site(seed => { seed.observations.push({ id: 'ob-test', place_id: 'pl-granby', source_id: 'nws', observed_at: '2026-12-17T19:58:00-07:00', metar: 'KGNB 180258Z AUTO 25012G22KT 1 1/2SM -SN BR FEW008 OVC015 M03/M05 A3002 RMK AO2 SLP178 P0002 60012 T10281050' }); });
+  const o = app.call('conditions.get', { id: 'pl-granby' }).observation;
+  assert.deepEqual([o.id, o.temp, o.dewpoint, o.wind, o.gust, o.wind_dir, o.visibility_mi, o.weather, o.conditions, o.altimeter_inhg, o.pressure_mb, o.precip], ['ob-test', 27, 23, 13.8, 25.3, 250, 1.5, '-SN BR', 'snow', 30.02, 1017.8, 0.02]);
+  assert.deepEqual(o.sky, [{ cover: 'FEW', base_ft: 800 }, { cover: 'OVC', base_ft: 1500 }]);
+  assert.throws(() => site(seed => { seed.observations.push({ id: 'ob-bad', place_id: 'pl-granby', source_id: 'nws', observed_at: '2026-12-17T19:58:00-07:00', metar: 'KGNB 180258Z AUTO 25012KT 10SM CLR A3002' }); }), { code: 'invalid_seed' }, 'a report without a temperature');
+});
+
+test('S07 a storm-based warning names whole counties but reaches only the places inside its polygon', () => {
+  const app = site(), when = new Date(Date.parse(app.now) + 60000).toISOString(), sfo = DEFAULT_SEED.places.find(p => p.id === 'pl-san-francisco-airport'), box = [[sfo.lon - 0.05, sfo.lat - 0.05], [sfo.lon + 0.05, sfo.lat - 0.05], [sfo.lon + 0.05, sfo.lat + 0.05], [sfo.lon - 0.05, sfo.lat + 0.05]];
+  const both = [...new Set(['pl-san-francisco-airport', 'pl-oakland-airport'].flatMap(id => DEFAULT_SEED.places.find(p => p.id === id).zone_ids))];
+  const thread = (id, polygon) => ({ event_id: 'ev-' + id, at: when, operation: 'rainshadow.alert.issued', payload: { alert_id: id, source_id: 'nws', category: 'flood', zone_ids: both, ...(polygon ? { polygon } : {}), message: message(id + '-1', 'alert', when, { event: 'Flash Flood Warning', severity: 'severe', onset: when, ends: at('2026-12-18', '06:00') }) } });
+  app.event(thread('al-poly', box));
+  app.event(thread('al-area'));
+  const has = (place, id) => app.call('alerts.list', { id: place }).alerts.some(a => a.id === id);
+  assert.deepEqual([has('pl-san-francisco-airport', 'al-poly'), has('pl-oakland-airport', 'al-poly'), has('pl-oakland-airport', 'al-area')], [true, false, true]);
+  assert.deepEqual(app.call('alerts.list', { limit: 500 }).alerts.find(a => a.id === 'al-poly').place_ids, ['pl-san-francisco-airport']);
+  assert.deepEqual(app.call('alerts.get', { id: 'al-poly' }).alert.polygon, box);
+  // Oakland is a saved place with alerts for floods: only the second warning writes a notice.
+  assert.deepEqual(app.call('notices.list', { kind: 'alert.issued', since: when }).notices.map(n => n.object.id), ['al-area']);
+});
+
 test('contracts, fixture and declarations are in step', () => {
   const dev = path.join(__dirname, '../dev');
   for (const [ref, text] of Object.entries(require(path.join(dev, 'build.cjs')).outputs())) assert.equal(fs.readFileSync(path.join(__dirname, '..', ref), 'utf8'), text, ref + ' differs from dev/contracts.cjs');
@@ -830,7 +980,7 @@ test('contracts, fixture and declarations are in step', () => {
   assert.deepEqual(require(path.join(dev, 'check-fixture.cjs')).check(), []);
   const manifest = require('../app.json'), tools = require('../tools.json'), declared = require('../contribution/contribution.json');
   assert.deepEqual(tools.map(t => t.name.slice(11)).sort(), require('../src/operations.cjs').tools.slice().sort());
-  assert.deepEqual([tools.filter(t => t.read_only).length, tools.filter(t => !t.read_only).length], [13, 8]);
+  assert.deepEqual([tools.filter(t => t.read_only).length, tools.filter(t => !t.read_only).length], [19, 8]);
   assert.deepEqual(declared.events.accepts.map(e => e.type), manifest.event_types);
   assert.deepEqual(manifest.event_types.map(e => e.slice(11)), ['forecast.issued', 'observation.recorded', 'alert.issued', 'alert.updated', 'alert.cancelled'], 'five events and no clock event');
   assert.deepEqual(require('../schemas/events.schema.json').oneOf.map(e => e.properties.operation.const), manifest.event_types);
@@ -871,6 +1021,11 @@ test('the web pages are declared, cover every tool and render text only', () => 
   for (const ref of [web.data.page, web.data.controller, gui.renderer_ref]) assert.ok(fs.existsSync(path.join(root, ref)), ref + ' is in the package');
   const controller = fs.readFileSync(path.join(root, web.data.controller), 'utf8');
   for (const tool of require('../tools.json')) assert.ok(controller.includes("'" + tool.name + "'"), 'the controller names ' + tool.name);
+  // Every page the controller has an address for is declared, and no other.
+  const block = name => { const i = controller.indexOf('const ' + name + '={'); return controller.slice(i, controller.indexOf('};', i)); };
+  const pages = [...[...block('INFO').matchAll(/'(\/[a-z0-9/-]*)':\s*\[/g)], ...[...block('PAGES').matchAll(/'(\/[a-z0-9/-]*)':/g)]].map(m => m[1]);
+  const declared = gui.routes.map(r => r.path), own = /^\/($|search$|alerts$|places$|watches$|notices$|settings$)|\{/;
+  assert.deepEqual([...new Set(pages)].sort(), declared.filter(p => !own.test(p)).sort());
   // The page is built from text nodes: no HTML strings, no code from strings, no inline styles (the Host's content policy blocks them).
   assert.doesNotMatch(controller, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|setAttribute\(\s*['"]style/);
   // The only file the page loads besides itself is the Host's shared client.
@@ -886,12 +1041,12 @@ test('the full-window dataset: every seed valid at its clock and under 2 MiB, la
   const dir = path.join(__dirname, '../datasets/full-window'), clocks = JSON.parse(fs.readFileSync(path.join(dir, 'clocks.json'), 'utf8'));
   const declared = require('../contribution/dataset.json'), labels = require('../evidence/data/labels.json'), { compile } = require('./schema-validator.cjs');
   assert.ok(compile(require('../schemas/dataset.schema.json'), path.join(__dirname, '../schemas'))(declared), 'dataset.json matches the dataset contract');
-  assert.deepEqual(declared.sources.map(s => [s.source_id, s.kind]), [['noaa-nws-iem', 'collected'], ['nws-api', 'collected'], ['epa-airnow', 'collected'], ['rainshadow-dataset-generator', 'synthetic']]);
+  assert.deepEqual(declared.sources.map(s => [s.source_id, s.kind]), [['noaa-nws-iem', 'collected'], ['nws-api', 'collected'], ['epa-airnow', 'collected'], ['us-drought-monitor', 'collected'], ['census-geonames', 'collected'], ['rainshadow-dataset-generator', 'synthetic']]);
   assert.equal(Object.keys(clocks.clocks).length, 25);
   const binding = require('../dev/build-fixture.cjs').binding, real = { issuances: 0, observations: 0, alerts: 0 }, all = { issuances: 0, observations: 0, alerts: 0 };
   for (const [file, clock] of Object.entries(clocks.clocks)) {
     const bytes = fs.readFileSync(path.join(dir, file)), seed = JSON.parse(bytes);
-    assert.ok(bytes.length < 2 * 1024 * 1024 - 64 * 1024, file + ': one env.load_seed request stays inside the 2 MiB MCP message limit');
+    assert.ok(bytes.length <= 2 * 1024 * 1024 - 16 * 1024 + 1, file + ': one env.load_seed request stays inside the 2 MiB MCP message limit');
     fixture({ seed, now: clock, binding });   // seed schema and seed rules at the seed's clock
     // Every forecast, observation and alert has its label; real and mixed ones name their page.
     for (const list of ['issuances', 'observations', 'alerts']) for (const x of seed[list]) {

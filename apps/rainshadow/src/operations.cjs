@@ -1,7 +1,7 @@
 'use strict';
 // Tool dispatch. Handlers work on the copy Core supplies; a read never changes it.
 const { fail } = require('./util.cjs');
-const places = require('./places.cjs'), forecast = require('./forecast.cjs'), alerts = require('./alerts.cjs'), watches = require('./watches.cjs'), notices = require('./notices.cjs');
+const places = require('./places.cjs'), forecast = require('./forecast.cjs'), alerts = require('./alerts.cjs'), watches = require('./watches.cjs'), notices = require('./notices.cjs'), national = require('./national.cjs');
 const { log } = require('./diagnostics.cjs');
 
 const handlers = {
@@ -9,6 +9,7 @@ const handlers = {
   'forecast.issuances': forecast.issuances, 'forecast.hourly': forecast.hourly, 'forecast.daily': forecast.daily, 'conditions.get': forecast.conditions,
   'alerts.list': alerts.list, 'alerts.get': alerts.get, 'watches.list': watches.list, 'watches.get': watches.get,
   'notices.list': notices.list, 'preferences.get': places.getPreferences,
+  'offices.list': national.offices, 'offices.get': national.office, 'products.list': national.products, 'products.get': national.product, 'hazards.get': national.hazards, 'pictures.list': national.pictures,
   'places.save': places.save, 'places.update': places.update, 'places.remove': places.remove, 'preferences.update': places.updatePreferences,
   'alerts.acknowledge': alerts.acknowledge, 'watches.create': watches.create, 'watches.update': watches.update, 'watches.cancel': watches.cancel,
 };

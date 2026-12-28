@@ -42,16 +42,23 @@ const describe = (schema, description) => ({ ...schema, description });
 const NUM = { type: 'number' };
 
 // ---- stored records (seed / state data) -------------------------------------
-const zone = obj({ id, name: str(1, 300), type: en('public', 'fire'), office: str(1, 120), timezone: str(1, 60) }, ['id', 'name']);
+const zone = obj({ id, name: str(1, 300), type: en('public', 'fire', 'county'), office: str(1, 120), timezone: str(1, 60) }, ['id', 'name']);
 // A forecast point and, when its source names them, its position, its forecast office and the station whose reports
 // are its current conditions.
 const station = obj({ id: str(1, 8), name: str(1, 120), lat: num(-90, 90), lon: num(-180, 180), elevation_m: num(-500, 9000) }, ['id', 'name']);
 const PLACE_REQUIRED = ['id', 'name', 'region', 'timezone', 'zone_ids'];
-const place = obj({
+// zip_codes and towns ("Berkeley, CA") are the ones the forecast point is the nearest point of: they serve the search.
+const placeFields = {
   id, name: str(1, 120), region: str(1, 120), timezone: str(1, 64), zone_ids: arr(id, { minItems: 1, maxItems: 8, uniqueItems: true }),
-  lat: num(-90, 90), lon: num(-180, 180), elevation_ft: num(-1500, 30000), office: str(1, 120), station,
-}, PLACE_REQUIRED);
-const source = obj({ id, name: str(1, 120), kind: en('weather', 'air_quality') });
+  lat: num(-90, 90), lon: num(-180, 180), elevation_ft: num(-1500, 30000), office: str(1, 120), office_id: id, station,
+  drought: describe(obj({ valid_on: date, class: nullable(en('D0', 'D1', 'D2', 'D3', 'D4')) }), 'The U.S. Drought Monitor at the point: the date its map is valid for, and the class from D0 (abnormally dry) to D4 (exceptional drought), null for none.'),
+};
+const zipCode = { type: 'string', pattern: '^[0-9]{5}$' };
+const place = obj({ ...placeFields, zip_codes: arr(zipCode, { maxItems: 120 }), towns: arr(str(1, 80), { maxItems: 30 }) }, PLACE_REQUIRED);
+// A weather source may define its classes of cloud cover (CL, FW, SC, B1, B2, BK, OV) as ranges of sky cover in per cent.
+const CLOUD = ['CL', 'FW', 'SC', 'B1', 'B2', 'BK', 'OV'];
+const skyClasses = obj(Object.fromEntries(CLOUD.map(c => [c, obj({ min: num(0, 100), max: num(0, 100) })])), []);
+const source = obj({ id, name: str(1, 120), kind: en('weather', 'air_quality'), sky_classes: skyClasses }, ['id', 'name', 'kind']);
 // Values keep the unit their source published them in, named by the field's suffix (temp_f or temp_c, wind_mph, wind_kt
 // or wind_kph, precip_in or precip_mm); one unit per quantity. A row carries only what the source published.
 const temp = (c, f) => ({ [c.replace('*', 'c')]: num(-90, 60), [c.replace('*', 'f')]: num(-130, 140), ...(f || {}) });
@@ -69,9 +76,26 @@ const hourlyRow = {
     dewpoint_c: num(-90, 40), dewpoint_f: num(-130, 104), wind_chill_c: num(-110, 60), wind_chill_f: num(-166, 140), heat_index_c: num(-90, 80), heat_index_f: num(-130, 176),
     humidity: num(0, 110), ...speed('wind'), wind_dir: num(0, 360), wind_from: en(...COMPASS), wind_char: en('LT', 'GN', 'BZ', 'WY', 'VW', 'SD', 'HF'), ...speed('gust'),
     pop: num(0, 100), pop_hours: int(1, 24), precip_mm: num(0, 500), precip_in: num(0, 20), precip_hours: int(1, 24),
-    thunder_prob: num(0, 100), thunder_hours: int(1, 24), sky_cover: num(0, 100), clouds: en('CL', 'FW', 'SC', 'B1', 'B2', 'BK', 'OV'),
+    thunder_prob: num(0, 100), thunder_hours: int(1, 24), sky_cover: num(0, 100), clouds: en(...CLOUD),
     wx: obj({ rain: code, rain_showers: code, snow: code, snow_showers: code, tstms: code, drizzle: code, freezing_rain: code, freezing_drizzle: code, sleet: code, obvis: code, precip_type: code }, []),
   }, ['start', 'sky']),
+  anyOf: oneTemperature,
+};
+// The same hours as the matrices and the guidance print them: the first row's hour, each row's distance from it in hours,
+// and a line of text per element with a value for every row, "-" where the source published nothing. sky may be left out
+// where clouds gives the class; pop_hours, precip_hours and thunder_hours hold for the whole line. The plugin checks that
+// every line has a value per row and that its numbers lie in the ranges above (src/rows.cjs, tableFault).
+const R = hourlyRow.properties;
+const cell = v => (v.enum ? '(' + v.enum.join('|') + ')' : v.pattern ? v.pattern.slice(1, -1) : '-?[0-9]{1,3}([.][0-9]{1,2})?');
+const line = v => ({ type: 'string', pattern: '^(-|' + cell(v) + ')( (-|' + cell(v) + '))*$', maxLength: 2400 });
+const PERIOD_FIELDS = ['pop_hours', 'precip_hours', 'thunder_hours'];
+const hoursTable = {
+  ...obj({
+    start: ts, offsets: { type: 'string', pattern: '^0( [1-9][0-9]{0,2})*$', maxLength: 1200 },
+    ...Object.fromEntries(Object.entries(R).filter(([k]) => !['start', 'wx', ...PERIOD_FIELDS].includes(k)).map(([k, v]) => [k, line(v)])),
+    ...Object.fromEntries(PERIOD_FIELDS.map(k => [k, R[k]])),
+    wx: obj(Object.fromEntries(Object.entries(R.wx.properties).map(([k, v]) => [k, line(v)])), []),
+  }, ['start', 'offsets']),
   anyOf: oneTemperature,
 };
 // A day of a forecast: the day period's name, headline and words, and optionally the night's, as a forecast office
@@ -86,7 +110,7 @@ const product = obj({ id: str(1, 120), title: str(1, 120), issued_at: ts, issuer
 const ELEMENT = ['temp', 'dewpoint', 'humidity', 'apparent_temp', 'wind_chill', 'heat_index', 'wind', 'gust', 'pop', 'precip', 'thunder', 'sky'];
 const issuance = obj({
   id, source_id: id, place_id: id, issued_at: ts, products: arr(product, { minItems: 1, maxItems: 8 }), elements: arr(en(...ELEMENT), { uniqueItems: true }),
-  hourly: arr(hourlyRow, { maxItems: 240 }),
+  hourly: arr(hourlyRow, { maxItems: 240 }), hours: hoursTable,
   daily: arr({ anyOf: [dailyWeather, dailyAir] }, { maxItems: 16 }),
 }, ['id', 'source_id', 'place_id', 'issued_at']);
 // A station's report, with the values it published (a METAR gives degrees C, knots, statute miles and inches of mercury),
@@ -99,20 +123,37 @@ const OBSERVED = {
   precip_in: num(0, 20), precip_mm: num(0, 500), precip_3h_in: num(0, 30), precip_3h_mm: num(0, 750), precip_6h_in: num(0, 40), precip_6h_mm: num(0, 1000),
   station: str(1, 8), report_type: en('routine', 'special'), metar: str(1, 400),
 };
-const observation = { ...obj({ id, place_id: id, source_id: id, observed_at: ts, conditions: en(...SKY), ...OBSERVED }, ['id', 'place_id', 'source_id', 'observed_at', 'conditions']), anyOf: oneTemperature };
+// An observation may be the station's report alone (metar): its values, and conditions, are then read from the report.
+const observedBy = [...oneTemperature, { required: ['metar'] }];
+const observation = { ...obj({ id, place_id: id, source_id: id, observed_at: ts, conditions: en(...SKY), ...OBSERVED }, ['id', 'place_id', 'source_id', 'observed_at']), anyOf: observedBy };
 // An alert message: one product of the event. Its headline, description (what, where, when, impacts) and instruction
-// (the precautionary actions) are the product's own words; title, office, issued and areas are the product's header lines
-// as written, and action and vtec its VTEC action and code.
+// (the precautionary actions) are the product's own words; title, office, issued, ugc (the zone line), codes (the event
+// codes under it, one a line) and areas (the zones' names) are the product's header lines as written, and action and vtec
+// the VTEC action and code of this event.
 const alertMessage = obj({
   message_id: id, type: en('alert', 'update', 'cancel'), sent_at: ts, event: str(1, 120), severity: en(...SEVERITY),
   urgency: en(...URGENCY), certainty: en(...CERTAINTY), onset: ts, ends: ts, headline: str(1, 300), description: str(1, 8000),
   instruction: str(1, 4000), product_id: str(1, 120), action: en('NEW', 'CON', 'EXT', 'EXA', 'EXB', 'UPG', 'CAN', 'EXP', 'COR', 'ROU'), vtec: str(1, 80),
-  title: str(1, 160), office: str(1, 160), issued: str(1, 80), areas: str(1, 2000),
+  title: str(1, 160), office: str(1, 160), issued: str(1, 80), ugc: str(1, 600), codes: str(1, 800), areas: str(1, 2000),
 }, ['message_id', 'type', 'sent_at', 'headline', 'description']);
+// polygon ([longitude, latitude] points) is the area of a storm-based product, which lists whole counties.
+const polygon = arr(arr(num(-180, 180), { minItems: 2, maxItems: 2 }), { minItems: 3, maxItems: 60 });
 const alert = obj({
-  id, source_id: id, category: en(...CATEGORY), zone_ids: arr(id, { minItems: 1, maxItems: 16, uniqueItems: true }),
+  id, source_id: id, category: en(...CATEGORY), zone_ids: arr(id, { minItems: 1, maxItems: 16, uniqueItems: true }), polygon,
   messages: arr(alertMessage, { minItems: 1, maxItems: 50 }),
+}, ['id', 'source_id', 'category', 'zone_ids', 'messages']);
+// A forecast office, a text product as published (of an office, or without office_id of a national center), the map of the
+// hazards in effect in the nation at a time (each event with its colour on the weather service's map and its zones, in the
+// products' own zone notation), and a radar or satellite picture among the App's files.
+const office = obj({ id, name: str(1, 120), issuer: str(1, 160), timezone: str(1, 60), address: str(1, 300), phone: str(1, 80), website: str(1, 120) }, ['id', 'name', 'issuer', 'timezone']);
+const textProduct = obj({ id, type: { type: 'string', pattern: '^[A-Z0-9]{3,6}$' }, office_id: id, station: str(3, 4), title: str(1, 160), issuer: str(1, 160), issued_at: ts, note: str(1, 300), text: str(1, 120000) }, ['id', 'type', 'title', 'issuer', 'issued_at', 'text']);
+const colour = { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' };
+const hazardMap = obj({
+  id, valid_at: ts, source: str(1, 200),
+  hazards: arr(obj({ event: str(1, 120), color: colour, zones: { type: 'string', minLength: 6, maxLength: 40000, pattern: '^[A-Z0-9>-]+$' } }, ['event', 'zones']), { maxItems: 200 }),
 });
+const PICTURE = ['radar', 'satellite'];
+const picture = obj({ id, kind: en(...PICTURE), valid_at: ts, title: str(1, 160), file: { type: 'string', pattern: '^/img/[A-Za-z0-9_./-]+$' }, width: int(1, 10000), height: int(1, 10000), credit: str(1, 300) });
 const quietHours = obj({ enabled: bool, start: hhmm, end: hhmm });
 const preferences = obj({ units: en('metric', 'us'), default_source_id: id, default_air_source_id: nullable(id), timezone: str(1, 64), quiet_hours: quietHours, email_notices: bool });
 const alertRule = obj({ categories: arr(en(...CATEGORY), { maxItems: 8, uniqueItems: true }), min_severity: en(...SEVERITY), paused: bool });
@@ -157,14 +198,15 @@ const activity = obj({
 const seed = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   title: 'Rainshadow account and world records',
-  description: 'History accepted by env.load_seed and kept as App data. World records (zones, places, sources, issuances, observations, alerts) and one account (preferences, saved places, acknowledgements, watches, notices, activity). Every record in a seed counts as already issued. Time-based states are not stored: a notice carries its release time and a watch its window end, and both are read against the environment clock.',
+  description: 'History accepted by env.load_seed and kept as App data. World records (zones, places, sources, issuances, observations, alerts, and optionally the forecast offices, their text products, the national hazard map and the radar and satellite pictures) and one account (preferences, saved places, acknowledgements, watches, notices, activity). Every record in a seed counts as already issued. Time-based states are not stored: a notice carries its release time and a watch its window end, and both are read against the environment clock.',
   ...obj({
     account_id: id, owner_person_id: id,
-    zones: arr(zone, { maxItems: 200 }), places: arr(place, { maxItems: 200 }), sources: arr(source, { minItems: 1, maxItems: 20 }),
+    offices: arr(office, { maxItems: 150 }), products: arr(textProduct, { maxItems: 600 }), hazard_maps: arr(hazardMap, { maxItems: 10 }), pictures: arr(picture, { maxItems: 60 }),
+    zones: arr(zone, { maxItems: 300 }), places: arr(place, { maxItems: 200 }), sources: arr(source, { minItems: 1, maxItems: 20 }),
     issuances: arr(issuance, { maxItems: 600 }), observations: arr(observation, { maxItems: 6000 }), alerts: arr(alert, { maxItems: 600 }),
     preferences, saved_places: arr(savedPlace, { maxItems: 50 }), acknowledgements: arr(acknowledgement, { maxItems: 1000 }),
     watches: arr(watch, { maxItems: 500 }), notices: arr(notice, { maxItems: 2000 }), activity: arr(activity, { maxItems: 20000 }),
-  }),
+  }, ['account_id', 'owner_person_id', 'zones', 'places', 'sources', 'issuances', 'observations', 'alerts', 'preferences', 'saved_places', 'acknowledgements', 'watches', 'notices', 'activity']),
 };
 
 // ---- incoming events ------------------------------------------------------------
@@ -175,7 +217,7 @@ const fullMessage = type => obj({
 const M = alertMessage.properties;
 const cancelMessage = obj({
   message_id: id, type: { const: 'cancel' }, sent_at: ts, headline: M.headline, description: M.description, instruction: M.instruction,
-  product_id: M.product_id, action: M.action, vtec: M.vtec, title: M.title, office: M.office, issued: M.issued, areas: M.areas,
+  product_id: M.product_id, action: M.action, vtec: M.vtec, title: M.title, office: M.office, issued: M.issued, ugc: M.ugc, codes: M.codes, areas: M.areas,
 }, ['message_id', 'type', 'sent_at', 'headline', 'description']);
 const events = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -185,10 +227,10 @@ const events = {
   oneOf: [
     envelope(EVENTS[0], obj({
       issuance_id: id, source_id: id, place_id: id, issued_at: ts, products: issuance.properties.products, elements: issuance.properties.elements,
-      hourly: issuance.properties.hourly, daily: issuance.properties.daily,
+      hourly: issuance.properties.hourly, hours: hoursTable, daily: issuance.properties.daily,
     }, ['issuance_id', 'source_id', 'place_id', 'issued_at'])),
-    envelope(EVENTS[1], { ...obj({ observation_id: id, place_id: id, source_id: id, observed_at: ts, conditions: en(...SKY), ...OBSERVED }, ['observation_id', 'place_id', 'source_id', 'observed_at', 'conditions']), anyOf: oneTemperature }),
-    envelope(EVENTS[2], obj({ alert_id: id, source_id: id, category: en(...CATEGORY), zone_ids: alert.properties.zone_ids, message: fullMessage('alert') })),
+    envelope(EVENTS[1], { ...obj({ observation_id: id, place_id: id, source_id: id, observed_at: ts, conditions: en(...SKY), ...OBSERVED }, ['observation_id', 'place_id', 'source_id', 'observed_at']), anyOf: observedBy }),
+    envelope(EVENTS[2], obj({ alert_id: id, source_id: id, category: en(...CATEGORY), zone_ids: alert.properties.zone_ids, polygon, message: fullMessage('alert') }, ['alert_id', 'source_id', 'category', 'zone_ids', 'message'])),
     envelope(EVENTS[3], obj({ alert_id: id, message: fullMessage('update') })),
     envelope(EVENTS[4], obj({ alert_id: id, message: cancelMessage })),
   ],
@@ -199,15 +241,16 @@ const version = obj({ epoch: int(1), revision: int(0) });
 const unitNames = obj({ temperature: en('C', 'F'), wind: en('km/h', 'mph'), precipitation: en('mm', 'in') });
 const placeRef = obj({ id, name: str(1, 120), region: str(1, 120), timezone: str(1, 64) });
 const sourceRef = obj({ id, name: str(1, 120), kind: en('weather', 'air_quality') });
-const placeOut = obj({ ...place.properties, saved: bool, label: nullable(str(1, 80)) }, [...PLACE_REQUIRED, 'saved', 'label']);
-const savedPlaceOut = obj({ ...place.properties, label: str(1, 80), alert_rule: alertRule, saved_at: ts, open_watches: int(0) }, [...PLACE_REQUIRED, 'label', 'alert_rule', 'saved_at', 'open_watches']);
+// A place found by a ZIP code or a town names it (match): the place is the nearest forecast point to it.
+const placeOut = obj({ ...placeFields, saved: bool, label: nullable(str(1, 80)), match: obj({ by: en('zip_code', 'town'), text: str(1, 80) }) }, [...PLACE_REQUIRED, 'saved', 'label']);
+const savedPlaceOut = obj({ ...placeFields, label: str(1, 80), alert_rule: alertRule, saved_at: ts, open_watches: int(0) }, [...PLACE_REQUIRED, 'label', 'alert_rule', 'saved_at', 'open_watches']);
 const issuanceOut = obj({ id, issued_at: ts, is_latest: bool, products: issuance.properties.products, elements: issuance.properties.elements, first_hour: ts, last_hour: ts, first_date: date, last_date: date }, ['id', 'issued_at', 'is_latest']);
 const H = hourlyRow.properties;
 const hourlyOut = obj({
   start: ts, temp: NUM, apparent_temp: NUM, dewpoint: NUM, wind_chill: NUM, heat_index: NUM, humidity: num(0, 110),
   wind: NUM, wind_dir: H.wind_dir, wind_from: H.wind_from, wind_char: H.wind_char, gust: NUM,
   pop: num(0, 100), pop_hours: H.pop_hours, precip: NUM, precip_hours: H.precip_hours, thunder_prob: num(0, 100), thunder_hours: H.thunder_hours,
-  sky: en(...SKY), sky_cover: num(0, 100), clouds: H.clouds, wx: H.wx,
+  sky: en(...SKY), sky_cover: num(0, 100), sky_cover_min: num(0, 100), sky_cover_max: num(0, 100), clouds: H.clouds, wx: H.wx,
 }, ['start', 'sky']);
 const D = dailyWeather.properties;
 const dailyWeatherOut = obj({ date, day_name: D.day_name, headline: D.headline, summary: D.summary, night_name: D.night_name, night_headline: D.night_headline, night_summary: D.night_summary,
@@ -219,18 +262,25 @@ const observationOut = obj({
   sky: O.sky, weather: O.weather, max_6h: NUM, min_6h: NUM, precip: NUM, precip_3h: NUM, precip_6h: NUM, station: O.station, report_type: O.report_type, metar: O.metar,
 }, ['id', 'source_id', 'observed_at', 'age_minutes', 'conditions', 'humidity']);
 const dailyAirOut = obj({ date, aqi: int(0, 500), category: en(...AQI_CATEGORY), pollutant: nullable(en(...POLLUTANT)) });
+// An office's days carry the precipitation its forecast gives for the day and for the night, where it gives one.
+const officeDay = obj({ ...dailyWeatherOut.properties, precip_day: num(0, 500), precip_night: num(0, 500) }, dailyWeatherOut.required);
 const coverageReason = nullable(en('no_issuance', 'outside_issuance', 'partial', 'no_hourly_product'));
 const alertSummary = obj({
   id, source_id: id, category: en(...CATEGORY), zone_ids: alert.properties.zone_ids, status: en('upcoming', 'active', 'expired', 'cancelled'),
   event: str(1, 120), severity: en(...SEVERITY), urgency: en(...URGENCY), certainty: en(...CERTAINTY), onset: ts, ends: ts, headline: str(1, 300),
   latest_message_id: id, latest_message_type: en('alert', 'update', 'cancel'), message_count: int(1), acknowledged: bool,
-  zones: arr(obj({ id, name: str(1, 300) }), { maxItems: 100 }), timezone: str(1, 60),
+  zones: arr(obj({ id, name: str(1, 300) }), { maxItems: 100 }), office_id: nullable(str(1, 120)), timezone: str(1, 60), place_ids: arr(id, { maxItems: 200 }),
 });
 const alertDetail = obj({
-  ...alertSummary.properties, source: sourceRef, messages: alert.properties.messages,
+  ...alertSummary.properties, source: sourceRef, polygon, messages: alert.properties.messages,
   acknowledgements: arr(obj({ message_id: id, acknowledged_at: ts }), { maxItems: 50 }),
   affected_places: arr(obj({ id, name: str(1, 120), saved: bool, label: nullable(str(1, 80)) }), { maxItems: 200 }),
-});
+}, [...Object.keys(alertSummary.properties), 'source', 'messages', 'acknowledgements', 'affected_places']);
+const officeOut = obj({
+  ...office.properties, places: arr(obj({ id, name: str(1, 120), region: str(1, 120), lat: place.properties.lat, lon: place.properties.lon }, ['id', 'name', 'region'])),
+  product_types: arr(obj({ type: textProduct.properties.type, name: str(1, 120), count: int(1) })),
+}, ['id', 'name', 'issuer', 'timezone', 'places', 'product_types']);
+const productRef = { id, type: textProduct.properties.type, name: str(1, 120), office_id: nullable(id), station: nullable(str(3, 4)), title: str(1, 160), issuer: str(1, 160), issued_at: ts, is_latest: bool };
 const watchOut = obj({
   id, label: str(1, 80), status: en('no_data', 'clear', 'triggered', 'ended', 'cancelled'), place: placeRef, source_id: id,
   aq_source_id: nullable(id), start: ts, end: ts, conditions: watch.properties.conditions, linked_object: nullable(linkedObject),
@@ -268,15 +318,15 @@ const tool = (name, read_only, resource_target, description, input, required, ou
 
 const TOOLS = [
   tool('places.search', true, 'gazetteer',
-    'Search the place gazetteer by name or region (case-insensitive substring). Returns each place with its time zone, alert zones and whether it is saved in this account. No side effects.',
-    { query: describe(str(1, 100), 'Text to find in a place name or region.'), limit: int(1, 50) }, ['query'],
+    'Search the place gazetteer by name or region (case-insensitive substring), by a five-digit ZIP code or by a town ("Berkeley, CA"). Returns each place with its time zone, alert zones and whether it is saved in this account. A place found by a ZIP code or a town is the nearest forecast point to it and names it in match; exact matches come first. No side effects.',
+    { query: describe(str(1, 100), 'Text to find in a place name or region, a ZIP code or a town.'), office_id: describe(idArg, 'Only places of this forecast office.'), limit: int(1, 50) }, ['query'],
     { places: arr(placeOut), total: int(0) }),
   tool('places.list', true, 'current account',
     'List the saved places of this account with their label, alert rule (categories, minimum severity, paused) and the number of open watches. No side effects.',
     {}, [], { places: arr(savedPlaceOut) }),
   tool('sources.list', true, 'forecast sources',
     'List forecast sources (weather or air quality). is_default marks the account\'s default weather source and its default air-quality source. No side effects.',
-    {}, [], { sources: arr(obj({ ...source.properties, is_default: bool, issuance_count: int(0), latest_issued_at: nullable(ts) })) }),
+    {}, [], { sources: arr(obj({ ...source.properties, is_default: bool, issuance_count: int(0), latest_issued_at: nullable(ts) }, ['id', 'name', 'kind', 'is_default', 'issuance_count', 'latest_issued_at'])) }),
   tool('forecast.issuances', true, 'place',
     'List the forecast issuances stored for a place, newest first, a page at a time (total counts them all). Each issuance is one source\'s forecast at one issue time, with the products it was read from when the source names them. id is the place ID. No side effects.',
     { id: describe(idArg, 'Place ID.'), source_id: describe(idArg, 'Only issuances from this source.'), limit: int(1, 100), cursor }, ['id'],
@@ -289,7 +339,7 @@ const TOOLS = [
       total: int(0), next_cursor: nullable(str(1, 100)),
     }),
   tool('forecast.hourly', true, 'place',
-    'Read hourly forecast rows for a place and window from one issuance. By default this is the latest issuance of the account default source, read from the current hour; issuance_id returns an earlier one, read from its own first hour unless start is given. The result always names the issuance (id, issued_at, is_latest, and its products and the elements it forecasts when the source names them). Rows are returned as issued, in the account units, with only what the source published: a source that forecasts every third hour has a row every third hour, a row without gust forecasts none, and pop, precip and thunder_prob cover pop_hours, precip_hours and thunder_hours hours when the source gives them for a period (a 12-hour chance of precipitation). clouds and wx are the source\'s own codes. coverage.missing lists requested hours the issuance does not contain. Rainshadow never interpolates and never falls back to another source. id is the place ID. No side effects.',
+    'Read hourly forecast rows for a place and window from one issuance. By default this is the latest issuance of the account default source, read from the current hour; issuance_id returns an earlier one, read from its own first hour unless start is given. The result always names the issuance (id, issued_at, is_latest, and its products and the elements it forecasts when the source names them). Rows are returned as issued, in the account units, with only what the source published: a source that forecasts every third hour has a row every third hour, a row without gust forecasts none, and pop, precip and thunder_prob cover pop_hours, precip_hours and thunder_hours hours when the source gives them for a period (a 12-hour chance of precipitation). clouds and wx are the source\'s own codes; sky_cover_min and sky_cover_max are the range of sky cover, in per cent, that a class of clouds stands for when the source defines it. coverage.missing lists requested hours the issuance does not contain. Rainshadow never interpolates and never falls back to another source. id is the place ID. No side effects.',
     {
       id: describe(idArg, 'Place ID.'), start: windowStart, end: windowEnd, source_id: describe(idArg, 'Weather source; defaults to the account default source.'),
       issuance_id: describe(idArg, 'A specific issuance for this place instead of the latest.'), limit: int(1, 240), cursor,
@@ -317,7 +367,7 @@ const TOOLS = [
       end: describe(ts, 'Window end (exclusive), ISO 8601 with a UTC offset; defaults to now.'), limit: int(1, 500), cursor,
     }, ['id'],
     {
-      place: obj(place.properties, PLACE_REQUIRED), units: unitNames, observation: nullable(observationOut),
+      place: obj(placeFields, PLACE_REQUIRED), units: unitNames, observation: nullable(observationOut),
       start: ts, end: ts, observations: arr(observationOut), total: int(0), next_cursor: nullable(str(1, 100)),
     }, ['place', 'units', 'observation']),
   tool('alerts.list', true, 'place',
@@ -340,6 +390,27 @@ const TOOLS = [
   tool('preferences.get', true, 'current account',
     'Read the account preferences: units, default weather source, default air-quality source (null when none is set), home time zone, quiet hours and whether notices are also emailed. No side effects.',
     {}, [], { preferences: preferencesOut }),
+  tool('offices.list', true, 'forecast offices',
+    'List the weather service\'s forecast offices in the data, each with its name as issuer, its time zone and address, its forecast points and the kinds of text products held. No side effects.',
+    {}, [], { offices: arr(officeOut) }),
+  tool('offices.get', true, 'forecast office',
+    'Read one forecast office with the weather at each of its forecast points: the newest observation, and the days from today of the newest issuance of a source (the account\'s default weather source unless source_id names another), with their highs, lows, chances of precipitation and headlines, or for an air-quality source their index and category. id is the office ID, for example MTR. No side effects.',
+    { id: describe(idArg, 'Office ID.'), source_id: describe(idArg, 'Source of the days, weather or air quality; defaults to the account\'s default weather source.') }, ['id'],
+    { office: officeOut, source: sourceRef, units: unitNames, points: arr(obj({ place: obj(placeFields, PLACE_REQUIRED), observation: nullable(observationOut), issuance_id: nullable(id), issued_at: nullable(ts), days: arr({ anyOf: [officeDay, dailyAirOut] }) })) }),
+  tool('products.list', true, 'text products',
+    'List the weather service\'s text products, newest first, a page at a time, without their text unless with_text is true: an office\'s (forecast discussions, hazardous weather outlooks, aviation, coastal, surf and fire weather forecasts, climate, river, buoy and storm reports) or, with national true, those of the national centers (short range, extended, rainfall and snow discussions; convective, fire weather, tropical, climate and UV outlooks; offshore and high seas forecasts; convective SIGMETs, tsunami messages, space weather). type is the AWIPS type (AFD, HWO, TAF, CLI, CF6, CWF, SRF, FWF, RVA, OMR, LSR, PMDSPD, SWODY1, QPFERD …) and station the station of a TAF, CLI, CF6 or MAN. No side effects.',
+    { office_id: describe(idArg, 'Only products of this office.'), type: describe(str(3, 6), 'Only this type.'), station: describe(str(3, 4), 'Only this station.'), national: describe(bool, 'true: only the national centers\' products.'), with_text: describe(bool, 'true: give each product\'s text too.'), limit: int(1, 200), cursor }, [],
+    { products: arr(obj({ ...productRef, note: textProduct.properties.note, text: textProduct.properties.text }, Object.keys(productRef))), total: int(0), next_cursor: nullable(str(1, 100)) }),
+  tool('products.get', true, 'text product',
+    'Read one text product as published (note says when the data holds only a part of it), with the IDs of its other versions (the same office, type and station), newest first. Name it by id, or give a type, with office_id or station where the type has several, for the latest one. Errors: not_found, invalid_arguments. No side effects.',
+    { id: describe(idArg, 'Product ID.'), type: describe(str(3, 6), 'The latest product of this type.'), office_id: describe(idArg, 'Of this office.'), station: describe(str(3, 4), 'Of this station.') }, [], { product: obj({ ...productRef, note: textProduct.properties.note, text: textProduct.properties.text, versions: arr(obj({ id, issued_at: ts })) }, [...Object.keys(productRef), 'text', 'versions']) }),
+  tool('hazards.get', true, 'national hazards',
+    'Read the watches, warnings and advisories in effect across the nation: each event with the weather service\'s map colour and the zones and counties it covers. valid_at is the time of the map; the forecast zones of the App\'s own places follow their alert threads, whose IDs are in alert_ids. No side effects.',
+    { state: describe({ type: 'string', pattern: '^[A-Z]{2}$' }, 'Only zones of this state or marine area (the first two letters of a zone ID).') }, [],
+    { valid_at: ts, source: nullable(str(1, 200)), hazards: arr(obj({ event: str(1, 120), color: nullable(colour), zones: arr(id), alert_ids: arr(id) })), total: int(0) }),
+  tool('pictures.list', true, 'pictures',
+    'List the radar and satellite pictures held, newest first, with the time each is valid at and its file on the App\'s pages. No side effects.',
+    { kind: en(...PICTURE) }, [], { pictures: arr(picture) }),
 
   tool('places.save', false, 'current account',
     'Save a gazetteer place in this account under a label of the user\'s own, with an alert rule: which alert categories and minimum severity produce a notice for this place, and whether the rule is paused. id is the place ID. Errors: not_found, already_saved.',

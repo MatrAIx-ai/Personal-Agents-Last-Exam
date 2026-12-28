@@ -13,12 +13,12 @@ const OFFSET = { UTC: 0, GMT: 0, EST: -5, EDT: -4, CST: -6, CDT: -5, MST: -7, MD
 
 const lines = text => text.replace(/\r/g, '').split('\n');
 
-// "221 PM MST Thu Dec 4 2025" (or "1146 PM MST Sun Dec 6 2026") -> instant in ms, or null.
+// "221 PM MST Thu Dec 4 2025" (the climate center writes the month in full) -> instant in ms, or null.
 function issueInstant(line) {
-  const m = /^\s*(\d{1,4})\s+(AM|PM)\s+([A-Z]{3,4})\s+[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\s*$/.exec(line);
-  if (!m || OFFSET[m[3]] === undefined) return null;
+  const m = /^\s*(\d{1,4})\s+(AM|PM)\s+([A-Z]{3,4})\s+[A-Za-z]{3}\s+([A-Za-z]{3,9})\s+(\d{1,2})\s+(\d{4})\s*$/.exec(line);
+  if (!m || OFFSET[m[3]] === undefined || MONTHS[m[4].slice(0, 3).toUpperCase()] === undefined) return null;
   const hhmm = m[1].padStart(3, '0'), h = +hhmm.slice(0, -2) % 12 + (m[2] === 'PM' ? 12 : 0), mi = +hhmm.slice(-2);
-  return Date.UTC(+m[6], MONTHS[m[4].toUpperCase()], +m[5], h, mi) - OFFSET[m[3]] * 3600000;
+  return Date.UTC(+m[6], MONTHS[m[4].slice(0, 3).toUpperCase()], +m[5], h, mi) - OFFSET[m[3]] * 3600000;
 }
 const isIssueLine = line => issueInstant(line) !== null;
 
@@ -63,9 +63,9 @@ function segments(text) {
     if (/^[A-Z]{2}[CZ]\d{3}[->]/.test(ls[i])) {
       let ugc = ls[i].trim(), j = i + 1;
       while (!/-\d{6}-\s*$/.test(ugc) && j < ls.length && /^[\d>A-Z-]+-?\s*$/.test(ls[j].trim())) ugc += ls[j++].trim();
-      const body = [];
+      const body = [], printed = ls.slice(i, j).map(l => l.trim()).join('\n');
       while (j < ls.length && !/^\$\$/.test(ls[j])) body.push(ls[j++]);
-      out.push({ ugc, zones: ugcZones(ugc), lines: body.map(l => l.trimEnd()) });
+      out.push({ ugc, printed, zones: ugcZones(ugc), lines: body.map(l => l.trimEnd()) });
       i = j + 1;
     } else i++;
   }
@@ -84,9 +84,10 @@ function pfm(seg, issuedAt) {
   if (where < 1) return null;
   const pos = /^\s*(\d+\.\d+)([NS])\s+(\d+\.\d+)([EW])\s+Elev\.\s+(-?\d+)\s*ft/.exec(ls[where]);
   const point = ls[where - 1].trim();
-  const named = /^(.*)-([^-]+?)\s+([A-Z]{2})$/.exec(point);
+  // "Oakland Airport-Alameda CA"; the Los Angeles office gives no county ("Santa Barbara CA").
+  const named = /^(.*)-([^-]+?)\s+([A-Z]{2})$/.exec(point) ?? /^(.*?)()\s+([A-Z]{2})$/.exec(point);
   const out = {
-    point, name: named ? named[1].trim() : point, county: named ? named[2].trim() : null, state: named ? named[3] : null,
+    point, name: named ? named[1].trim() : point, county: named?.[2] ? named[2].trim() : null, state: named ? named[3] : null,
     lat: +pos[1] * (pos[2] === 'S' ? -1 : 1), lon: +pos[3] * (pos[4] === 'W' ? -1 : 1), elevation_ft: +pos[5], blocks: [],
   };
   let previousEnd = null;
@@ -144,17 +145,20 @@ function zfpPeriods(seg) {
   if (cur) out.push(cur);
   return out.map(p => ({ name: p.name, text: p.text.replace(/\s+/g, ' ').trim() }));
 }
-// The header lines of a segment: the zone names, "Including ..." and the issue line.
+// The header lines of a segment: the zone line (UGC) as printed, the event codes under it (P-VTEC, and the H-VTEC of a
+// river product), the zone names, "Including ..." and the issue line. A river product (FFA and FLS for a forecast point)
+// prints no zone names: its time line follows its codes.
+const isCode = line => /^\/[OTEX]\./.test(line) || /^\/[A-Z0-9]{5}\.[0-9A-Z]\.[A-Z]{2}\./.test(line);
 function segmentHead(seg) {
-  const head = [];
+  const head = [], codes = [];
   for (const line of seg.lines) {
-    if (/^\/[OTEX]\./.test(line) || /^\/[A-Z0-9]{5}\./.test(line)) continue;
+    if (!head.length && isCode(line)) { codes.push(line.trim()); continue; }
     if (!line.trim()) { if (head.length) break; continue; }
     head.push(line.trimEnd());
     if (isIssueLine(line)) break;
   }
   const at = head.findIndex(isIssueLine);
-  return { areas: (at >= 0 ? head.slice(0, at) : head).join('\n'), issued: at >= 0 ? head[at].trim() : null };
+  return { ugc: seg.printed, codes: codes.join('\n'), areas: (at >= 0 ? head.slice(0, at) : head).join('\n'), issued: at >= 0 ? head[at].trim() : null };
 }
 
 // ---- VTEC ----------------------------------------------------------------------------------------------------------
@@ -187,4 +191,4 @@ function vtecSegment(seg, ev) {
   };
 }
 
-module.exports = { issueInstant, header, ugcZones, segments, pfm, zfpPeriods, segmentHead, vtecSegment, vtecInstant };
+module.exports = { lines, issueInstant, header, ugcZones, segments, pfm, zfpPeriods, segmentHead, vtecSegment, vtecInstant };

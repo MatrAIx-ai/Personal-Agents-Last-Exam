@@ -1,24 +1,26 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "rainshadow-full-window",
-  "version": "2.0.0",
-  "description": "Full-window evaluation dataset for Rainshadow: one account's use of the app from 1 January 2025 to 31 December 2026 for six forecast points of the National Weather Service's Denver/Boulder and San Francisco Bay Area offices (Granby, Rocky Mountain Airport and Copper Mountain in Colorado; San Francisco, Oakland and Livermore airports in California), in 25 seeds, one a month (datasets/full-window/seeds/, each with its clock in clocks.json). Until the dataset clock, 17 December 2026 at 20:00 in Denver, every forecast, observation, air-quality forecast and alert is a real record of those points, their stations, zones and AirNow reporting areas, as published; the account (saved places, preferences, watches, acknowledgements) and the notices and activity the App writes from it are synthetic, and so is every record after the clock (the last seed). The default seed (fixtures.seed in app.json) is seeds/2026-12.json; expected_counts are its records. The smoke-test fixture fixtures/minimal.json is synthetic and separate.",
+  "version": "3.0.0",
+  "description": "Full-window evaluation dataset for Rainshadow: one account's use of the App from 1 January 2025 to 31 December 2026, in 25 seeds, one a month (datasets/full-window/seeds/, each with its clock in clocks.json). The world is 52 forecast points of 10 forecast offices of the National Weather Service (San Francisco Bay Area, CA 6; Denver/Boulder, CO 6; Seattle/Tacoma, WA 5; Los Angeles, CA 5; Phoenix 5; Fort Worth/Dallas, TX 5; Chicago, IL 5; New York, NY 5; Baltimore/Washington 5; Miami - South Florida 5); at every clock each point has its newest forecast, its station's reports and the alerts for its zones, each office its text products, and the nation its map of watches, warnings and advisories, a radar mosaic and a satellite picture. The account's own places are among six points of the Denver/Boulder and San Francisco Bay Area offices, for which the whole window is held: every alert, daily reports and the forecasts the account read. Until the dataset clock, 17 December 2026 at 20:00 in Denver, every one of these records is real, as published; the account (saved places, preferences, watches, acknowledgements) and the notices and activity the App writes from it are synthetic, and so are the records after the clock (the last seed). The default seed (fixtures.seed in app.json) is seeds/2026-12.json; expected_counts are its records. The smoke-test fixture fixtures/minimal.json is synthetic and separate.",
   "record_source_ids": [
     "noaa-nws-iem",
     "nws-api",
     "epa-airnow",
+    "us-drought-monitor",
+    "census-geonames",
     "rainshadow-dataset-generator"
   ],
   "sources": [
     {
       "source_id": "noaa-nws-iem",
       "kind": "collected",
-      "description": "National Weather Service records as the Iowa Environmental Mesonet archives them, 1 January 2025 to 17 December 2026: Point Forecast Matrices and Zone Forecast Products of the Denver/Boulder and San Francisco Bay Area offices (the forecast office's issuances), GFS MOS guidance for the stations, the ASOS reports of the six stations (KGNB, KBJC, KCCU, KSFO, KOAK, KLVK) and every watch, warning and advisory (VTEC event) of the eight public zones and three fire weather zones, with all their products.",
+      "description": "National Weather Service records as the Iowa Environmental Mesonet archives them, 1 January 2025 to 17 December 2026. For the account's six points: Point Forecast Matrices and Zone Forecast Products of the Denver/Boulder and San Francisco Bay Area offices (the forecast office's issuances), GFS MOS guidance, the ASOS reports of their stations (KGNB, KBJC, KCCU, KSFO, KOAK, KLVK) and every watch, warning and advisory (VTEC event) of eight public zones and three fire weather zones, with all their products. For all 52 points of the 10 offices, at each of the 24 clocks: the matrices and zone forecasts in effect, the station reports of the 24 hours before, the VTEC events in effect or announced for the points' zones and counties, the text products of the offices (forecast discussions, hazardous weather outlooks, aerodrome, climate, marine, surf zone, fire weather and recreational forecasts, river, buoy, storm, drought and balloon reports, as far as an office issues them) and of the national centers (convective and fire weather outlooks to day 8, short range, extended, rainfall, snow, monthly and seasonal discussions, tropical outlooks, coded surface charts, offshore and high seas forecasts, convective SIGMETs, the UV index, tsunami messages, space weather), the map of every watch, warning and advisory in the nation, the NEXRAD mosaic and a GOES infrared picture.",
       "uri": "https://mesonet.agron.iastate.edu/",
       "license": "Public domain: works of the U.S. National Weather Service (17 U.S.C. 105), as archived by the Iowa Environmental Mesonet",
       "usage": "permitted",
       "collection": {
-        "method": "Requested with the account owner's browser from the archive (api/1/nws/afos/list.json, api/1/nwstext, api/1/mos.json, cgi-bin/request/asos.py, json/vtec_events_byugc.py, json/vtec_event.py) into a raw folder kept outside the repository (1772 pages; every record's page and its SHA-256 are in evidence/data/labels.json); read by dev/noaa.cjs into sources/noaa-records.json.gz.",
+        "method": "Requested with the account owner's browser from the archive (api/1/nws/afos/list.json, api/1/nwstext, api/1/mos.json, cgi-bin/request/asos.py, json/vtec_events_byugc.py, json/vtec_event.py) into a raw folder kept outside the repository: 1772 pages on 2026-12-18, read by dev/noaa.cjs into sources/noaa-records.json.gz, and 4031 pages on 2026-12-27 and 2026-12-28 (UTC; also api/1/vtec/county_zone.json, api/1/vtec/events_status.json, the n0q radar service and the GOES archive), read by dev/national.cjs into sources/national-records.json.gz. Every record's page and its SHA-256 are in evidence/data/labels.json.",
         "collected_at": "2026-12-18T06:41:33.718Z"
       },
       "generation": null
@@ -26,12 +28,12 @@
     {
       "source_id": "nws-api",
       "kind": "collected",
-      "description": "The National Weather Service's API records of the points, stations, forecast and fire weather zones and counties (names, positions, zone outlines for the maps) and its forecast icons, used for the places' names, regions, zones and stations and for the pages' pictures.",
+      "description": "The National Weather Service's API records of the forecast offices, points, stations, forecast and fire weather zones and counties, and its forecast icons: the offices' names, addresses and telephones, the places' regions, zones and stations, and the pages' weather pictures.",
       "uri": "https://api.weather.gov/",
       "license": "Public domain: works of the U.S. National Weather Service",
       "usage": "permitted",
       "collection": {
-        "method": "Requested with the account owner's browser (api.weather.gov/points, /stations, /zones/forecast, /zones/fire, /zones/county, /icons) into the same raw folder.",
+        "method": "Requested with the account owner's browser (api.weather.gov/points, /stations, /offices, /zones/forecast, /zones/fire, /zones/county, /icons) into the same raw folder, on the same two days.",
         "collected_at": "2026-12-18T06:41:33.718Z"
       },
       "generation": null
@@ -39,13 +41,39 @@
     {
       "source_id": "epa-airnow",
       "kind": "collected",
-      "description": "AirNow's air-quality forecasts (AQI) of the reporting areas San Francisco, Oakland and Livermore, from the daily reportingarea.dat files, the days forecast with an AQI number (the days given only a category, and Colorado's forecasts, which give categories only, are left out).",
+      "description": "AirNow's air-quality forecasts (AQI) of the reporting areas Oakland, Livermore, San Francisco and, on three days, Rocky Mountain National Park, from the daily reportingarea.dat files, the days forecast with an AQI number (the days given only a category, and Denver-Boulder's forecasts, which give categories only, are left out).",
       "uri": "https://files.airnowtech.org/airnow/",
-      "license": "Public U.S. EPA AirNow data, used under the AirNow Data Use Guidelines: preliminary data; credit to the reporting agency (Bay Area Air District) and the EPA AirNow program",
+      "license": "Public U.S. EPA AirNow data, used under the AirNow Data Use Guidelines: preliminary data; credit to the reporting agencies (Bay Area Air District, National Park Service) and the EPA AirNow program",
       "usage": "permitted",
       "collection": {
         "method": "Range requests on files.airnowtech.org/airnow/YYYY/YYYYMMDD/reportingarea.dat with the account owner's browser, into the same raw folder.",
         "collected_at": "2026-12-18T06:41:33.718Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "us-drought-monitor",
+      "kind": "collected",
+      "description": "The class of the U.S. Drought Monitor (D0 to D4, or none) at each of the 52 forecast points on its weekly maps from 24 December 2024 to 15 December 2026; a seed has the newest map published by its clock.",
+      "uri": "https://droughtmonitor.unl.edu/",
+      "license": "Free to use with credit: the U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the U.S. Department of Agriculture and the National Oceanic and Atmospheric Administration; credited on the About page",
+      "usage": "permitted",
+      "collection": {
+        "method": "Requested by position from the Iowa Environmental Mesonet (api/1/usdm_bypoint.json) with the account owner's browser, into the same raw folder.",
+        "collected_at": "2026-12-28T04:23:34.913Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "census-geonames",
+      "kind": "collected",
+      "description": "The ZIP codes and towns each forecast point is the nearest point of, by which the place search finds it: the U.S. Census Bureau's ZIP Code Tabulation Areas and GeoNames' cities of 4,000 people or more, each within 20 km of the point (a point with none has its nearest ZIP code).",
+      "uri": "https://www.geonames.org/",
+      "license": "ZIP codes: public domain (U.S. Census Bureau). Towns: GeoNames, CC BY 4.0; credited on the About page",
+      "usage": "permitted",
+      "collection": {
+        "method": "The Census Bureau's gazetteer file through the npm package us-zip-centroids 1.2.0 and GeoNames' cities through the npm package all-the-cities 3.1.0.",
+        "collected_at": "2026-12-27T20:30:42.365Z"
       },
       "generation": null
     },
@@ -60,7 +88,7 @@
       "generation": {
         "method": "the scripted history replayed through the App business functions with the real records at their own times; seeded generator (mulberry32) for the synthetic rest of the year",
         "tool": "dev/dataset.cjs",
-        "tool_version": "2.0.0",
+        "tool_version": "3.0.0",
         "seed": 20251217,
         "parameters": {
           "seeds": 25,
@@ -69,34 +97,39 @@
           "end_clock": "2026-12-31T20:00:00-07:00",
           "provenance": {
             "issuances": {
-              "real": 383,
+              "real": 1490,
               "mixed": 187,
               "synthetic": 18
             },
             "observations": {
-              "real": 6622,
+              "real": 14725,
               "mixed": 0,
               "synthetic": 6
             },
             "alerts": {
               "real": 0,
-              "mixed": 516,
+              "mixed": 665,
               "synthetic": 4
             },
-            "left_out": 17
+            "products": 2872,
+            "hazard_maps": 24,
+            "pictures": 48,
+            "left_out": 41
           }
         }
       }
     }
   ],
   "transformations": [
-    "Reading (dev/noaa.cjs): forecast rows at the hours the Point Forecast Matrices and GFS MOS give them, in their units (degrees F, mph or knots, inches); a 12-hour (PFM) or 6-hour (MOS) chance of precipitation and amount on the rows of the period it covers, marked with its length; gusts only where forecast; the day and night words of the Zone Forecast Product's periods, each period on its date by its name; observations as the METAR reports give them (degrees C, knots, statute miles, inches of mercury), with the report itself; every alert product a message of its event's thread, its own headline and text.",
+    "Reading (dev/noaa.cjs): forecast rows at the hours the Point Forecast Matrices and GFS MOS give them, in their units (degrees F, mph or knots, inches); a 12-hour (PFM) or 6-hour (MOS) chance of precipitation and amount on the rows of the period it covers, marked with its length; gusts only where forecast; the day and night words of the Zone Forecast Product's periods, each period on its date by its name; observations as the METAR reports give them (degrees C, knots, statute miles, inches of mercury), with the report itself; every alert product a message of its event's thread, its own headline and text, its zone line and event codes; a text product whole, as issued.",
+    "Stored short, read the same: a forecast's hours as the lines the matrices print (src/rows.cjs), a station's report as its METAR alone (src/metar.cjs), a period's headline as the first sentence of its words. The fire weather forecasts keep their discussion, outlook and the segments of the points' zones, the coastal waters forecasts of five offices their synopsis and the waters beside the points, and say so (label mixed).",
     "Changed values, named per record in evidence/data/labels.json (label mixed): alert messages' CAP severity, urgency and certainty, set from the event type because the archive keeps the text products, not their CAP messages; web addresses in alert texts written without \"https://\", \"http://\" or \"www.\"; AirNow forecasts' time of day (AirNow gives the issue date only).",
     "Selection: the forecasts the account's history and a steady schedule ask for (the newest issued by each time), every forecast office issuance of the last week, the report nearest noon of every day, every report of the last three days, hourly reports of two Task weeks and of the account's watch windows, and every alert thread of the zones (429 events).",
-    "Seeds: the replay is cut into one seed a month; each holds its month's records, the records they refer to and the latest forecast of each place and source, with the account as it was at the month's clock (compact JSON)."
+    "Selection for all 52 points, the same rule at every clock: the matrices and the zone forecast in effect at the clock; the hourly reports before it (24 hours in the default seed, six in the others); every VTEC event in effect or announced for the points' public and fire zones and counties; of each product type the newest issued before the clock (the three newest discussions of the Denver/Boulder and San Francisco Bay Area offices); the hazard map, the drought classes and the pictures of the clock. The products of the third round (evening of 27 December 2026) go in in a fixed order while a seed stays 16 KiB below the 2 MiB of one request; those that no longer fit are listed in sources/provenance.json (left_out).",
+    "Seeds: the replay is cut into one seed a month; each holds its month's records, the records they refer to and the latest forecast of each place and source, with the account as it was at the month's clock (compact JSON), and the second collection's records at that clock."
   ],
   "expected_counts": {
-    "records": 1560,
+    "records": 2971,
     "assets": 0
   },
   "quality_policy": {
@@ -107,6 +140,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Automated checks (the seed rules after every replayed event, the seed schema per seed, dev/noaa.cjs --check against the raw folder, dev/coverage.cjs, the env-real-data check, tests/dataset.integration.cjs) do not replace human review of the reading of the products and of the account's history."
+    "notes": "Automated checks (the seed rules after every replayed event, the seed schema per seed, dev/noaa.cjs --check and dev/national.cjs --check against the raw folder, dev/coverage.cjs, the env-real-data check, tests/dataset.integration.cjs) do not replace human review of the reading of the products and of the account's history."
   }
 }

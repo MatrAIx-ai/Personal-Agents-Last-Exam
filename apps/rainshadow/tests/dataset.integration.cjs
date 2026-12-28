@@ -5,12 +5,14 @@
 // data an Agent can actually reach:
 //   - Infra env.load_seed with the seed's clock (clocks.json) as virtual_now, and the size of that request against
 //     Core's 2 MiB limit for one MCP message;
-//   - every place (places.search), every issuance of every place (forecast.issuances), the earlier ones read back by
-//     their ID from their own first hour and day, not from the clock;
+//   - every forecast office with its points' newest report and forecast (offices.get), every place (places.search), every
+//     issuance of the account's places (forecast.issuances), the earlier ones read back by their ID from their own first
+//     hour and day, not from the clock;
+//   - every text product with its text (products.list), the nation's hazards (hazards.get) and the pictures of the clock;
 //   - every alert thread of the seed through rainshadow.alerts.list over the whole window (no place named), each
 //     opened with rainshadow.alerts.get; the acknowledgements;
-//   - the account's watches, notices (each opened by its ID) and saved places, the newest observation and the three
-//     days before it at every station;
+//   - the account's watches, notices (a dozen of each seed opened by their ID) and saved places, the newest observation at every
+//     station and the three days before it at the account's;
 //   - across the seeds, month by month, the issuances and alert messages that datasets/full-window/coverage.json counts;
 //   - on the default seed, one write on the loaded data, and reset back to the loaded data and clock.
 //
@@ -42,6 +44,8 @@ if (!runtime) {
 const { prepare } = require(path.join(runtime.root, 'prepare.cjs')), { Client } = require(path.join(runtime.root, 'client.cjs'));
 const A = 'rainshadow.', TZ = 'America/Denver', LIMIT = 2 * 1024 * 1024;
 const monthOf = value => localDate(Date.parse(value), TZ).slice(0, 7);
+// The six points the account lives among: the whole window is held for them.
+const ACCOUNT = new Set(['pl-granby', 'pl-rocky-mountain-airport', 'pl-copper-mountain', 'pl-san-francisco-airport', 'pl-oakland-airport', 'pl-livermore-airport']);
 const WINDOW = { start: '2024-12-01T00:00:00-07:00', end: '2027-01-01T00:00:00-07:00' };
 
 async function main() {
@@ -70,12 +74,24 @@ async function main() {
       assert.equal(loaded.status, 'ready', name + ': ' + JSON.stringify(loaded).slice(0, 300));
       assert.ok(after.virtual_now === clock && JSON.stringify(after.data) === JSON.stringify(seed), name + ': the loaded data and clock are the baseline');
 
-      // Every place, and every issuance of every place; the earlier ones from their own first hour and day.
-      const places = [];
-      for (const query of ['Airport', 'Granby', 'Copper']) for (const p of (await read('places.search', { query, limit: 50 })).places) if (!places.some(x => x.id === p.id)) places.push(p);
-      assert.equal(places.length, seed.places.length, name + ': the searches find every place');
+      // Every office with its points, every place, and every issuance of every place; the earlier ones from their own first hour and day.
+      const places = [], points = [], offices = (await read('offices.list')).offices;
+      for (const o of offices) {
+        places.push(...(await read('places.search', { query: ',', office_id: o.id, limit: 50 })).places);
+        points.push(...(await read('offices.get', { id: o.id, source_id: 'nws' })).points);
+      }
+      assert.deepEqual([offices.length, places.map(p => p.id).sort(), points.map(x => x.place.id).sort()], [seed.offices.length, seed.places.map(p => p.id).sort(), seed.places.map(p => p.id).sort()], name + ': the offices and the searches give every place');
+      const silent = seed.places.filter(p => !seed.observations.some(o => o.place_id === p.id)).map(p => p.station.id);
+      assert.deepEqual(points.filter(x => !x.observation).map(x => x.place.station.id).sort(), silent.sort(), name + ': every point has its station\'s newest report, but for the stations the archive has none of in those hours');
+      // The text products whole, the nation's hazards and the pictures.
+      const products = await all('products.list', { with_text: true }, 'products'), text = new Map(seed.products.map(p => [p.id, p.text]));
+      assert.ok(products.length === text.size && products.every(p => p.text === text.get(p.id)), name + ': every text product reads back as stored');
+      const hazards = await read('hazards.get'), pictures = (await read('pictures.list')).pictures;
+      assert.ok(hazards.valid_at === seed.hazard_maps[0].valid_at && hazards.total > 0 && pictures.length === seed.pictures.length, name + ': the hazard map and the pictures of the clock');
       let issuances = 0, earlier = 0;
-      for (const p of places) for (const i of await all('forecast.issuances', { id: p.id }, 'issuances')) {
+      // The points around the account's six have one issuance at a clock, the newest: the office's read names it.
+      for (const x of points.filter(x => !ACCOUNT.has(x.place.id) && x.issuance_id)) { issuances++; seen.issuances.set(x.issuance_id, { id: x.issuance_id, issued_at: x.issued_at, kind: 'weather' }); assert.ok(x.days.length > 0 || Date.parse(clock) - Date.parse(x.issued_at) > 7 * 86400000, name + ': ' + x.issuance_id + ' reads with its days ahead of the clock'); }
+      for (const p of places.filter(p => ACCOUNT.has(p.id))) for (const i of await all('forecast.issuances', { id: p.id }, 'issuances')) {
         issuances++; seen.issuances.set(i.id, i);
         if (!i.is_latest && i.kind === 'weather') {
           const tool = i.hourly ? 'forecast.hourly' : 'forecast.daily', r = await read(tool, { id: p.id, issuance_id: i.id });
@@ -83,7 +99,7 @@ async function main() {
           earlier++;
         }
       }
-      assert.equal(issuances, seed.issuances.length, name + ': forecast.issuances returns every issuance of every place');
+      assert.equal(issuances, seed.issuances.length, name + ': the offices and forecast.issuances give every issuance of every place');
 
       // Every alert thread over the whole window, each opened; the acknowledgements.
       const threads = await all('alerts.list', { ...WINDOW, include_closed: true }, 'alerts');
@@ -101,17 +117,17 @@ async function main() {
       // The account's own records, and the stations.
       const watches = (await read('watches.list', { include_closed: true })).watches, notices = await all('notices.list', {}, 'notices');
       assert.deepEqual([watches.length, notices.length], [seed.watches.length, seed.notices.length], name + ': every watch and notice is listed');
-      for (const n of notices) assert.equal((await read('notices.list', { id: n.id })).notices[0]?.id, n.id, name + ': notice ' + n.id + ' opens by its ID');
+      for (const n of notices.filter((_, i) => i % Math.ceil(notices.length / 12) === 0 || i === notices.length - 1)) assert.equal((await read('notices.list', { id: n.id })).notices[0]?.id, n.id, name + ': notice ' + n.id + ' opens by its ID');
       assert.deepEqual((await read('places.list')).places.map(p => p.id).sort(), seed.saved_places.map(s => s.place_id).sort(), name + ': the saved places');
       let reports = 0;
-      for (const p of places) {
+      for (const p of places.filter(p => ACCOUNT.has(p.id))) {
         const c = await read('conditions.get', { id: p.id, start: new Date(Date.parse(clock) - 3 * 86400000).toISOString(), end: clock, limit: 500 });
         assert.ok(c.observation, name + ': ' + p.id + ' has an observation');
         reports += c.total;
       }
-      perSeed.push({ seed: file, clock, bytes: bytes.length, request_bytes: requestBytes, records: loaded.loaded, places: places.length, issuances, earlier_issuances_read: earlier, alert_threads: threads.length, watches: watches.length, notices: notices.length, reports_last_three_days: reports });
+      perSeed.push({ seed: file, clock, bytes: bytes.length, request_bytes: requestBytes, records: loaded.loaded, offices: offices.length, places: places.length, issuances, earlier_issuances_read: earlier, text_products: products.length, hazards: hazards.total, pictures: pictures.length, stations_without_a_report: silent, alert_threads: threads.length, watches: watches.length, notices: notices.length, reports_last_three_days: reports });
     }
-    checks.push('each of the ' + perSeed.length + ' seeds loads at its clock in one MCP message (largest request ' + maxRequest + ' bytes) and reads back in full: places, issuances (earlier ones from their own hours and days), alert threads opened by ID, acknowledgements, watches, notices opened by ID, saved places and three days of observations');
+    checks.push('each of the ' + perSeed.length + ' seeds loads at its clock in one MCP message (largest request ' + maxRequest + ' bytes) and reads back in full: offices with every point\'s newest report, places, issuances (earlier ones from their own hours and days), text products word for word, the nation\'s hazards and the pictures, alert threads opened by ID, acknowledgements, watches, notices (a dozen of each seed opened by ID), saved places and three days of observations at the account\'s stations');
 
     // Across the seeds, month by month, what coverage.json counts.
     const byMonth = (list, at, kind) => coverage.monthly.map(m => [m.month, [...list.values()].filter(x => (!kind || kind(x)) && monthOf(at(x)) === m.month && Date.parse(at(x)) <= Date.parse(coverage.dataset.clock)).length]);

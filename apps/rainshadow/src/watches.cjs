@@ -7,6 +7,7 @@
 // time is before its window end (model.watchOpen).
 const { DAY, fail, ms, isoAt, hoursBetween, datesBetween, spoken, nextId } = require('./util.cjs');
 const { index, objects, issuancesOf, latestMessage, effectiveMessage, alertOpen, sharesZone, watchOpen, watchStatus } = require('./model.cjs');
+const { hourlyRows } = require('./rows.cjs');
 const { VARIABLES, variableValue, defaultUnit, meets, round, severityRank } = require('./units.cjs');
 const { record, createNotice } = require('./notices.cjs');
 const { placeRef, needSaved, needSource, cleanLabel } = require('./places.cjs');
@@ -43,7 +44,7 @@ function evaluate(data, watch, at, cause, previous) {
       hours = { considered: previous.hours?.considered ?? 0, missing: previous.hours?.missing ?? [], frozen: true };
     } else {
       const issuance = issuancesOf(data, place.id, watch.source_id)[0];
-      const rows = new Map(((issuance && issuance.hourly) ?? []).map(r => [ms(r.start), r]));
+      const rows = new Map((issuance ? hourlyRows(issuance, tz) : []).map(r => [ms(r.start), r]));
       const covered = remaining.filter(h => rows.has(h));
       if (issuance) issuanceRef = { id: issuance.id, issued_at: issuance.issued_at };
       hours = { considered: covered.length, missing: remaining.filter(h => !rows.has(h)).map(h => isoAt(h, tz)) };

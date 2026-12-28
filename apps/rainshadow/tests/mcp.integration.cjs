@@ -55,7 +55,13 @@ async function main() {
     const write = async (name, args) => agent.call(A + name, { ...args, request_id: 'int-' + (++n), expected_version: await version() });
     const event = async e => infra.call('env.apply_event', { expected_version: await version(), event: e });
     const advance = async (request_id, virtual_now) => infra.call('env.advance_time', { request_id, expected_version: await version(), virtual_now });
-    // These checks run on the synthetic smoke fixture at its clock (the App's default seed is the evaluation dataset's
+    // The default seed first, the run's own: the reads that need its real offices, products and maps, once each through MCP.
+    const near = await agent.call(A + 'places.search', { query: '94704' }), office = await agent.call(A + 'offices.get', { id: 'MTR' }), afd = await agent.call(A + 'products.get', { type: 'AFD', office_id: 'MTR' });
+    equal('on the default seed a ZIP code finds its forecast point, an office reads with its points, its latest discussion with its text', [near.places.map(p => p.id), office.status, office.points.length, afd.product.type, afd.product.text.length > 500], [['pl-oakland-airport'], 'ok', 6, 'AFD', true]);
+    const nation = await agent.call(A + 'hazards.get', {}), pictures = await agent.call(A + 'pictures.list', {}), offices = await agent.call(A + 'offices.list', {});
+    check('and the nation\'s hazards, the pictures of the clock and the ten offices', nation.total > 20 && pictures.pictures.length === 2 && offices.offices.length === 10);
+
+    // The other checks run on the synthetic smoke fixture at its clock (the App's default seed is the evaluation dataset's
     // December seed; tests/dataset.integration.cjs loads that one and every other seed).
     const smoke = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/minimal.json'), 'utf8')), smokeClock = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/minimal.clock.json'), 'utf8')).initial_time;
     check('Infra loads the smoke fixture at its clock', (await infra.call('env.load_seed', { expected_version: await version(), data: smoke, virtual_now: smokeClock, request_id: 'smoke-fixture' })).status === 'ready');
@@ -65,7 +71,7 @@ async function main() {
 
     // Discovery and policy narrowing under the default `scenario` profile.
     const scenarioTools = (await agent.request('tools/list')).result.tools.map(t => t.name);
-    equal('scenario profile lists the 13 reads and 5 narrowed writes', [scenarioTools.length, scenarioTools.filter(x => x.startsWith('env.')).length], [18, 0]);
+    equal('scenario profile lists the 19 reads and 5 narrowed writes', [scenarioTools.length, scenarioTools.filter(x => x.startsWith('env.')).length], [24, 0]);
     const infraTools = (await infra.request('tools/list')).result.tools.map(t => t.name).filter(x => x.startsWith('env.')).sort();
     check('the host offers its clock operation on the Infra connection (runtime 1.6.0 or later)', infraTools.includes('env.advance_time'));
     check('a write outside the scenario profile is denied', (await write('places.save', { id: 'pl-quillmere' })).status === 'permission_denied');
@@ -79,12 +85,13 @@ async function main() {
     check('reset to the sandbox profile', (await infra.call('env.reset', { expected_version: await version(), profile: 'sandbox' })).status === 'ready');
     const baseline = await state();
     const all = (await agent.request('tools/list')).result.tools;
-    equal('sandbox profile lists all 21 tools', [all.length, all.filter(t => t.annotations.readOnlyHint).length], [21, 13]);
+    equal('sandbox profile lists all 27 tools', [all.length, all.filter(t => t.annotations.readOnlyHint).length], [27, 19]);
     const window = { id: WREN, start: at(SAT, '09:00'), end: at(SAT, '16:00') };
     const reads = [
       ['places.search', { query: 'wren' }], ['places.list', {}], ['sources.list', {}], ['forecast.issuances', { id: WREN }], ['forecast.hourly', window], ['forecast.daily', window],
       ['forecast.daily', { ...window, source_id: 'src-aqb' }], ['conditions.get', { id: WREN }], ['alerts.list', { id: 'pl-marrowby', include_closed: true }], ['alerts.get', { id: 'al-0003' }],
       ['watches.list', { include_closed: true }], ['watches.get', { id: W(2) }], ['notices.list', { limit: 100 }], ['preferences.get', {}],
+      ['offices.list', {}], ['products.list', {}], ['hazards.get', {}], ['pictures.list', {}],
     ];
     const timings = [];
     for (const [name, args] of reads) { const t0 = Date.now(), r = await agent.call(A + name, args); timings.push(Date.now() - t0); check('read ' + name + ' returns ok', r.status === 'ok' && r.app_id === 'rainshadow'); }

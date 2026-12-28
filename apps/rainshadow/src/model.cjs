@@ -3,6 +3,8 @@
 // and the supplied time. Core owns persistence, versions and policy.
 const { fail, ms, unique, byId, validTimeZone, validDate, isLocalHour } = require('./util.cjs');
 const { VARIABLES, FIELDS, valueIn } = require('./units.cjs');
+const { tableFault } = require('./rows.cjs');
+const { reported } = require('./metar.cjs');
 
 // ---- lookups --------------------------------------------------------------
 function index(data) {
@@ -12,6 +14,7 @@ function index(data) {
     sources: byId(data.sources),
     alerts: byId(data.alerts),
     watches: byId(data.watches),
+    offices: byId(data.offices ?? []),
     saved: new Map(data.saved_places.map(s => [s.place_id, s])),
   };
 }
@@ -33,7 +36,17 @@ function alertStatus(thread, now) {
   return now < ms(last.ends) ? 'active' : 'expired';
 }
 const alertOpen = (thread, now) => ['upcoming', 'active'].includes(alertStatus(thread, now));
-const sharesZone = (place, thread) => place.zone_ids.some(z => thread.zone_ids.includes(z));
+// A storm-based product (a flash flood or thunderstorm warning, some flood advisories) lists whole counties but is in
+// effect only inside its polygon: with one, a place is affected when the polygon holds it.
+function inside(place, polygon) {
+  let within = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const [x1, y1] = polygon[i], [x2, y2] = polygon[j];
+    if ((y1 > place.lat) !== (y2 > place.lat) && place.lon < (x2 - x1) * (place.lat - y1) / (y2 - y1) + x1) within = !within;
+  }
+  return within;
+}
+const sharesZone = (place, thread) => place.zone_ids.some(z => thread.zone_ids.includes(z)) && (!thread.polygon || place.lat === undefined || inside(place, thread.polygon));
 const isAcknowledged = (data, thread) => data.acknowledgements.some(a => a.alert_id === thread.id && a.message_id === latestMessage(thread).message_id);
 
 // Time-based states are never stored. A watch is open until it is cancelled or its window
@@ -57,12 +70,13 @@ function validateSeed(ctx, data) {
   const account = ctx.binding.accounts.some(a => a.app_id === ctx.app_id && a.account_id === data.account_id && a.owner_person_id === data.owner_person_id);
   if (!person || !account) bad('Account and owner must be declared in the supplied binding.');
 
-  if (!unique(objects(data))) bad('Record IDs must be unique across zones, places, sources, issuances, observations, alerts, watches and notices.');
+  if (!unique(objects(data))) bad('Record IDs must be unique across every kind of record.');
   const ix = index(data);
 
   for (const p of data.places) {
     if (!validTimeZone(p.timezone)) bad('Place ' + p.id + ' has an unknown time zone.');
     if (p.zone_ids.some(z => !ix.zones.has(z))) bad('Place ' + p.id + ' names an unknown zone.');
+    if (p.office_id !== undefined && !ix.offices.has(p.office_id)) bad('Place ' + p.id + ' names an unknown office.');
   }
 
   const issued = new Set();
@@ -73,8 +87,15 @@ function validateSeed(ctx, data) {
     if (issued.has(key)) bad('Issuance ' + i.id + ' repeats a source, place and issue time.');
     issued.add(key);
     const hourly = i.hourly || [], daily = i.daily || [];
-    if (!hourly.length && !daily.length) bad('Issuance ' + i.id + ' has no rows.');
-    if (source.kind === 'air_quality' && hourly.length) bad('Air-quality issuance ' + i.id + ' cannot carry hourly rows.');
+    if (i.hourly && i.hours) bad('Issuance ' + i.id + ' gives its hours twice, as rows and as lines.');
+    if (!hourly.length && !i.hours && !daily.length) bad('Issuance ' + i.id + ' has no rows.');
+    if (i.hours) {
+      if (!isLocalHour(i.hours.start, place.timezone)) bad('Issuance ' + i.id + ': the first hour must be a whole hour written with the place\'s own UTC offset.');
+      const fault = tableFault(i.hours);
+      if (fault) bad('Issuance ' + i.id + ': ' + fault + '.');
+      if (twice(i.hours)) bad('Issuance ' + i.id + ': the hourly lines give one quantity in two units.');
+    }
+    if (source.kind === 'air_quality' && (hourly.length || i.hours)) bad('Air-quality issuance ' + i.id + ' cannot carry hourly rows.');
     if (daily.some(r => ('aqi' in r) !== (source.kind === 'air_quality'))) bad('Issuance ' + i.id + ' has daily rows of the wrong kind for its source.');
     let previous = -Infinity;
     for (const row of hourly) {
@@ -100,6 +121,9 @@ function validateSeed(ctx, data) {
     const key = o.source_id + '|' + o.place_id + '|' + ms(o.observed_at);
     if (observed.has(key)) bad('Observation ' + o.id + ' repeats a source, place and observation time.');
     if (twice(o)) bad('Observation ' + o.id + ' gives one quantity in two units.');
+    const v = reported(o);
+    if (v.temp_c === undefined && v.temp_f === undefined) bad('Observation ' + o.id + ': its report gives no temperature.');
+    if (v.conditions === undefined) bad('Observation ' + o.id + ' has no conditions and no report to read them from.');
     observed.add(key);
   }
 
@@ -163,6 +187,10 @@ function validateSeed(ctx, data) {
     if (ms(n.release_at) < ms(n.created_at)) bad('Notice ' + n.id + ': the release time cannot be before the creation time.');
   }
 
+  // The weather service's offices, their text products, the map of the nation's hazards and the radar and satellite pictures.
+  for (const p of data.products ?? []) if (p.office_id !== undefined && !ix.offices.has(p.office_id)) bad('Product ' + p.id + ' names an unknown office.');
+  for (const h of data.hazard_maps ?? []) if (!unique(h.hazards.map(x => x.event))) bad('Hazard map ' + h.id + ' lists an event twice.');
+
   let seq = 0;
   for (const row of data.activity) {
     if (row.seq <= seq) bad('Activity rows must have increasing sequence numbers.');
@@ -171,7 +199,8 @@ function validateSeed(ctx, data) {
 }
 
 // One object ID per record, so record-only imports count the same things.
-const records = data => [...data.zones, ...data.places, ...data.sources, ...data.issuances, ...data.observations, ...data.alerts, ...data.watches, ...data.notices];
+const records = data => [...data.zones, ...data.places, ...data.sources, ...data.issuances, ...data.observations, ...data.alerts, ...data.watches, ...data.notices,
+  ...(data.offices ?? []), ...(data.products ?? []), ...(data.hazard_maps ?? []), ...(data.pictures ?? [])];
 function objects(data) { return records(data).map(x => x.id); }
 // Rainshadow keeps no reference into another App: linked_object is opaque and never dereferenced.
 const references = () => [];

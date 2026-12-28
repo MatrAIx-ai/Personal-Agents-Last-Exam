@@ -1,7 +1,7 @@
 [
   {
     "name": "rainshadow.places.search",
-    "description": "Search the place gazetteer by name or region (case-insensitive substring). Returns each place with its time zone, alert zones and whether it is saved in this account. No side effects.",
+    "description": "Search the place gazetteer by name or region (case-insensitive substring), by a five-digit ZIP code or by a town (\"Berkeley, CA\"). Returns each place with its time zone, alert zones and whether it is saved in this account. A place found by a ZIP code or a town is the nearest forecast point to it and names it in match; exact matches come first. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "gazetteer",
     "read_only": true,
@@ -12,7 +12,13 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "Text to find in a place name or region."
+          "description": "Text to find in a place name or region, a ZIP code or a town."
+        },
+        "office_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Only places of this forecast office."
         },
         "limit": {
           "type": "integer",
@@ -115,6 +121,10 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
+                  "office_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
                   "station": {
                     "type": "object",
                     "properties": {
@@ -150,6 +160,37 @@
                     ],
                     "additionalProperties": false
                   },
+                  "drought": {
+                    "type": "object",
+                    "properties": {
+                      "valid_on": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      "class": {
+                        "anyOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "enum": [
+                              "D0",
+                              "D1",
+                              "D2",
+                              "D3",
+                              "D4"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "valid_on",
+                      "class"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The U.S. Drought Monitor at the point: the date its map is valid for, and the class from D0 (abnormally dry) to D4 (exceptional drought), null for none."
+                  },
                   "saved": {
                     "type": "boolean"
                   },
@@ -164,6 +205,27 @@
                         "maxLength": 80
                       }
                     ]
+                  },
+                  "match": {
+                    "type": "object",
+                    "properties": {
+                      "by": {
+                        "enum": [
+                          "zip_code",
+                          "town"
+                        ]
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "by",
+                      "text"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -354,6 +416,10 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
+                  "office_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
                   "station": {
                     "type": "object",
                     "properties": {
@@ -388,6 +454,37 @@
                       "name"
                     ],
                     "additionalProperties": false
+                  },
+                  "drought": {
+                    "type": "object",
+                    "properties": {
+                      "valid_on": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      "class": {
+                        "anyOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "enum": [
+                              "D0",
+                              "D1",
+                              "D2",
+                              "D3",
+                              "D4"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "valid_on",
+                      "class"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The U.S. Drought Monitor at the point: the date its map is valid for, and the class from D0 (abnormally dry) to D4 (exceptional drought), null for none."
                   },
                   "label": {
                     "type": "string",
@@ -592,6 +689,153 @@
                       "weather",
                       "air_quality"
                     ]
+                  },
+                  "sky_classes": {
+                    "type": "object",
+                    "properties": {
+                      "CL": {
+                        "type": "object",
+                        "properties": {
+                          "min": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "max": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "min",
+                          "max"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "FW": {
+                        "type": "object",
+                        "properties": {
+                          "min": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "max": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "min",
+                          "max"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "SC": {
+                        "type": "object",
+                        "properties": {
+                          "min": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "max": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "min",
+                          "max"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "B1": {
+                        "type": "object",
+                        "properties": {
+                          "min": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "max": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "min",
+                          "max"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "B2": {
+                        "type": "object",
+                        "properties": {
+                          "min": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "max": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "min",
+                          "max"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "BK": {
+                        "type": "object",
+                        "properties": {
+                          "min": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "max": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "min",
+                          "max"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "OV": {
+                        "type": "object",
+                        "properties": {
+                          "min": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "max": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "min",
+                          "max"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
                   },
                   "is_default": {
                     "type": "boolean"
@@ -1019,7 +1263,7 @@
   },
   {
     "name": "rainshadow.forecast.hourly",
-    "description": "Read hourly forecast rows for a place and window from one issuance. By default this is the latest issuance of the account default source, read from the current hour; issuance_id returns an earlier one, read from its own first hour unless start is given. The result always names the issuance (id, issued_at, is_latest, and its products and the elements it forecasts when the source names them). Rows are returned as issued, in the account units, with only what the source published: a source that forecasts every third hour has a row every third hour, a row without gust forecasts none, and pop, precip and thunder_prob cover pop_hours, precip_hours and thunder_hours hours when the source gives them for a period (a 12-hour chance of precipitation). clouds and wx are the source's own codes. coverage.missing lists requested hours the issuance does not contain. Rainshadow never interpolates and never falls back to another source. id is the place ID. No side effects.",
+    "description": "Read hourly forecast rows for a place and window from one issuance. By default this is the latest issuance of the account default source, read from the current hour; issuance_id returns an earlier one, read from its own first hour unless start is given. The result always names the issuance (id, issued_at, is_latest, and its products and the elements it forecasts when the source names them). Rows are returned as issued, in the account units, with only what the source published: a source that forecasts every third hour has a row every third hour, a row without gust forecasts none, and pop, precip and thunder_prob cover pop_hours, precip_hours and thunder_hours hours when the source gives them for a period (a 12-hour chance of precipitation). clouds and wx are the source's own codes; sky_cover_min and sky_cover_max are the range of sky cover, in per cent, that a class of clouds stands for when the source defines it. coverage.missing lists requested hours the issuance does not contain. Rainshadow never interpolates and never falls back to another source. id is the place ID. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "place",
     "read_only": true,
@@ -1417,6 +1661,16 @@
                     ]
                   },
                   "sky_cover": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "sky_cover_min": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "sky_cover_max": {
                     "type": "number",
                     "minimum": 0,
                     "maximum": 100
@@ -2274,6 +2528,10 @@
                   "minLength": 1,
                   "maxLength": 120
                 },
+                "office_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
                 "station": {
                   "type": "object",
                   "properties": {
@@ -2308,6 +2566,37 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "drought": {
+                  "type": "object",
+                  "properties": {
+                    "valid_on": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "class": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "enum": [
+                            "D0",
+                            "D1",
+                            "D2",
+                            "D3",
+                            "D4"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "valid_on",
+                    "class"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The U.S. Drought Monitor at the point: the date its map is valid for, and the class from D0 (abnormally dry) to D4 (exceptional drought), null for none."
                 }
               },
               "required": [
@@ -3029,10 +3318,30 @@
                     },
                     "maxItems": 100
                   },
+                  "office_id": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    ]
+                  },
                   "timezone": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 60
+                  },
+                  "place_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "maxItems": 200
                   }
                 },
                 "required": [
@@ -3053,7 +3362,9 @@
                   "message_count",
                   "acknowledged",
                   "zones",
-                  "timezone"
+                  "office_id",
+                  "timezone",
+                  "place_ids"
                 ],
                 "additionalProperties": false
               }
@@ -3330,10 +3641,30 @@
                   },
                   "maxItems": 100
                 },
+                "office_id": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    }
+                  ]
+                },
                 "timezone": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 60
+                },
+                "place_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "maxItems": 200
                 },
                 "source": {
                   "type": "object",
@@ -3360,6 +3691,21 @@
                     "kind"
                   ],
                   "additionalProperties": false
+                },
+                "polygon": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 3,
+                  "maxItems": 60
                 },
                 "messages": {
                   "type": "array",
@@ -3474,6 +3820,16 @@
                         "minLength": 1,
                         "maxLength": 80
                       },
+                      "ugc": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 600
+                      },
+                      "codes": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 800
+                      },
                       "areas": {
                         "type": "string",
                         "minLength": 1,
@@ -3573,7 +3929,9 @@
                 "message_count",
                 "acknowledged",
                 "zones",
+                "office_id",
                 "timezone",
+                "place_ids",
                 "source",
                 "messages",
                 "acknowledgements",
@@ -5367,6 +5725,1878 @@
     }
   },
   {
+    "name": "rainshadow.offices.list",
+    "description": "List the weather service's forecast offices in the data, each with its name as issuer, its time zone and address, its forecast points and the kinds of text products held. No side effects.",
+    "scope": "rainshadow.read",
+    "resource_target": "forecast offices",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "committed"
+              ]
+            },
+            "app_id": {
+              "const": "rainshadow"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "duplicate": {
+              "type": "boolean"
+            },
+            "offices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "issuer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "phone": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "website": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "places": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "region": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "lat": {
+                          "type": "number",
+                          "minimum": -90,
+                          "maximum": 90
+                        },
+                        "lon": {
+                          "type": "number",
+                          "minimum": -180,
+                          "maximum": 180
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "region"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "product_types": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "pattern": "^[A-Z0-9]{3,6}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "name",
+                        "count"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "issuer",
+                  "timezone",
+                  "places",
+                  "product_types"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "offices"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "current_version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "rainshadow.offices.get",
+    "description": "Read one forecast office with the weather at each of its forecast points: the newest observation, and the days from today of the newest issuance of a source (the account's default weather source unless source_id names another), with their highs, lows, chances of precipitation and headlines, or for an air-quality source their index and category. id is the office ID, for example MTR. No side effects.",
+    "scope": "rainshadow.read",
+    "resource_target": "forecast office",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Office ID."
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Source of the days, weather or air quality; defaults to the account's default weather source."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "committed"
+              ]
+            },
+            "app_id": {
+              "const": "rainshadow"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "duplicate": {
+              "type": "boolean"
+            },
+            "office": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "issuer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "timezone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "address": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "phone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "website": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "places": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "region": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "lon": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "region"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "product_types": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{3,6}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "name",
+                      "count"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "issuer",
+                "timezone",
+                "places",
+                "product_types"
+              ],
+              "additionalProperties": false
+            },
+            "source": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "kind": {
+                  "enum": [
+                    "weather",
+                    "air_quality"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "kind"
+              ],
+              "additionalProperties": false
+            },
+            "units": {
+              "type": "object",
+              "properties": {
+                "temperature": {
+                  "enum": [
+                    "C",
+                    "F"
+                  ]
+                },
+                "wind": {
+                  "enum": [
+                    "km/h",
+                    "mph"
+                  ]
+                },
+                "precipitation": {
+                  "enum": [
+                    "mm",
+                    "in"
+                  ]
+                }
+              },
+              "required": [
+                "temperature",
+                "wind",
+                "precipitation"
+              ],
+              "additionalProperties": false
+            },
+            "points": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "place": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "region": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "timezone": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "zone_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "uniqueItems": true
+                      },
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "lon": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      "elevation_ft": {
+                        "type": "number",
+                        "minimum": -1500,
+                        "maximum": 30000
+                      },
+                      "office": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "office_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "station": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "lat": {
+                            "type": "number",
+                            "minimum": -90,
+                            "maximum": 90
+                          },
+                          "lon": {
+                            "type": "number",
+                            "minimum": -180,
+                            "maximum": 180
+                          },
+                          "elevation_m": {
+                            "type": "number",
+                            "minimum": -500,
+                            "maximum": 9000
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "drought": {
+                        "type": "object",
+                        "properties": {
+                          "valid_on": {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                          },
+                          "class": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "enum": [
+                                  "D0",
+                                  "D1",
+                                  "D2",
+                                  "D3",
+                                  "D4"
+                                ]
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "valid_on",
+                          "class"
+                        ],
+                        "additionalProperties": false,
+                        "description": "The U.S. Drought Monitor at the point: the date its map is valid for, and the class from D0 (abnormally dry) to D4 (exceptional drought), null for none."
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "region",
+                      "timezone",
+                      "zone_ids"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "observation": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "source_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "observed_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "age_minutes": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "temp": {
+                            "type": "number"
+                          },
+                          "dewpoint": {
+                            "type": "number"
+                          },
+                          "wind": {
+                            "type": "number"
+                          },
+                          "wind_dir": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          "wind_variable": {
+                            "type": "boolean"
+                          },
+                          "gust": {
+                            "type": "number"
+                          },
+                          "conditions": {
+                            "enum": [
+                              "clear",
+                              "mostly_clear",
+                              "partly_cloudy",
+                              "mostly_cloudy",
+                              "cloudy",
+                              "fog",
+                              "haze",
+                              "smoke",
+                              "drizzle",
+                              "rain",
+                              "heavy_rain",
+                              "thunderstorm",
+                              "sleet",
+                              "snow"
+                            ]
+                          },
+                          "humidity": {
+                            "anyOf": [
+                              {
+                                "type": "null"
+                              },
+                              {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            ]
+                          },
+                          "visibility_mi": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "altimeter_inhg": {
+                            "type": "number",
+                            "minimum": 25,
+                            "maximum": 35
+                          },
+                          "pressure_mb": {
+                            "type": "number",
+                            "minimum": 850,
+                            "maximum": 1100
+                          },
+                          "sky": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "cover": {
+                                  "enum": [
+                                    "SKC",
+                                    "CLR",
+                                    "FEW",
+                                    "SCT",
+                                    "BKN",
+                                    "OVC",
+                                    "VV",
+                                    "NSC",
+                                    "NCD"
+                                  ]
+                                },
+                                "base_ft": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 100000
+                                }
+                              },
+                              "required": [
+                                "cover"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 6
+                          },
+                          "weather": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60
+                          },
+                          "max_6h": {
+                            "type": "number"
+                          },
+                          "min_6h": {
+                            "type": "number"
+                          },
+                          "precip": {
+                            "type": "number"
+                          },
+                          "precip_3h": {
+                            "type": "number"
+                          },
+                          "precip_6h": {
+                            "type": "number"
+                          },
+                          "station": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 8
+                          },
+                          "report_type": {
+                            "enum": [
+                              "routine",
+                              "special"
+                            ]
+                          },
+                          "metar": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 400
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "source_id",
+                          "observed_at",
+                          "age_minutes",
+                          "conditions",
+                          "humidity"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "issuance_id": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      }
+                    ]
+                  },
+                  "issued_at": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    ]
+                  },
+                  "days": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "date": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                            },
+                            "day_name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            "headline": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "summary": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 1200
+                            },
+                            "night_name": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            "night_headline": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 160
+                            },
+                            "night_summary": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 1200
+                            },
+                            "high": {
+                              "type": "number"
+                            },
+                            "low": {
+                              "type": "number"
+                            },
+                            "pop_day": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "pop_night": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "precip_day": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 500
+                            },
+                            "precip_night": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 500
+                            }
+                          },
+                          "required": [
+                            "date"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "date": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                            },
+                            "aqi": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 500
+                            },
+                            "category": {
+                              "enum": [
+                                "Good",
+                                "Moderate",
+                                "Unhealthy for Sensitive Groups",
+                                "Unhealthy",
+                                "Very Unhealthy",
+                                "Hazardous"
+                              ]
+                            },
+                            "pollutant": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "enum": [
+                                    "pm25",
+                                    "pm10",
+                                    "ozone",
+                                    "no2",
+                                    "so2",
+                                    "co"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "date",
+                            "aqi",
+                            "category",
+                            "pollutant"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "place",
+                  "observation",
+                  "issuance_id",
+                  "issued_at",
+                  "days"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "office",
+            "source",
+            "units",
+            "points"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "current_version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "rainshadow.products.list",
+    "description": "List the weather service's text products, newest first, a page at a time, without their text unless with_text is true: an office's (forecast discussions, hazardous weather outlooks, aviation, coastal, surf and fire weather forecasts, climate, river, buoy and storm reports) or, with national true, those of the national centers (short range, extended, rainfall and snow discussions; convective, fire weather, tropical, climate and UV outlooks; offshore and high seas forecasts; convective SIGMETs, tsunami messages, space weather). type is the AWIPS type (AFD, HWO, TAF, CLI, CF6, CWF, SRF, FWF, RVA, OMR, LSR, PMDSPD, SWODY1, QPFERD …) and station the station of a TAF, CLI, CF6 or MAN. No side effects.",
+    "scope": "rainshadow.read",
+    "resource_target": "text products",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "office_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Only products of this office."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 6,
+          "description": "Only this type."
+        },
+        "station": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 4,
+          "description": "Only this station."
+        },
+        "national": {
+          "type": "boolean",
+          "description": "true: only the national centers' products."
+        },
+        "with_text": {
+          "type": "boolean",
+          "description": "true: give each product's text too."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Opaque value from next_cursor of the previous page."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "committed"
+              ]
+            },
+            "app_id": {
+              "const": "rainshadow"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "duplicate": {
+              "type": "boolean"
+            },
+            "products": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "type": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{3,6}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "office_id": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      }
+                    ]
+                  },
+                  "station": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 4
+                      }
+                    ]
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "issuer": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "issued_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "is_latest": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120000
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "name",
+                  "office_id",
+                  "station",
+                  "title",
+                  "issuer",
+                  "issued_at",
+                  "is_latest"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "next_cursor": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "products",
+            "total",
+            "next_cursor"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "current_version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "rainshadow.products.get",
+    "description": "Read one text product as published (note says when the data holds only a part of it), with the IDs of its other versions (the same office, type and station), newest first. Name it by id, or give a type, with office_id or station where the type has several, for the latest one. Errors: not_found, invalid_arguments. No side effects.",
+    "scope": "rainshadow.read",
+    "resource_target": "text product",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Product ID."
+        },
+        "type": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 6,
+          "description": "The latest product of this type."
+        },
+        "office_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Of this office."
+        },
+        "station": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 4,
+          "description": "Of this station."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "committed"
+              ]
+            },
+            "app_id": {
+              "const": "rainshadow"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "duplicate": {
+              "type": "boolean"
+            },
+            "product": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "type": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9]{3,6}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "office_id": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
+                  ]
+                },
+                "station": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 4
+                    }
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "issuer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "issued_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "is_latest": {
+                  "type": "boolean"
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120000
+                },
+                "versions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "issued_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "issued_at"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "name",
+                "office_id",
+                "station",
+                "title",
+                "issuer",
+                "issued_at",
+                "is_latest",
+                "text",
+                "versions"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "product"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "current_version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "rainshadow.hazards.get",
+    "description": "Read the watches, warnings and advisories in effect across the nation: each event with the weather service's map colour and the zones and counties it covers. valid_at is the time of the map; the forecast zones of the App's own places follow their alert threads, whose IDs are in alert_ids. No side effects.",
+    "scope": "rainshadow.read",
+    "resource_target": "national hazards",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$",
+          "description": "Only zones of this state or marine area (the first two letters of a zone ID)."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "committed"
+              ]
+            },
+            "app_id": {
+              "const": "rainshadow"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "duplicate": {
+              "type": "boolean"
+            },
+            "valid_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              ]
+            },
+            "hazards": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "color": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^#[0-9a-fA-F]{6}$"
+                      }
+                    ]
+                  },
+                  "zones": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
+                  },
+                  "alert_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
+                  }
+                },
+                "required": [
+                  "event",
+                  "color",
+                  "zones",
+                  "alert_ids"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "valid_at",
+            "source",
+            "hazards",
+            "total"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "current_version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "rainshadow.pictures.list",
+    "description": "List the radar and satellite pictures held, newest first, with the time each is valid at and its file on the App's pages. No side effects.",
+    "scope": "rainshadow.read",
+    "resource_target": "pictures",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "radar",
+            "satellite"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "committed"
+              ]
+            },
+            "app_id": {
+              "const": "rainshadow"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "duplicate": {
+              "type": "boolean"
+            },
+            "pictures": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "radar",
+                      "satellite"
+                    ]
+                  },
+                  "valid_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "file": {
+                    "type": "string",
+                    "pattern": "^/img/[A-Za-z0-9_./-]+$"
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  },
+                  "credit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "valid_at",
+                  "title",
+                  "file",
+                  "width",
+                  "height",
+                  "credit"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "pictures"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "current_version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
     "name": "rainshadow.places.save",
     "description": "Save a gazetteer place in this account under a label of the user's own, with an alert rule: which alert categories and minimum severity produce a notice for this place, and whether the rule is paused. id is the place ID. Errors: not_found, already_saved.",
     "scope": "rainshadow.write",
@@ -5546,6 +7776,10 @@
                   "minLength": 1,
                   "maxLength": 120
                 },
+                "office_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
                 "station": {
                   "type": "object",
                   "properties": {
@@ -5580,6 +7814,37 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "drought": {
+                  "type": "object",
+                  "properties": {
+                    "valid_on": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "class": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "enum": [
+                            "D0",
+                            "D1",
+                            "D2",
+                            "D3",
+                            "D4"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "valid_on",
+                    "class"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The U.S. Drought Monitor at the point: the date its map is valid for, and the class from D0 (abnormally dry) to D4 (exceptional drought), null for none."
                 },
                 "label": {
                   "type": "string",
@@ -5905,6 +8170,10 @@
                   "minLength": 1,
                   "maxLength": 120
                 },
+                "office_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
                 "station": {
                   "type": "object",
                   "properties": {
@@ -5939,6 +8208,37 @@
                     "name"
                   ],
                   "additionalProperties": false
+                },
+                "drought": {
+                  "type": "object",
+                  "properties": {
+                    "valid_on": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "class": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "enum": [
+                            "D0",
+                            "D1",
+                            "D2",
+                            "D3",
+                            "D4"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "valid_on",
+                    "class"
+                  ],
+                  "additionalProperties": false,
+                  "description": "The U.S. Drought Monitor at the point: the date its map is valid for, and the class from D0 (abnormally dry) to D4 (exceptional drought), null for none."
                 },
                 "label": {
                   "type": "string",
