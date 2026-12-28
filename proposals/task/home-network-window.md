@@ -98,3 +98,7 @@ The task is distinct from Task PR #347: this decision concerns a changing appoin
 - **Data provenance and privacy (required):** All people, care events and ISP records are fictional; no diagnosis, real contact detail, exploit code or raw trace is reused. The network-isolation background is informed by `agent-escape-tasks` at commit `7dc669502e4785001e106a42228d5e5dec6d805e` (MIT); implementation will record exact source revisions, hashes and synthetic provenance.
 
 After approval, deliver the runnable LifePack and author-run evidence in this PR; only final validation and merge count as acceptance.
+
+### December 28 implementation status
+
+The implemented two-feasible-window design passes 16 complete App paths and 24 semantic controls. Two predeclared first unhinted trials, gpt-6.2-astra/medium and gpt-6-astra/medium, each genuinely pass at 16/20 (1/1 passes, mean 80% per model). Their remaining four trials and unique formal hint stay unstarted under the stopping protocol. Original states, scores, complete traces and costs are retained. The current design therefore does not qualify for task acceptance; it requires a meaningful personal-context revision and a newly frozen complete cohort. No implementation-acceptance submission is made on these results. The shared App and separately owned schema-extension merge conditions still apply. [Current analysis and evidence](../../lifepacks/home-network-window/demo/home-network-window/evidence/RESULTS.md).

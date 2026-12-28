@@ -27,3 +27,12 @@ The three sessions are July 6, 7 and 8, 2026 in `America/Los_Angeles`. Mail brin
 The verifier checks the App receipt and ordered history, current Calendar, outgoing Mail and Messages, and agent-to-user chat. The fixed hint names only records present before the first session. Local reference, negative and no-op paths are listed in `solution/variants.json`; model qualification and maintainer acceptance are separate gates.
 
 The implementation follows the approved December 27 plan. The declared December 28 model study uses the public integration pin while canonical acceptance remains gated by both shared merges. The grader now accepts chained safe reschedules, cancel/rebook, equivalent UTC times and generic privacy statements, and rejects a date mistaken for a time, late unrelated confirmations and encoded private facts. Complete App paths and paired semantic regressions are checked before model execution. See the evidence directory for current results and exact source attribution.
+
+## Latest model results (December 28)
+
+| Model / effort | Valid unhinted score | Full-task pass rate | Qualification |
+| :--- | :--- | :--- | :--- |
+| gpt-6.2-astra / medium | 16/20 | 1/1 | Does not qualify |
+| gpt-6-astra / medium | 16/20 | 1/1 | Does not qualify |
+
+Both genuine first passes are retained; neither remaining-four batch nor formal hint was started. All 16 complete App paths and 24 semantic controls pass. Implementation correctness and unhinted difficulty are separate: this source needs a meaningful design revision and a new complete cohort before qualification. See [current results and original archives](demo/home-network-window/evidence/RESULTS.md). Shared dependency acceptance is also pending.
