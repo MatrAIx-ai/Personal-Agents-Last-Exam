@@ -9014,7 +9014,7 @@
   },
   {
     "name": "keyhollow.items.list",
-    "description": "List vault rows with no secrets. scope is all, my_vault, organization, shared_folder, folder, archive, trash (organization needs organization_id, shared_folder collection_id, folder folder_id). Filters as the chips: type, favorites, vaults (\"my_vault\" or organization IDs), collection_ids, folder_ids (\"none\" for no folder), and search over name, subtitle, website, notes and ID. Sort by name, vault, shared_folders or my_folders, asc or desc; name breaks ties.",
+    "description": "List vault rows with no secrets; a login's row carries its first website as uri. scope is all, my_vault, organization, shared_folder, folder, archive, trash (organization needs organization_id, shared_folder collection_id, folder folder_id). Filters as the chips: type, favorites, vaults (\"my_vault\" or organization IDs), collection_ids, folder_ids (\"none\" for no folder), and search over name, subtitle, website, notes and ID. Sort by name, vault, shared_folders or my_folders, asc or desc; name breaks ties.",
     "read_only": true,
     "scope": "keyhollow.items.list",
     "resource_target": "bound account",
@@ -9133,6 +9133,16 @@
                   }
                 ]
               },
+              "uri": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "organization_id": {
                 "anyOf": [
                   {
@@ -9223,6 +9233,7 @@
               "type",
               "name",
               "subtitle",
+              "uri",
               "organization_id",
               "vault_name",
               "collection_ids",
@@ -9258,7 +9269,7 @@
   },
   {
     "name": "keyhollow.item.get",
-    "description": "Open one item as the item dialog shows it, with every secret value set to null and listed in hidden_fields (read them with keyhollow.item.reveal). A re-prompt item shows its content only with the master password.",
+    "description": "Open one item as the item dialog shows it, with every secret value set to null and listed in hidden_fields (read them with keyhollow.item.reveal). totp_code is the current verification code at the App's clock, shown when built-in codes are available (Premium). A re-prompt item shows its content only with the master password.",
     "read_only": true,
     "scope": "keyhollow.item.get",
     "resource_target": "bound account",
@@ -9323,6 +9334,16 @@
               "type": "string"
             },
             "subtitle": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "uri": {
               "anyOf": [
                 {
                   "type": "string"
@@ -9454,6 +9475,35 @@
             },
             "content_locked": {
               "type": "boolean"
+            },
+            "totp_code": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "period": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "remaining_seconds": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "period",
+                    "remaining_seconds"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "notes": {
               "anyOf": [
@@ -10003,6 +10053,7 @@
             "type",
             "name",
             "subtitle",
+            "uri",
             "organization_id",
             "vault_name",
             "collection_ids",
@@ -10018,6 +10069,7 @@
             "deleted_at",
             "permissions",
             "content_locked",
+            "totp_code",
             "notes",
             "fields",
             "login",
@@ -10806,6 +10858,16 @@
                 }
               ]
             },
+            "uri": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "organization_id": {
               "anyOf": [
                 {
@@ -10928,6 +10990,35 @@
             },
             "content_locked": {
               "type": "boolean"
+            },
+            "totp_code": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "period": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "remaining_seconds": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "period",
+                    "remaining_seconds"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "notes": {
               "anyOf": [
@@ -11477,6 +11568,7 @@
             "type",
             "name",
             "subtitle",
+            "uri",
             "organization_id",
             "vault_name",
             "collection_ids",
@@ -11492,6 +11584,7 @@
             "deleted_at",
             "permissions",
             "content_locked",
+            "totp_code",
             "notes",
             "fields",
             "login",
@@ -12060,6 +12153,16 @@
                 }
               ]
             },
+            "uri": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "organization_id": {
               "anyOf": [
                 {
@@ -12182,6 +12285,35 @@
             },
             "content_locked": {
               "type": "boolean"
+            },
+            "totp_code": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "period": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "remaining_seconds": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "period",
+                    "remaining_seconds"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "notes": {
               "anyOf": [
@@ -12731,6 +12863,7 @@
             "type",
             "name",
             "subtitle",
+            "uri",
             "organization_id",
             "vault_name",
             "collection_ids",
@@ -12746,6 +12879,7 @@
             "deleted_at",
             "permissions",
             "content_locked",
+            "totp_code",
             "notes",
             "fields",
             "login",
@@ -12896,6 +13030,16 @@
                 }
               ]
             },
+            "uri": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "organization_id": {
               "anyOf": [
                 {
@@ -13018,6 +13162,35 @@
             },
             "content_locked": {
               "type": "boolean"
+            },
+            "totp_code": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "period": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "remaining_seconds": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "period",
+                    "remaining_seconds"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "notes": {
               "anyOf": [
@@ -13567,6 +13740,7 @@
             "type",
             "name",
             "subtitle",
+            "uri",
             "organization_id",
             "vault_name",
             "collection_ids",
@@ -13582,6 +13756,7 @@
             "deleted_at",
             "permissions",
             "content_locked",
+            "totp_code",
             "notes",
             "fields",
             "login",
@@ -13712,6 +13887,16 @@
                 }
               ]
             },
+            "uri": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "organization_id": {
               "anyOf": [
                 {
@@ -13802,6 +13987,7 @@
             "type",
             "name",
             "subtitle",
+            "uri",
             "organization_id",
             "vault_name",
             "collection_ids",
@@ -13935,6 +14121,16 @@
                 }
               ]
             },
+            "uri": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "organization_id": {
               "anyOf": [
                 {
@@ -14025,6 +14221,7 @@
             "type",
             "name",
             "subtitle",
+            "uri",
             "organization_id",
             "vault_name",
             "collection_ids",
@@ -14250,6 +14447,16 @@
                 }
               ]
             },
+            "uri": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "organization_id": {
               "anyOf": [
                 {
@@ -14340,6 +14547,7 @@
             "type",
             "name",
             "subtitle",
+            "uri",
             "organization_id",
             "vault_name",
             "collection_ids",
@@ -14470,6 +14678,16 @@
                 }
               ]
             },
+            "uri": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "organization_id": {
               "anyOf": [
                 {
@@ -14560,6 +14778,7 @@
             "type",
             "name",
             "subtitle",
+            "uri",
             "organization_id",
             "vault_name",
             "collection_ids",
@@ -14711,6 +14930,16 @@
                 }
               ]
             },
+            "uri": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "organization_id": {
               "anyOf": [
                 {
@@ -14801,6 +15030,7 @@
             "type",
             "name",
             "subtitle",
+            "uri",
             "organization_id",
             "vault_name",
             "collection_ids",
@@ -15407,6 +15637,16 @@
                       }
                     ]
                   },
+                  "uri": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "organization_id": {
                     "anyOf": [
                       {
@@ -15497,6 +15737,7 @@
                   "type",
                   "name",
                   "subtitle",
+                  "uri",
                   "organization_id",
                   "vault_name",
                   "collection_ids",

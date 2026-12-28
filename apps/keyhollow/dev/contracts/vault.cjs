@@ -15,13 +15,13 @@ const item = obj({id:kindId('item'), type:c.itemType, organization_id:nul(kindId
 const seed = {folders:arr(folder, {maxItems:10000}), items:arr(item, {maxItems:10000})};
 
 // Rows and the item dialog, with secret values replaced by null.
-const rowProps = {id:any, type:c.itemType, name:any, subtitle:nul(any), organization_id:nul(any), vault_name:any, collection_ids:arr(any),
+const rowProps = {id:any, type:c.itemType, name:any, subtitle:nul(any), uri:nul(any), organization_id:nul(any), vault_name:any, collection_ids:arr(any),
   collection_names:arr(any), folder_id:nul(any), folder_name:nul(any), favorite:bool, reprompt:bool, has_attachments:bool, created_at:dt,
   revision_date:dt, archived_at:nul(dt), deleted_at:nul(dt)};
 const row = obj(rowProps);
 const hidden = {type:'null'};
 const view = obj({...rowProps, permissions:obj({edit:bool, view_password:bool, manage:bool, delete:bool, restore:bool, clone:bool, assign:bool}),
-  content_locked:bool, notes:nul(any), fields:arr(obj({name:any, value:nul(any), type:any, linked_id:nul(any)})),
+  content_locked:bool, totp_code:nul(obj({code:any, period:int(1), remaining_seconds:int(1)})), notes:nul(any), fields:arr(obj({name:any, value:nul(any), type:any, linked_id:nul(any)})),
   login:nul(obj({username:nul(any), password:hidden, totp:hidden, uris:arr(obj({uri:any, match:nul(any)})), password_revision_date:nul(dt),
     fido2_credentials:arr(obj({credential_id:any, rp_id:any, user_name:nul(any), created_at:dt}))})),
   card:nul(obj({cardholder_name:nul(any), brand:nul(any), number:hidden, exp_month:nul(any), exp_year:nul(any), code:hidden})),
@@ -43,10 +43,10 @@ const tools = [
     {id:any, name:any, parent_id:nul(any)}, {folder:folderView, ...c.message}, ['id']),
   tool('keyhollow.folder.delete', false, 'Delete a folder. It is removed from every item it was applied to; the items themselves and nested folders stay.',
     {id:any}, {id:any, cleared_item_ids:arr(any), ...c.message}, ['id']),
-  tool('keyhollow.items.list', true, 'List vault rows with no secrets. scope is ' + SCOPES.join(', ') + ' (organization needs organization_id, shared_folder collection_id, folder folder_id). Filters as the chips: type, favorites, vaults ("my_vault" or organization IDs), collection_ids, folder_ids ("none" for no folder), and search over name, subtitle, website, notes and ID. Sort by name, vault, shared_folders or my_folders, asc or desc; name breaks ties.',
+  tool('keyhollow.items.list', true, 'List vault rows with no secrets; a login\'s row carries its first website as uri. scope is ' + SCOPES.join(', ') + ' (organization needs organization_id, shared_folder collection_id, folder folder_id). Filters as the chips: type, favorites, vaults ("my_vault" or organization IDs), collection_ids, folder_ids ("none" for no folder), and search over name, subtitle, website, notes and ID. Sort by name, vault, shared_folders or my_folders, asc or desc; name breaks ties.',
     {scope:any, organization_id:any, collection_id:any, folder_id:any, type:any, favorites:bool, vaults:arr(any), collection_ids:arr(any), folder_ids:arr(any),
       search:any, sort:any, direction:en('asc', 'desc')}, {scope:any, items:arr(row), count:int(0)}),
-  tool('keyhollow.item.get', true, 'Open one item as the item dialog shows it, with every secret value set to null and listed in hidden_fields (read them with keyhollow.item.reveal). A re-prompt item shows its content only with the master password.',
+  tool('keyhollow.item.get', true, 'Open one item as the item dialog shows it, with every secret value set to null and listed in hidden_fields (read them with keyhollow.item.reveal). totp_code is the current verification code at the App\'s clock, shown when built-in codes are available (Premium). A re-prompt item shows its content only with the master password.',
     {id:any, ...mp}, {item:view}, ['id']),
   tool('keyhollow.item.reveal', false, 'Show one hidden value: login.password, login.totp (the authenticator key), card.number, card.code, identity.ssn, identity.passport_number, ssh_key.private_key, fields.N (a hidden custom field) or password_history.N. Records the web vault\'s "Viewed" event for organization items; re-prompt items need the master password.',
     {id:any, field:any, ...mp}, {id:any, field:any, value:any}, ['id', 'field']),

@@ -32,9 +32,11 @@ const needActive = item => { if (item.deleted_at) fail('not_allowed_for_status',
 // Built-in one-time codes need Premium, or an organization plan that has them for its items.
 const totpAvailable = (data, item, now) => !!premiumSource(data, now) || (item.organization_id !== null && PLANS[orgOf(data, item).plan].totp);
 
+// A vault table row. uri is a login's first website, which the table uses for the site icon and "Launch website".
 function itemRow(data, item) {
   const org = orgOf(data, item), folder = data.folders.find(f => f.id === item.folder_id);
-  return {id:item.id, type:item.type, name:item.name, subtitle:model.subtitle(item), organization_id:item.organization_id, vault_name:vaultName(data, item),
+  return {id:item.id, type:item.type, name:item.name, subtitle:model.subtitle(item), uri:item.login?.uris[0]?.uri ?? null,
+    organization_id:item.organization_id, vault_name:vaultName(data, item),
     collection_ids:[...item.collection_ids], collection_names:org ? org.collections.filter(c => item.collection_ids.includes(c.id)).map(c => c.name) : [],
     folder_id:item.folder_id, folder_name:folder?.name ?? null, favorite:item.favorite, reprompt:item.reprompt, has_attachments:item.attachments.length > 0,
     created_at:item.created_at, revision_date:item.revision_date, archived_at:item.archived_at, deleted_at:item.deleted_at};
@@ -44,9 +46,15 @@ function permissions(data, item) {
   return {edit:a.edit, view_password:a.view_password, manage:a.manage, delete:a.delete, restore:a.delete,
     clone:item.organization_id === null || a.manage, assign:a.edit && a.view_password};
 }
+// The one-time code the item dialog shows beside the authenticator key, when built-in codes are available.
+function totpView(data, item, now) {
+  if (!item.login?.totp || !totpAvailable(data, item, now) || !access.itemAccess(data, item).view_password) return null;
+  const code = crypto.totpCode(item.login.totp, now);
+  return code ? {code:code.code, period:code.period, remaining_seconds:code.remaining} : null;
+}
 // The item dialog's content with every secret masked; a re-prompt item shows nothing until the master password is given.
-function itemView(data, item, unlocked) {
-  const view = {...itemRow(data, item), permissions:permissions(data, item), content_locked:!unlocked, notes:null, fields:[],
+function itemView(data, item, unlocked, now) {
+  const view = {...itemRow(data, item), permissions:permissions(data, item), content_locked:!unlocked, totp_code:null, notes:null, fields:[],
     login:null, card:null, identity:null, ssh_key:null, hidden_fields:[], password_history:item.password_history.map(h => ({password:null, last_used_date:h.last_used_date})),
     attachments:item.attachments.map(a => ({id:a.id, file_name:a.file_name, size:a.size})),
     revisions:item.revisions.map(r => ({number:r.number, at:r.at, actor_member_id:r.actor_member_id, changed:[...r.changed]}))};
@@ -54,7 +62,7 @@ function itemView(data, item, unlocked) {
   const masked = copy(model.contentOf(item));
   for (const path of model.SECRETS) { const [block, key] = path.split('.'); if (masked[block]?.[key]) masked[block][key] = null; }
   masked.fields = masked.fields.map(f => f.type === 'hidden' ? {...f, value:null} : f);
-  return {...view, ...masked, hidden_fields:model.secretPaths(item)};
+  return {...view, ...masked, totp_code:totpView(data, item, now), hidden_fields:model.secretPaths(item)};
 }
 const unlockedFor = (data, item, password) => {
   if (!item.reprompt) return true;
@@ -200,7 +208,7 @@ const READS = {
   },
   'keyhollow.item.get'(ctx, data, args) {
     const item = findVisible(data, args.id);
-    return {item:itemView(data, item, unlockedFor(data, item, args.master_password))};
+    return {item:itemView(data, item, unlockedFor(data, item, args.master_password), ctx.virtual_now)};
   },
   'keyhollow.items.match'(ctx, data, args) {
     const url = typeof args.url === 'string' ? args.url.trim() : '';
@@ -251,7 +259,7 @@ const WRITES = {
     else if (args.collection_ids?.length) fail('invalid_value', 'Shared folders belong to an organization; choose the organization too.');
     else if (policyEnabled(data, 5)) fail('organization_access_denied', OWNERSHIP);
     const item = createItem(data, ctx, args, {organization_id:org?.id ?? null, collection_ids:org ? args.collection_ids : []});
-    return {item:itemView(data, item, true), message:'Item added'};
+    return {item:itemView(data, item, true, ctx.virtual_now), message:'Item added'};
   },
   'keyhollow.item.update'(ctx, data, args) {
     const item = findVisible(data, args.id), now = ctx.virtual_now;
@@ -278,7 +286,7 @@ const WRITES = {
     item.revision_date = now;
     const changed = JSON.stringify(model.contentOf(before)) !== JSON.stringify(model.contentOf(item)) ? model.addRevision(item, now, null) : [];
     if (changed.length || before.reprompt !== item.reprompt) orgEvents.recordItem(data, item, 1101, now);
-    return {item:itemView(data, item, true), changed, message:unarchived ? 'Item has been restored' : 'Item saved'};
+    return {item:itemView(data, item, true, ctx.virtual_now), changed, message:unarchived ? 'Item has been restored' : 'Item saved'};
   },
   'keyhollow.item.clone'(ctx, data, args) {
     const source = findVisible(data, args.id), now = ctx.virtual_now;
@@ -297,7 +305,7 @@ const WRITES = {
     const item = createItem(data, ctx, {type:source.type, name:args.name ?? source.name + ' - Clone', notes:content.notes, fields:content.fields,
       folder_id:args.folder_id === undefined ? source.folder_id : args.folder_id, favorite:source.favorite, reprompt:source.reprompt, ...blockInput},
       {organization_id:source.organization_id, collection_ids:collections});
-    return {item:itemView(data, item, true), message:'Item added'};
+    return {item:itemView(data, item, true, ctx.virtual_now), message:'Item added'};
   },
   'keyhollow.item.delete'(ctx, data, args) {
     const item = findVisible(data, args.id);

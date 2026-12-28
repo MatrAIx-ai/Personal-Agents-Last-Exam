@@ -113,6 +113,21 @@ test('item.copy returns a value, the current verification code, and records "Cop
   rejects(g, () => g.call('keyhollow.item.copy', {id:'item-1', field:'login.totp_code'}), 'plan_required');
 });
 
+test('items.list rows carry a login\'s first website, which the vault table uses for its icon and Launch', () => {
+  const rows = fixture().call('keyhollow.items.list', {scope:'all'}).items;
+  const uri = id => rows.find(r => r.id === id).uri;
+  assert.deepEqual([uri('item-1'), uri('item-4'), uri('item-11'), uri('item-14')],
+    ['https://secure.chase.com/web/auth/dashboard', 'https://mail.google.com/', null, null]);
+});
+
+test('item.get shows the current verification code when built-in codes are available, as the item dialog does', () => {
+  const f = onPlan('teams'), seconds = Math.floor(Date.parse(f.ctx.virtual_now) / 1000);
+  assert.deepEqual(f.call('keyhollow.item.get', {id:'item-1'}).item.totp_code,
+    {code:crypto.totp(crypto.base32Decode('TQ6XR3KN5HMFRGG4ZTEGBDEJWQYHAPLK'), seconds), period:30, remaining_seconds:30 - seconds % 30});
+  assert.equal(f.call('keyhollow.item.get', {id:'item-3'}).item.totp_code, null, 'no authenticator key, no code');
+  assert.equal(free().call('keyhollow.item.get', {id:'item-1'}).item.totp_code, null, 'without Premium the code stays hidden');
+});
+
 test('item.create adds each of the five types, in My vault or an organization\'s shared folders', () => {
   const f = onPlan('teams'), create = args => f.call('keyhollow.item.create', args).item;
   const login = create({type:'login', name:'SEPTA Key', folder_id:'folder-3', login:{username:'rina.okafor', password:'kh-transit-V6PM3QX8RT-card',
