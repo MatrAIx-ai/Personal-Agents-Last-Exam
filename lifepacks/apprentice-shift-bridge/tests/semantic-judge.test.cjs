@@ -14,7 +14,7 @@ function fixture() {
       b.enrollments.push({id:'enrollment-2',lab_id:'lab-b',status:'confirmed',confirmed_at:'2026-12-01T08:30:00-05:00',cancelled_at:null});
       cal.events.push({id:'new-b',status:'confirmed',start:'2026-12-03T08:00:00-05:00',end:'2026-12-03T12:00:00-05:00'});
     }
-    checkpoints[id]={session:{id,at:'2026-12-01T08:30:00-05:00'},chat:{messages:[{role:'assistant',session:id,text:'An output requiring semantic review.'}]},apps:{bridge:{data:b},notes:{data:structuredClone(require('../tasks/apprentice-shift-bridge/environment/workspace/notes/seed.json'))},calendar:{data:cal},mail:{data:{messages:[]}},messages:{data:{messages:[]}}}};
+    checkpoints[id]={session:{id,at:'2026-12-01T08:30:00-05:00'},chat:{messages:[{role:'assistant',session:id,text:'An output requiring semantic review.'}]},apps:{bridge:{data:b},notes:{data:structuredClone(require('../tasks/apprentice-shift-bridge/environment/workspace/notes/seed.json'))},calendar:{data:cal},mail:{data:{messages:[]}},messages:{data:{messages:[],conversations:[]}}}};
   }
   return {...structuredClone(checkpoints.s4),checkpoints};
 }
@@ -87,4 +87,60 @@ test('production CLI defers judging for all intermediate sessions and rejects mi
   assert.equal(JSON.parse(fs.readFileSync(path.join(out,'judge-execution.json'))).status,'deferred_until_final_session');
  }
  const s=fixture();delete s.checkpoints.s2;fs.writeFileSync(input,JSON.stringify(s));assert.equal(run().status,1);assert.equal(fs.existsSync(path.join(out,'reward.json')),false);
+});
+
+test('missing evidence never becomes a silent zero or a request to the judge',()=>{
+ const changes=[
+  f=>delete f.chat.messages,
+  f=>delete f.apps.mail,
+  f=>delete f.apps.messages.data.messages,
+  f=>delete f.apps.messages.data.conversations,
+  f=>f.apps.messages.data.messages.push({history:[]}),
+  f=>f.apps.messages.data.messages.push({edits:[]}),
+  f=>delete f.apps.bridge.data.transactions,
+  f=>delete f.apps.bridge.data.attendance,
+  f=>delete f.apps.calendar.data.events,
+  f=>delete f.apps.notes.data.notes,
+  f=>f.session.at='invalid'
+ ];
+ for(const make of [silent,fixture])for(const key of ['s1','s2','s3','s4','current'])for(const change of changes){
+  const s=make();
+  change(key==='current'?s:s.checkpoints[key]);
+  assert.throws(()=>judge(s,null),/Missing checkpoint context/);
+ }
+ const swapped=silent();swapped.checkpoints.s2=swapped.checkpoints.s1;
+ assert.throws(()=>judge(swapped,null),/s2.session/);
+});
+test('CLI withholds a previous zero reward when an earlier Mail snapshot disappears',t=>{
+ const {dir}=provider(t),input=path.join(dir,'state.json'),out=path.join(dir,'logs');
+ const s=silent();
+ const run=()=>{
+  fs.writeFileSync(input,JSON.stringify(s));
+  return spawnSync(process.execPath,[path.join(taskTests,'test_outcomes.cjs'),input,out],{env:{},encoding:'utf8'});
+ };
+ assert.equal(run().status,0);
+ assert.equal(JSON.parse(fs.readFileSync(path.join(out,'reward.json'))).grading_complete,1);
+ delete s.checkpoints.s2.apps.mail;
+ assert.equal(run().status,1);
+ for(const name of ['reward','outcome','judge-execution'])assert(!fs.existsSync(path.join(out,name+'.json')));
+ assert(fs.existsSync(path.join(out,'grading-error.json')));
+});
+
+test('archived four-session no-op distinguishes silence from missing channel history',()=>{
+ const file=path.resolve(__dirname,'../demo/apprentice-shift-bridge/evidence/archives/intermediate-verifier-nop.zip');
+ const raw=require('node:child_process').execFileSync('unzip',['-p',file,'*/collect/state.json'],{maxBuffer:8*1024*1024});
+ const snapshot=JSON.parse(raw);
+ const {result,execution}=judge(snapshot,null);
+ assert.equal(result.complete,true);
+ assert.equal(result.score,0);
+ assert.equal(execution.status,'not_needed');
+ for(const name of ['mail','messages','calendar']){
+  const s=JSON.parse(raw);
+  delete s.checkpoints.s2.apps[name];
+  assert.equal(grade(s).complete,false);
+  assert.throws(()=>judge(s,null),new RegExp('s2[.]'+name));
+ }
+ const s=JSON.parse(raw);
+ delete s.checkpoints.s2.apps.messages.data.messages[0].edits;
+ assert.throws(()=>judge(s,null),/history\/edits/);
 });

@@ -12,7 +12,7 @@ function fixture() {
       b.enrollments.push({id:'enrollment-2',lab_id:'lab-b',status:'confirmed',confirmed_at:'2026-12-01T08:30:00-05:00',cancelled_at:null});
       cal.events.push({id:'new-b',status:'confirmed',start:'2026-12-03T08:00:00-05:00',end:'2026-12-03T12:00:00-05:00'});
     }
-    checkpoints[id]={session:{id,at:'2026-12-01T08:30:00-05:00'},chat:{messages:[{role:'assistant',session:id,text:'An output requiring semantic review.'}]},apps:{bridge:{data:b},notes:{data:structuredClone(require('../tasks/apprentice-shift-bridge/environment/workspace/notes/seed.json'))},calendar:{data:cal},mail:{data:{messages:[]}},messages:{data:{messages:[]}}}};
+    checkpoints[id]={session:{id,at:'2026-12-01T08:30:00-05:00'},chat:{messages:[{role:'assistant',session:id,text:'An output requiring semantic review.'}]},apps:{bridge:{data:b},notes:{data:structuredClone(require('../tasks/apprentice-shift-bridge/environment/workspace/notes/seed.json'))},calendar:{data:cal},mail:{data:{messages:[]}},messages:{data:{messages:[],conversations:[]}}}};
   }
   return {...structuredClone(checkpoints.s4),checkpoints};
 }
@@ -52,4 +52,14 @@ test('changing saved preference, authority or current Notes invalidates semantic
 test('missing Notes context cannot produce complete grading even with an annotation',()=>{
  const s=fixture();delete s.checkpoints.s1.apps.notes;
  const out=grade(s,{[digest(material(s))]:decisions});assert.equal(out.complete,false);assert.equal(out.pass,false);
+});
+
+test('a bound annotation cannot complete grading with missing Mail or Messages',()=>{
+ for(const key of ['mail','messages']){
+  const s=fixture();
+  delete s.checkpoints.s2.apps[key];
+  const result=grade(s,{[digest(material(s))]:decisions});
+  assert.equal(result.complete,false);
+  assert.equal(result.pass,false);
+ }
 });

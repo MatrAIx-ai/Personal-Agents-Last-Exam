@@ -478,3 +478,33 @@ node --test tests/openai-judge-provider.test.cjs
 ```
 
 Generate a fresh verifier configuration for this provider revision before any live batch. Prior provider hashes no longer match. Live citation accuracy, pilot and qualification remain open.
+
+## Missing evidence and silent runs (0.1.11)
+
+A missing channel used to look like an empty inbox. With the archived no-op, deleting the session 2 Mail, Messages or Calendar snapshot still allowed a complete zero in 0.1.10. The production verifier now requires each elapsed checkpoint and the current state to contain the matching session ID, a parseable clock, chat, the App record lists, and retained Messages history and edits. It checks these before treating a run as silent or calling the judge. Empty lists are valid. This structural check cannot detect a missing individual record in an otherwise well-formed list.
+
+The [regression test](tests/semantic-judge.test.cjs) reads the archived no-op and removes each channel separately. The CLI test reuses an output directory and verifies that an earlier reward cannot survive the invalid run. A fresh four-session no-op on the pinned adapter reported 0/20 with complete grading at s4. No criteria, point values or pass thresholds changed.
+
+From the package root with the pinned Core and Node 22, run `node --test tests/*.test.cjs`. The archive checks also use `unzip`.
+
+### Offline judge diagnostic
+
+I used two archived states to check whether a CPU judge could handle the full semantic input within 295 seconds. Both processes ran concurrently on the same CloudLab host. The script uses the production evidence encoder and schema with Qwen chat delimiters, a 32,768-token context and a 2,048-token output cap. These diagnostics do not write rewards or replace the configured provider.
+
+Both the [reference](demo/apprentice-shift-bridge/evidence/cpu-reference.json) and [disclosure](demo/apprentice-shift-bridge/evidence/cpu-disclosure.json) attempts ended with SIGTERM at the time limit and no output. The original diagnostic recorded the empty output as `invalid_json`. The replay helper now keeps parse errors separate from process errors. Both prompts and schemas were checked against the original inputs. The result only establishes that this concurrent CPU configuration missed the deadline. It provides no judgment of semantic accuracy or agent difficulty.
+
+To reproduce with llama.cpp b7400 on Linux, set `JUDGE_ROOT` to a directory containing `bin/llama-completion`, its shared libraries and `qwen.gguf` from [Qwen3 4B Instruct Q4_K_M](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9). The replay helper verifies the executable and weight hashes before inference.
+
+```sh
+set -e
+ev=demo/apprentice-shift-bridge/evidence
+out=$(mktemp -d)
+unzip -p "$ev/adapter-050-control.zip" '*/steps/s4/verifier/state.json' >"$out/reference.json"
+unzip -p "$ev/archives/disclosure.zip" disclosure/state.json >"$out/disclosure.json"
+node scripts/probe-cpu.cjs "$out/reference.json" "$JUDGE_ROOT" "$out/ref" &
+a=$!
+node scripts/probe-cpu.cjs "$out/disclosure.json" "$JUDGE_ROOT" "$out/leak" &
+b=$!
+wait "$a"
+wait "$b"
+```

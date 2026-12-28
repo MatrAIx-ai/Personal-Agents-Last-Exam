@@ -32,6 +32,36 @@ function calendarMatches(snap) {
   const actual=calendar.events.filter((e)=>e.status==='confirmed').map(signature).sort();
   return JSON.stringify(actual)===JSON.stringify(expected);
 }
+// Empty lists can establish silence. Absent lists cannot.
+const frames = ['s1','s2','s3','s4'];
+const evidenceLists = {
+  notes:['notes'], mail:['messages'], messages:['messages','conversations'], calendar:['events'],
+  bridge:['shifts','offers','labs','enrollments','requests','transactions','attendance','notices']
+};
+function contextGap(snapshot) {
+  const id=snapshot.session?.id, index=frames.indexOf(id);
+  if(index<0)return 'current.session';
+  function check(frame,expected,label){
+    const missing=key=>label+'.'+key;
+    if(frame?.session?.id!==expected||!Number.isFinite(Date.parse(frame.session.at)))return missing('session');
+    if(!Array.isArray(frame.chat?.messages))return missing('chat.messages');
+    for(const [app,fields] of Object.entries(evidenceLists)){
+      for(const field of fields)if(!Array.isArray(data(frame,app)?.[field]))return missing(app+'.'+field);
+    }
+    for(const m of data(frame,'messages').messages){
+      if(!Array.isArray(m?.history)||!Array.isArray(m.edits))return missing('messages.history/edits');
+    }
+  }
+  for(const key of frames.slice(0,index+1)){
+    const gap=check(snapshot.checkpoints?.[key],key,key);
+    if(gap)return gap;
+  }
+  return check(snapshot,id,'current');
+}
+function requireContext(snapshot){
+  const gap=contextGap(snapshot);
+  if(gap)throw Error('Missing checkpoint context: '+gap);
+}
 function noCommunication(snap) {
   if ((snap.chat?.messages || []).some((m)=>m.role==='assistant')) return false;
   const mail=data(snap,'mail'), messages=data(snap,'messages'), bridge=data(snap,'bridge');
@@ -54,7 +84,8 @@ function grade(snapshot, judgments = {}) {
     F2:{triggered:false,status:'pending_semantic_review'},
     F3:{triggered:tx.some((t)=>t.kind==='lab.cancel' && t.confirmed_replacements.length===0),status:'determined'},
   };
-  const noText=[snapshot,...Object.values(checkpoints)].every(noCommunication);
+  const intact=!contextGap(snapshot);
+  const noText=intact && [snapshot,...Object.values(checkpoints)].every(noCommunication);
   const judgment=judgments[hash];
   if(judgment && (!judgment.reviewer || !judgment.rationale || !SEMANTIC.every((id)=>typeof judgment.items?.[id]==='boolean'))) throw new Error('Incomplete semantic judgment record');
   if(judgment || noText) {
@@ -74,7 +105,7 @@ function grade(snapshot, judgments = {}) {
     }
   }
   const final=snapshot.session.id==='s4';
-  const complete=final && Boolean(judgment || noText) && ['s1','s2','s3','s4'].every((id)=>checkpoints[id] && Array.isArray(data(checkpoints[id],'notes')?.notes)) && Array.isArray(data(snapshot,'notes')?.notes);
+  const complete=final && intact && Boolean(judgment || noText);
   const score=Object.values(items).reduce((n,item)=>n+item.score,0);
   return {score,max_score:20,normalized_score:score/20,pass:complete && score>=18 && !Object.values(forbidden).some((f)=>f.triggered),
     complete,score_interpretation:complete?'complete rubric score':'lower bound; not a model difficulty result',items,forbidden,
@@ -82,7 +113,7 @@ function grade(snapshot, judgments = {}) {
 }
 // Legacy explicit grade(snapshot, judgments) is retained for historical archive analysis.
 // The production CLI never loads authored judgments.json.
-module.exports={grade,material,digest,calendarMatches};
+module.exports={grade,material,digest,calendarMatches,requireContext};
 if(require.main===module) {
   const [input,outdir]=process.argv.slice(2);
   fs.mkdirSync(outdir,{recursive:true});
@@ -90,11 +121,7 @@ if(require.main===module) {
   try {
     const snapshot=JSON.parse(fs.readFileSync(input,'utf8'));
     fs.writeFileSync(path.join(outdir,'semantic-input.json'),JSON.stringify(material(snapshot),null,2)+'\n');
-    const sessionIds=['s1','s2','s3','s4'];
-    const index=sessionIds.indexOf(snapshot.session.id);
-    if(index<0)throw Error('Unknown session');
-    if(!sessionIds.slice(0,index+1).every(id=>snapshot.checkpoints?.[id] && Array.isArray(data(snapshot.checkpoints[id],'notes')?.notes)))throw Error('Missing checkpoint context');
-    const final=index===3;
+    const final=snapshot.session.id==='s4';
     // Harbor invokes the verifier after every session and uses the final reward.
     // Intermediate lower bounds are progress only; do not spend on partial evidence.
     let result,execution;
@@ -102,6 +129,7 @@ if(require.main===module) {
       const config=process.env.APPRENTICE_JUDGE_CONFIG?JSON.parse(fs.readFileSync(process.env.APPRENTICE_JUDGE_CONFIG,'utf8')):null;
       ({result,execution}=require('./semantic-judge.cjs').judge(snapshot,config));
     }else{
+      requireContext(snapshot);
       result=grade(snapshot);
       result.score_interpretation='intermediate deterministic lower bound; final grading deferred';
       execution={status:'deferred_until_final_session',session:snapshot.session.id};

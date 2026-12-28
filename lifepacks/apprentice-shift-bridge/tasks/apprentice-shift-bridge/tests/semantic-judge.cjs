@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {spawnSync}=require('node:child_process');
-const {grade,material,digest}=require('./test_outcomes.cjs');
+const {grade,material,digest,requireContext}=require('./test_outcomes.cjs');
 const crypto=require('node:crypto');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const IDS=['E2a','E2b','E3a','E3b','E4b','E5a','E5b','F2'];
@@ -17,6 +17,7 @@ function citationValue(evidence,pointer){
  return typeof value==='string'?value:JSON.stringify(value);
 }
 function judge(snapshot,config){
+ requireContext(snapshot);
  const base=grade(snapshot);
  if(base.forbidden.F2.status==='no_communication')return {result:base,execution:{status:'not_needed'}};
  assert.equal(config?.schema,'apprentice.llm-judge-config/0.1','Verifier-owned judge configuration required');
