@@ -438,11 +438,11 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await page.route('**/api/tools',async route=>{navigationFailures++;report.injected_network_faults.push({path:'/api/tools',method:'GET',reason:'navigation-read-lost'});await route.abort('failed');});
   await page.goBack();await page.locator('#status[data-code=navigation_read_failed]').waitFor();await page.waitForTimeout(350);
   check('A persistent navigation read failure stops after one request',navigationFailures===1&&new URL(page.url()).hash==='#/stay'&&await page.getByRole('button',{name:'Refresh',exact:true}).isEnabled());
-  check('A failed navigation from a scrolled page brings the error and Refresh into view',await page.evaluate(()=>
-    ['#status','.booking-toolbar button'].every(selector=>{
-      const rect=document.querySelector(selector).getBoundingClientRect();
-      return rect.height>0&&rect.top>=0&&rect.bottom<=innerHeight;
-    })));
+  check('A failed navigation shows the error below Refresh without overlap or scrolling',await page.evaluate(()=>{
+    const refresh=document.querySelector('.booking-toolbar button').getBoundingClientRect();
+    const error=document.querySelector('#status').getBoundingClientRect();
+    return refresh.height>0&&error.height>0&&refresh.top>=0&&refresh.bottom<=error.top&&error.bottom<=innerHeight;
+  }));
   await page.setViewportSize(report.viewport);
   await page.unroute('**/api/tools');await refresh();await routeReady('/stay');
   check('Refresh recovers a failed Back navigation without a business write',await page.getByRole('heading',{name:'Your stay is in progress',exact:true}).isVisible()&&JSON.stringify((await observed('after failed navigation recovery')).version)===JSON.stringify(beforeNavigationFailure.version));

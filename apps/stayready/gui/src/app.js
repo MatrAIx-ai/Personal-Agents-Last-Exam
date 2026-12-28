@@ -276,10 +276,15 @@ async function loadPage({message = '', written} = {}) {
     // A failed read must not leave a previous page's actions under a new URL.
     dismissDialog();
     routeModal = null;
+    // Leave the hotel gallery layout, which floats Refresh over the page.
+    // Put the error and its recovery control ahead of the last known summary.
+    document.body.dataset.page = 'unavailable';
+    document.body.dataset.flow = 'true';
+    document.title = 'Booking details unavailable · StayReady';
     banner.hidden = collection.hidden = true;
     summary.hidden = !state || error.code === 'permission_denied';
     if (!summary.hidden) summary.querySelector('.summary-title').textContent = 'Your stay summary · last loaded';
-    toolbarTitle.textContent = 'Booking details unavailable';
+    toolbarTitle.textContent = 'Your stay';
     detail.replaceChildren(article(null, 'Booking details unavailable',
       textBlock('Check your connection and select Refresh to load the latest details.')));
     const resultMessage = written?.operation === 'request.submit' ? 'Your request was sent to the hotel.'
