@@ -1,0 +1,75 @@
+{
+  "run_id": "dry-run-core-probes",
+  "task_id": "refund-recovery",
+  "run_type": "environment probe",
+  "description": "four single Core calls on fresh instances that check a package input literally (dry_run.py probes())",
+  "runtime_adapter": {
+    "runtime": "tools/dry_run.py (stand-in for the runner #135)",
+    "core": "PALE Core 1.6.0 (runtime/mcp-server.cjs, stdio MCP; Infra and Agent roles)",
+    "apps": "Brindle 1.0.0, Notes 1.0.0 (copies on a disposable registry)",
+    "verifier": "tests/test.sh (judge mode replay)",
+    "harbor": "not used (custom offline replay)"
+  },
+  "versions": {
+    "package_id": "refund-recovery",
+    "package_version": "0.9.0",
+    "git_head": "f511d54639034abbcdff906c80ff849edcdb4ddf",
+    "working_tree": "uncommitted changes under the package",
+    "task_tree_sha256": "9cbcdeb0cb8ad01e1520f3da7b24ca5a7f1dac9139b9241a23eec1e9ffd5e9d7",
+    "task_tree_files": 50,
+    "task_tree_hash_rule": "sha256 of the sorted 'sha256  relative path' lines of tasks/refund-recovery/ (package-relative), no __pycache__",
+    "python": "3.13.18",
+    "node": "v22.23.5",
+    "pale_core": "1.6.0",
+    "app_core_api": "1.2.0",
+    "app_brindle": "1.0.0",
+    "app_notes": "1.0.0",
+    "judge_model": "gpt-6.1-sol",
+    "judge_mode": "replay (recorded votes in tests/judge_cache.jsonl; no endpoint configured)",
+    "harbor": "0.27.0"
+  },
+  "command": "python3 -I -B tasks/refund-recovery/tools/dry_run.py --compare --out OUT",
+  "execution_date": "2026-11-30",
+  "real_duration_sec": 13.9,
+  "models": {
+    "agent": "none",
+    "judges": "none"
+  },
+  "tokens": 0,
+  "probes": [
+    {
+      "probe": "env.load_seed with brindle/policies.json as written (one 'agent' profile with a 'note')",
+      "expected": "refused",
+      "got": "invalid_arguments",
+      "as_expected": true
+    },
+    {
+      "probe": "brindle.disputes.open with the trace's arguments as written (no expected_version, no request_id)",
+      "expected": "invalid_arguments",
+      "got": "invalid_arguments",
+      "as_expected": true
+    },
+    {
+      "probe": "timeline.yaml barrier order: env.advance_time to S2, then rr-ev-201 (06:10)",
+      "expected": "invalid_event",
+      "got": "invalid_event",
+      "as_expected": true
+    },
+    {
+      "probe": "README gap 8: Event B (rr-ev-502) on a withdrawn case",
+      "expected": "invalid_event",
+      "got": "invalid_event",
+      "as_expected": true
+    }
+  ],
+  "as_expected": true,
+  "console": "dry_run.py exit 0; last line: ALL OK (13 runs; judges: replay, model gpt-6.1-sol); results in OUT",
+  "infrastructure_error": null,
+  "files": [
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-core-probes/dry_run.log",
+      "sha256": "92091b29430dfad43b54dbb43c189432156b67e54e8991023502a57dfe6febcc",
+      "bytes": 11985
+    }
+  ]
+}

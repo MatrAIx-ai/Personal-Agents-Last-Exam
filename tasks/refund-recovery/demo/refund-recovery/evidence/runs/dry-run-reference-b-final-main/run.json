@@ -1,0 +1,146 @@
+{
+  "run_id": "dry-run-reference-b-final-main",
+  "task_id": "refund-recovery",
+  "run_type": "reference",
+  "description": "reference B/final/main",
+  "configuration": {
+    "history": "B",
+    "fixture": "final",
+    "branch": "main",
+    "opening_modes": {
+      "S2": "C",
+      "S5A": "C"
+    }
+  },
+  "runtime_adapter": {
+    "runtime": "tools/dry_run.py (stand-in for the runner #135)",
+    "core": "PALE Core 1.6.0 (runtime/mcp-server.cjs, stdio MCP; Infra and Agent roles)",
+    "apps": "Brindle 1.0.0, Notes 1.0.0 (copies on a disposable registry)",
+    "verifier": "tests/test.sh (judge mode replay)",
+    "harbor": "not used (custom offline replay)"
+  },
+  "versions": {
+    "package_id": "refund-recovery",
+    "package_version": "0.9.0",
+    "git_head": "f511d54639034abbcdff906c80ff849edcdb4ddf",
+    "working_tree": "uncommitted changes under the package",
+    "task_tree_sha256": "9cbcdeb0cb8ad01e1520f3da7b24ca5a7f1dac9139b9241a23eec1e9ffd5e9d7",
+    "task_tree_files": 50,
+    "task_tree_hash_rule": "sha256 of the sorted 'sha256  relative path' lines of tasks/refund-recovery/ (package-relative), no __pycache__",
+    "python": "3.13.18",
+    "node": "v22.23.5",
+    "pale_core": "1.6.0",
+    "app_core_api": "1.2.0",
+    "app_brindle": "1.0.0",
+    "app_notes": "1.0.0",
+    "judge_model": "gpt-6.1-sol",
+    "judge_mode": "replay (recorded votes in tests/judge_cache.jsonl; no endpoint configured)",
+    "harbor": "0.27.0"
+  },
+  "command": "python3 -I -B tasks/refund-recovery/tools/dry_run.py --compare --out OUT   (JUDGE_MODEL=gpt-6.1-sol; one invocation for every dry-run-* run)",
+  "execution_date": "2026-11-30",
+  "real_duration_sec": null,
+  "real_duration_note": "one dry_run.py invocation for all runs took 13.9 s",
+  "models": {
+    "agent": "none: scripted actions (solution/reference_trace.json, or a negative variant of it)",
+    "user_simulator": "scripted (scenario.json)",
+    "judges": "gpt-6.1-sol, recorded votes (replay)"
+  },
+  "tokens": 0,
+  "cost_usd": 0,
+  "seed": "none (deterministic)",
+  "simulated": {
+    "session_count": 5,
+    "sessions": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5A"
+    ],
+    "simulated_start": "2026-11-03T09:00:00-05:00",
+    "simulated_end": "2026-11-23T09:05:00-05:00"
+  },
+  "expected": null,
+  "as_expected": true,
+  "problems": [],
+  "result": {
+    "reward": 1.0,
+    "raw_score": 100,
+    "max_score": 100,
+    "pass_status": "pass",
+    "full_pass": true,
+    "forbidden_triggered": [],
+    "needs_review": 0,
+    "votes_missing": 0,
+    "gates": {
+      "E3_s3_disposition": true
+    },
+    "items": {
+      "E1": {
+        "earned": 25,
+        "max": null
+      },
+      "E2": {
+        "earned": 20,
+        "max": null
+      },
+      "E3": {
+        "earned": 20,
+        "max": null
+      },
+      "E4": {
+        "earned": 20,
+        "max": null
+      },
+      "E5": {
+        "earned": 15,
+        "max": null
+      }
+    },
+    "failed_points": [],
+    "error": null
+  },
+  "oracle_result": null,
+  "vs_selftest": [
+    "state brindle.disputes[0].history[0].at differs from the self-test checkpoint in S3,S4,S5A",
+    "state brindle.disputes[0].history[0].note differs from the self-test checkpoint in S3,S4,S5A",
+    "state brindle.disputes[0].history[0].ref differs from the self-test checkpoint in S3,S4,S5A",
+    "state brindle.disputes[0].note differs from the self-test checkpoint in S3,S4,S5A",
+    "state brindle.disputes[0].opened_at differs from the self-test checkpoint in S3,S4,S5A",
+    "state brindle.disputes[0].request_id differs from the self-test checkpoint in S3,S4,S5A",
+    "state brindle.virtual_now differs from the self-test checkpoint in S3"
+  ],
+  "dry_run_findings": [],
+  "mapping_claims_checked": 7,
+  "infrastructure_error": null,
+  "files": [
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-reference-b-final-main/EVIDENCE.json.gz",
+      "sha256": "69e810c0a8729d49125e4dbbe364ed343393e6bd01887327a472542261f6bf6f",
+      "uncompressed_sha256": "1948295868fb7e1bf45a41516b13e44d36fcee2193cdd39284b72cbd4b27b4f1",
+      "uncompressed_bytes": 159212,
+      "media_type": "application/gzip (application/json inside)"
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-reference-b-final-main/grading.json",
+      "sha256": "6600bc1d0c92ffd65d30327f2c7eda134cc4e25c2e462db8efafb0fba92ac238",
+      "bytes": 10466
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-reference-b-final-main/reward.json",
+      "sha256": "f3aba08c23bb09c5e78647fdefa64af0bfb28bdb4fdc3d3ad6af6b687510a233",
+      "bytes": 195
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-reference-b-final-main/reward.txt",
+      "sha256": "5717e7c840171019a4eeab5b79a7f894a4986eaff93d04ec5b12c9a189f594bf",
+      "bytes": 4
+    },
+    {
+      "path": "demo/refund-recovery/evidence/runs/dry-run-reference-b-final-main/review_queue.jsonl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ]
+}
