@@ -1,14 +1,14 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "cadence",
-  "captured_at": "2026-12-15T19:35:14.343Z",
+  "captured_at": "2026-12-28T00:37:15.832Z",
   "commit": {
-    "base": "39c6cccc17205e6160ea568f9e53476a30d3ffe1",
-    "app_tree_modified": true,
-    "note": "base is HEAD when the capture ran; the commit that adds this file is its child."
+    "base": "b3cfd07c81f23aa00d86c4f3f77dae7e29a5d8ab",
+    "app_tree_modified": false,
+    "note": "base is HEAD when the capture ran, and app_tree_modified says whether the App folder differed from it before the capture wrote its own files; the commit that adds this file is its child."
   },
   "node": "v24.16.0",
-  "browser": "Chrome/159.0.8154.59",
+  "browser": "Chrome/159.0.8154.113",
   "viewport": {
     "width": 1280,
     "height": 900
@@ -17,12 +17,12 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:56796"
+      "url": "http://127.0.0.1:59430"
     },
     {
       "run": "capture-scenario",
       "profile": "scenario",
-      "url": "http://127.0.0.1:56848"
+      "url": "http://127.0.0.1:59539"
     }
   ],
   "passed": true,
@@ -437,7 +437,7 @@
       "url": "/plan",
       "workflow": "plan",
       "state": "start",
-      "description": "Plan page: the plan banner with the trial end and what renews, the three plan cards with the current one marked, the switch controls, the rules, the payment method on file and the next charge, the questions",
+      "description": "Plan page: the plan banner with the trial end and what renews, the three plan cards in a carousel (arrows on either side, a dot per plan) with the current one marked and the one the Switch to control names picked out, the switch controls, the rules, the payment method on file and the next charge, the questions",
       "control": "Plan",
       "checks": [
         {
@@ -446,6 +446,10 @@
         },
         {
           "label": "Payment method shown masked",
+          "passed": true
+        },
+        {
+          "label": "Carousel: Next moves it to 38 Credits and Switch to follows, the arrow is disabled at each end, the trial card does not change Switch to, a dot returns it to 18 Credits",
           "passed": true
         }
       ]
@@ -677,6 +681,49 @@
       },
       {
         "control": "no picture repeats across the two pages of New York studios",
+        "ok": true
+      },
+      {
+        "control": "studio search: the promotion overlay shows a photograph that no row of the page shows",
+        "ok": true
+      },
+      {
+        "control": "home: no photograph appears twice, the seven hero tiles against the six studio cards",
+        "ok": true,
+        "detail": {
+          "tiles": [
+            "/photo-yoga-4.jpg",
+            "/photo-pushup-1.jpg",
+            "/photo-spin-3.jpg",
+            "/photo-boxing-3.jpg",
+            "/photo-reformer-1.jpg",
+            "/photo-gym-floor-1.jpg",
+            "/photo-dance-1.jpg"
+          ],
+          "cards": [
+            "/photo-yoga-2.jpg",
+            "/photo-mat-class-2.jpg",
+            "/photo-treadmill-1.jpg",
+            "/photo-barbell-1.jpg",
+            "/photo-meditation-2.jpg",
+            "/photo-spin-1.jpg"
+          ]
+        }
+      },
+      {
+        "control": "all 40 studio pages: Highlights show only photographs of a kind of class the studio runs, never a drawing, and the hero never shows one of them at any step of its picture control",
+        "ok": true,
+        "detail": {
+          "pages": 40,
+          "two_photographs": 35,
+          "one_photograph": 0,
+          "no_photograph": 5,
+          "with_picture_control": 18,
+          "failing": []
+        }
+      },
+      {
+        "control": "plan carousel with a change scheduled: the dots, the arrows and a card still move it, and an arrow is disabled at its end",
         "ok": true
       },
       {
