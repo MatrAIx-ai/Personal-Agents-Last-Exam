@@ -1,14 +1,17 @@
 'use strict';
 // Starts the public Web Host on a Keyhollow run and prints its access link.
 //
-//   node dev/serve.cjs                        the family dataset in run gui-family
-//   node dev/serve.cjs --dataset roommates    family, roommates, alone or fixture
+//   node dev/serve.cjs                        the 2.0.0 smoke fixture in run gui-fixture
+//   node dev/serve.cjs --dataset family       family, roommates, alone or fixture
 //   options: --run NAME  --port N  --state-dir DIR  --profile sandbox|scenario
 //
-// The dataset is loaded through Infra, and only into a run that is still new, so
-// restarting the same run keeps everything done in it. The browser never gets an
-// Infra connection. State goes to the repository's .state directory by default,
-// where the documented MCP commands find the same run.
+// The fixture is the App's own seed, which the Host loads when it creates the run.
+// The three evaluation datasets are still the 1.0.0 datasets until the datasets
+// stage rebuilds them, so they are refused here with that reason. A dataset is loaded
+// through Infra, and only into a run that is still new, so restarting the same run
+// keeps everything done in it. The browser never gets an Infra connection. State goes
+// to the repository's .state directory by default, where the documented MCP commands
+// find the same run. The fixture's master password is in tests/support.cjs.
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -23,9 +26,15 @@ for (let i = 2; i < process.argv.length; i += 2) {
   }
   args[key.slice(2)] = value;
 }
-const dataset = args.dataset || 'family';
+const dataset = args.dataset || 'fixture';
+// The datasets stage removes this check once data/evaluation/ holds the 2.0.0 datasets.
+const REBUILT = ['fixture'];
 if (!DATASETS.includes(dataset)) { console.error('Unknown dataset ' + dataset + '. Choose ' + DATASETS.join(', ') + '.'); process.exit(2); }
 if (!fs.existsSync(path.join(root, 'runtime/web/server.cjs'))) { console.error('Run this from inside the public PALE checkout.'); process.exit(2); }
+if (!REBUILT.includes(dataset)) {
+  console.error('The ' + dataset + ' dataset is still the 1.0.0 dataset; the datasets stage rebuilds it on the 2.0.0 model. Use --dataset fixture.');
+  process.exit(2);
+}
 
 (async () => {
   const {Client} = require(path.join(root, 'runtime/client.cjs')), {start} = require(path.join(root, 'runtime/web/server.cjs'));
