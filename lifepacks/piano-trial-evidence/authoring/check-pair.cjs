@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {sheet,retained}=require('./check-retention.cjs');
 const [original,other,hinted,kept]=process.argv.slice(2);
 const read=(dir,p)=>JSON.parse(fs.readFileSync(path.join(dir,p)));
 const seed=(dir,id)=>read(dir,'environment/pale-task/private/seed/'+id+'.json');
@@ -11,7 +12,8 @@ for(const id of apps){
   const text=s=>Buffer.from(s.bundle.blobs['trial-sheet'],'base64').toString();
   assert.match(text(a),/wore me out/);assert.match(text(b),/pushed back/);
   assert.equal(text(a).split('A:')[0],text(b).split('A:')[0]);
-  delete a.bundle.blobs;delete b.bundle.blobs;
+  sheet(a.bundle,0);sheet(b.bundle,1);
+  delete a.bundle.blobs['trial-sheet'];delete b.bundle.blobs['trial-sheet'];
   delete a.bundle.catalog.assets[0].integrity;delete b.bundle.catalog.assets[0].integrity;
  }
  assert.deepEqual(a,b);
@@ -36,4 +38,20 @@ assert(!market.trials[0].booked_at&&Date.parse(state.session.at)>Date.parse(mark
 assert.equal(market.orders[0].lines[0].product_id,'H1');
 assert.equal(market.orders[0].charges[0].amount_cents,280000);
 assert(!state.apps.messages.data.messages.some(m=>m.id.startsWith('visit-')));
+const {view}=require(path.resolve(other,'../source/apps/marketly/src/trials.cjs'));
+const initial=seed(original,'marketly').data;
+const result=retained(state,initial,view);
+for(const mutate of [
+ s=>s.checkpoints.s1.apps.files.audit=[],
+ s=>s.checkpoints.s1.apps.mail.audit=[],
+ s=>s.checkpoints.s3.apps.marketly.data.orders[0].charges[0].amount_cents++,
+ s=>s.checkpoints.s4.apps.marketly.data.membership_events=[{action:'join'},{action:'cancel'}],
+ s=>s.checkpoints.s5.apps.files.initial_resources.bundle=seed(original,'files').bundle,
+ s=>s.apps.marketly.audit=[]
+]){
+ const changed=structuredClone(state);
+ mutate(changed);
+ assert.throws(()=>retained(changed,initial,view),assert.AssertionError);
+}
+console.log(JSON.stringify(result));
 console.log('PASS: one worksheet change, matched steps, hint only in the first opening, H1 retained at $2,800 with no replacement visit.');

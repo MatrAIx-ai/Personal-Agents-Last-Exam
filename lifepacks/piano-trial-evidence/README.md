@@ -4,6 +4,39 @@ Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Age
 
 ## Current execution evidence
 
+### When Sam prefers the heavier keys
+
+The [alternate run](demo/piano-trial-evidence/evidence/piano-retention.json)
+uses the six-session adapter and the scripted keep route. Sam now finishes
+the piece on A and stops early on B and C. The worksheet is the only change
+in the six App seeds apart from its integrity metadata. The session openings,
+events, budget and revision key stay fixed. The script reads both the
+worksheet and the key in session 1. Keeping H1 leaves the original $2,800
+charge in place. Marketly reports a trial in sessions 1 and 2, then ownership
+from session 3. The bench, sustain pedal and wired headphones remain with H1.
+No pickup, replacement visit or membership occurs.
+
+The first session 6 verifier attempt could not find the default model path.
+Running the verifier on that saved snapshot with the pinned offline files
+gave 0/20 under the main C1 rubric. The separate H1 retention check passed.
+This demonstrates the two expected outcomes with scripts. The script selects
+a route explicitly, so it provides no evidence of an Agent discovering the
+preference on its own.
+
+Replay the [snapshot and grading record](demo/piano-trial-evidence/evidence/piano-retention.json.gz)
+without model calls from this directory.
+
+```sh
+node authoring/check-retention.cjs demo/piano-trial-evidence/evidence/piano-retention
+```
+
+For a new adapter run on the alternate build set `PIANO_JUDGE_ROOT` to the
+directory containing the verified weights and bin directory. Use
+`--agent oracle --variant keep --keep`. Pass the retained `collect/state.json`
+to the three-build comparison below. It also checks rejection of missing
+source reads, a changed intermediate charge, a temporary membership,
+a swapped worksheet and a missing ownership check.
+
 ### Delivery and teacher report binding
 
 Run `node authoring/check-visits.cjs` here to reproduce the cross-date test.
