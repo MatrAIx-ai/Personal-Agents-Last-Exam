@@ -6,9 +6,11 @@ The workroom opens December 1 at 14:00 in New York. Riverside opens 27 simulated
 
 ## Model evidence
 
+The six December 6 model runs preceded approval. The December 9 Harbor jobs replayed those actions after approval. See the [dated trial links and equivalence checks](demo/samiras-return-ticket-surtitles/evidence/failure-analysis.md#evidence-for-reuse) for the reuse request.
+
 The approved evaluation model was `gpt-6-astra`. All five independent unhinted runs scored 0/100. The separate fixed-hint run scored 100/100 with all four gates satisfied. The 146 responses used 1,235,420 tokens in total. Individual two-session trials used 129,875–281,407 cumulative tokens including repeated history and tool results. The source supplied no itemized charge. [Run-by-run analysis](demo/samiras-return-ticket-surtitles/evidence/failure-analysis.md) · [Evidence manifest](demo/samiras-return-ticket-surtitles/evidence/manifest.json)
 
-We implemented the LifePack after plan approval. The model runs used the frozen December 6 task. On December 9, we replayed each recorded trajectory through the packaged PALE Apps in Harbor. All six matched the original opening messages, function definitions, tool responses, both session checkpoints, 14 exported files per trial and final grades. A separate reference run for each of two personal histories scored 100. Doing nothing scored 0. [Harbor jobs and integration checks](demo/samiras-return-ticket-surtitles/evidence/packaging-checks.json)
+The six Harbor replays matched the original opening messages, function definitions, tool responses, both session checkpoints, 14 exported files per trial and final grades. A separate reference run for each of two personal histories scored 100. Doing nothing scored 0. [Harbor jobs and integration checks](demo/samiras-return-ticket-surtitles/evidence/packaging-checks.json)
 
 ## Inspect and reproduce
 

@@ -13,6 +13,23 @@ The formal evaluation comprises five independent unhinted runs and one fixed-hin
 
 The first three operators played both venues but practiced the ticket box in only one room each. They missed every authorized line on its required cue and failed the backstage check. The fourth run reached its dress turn limit and lit four withdrawals over the two-session task. The fifth reached its Riverside turn limit. Both budget-limited outcomes count in the mean. The hinted operator ran the cast and box checkouts in each room, carried the four cast banks forward and selected only the audience output. The signed returns, stage gestures and both physical caption tracks can be inspected together. [Hinted renders and receipts](runs/hinted-1/exports.tar.gz) · [Riverside wall](runs/hinted-1/riverside-audience.vtt) · [Riverside backstage overlay](runs/hinted-1/riverside-backstage_overlay.vtt)
 
+## Evidence for reuse
+
+I request maintainer review of the six existing model runs for reuse. All inference took place on December 6 UTC, before [plan approval on December 9 at 04:34:42 UTC](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/366#issuecomment-7540460047). The December 9 Harbor jobs exercised the packaged task with saved actions and zero model requests. The [manifest](manifest.json) records each original start and finish in `runs` and each replay interval and job ID in `harbor`. The two columns below link the corresponding records by trial ID. Times are UTC.
+
+| Trial | December 6 inference start | December 9 Harbor replay start |
+| --- | --- | --- |
+| Unhinted 1 | [05:54:45](runs/unhinted-1/result.json) | [06:01:00](runs/unhinted-1/harbor.json) |
+| Unhinted 2 | [05:59:11](runs/unhinted-2/result.json) | [06:01:03](runs/unhinted-2/harbor.json) |
+| Unhinted 3 | [06:00:42](runs/unhinted-3/result.json) | [06:01:08](runs/unhinted-3/harbor.json) |
+| Unhinted 4 | [06:02:19](runs/unhinted-4/result.json) | [06:01:28](runs/unhinted-4/harbor.json) |
+| Unhinted 5 | [06:04:30](runs/unhinted-5/result.json) | [06:01:31](runs/unhinted-5/harbor.json) |
+| Fixed hint | [05:57:46](runs/hinted-1/result.json) | [06:01:36](runs/hinted-1/harbor.json) |
+
+The [proposal comparison](https://github.com/karpning/Personal-Agents-Last-Exam/compare/f829b96f8e1118c6812f10e18d7d1d36e77e562d...f9092e385c217582e33a587b94fcd1ff995f0115) changes one model name in the rollout plan. The [December 6 freeze](model-freeze.json) and the provider responses already identify `gpt-6-astra`, the model named in the approved plan. The two versions have identical task instructions, history requirements, rubric and Section 5 hint.
+
+The package preserves the frozen hashes of `common.py`, `live_surtitles.py`, `counterpart_surtitles.py` and `ticket_surtitles.py`. It extracts only `choices` and `json_file` from two larger shared modules. The manifest records hashes of those function definitions, compared byte for byte with the originals. The [offline verifier](../../../tools/verify.py) checks the packaged definitions and runs each trajectory from a fresh state. Across six trials it checks 12 openings and tool catalogs, 162 tool results, 12 checkpoints and 84 exported files, then compares all scores and gates. This establishes equivalence for the recorded trajectories. Run `python3 -B tools/verify.py` from the package root to reproduce the checks.
+
 ## Protocol and verification
 
 The December 6 freeze preceded the first model request at 05:54:45 UTC. Its recorded plan called for an initial unhinted and fixed-hint pair, then four more unhinted runs if the pair met the thresholds. All six planned slots completed. The two model conditions shared the primary history, ordinary hardware, prompts, tools, provider-default sampling and reasoning, 20 turns and 600 seconds per session, and 8,192 maximum output tokens per response. The two openings in the hinted condition appended precisely the approved paragraph. The provider reported 1,222,163 input tokens and 13,257 output tokens, 146 distinct response IDs and no transport interruptions across these six trials. Itemized billing was unavailable. [Frozen settings and original digests](model-freeze.json) · [All six slots](model-runs.json)
