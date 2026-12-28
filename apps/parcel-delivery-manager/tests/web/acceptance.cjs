@@ -370,7 +370,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     record('Every line of the pass card is at least 12px', smallest >= 12);
     await page.locator('[data-authorize]').click(); await w.settle();
     record('Authorization form offers saved collectors and defaults to the latest allowed time', w.where() === '/track/S002/authorize' &&
-      /Alex Rivera \(Neighbour\)/.test(await flow.locator('[data-field=collector_person_id]').innerText()) && await flow.locator('[data-field=expires_at]').inputValue() === '2026-03-04T15:00:00Z' &&
+      /Alex Rivera \(Neighbor\)/.test(await flow.locator('[data-field=collector_person_id]').innerText()) && await flow.locator('[data-field=expires_at]').inputValue() === '2026-03-04T15:00:00Z' &&
       await flow.locator('[data-field=expires_at] option:checked').innerText() === 'Wed, Mar 4, 2026, 10:00 AM — latest allowed' && /Valid until \(Detroit time\)/.test(await flow.innerText()));
     const ends = await flow.locator('[data-field=expires_at] option').allInnerTexts();
     record('The end of an authorization is chosen from full hours in the pickup point\'s zone, from the next hour to the latest allowed',

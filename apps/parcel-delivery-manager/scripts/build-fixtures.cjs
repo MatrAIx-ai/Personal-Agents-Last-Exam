@@ -78,7 +78,7 @@ const POLICIES = [
     allow_pickup_redirect: false, allow_delegation: false, change_cutoff_hours: 48, pickup_window_hours: 48, failure_action_hours: 24, max_grant_hours: 24, allowed_point_kinds: []})
 ];
 const COLLECTORS = [
-  {recipient_person_id: 'person-maya', person_id: 'person-alex', relationship: 'Neighbour'},
+  {recipient_person_id: 'person-maya', person_id: 'person-alex', relationship: 'Neighbor'},
   {recipient_person_id: 'person-maya', person_id: 'person-noor', relationship: 'Friend'},
   {recipient_person_id: 'person-idris', person_id: 'person-noor', relationship: 'Partner'},
   {recipient_person_id: 'person-chloe', person_id: 'person-alex', relationship: 'Colleague'}

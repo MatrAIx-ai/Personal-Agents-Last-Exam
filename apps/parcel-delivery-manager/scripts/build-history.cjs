@@ -98,7 +98,7 @@ const PROFILE = {
   'person-idris': {
     home: 'addr-idris-home', other: 'addr-idris-office', perMonth: 2.0, collectors: ['person-noor'], signs: 'I. Bello',
     // A terrace house with a side gate; the office has a reception.
-    left: {home: [[4, 'front door'], [2.5, 'side gate, behind it'], [2, 'the door, handed to the resident'], [1, 'number 11, with the neighbour']], other: [[3, 'office reception'], [1, 'the office, handed over in person']]},
+    left: {home: [[4, 'front door'], [2.5, 'side gate, behind it'], [2, 'the door, handed to the resident'], [1, 'number 11, with the neighbor']], other: [[3, 'office reception'], [1, 'the office, handed over in person']]},
     points: {counter: ['P03', 'P01'], locker: ['P05', 'P02']},
     away: [['2025-09-05', '2025-09-14'], ['2026-02-14', '2026-02-22'], ['2026-06-20', '2026-06-28']],
     // Works late: early on, parcels often miss him. From mid-2025 he sends most of them to the lockers by his office.
@@ -128,7 +128,7 @@ const PROFILE = {
       {name: 'Northgate Apothecary', policy: 'pol-recipient-only', item: 'Vitamin order', day: 8, every: 3, offset: 1},
       {name: 'Atelier Boisclair', policy: 'pol-bulky', item: null, items: ['Flat-pack bookshelf', 'Oak side table', 'Standing desk frame', 'Garden bench'], day: 18, months: ['2025-03', '2025-10', '2026-05', '2026-11']}],
     senders: [
-      sender('Papeterie Nord', 'pol-standard', ['Art prints', 'Watercolour paper', 'Sketchbooks', 'Gouache set', 'Brush set'], 2.5),
+      sender('Papeterie Nord', 'pol-standard', ['Art prints', 'Watercolor paper', 'Sketchbooks', 'Gouache set', 'Brush set'], 2.5),
       sender('Verre & Fils', 'pol-signature', ['Crystal decanter', 'Wine glasses', 'Glass carafe'], 0.9),
       sender('Maison Lierre', 'pol-standard', ['Linen bedding', 'Bath towels', 'Table linen'], 1.2),
       sender('Librairie du Quai', 'pol-standard', ['French novel', 'Art history book', 'Graphic novel'], 1.5),
