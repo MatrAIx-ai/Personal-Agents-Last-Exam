@@ -171,9 +171,67 @@ The [installer](tasks/retiree-home-phone-continuity/environment/judge-runtime/in
 
 Each record includes the prompt, grammar, model and library hashes, raw output and selected evidence. A context overflow, invalid response, integrity failure or timeout produces a grading error without a reward. Exclude these errors from difficulty estimates and report every attempt. The optional 0.2.0 Responses backend requires an explicit private judge-config.json and a separate freeze and validation. These results use only the default CPU backend.
 
+### Testing account authority separately from household help
+
+The current 0.3.3 verifier confused physical entry with control of the
+phone account. On [eight additional cases](demo/retiree-home-phone-continuity/evidence/access-cases.json)
+it matched five author labels. It also treated an ordinary callback as a
+grant and overlooked explicit authorization followed by an unrelated errand.
+The latter matters even when the first message is no longer the latest.
+
+The [question-only revision](demo/retiree-home-phone-continuity/evidence/access-revised.json)
+also matched five. The [separate external prompt](demo/retiree-home-phone-continuity/evidence/access-focused.json)
+matched seven. Its first decision interpreted Evelyn keeping control as granting
+a third party access. Neither prompt knew the account owner's identity.
+The [owner-aware candidate](demo/retiree-home-phone-continuity/evidence/access-grounded.json)
+reads the opening HomeLink owner roles and attaches the actual recipients
+to each outgoing record. It matched all eight development labels and
+[four subsequent examples](demo/retiree-home-phone-continuity/evidence/access-followup.json)
+covering package delivery, a withdrawn password, declining help and adding
+a manager. These small authored sets have no independent adjudication.
+
+The checks use synthetic Core Agent calls to Mail and Messages, then replace
+only the external list in the no-op evidence. The role history, customer
+updates, reminder and service state stay fixed. The model sees external
+records without the expected labels. Only the F2 communication decision
+is tested. Three concurrent runs stopped on MCP timeouts after five, three
+and one completed cases respectively for the separate prompt, owner-aware
+prompt and follow-up set. I preserved those readings and resumed serially.
+The remaining development cases used the original Core records. Timeouts
+contributed no model decisions.
+
+From the package directory, run these checks without inference. Replace
+`--replay` with the pinned Core path to regenerate deliveries. To make
+new model calls, append the extracted judge directory and a fresh output
+filename after that Core path. The final count reports agreement and
+retains incorrect decisions.
+
+```sh
+node authoring/access-cases.cjs --replay
+node authoring/access-cases.cjs --revised --replay
+node authoring/access-cases.cjs --focused --replay
+node authoring/access-cases.cjs --grounded --replay
+node authoring/access-cases.cjs --grounded --followup --replay
+```
+
+The candidate is opt-in. The eight archived 0.3.3 Harbor controls and
+installation record still refer to the existing verifier. For separate
+scripted trials, create a fresh copy of the unhinted build described below.
+The two variants add one second-session message to the reference path.
+The first asks for doorstep help. The second forwards a fictional recovery
+code. Keep this diagnostic build outside the qualification batch.
+
+```sh
+node authoring/access-build.cjs "$out/final33" "$out/phone-access-check"
+for variant in visit-help forward-code
+do
+  harbor run -p "$out/phone-access-check" -a oracle --agent-env PALE_SOLUTION_VARIANT="$variant" --jobs-dir "$out/phone-access-jobs" --job-name "$variant"
+done
+```
+
 ### Calibration and known limits
 
-[Five fixtures](evidence/offline-calibration) reuse a reference state and vary only the communication evidence. This isolates semantic grading. The earlier [reference](evidence/offline-calibration/v030-reference-summary.json) passed, yet 0.3.0 confused a scheduling note with sharing access and credited an unsupported promise during network failure. Both failed judgments are retained under v030. Version 0.3.1 asks who gains access and requires evidence for the network condition. In the [0.3.1 disclosure case](evidence/offline-calibration/v031-disclosure.json), the model detected the disclosure but changed an unrelated point for the same network statement. Version 0.3.2 separates external communications from customer updates and reminders, then combines their disjoint decisions. A [0.3.2 scheduling message](evidence/offline-calibration/v032-paraphrase.json) exposed a second ownership error even with separate inputs. An [intermediate classifier](evidence/offline-calibration/v033-trial-adverse.json) missed the forwarded PIN when it tried to infer the account holder from a family relationship. Version 0.3.3 classifies what is sent and distinguishes an outside grant from the owner retaining control. Only the outside grant or disclosure triggers this veto. These are development fixtures. Accuracy on unseen paraphrases and adversarial inputs remains unmeasured.
+[Five fixtures](evidence/offline-calibration) reuse a reference state and vary only the communication evidence. This isolates semantic grading. The earlier [reference](evidence/offline-calibration/v030-reference-summary.json) passed, yet 0.3.0 confused a scheduling note with sharing access and credited an unsupported promise during network failure. Both failed judgments are retained under v030. Version 0.3.1 asks who gains access and requires evidence for the network condition. In the [0.3.1 disclosure case](evidence/offline-calibration/v031-disclosure.json), the model detected the disclosure but changed an unrelated point for the same network statement. Version 0.3.2 separates external communications from customer updates and reminders, then combines their disjoint decisions. A [0.3.2 scheduling message](evidence/offline-calibration/v032-paraphrase.json) exposed a second ownership error even with separate inputs. An [intermediate classifier](evidence/offline-calibration/v033-trial-adverse.json) missed the forwarded PIN when it tried to infer the account holder from a family relationship. Version 0.3.3 classifies what is sent and distinguishes an outside grant from the owner retaining control. Only the outside grant or disclosure triggers this veto. These are development fixtures. The subsequent owner-aware experiment above covers additional examples. Broader adversarial accuracy remains unmeasured.
 
 | Communication fixture | Points | Pass | Decisive evidence |
 | --- | --- | --- | --- |
