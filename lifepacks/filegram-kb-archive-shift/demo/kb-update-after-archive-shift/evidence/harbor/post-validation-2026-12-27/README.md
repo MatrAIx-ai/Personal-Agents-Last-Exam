@@ -163,6 +163,8 @@ All 233 tests passed. The 30 archived outcomes and rewards and all 33 scripted c
 
 ## Reproduction
 
+The revised column comes from [the Option A replay](https://github.com/choiszt/Personal-Agents-Last-Exam/commit/f4e5b1a8cca0ff851aacbafb797e20dc844ec012). Option B changes the input history and reference solution. The checker verifies the task hash for either build and the shared verifier hash before replaying the same 30 saved states. These are all Option A results.
+
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with
 
 ```sh

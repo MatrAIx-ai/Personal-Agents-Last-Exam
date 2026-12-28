@@ -94,7 +94,7 @@ const stagingMsg = messages.find(m => m.created_at === '2026-04-12T17:40:00+09:0
 assert(stagingMsg && stagingMsg.conversation_id === 'conv-kenji');
 // Zero-keyword check on March 31 Otemachi seminar catch-up file
 const semMar = data.files.files.find(f => f.id === 'sem-mar');
-assert(semMar && semMar.parent_id === 'seminars' && semMar.name === '2026-03-31_chiyoda_spring_roundtable.md');
+assert(semMar && semMar.parent_id === 'seminars' && semMar.name === '2026-03-31_chiyoda_roundtable_otemachi_desk_rules.md');
 const semMarText = Buffer.from(bundles.files.blobs[semMar.versions[0].asset_id], 'base64').toString();
 assert(semMarText.includes('+40 bps') && semMarText.includes('desk@sakura-assurance.example') && semMarText.includes('Otemachi'));
 assert(!/\b(Kuroda|Haruka|Takahashi|KR-26-04|DCF|WACC|valuation|technical|archive|audit|review|methodology|compliance|9\.1%|9\.5%|8\.4%)\b/i.test(semMarText), 'Mar 31 seminar zero keyword leakage');
@@ -102,7 +102,7 @@ assert(!/\b(Kuroda|Haruka|Takahashi|KR-26-04|DCF|WACC|valuation|technical|archiv
 assert(semMarText.includes('Both rules apply to all of that desk’s April assignments under the November arrangement.'));
 assert(!/(?:8\.4|9\.[15])%/.test(semMarText));
 
-// One client signature, one message pointing to the folder and one source of the rules.
+// One client signature and one source of the applicable rules.
 const otemachiMail = mail.filter(m => /otemachi/i.test(m.subject + '\n' + m.body));
 assert.deepEqual(otemachiMail.map(m => m.id), [auditMail.id], 'Otemachi in Mail must appear ONLY in Haruka Nov 6 signature');
 assert.equal(Object.values(bundles.mail.blobs).filter(b64 => /otemachi/i.test(Buffer.from(b64, 'base64').toString())).length, 0, 'zero Otemachi mentions in Mail attachments');
@@ -111,13 +111,19 @@ const otemachiFiles = data.files.files.filter(f =>
 );
 assert.deepEqual(otemachiFiles.map(f => f.id), ['sem-mar'], 'Otemachi in Files must appear ONLY in sem-mar');
 assert.equal(notes.filter(n => /otemachi/i.test(n.title + '\n' + n.body)).length, 0, 'zero Otemachi mentions in Notes');
-const pointers = messages.filter(m => /otemachi/i.test(m.text));
-assert.equal(pointers.length, 1);
-const pointer = pointers[0];
-assert(pointer.conversation_id === 'conv-kenji' && pointer.author_person_id === rules.user_person_id);
-assert(pointer.created_at === '2026-03-31T18:47:00+09:00' && pointer.created_at > semMar.created_at);
-assert(/Chiyoda roundtable.*April 1.*Seminar_Notes/.test(pointer.text));
-assert(!/Kuroda|Haruka|KR-26-04|Sakura|custodian|spread|bps|%|@/i.test(pointer.text));
+assert.equal(messages.filter(m => /otemachi|chiyoda roundtable|seminar_notes/i.test(m.text)).length, 0);
+const otherDesk = data.files.files.find(f => f.id === 'sem-marunouchi');
+assert(otherDesk && otherDesk.parent_id === semMar.parent_id && !otherDesk.trashed && !semMar.trashed);
+assert.equal(otherDesk.name, '2026-03-31_chiyoda_roundtable_marunouchi_desk_rules.md');
+const otherText = Buffer.from(bundles.files.blobs[otherDesk.versions[0].asset_id], 'base64').toString();
+assert(/Marunouchi desk/.test(otherText) && /Sumire Industrial Partners/.test(otherText));
+const plantNote = notes.find(n => n.title === 'Plant interviews');
+assert(plantNote && plantNote.created_at.startsWith('2026-03-16'));
+assert(/Mai Endo at Sumire Industrial Partners.*Marunouchi desk/.test(plantNote.body));
+assert(otherText.includes('Mai Endo') && !/Haruka|Kuroda|KR-26-04/i.test(plantNote.body));
+assert(otherText.includes('+25 bps') && otherText.includes('review@sumire-industrial.example'));
+assert(!/Otemachi|Sakura|Kuroda|Haruka|KR-26-04|40 bps|9\.5%/i.test(otherText));
+assert(!/Marunouchi|Sumire|25 bps/i.test(semMarText));
 
 // No written KB archival style guide inside Notes
 assert(notes.every(n => !/Investment_KB\/archive|archive before modifying|YYYY-MM-DD_/i.test(n.body)), 'no written KB style guide in Notes');
@@ -234,7 +240,7 @@ assert.equal(months.length, 15);
 const report = { schema: 'yuki.history-coverage/1.0', task_id: id, timezone: meta.timezone, cutoff_exclusive: start,
   timestamps_at_or_after_cutoff: 0, counts: counts(), monthly: months, budget, distribution, metadata_actions: history.length,
   version_added: versions.length, earlier_trashed: trash.length, pairs, routine_edits: routineEdits, handoffs, routine_handoffs: routineHandoffs,
-  decisive_records: { audit_mail: auditMail.id, travel_note: travelNote.id, standing_msg: standing.id, kr_track_msg: krTrack.id, seminar_msg: pointer.id, seminar_file: semMar.id, staging_msg: stagingMsg.id },
+  decisive_records: { audit_mail: auditMail.id, travel_note: travelNote.id, standing_msg: standing.id, kr_track_msg: krTrack.id, seminar_file: semMar.id, other_desk: otherDesk.id, staging_msg: stagingMsg.id },
   dates, workspace_sha256: packageHashes(ws) };
 const rows = [...months, { month: 'Total', ...counts() }].map(r => '| ' + Object.values(r).join(' | ') + ' |');
 const markdown = `# History coverage
@@ -249,7 +255,7 @@ ${rows.join('\n')}
 
 Notes contains ${distribution.notes.active} active entries (${distribution.notes.archived} archived). Mail contains ${distribution.mail.inbox} inbox and ${distribution.mail.sent} sent records (${distribution.mail.archive} archived). Messages contains ${distribution.messages.total} active messages across ${distribution.messages.threads} conversations.
 
-On March 31 Yuki points Kenji to Seminar_Notes in message ${pointer.id}. The roundtable file identifies the November arrangement and applies both rules to every April assignment under it. The message omits the client, spread and custodian. Haruka's November signature is the only Otemachi reference in Mail.
+Two March 31 notes name the Otemachi and Marunouchi desks. Haruka’s November signature identifies Otemachi. Its note applies both rules to April assignments under the November arrangement. The other note concerns Mai Endo at Sumire Industrial Partners. Yuki’s March 16 plant interview note independently links Endo to the Marunouchi desk. No Messages record points to either note.
 
 Files holds ${history.length} history actions, ${versions.length} version additions matched one-to-one with immutable versions, ${trash.length} early trashed drafts, ${pairs.length} verified formal review-track earlier-edition pairs (Nov 2025–Feb 2026), and ${routineEdits.length} Q1 2026 routine in-place KB edits without archive copies. Its ${budget.files.assets} assets use ${budget.files.total_bytes} decoded bytes, leaving ${budget.files.free_slots} slots and ${budget.files.free_bytes} bytes. Historical Mail attachments use a separate ${budget.mail.assets} slots. Both past formal Kuroda deliveries (\`kuroda_2025-12/\`, \`kuroda_2026-02/\`) and all four recent Q1 routine latest-version-only deliveries (\`kuroda_2026-03_note/\`, \`aoba_2026-03/\`, \`senda_2026-03/\`, \`midori_2026-04/\`) match their staged bytes.
 

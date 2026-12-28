@@ -15,7 +15,12 @@ const rules = require(path.join(tests, 'rules.json'));
 const rubric = parse(fs.readFileSync(path.join(tests, 'rubrics.yaml'), 'utf8'));
 const comparison = require('./comparison.json');
 const digest = data => crypto.createHash('sha256').update(data).digest('hex');
-assert.equal(sourceHash(pack, [task]), comparison.verifier_task_sha256);
+// Option B changes the workspace and reference solution, but uses exactly
+// the same verifier as the archived Option A replay at f4e5b1a8.
+const optionB = 'bd57c78f144677b60e314d9c466365201c824a0ed10089f87d7915b17d0f8d86';
+const verifier = 'b1b6d939effadab741606c7c884e2dd2812859105794f099bee706108d6b81ba';
+assert([comparison.verifier_task_sha256, optionB].includes(sourceHash(pack, [task])));
+assert.equal(sourceHash(pack, [task + '/tests']), verifier);
 const seen = new Set();
 for (const row of comparison.sessions) {
   const { mode, step } = row;

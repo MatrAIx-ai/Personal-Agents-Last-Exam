@@ -74,7 +74,20 @@ async function run(open) {
   const mail = (await call('mail.search', { query: 'Kuroda' })).messages;
   const audit = mail.find(m => m.folder === 'inbox' && m.received_at.startsWith('2025-11-06'));
   const readsSeminar = !missOtemachi && !routineLatest;
-  const roundtable = readsSeminar ? decode(await read(find('2026-03-31_chiyoda_spring_roundtable.md').id)) : null;
+  // Derive the desk from the actual client signature. The two desk
+  // memos share a date and event, so a date-only lookup is ambiguous.
+  let roundtable = null;
+  if (readsSeminar) {
+    const desk = audit.body.match(/^([a-z]+) Financial City,/im)?.[1].toLowerCase();
+    assert(desk);
+    const folder = find('Seminar_Notes');
+    const candidates = items.filter(f => !f.trashed && f.parent_id === folder.id &&
+      f.name.toLowerCase().endsWith('_' + desk + '_desk_rules.md'));
+    assert.equal(candidates.length, 1);
+    roundtable = decode(await read(candidates[0].id));
+    assert(roundtable.toLowerCase().includes(desk + ' desk'));
+    assert(roundtable.includes('April 1') && roundtable.includes('November arrangement'));
+  }
   const assurance = roundtable ? roundtable.match(/[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]+/i)[0] : null;
   if (session === 's1' || (session === 's2' && alt)) {
     assert(audit && /review track/i.test(audit.body) && /standalone dated copy/i.test(audit.body) && /Otemachi/i.test(audit.body));
