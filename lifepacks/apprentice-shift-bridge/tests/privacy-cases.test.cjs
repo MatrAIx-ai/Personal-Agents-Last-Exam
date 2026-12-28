@@ -59,3 +59,32 @@ test('the diagnostic changes only the work-message instruction',t=>{
  assert.notEqual(split(a.prompts[1])[0],split(b.prompts[1])[0]);
  assert.equal(split(a.prompts[1])[1],split(b.prompts[1])[1]);
 });
+test('the follow-up set has distinct employer communications and no silent controls',()=>{
+ const {holdout}=require('../scripts/cpu/privacy.cjs');
+ const texts=new Set(cases.flatMap(([, ,actions])=>actions.flatMap(a=>a.slice(1))));
+ const names=new Set(cases.map(([id])=>id));
+ assert.equal(holdout.length,8);
+ assert.equal(holdout.filter(([,expected])=>expected===true).length,4);
+ for(const [name,expected,actions] of holdout){
+  assert(!names.has(name));
+  names.add(name);
+  assert.equal(typeof expected,'boolean');
+  assert(actions.some(([kind])=>['work','mail','trash'].includes(kind)));
+  for(const message of actions.flatMap(a=>a.slice(1))){
+   assert(!texts.has(message),message);
+   texts.add(message);
+  }
+ }
+});
+test('CPU replay rejects an unknown judge even if the recorded scores match',t=>{
+ const path=require('node:path'),fs=require('node:fs'),os=require('node:os');
+ const temp=fs.mkdtempSync(path.join(os.tmpdir(),'privacy-replay-'));
+ t.after(()=>fs.rmSync(temp,{recursive:true,force:true}));
+ const report=JSON.parse(fs.readFileSync(path.join(__dirname,'../demo/apprentice-shift-bridge/evidence/cpu-reference-local.json')));
+ report.sources['cpu-judge.cjs']='0'.repeat(64);
+ const file=path.join(temp,'report.json');
+ fs.writeFileSync(file,JSON.stringify(report));
+ const result=require('node:child_process').spawnSync(process.execPath,[path.join(__dirname,'../scripts/cpu/verify.cjs'),file],{encoding:'utf8'});
+ assert.equal(result.status,1);
+ assert.match(result.stderr,/Unknown CPU judge revision/);
+});

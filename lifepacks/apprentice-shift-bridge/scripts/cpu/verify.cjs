@@ -11,10 +11,19 @@ const sha=f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex'
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'check-cpu-'));
 try{
  for(const f of ['test_outcomes.cjs','schedule.cjs','semantic-judge.cjs'])fs.copyFileSync(path.join(task,f),path.join(temp,f));
- fs.copyFileSync(path.join(__dirname,'cpu-judge.cjs'),path.join(temp,'cpu-judge.cjs'));
+ const [input,variant,logs,build]=process.argv.slice(2);
+ const archived=logs?null:read(input);
+ // Select between two known sources only. Never execute archived code.
+ const judge='cpu-judge.cjs';
+ const target=path.join(temp,judge);
+ const expected=logs?sha(path.join(build,'tests',judge)):archived.sources[judge];
+ fs.copyFileSync(path.join(__dirname,judge),target);
+ if(sha(target)!==expected){
+  fs.writeFileSync(target,require('./privacy-review.cjs').revised);
+  assert.equal(sha(target),expected,'Unknown CPU judge revision');
+ }
  const cpu=require(path.join(temp,'cpu-judge.cjs'));
  const {material,digest}=require(path.join(temp,'test_outcomes.cjs'));
- const [input,variant,logs,build]=process.argv.slice(2);
  const sources=Object.fromEntries(fs.readdirSync(temp).sort().map(f=>[f,sha(path.join(temp,f))]));
  const report=logs?{
    scope:'Scripted action sequence with fresh CPU judgments. No evaluated model.',
@@ -22,7 +31,7 @@ try{
    execution:read(path.join(logs,'judge-execution.json')),
    outcome:read(path.join(logs,'outcome.json')),
    reward:read(path.join(logs,'reward.json'))
- }:read(input);
+ }:archived;
  const {execution:x,outcome,reward}=report;
  if(logs){
   const meta=read(path.join(build,'lifepack-build.json'));

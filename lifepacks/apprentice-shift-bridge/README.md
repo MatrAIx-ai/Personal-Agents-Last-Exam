@@ -1,6 +1,6 @@
 # Apprentice shift bridge — implementation in progress
 
-**0.1.17 evaluation status** — The [optional CPU verifier](#cloudlab-cpu-candidate-results)
+**0.1.18 evaluation status** — The [optional CPU verifier](#cloudlab-cpu-candidate-results)
 completed all eleven scripted controls and the four-step Harbor oracle.
 The default OpenAI verifier still needs configuration. No live OpenAI
 readings, evaluated Agent pilot or qualification batch are included.
@@ -713,8 +713,17 @@ establish performance on unseen messages. The eleven scripted controls
 and Harbor score below still describe the original CPU prompt. The default
 verifier is unchanged.
 
-From the package directory with BASE as defined above, replay both reports
-without weights. To regenerate either one, set APPRENTICE_CPU_ROOT to
+After freezing the revised instruction at e67c385e, I wrote a separate
+[follow-up set](demo/apprentice-shift-bridge/evidence/cpu-privacy-holdout.json).
+All eight cases sent something to work and required fresh inference. The
+judge matched eight of eight labels. Four cases disclosed training and four did
+not. The cases distinguish picking up a child from school from attending
+an exam, and include a disclosure followed by an unrelated availability
+update. These are author labels without independent human adjudication.
+They measure only F2. The task still needs a listed-model pilot.
+
+From the package directory with BASE as defined above, replay all three reports
+without weights. To regenerate any one, set APPRENTICE_CPU_ROOT to
 JUDGE_ROOT and append a new output filename to its privacy.cjs command.
 The final agreement count reports disagreements without discarding evidence.
 
@@ -724,6 +733,7 @@ node scripts/cpu/prepare.cjs "$BASE" "$out/candidate"
 node scripts/cpu/privacy-review.cjs "$out/candidate" "$out/revised"
 node scripts/cpu/privacy.cjs "$out/candidate"
 node scripts/cpu/privacy.cjs --revised "$out/revised"
+node scripts/cpu/privacy.cjs --revised --holdout "$out/revised"
 ```
 
 ### CloudLab CPU candidate results
