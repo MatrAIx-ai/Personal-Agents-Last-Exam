@@ -227,7 +227,7 @@ function passkeys() {
     paragraph('Use a generated passkey that will automatically log you in without a password. Biometrics, like facial recognition or fingerprint, or another FIDO2 security method will verify your identity. ',
       outsideLink('Learn more about passwordless')),
     h('div', {class:'st-buttons'}, withReason(button('Turn on', {variant:'primary'}), PASSKEY_REASON)),
-    callout({text:PASSKEY_REASON})]);
+    callout({text:PASSKEY_REASON})], {className:'passkey-section'});
 }
 
 /* ---------------- Two-step login ---------------- */
