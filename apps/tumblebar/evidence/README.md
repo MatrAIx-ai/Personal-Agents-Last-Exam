@@ -1,6 +1,6 @@
 # Tumblebar Gym · December 28 review follow-up
 
-Local OSC validation on 2026-12-28. Tumblebar 1.0.0, Core API 1.2.0, public runtime 1.6.0 from upstream `43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`. Approved head `c4cdcd2026b0cf8bb4afd2b32fcd8aebd45f7c30`, proposal blob `e45566a553f7b5f11fad85267c2b6592ab52949b`. The [36-step walkthrough and eleven additional captures](screens/) use commit `2f985ca6e904c7b0e29b551dab704a08718ca795`, synthetic run `circuit` and account Avery except for the labeled Sage check. Later changes add evidence and documentation. Generate the final package hash with the public verifier on the review revision.
+Local OSC validation on 2026-12-28. Tumblebar 1.0.0, Core API 1.2.0, public runtime 1.6.0 from upstream `43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`. Approved head `c4cdcd2026b0cf8bb4afd2b32fcd8aebd45f7c30`, proposal blob `e45566a553f7b5f11fad85267c2b6592ab52949b`. The [36-step walkthrough and sixteen additional captures](screens/) use the GUI at `46035af6`. The walkthrough and matched views use driver revision `60745a6a`, synthetic run `circuit` and account Avery except for the labeled Sage check. Later changes add evidence and documentation. Generate the final package hash with the public verifier on the review revision.
 
 ## Reproduction
 
@@ -24,6 +24,7 @@ npm ci
 npx playwright install chromium --only-shell
 node apps/tumblebar/tests/browser.cjs .artifacts/gym-browser
 node apps/tumblebar/tests/gestures.cjs .artifacts/gym-inputs
+node apps/tumblebar/tests/browser.cjs .artifacts/gym-pairs --comparison
 ```
 
 To check with the trusted base runtime in a separate temporary location, use the CI entry point.
@@ -66,7 +67,7 @@ The [input regressions](../tests/gestures.cjs) use the real Web Host and Core, C
 | Review | Result |
 | --- | --- |
 | 1 | With two stamina and a selection on [390 × 844](screens/mobile-repeat.png), five same-point crate taps 400 ms apart leave 30 diamonds. At 1280 × 720, double-clicking the lock at R2C6 and repeating after the delay preserve the lock and all diamonds. Two Enter presses, key repeats across focus changes and a pointer held through the delay send no payment request. A deliberate new keyboard choice spends once. The original failures left 25, 23 and 10 respectively. |
-| 2 | [Missing original inputs and state mapping](layout/README.md). Implementation screenshots are available in [screens](screens/). |
+| 2 | [Manual reference pairs and state mapping](layout/README.md). Implementation screenshots are available in [screens](screens/). |
 | 3 | [All 52 locally licensed photos](screens/equipment.png) on a synthetic inspection board at 1360 × 980. Rows 1–6 show levels 1–8 of each chain. The reward row and crate complete the set. [Terms and provenance](../assets/credits.json) apply to the photos visible in these screenshots. |
 | 4–5 | On the [390 × 844 starting board](screens/mobile-start.png), four taps 700 ms apart produce four drops at a fixed crate position. A left swipe from R3C4 on the [dense board](screens/mobile-round.png) leaves state unchanged. A deliberate touch move reaches R7C9. Width checks span 320–1280 px. |
 | 6 | [Sage at capacity](screens/full-drink.png), 1280 × 720 viewport, full-page capture. A double tap at R1C4 at 2027-01-01T05:00:00Z produces an at-cap denial with no state change. [Historical comparison](data/README.md#comparing-the-december-27-review-baseline) documents the corrected 943 sessions and 532 dates. |
@@ -77,14 +78,21 @@ The [input regressions](../tests/gestures.cjs) use the real Web Host and Core, C
 
 | [Review point](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/355#issuecomment-8143184836) | Reproduction and result |
 | --- | --- |
-| 1. Original comparison | [Screen-by-screen inventory](layout/README.md) with publisher links and the limits of each reference. W1–W5 remain open. The reviewer agreed to W6 N/A. |
+| 1. Original comparison | [Eleven manual pairs](layout/README.md) cover W1–W5 following approval of a web proxy and public video stills. The reviewer agreed to W6 N/A. |
 | 2. Rope visibility | Row 3 at [1280 px](screens/equipment-1280.png) and [390 px](screens/equipment-390.png). Levels 3 and 8 have new photos with the loop near the ground. Level 7 keeps the upper arc in the tile. Each level keeps its text label. |
 | 3. Connection loss | [Refresh while offline](screens/offline-refresh.png) offers Refresh. [Supply crate while offline](screens/offline-crate.png) offers Retry request. The failed requests leave state unchanged. Reconnecting and retrying the crate records one event and costs one stamina. Steps 33–34 separately cover losing the reply after a commit. |
 | 4. Refused move | With the minimal seed at 1280 × 900, drag R6C8 to R6C7. The [denial](screens/move-denied.png) leaves state unchanged. All three captures for points 3–4 show the first viewport. The driver checks the entire message box is in view at zero scroll. |
 | Touch drag | [Tap to select, then drag R3C6 to R3C7](screens/touch-merge.png) merges once. A swipe starting on an unselected item leaves the board unchanged. Chromium emulated touch input. Physical handset behavior remains untested. |
 
-## Open evidence
+## Latest re-review
 
-All 47 local images show the implementation. The [reference inventory](layout/README.md) records zero scored pairs. No mean or threshold result is available. The public listing and [rule notes](data/README.md) provide partial context only.
+| [Review request](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/355#issuecomment-8148224216) | Evidence |
+| --- | --- |
+| 1. Reference screens | [11 side-by-side pairs for W1–W5](layout/README.md) use the approved web game and two time-linked Merge Mansion stills. The comparison driver repeats steps 1–17 at 760 × 660, switching to 360 × 778 for the portrait bubble states. Layout score N/A by agreement for the canvas and native captures. W6 N/A for the custom ledger. |
+| 2. Short windows | On the minimal seed, drag R6C8 onto R6C7. The entire denial fits at zero scroll at [1280 × 720](screens/move-denied-1280x720.png), [1366 × 650](screens/move-denied-1366x650.png), [360 × 640](screens/move-denied-360x640.png), [320 × 568](screens/move-denied-320x568.png) and [1280 × 900](screens/move-denied.png). The [input test](../tests/gestures.cjs) checks the message bounds and verifies that state is unchanged. |
+| 3. Offline attribution | [Open Photo credits offline](screens/offline-credits.png). The message explains how to retry. Reconnect, close and reopen. The test requires all 52 credits, removal of the error message and no extra event. |
+| 4. Collection date | Level 3 of the rope chain was collected on December 28. The [catalog test](../tests/business.test.cjs) checks the collection date against the dataset description for all 52 entries. |
+
+## Remaining review
 
 The photo catalog is machine checked. Human review of media, time sampling and reference pricing remains pending. The App uses simulated purchases and synthetic session timings. No live account or private history was collected. The shared registry change needs Infra coordination. Runner screen attribution for #340, hosted CI, independent human review and acceptance remain open. No other App service, remote authentication or production deployment is claimed.
