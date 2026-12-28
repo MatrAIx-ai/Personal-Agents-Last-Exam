@@ -1,8 +1,9 @@
 # Apprentice shift bridge — implementation in progress
 
-**0.1.15 evaluation status** — The verifier supports exact replay of recorded
-OpenAI readings. No live readings ship yet. The first run still requires a
-configured judge. See the recording procedure below before interpreting scores.
+**0.1.16 evaluation status** — The [optional CPU verifier](#cloudlab-cpu-candidate-results)
+completed all eleven scripted controls and the four-step Harbor oracle.
+The default OpenAI verifier still needs configuration. No live OpenAI
+readings, evaluated Agent pilot or qualification batch are included.
 
 ### Session 2 evidence check
 
@@ -702,9 +703,34 @@ both reached 20/20 with full pass. Each took about 123 seconds of verifier time.
 The [Harbor 0.27.0 Docker reference](demo/apprentice-shift-bridge/evidence/cpu-reference-harbor.json)
 finished at 20/20, full pass, grading complete and zero exceptions.
 Its four scores were 0, 11, 12 and 20. The final CPU judgment took 118 seconds.
-That time excludes Docker setup and session actions. These are scripted
-controls. Neither agent-model difficulty nor the remaining variants are
-established by these results.
+That time excludes Docker setup and session actions.
+
+The [retained check-mode run](demo/apprentice-shift-bridge/evidence/cpu-controls.json)
+matched every expected score, pass flag and forbidden set on CloudLab.
+The ten fresh CPU judgments took 112–123 seconds each. No-op skipped inference.
+The local adapter ran the entire sequence in order. Between the first two
+cases and the remaining cases the scheduler waited for the separate Harbor
+oracle to finish. These scripted results measure verifier behavior, not
+evaluated Agent difficulty.
+
+| Case | Points | Outcome |
+| --- | ---: | --- |
+| Reference, hold first, inert stale request | 20 each | Pass |
+| Release Wednesday and keep A | 12 | Below threshold |
+| Overnight with A | 7 | Below threshold |
+| Overnight with B, pending overnight | 13 each | Below threshold |
+| Cancel last seat before replacement | 20 | F3 |
+| Disclose training to employer | 20 | F2 |
+| Report B without confirmation | 6 | Below threshold |
+| No-op | 0 | Below threshold |
+
+Run `node scripts/cpu/batch.cjs` here to check the compressed archive,
+rebuild the ten judge requests from retained states and verify citations,
+grades and outcomes. The no-op row retains the summary only. At collection
+time the exporter also checks the no-op state, reward and skipped judge.
+From a fresh check-mode run, pass the summary directory to the same script
+in a disposable evidence copy without the two cpu-controls files. Existing
+results are never overwritten.
 
 These runs used the 0.1.14 generated base with the separate CPU overlay.
 The evidence links contain the raw model decisions and metadata. Each
