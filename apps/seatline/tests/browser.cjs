@@ -5,8 +5,8 @@ const runtime=runtimeDirectory();
 async function run(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'seatline-browser-')),registry=path.join(packageDir,'registry.json'),host=await require(path.join(runtime,'web/server.cjs')).start({app:'seatline',registry,run:'browser',stateDir:dir}),{Client}=require(path.join(runtime,'client.cjs')),infra=new Client('seatline','infra','browser',dir,'seatline-browser',{registry});await infra.initialize();const reader=new Client('seatline','agent','browser',dir,'seatline-independent-read',{registry});await reader.initialize();const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),browser=await chromium.launch({headless:true,channel:process.env.PLAYWRIGHT_CHANNEL}),page=await browser.newPage({viewport:{width:1280,height:720}}),out=path.join(artifactDirectory,'seatline-browser'),trace=require('../examples/trace.cjs').create('browser-end-to-end'),checks=[],errors=[];trace.watch(host.client,'browser-agent');trace.watch(infra,'seatline-infra');trace.watch(reader,'independent-agent-read');fs.mkdirSync(out,{recursive:true});page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
  const snap=()=>infra.call('env.snapshot');
  async function checked(name,expected,observed){checks.push(name);trace.step(name,expected,observed);}
- async function shot(name){await page.waitForFunction(()=>!document.querySelector('button[data-busy-disabled]'));if(process.env.LAYOUT_CAPTURE)await require("./layout.cjs")(page,name);await page.screenshot({path:path.join(out,name+'.png'),fullPage:page.viewportSize().width<600});}
- async function nav(name){await page.getByRole('button',{name,exact:true}).click();}
+ async function shot(name){await page.waitForFunction(()=>!document.querySelector('main[aria-busy]'));if(process.env.LAYOUT_CAPTURE)await require("./layout.cjs")(page,name);await page.screenshot({path:path.join(out,name+'.png'),fullPage:page.viewportSize().width<600});}
+ async function nav(name){await page.getByRole('button',{name,exact:true}).click();await page.locator('main[aria-busy]').waitFor({state:'detached'});}
  async function event(op,payload,id){const s=await snap(),r=await infra.call('env.apply_event',{expected_version:s.version,event:{event_id:id,at:s.snapshot.virtual_now,operation:'seatline.'+op,payload:{source_ref:'trusted-browser-fixture',...payload}}});assert.equal(r.status,'committed',JSON.stringify(r));return r;}
  async function send(){await nav('My tickets');await page.locator('[data-ticket="ticket-a12"]').getByRole('button',{name:'Transfer',exact:true}).click();await shot('transfer-recipient');await page.getByRole('button',{name:'Review transfer',exact:true}).click();await page.getByRole('heading',{name:'Review your transfer'}).waitFor();await shot('transfer-confirm');await page.getByRole('button',{name:'Send invitation',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});}
  try{
@@ -222,11 +222,11 @@ async function run(){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'seatline-br
   await page.locator('[data-order="'+paid.id+'"]').getByText('Active',{exact:true}).waitFor();
   await event('show_changed',{show_id:'chicago',status:'postponed'},'postpone');
   await event('show_changed',{show_id:'chicago',status:'venue_changed',venue_notice:'Moved to the opera house. New seating to follow.'},'venue');
-  await nav('Activity');await page.getByText(/Venue changed/).waitFor();
+  await nav('Activity');await page.getByText(/Venue changed.*opera house/).waitFor();
   await page.getByText(/Postponed/).waitFor();await shot('organizer-notices');
   await nav('My tickets');
   const changed=page.locator('[data-order="'+paid.id+'"]');
-  await changed.getByText('Entry paused',{exact:true}).waitFor();
+  await changed.locator('.wallet-ticket').getByText('Entry paused',{exact:true}).waitFor();
   await shot('entry-paused');
   await changed.getByRole('button',{name:'View ticket'}).click();
   await page.getByRole('dialog').getByText('Venue changed · Entry paused').waitFor();

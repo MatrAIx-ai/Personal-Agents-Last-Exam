@@ -46,6 +46,8 @@ D['show']['properties']['map_asset_id']=NS
 D['order']['properties'].update(current_starts_at=DT,current_status=S)
 D['preview']['properties'].update(extras=arr(extra),extras_cents=N,attendee_ages=arr(N,6),currency={'enum':['HKD','EUR','USD']},retained_cents=N,
  line_items=arr(obj({'seat_id':S,'face_cents':N,'fee_cents':N,'aisle':B,'block':S,'row':S,'number':V},['seat_id','face_cents','fee_cents']),6))
+# Historical seeds predate sequence numbers. New holds and invitations always carry them.
+for name in ['hold','transfer']:D[name]['properties']['sequence']=V
 # Derived observation fields remain optional in the shared record definitions.
 for name in ['hold','ticket','transfer']:D[name]['properties']['display_status']=S
 seed=obj({'eur_balance_cents':N,'eur_opening_balance_cents':N,'account_id':S,'owner_person_id':S,'currency':{'enum':['HKD','EUR','USD']},'payment_ref':S,'opening_balance_cents':N,'balance_cents':N,'next_id':V,**{k:arr(ref(v)) for k,v in groups.items()}});seed.update({'$schema':'https://json-schema.org/draft/2020-12/schema','$defs':D});seed['properties'].update(usd_opening_balance_cents=N,usd_balance_cents=N);write('schemas/seed.schema.json',seed)

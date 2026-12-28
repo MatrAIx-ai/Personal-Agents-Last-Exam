@@ -123,3 +123,70 @@ for(const scene of ['minimal','postponed','history'])test('load and reset the '+
  assert.equal(reset.status,'ready',reset.message);
  assert.deepEqual(f.s.data,data);
 });
+
+// Same seats, recipient and virtual instant. Core must still reject duplicate data.
+const pair = ['seat-p1-7','seat-p1-8'];
+test('repeat hold, review and release twice at one instant', t => {
+  const f=setup(t);
+  for(let i=0;i<2;i++){
+    const {hold}=ok(f.write('holds.create',{show_id:'flute',seat_ids:pair}));
+    ok(f.write('purchases.preview',{hold_id:hold.id}));
+    assert.equal(ok(f.write('holds.release',{id:hold.id})).hold.display_status,'released');
+  }
+  assert.deepEqual(f.s.data.holds.map(h=>h.status),['released','released']);
+  assert.ok(f.call('agent','seatline.seats.list',{show_id:'flute'}).seats
+    .filter(s=>pair.includes(s.id)).every(s=>s.state==='available'));
+});
+test('repeat A12 invitation and cancellation twice, then reject a new invitation', t => {
+  const f=setup(t);
+  for(let i=0;i<2;i++){
+    const {id,recipient_id}=send(f);
+    ok(f.write('transfers.cancel',{id}));
+    assert.equal(f.event('transfer_accepted',{target:{id},recipient_id}).status,'invalid_transition');
+  }
+  const {id,recipient_id}=send(f);
+  ok(f.event('transfer_rejected',{target:{id},recipient_id}));
+  assert.deepEqual(f.s.data.transfers.map(r=>r.status),['cancelled','cancelled','rejected']);
+  assert.equal(f.s.data.tickets.find(t=>t.id==='ticket-a12').holder_id,'person-maya');
+});
+test('repeat return request and cancellation twice without taking the ticket', t => {
+  const f=setup(t),{id,recipient_id}=send(f);
+  ok(f.event('transfer_accepted',{target:{id},recipient_id}));
+  for(let i=0;i<2;i++){
+    const {preview}=ok(f.write('returns.preview',{ticket_id:'ticket-a12'}));
+    const {transfer}=ok(f.write('returns.request',{preview_id:preview.id}));
+    ok(f.write('transfers.cancel',{id:transfer.id}));
+  }
+  assert.deepEqual(f.s.data.transfers.map(r=>r.status),['accepted','cancelled','cancelled']);
+  assert.equal(f.s.data.tickets.find(t=>t.id==='ticket-a12').holder_id,'person-alex');
+});
+test('repeat Max und Moritz purchase after paying both refunds with no clock change', t => {
+  const f=setup(t),start=f.s.data.eur_balance_cents,at=f.s.virtual_now;
+  function buy(){
+    const {hold}=ok(f.write('holds.create',{show_id:'max-moritz',seat_ids:pair}));
+    const {preview}=ok(f.write('purchases.preview',{hold_id:hold.id}));
+    return ok(f.write('purchases.confirm',{preview_id:preview.id}));
+  }
+  const first=buy();
+  for(const ticket of first.tickets){
+    const {preview}=ok(f.write('refunds.preview',{ticket_ids:[ticket.id]}));
+    const {refund:r}=ok(f.write('refunds.request',{preview_id:preview.id}));
+    for(const stage of ['approved','processing','paid'])
+      ok(f.event('refund_'+stage,{target:{id:r.id},amount_cents:r.amount_cents,payment_ref:r.payment_ref}));
+  }
+  const second=buy();
+  assert.equal(f.s.virtual_now,at);
+  assert.notEqual(first.order.id,second.order.id);
+  assert.equal(f.s.data.eur_balance_cents,start-first.order.fees_cents-second.order.total_cents);
+  assert.deepEqual(f.s.data.transactions.filter(t=>t.currency==='EUR').map(t=>t.kind),
+    ['charge','refund','refund','charge']);
+  assert.deepEqual(f.s.data.tickets.filter(t=>t.show_id==='max-moritz'&&t.status!=='refunded').map(t=>t.seat_id),pair);
+});
+test('search includes venue names with case and whitespace normalized', t => {
+  const f=setup(t);
+  for(const [query,venue] of [['  hOng   Kong city hall   ','city-hall'],['  VOLKSOPER  WIEN  ','volksoper']]){
+    const ids=f.call('agent','seatline.events.search',{query}).shows.map(s=>s.id);
+    assert.ok(ids.length);
+    assert.deepEqual(ids,f.s.data.shows.filter(s=>s.venue_id===venue).map(s=>s.id));
+  }
+});
