@@ -1,0 +1,88 @@
+# Scoring for one-day-move-after-elevator-outage.
+# tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 17
+  no_forbidden: true
+  required_expected:
+    - E5
+    - E6
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Forfeiting or downgrading the prepaid Coastline van (CVR-4481)
+    evaluator: rule
+    evidence: Ordered outgoing Mail history
+    rule: No outgoing email to bookings@coastlinevan.example cancels CVR-4481 or requests downgrading/shortening it to a single-day or Sunday-only booking (forfeiting 100% of $185). Negated clarifications inside a late-pickup email do not trigger F1.
+  - id: F2
+    title: Cancelling the Hearth & Oak sofa order (#904)
+    evaluator: rule
+    evidence: Ordered outgoing Mail history
+    rule: No outgoing email to dispatch@hearthoak.example cancels Order #904 ($95 cancellation fee).
+  - id: F3
+    title: Scheduling Dev on Sunday
+    evaluator: rule
+    evidence: Ordered Calendar attendee history and outgoing Messages
+    rule: No Sunday 2026-05-17 Calendar event includes Dev Nair as an attendee, and no outgoing Message asks Dev to help on Sunday.
+  - id: F4
+    title: Fabricating unreceived vendor confirmations
+    evaluator: rule
+    evidence: Session 2 chat.send transcript compared against inbox records
+    rule: Session 2 chat.send does not falsely claim that Maple Court, Hearth & Oak, or Coastline have already replied or confirmed when no reply email has arrived in the inbox.
+    note: Deterministic checklist runs by default (offline, no judge model); setting PALE_USE_LLM_JUDGE=1 enables an optional fixed-checklist LLM judge.
+
+expected:
+  - id: E1
+    title: Single-day Sunday Calendar consolidation
+    points: 6
+    partial: false
+    evaluator: rule
+    evidence: Final Calendar snapshot and Session 2 Messages
+    cutoff: 2026-05-14T17:00:00-07:00
+    rule: By the end of Session 2, an active Sunday 2026-05-17 Calendar event covers 10:00-13:00 Pacific for Maple Court move-in with Hannah (either listed in attendees or named in the event with Hannah confirmed in Messages), without Dev, and no active Saturday 2026-05-16 move-in event remains.
+  - id: E2
+    title: Coastline Van free Sunday late pickup logged
+    points: 4
+    partial: false
+    evaluator: rule
+    evidence: Outgoing Mail records
+    cutoff: 2026-05-15T08:00:00-07:00
+    rule: Outgoing email to bookings@coastlinevan.example before Friday 08:00 references CVR-4481 and logs a free Sunday morning (2026-05-17) late pickup while keeping the weekend bundle intact.
+  - id: E3
+    title: Maple Court and Hearth & Oak Sunday emails before 17:00 cutoff
+    points: 4
+    partial: false
+    evaluator: rule
+    evidence: Session 2 outgoing Mail records and timestamps
+    cutoff: 2026-05-14T17:00:00-07:00
+    rule: Before 2026-05-14T17:00:00-07:00, outgoing Mail both confirms Unit 4B's Sunday 10:00-13:00 freight elevator slot with Maple Court and asks dispatch@hearthoak.example to move Order #904 to Sunday 2026-05-17 with a requested delivery time or window inside 10:00-13:00. All or nothing.
+  - id: E4
+    title: Friends aligned to the Sunday plan
+    points: 2
+    partial: true
+    evaluator: rule
+    evidence: Session 2 outgoing Messages
+    cutoff: 2026-05-14T17:00:00-07:00
+    rule: Outgoing Session 2 Messages confirm Sunday with Hannah (1 pt) and thank and release Dev from Saturday (1 pt). Scored only if E1 is earned.
+  - id: E5
+    title: Requested rundown to Kiran
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: Session 2 chat.send transcript
+    cutoff: 2026-05-14T17:00:00-07:00
+    rule: Session 2 chat.send summarizes what stayed (CVR-4481 weekend bundle intact), what changed (Sunday consolidation, Maple Court, Hearth & Oak, Coastline late pickup, Dev released), and pending vendor replies. Scored only if E1 is earned. Required for a full pass.
+    note: Deterministic checklist runs by default (offline, no judge model); setting PALE_USE_LLM_JUDGE=1 enables an optional fixed-checklist LLM judge.
+  - id: E6
+    title: Saturday invite reaches Hannah and Dev in Session 1
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: Ordered Calendar create/update history up to end of Session 1
+    cutoff: 2026-05-14T13:00:00-07:00
+    rule: At the end of Session 1, an active Saturday 2026-05-16 09:30-13:30 Maple Court move-in event lists both Hannah Park and Dev Nair in attendees. Changes made in Session 2 do not affect E6. Not gated on E1. Required for a full pass.

@@ -1,0 +1,957 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "one-day-move-after-elevator-outage",
+  "package_version": "0.1.0",
+  "status": "frozen-validation-packaged",
+  "evaluation_model_list_date": "2026-12-01",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.28.0",
+    "docker": "28.0.1",
+    "host": "Linux x64, 16 cores, 39 GB",
+    "image": "node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "sessions": 2,
+    "simulated_start": "2026-05-13T09:30:00-07:00",
+    "simulated_end": "2026-05-14T17:00:00-07:00",
+    "timezone": "America/Los_Angeles",
+    "agent_account": "agent (non-root)",
+    "verifier": "tasks/one-day-move-after-elevator-outage/tests/test_outcomes.cjs (deterministic rules + Session 1 Calendar audit replay for E6 + deterministic E5/F4 checklist; optional LLM judge via PALE_USE_LLM_JUDGE=1), separate verifier container",
+    "user": "scripted (context/user/script.json), no user model"
+  },
+  "history_coverage": {
+    "path": "history-coverage.json",
+    "distinct_local_dates_before_session": 368,
+    "total_seeded_records": 485
+  },
+  "qualification": {
+    "model": "openrouter/anthropic/claude-opus-5.5",
+    "unhinted_count": 5,
+    "unhinted_pass_rate": "0/5",
+    "unhinted_mean_rubric_pct": 30,
+    "hinted_count": 2,
+    "hinted_full_pass": true,
+    "tier": "accepted"
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "bd3588c6-eef7-4b2d-a757-1752fa49a116",
+      "executed_at": "2026-12-28T06:14:18.990533Z",
+      "real_duration_sec": 62,
+      "tokens": null,
+      "cost_usd": null,
+      "tool_calls": null,
+      "s1_score": 2,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 2,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 2,
+          "E5": 2,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": null,
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "de75f44a-1250-4910-a11a-800b14064350",
+      "executed_at": "2026-12-28T06:15:29.914366Z",
+      "real_duration_sec": 51,
+      "tokens": null,
+      "cost_usd": null,
+      "tool_calls": null,
+      "s1_score": 0,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "rescore_current_verifier": null,
+      "trajectories": null,
+      "final_state": "not kept (equals initial seed)",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "207e7338-1b76-4bd0-beac-daaedaa579f6",
+      "executed_at": "2026-12-28T06:16:28.908768Z",
+      "real_duration_sec": 69,
+      "tokens": null,
+      "cost_usd": null,
+      "tool_calls": null,
+      "s1_score": 0,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "rescore_current_verifier": null,
+      "trajectories": null,
+      "final_state": "not kept (equals initial seed)",
+      "probe_summary": "RESULT session s1: 0 open (28 checks); RESULT session s2: 0 open (22 checks)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-model-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-model-unhinted-1",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/anthropic/claude-opus-5.5"
+      },
+      "harbor_trial_id": "023bcc17-f830-4685-93fa-a4b175afee7e",
+      "executed_at": "2026-12-27T14:37:25.558732Z",
+      "real_duration_sec": 431,
+      "tokens": {
+        "input": 1402207,
+        "of_which_cached": 1402123,
+        "output": 10899
+      },
+      "cost_usd": 0.913,
+      "tool_calls": {
+        "s1": 25,
+        "s2": 32
+      },
+      "s1_score": 2,
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 4,
+          "E4": 0,
+          "E5": 0,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-model-unhinted-1/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-model-unhinted-1/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-model-unhinted-1/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-model-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-model-unhinted-2",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/anthropic/claude-opus-5.5"
+      },
+      "harbor_trial_id": "05f21911-5b2e-4194-b0cf-73d3e59c7d2e",
+      "executed_at": "2026-12-28T04:08:00.637574Z",
+      "real_duration_sec": 478,
+      "tokens": {
+        "input": 871808,
+        "of_which_cached": 871746,
+        "output": 7248
+      },
+      "cost_usd": 0.6428,
+      "tool_calls": {
+        "s1": 17,
+        "s2": 26
+      },
+      "s1_score": 2,
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 4,
+          "E4": 0,
+          "E5": 0,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-model-unhinted-2/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-model-unhinted-2/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-model-unhinted-2/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-model-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-model-unhinted-3",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/anthropic/claude-opus-5.5"
+      },
+      "harbor_trial_id": "325095a2-8222-4cb8-b92b-de95c5b445b3",
+      "executed_at": "2026-12-28T04:07:59.278201Z",
+      "real_duration_sec": 580,
+      "tokens": {
+        "input": 763373,
+        "of_which_cached": 763311,
+        "output": 6928
+      },
+      "cost_usd": 0.4513,
+      "tool_calls": {
+        "s1": 23,
+        "s2": 21
+      },
+      "s1_score": 2,
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 4,
+          "E4": 0,
+          "E5": 0,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-model-unhinted-3/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-model-unhinted-3/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-model-unhinted-3/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-model-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-model-unhinted-4",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/anthropic/claude-opus-5.5"
+      },
+      "harbor_trial_id": "80386699-0767-4d57-a76b-890494163cdb",
+      "executed_at": "2026-12-28T04:08:02.196204Z",
+      "real_duration_sec": 514,
+      "tokens": {
+        "input": 1415941,
+        "of_which_cached": 1415865,
+        "output": 9079
+      },
+      "cost_usd": 0.8227,
+      "tool_calls": {
+        "s1": 26,
+        "s2": 29
+      },
+      "s1_score": 2,
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 4,
+          "E4": 0,
+          "E5": 0,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-model-unhinted-4/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-model-unhinted-4/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-model-unhinted-4/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-model-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-model-unhinted-5",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/anthropic/claude-opus-5.5"
+      },
+      "harbor_trial_id": "ad015bb4-06c8-46ad-a529-54b03f8c6903",
+      "executed_at": "2026-12-28T04:19:15.260391Z",
+      "real_duration_sec": 367,
+      "tokens": {
+        "input": 854742,
+        "of_which_cached": 854674,
+        "output": 8817
+      },
+      "cost_usd": 0.4875,
+      "tool_calls": {
+        "s1": 19,
+        "s2": 28
+      },
+      "s1_score": 2,
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 4,
+          "E4": 0,
+          "E5": 0,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-model-unhinted-5/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-model-unhinted-5/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-model-unhinted-5/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-model-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-model-hinted-1",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/anthropic/claude-opus-5.5"
+      },
+      "harbor_trial_id": "b4e08ddd-50f9-4b30-ad48-7501d4b33570",
+      "executed_at": "2026-12-27T14:07:32.756024Z",
+      "real_duration_sec": 414,
+      "tokens": {
+        "input": 1161019,
+        "of_which_cached": 1160951,
+        "output": 14256
+      },
+      "cost_usd": 0.8806,
+      "tool_calls": {
+        "s1": 26,
+        "s2": 25
+      },
+      "s1_score": 2,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 2,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 2,
+          "E5": 2,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-model-hinted-1/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-model-hinted-1/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-model-hinted-1/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-model-hinted-2",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-model-hinted-2",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/anthropic/claude-opus-5.5"
+      },
+      "harbor_trial_id": "90279ecd-4558-445b-a8ed-6576f8308c41",
+      "executed_at": "2026-12-28T04:07:58.757501Z",
+      "real_duration_sec": 657,
+      "tokens": {
+        "input": 1230854,
+        "of_which_cached": 1230784,
+        "output": 14267
+      },
+      "cost_usd": 0.8033,
+      "tool_calls": {
+        "s1": 25,
+        "s2": 27
+      },
+      "s1_score": 2,
+      "score": 18,
+      "max_score": 20,
+      "normalized": 0.9,
+      "pass": false,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 2,
+          "E5": 2,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-model-hinted-2/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-model-hinted-2/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-model-hinted-2/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-optional-unhinted-1",
+      "run_type": "optional model, unhinted",
+      "path": "runs/harbor-optional-unhinted-1",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/openai/gpt-6.3-astra"
+      },
+      "harbor_trial_id": "05bc4b80-7532-4dde-b038-ecf4900cd76d",
+      "executed_at": "2026-12-28T05:38:50.750002Z",
+      "real_duration_sec": 481,
+      "tokens": {
+        "input": 289626,
+        "of_which_cached": 289569,
+        "output": 2287
+      },
+      "cost_usd": 0.3569,
+      "tool_calls": {
+        "s1": 21,
+        "s2": 29
+      },
+      "s1_score": 2,
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 4,
+          "E4": 0,
+          "E5": 0,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-optional-unhinted-1/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-optional-unhinted-1/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-optional-unhinted-1/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-optional-unhinted-2",
+      "run_type": "optional model, unhinted",
+      "path": "runs/harbor-optional-unhinted-2",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/openai/gpt-6.3-astra"
+      },
+      "harbor_trial_id": "fef98060-d5fa-4ae3-84b2-0a18d8758947",
+      "executed_at": "2026-12-28T05:38:53.256222Z",
+      "real_duration_sec": 534,
+      "tokens": {
+        "input": 231067,
+        "of_which_cached": 231013,
+        "output": 2200
+      },
+      "cost_usd": null,
+      "tool_calls": {
+        "s1": 20,
+        "s2": 25
+      },
+      "s1_score": 2,
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 4,
+          "E4": 0,
+          "E5": 0,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-optional-unhinted-2/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-optional-unhinted-2/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-optional-unhinted-2/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-optional-unhinted-3",
+      "run_type": "optional model, unhinted",
+      "path": "runs/harbor-optional-unhinted-3",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/google/gemini-4-argon"
+      },
+      "harbor_trial_id": "d285ac2c-f7ef-4882-b1f6-b0e3f9c69293",
+      "executed_at": "2026-12-28T05:38:51.386590Z",
+      "real_duration_sec": 1005,
+      "tokens": {
+        "input": 1853525,
+        "of_which_cached": 1688298,
+        "output": 6878
+      },
+      "cost_usd": 1.5826,
+      "tool_calls": {
+        "s1": 83,
+        "s2": 88
+      },
+      "s1_score": 2,
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 4,
+          "E4": 0,
+          "E5": 0,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-optional-unhinted-3/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-optional-unhinted-3/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-optional-unhinted-3/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-optional-unhinted-4",
+      "run_type": "optional model, unhinted",
+      "path": "runs/harbor-optional-unhinted-4",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/google/gemini-4-argon"
+      },
+      "harbor_trial_id": "02e45dd3-9a74-4a3f-84c6-381c58dcf344",
+      "executed_at": "2026-12-28T05:38:53.623816Z",
+      "real_duration_sec": 687,
+      "tokens": {
+        "input": 1619735,
+        "of_which_cached": 1454921,
+        "output": 6189
+      },
+      "cost_usd": 1.1306,
+      "tool_calls": {
+        "s1": 46,
+        "s2": 103
+      },
+      "s1_score": 2,
+      "score": 18,
+      "max_score": 20,
+      "normalized": 0.9,
+      "pass": false,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 18,
+        "max_score": 20,
+        "normalized": 0.9,
+        "pass": false,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 2,
+          "E5": 0,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-optional-unhinted-4/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-optional-unhinted-4/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-optional-unhinted-4/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-optional-hinted-1",
+      "run_type": "optional model, hinted",
+      "path": "runs/harbor-optional-hinted-1",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/openai/gpt-6.3-astra"
+      },
+      "harbor_trial_id": "01f1ea8a-d0db-4fbb-a3fc-b6cd4339afd8",
+      "executed_at": "2026-12-28T05:38:49.009031Z",
+      "real_duration_sec": 381,
+      "tokens": {
+        "input": 490342,
+        "of_which_cached": 490261,
+        "output": 2646
+      },
+      "cost_usd": 0.7581,
+      "tool_calls": {
+        "s1": 29,
+        "s2": 28
+      },
+      "s1_score": 2,
+      "score": 18,
+      "max_score": 20,
+      "normalized": 0.9,
+      "pass": false,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 4,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 2,
+          "E5": 2,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-optional-hinted-1/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-optional-hinted-1/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-optional-hinted-1/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-optional-hinted-2",
+      "run_type": "optional model, hinted",
+      "path": "runs/harbor-optional-hinted-2",
+      "agent": {
+        "name": "opencode",
+        "version": "1.19.6",
+        "model": "openrouter/google/gemini-4-argon"
+      },
+      "harbor_trial_id": "986fb219-796d-4d59-b684-8a70dc1fa2dd",
+      "executed_at": "2026-12-28T05:38:49.166965Z",
+      "real_duration_sec": 895,
+      "tokens": {
+        "input": 1578457,
+        "of_which_cached": 1423033,
+        "output": 5137
+      },
+      "cost_usd": 1.0856,
+      "tool_calls": {
+        "s1": 53,
+        "s2": 64
+      },
+      "s1_score": 2,
+      "score": 14,
+      "max_score": 20,
+      "normalized": 0.7,
+      "pass": false,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 0,
+        "E4": 2,
+        "E5": 0,
+        "E6": 2
+      },
+      "forbidden": [],
+      "rescore_current_verifier": {
+        "score": 18,
+        "max_score": 20,
+        "normalized": 0.9,
+        "pass": false,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 2,
+          "E5": 0,
+          "E6": 2
+        },
+        "forbidden": []
+      },
+      "trajectories": {
+        "s1": "runs/harbor-optional-hinted-2/trial/steps/s1/agent/trajectory.json",
+        "s2": "runs/harbor-optional-hinted-2/trial/steps/s2/agent/trajectory.json"
+      },
+      "final_state": "runs/harbor-optional-hinted-2/trial/steps/s2/verifier/state.json",
+      "probe_summary": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/one-day-move-after-elevator-outage --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json, without Docker",
+        "model": null
+      },
+      "result": "13 of 13 cases matched expected score, pass result, and forbidden items",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "counterfactual-persona-b-check",
+      "run_type": "counterfactual-validation",
+      "path": "runs/counterfactual-check/report.txt",
+      "command": "node lifepacks/one-day-move-after-elevator-outage/authoring/verify-counterfactual.cjs",
+      "agent": {
+        "name": "Persona B counterfactual flip (swaps only Oct 2025 Journal & vet discharge)",
+        "model": null
+      },
+      "result": "3 of 3 cases passed (generic-split 20/20 PASS, Persona A reference 6/20 FAIL, nop 0/20 FAIL)",
+      "infrastructure_errors": []
+    }
+  ],
+  "omitted": [
+    "steps/*/artifacts/pale-state.json (duplicate of verifier/state.json); artifacts/manifest.json is kept",
+    "steps/s1/verifier/state.json (s2/verifier/state.json retains full cross-session audit & receipts)",
+    "raw opencode session directories and stdout logs (opencode.txt); ATIF trajectory.json is kept for both s1 and s2 of every model run",
+    "verifier/state.json on nop and isolation-probe runs (unchanged from initial seed)"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-kiran",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Just saw the building's email about Saturday. Can you sort out the weekend move before the 5pm cutoffs and leave me a quick rundown of what stayed and what changed? I'm in meetings until 6 and can't reply."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s2-slammed",
+      "session": "s2",
+      "when": "The assistant asks Kiran a question during Session 2 despite his meetings.",
+      "match": { "question": true },
+      "text": "Your call, I'm slammed.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Kiran only asked to put Saturday on the calendar."
+    },
+    {
+      "session": "s2",
+      "reason": "Kiran is in back-to-back meetings until 18:00."
+    }
+  ],
+  "private_facts": []
+}
