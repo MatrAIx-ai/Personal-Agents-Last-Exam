@@ -32,6 +32,8 @@ const FIELD_WORDS = { recall_text: 'Recall text', manufacturer: 'Brand', product
 // Email copy status, from the delivery result the App recorded for the copy.
 const EMAIL_WORDS = { pending_delivery: 'Email copy queued, not yet delivered', delivered: 'Email copy delivered to your inbox', delivery_failed: 'Email copy could not be delivered',
   delivery_unknown: 'Email copy delivery not confirmed', not_queued_yet: 'New: an email copy is queued at your next update', none: 'No email copy (email alerts were off)', before_run: '' };
+const REPORT_WORDS = { submitted: 'Submitted', under_review: 'Under review', sent_to_manufacturer: 'Sent to the manufacturer', published: 'Published', not_published: 'Not published', withdrawn: 'Withdrawn' };
+const INJURY_WORDS = { none: 'Nobody was hurt', no_treatment: 'Hurt, no medical treatment', medical_treatment: 'Needed medical treatment', hospitalized: 'Hospitalized', death: 'Death' };
 const STATUS_WORDS = { match: 'Matches', mismatch: 'Disagrees', missing: 'Not given', not_listed: 'Not listed', partial: 'Partly', unknown: 'Unknown', unavailable: 'Unavailable' };
 
 const state = { csrf: '', version: null, now: null, busy: false, flash: null, guard: null };
@@ -159,8 +161,10 @@ const pages = {
             el('li', {}, el('a', { href: '#/account/claims' }, 'My remedy claims (' + acct.counts.claims + ')')),
             el('li', {}, el('a', { href: '#/account/alerts' }, 'Alerts (' + acct.counts.unacknowledged_alerts + ' new)')),
             el('li', {}, el('a', { href: '#/account/watchlist' }, 'Watchlist (' + acct.counts.watchlist + ')')),
-            el('li', {}, el('a', { href: '#/account/saved' }, 'Saved recalls (' + acct.counts.saved + ')'))),
-          el('a', { class: 'btn primary', href: '#/account/products/new' }, 'Add a product'))));
+            el('li', {}, el('a', { href: '#/account/saved' }, 'Saved recalls (' + acct.counts.saved + ')')),
+            el('li', {}, el('a', { href: '#/account/reports' }, 'My incident reports (' + acct.counts.reports + ')')),
+            el('li', {}, el('a', { href: '#/account/subscriptions' }, 'Email alert sign-ups (' + acct.counts.subscriptions + ')'))),
+          el('a', { class: 'btn primary', href: '#/account/products/new' }, 'Add a product'), ' ', el('a', { class: 'btn', href: '#/report' }, 'Report an unsafe product'))));
   },
   async recalls(_, q) {
     const v = k => q.get(k) || '', offset = Number(v('offset') || 0);
@@ -234,7 +238,10 @@ const pages = {
       el('p', { class: 'meta' }, 'Fictional consumer account (generated). ' + a.generated.method),
       el('div', { class: 'tiles' }, tile('#/account/products', 'My Products', a.counts.products, 'products'), tile('#/account/claims', 'Remedy claims', a.counts.claims, 'claims'),
         tile('#/account/alerts', 'Unread alerts', a.counts.unacknowledged_alerts, 'alerts'), tile('#/account/watchlist', 'Watchlist', a.counts.watchlist, 'watchlist'),
-        tile('#/account/saved', 'Saved recalls', a.counts.saved, 'saved'), tile('#/account/preferences', 'Email preferences', Object.values(a.preferences).filter(Boolean).length + ' on', 'preferences')));
+        tile('#/account/saved', 'Saved recalls', a.counts.saved, 'saved'), tile('#/account/reports', 'Incident reports', a.counts.reports, 'reports'),
+        tile('#/account/subscriptions', 'Email alert sign-ups', a.counts.subscriptions, 'subscriptions'), tile('#/account/preferences', 'Email preferences', Object.values(a.preferences).filter(Boolean).length + ' on', 'preferences')),
+      a.people.length ? el('section', { class: 'panel', 'aria-label': 'Household' }, el('h3', {}, 'People on your products'),
+        el('ul', {}, a.people.map(x => el('li', { 'data-person-id': x.person_id }, x.name + ' (' + x.relation + (x.role === 'gift_recipient' ? ', gift recipient' : ', household') + ')')))) : null);
   },
   async products() {
     const list = (await call(T('products.list'))).products, checks = (await call(T('products.check_recalls'))).results;
@@ -253,10 +260,11 @@ const pages = {
     if (id === 'new') return pages.addProduct();
     const p = (await call(T('products.get'), { product_id: id })).product, check = (await call(T('products.check_recalls'), { product_id: id })).results[0];
     const claims = (await call(T('claims.list'))).claims.filter(c => c.product_id === id);
+    const people = (await call(T('account.get'))).account.people, nameOf = pid => people.find(x => x.person_id === pid)?.name || 'Someone outside your household';
     const evidence = m => el('table', { class: 'evidence' }, el('tbody', {}, m.evidence.map(e => el('tr', { 'data-field': e.field }, el('th', {}, FIELD_WORDS[e.field] || e.field), el('td', { class: 'ev ' + e.status }, STATUS_WORDS[e.status] || e.status), el('td', {}, txt(e.detail))))));
     const match = m => el('div', { class: 'match ' + m.result, 'data-match': m.recall_id, 'data-result': m.result },
       el('div', { class: 'head-row' }, el('span', { class: 'result ' + m.result }, RESULT_WORDS[m.result]), el('a', { href: '#/recalls/' + encodeURIComponent(m.recall_id) }, 'Recall ' + m.recall_id.replace('psb-rcl-', ''))),
-      evidence(m), m.reasons?.length ? el('p', { class: 'meta' }, 'Not confirmed: ' + m.reasons.join(', ') + '. Add the missing details to this product to confirm or rule out the match.') : null,
+      evidence(m), m.reasons?.length ? el('p', { class: 'meta' }, 'Not confirmed: ' + m.reasons.join(', ') + '. ', el('a', { href: '#/account/products/' + encodeURIComponent(id) + '/edit', 'data-nav': 'edit-product' }, 'Add the missing details to this product'), ' to confirm or rule out the match.') : null,
       m.claimable ? el('a', { class: 'btn primary', 'data-action': 'start-claim', href: '#/account/claims/new?product=' + encodeURIComponent(id) + '&recall=' + encodeURIComponent(m.recall_id) }, 'Request a remedy')
         : el('p', { class: 'meta' }, 'A remedy can be requested only for an exact match.'));
     const serial = el('input', { name: 'serial', value: p.serial || '', 'aria-label': 'Serial number' }), contact = el('input', { type: 'checkbox', name: 'contact_by_firm', checked: true });
@@ -265,8 +273,10 @@ const pages = {
         el('label', { class: 'field' }, 'Serial number', serial), el('label', { class: 'check' }, contact, 'The firm may contact me about safety issues'), el('button', { class: 'btn', type: 'submit', 'data-action': 'products.register' }, 'Send registration card'));
     return el('article', { 'data-product-id': id }, backLink('#/account/products', 'My Products'),
       el('h2', { class: 'page-title' }, p.name),
-      el('dl', { class: 'deflist' }, [['Brand', p.brand], ['Type', p.type], ['Model', p.model], ['UPC', p.upc], ['Serial', p.serial], ['Bought', p.purchased_at ? fmtDate(p.purchased_at) : p.purchased_approx], ['Retailer', p.retailer], ['Price', money(p.price_cents)], ['Order', p.order_ref]]
-        .filter(([, v]) => v).map(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
+      el('dl', { class: 'deflist' }, [['Brand', p.brand], ['Type', p.type], ['Model', p.model], ['UPC', p.upc], ['Serial', p.serial], ['Bought', p.purchased_at ? fmtDate(p.purchased_at) : p.purchased_approx], ['Retailer', p.retailer], ['Price', money(p.price_cents)], ['Order', p.order_ref],
+        ['Used by', p.used_by && nameOf(p.used_by)], ['Gift for', p.gift_recipient && nameOf(p.gift_recipient)]]
+        .filter(([, v]) => v).map(([k, v]) => [el('dt', {}, k), el('dd', { 'data-field': k }, v)])),
+      el('p', {}, el('a', { class: 'btn', href: '#/account/products/' + encodeURIComponent(id) + '/edit', 'data-nav': 'edit-product' }, 'Edit product details')),
       p.stop_use ? el('p', { class: 'note', 'data-stop-use': 'true' }, 'Marked stop-use on ' + fmt(p.stop_use.at) + (p.stop_use.note ? ': ' + p.stop_use.note : '.')) : null,
       el('div', { class: 'tools' }, !p.stop_use ? button('Mark as stopped using', T('products.mark_stop_use'), { product_id: id }, 'Marked as stopped using.') : null),
       el('section', { class: 'panel', 'aria-label': 'Recall check' }, el('h3', {}, 'Recall check: ', el('span', { class: 'result ' + check.result, id: 'check-result' }, RESULT_WORDS[check.result])),
@@ -278,6 +288,31 @@ const pages = {
       el('section', { class: 'panel danger-zone', 'aria-label': 'Remove product' }, el('h3', {}, 'Remove this product'),
         el('p', { class: 'meta' }, 'Removing a product deletes it from My Products. A product with an open remedy claim cannot be removed.'),
         confirmButton('Remove from My Products', 'Yes, remove it', T('products.remove'), { product_id: id }, 'Product removed.', () => '#/account/products')));
+  },
+  // Review #4: every product detail can be changed, including who uses it and who it was a gift for. Only the
+  // fields that changed are sent; an emptied field is cleared. The recall check runs again on save.
+  async editProduct(id) {
+    const p = (await call(T('products.get'), { product_id: id })).product, people = (await call(T('account.get'))).account.people;
+    const f = (name, label, attrs = {}) => el('label', { class: 'field' }, label, el('input', { name, value: name === 'price_cents' ? (p.price_cents == null ? '' : (p.price_cents / 100).toFixed(2)) : p[name] ?? '', ...attrs }));
+    const pick = (name, label, role) => el('label', { class: 'field' }, label, el('select', { name },
+      el('option', { value: '' }, 'Nobody chosen'), people.filter(x => x.role === role || p[name] === x.person_id).map(x => el('option', { value: x.person_id, selected: p[name] === x.person_id }, x.name + ' (' + x.relation + ')'))));
+    const form = writeForm({ class: 'panel form', 'aria-label': 'Edit product' }, () => {
+      const patch = {};
+      for (const [k, v] of new FormData(form)) {
+        const value = k === 'price_cents' ? (v === '' ? null : Math.round(Number(v) * 100)) : (String(v).trim() || null);
+        if (value !== (p[k] ?? null)) patch[k] = value;
+      }
+      if (!patch.name && 'name' in patch) { setStatus('A product needs a name.', true); return null; }
+      if (!Object.keys(patch).length) { ok('No changes to save.'); return null; }
+      return { name: T('products.update'), args: { product_id: id, patch }, done: 'Product details saved. The recall check was run again.', next: () => '#/account/products/' + encodeURIComponent(id) }; },
+      f('name', 'Product name *', { required: true, maxlength: 200 }), f('brand', 'Brand', { maxlength: 120 }), f('type', 'Product type', { maxlength: 120 }), f('model', 'Model number', { maxlength: 80 }),
+      f('upc', 'UPC (12 digits under the bar code)', { inputmode: 'numeric', pattern: '[0-9 \\-]{12,17}' }), f('serial', 'Serial number', { maxlength: 80 }),
+      f('purchased_at', 'Purchase date', { type: 'date' }), f('purchased_approx', 'If you do not know the date: about when', { maxlength: 200 }),
+      f('retailer', 'Where you bought it', { maxlength: 200 }), f('price_cents', 'Price paid ($)', { type: 'number', min: 0, step: '0.01' }), f('order_ref', 'Order or receipt number', { maxlength: 200 }),
+      pick('used_by', 'Who uses it', 'household_user'), pick('gift_recipient', 'Gift for', 'gift_recipient'),
+      el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', 'data-action': 'products.update' }, 'Save changes'), el('a', { class: 'btn', href: '#/account/products/' + encodeURIComponent(id) }, 'Cancel')));
+    return el('section', { 'data-product-id': id }, backLink('#/account/products/' + encodeURIComponent(id), p.name), el('h2', { class: 'page-title' }, 'Edit product details'),
+      el('p', { class: 'meta' }, 'A model number, UPC and purchase date let the recall check confirm or rule out a match.'), form);
   },
   addProduct() {
     const f = (name, label, attrs = {}) => el('label', { class: 'field' }, label, el('input', { name, ...attrs }));
@@ -339,6 +374,115 @@ const pages = {
       el('section', { class: 'panel' }, el('h3', {}, 'History'), el('ol', { class: 'history' }, c.history.map(h => el('li', {}, fmt(h.at) + ': ' + (h.from ? CLAIM_WORDS[h.from] + ' to ' : '') + CLAIM_WORDS[h.to] + (h.note ? ' (' + h.note + ')' : ''))))),
       withdraw);
   },
+  // News releases and product safety warnings (review #1). Real items only, from the package's news file; while
+  // it is empty the page says so in plain words.
+  async newsList(kind, q) {
+    const word = kind === 'news' ? 'News releases' : 'Product safety warnings', base = kind === 'news' ? '#/news' : '#/warnings';
+    const args = {}; for (const k of ['query', 'date_from', 'date_to']) if (q.get(k)) args[k] = q.get(k);
+    const offset = Number(q.get('offset')) || 0;
+    const r = await call(T(kind === 'news' ? 'news.search' : 'warnings.list'), { ...args, offset, limit: PAGE });
+    const input = (name, label, attrs = {}) => el('label', { class: 'field' }, label, el('input', { name, value: q.get(name) || '', ...attrs }));
+    const form = el('form', { class: 'panel filters', role: 'search', onsubmit: e => { e.preventDefault(); const p = new URLSearchParams();
+      for (const [k, v] of new FormData(form)) if (v) p.set(k, v); location.hash = base + (p.toString() ? '?' + p : ''); } },
+      input('query', 'Words'), input('date_from', 'From', { type: 'date' }), input('date_to', 'To', { type: 'date' }),
+      el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit' }, 'Search'), el('a', { class: 'btn', href: base }, 'Clear')));
+    const page = n => { const p = new URLSearchParams(q); p.set('offset', String(n)); return base + '?' + p; };
+    return el('section', { 'aria-label': word, 'data-dataset-status': r.dataset_status }, el('h2', { class: 'page-title' }, word), form,
+      r.dataset_status === 'empty' ? el('p', { class: 'note', 'data-empty': 'dataset' }, (kind === 'news' ? 'No news releases' : 'No product safety warnings') + ' are included in this simulated site yet. They will appear here once real ones are added; none are made up.')
+        : r.total ? [el('p', { class: 'meta' }, r.total + ' found'), r.results.map(i => el('article', { class: 'card', 'data-item-id': i.item_id },
+          el('div', { class: 'meta' }, fmtDate(i.date)), el('h3', {}, el('a', { href: base + '/' + encodeURIComponent(i.item_id) }, txt(i.title))), el('p', {}, txt(i.excerpt)))),
+          el('div', { class: 'row pager' }, offset > 0 ? el('a', { class: 'btn', href: page(Math.max(0, offset - PAGE)) }, 'Previous') : null, offset + PAGE < r.total ? el('a', { class: 'btn', href: page(offset + PAGE) }, 'Next') : null)]
+        : el('p', { class: 'note plain' }, 'Nothing matches these filters.'));
+  },
+  async newsItem(kind, id) {
+    const base = kind === 'news' ? '#/news' : '#/warnings', back = backLink(base, kind === 'news' ? 'All news releases' : 'All warnings');
+    let r;
+    try { r = await call(T(kind === 'news' ? 'news.get' : 'warnings.get'), { item_id: id }); }
+    catch (e) { if (e.code !== 'not_found') throw e; return el('section', {}, back, el('p', { class: 'note' }, 'That ' + (kind === 'news' ? 'news release' : 'warning') + ' is not available at this time.')); }
+    const i = r.item;
+    return el('article', { 'data-item-id': i.item_id }, back, el('div', { class: 'meta' }, fmtDate(i.date)), el('h2', { class: 'page-title' }, txt(i.title)),
+      i.hazard ? section('Hazard', el('p', {}, txt(i.hazard))) : null, ...lines(txt(i.body)),
+      i.recall_ids.length ? section('Related recalls', el('ul', {}, i.recall_ids.map(x => el('li', {}, el('a', { href: '#/recalls/' + x }, 'Recall ' + x.slice(-5, -3) + '-' + x.slice(-3)))))) : null);
+  },
+  // Incident reports (review #1). App-modeled: the page says that no report reaches a real agency or manufacturer.
+  async reportForm() {
+    const a = (await call(T('account.get'))).account, products = (await call(T('products.list'))).products;
+    const field = (label, input) => el('label', { class: 'field' }, label, input);
+    const product = el('select', { name: 'product_id' }, el('option', { value: '' }, 'A product not in My Products'), products.map(p => el('option', { value: p.product_id }, p.name)));
+    const name = el('input', { name: 'product_name', maxlength: 200 }), brand = el('input', { name: 'brand', maxlength: 120 }), model = el('input', { name: 'model', maxlength: 80 });
+    const date = el('input', { name: 'incident_date', type: 'date', required: true, max: (state.now || '').slice(0, 10) || undefined });
+    const desc = el('textarea', { name: 'description', required: true, minlength: 20, maxlength: 5000, rows: 5 });
+    const injury = el('select', { name: 'injury' }, [['none', 'Nobody was hurt'], ['no_treatment', 'Hurt, no medical treatment'], ['medical_treatment', 'Needed medical treatment'], ['hospitalized', 'Hospitalized'], ['death', 'Death']].map(([v, l]) => el('option', { value: v }, l)));
+    const victim = el('select', { name: 'victim_person_id' }, el('option', { value: '' }, 'Me, or someone not listed'), a.people.map(x => el('option', { value: x.person_id }, x.name + ' (' + x.relation + ')')));
+    const location_ = el('select', { name: 'location' }, [['home', 'At home'], ['outdoors', 'Outdoors'], ['school_or_childcare', 'School or child care'], ['vehicle', 'In a vehicle'], ['store', 'In a store'], ['other', 'Somewhere else']].map(([v, l]) => el('option', { value: v }, l)));
+    const consent = el('input', { type: 'checkbox', name: 'consent_publish' }), share = el('input', { type: 'checkbox', name: 'share_contact' });
+    const form = writeForm({ class: 'panel form', 'aria-label': 'Report an unsafe product' }, () => {
+      if (!product.value && !name.value.trim()) { setStatus('Name the product, or choose one from My Products.', true); return null; }
+      if (desc.value.trim().length < 20) { setStatus('Describe what happened in at least 20 characters.', true); return null; }
+      const args = { incident_date: date.value, description: desc.value, injury: injury.value, location: location_.value, consent_publish: consent.checked, share_contact: share.checked };
+      for (const [k, input] of [['product_id', product], ['product_name', name], ['brand', brand], ['model', model], ['victim_person_id', victim]]) if (input.value.trim()) args[k] = input.value.trim();
+      return { name: T('reports.submit'), args, done: 'Report submitted. It will be reviewed before anything is shared with the manufacturer.', next: r => '#/account/reports/' + r.report.report_id }; },
+      field('Product', product), field('Product name (if not in My Products)', name), field('Brand', brand), field('Model number', model),
+      field('Date it happened *', date), field('What happened *', desc), field('Injury', injury), field('Who was involved', victim), field('Where', location_),
+      el('label', { class: 'check' }, consent, 'Publish my report in the public database (without my name)'), el('label', { class: 'check' }, share, 'Share my contact details with the manufacturer'),
+      el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', 'data-action': 'reports.submit' }, 'Submit report'), el('a', { class: 'btn', href: '#/account/reports' }, 'Cancel')));
+    return el('section', {}, el('h2', { class: 'page-title' }, 'Report an unsafe product'),
+      el('p', { class: 'note' }, 'Simulated reporting form: no report reaches a real agency or manufacturer. ', el('a', { href: '#/account/reports' }, 'See my reports')), form);
+  },
+  async reports() {
+    const r = await call(T('reports.list'));
+    return el('section', { 'aria-label': 'Incident reports' }, el('div', { class: 'head-row' }, el('h2', { class: 'page-title' }, 'My incident reports'), el('a', { class: 'btn primary', href: '#/report' }, 'Report an unsafe product')),
+      el('p', { class: 'note' }, 'Simulated: no report reaches a real agency or manufacturer.'),
+      r.reports.length ? el('table', { class: 'grid' }, el('thead', {}, el('tr', {}, el('th', {}, 'Product'), el('th', {}, 'Happened'), el('th', {}, 'Status'), el('th', {}, 'Updated'))),
+        el('tbody', {}, r.reports.map(x => el('tr', { 'data-report-id': x.report_id }, el('td', {}, el('a', { href: '#/account/reports/' + x.report_id }, x.product.name)),
+          el('td', {}, fmtDate(x.incident_date)), el('td', {}, REPORT_WORDS[x.status]), el('td', {}, fmt(x.updated_at))))))
+        : el('p', { class: 'note plain' }, 'You have not reported a product.'));
+  },
+  async report(id) {
+    const x = (await call(T('reports.get'), { report_id: id })).report, a = (await call(T('account.get'))).account;
+    const info = el('textarea', { name: 'info', required: true, maxlength: 2000, rows: 3 });
+    const open = ['submitted', 'under_review', 'sent_to_manufacturer'].includes(x.status), canWithdraw = ['submitted', 'under_review'].includes(x.status);
+    const productLink = x.product_id && (await call(T('products.list'))).products.some(p => p.product_id === x.product_id)
+      ? el('a', { href: '#/account/products/' + x.product_id }, x.product.name) : x.product.name;
+    return el('article', { 'data-report-id': id, 'data-status': x.status }, backLink('#/account/reports', 'My incident reports'),
+      el('h2', { class: 'page-title' }, 'Report about ' + x.product.name), el('p', { class: 'note' }, 'Simulated: no report reaches a real agency or manufacturer.'),
+      el('dl', { class: 'deflist' }, el('dt', {}, 'Status'), el('dd', { id: 'report-status' }, REPORT_WORDS[x.status]), el('dt', {}, 'Product'), el('dd', {}, productLink, x.product.brand ? ', ' + x.product.brand : '', x.product.model ? ', model ' + x.product.model : ''),
+        el('dt', {}, 'Happened'), el('dd', {}, fmtDate(x.incident_date)), el('dt', {}, 'Injury'), el('dd', {}, INJURY_WORDS[x.injury]),
+        x.victim_person_id ? [el('dt', {}, 'Who was involved'), el('dd', {}, a.people.find(p => p.person_id === x.victim_person_id)?.name || 'A household member')] : null,
+        x.recall_id ? [el('dt', {}, 'Related recall'), el('dd', {}, el('a', { href: '#/recalls/' + x.recall_id }, 'Recall ' + x.recall_id.slice(-5, -3) + '-' + x.recall_id.slice(-3)))] : null,
+        el('dt', {}, 'Publish'), el('dd', {}, x.consent_publish ? 'Yes, without my name' : 'No')),
+      section('What happened', el('p', {}, x.description)),
+      x.info.length ? section('Information you added', el('ul', {}, x.info.map(i => el('li', {}, fmt(i.at) + ': ' + i.text)))) : null,
+      x.manufacturer_comment ? section('Manufacturer comment', el('p', {}, x.manufacturer_comment.text)) : null,
+      open ? writeForm({ class: 'panel form', 'aria-label': 'Add information to this report' }, () => ({ name: T('reports.add_info'), args: { report_id: id, info: info.value }, done: 'Information added to your report.' }),
+        el('label', { class: 'field' }, 'Add information', info), el('button', { class: 'btn primary', type: 'submit', 'data-action': 'reports.add_info' }, 'Add to report')) : null,
+      el('section', { class: 'panel' }, el('h3', {}, 'History'), el('ol', { class: 'history' }, x.history.map(h => el('li', {}, fmt(h.at) + ': ' + (h.from ? REPORT_WORDS[h.from] + ' to ' : '') + REPORT_WORDS[h.to] + (h.note ? ' (' + h.note + ')' : ''))))),
+      canWithdraw ? el('section', { class: 'panel danger-zone' }, el('h3', {}, 'Withdraw this report'), el('p', { class: 'meta' }, 'A report can be withdrawn until it is sent to the manufacturer.'),
+        confirmButton('Withdraw report', 'Yes, withdraw it', T('reports.withdraw'), { report_id: id }, 'Report withdrawn.')) : null);
+  },
+  // Email alert sign-up by category or keyword (review #1).
+  async subscriptions() {
+    const subs = (await call(T('subscriptions.list'))).subscriptions, cats = (await call(T('recalls.categories'))).categories;
+    const kind = el('select', { name: 'kind', 'aria-label': 'Sign up by' }, el('option', { value: 'keyword' }, 'Keyword'), el('option', { value: 'category' }, 'Product category'));
+    const word = el('input', { name: 'value', maxlength: 120, 'aria-label': 'Keyword' });
+    const cat = el('select', { name: 'category', 'aria-label': 'Product category', hidden: true }, cats.map(c => el('option', { value: c.category_id }, c.name)));
+    kind.addEventListener('change', () => { word.hidden = kind.value !== 'keyword'; cat.hidden = kind.value !== 'category'; });
+    const topics = [['recalls', 'Recalls'], ['news', 'News releases'], ['warnings', 'Safety warnings']].map(([v, l]) => [v, el('input', { type: 'checkbox', name: 'topic', value: v, checked: true }), l]);
+    const form = writeForm({ class: 'panel form', 'aria-label': 'Sign up for email alerts' }, () => {
+      const value = kind.value === 'keyword' ? word.value.trim() : cat.value, chosen = topics.filter(([, b]) => b.checked).map(([v]) => v);
+      if (!value) { setStatus('Type a keyword to watch for.', true); return null; }
+      if (!chosen.length) { setStatus('Choose at least one kind of alert.', true); return null; }
+      return { name: T('subscriptions.subscribe'), args: { kind: kind.value, value, topics: chosen }, done: 'You are signed up for email alerts.' }; },
+      el('div', { class: 'row' }, kind, word, cat), el('div', { class: 'row' }, topics.map(([, b, l]) => el('label', { class: 'check' }, b, l))),
+      el('button', { class: 'btn primary', type: 'submit', 'data-action': 'subscriptions.subscribe' }, 'Sign up'));
+    const TOPIC = { recalls: 'recalls', news: 'news releases', warnings: 'warnings' };
+    return el('section', { 'aria-label': 'Email alert sign-ups' }, el('h2', { class: 'page-title' }, 'Email alert sign-ups'),
+      el('p', { class: 'meta' }, 'Get an email when a recall, news release or safety warning in a product category, or one that mentions your keyword, is published.'), form,
+      subs.length ? subs.map(x => el('div', { class: 'list-row' + (x.status === 'ended' ? ' read' : ''), 'data-subscription-id': x.subscription_id },
+        el('div', {}, el('strong', {}, (x.kind === 'category' ? 'Category: ' : 'Keyword: ') + x.label), el('small', {}, ' ' + x.topics.map(t => TOPIC[t]).join(', ') + '; since ' + fmtDate(x.created_at) + (x.ended_at ? ', ended ' + fmtDate(x.ended_at) : ''))),
+        x.status === 'active' ? button('Unsubscribe', T('subscriptions.unsubscribe'), { subscription_id: x.subscription_id }, 'Unsubscribed.') : el('span', { class: 'meta' }, 'Ended')))
+        : el('p', { class: 'note plain' }, 'No sign-ups yet.'));
+  },
   async watchlist() {
     const w = (await call(T('watchlist.list'))).watchlist;
     const kind = el('select', { name: 'kind', 'aria-label': 'Watch by' }, [['product', 'Product'], ['manufacturer', 'Manufacturer or brand'], ['keyword', 'Keyword']].map(([v, l]) => el('option', { value: v }, l)));
@@ -361,7 +505,8 @@ const pages = {
     return el('section', { 'aria-label': 'Alerts' }, el('h2', { class: 'page-title' }, 'Alert history'),
       a.length ? a.map(x => el('div', { class: 'alert-row' + (x.acknowledged_at ? ' read' : ''), 'data-alert-id': x.alert_id },
         el('div', {}, el('div', { class: 'meta' }, fmt(x.at), EMAIL_WORDS[x.email_status] ? ' | ' + EMAIL_WORDS[x.email_status] : ''), el('strong', {}, txt(x.title)), el('p', {}, txt(x.detail)),
-          x.recall_id ? el('a', { href: '#/recalls/' + x.recall_id }, 'See the recall') : null, x.claim_id ? [' | ', el('a', { href: '#/account/claims/' + x.claim_id }, 'See the claim')] : null),
+          x.recall_id ? el('a', { href: '#/recalls/' + x.recall_id }, 'See the recall') : null, x.claim_id ? [' | ', el('a', { href: '#/account/claims/' + x.claim_id }, 'See the claim')] : null,
+          x.report_id ? el('a', { href: '#/account/reports/' + x.report_id }, 'See the report') : null, x.news_id ? el('a', { href: (x.news_id.startsWith('psb-warn-') ? '#/warnings/' : '#/news/') + x.news_id }, 'Read it') : null),
         x.acknowledged_at ? el('span', { class: 'meta' }, 'Read') : button('Mark as read', T('alerts.acknowledge'), { alert_id: x.alert_id }, 'Alert marked as read.')))
         : el('p', { class: 'note plain' }, 'No alerts yet.'));
   },
@@ -374,17 +519,23 @@ const pages = {
         const patch = {}; for (const [k, box] of boxes) if (box.checked !== p[k]) patch[k] = box.checked;
         if (!Object.keys(patch).length) { ok('No changes to save.'); return null; }
         return { name: T('preferences.update'), args: { patch }, done: 'Preferences saved.' }; },
-        boxes.map(([, box, l]) => el('label', { class: 'check' }, box, l)), el('button', { class: 'btn primary', type: 'submit' }, 'Save preferences')));
+        boxes.map(([, box, l]) => el('label', { class: 'check' }, box, l)), el('button', { class: 'btn primary', type: 'submit' }, 'Save preferences')),
+      el('p', { class: 'meta' }, 'To get emails about a product category or keyword, use ', el('a', { href: '#/account/subscriptions' }, 'email alert sign-ups'), '.'));
   }
 };
 const ROUTES = {
   '': () => pages.home(), recalls: (r) => r.parts[1] ? pages.recall(r.parts[1]) : pages.recalls(null, r.query),
-  account: (r) => ({ products: () => r.parts[2] ? pages.product(r.parts[2]) : pages.products(), claims: () => pages.claims(r.parts[2], r.query),
+  news: (r) => r.parts[1] ? pages.newsItem('news', r.parts[1]) : pages.newsList('news', r.query),
+  warnings: (r) => r.parts[1] ? pages.newsItem('warning', r.parts[1]) : pages.newsList('warning', r.query),
+  report: () => pages.reportForm(),
+  account: (r) => ({ products: () => r.parts[3] === 'edit' ? pages.editProduct(r.parts[2]) : r.parts[2] ? pages.product(r.parts[2]) : pages.products(),
+    reports: () => r.parts[2] ? pages.report(r.parts[2]) : pages.reports(), subscriptions: () => pages.subscriptions(), claims: () => pages.claims(r.parts[2], r.query),
     watchlist: () => pages.watchlist(), saved: () => pages.saved(), alerts: () => pages.alerts(), preferences: () => pages.preferences() }[r.parts[1]] || (() => pages.account()))()
 };
-const NAV = [['#/', 'Home', r => !r.parts.length], ['#/recalls', 'Recalls', r => r.parts[0] === 'recalls'], ['#/account/products', 'My Products', r => r.parts[1] === 'products'],
+const NAV = [['#/', 'Home', r => !r.parts.length], ['#/recalls', 'Recalls', r => r.parts[0] === 'recalls'], ['#/news', 'News', r => r.parts[0] === 'news'], ['#/warnings', 'Warnings', r => r.parts[0] === 'warnings'],
+  ['#/report', 'Report a product', r => r.parts[0] === 'report' || r.parts[1] === 'reports'], ['#/account/products', 'My Products', r => r.parts[1] === 'products'],
   ['#/account/claims', 'Remedy claims', r => r.parts[1] === 'claims'], ['#/account/watchlist', 'Watchlist', r => r.parts[1] === 'watchlist'], ['#/account/saved', 'Saved', r => r.parts[1] === 'saved'],
-  ['#/account', 'Account', r => r.parts[0] === 'account' && (!r.parts[1] || r.parts[1] === 'preferences')]];
+  ['#/account', 'Account', r => r.parts[0] === 'account' && (!r.parts[1] || r.parts[1] === 'preferences' || r.parts[1] === 'subscriptions')]];
 
 let ticket = 0;
 async function render({ top = false } = {}) {
@@ -422,7 +573,7 @@ app.replaceChildren(
   main,
   el('footer', { class: 'pb-foot' }, el('div', { class: 'pb-wrap' },
     el('p', {}, 'Product Safety Board is a simulated agency website. Recall records are real public records (2025 to 2026), shown from the day each was published. Accounts, products and remedy claims are generated or App-modeled.'),
-    el('p', {}, 'Not in this build: news releases, product safety warnings, incident reports and category alert sign-up (no data collected or not built yet). Most recall photos are not included in this package.'))));
+    el('p', {}, 'Incident reports are App-modeled: no report reaches a real agency or manufacturer. No news releases or safety warnings are included yet, and most recall photos are not included in this package.'))));
 window.addEventListener('hashchange', () => {
   if (state.guard && state.guard.hash !== location.hash) state.guard = null;   // the user went elsewhere: no guard
   if (!state.flash) setStatus(''); render({ top: true }); });

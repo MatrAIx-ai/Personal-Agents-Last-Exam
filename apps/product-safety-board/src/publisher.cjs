@@ -17,7 +17,7 @@ function message(data, n) {
     data: { channel: 'channel.email', recipient: { kind: 'person_ref', id: n.recipient_person_id },
       source_object: { app_id: APP, account_id: data.account_id, object_type: n.object_type, object_id: n.object_id },
       content: { title: n.title, body: { format: 'text/plain', text: n.body }, asset_ids: [],
-        deep_link: { app_id: APP, route_id: ROUTES[n.object_type], object_id: n.object_id } },
+        deep_link: { app_id: APP, route_id: n.object_type === 'news_alert' && n.object_id.startsWith('psb-warn-') ? 'warning-detail' : ROUTES[n.object_type], object_id: n.object_id } },
       subscription_ref: data.account_id + '-alerts', extensions: [] } };
 }
 

@@ -2,9 +2,8 @@
 // App-only business tests: node --test tests/business.test.cjs (no npm install, no runtime checkout needed).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { fixture: base } = require('./harness.cjs');
+const { fixture: base, bare } = require('./harness.cjs');
 const tools = require('../tools.json');
-const { NOT_IMPLEMENTED } = require('../src/operations.cjs');
 const C = require('../src/corpus.cjs');
 const plugin = require('../plugin.cjs');
 const binding = require('../fixtures/binding.json');
@@ -12,7 +11,7 @@ const { recalls } = require('../dataset/recalls.json');
 
 const T = name => 'product-safety-board.' + name;
 const HARPPA = 'psb-rcl-27112', FAN = 'psb-rcl-26702', FINGER = 'psb-rcl-27130';
-const HH = id => require(`../fixtures/households/${id}.json`);
+const HH = id => bare(require(`../fixtures/households/${id}.json`));
 // Corpus tests run with nothing held back, so every real record follows its own date.
 const noHold = s => { const c = structuredClone(s); c.content.held_back = []; return c; };
 const fixture = (o = {}) => base({ ...o, seed: noHold(o.seed || HH('hh-01')) });
@@ -181,27 +180,14 @@ test('writes are versioned and idempotent by request_id', () => {
   assert.equal(f.call(T('saved.remove'), { recall_id: HARPPA, request_id: 'r-2' }, { version: 0 }).status, 'stale_version');
 });
 
-test('declared but unbuilt tools say so and return not_implemented without changing state', () => {
-  const f = fixture();
-  const unbuilt = tools.filter(t => NOT_IMPLEMENTED[t.name.slice(T('').length)]);
-  assert.equal(unbuilt.length, Object.keys(NOT_IMPLEMENTED).length);
-  for (const t of unbuilt) {
-    assert.match(t.description, /^NOT IMPLEMENTED/);
-    const before = f.data;
-    assert.equal(f.call(t.name, {}).status, 'not_implemented', t.name);
-    assert.deepEqual(f.data, before);
-  }
-  for (const t of tools.filter(x => !unbuilt.includes(x))) assert.doesNotMatch(t.description, /NOT IMPLEMENTED/);
+test('all 39 declared tools and all declared events are built (review #1)', () => {
   assert.equal(tools.length, 39);
-  for (const t of tools) assert.match(t.name, /^product-safety-board\./);
-});
-
-test('declared events that are not built return not_implemented and change nothing', () => {
-  const f = fixture();
-  const before = f.data;
-  const r = f.event({ event_id: 'ev-1', at: '2026-12-28T10:00:00-05:00', operation: 'psb.news.publish', payload: { item_id: 'psb-news-1', kind: 'news' } });
-  assert.equal(r.status, 'not_implemented');
-  assert.deepEqual(f.data, before);
+  for (const t of tools) { assert.match(t.name, /^product-safety-board\./); assert.doesNotMatch(t.description, /NOT IMPLEMENTED/); }
+  const { handlers } = require('../src/operations.cjs');
+  for (const t of tools) assert.equal(typeof handlers[t.name.slice(T('').length)], 'function', t.name);
+  const { EVENT_TYPES, DECLARED } = require('../src/events.cjs');
+  assert.deepEqual([...EVENT_TYPES].sort(), [...DECLARED].sort());
+  assert.deepEqual([...require('../app.json').event_types].sort(), [...DECLARED].sort());
 });
 
 // Workflow cases kept in separate files; loaded here so app:verify runs them too.
@@ -209,3 +195,5 @@ require('./matching.cases.cjs');
 require('./notifications.cases.cjs');
 require('./events.cases.cjs');
 require('./review.cases.cjs');
+require('./reports-news.cases.cjs');
+require('./households.cases.cjs');

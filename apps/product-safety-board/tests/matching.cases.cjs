@@ -3,12 +3,12 @@
 // that only an exact match may be claimed. Loaded by business.test.cjs.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { fixture } = require('./harness.cjs');
+const { fixture, bare } = require('./harness.cjs');
 const M = require('../src/matching.cjs');
 const households = require('../dataset/households.seed.json').households;
 
 const T = name => 'product-safety-board.' + name;
-const HH = id => { const s = structuredClone(require(`../fixtures/households/${id}.json`)); s.content.held_back = []; return s; };
+const HH = id => { const s = bare(require(`../fixtures/households/${id}.json`)); s.content.held_back = []; return s; };
 const check = (f, product_id) => f.call(T('products.check_recalls'), product_id ? { product_id } : {});
 const field = (m, name) => m.evidence.find(e => e.field === name);
 

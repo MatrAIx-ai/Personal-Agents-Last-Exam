@@ -14,7 +14,7 @@ const eventValid = compile(require('../schemas/events.schema.json'), path.join(r
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, root)]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, root)]));
 
-function fixture({ seed = require('../fixtures/households/hh-01.json'), now = require('../fixtures/clock.json').initial_time, binding = require('../fixtures/binding.json') } = {}) {
+function fixture({ seed = bare(require('../fixtures/households/hh-01.json')), now = require('../fixtures/clock.json').initial_time, binding = require('../fixtures/binding.json') } = {}) {
   let data = structuredClone(seed);
   const ctx = { app_id: app, role: 'agent', virtual_now: now, binding: structuredClone(binding) };
   const validate = value => { assert.ok(seedValid(value), 'Seed schema'); plugin.validateSeed(ctx, value); };
@@ -63,4 +63,19 @@ function fixture({ seed = require('../fixtures/households/hh-01.json'), now = re
     }
   };
 }
-module.exports = { fixture };
+// A household with only its hand-authored products and no generated history (dataset/households.generated.json),
+// for tests that move the clock to any time in the dataset window or count exact objects. The full accounts are
+// covered by tests/households.cases.cjs.
+const HAND = require('../dataset/households.seed.json');
+function bare(seed) {
+  const s = structuredClone(seed), n = HAND.households.find(h => h.id === s.household_id).ownedProducts.length;
+  s.products = s.products.filter(p => Number(p.product_id.slice(-2)) <= n);
+  const ids = new Set(s.products.map(p => p.product_id));
+  for (const k of ['watchlist', 'saved', 'reports', 'claims', 'subscriptions', 'outbox']) s[k] = [];
+  // The set-up time alerts for the hand-authored products stay (with acknowledged_at cleared), as before.
+  s.alerts = s.alerts.filter(a => a.kind === 'recall_match' && ids.has(a.product_id)).map(a => ({ ...a, acknowledged_at: null }));
+  s.match_log = s.match_log.filter(m => ids.has(m.product_id));
+  s.counters = {};
+  return s;
+}
+module.exports = { fixture, bare };

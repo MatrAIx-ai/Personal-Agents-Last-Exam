@@ -26,6 +26,8 @@
     "psb.recall.update",
     "psb.recall.remedy_change",
     "psb.claim.status_change",
+    "psb.news.publish",
+    "psb.report.status_change",
     "psb.alerts.evaluate",
     "psb.notification.delivery_recorded"
   ],
@@ -40,11 +42,12 @@
   "limitations": [
     "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment with no real delivery or payment. The recall records themselves are real (CPSC Recall Retrieval Web Service, 996 records, RecallDate 2025-01-02 to 2026-12-17, queried through 2026-12-27); only the consumer accounts and households are generated.",
     "Coverage gap: recalls dated 2026-12-28 to 2026-12-31 are not collected (future at the last pull on 2026-12-27).",
-    "Implemented: recall reads, account reads, My Products writes, recall matching (exact / possible / unknown / confirmed mismatch), remedy claims (App-modeled, exact matches only), saved recalls, watchlist, preferences, alerts, the events psb.recall.publish, psb.recall.update (from a crawled source record only), psb.recall.remedy_change (labelled origin scenario), psb.claim.status_change and psb.notification.delivery_recorded, Mail copies delivered through Messaging with the outcome recorded in App state, and Web Host pages. Incident reports and alert subscriptions by category are not built: their tools, psb.report.status_change and their pages are not implemented.",
-    "No news releases or product safety warnings were collected; those tools return not_implemented and psb.news.publish is not implemented.",
-    "No source record carries a structured model number; model search and matching use whole words in the record text. Sold-date windows are derived from the real sold-at text (985 of 996 records parse); a record without a readable window caps a match at possible.",
-    "Mail copies are queued by the App and published by src/publisher.cjs; automatic invocation after each commit belongs to the planned runner. Alerts are created at product writes, claim writes and events; time passing on its own (env.advance_time) creates no alert.",
-    "The GUI (gui/index.html, gui/src/app.js) runs on the shared Web Host and reads and writes only through the App's MCP tools; dataset/recalls.json is the only copy of the data. Only 13 recall photos are in the package; other recalls show a 'Photo not included' placeholder. News, warnings, incident report and alert sign-up pages are not built."
+    "Households: six generated consumer accounts with 24 to 58 products each, household members, gift recipients, order references and a dated history (registration cards, watchlist, saved recalls, sign-ups, incident reports, remedy claims, alerts) from scripts/build-households.cjs with a fixed seed per household. Intended match classes are ground truth kept in dataset/households.*.json, never in App state.",
+    "Implemented: all 39 declared tools and all 8 declared events. Recall reads, account reads, My Products writes (add, edit with household user and gift recipient, register, stop-use, remove), recall matching (exact / possible / unknown / confirmed mismatch), remedy claims (App-modeled, exact matches only), incident reports (App-modeled, reviewed by psb.report.status_change), email alert sign-ups by category or keyword, saved recalls, watchlist, preferences, alerts, Mail copies delivered through Messaging with the outcome recorded in App state, and Web Host pages for all of them.",
+    "No news releases or product safety warnings are in the package yet: the agency site refused automated requests from the build environment. Their tools, pages and psb.news.publish are built and read dataset/news.json, which ships empty and labelled; the tools return empty results with dataset_status 'empty' and the reason. scripts/import-news.cjs fills it from real pages the maintainers supply. No item is invented.",
+    "Model numbers are parsed from the recall text at build time (dataset/recall-models.json, 545 of 996 records name one); a product model the recall does not name is a confirmed mismatch. Sold-date windows are derived from the real sold-at text (993 of 996 records parse); a record without a readable window caps a match at possible.",
+    "Mail copies are queued by the App and published by src/publisher.cjs; automatic invocation after each commit belongs to the planned runner. Alerts that become due as time passes are shown at once on reads and recorded, with their Mail copy, by the next write or event (psb.alerts.evaluate records them alone).",
+    "The GUI (gui/index.html, gui/src/app.js) runs on the shared Web Host and reads and writes only through the App's MCP tools; dataset/recalls.json is the only copy of the data. Only 13 recall photos are in the package; other recalls show a 'Photo not included' placeholder."
   ],
   "dataset": "contribution/dataset.json",
   "contribution": "contribution/contribution.json"

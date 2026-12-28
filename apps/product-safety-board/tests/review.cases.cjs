@@ -3,13 +3,13 @@
 // named by its number. Loaded by business.test.cjs so app:verify runs them too.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { fixture } = require('./harness.cjs');
+const { fixture, bare } = require('./harness.cjs');
 const C = require('../src/corpus.cjs');
 const M = require('../src/matching.cjs');
 const { build: buildModels } = require('../scripts/build-models.cjs');
 
 const T = name => 'product-safety-board.' + name;
-const HH = id => structuredClone(require(`../fixtures/households/${id}.json`));
+const HH = id => bare(require(`../fixtures/households/${id}.json`));
 const open = () => { const s = HH('hh-01'); s.content.held_back = []; return s; };
 const NONE = { held_back: [], released: [], revisions: [] }, NOW = '2026-12-28T09:00:00-05:00';
 const field = (m, name) => m.evidence.find(e => e.field === name);

@@ -1,7 +1,7 @@
 # Product Safety Board: behaviour specification 
 
 Approved proposal: `proposals/environment/product-safety-board.md` (PR #422). This file states what the
-package does now and the rules it follows. Anything the proposal lists that is not here is not built yet.
+package does now and the rules it follows. Every tool and event the proposal lists is built; what data is missing is under Not included.
 
 ## State layers
 
@@ -10,10 +10,15 @@ package does now and the rules it follows. Anything the proposal lists that is n
 2. **Run content overlay.** `content` in the account data: `held_back` (recalls hidden until a publish
    event), `released` (filled by `psb.recall.publish`) and `revisions` (event revisions with their time, added by
    `psb.recall.update` and `psb.recall.remedy_change`; a revision is in effect only from its time). Seed hh-01 holds back recall 27-116 (the AnkerWork
-   speaker it owns); the other seeds hold nothing back.
-3. **Account state.** One active consumer per run (one of the six generated households): profile and alert
-   preferences, My Products, watchlist, saved recalls, reports, claims, the match log (which product and
-   recall pairs already alerted), subscriptions, alerts and an outbox for Mail copies.
+   speaker it owns); the other seeds hold nothing back. `news_held_back` and `news_released` do the same for
+   news releases and warnings (`psb.news.publish`).
+3. **Account state.** One active consumer per run (one of the six generated households): profile, alert
+   preferences and the household's people (members who use products and gift recipients, by person reference
+   from the run binding), My Products, watchlist, saved recalls, incident reports, claims, the match log (which
+   product and recall pairs already alerted), email alert sign-ups, alerts and an outbox for Mail copies.
+4. **News and warnings.** `dataset/news.json`, read only. It ships empty with the reason in its `_provenance`
+   (the agency site refused automated requests from the build environment); `scripts/import-news.cjs` fills it
+   from real pages. No item is ever generated.
 
 State is isolated by `run_id` and `app_id` (Core). `env.reset` returns the loaded seed.
 
@@ -115,6 +120,54 @@ submit (exact match and option checked again), provide_info and withdraw; the fi
 `psb.claim.status_change`. Each claim keeps a history and its match snapshot. A product
 with an open claim cannot be removed.
 
+## Households (generated)
+
+Six households. Each seed is built in two steps:
+- `scripts/build-households.cjs` (fixed generator version, one seed per household) writes
+  `dataset/households.generated.json`: household members and gift recipients (invented people), products and a
+  dated history. Products made from real recalls copy the recall's name, brand (a word of the recalling firm's
+  name), retailer, price and sold window, with a model the recall names and a date in the window (exact), no
+  model and an approximate date (possible), a model the recall does not name (near miss) or no brand (unknown).
+  Each is kept only when the App matcher gives that class at the fixture time and at the end of the dataset.
+  Generic items (invented listings of common products) are kept only when the matcher finds no recall at all.
+- `scripts/build-contracts.cjs` replays the history in time order through the App's own tool and event handlers
+  (products added, registration cards, stop-use, watchlist, saved recalls, sign-ups, incident reports and their
+  review, remedy claims and the firm's moves, alerts read). Preferences are off while it replays, so the history
+  carries no Mail copy; every alert is `origin: seed`. The hand-authored products join at the set-up time.
+
+The intended class and recall (`matchClass`, `recallId`) stay in the dataset files as ground truth for scoring and
+never enter App state. `tests/households.cases.cjs` checks the counts, the classes and that the file is
+reproducible.
+
+## Incident reports (App-modeled)
+
+`reports.submit` takes a product from My Products or a product name, the incident date (not after today), a
+description (20 characters or more), the injury, the person involved (a person reference from the run binding),
+where it happened, an optional related recall (visible now), and two choices: publish the report and share contact
+details with the manufacturer. States: `submitted -> under_review -> sent_to_manufacturer -> published`, and
+`submitted | under_review | sent_to_manufacturer -> not_published`, moved only by the event
+`psb.report.status_change` (a report without the consumer's consent to publish is never published). The consumer
+can add information while the report is open and withdraw it while it is submitted or under review. Every status
+creates a `report_status` alert with a Mail copy when "report updates" is on. No report reaches a real agency or
+manufacturer; every report carries that label.
+
+## Email alert sign-ups
+
+`subscriptions.subscribe {kind category|keyword, value, topics}` signs up for recalls, news releases and warnings
+(all three by default) in a product category (an ID from `recalls.categories`) or mentioning a keyword (all its
+words, the same word rules as the watchlist). Items that turn public while the sign-up is active create a
+`subscription` alert with a Mail copy (`recall_alert` for a recall, `news_alert` for a news release or warning).
+A sign-up is itself the request for email, so these copies do not depend on the preferences. A second active
+sign-up for the same category or keyword is `already_subscribed`. `subscriptions.unsubscribe` ends it; it stays
+listed as ended.
+
+## News releases and warnings
+
+`news.search`, `news.get`, `warnings.list` and `warnings.get` read `dataset/news.json`. An item is visible from the
+end of its date in US Eastern time, or, when the run holds it back, from its `psb.news.publish` event. Search takes
+words, a category, a date range and paging. While the file is empty the lists return no items with
+`dataset_status: "empty"` and a note with the reason, and the item reads are `not_found` with the reason.
+
 ## Alerts and Mail
 
 - **Recall match alerts.** Every product and recall pair that first becomes exact or possible creates a
@@ -130,9 +183,10 @@ with an open claim cannot be removed.
   alone. Each due alert has a deterministic ID (`al-<product>-<recall number>-<result>`, `al-<watchlist entry>-<recall
   number>`), so the alert a read showed is the one recorded, and it cannot be recorded twice. Its time is when it
   became knowable (the later of the recall's public time and the product's or entry's added time); `recorded_at` and
-  the Mail copy carry the time it was recorded.
-- **Seed history.** Each household seed holds the alerts that the matches known at the account set-up time
-  (2026-12-01 12:00 ET) raise, with `origin: seed` and no Mail copy (they predate any run). Everything later is found
+  the Mail copy carry the time it was recorded. Sign-up alerts work the same way (`al-<sign-up>-<recall number or
+  item>`).
+- **Seed history.** Each household seed holds the alerts of its generated history up to the account set-up time
+  (2026-12-01 12:00 ET), with `origin: seed` and no Mail copy (they predate any run). Everything later is found
   by the run, so a seed loads at any time from set-up on (for example December 2, then the clock moved to December 5).
 - **Email status.** `alerts.list` gives each alert's `email_status` from its Mail copy's recorded delivery result:
   `pending_delivery` (queued, not yet delivered), `delivered`, `delivery_failed`, `delivery_unknown`, `none` (the
@@ -140,12 +194,14 @@ with an open claim cannot be removed.
   follow it; nothing says "sent" before Mail stored the copy.
 - **Claim alerts.** `claims.submit`, `claims.provide_info` and withdrawing a submitted claim create a
   `claim_status` alert. A draft sends nothing.
-- When the matching preference is on (`recall_alerts`, `claim_updates`), the alert gets a Mail copy in the
+- **Report alerts.** Each incident report status (submitted, each review move, withdrawn) creates a `report_status`
+  alert.
+- When the matching preference is on (`recall_alerts`, `claim_updates`, `report_updates`), the alert gets a Mail copy in the
   outbox (`pending_delivery`) with frozen title, body and time, addressed to the account owner's person.
   Preference off: the alert is kept, no copy.
 - `src/publisher.cjs` publishes each pending copy through Messaging as Mail's `channel.email` message
-  (`urn:pale:email-message:2`, payload `urn:pale:email-payload:1`, deep link to `recall-detail` or
-  `claim-detail`), then records the receipt with the Infra event `psb.notification.delivery_recorded`
+  (`urn:pale:email-message:2`, payload `urn:pale:email-payload:1`, deep link to `recall-detail`,
+  `claim-detail`, `report-status`, `news-detail` or `warning-detail`), then records the receipt with the Infra event `psb.notification.delivery_recorded`
   (`delivered`, `delivery_failed` or `delivery_unknown`, with code and Mail event id). The alert, claim or
   published recall is never changed by the delivery outcome.
 
@@ -174,16 +230,23 @@ with an open claim cannot be removed.
   needs_info | rejected`, `acknowledged -> approved`, `approved -> fulfilled` (needs fulfillment details),
   `fulfilled -> closed`; anything else is `invalid_event`. Each move adds history (by `event`), a `claim_status`
   alert and a Mail copy (`claim_updates`).
+- `psb.news.publish {item_id, kind, categories?}`: the item must be in `dataset/news.json` (nothing is invented:
+  with the file empty every publish is `invalid_event`), of that kind, held back in this run, not yet released, and
+  the event no earlier than the start of its date. It becomes visible from the event time; sign-ups alert.
+- `psb.report.status_change {report_id, to, manufacturer_comment?}`: the review moves above; anything else is
+  `invalid_event`. Adds history (by `event`), an optional manufacturer comment, a `report_status` alert and a Mail
+  copy (`report_updates`).
 - Event time must equal the virtual now Core sets from it; Core deduplicates a repeated event_id.
 
 ## Other writes
 
-`saved.add` / `saved.remove` (only a recall visible now can be saved), `watchlist.add` / `watchlist.remove`
+`products.update` changes any product detail, including `used_by` (a household member) and `gift_recipient` (both
+person references from the run binding, or null), and runs the recall check again. `saved.add` / `saved.remove`
+(only a recall visible now can be saved), `watchlist.add` / `watchlist.remove`
 (duplicate kind and value refused), `preferences.update` (`recall_alerts`, `claim_updates`,
 `report_updates`), `alerts.acknowledge`. IDs come from per-account counters and never repeat.
 
-## Not implemented
+## Not included
 
-Incident reports, alert subscriptions and the event `psb.report.status_change`, with their pages. News releases and safety
-warnings were not collected, so their tools and `psb.news.publish` return `not_implemented`. See
-`FUNCTIONS.md`.
+No news releases or safety warnings are in the package yet (see News releases and warnings). Most recall photos are
+not included (13 of 3,369). See `FUNCTIONS.md` for the tools.

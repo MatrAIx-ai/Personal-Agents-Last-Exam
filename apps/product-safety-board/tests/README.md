@@ -2,10 +2,12 @@
 
 Run from the repository root: `node --test apps/product-safety-board/tests/*.test.cjs`
 
-- `business.test.cjs` (12 tests, plus the three case files it loads, so `app:verify` runs them all): dataset
+- `business.test.cjs` (11 tests, plus the case files it loads, so `app:verify` runs them all): dataset
   counts and provenance, virtual-time visibility, history-unavailable gating, every search filter, recall
   detail and images, account reads, the six household seeds, invalid seeds, saved / watchlist / preferences /
-  alerts writes, version and request_id rules, not-implemented tools and events change nothing.
+  alerts writes, version and request_id rules, every declared tool and event is built.
+- `harness.cjs` also gives `bare(seed)`: a household with only its hand-authored products and no generated
+  history, for tests that move the clock anywhere in the dataset window or count exact objects.
 - `matching.cases.cjs` (12 tests): each seeded product gets its intended class; positive (exact with
   evidence, UPC match); near-miss (other brand, purchase outside the sold window, the window deciding even when
   the UPC is missing); missing fields (no brand, approximate date, missing UPC, which turns exact once the UPC is
@@ -18,7 +20,14 @@ Run from the repository root: `node --test apps/product-safety-board/tests/*.tes
   time and is invisible to a run dated before it; a source must itself be public; remedy change flags open claims
   and alerts, new claims follow the new options; claim status transitions with Mail copies, illegal moves and the
   needs_info round trip.
-- `browser.test.cjs` (Playwright, 31 checks): real clicks on the Web Host pages, each write checked in App state
+- `review.cases.cjs` (10 tests): review points 6, 7, 11 to 14.
+- `reports-news.cases.cjs` (4 tests): review point 1. The empty news slot and its reasons, the importer and the
+  news and warning tools on an imported test file (never shipped), `psb.news.publish`, incident reports with
+  their review events and the "report updates" preference, email alert sign-ups.
+- `households.cases.cjs` (5 tests): review points 3 and 4. Counts and history of the six full accounts, ground
+  truth outside App state and equal to the matcher's result, the generated file is reproducible, claims in the
+  history, editing a product's household user and gift recipient.
+- `browser.test.cjs` (Playwright, 68 checks): real clicks on the Web Host pages, each write checked in App state
   through Infra MCP; screenshots and `report.json` in `.artifacts/web/product-safety-board/`. It skips when
   Playwright is not installed.
 - `oracle-checks.test.cjs` (10 tests): dataset-level pins over the 996 records.

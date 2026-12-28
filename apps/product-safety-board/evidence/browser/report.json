@@ -43,6 +43,22 @@
     "Double press: registration card is sent once, without an error",
     "Double press: Mark as stopped using records once, without an error",
     "Double press: Mark as read acknowledges one alert",
+    "News page says no releases are included yet, with no error",
+    "Warnings page says no warnings are included yet",
+    "Account shows the household people and the report and sign-up counts",
+    "Report form submits one report through MCP and opens its page",
+    "The report page says it is simulated",
+    "Add information writes through MCP",
+    "A review event shows on reload",
+    "Withdraw asks first, then withdraws",
+    "Email alert sign-up writes one subscription",
+    "Unsubscribe ends it and it stays listed as ended",
+    "Edit product page opens from the product page",
+    "Saving the edit writes only the changed fields and returns to the product",
+    "The product page names who uses it",
+    "A product can be changed to a gift, clearing who uses it",
+    "\"Add the missing details\" leads to a working edit form",
+    "My Products lists the full household (20 to 60 products)",
     "Dec 2: only the alert history of the seed",
     "Dec 5: the Harppa recall, public on Dec 3, shows as a new alert",
     "The next update records the alert and queues its Mail copy once",
@@ -96,7 +112,7 @@
       "workflow": "create and submit a claim",
       "start": "Exact match on product page",
       "action": "Request a remedy, Save claim, Submit claim",
-      "result": "claim clm-0001 submitted; Mail copy queued"
+      "result": "claim clm-0004 submitted; Mail copy queued"
     },
     {
       "workflow": "claim with a non-matching recall (error path)",
@@ -127,6 +143,18 @@
       "start": "Draft claim page",
       "action": "Submit claim pressed twice, 450 ms apart",
       "result": "claim submitted once; history draft, submitted"
+    },
+    {
+      "workflow": "report an unsafe product",
+      "start": "Report a product form",
+      "action": "Product, date, text, person; Submit; Add information; review event; Withdraw",
+      "result": "report rep-0002 withdrawn after review started"
+    },
+    {
+      "workflow": "edit a product",
+      "start": "Product page, Edit product details",
+      "action": "Who uses it, order number; Save; then Gift for",
+      "result": "used_by, order_ref, then gift_recipient written; recall check re-run"
     },
     {
       "workflow": "recall turns public as the clock moves",

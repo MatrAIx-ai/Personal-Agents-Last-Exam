@@ -35,7 +35,7 @@ python3 skills/env/skills/gui-layout-compare/scripts/layout_facts.py apps/produc
 | recalls | `#/recalls` | https://www.cpsc.gov/Recalls | App measured; reference to capture |
 | recall-detail | `#/recalls/psb-rcl-27112` | the same recall on cpsc.gov (the record's source URL, Recalls/2027/Harppa-Expands-Recall-of-Convertible-High-Chairs...) | App measured; reference to capture |
 | account | `#/account` | the author's registered account page, personal data redacted | App measured; reference to capture |
-| news release, warning, report form, alert sign-up | not built | cpsc.gov / saferproducts.gov | N/A until those pages exist: no news or warning data was collected, reports and subscriptions are not implemented |
+| news release, warning, report form, alert sign-up | `#/news`, `#/warnings`, `#/report`, `#/account/subscriptions` | cpsc.gov / saferproducts.gov | App pages built; reference to capture. News and warning pages show the empty-dataset note until real items are imported |
 | My Products, product detail, registration, remedy claims | `#/account/products...`, `#/account/claims...` | none | N/A: the real site has no such page (proposal, Web / app construction row; `docs/gui-standard.md` section 3) |
 
 ## To finish the run (needs a machine that can reach cpsc.gov)

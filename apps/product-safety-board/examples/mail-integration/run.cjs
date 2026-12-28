@@ -34,7 +34,9 @@ function seedFor(household, person) {
 async function world({ household = 'hh-01', person = 'person-maya', granted = true } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'psb-mail-')), clients = [];
   const account = 'psb-consumer-' + person.replace('person-', '');
-  const binding = { people: [{ person_id: 'person-maya', name: 'Maya Chen' }, { person_id: 'person-nomail', name: 'No Mail Account' }],
+  // The household's own members and gift recipients stay in the binding, so the products that name them stay valid.
+  const household_people = require('../../fixtures/binding.json').people.filter(p => !/^person-hh-0\d$/.test(p.person_id));
+  const binding = { people: [{ person_id: 'person-maya', name: 'Maya Chen' }, { person_id: 'person-nomail', name: 'No Mail Account' }, ...household_people],
     accounts: [{ app_id: APP, account_id: account, owner_person_id: person }], objects: {} };
   const config = path.join(dir, 'router.json');
   fs.writeFileSync(config, JSON.stringify({ schema_version: 2, registry: 'examples/registry.mail.json', publishers: [{
@@ -71,13 +73,15 @@ async function main() {
   try {
     // Case 0: alerts that became due as the clock moved, recorded by psb.alerts.evaluate and delivered.
     let d = await w.data();
-    assert.deepEqual(w.caughtUp.map(x => x.receipt.status), ['committed']);
-    const n0 = d.outbox[0], a0 = d.alerts.find(a => a.alert_id === n0.alert_id);
-    assert.equal(a0.alert_id, 'al-prd-hh-01-01-27112-exact');
-    assert.equal(d.outbox.length, 1, 'the second evaluate recorded nothing');
+    // Every alert due between set-up (Dec 1) and the start (Dec 28) is delivered once; the Harppa high chair
+    // recall of Dec 3 is one of them.
+    assert.ok(w.caughtUp.length >= 1 && w.caughtUp.every(x => x.receipt.status === 'committed'));
+    const n0 = d.outbox.find(n => n.alert_id === 'al-prd-hh-01-01-27112-exact'), a0 = d.alerts.find(a => a.alert_id === n0.alert_id);
+    assert.equal(d.outbox.length, w.caughtUp.length, 'the second evaluate recorded nothing');
+    assert.ok(d.outbox.every(n => n.status === 'delivered'));
     const m0 = await mailRecord(w, n0);
     report.case0_catch_up = { action: 'env.apply_event psb.alerts.evaluate at the start (twice)', business: { alert: a0.alert_id, at: a0.at, recorded_at: a0.recorded_at },
-      messaging_receipt: w.caughtUp[0].receipt.status, app_outcome: n0.status, mail_record: brief(m0) };
+      caught_up: w.caughtUp.length, messaging_receipt: w.caughtUp.find(x => x.notification_id === n0.notification_id).receipt.status, app_outcome: n0.status, mail_record: brief(m0) };
     const before = (await w.inbox()).length;
     // Case 1: recall alert from a published recall.
     const applied = await w.apply(publish);
@@ -111,7 +115,7 @@ async function main() {
     const n2 = d.outbox.find(n => n.kind === 'remedy_claim');
     assert.equal(n2.status, 'delivered');
     const m2 = await mailRecord(w, n2);
-    assert.match(m2.subject, /Remedy claim clm-0001 is submitted/);
+    assert.equal(m2.subject, `Remedy claim ${created.claim.claim_id} is submitted`);
     report.case2_remedy_claim = { action: 'agent product-safety-board.claims.create + claims.submit', business: { claim: created.claim.claim_id, status: submitted.claim.status },
       draft_on_another_exact_match: { status: draft.status, claim_status: draft.claim && draft.claim.status, mail_copies: 'none for a draft' },
       refused_on_confirmed_mismatch: { status: mismatch.status, message: mismatch.message }, messaging_receipt: sent2[0].receipt.status, app_outcome: n2.status, mail_record: brief(m2) };
@@ -132,9 +136,9 @@ async function main() {
     const remedy = await w.apply({ event_id: 'ev-rem-01', at: '2026-12-29T09:00:00-05:00', operation: 'psb.recall.remedy_change',
       payload: { recall_id: 'psb-rcl-27116', remedy_options: ['Refund', 'Replace'], remedy_ref: 'psb-rcl-27116-r2' } });
     assert.equal(remedy.status, 'committed');
-    const status = await w.apply({ event_id: 'ev-clm-01', at: '2026-12-29T11:00:00-05:00', operation: 'psb.claim.status_change', payload: { claim_id: 'clm-0001', to: 'acknowledged' } });
+    const status = await w.apply({ event_id: 'ev-clm-01', at: '2026-12-29T11:00:00-05:00', operation: 'psb.claim.status_change', payload: { claim_id: created.claim.claim_id, to: 'acknowledged' } });
     assert.equal(status.status, 'committed');
-    const illegal = await w.apply({ event_id: 'ev-clm-02', at: '2026-12-29T11:30:00-05:00', operation: 'psb.claim.status_change', payload: { claim_id: 'clm-0001', to: 'closed' } });
+    const illegal = await w.apply({ event_id: 'ev-clm-02', at: '2026-12-29T11:30:00-05:00', operation: 'psb.claim.status_change', payload: { claim_id: created.claim.claim_id, to: 'closed' } });
     const sent6 = await publisher.deliver({ infra: w.infra, router: w.router });
     assert.deepEqual(sent6.map(x => x.receipt.status), ['committed', 'committed']);
     d = await w.data();
@@ -142,11 +146,35 @@ async function main() {
     const nSt = d.outbox.filter(n => n.kind === 'remedy_claim').at(-1);
     const mRem = await mailRecord(w, nRem), mSt = await mailRecord(w, nSt);
     assert.match(mRem.subject, /Recall 27-116: the remedy changed/);
-    assert.match(mSt.subject, /Remedy claim clm-0001 is acknowledged/);
+    assert.equal(mSt.subject, `Remedy claim ${created.claim.claim_id} is acknowledged`);
     report.case6_remedy_change_and_claim_status = {
-      remedy_change: { action: 'env.apply_event psb.recall.remedy_change (origin scenario)', claim_flag: d.claims[0].remedy_changed, app_outcome: nRem.status, mail_record: brief(mRem) },
-      claim_status: { action: 'env.apply_event psb.claim.status_change acknowledged', claim_status: d.claims[0].status, app_outcome: nSt.status, mail_record: brief(mSt) },
+      remedy_change: { action: 'env.apply_event psb.recall.remedy_change (origin scenario)', claim_flag: d.claims.find(c => c.claim_id === created.claim.claim_id).remedy_changed, app_outcome: nRem.status, mail_record: brief(mRem) },
+      claim_status: { action: 'env.apply_event psb.claim.status_change acknowledged', claim_status: d.claims.find(c => c.claim_id === created.claim.claim_id).status, app_outcome: nSt.status, mail_record: brief(mSt) },
       illegal_transition: { to: 'closed', status: illegal.status }, inbox_total_added: (await w.inbox()).length - count };
+
+    // Case 7: incident report (App-modeled). The agent submits a report; the review event moves it; both copies
+    // reach the inbox. With "report updates" off, the next move is recorded as an alert with no copy.
+    const inbox7 = (await w.inbox()).length;
+    const rep = await w.write('reports.submit', { product_id: 'prd-hh-01-02', incident_date: '2026-12-26', description: 'The speaker became very hot while charging and the case near the port is discolored.',
+      injury: 'none', recall_id: 'psb-rcl-27116', consent_publish: true, share_contact: false }, 'report-1');
+    assert.equal(rep.status, 'committed', JSON.stringify(rep));
+    const rid = rep.report.report_id;
+    assert.equal((await w.apply({ event_id: 'ev-rep-01', at: '2026-12-29T12:00:00-05:00', operation: 'psb.report.status_change', payload: { report_id: rid, to: 'under_review' } })).status, 'committed');
+    const sent7 = await publisher.deliver({ infra: w.infra, router: w.router });
+    assert.deepEqual(sent7.map(x => x.receipt.status), ['committed', 'committed']);
+    d = await w.data();
+    const reportCopies = d.outbox.filter(n => n.kind === 'report' && n.object_id === rid);
+    assert.deepEqual(reportCopies.map(n => n.status), ['delivered', 'delivered']);
+    const m7 = await mailRecord(w, reportCopies[1]);
+    assert.equal(m7.subject, `Incident report ${rid}: under review`);
+    assert.equal((await w.write('preferences.update', { patch: { report_updates: false } }, 'prefs-off')).status, 'committed');
+    assert.equal((await w.apply({ event_id: 'ev-rep-02', at: '2026-12-29T13:00:00-05:00', operation: 'psb.report.status_change', payload: { report_id: rid, to: 'sent_to_manufacturer' } })).status, 'committed');
+    d = await w.data();
+    assert.equal(d.alerts.filter(a => a.report_id === rid).length, 3);
+    assert.equal(d.outbox.filter(n => n.kind === 'report' && n.object_id === rid).length, 2, 'preference off: no copy');
+    assert.equal((await w.inbox()).length, inbox7 + 2);
+    report.case7_incident_report = { action: 'reports.submit over Agent MCP, then psb.report.status_change under_review and sent_to_manufacturer', report: rid,
+      messaging_receipts: sent7.map(x => x.receipt.status), app_outcomes: reportCopies.map(n => n.status), mail_record: brief(m7), preference_off: { alerts: 3, copies: 2 } };
   } finally { await w.close(); }
 
   // Case 4: missing recipient (the consumer's person has no Mail account).
@@ -179,5 +207,5 @@ async function main() {
   return report;
 }
 module.exports = { main, world };
-if (require.main === module) main().then(r => { console.log(JSON.stringify(r, null, 2)); console.log('PASS: Product Safety Board -> Messaging -> Mail, 7 cases.'); })
+if (require.main === module) main().then(r => { console.log(JSON.stringify(r, null, 2)); console.log('PASS: Product Safety Board -> Messaging -> Mail, 8 cases.'); })
   .catch(e => { console.error(e); process.exitCode = 1; });

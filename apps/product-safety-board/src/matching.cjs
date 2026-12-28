@@ -173,9 +173,21 @@ function evaluate(product, x, content, now) {
 const RANK = { exact: 0, possible: 1, unknown: 2, mismatch: 3 };
 const MAX_MISMATCHES = 10;
 const SAFETY = 'No match is never proof of safety: the recall data may be incomplete, and a product can be recalled later.';
+// A recall can be a candidate only if it shares a product-name word with the product (brand words excluded) or the
+// product has a UPC (UPCs can also come from event revisions, so every record is checked then). An inverted index of
+// identity words keeps a household of 60 products fast.
+let index = null;
+function candidates(product) {
+  const all = C.corpus().records;
+  if (product.upc) return all;
+  if (!index) { index = new Map(); for (const x of all) for (const t of cached('id', x, () => new Set(tokens([x.r.title, x.r.productName, ...x.r.products.map(p => p.name)].join(' '))))) { if (!index.has(t)) index.set(t, []); index.get(t).push(x); } }
+  const brand = new Set(tokens(product.brand)), out = new Set();
+  for (const t of new Set(tokens(product.name))) if (!brand.has(t)) for (const x of index.get(t) || []) out.add(x);
+  return all.filter(x => out.has(x));
+}
 function checkProduct(product, content, now) {
   const results = [];
-  for (const x of C.corpus().records) if (C.isVisible(x, content, now)) { const v = evaluate(product, x, content, now); if (v) results.push(v); }
+  for (const x of candidates(product)) if (C.isVisible(x, content, now)) { const v = evaluate(product, x, content, now); if (v) results.push(v); }
   results.sort((a, b) => RANK[a.result] - RANK[b.result] || b.recall_id.localeCompare(a.recall_id));
   const best = results.find(v => v.result !== 'mismatch');
   const mismatches = results.filter(v => v.result === 'mismatch');

@@ -6,10 +6,11 @@
       "at": "2026-12-03T23:59:59-05:00",
       "recorded_at": "2026-12-28T09:00:00-05:00"
     },
+    "caught_up": 2,
     "messaging_receipt": "committed",
     "app_outcome": "delivered",
     "mail_record": {
-      "id": "router-7b7df1697e48170e0aaa695d6757c476",
+      "id": "router-3771895c4a0f90d8b23a6498ea233165",
       "subject": "Recall alert: a product in My Products is recalled",
       "from": "product-safety-board@pale.example",
       "to": [
@@ -28,7 +29,7 @@
     "messaging_receipt": "committed",
     "app_outcome": "delivered",
     "mail_record": {
-      "id": "router-3771895c4a0f90d8b23a6498ea233165",
+      "id": "router-46844e7b57068297743c82ac7ffe0ba9",
       "subject": "Recall alert: a product in My Products is recalled",
       "from": "product-safety-board@pale.example",
       "to": [
@@ -40,7 +41,7 @@
   "case2_remedy_claim": {
     "action": "agent product-safety-board.claims.create + claims.submit",
     "business": {
-      "claim": "clm-0001",
+      "claim": "clm-0004",
       "status": "submitted"
     },
     "draft_on_another_exact_match": {
@@ -55,20 +56,20 @@
     "messaging_receipt": "committed",
     "app_outcome": "delivered",
     "mail_record": {
-      "id": "router-a70f2767bd4e8ab85a9761b43adca8a2",
-      "subject": "Remedy claim clm-0001 is submitted",
+      "id": "router-229e599314f45b0454d914880697db8e",
+      "subject": "Remedy claim clm-0004 is submitted",
       "from": "product-safety-board@pale.example",
       "to": [
         "maya.main@example.com"
       ],
-      "excerpt": "App-modeled remedy claim (the real site hands consumers off to the recalling firm).\n\nClaim clm-0001 for \"AnkerWork S500 Portable Conference Speaker\" under recal"
+      "excerpt": "App-modeled remedy claim (the real site hands consumers off to the recalling firm).\n\nClaim clm-0004 for \"AnkerWork S500 Portable Conference Speaker\" under recal"
     }
   },
   "case3_duplicates": {
     "same_event_id_again": {
       "duplicate": true,
       "alerts": 1,
-      "copies": 3
+      "copies": 4
     },
     "republish_delivered_copy": {
       "duplicate": true
@@ -89,7 +90,7 @@
       },
       "app_outcome": "delivered",
       "mail_record": {
-        "id": "router-46844e7b57068297743c82ac7ffe0ba9",
+        "id": "router-1d9df6f9102efd2c6848fedef0f5c159",
         "subject": "Recall 27-116: the remedy changed",
         "from": "product-safety-board@pale.example",
         "to": [
@@ -103,13 +104,13 @@
       "claim_status": "acknowledged",
       "app_outcome": "delivered",
       "mail_record": {
-        "id": "router-229e599314f45b0454d914880697db8e",
-        "subject": "Remedy claim clm-0001 is acknowledged",
+        "id": "router-df74d820b13f6bce7f503e9052166931",
+        "subject": "Remedy claim clm-0004 is acknowledged",
         "from": "product-safety-board@pale.example",
         "to": [
           "maya.main@example.com"
         ],
-        "excerpt": "App-modeled remedy claim (the real site hands consumers off to the recalling firm).\n\nClaim clm-0001 for \"AnkerWork S500 Portable Conference Speaker\" under recal"
+        "excerpt": "App-modeled remedy claim (the real site hands consumers off to the recalling firm).\n\nClaim clm-0004 for \"AnkerWork S500 Portable Conference Speaker\" under recal"
       }
     },
     "illegal_transition": {
@@ -117,6 +118,31 @@
       "status": "invalid_event"
     },
     "inbox_total_added": 2
+  },
+  "case7_incident_report": {
+    "action": "reports.submit over Agent MCP, then psb.report.status_change under_review and sent_to_manufacturer",
+    "report": "rep-0002",
+    "messaging_receipts": [
+      "committed",
+      "committed"
+    ],
+    "app_outcomes": [
+      "delivered",
+      "delivered"
+    ],
+    "mail_record": {
+      "id": "router-8104b6c7abaef03b09e3fd6866055ce7",
+      "subject": "Incident report rep-0002: under review",
+      "from": "product-safety-board@pale.example",
+      "to": [
+        "maya.main@example.com"
+      ],
+      "excerpt": "App-modeled incident report (no real agency or manufacturer receives it).\n\nReport rep-0002 about \"AnkerWork S500 Portable Conference Speaker\" (incident on 2026-"
+    },
+    "preference_off": {
+      "alerts": 3,
+      "copies": 2
+    }
   },
   "case4_missing_recipient": {
     "messaging_receipt": "rejected",
@@ -139,4 +165,4 @@
     "inbox_unchanged": true
   }
 }
-PASS: Product Safety Board -> Messaging -> Mail, 7 cases.
+PASS: Product Safety Board -> Messaging -> Mail, 8 cases.

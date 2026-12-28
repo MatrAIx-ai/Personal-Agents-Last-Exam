@@ -71,8 +71,9 @@ async function main() {
     await page.locator('[data-action="saved.add"]').click(); await settle();
     record('Save writes through MCP', (await data()).saved.some(s => s.recall_id === HARPPA));
     seq('save a recall', 'Recall 27-112', 'Save this recall', 'saved list holds psb-rcl-27112');
+    const firmWatchBefore = (await data()).watchlist.filter(w => w.kind === 'manufacturer').length;
     await page.locator('[data-action="watchlist.add"]').click(); await settle();
-    record('Watch the firm writes a manufacturer watchlist entry', (await data()).watchlist.some(w => w.kind === 'manufacturer'));
+    record('Watch the firm writes a manufacturer watchlist entry', (await data()).watchlist.filter(w => w.kind === 'manufacturer').length === firmWatchBefore + 1);
     await page.reload(); await settle();
     record('Reload restores the recall and its saved state', page.url().includes('#/recalls/' + HARPPA) && await page.locator('[data-action="saved.remove"]').isVisible());
 
@@ -98,12 +99,13 @@ async function main() {
     await page.locator(`[data-match="${HARPPA}"] [data-action="start-claim"]`).click(); await settle();
     record('Claim form route', page.url().includes('#/account/claims/new?product=' + CHAIR));
     await shot('claim-form');
+    const claimsAtStart = (await data()).claims.length;
     await page.locator('[data-action="claims.create"]').click(); await settle();
-    const claim = async () => (await data()).claims[0];
+    const claim = async () => (await data()).claims.find(c => c.product_id === CHAIR && c.recall_id === HARPPA);
     record('Claim draft created through MCP', (await claim())?.status === 'draft' && page.url().includes('#/account/claims/' + (await claim()).claim_id));
     await page.locator('[data-action="claims.submit"]').click(); await settle();
     record('Submit moves the claim to submitted', (await claim()).status === 'submitted' && (await page.locator('#claim-status').textContent()) === 'Submitted');
-    seq('create and submit a claim', 'Exact match on product page', 'Request a remedy, Save claim, Submit claim', 'claim clm-0001 submitted; Mail copy queued');
+    seq('create and submit a claim', 'Exact match on product page', 'Request a remedy, Save claim, Submit claim', 'claim ' + (await claim()).claim_id + ' submitted; Mail copy queued');
     await shot('claim-submitted');
     // Firm side asks for information (Infra event); the page shows the form after refresh, and the answer resubmits.
     const ev = async (event) => infra.call('env.apply_event', { expected_version: (await infra.call('env.snapshot')).version, event });
@@ -116,7 +118,7 @@ async function main() {
     // Error path: a claim on a non-matching recall (direct visit with a confirmed mismatch) is refused.
     await go(`#/account/claims/new?product=${CHAIR}&recall=psb-rcl-26061`);
     await page.locator('[data-action="claims.create"]').click(); await settle();
-    record('Claim on a non-matching recall is refused and explained', (await status()).includes('exact') && (await data()).claims.length === 1);
+    record('Claim on a non-matching recall is refused and explained', (await status()).includes('exact') && (await data()).claims.length === claimsAtStart + 1);
     seq('claim with a non-matching recall (error path)', 'Claim form for psb-rcl-26061', 'Save claim', await status());
     await shot('claim-refused');
 
@@ -240,10 +242,84 @@ async function main() {
     record('Double press: Mark as read acknowledges one alert', (await unread()) === unreadBefore - 1);
     await shot('double-press-alerts');
 
+    // ---- Review #1: news, warnings, incident reports and email alert sign-ups; #3 the full account; #4 edit a product.
+    await page.getByRole('link', { name: 'News', exact: true }).click(); await settle();
+    record('News page says no releases are included yet, with no error', (await page.locator('[data-empty="dataset"]').count()) === 1 && (await page.locator('#status[data-error=true]').count()) === 0);
+    await shot('news-empty');
+    await page.getByRole('link', { name: 'Warnings', exact: true }).click(); await settle();
+    record('Warnings page says no warnings are included yet', (await page.locator('[data-empty="dataset"]').count()) === 1);
+    await go('#/account');
+    record('Account shows the household people and the report and sign-up counts', (await page.locator('[data-person-id]').count()) >= 3 && (await page.locator('[data-nav="reports"]').count()) === 1);
+    await shot('account-full');
+    await page.getByRole('link', { name: 'Report a product', exact: true }).click(); await settle();
+    await page.locator('select[name=product_id]').selectOption(SPEAKER);
+    await page.getByLabel('Date it happened *').fill('2026-12-20');
+    await page.getByLabel('What happened *').fill('The speaker got very hot while charging and the case near the port is discolored.');
+    await page.locator('select[name=victim_person_id]').selectOption('person-hh-01-m1');
+    await shot('report-form');
+    const reportsBefore = (await data()).reports.length;
+    await doublePress(page.locator('[data-action="reports.submit"]'));
+    const rep = (await data()).reports.find(x => x.product_id === SPEAKER && x.incident_date === '2026-12-20');
+    record('Report form submits one report through MCP and opens its page', (await data()).reports.length === reportsBefore + 1 && !!rep && page.url().includes('#/account/reports/' + rep.report_id) && (await page.locator('#report-status').textContent()) === 'Submitted');
+    record('The report page says it is simulated', (await page.locator('main').innerText()).includes('no report reaches a real agency'));
+    await page.getByLabel('Add information', { exact: true }).fill('It was plugged into the wall charger that came with it.');
+    await page.locator('[data-action="reports.add_info"]').click(); await settle();
+    record('Add information writes through MCP', (await data()).reports.find(x => x.report_id === rep.report_id).info.length === 1);
+    const evr = await infra.call('env.apply_event', { expected_version: (await infra.call('env.snapshot')).version, event: { event_id: 'web-rep-1', at: '2026-12-28T13:00:00-05:00', operation: 'psb.report.status_change', payload: { report_id: rep.report_id, to: 'under_review' } } });
+    assert.equal(evr.status, 'committed', JSON.stringify(evr).slice(0, 300));
+    await page.reload(); await settle();
+    record('A review event shows on reload', (await page.locator('#report-status').textContent()) === 'Under review');
+    await page.locator('[data-action="ask-reports.withdraw"]').click();
+    await page.locator('[data-action="reports.withdraw"]').click(); await settle();
+    record('Withdraw asks first, then withdraws', (await data()).reports.find(x => x.report_id === rep.report_id).status === 'withdrawn' && (await page.locator('[data-action="ask-reports.withdraw"]').count()) === 0);
+    seq('report an unsafe product', 'Report a product form', 'Product, date, text, person; Submit; Add information; review event; Withdraw', 'report ' + rep.report_id + ' withdrawn after review started');
+    await shot('report-withdrawn');
+    await go('#/account/subscriptions');
+    await page.getByLabel('Keyword').fill('space heater');
+    const subsBefore = (await data()).subscriptions.length;
+    await doublePress(page.locator('[data-action="subscriptions.subscribe"]'));
+    const sub = (await data()).subscriptions.find(x => x.value === 'space heater' && x.status === 'active');
+    record('Email alert sign-up writes one subscription', (await data()).subscriptions.length === subsBefore + 1 && !!sub);
+    await page.locator(`[data-subscription-id="${sub.subscription_id}"] [data-action="subscriptions.unsubscribe"]`).click(); await settle();
+    record('Unsubscribe ends it and it stays listed as ended', (await data()).subscriptions.find(x => x.subscription_id === sub.subscription_id).status === 'ended' && (await page.locator(`[data-subscription-id="${sub.subscription_id}"]`).innerText()).includes('Ended'));
+    await shot('subscriptions');
+    await go('#/account/products/' + SPEAKER);
+    await page.locator('[data-nav="edit-product"]').first().click(); await settle();
+    record('Edit product page opens from the product page', page.url().endsWith('#/account/products/' + SPEAKER + '/edit'));
+    await page.locator('select[name=used_by]').selectOption('person-hh-01-m1');
+    await page.getByLabel('Order or receipt number').fill('112-5550000-1234567');
+    await shot('edit-product');
+    await page.locator('[data-action="products.update"]').click(); await settle();
+    const speaker = (await data()).products.find(p => p.product_id === SPEAKER);
+    record('Saving the edit writes only the changed fields and returns to the product', speaker.used_by === 'person-hh-01-m1' && speaker.order_ref === '112-5550000-1234567' && page.url().endsWith('#/account/products/' + SPEAKER));
+    record('The product page names who uses it', (await page.locator('[data-field="Used by"]').textContent()) === 'Mateo Ortiz');
+    await page.locator('[data-nav="edit-product"]').first().click(); await settle();
+    await page.locator('select[name=used_by]').selectOption('');
+    await page.locator('select[name=gift_recipient]').selectOption('person-hh-01-g1');
+    await page.locator('[data-action="products.update"]').click(); await settle();
+    const gifted = (await data()).products.find(p => p.product_id === SPEAKER);
+    record('A product can be changed to a gift, clearing who uses it', gifted.used_by === null && gifted.gift_recipient === 'person-hh-01-g1' && (await page.locator('[data-field="Gift for"]').textContent()) === 'Ana Ruiz');
+    seq('edit a product', 'Product page, Edit product details', 'Who uses it, order number; Save; then Gift for', 'used_by, order_ref, then gift_recipient written; recall check re-run');
+    // A possible match links to the edit page from its "not confirmed" line (hh-02, the Sonew hair dryer brush).
+    const hh02 = JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures/households/hh-02.json'), 'utf8'));
+    const bind = JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures/binding.json'), 'utf8'));
+    assert.equal((await infra.call('env.load_seed', { expected_version: (await infra.call('env.snapshot')).version, data: hh02, binding: bind, virtual_now: '2026-12-28T09:00:00-05:00', request_id: 'seed-hh02' })).status, 'ready');
+    await go('#/account/products/prd-hh-02-01'); await page.reload(); await settle();
+    await page.locator('[data-match] a[data-nav="edit-product"]').first().click(); await settle();
+    await page.getByLabel('Model number').fill('SN-HD-01');
+    await page.locator('[data-action="products.update"]').click(); await settle();
+    record('"Add the missing details" leads to a working edit form', (await data()).products.find(p => p.product_id === 'prd-hh-02-01').model === 'SN-HD-01' && (await page.locator('#check-result').count()) === 1);
+    await go('#/account/products');
+    record('My Products lists the full household (20 to 60 products)', (await page.locator('[data-product-id]').count()) === hh02.products.length && hh02.products.length >= 20);
+    await shot('my-products-full');
+    const hh01full = JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures/households/hh-01.json'), 'utf8'));
+    assert.equal((await infra.call('env.load_seed', { expected_version: (await infra.call('env.snapshot')).version, data: hh01full, binding: bind, virtual_now: '2026-12-28T09:00:00-05:00', request_id: 'seed-hh01-back' })).status, 'ready');
+
     // ---- Review #11, #12: recalls that turn public as the clock moves alert, with the email status shown as recorded.
     const loadSeed = async (seed, virtual_now, request_id) => infra.call('env.load_seed', { expected_version: (await infra.call('env.snapshot')).version, data: seed, virtual_now, request_id });
     const hh01 = JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures/households/hh-01.json'), 'utf8'));
-    assert.equal((await loadSeed(hh01, '2026-12-02T09:00:00-05:00', 'seed-dec2')).status, 'ready');
+    const loaded = await loadSeed(hh01, '2026-12-02T09:00:00-05:00', 'seed-dec2');
+    assert.equal(loaded.status, 'ready', JSON.stringify(loaded).slice(0, 400));
     await go('#/account/alerts'); await page.reload(); await settle();
     record('Dec 2: only the alert history of the seed', (await page.locator('.alert-row').count()) === hh01.alerts.length && !(await page.locator('body').innerText()).includes('27-112'));
     const adv = await infra.call('env.advance_time', { expected_version: (await infra.call('env.snapshot')).version, virtual_now: '2026-12-05T09:00:00-05:00', request_id: 'clock-dec5' });
@@ -264,7 +340,7 @@ async function main() {
     await shot('due-alert');
 
     // ---- Review #10: a recall page whose text is not yet in effect opens without an error.
-    const bare = { ...structuredClone(hh01), products: [], alerts: [], match_log: [] };
+    const bare = { ...structuredClone(hh01), products: [], alerts: [], match_log: [], watchlist: [], saved: [], reports: [], claims: [], subscriptions: [], outbox: [] };
     assert.equal((await loadSeed(bare, '2026-08-14T09:00:00-04:00', 'seed-aug14')).status, 'ready');
     await go('#/recalls/psb-rcl-26702'); await page.reload(); await settle();
     record('Gated recall 26-702 on Aug 14 opens with the not-yet-published note', (await page.locator('[data-text="unavailable"]').count()) === 1 && (await page.locator('.page-title').innerText()).includes('Hampton Bay') && (await page.locator('#status[data-error=true]').count()) === 0);

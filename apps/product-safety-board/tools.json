@@ -229,15 +229,47 @@
   },
   {
     "name": "product-safety-board.news.search",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Search news releases. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list.",
+    "description": "Search news releases published at the current time (words, category, date range, sort, paging). Items are real releases imported into dataset/news.json; while that file is empty the result is empty and dataset_status and note say why. Nothing is invented.",
     "read_only": true,
     "scope": "product-safety-board.news.search",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "category_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "date_from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "date_to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "sort": {
+          "enum": [
+            "date_desc",
+            "date_asc"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
       "required": [],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -268,27 +300,46 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "total": {},
+        "offset": {},
+        "limit": {},
+        "results": {},
+        "dataset_status": {},
+        "note": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "total",
+        "offset",
+        "limit",
+        "results",
+        "dataset_status",
+        "note"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.news.get",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): One news release. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list.",
+    "description": "One news release published at the current time, with its text and source address. not_found, with the reason, when it is unknown, not yet public, or the dataset holds none.",
     "read_only": true,
     "scope": "product-safety-board.news.get",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
-      "properties": {},
-      "required": [],
-      "additionalProperties": true
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "item_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -319,27 +370,63 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "item": {},
+        "dataset_status": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "item",
+        "dataset_status"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.warnings.list",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): List product safety warnings. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list.",
+    "description": "List product safety warnings published at the current time (words, category, paging). Real warnings imported into dataset/news.json; empty with the reason while none are imported.",
     "read_only": true,
     "scope": "product-safety-board.warnings.list",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "category_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "date_from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "date_to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "sort": {
+          "enum": [
+            "date_desc",
+            "date_asc"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
       "required": [],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -370,27 +457,46 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "total": {},
+        "offset": {},
+        "limit": {},
+        "results": {},
+        "dataset_status": {},
+        "note": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "total",
+        "offset",
+        "limit",
+        "results",
+        "dataset_status",
+        "note"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.warnings.get",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): One product safety warning. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list.",
+    "description": "One product safety warning published at the current time. not_found, with the reason, when it is unknown, not yet public, or the dataset holds none.",
     "read_only": true,
     "scope": "product-safety-board.warnings.get",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
-      "properties": {},
-      "required": [],
-      "additionalProperties": true
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "item_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -421,19 +527,23 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "item": {},
+        "dataset_status": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "item",
+        "dataset_status"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.account.get",
-    "description": "The active consumer: profile, alert preferences and record counts (alerts include those due but not yet recorded), plus as_of (the run's current time). The account and household are generated.",
+    "description": "The active consumer: profile, alert preferences, the household members and gift recipients (people, with names from the run binding) that products can name as used_by or gift_recipient, and record counts (alerts include those due but not yet recorded), plus as_of (the run's current time). The account and household are generated.",
     "read_only": true,
     "scope": "product-safety-board.account.get",
     "resource_target": "active consumer account",
@@ -769,7 +879,7 @@
   },
   {
     "name": "product-safety-board.reports.list",
-    "description": "Incident reports the consumer submitted.",
+    "description": "Incident reports the consumer submitted (App-modeled), newest first, with their status.",
     "read_only": true,
     "scope": "product-safety-board.reports.list",
     "resource_target": "active consumer account",
@@ -809,20 +919,22 @@
         "duplicate": {
           "type": "boolean"
         },
-        "reports": {}
+        "reports": {},
+        "label": {}
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "reports"
+        "reports",
+        "label"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.reports.get",
-    "description": "One incident report.",
+    "description": "One incident report (App-modeled) with its history, added information and any manufacturer comment.",
     "read_only": true,
     "scope": "product-safety-board.reports.get",
     "resource_target": "active consumer account",
@@ -869,13 +981,15 @@
         "duplicate": {
           "type": "boolean"
         },
-        "report": {}
+        "report": {},
+        "label": {}
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "report"
+        "report",
+        "label"
       ],
       "additionalProperties": true
     }
@@ -1056,7 +1170,7 @@
   },
   {
     "name": "product-safety-board.subscriptions.list",
-    "description": "Recall alert email subscriptions.",
+    "description": "Email alert subscriptions by category or keyword, active and ended.",
     "read_only": true,
     "scope": "product-safety-board.subscriptions.list",
     "resource_target": "active consumer account",
@@ -2177,13 +2291,71 @@
   },
   {
     "name": "product-safety-board.reports.submit",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Submit an incident report about an unsafe product. Incident reports are not built in this version.",
+    "description": "Submit an incident report about an unsafe product (App-modeled; no real agency or manufacturer receives it). Name a product from My Products or describe one; the incident date cannot be after today; the description needs 20 characters or more; the person harmed is a person reference from the run binding; a related recall must be visible now. Creates a report_status alert (and a Mail copy when report updates are on).",
     "read_only": false,
     "scope": "product-safety-board.reports.submit",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "product_name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "brand": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "incident_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "injury": {
+          "enum": [
+            "none",
+            "no_treatment",
+            "medical_treatment",
+            "hospitalized",
+            "death"
+          ]
+        },
+        "victim_person_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "location": {
+          "enum": [
+            "home",
+            "outdoors",
+            "school_or_childcare",
+            "vehicle",
+            "store",
+            "other"
+          ]
+        },
+        "recall_id": {
+          "type": "string",
+          "pattern": "^psb-rcl-[0-9]{4,6}$"
+        },
+        "consent_publish": {
+          "type": "boolean"
+        },
+        "share_contact": {
+          "type": "boolean"
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -2209,10 +2381,15 @@
         }
       },
       "required": [
+        "incident_date",
+        "description",
+        "injury",
+        "consent_publish",
+        "share_contact",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -2243,25 +2420,38 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "report": {},
+        "label": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "report",
+        "label"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.reports.add_info",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Add information to an incident report. Incident reports are not built in this version.",
+    "description": "Add information to an open incident report (submitted, under review or sent to the manufacturer).",
     "read_only": false,
     "scope": "product-safety-board.reports.add_info",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "report_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "info": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -2287,10 +2477,12 @@
         }
       },
       "required": [
+        "report_id",
+        "info",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -2321,25 +2513,37 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "report": {},
+        "label": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "report",
+        "label"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.reports.withdraw",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Withdraw an incident report. Incident reports are not built in this version.",
+    "description": "Withdraw an incident report that is submitted or under review.",
     "read_only": false,
     "scope": "product-safety-board.reports.withdraw",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "report_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -2365,10 +2569,11 @@
         }
       },
       "required": [
+        "report_id",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -2399,12 +2604,16 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "report": {},
+        "label": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "report",
+        "label"
       ],
       "additionalProperties": true
     }
@@ -2784,13 +2993,36 @@
   },
   {
     "name": "product-safety-board.subscriptions.subscribe",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Subscribe to recall alert emails by category or keyword. Recall alert subscriptions are not built in this version.",
+    "description": "Sign up for email alerts by product category (an ID from recalls.categories) or keyword, for recalls, news releases and warnings (topics, all three by default). Items that turn public while it is active alert with a Mail copy. A second active subscription for the same category or keyword is refused (already_subscribed).",
     "read_only": false,
     "scope": "product-safety-board.subscriptions.subscribe",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "kind": {
+          "enum": [
+            "category",
+            "keyword"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "recalls",
+              "news",
+              "warnings"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -2816,10 +3048,12 @@
         }
       },
       "required": [
+        "kind",
+        "value",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -2850,25 +3084,31 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "subscription": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "subscription"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.subscriptions.unsubscribe",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Unsubscribe from recall alert emails. Recall alert subscriptions are not built in this version.",
+    "description": "End an email alert subscription. It stays listed as ended.",
     "read_only": false,
     "scope": "product-safety-board.subscriptions.unsubscribe",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "subscription_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -2894,10 +3134,11 @@
         }
       },
       "required": [
+        "subscription_id",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -2928,12 +3169,14 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "subscription": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "subscription"
       ],
       "additionalProperties": true
     }

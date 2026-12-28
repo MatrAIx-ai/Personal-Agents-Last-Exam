@@ -88,13 +88,42 @@
             "seed"
           ],
           "additionalProperties": false
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "person_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "relation": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "role": {
+                "enum": [
+                  "household_user",
+                  "gift_recipient"
+                ]
+              }
+            },
+            "required": [
+              "person_id",
+              "relation",
+              "role"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
         "display_name",
         "email",
         "preferences",
-        "generated"
+        "generated",
+        "people"
       ],
       "additionalProperties": false
     },
@@ -414,7 +443,270 @@
     "reports": {
       "type": "array",
       "items": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "product_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "product": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "brand": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "model": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "brand",
+              "model"
+            ],
+            "additionalProperties": false
+          },
+          "incident_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 5000
+          },
+          "injury": {
+            "enum": [
+              "none",
+              "no_treatment",
+              "medical_treatment",
+              "hospitalized",
+              "death"
+            ]
+          },
+          "victim_person_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "enum": [
+              "home",
+              "outdoors",
+              "school_or_childcare",
+              "vehicle",
+              "store",
+              "other"
+            ]
+          },
+          "recall_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^psb-rcl-[0-9]{4,6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "consent_publish": {
+            "type": "boolean"
+          },
+          "share_contact": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "submitted",
+              "under_review",
+              "sent_to_manufacturer",
+              "published",
+              "not_published",
+              "withdrawn"
+            ]
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "info": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "at",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "manufacturer_comment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "text": {
+                    "type": "string",
+                    "maxLength": 5000
+                  }
+                },
+                "required": [
+                  "at",
+                  "text"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "submitted",
+                        "under_review",
+                        "sent_to_manufacturer",
+                        "published",
+                        "not_published",
+                        "withdrawn"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "enum": [
+                    "submitted",
+                    "under_review",
+                    "sent_to_manufacturer",
+                    "published",
+                    "not_published",
+                    "withdrawn"
+                  ]
+                },
+                "by": {
+                  "enum": [
+                    "consumer",
+                    "event"
+                  ]
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "from",
+                "to",
+                "by",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "report_id",
+          "product_id",
+          "product",
+          "incident_date",
+          "description",
+          "injury",
+          "victim_person_id",
+          "location",
+          "recall_id",
+          "consent_publish",
+          "share_contact",
+          "status",
+          "submitted_at",
+          "updated_at",
+          "info",
+          "manufacturer_comment",
+          "history",
+          "label"
+        ],
+        "additionalProperties": false
       }
     },
     "claims": {
@@ -753,7 +1045,72 @@
     "subscriptions": {
       "type": "array",
       "items": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "category",
+              "keyword"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "recalls",
+                "news",
+                "warnings"
+              ]
+            },
+            "minItems": 1
+          },
+          "status": {
+            "enum": [
+              "active",
+              "ended"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "subscription_id",
+          "kind",
+          "value",
+          "label",
+          "topics",
+          "status",
+          "created_at",
+          "ended_at"
+        ],
+        "additionalProperties": false
       }
     },
     "alerts": {
@@ -851,6 +1208,28 @@
           "recorded_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "news_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1149,12 +1528,48 @@
             ],
             "additionalProperties": false
           }
+        },
+        "news_held_back": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "uniqueItems": true
+        },
+        "news_released": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "required": [
+              "item_id",
+              "at",
+              "event_id"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
         "held_back",
         "released",
-        "revisions"
+        "revisions",
+        "news_held_back",
+        "news_released"
       ],
       "additionalProperties": false
     },

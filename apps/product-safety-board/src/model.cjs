@@ -32,6 +32,7 @@ function validateSeed(ctx, data) {
   unique(content.revisions, 'revision_id', 'recall revision');
   for (const v of content.revisions) { known(v.recall_id); notLater(v.at, 'A recall revision'); }
 
+  for (const p of data.consumer.people || []) if (!people.has(p.person_id)) fail('invalid_seed', `Household person ${p.person_id} is not in the binding.`);
   unique(data.products, 'product_id', 'product');
   for (const p of data.products) {
     if (p.upc !== null && !C.digits(p.upc).length) fail('invalid_seed', `Product ${p.product_id} has an empty UPC.`);

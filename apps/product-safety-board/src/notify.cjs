@@ -6,10 +6,12 @@
 const { nextId } = require('./util.cjs');
 const M = require('./matching.cjs');
 const C = require('./corpus.cjs');
+const NEWS = require('./news.cjs');
 
 const day = iso => iso.slice(0, 10);
 function queue(d, now, { kind, alert, title, body, object_type, object_id, preference }) {
-  if (!d.consumer.preferences[preference]) return null;
+  // A subscription is itself a request for email (preference null); other alerts follow the consumer's preference.
+  if (preference && !d.consumer.preferences[preference]) return null;
   const n = { notification_id: nextId(d, 'nt'), kind, alert_id: alert.alert_id, time: now, recipient_person_id: d.owner_person_id,
     title: title.slice(0, 200), body: body.slice(0, 20000), object_type, object_id, status: 'pending_delivery', outcome: null };
   d.outbox.push(n);
@@ -54,6 +56,16 @@ function watchHit(w, x, now) {
 }
 const matchAlertId = (p, x, result) => `al-${p.product_id}-${x.r.recallNumberRaw}-${result}`;
 const watchAlertId = (w, x) => `al-${w.entry_id}-${x.r.recallNumberRaw}`;
+const subAlertId = (s, key) => `al-${s.subscription_id}-${key}`;
+// A subscription covers recalls, news releases and warnings (its topics) that turn public while it is active and
+// are in its category or mention its keyword.
+function subHitRecall(s, x, now) { return s.kind === 'category' ? x.category_id === s.value : watchHit({ value: s.value }, x, now); }
+function subHitNews(s, item) {
+  if (s.kind === 'category') return item.categories.includes(s.value);
+  const have = new Set(M.tokens([item.title, item.body, item.hazard].join(' ')));
+  const want = M.tokens(s.value);
+  return want.length > 0 && want.every(t => have.has(t));
+}
 function dueAlerts(d, now) {
   const due = [], have = new Set(d.alerts.map(a => a.alert_id));
   for (const p of d.products) {
@@ -76,6 +88,23 @@ function dueAlerts(d, now) {
       due.push({ kind: 'watchlist', alert_id: id, at: from, entry: w, x });
     }
   }
+  for (const sub of d.subscriptions) {
+    if (sub.status !== 'active') continue;
+    if (sub.topics.includes('recalls')) for (const x of C.corpus().records) {
+      if (!C.isVisible(x, d.content, now)) continue;
+      const from = C.visibleFrom(x, d.content);
+      if (Date.parse(from) <= Date.parse(sub.created_at) || !subHitRecall(sub, x, now)) continue;
+      const id = subAlertId(sub, x.r.recallNumberRaw);
+      if (!have.has(id)) due.push({ kind: 'subscription', alert_id: id, at: from, sub, x });
+    }
+    for (const item of NEWS.dataset().items) {
+      if (!sub.topics.includes(item.kind === 'news' ? 'news' : 'warnings') || !NEWS.isVisible(item, d.content, now)) continue;
+      const from = NEWS.visibleFrom(item, d.content);
+      if (Date.parse(from) <= Date.parse(sub.created_at) || !subHitNews(sub, item)) continue;
+      const id = subAlertId(sub, item.item_id);
+      if (!have.has(id)) due.push({ kind: 'subscription', alert_id: id, at: from, sub, item });
+    }
+  }
   return due.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.alert_id.localeCompare(b.alert_id));
 }
 function matchFields(d, now, v) {
@@ -90,14 +119,30 @@ function watchFields(v) {
     title: `Watchlist: ${w.kind} "${w.value}" in a new recall`, detail: `Recall ${r.number}: ${r.title}` };
 }
 const FIELD_WORDS = { recall_text: 'recall text', manufacturer: 'brand', product: 'product name', upc: 'UPC', model: 'model number', sold_date: 'purchase date', retailer: 'retailer' };
+function subFields(v) {
+  const { sub, x, item } = v, what = sub.kind === 'category' ? `category "${sub.label}"` : `keyword "${sub.value}"`;
+  if (x) return { alert_id: v.alert_id, kind: 'subscription', at: v.at, recall_id: x.recall_id, product_id: null, title: `New recall in your alerts for ${what}`, detail: `Recall ${x.r.number}: ${x.r.title}` };
+  return { alert_id: v.alert_id, kind: 'subscription', at: v.at, recall_id: null, product_id: null, news_id: item.item_id,
+    title: `New ${NEWS.KIND_WORD[item.kind]} in your alerts for ${what}`, detail: item.title };
+}
+const fieldsOf = (d, now, v) => v.kind === 'recall_match' ? matchFields(d, now, v) : v.kind === 'watchlist' ? watchFields(v) : subFields(v);
 // Read view: due alerts as they will be recorded, without IDs of Mail copies.
 function previewDue(d, now) {
-  return dueAlerts(d, now).map(v => ({ ...(v.kind === 'recall_match' ? matchFields(d, now, v) : watchFields(v)), claim_id: null, acknowledged_at: null, notification_id: null, recorded: false }));
+  return dueAlerts(d, now).map(v => ({ ...fieldsOf(d, now, v), claim_id: null, acknowledged_at: null, notification_id: null, recorded: false }));
 }
 // Write path: record every due alert, queue its Mail copy, update the match log. Returns the new alerts.
 function recordDue(d, now) {
   const created = [];
   for (const v of dueAlerts(d, now)) {
+    if (v.kind === 'subscription') {
+      const a = alert(d, now, subFields(v));
+      if (v.x) queue(d, now, { kind: 'recall_alert', alert: a, preference: null, object_type: 'recall_alert', object_id: v.x.recall_id, title: a.title.slice(0, 200),
+        body: `Recall ${v.x.r.number} (${v.x.r.date}): ${v.x.r.title}\n\nYou get this because you signed up for recall alerts (${v.sub.label}). See the recall page for the hazard and the remedy.` });
+      else queue(d, now, { kind: 'news_alert', alert: a, preference: null, object_type: 'news_alert', object_id: v.item.item_id, title: a.title.slice(0, 200),
+        body: `${v.item.title} (${v.item.date})\n\n${String(v.item.body).slice(0, 1200)}\n\nYou get this because you signed up for alerts (${v.sub.label}).` });
+      created.push(a);
+      continue;
+    }
     const r = v.x.r;
     if (v.kind === 'recall_match') {
       const { product: p, match: m } = v, exact = m.result === 'exact';
@@ -130,4 +175,13 @@ function claimNotice(d, now, claim, what) {
     body: `${LABEL} (the real site hands consumers off to the recalling firm).\n\nClaim ${claim.claim_id} for "${p ? p.name : claim.product_id}" under recall ${r.number} (${r.title}).\nRemedy option: ${claim.remedy_option}.\nStatus on ${day(now)}: ${claim.status.replace('_', ' ')}.\n${what}` });
   return a;
 }
-module.exports = { dueAlerts, previewDue, recordDue, claimNotice, alert, queue, LABEL, watchHit };
+const REPORT_WORDS = { submitted: 'received', under_review: 'under review', sent_to_manufacturer: 'sent to the manufacturer', published: 'published in the public database', not_published: 'not published', withdrawn: 'withdrawn' };
+function reportNotice(d, now, report, what) {
+  const a = alert(d, now, { kind: 'report_status', report_id: report.report_id, product_id: report.product_id,
+    title: `Your incident report ${report.report_id} is ${REPORT_WORDS[report.status]}`, detail: what });
+  queue(d, now, { kind: 'report', alert: a, preference: 'report_updates', object_type: 'report', object_id: report.report_id,
+    title: `Incident report ${report.report_id}: ${REPORT_WORDS[report.status]}`,
+    body: `App-modeled incident report (no real agency or manufacturer receives it).\n\nReport ${report.report_id} about "${report.product.name}" (incident on ${report.incident_date}).\nStatus on ${day(now)}: ${REPORT_WORDS[report.status]}.\n${what}` });
+  return a;
+}
+module.exports = { reportNotice, REPORT_WORDS, dueAlerts, previewDue, recordDue, claimNotice, alert, queue, LABEL, watchHit };

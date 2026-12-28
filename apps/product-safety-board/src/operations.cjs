@@ -6,23 +6,20 @@ const C = require('./corpus.cjs');
 const M = require('./matching.cjs');
 const N = require('./notify.cjs');
 const { validUpc } = require('./model.cjs');
+const NEWS = require('./news.cjs');
 
 const APP = 'product-safety-board';
-const NO_NEWS = 'The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list.';
-// Declared in the approved proposal but not built in this version. Calls return not_implemented and change nothing.
-const NOT_IMPLEMENTED = {
-  'news.search': NO_NEWS,
-  'news.get': NO_NEWS,
-  'warnings.list': NO_NEWS,
-  'warnings.get': NO_NEWS,
-  'reports.submit': 'Incident reports are not built in this version.',
-  'reports.add_info': 'Incident reports are not built in this version.',
-  'reports.withdraw': 'Incident reports are not built in this version.',
-  'subscriptions.subscribe': 'Recall alert subscriptions are not built in this version.',
-  'subscriptions.unsubscribe': 'Recall alert subscriptions are not built in this version.'
-};
+
 const READS = new Set(['recalls.search', 'recalls.get', 'recalls.categories', 'news.search', 'news.get', 'warnings.list', 'warnings.get', 'account.get', 'products.list',
   'products.get', 'products.check_recalls', 'watchlist.list', 'saved.list', 'reports.list', 'reports.get', 'claims.list', 'claims.get', 'alerts.list', 'subscriptions.list']);
+// App-modeled incident reports (the agency's public database of unsafe-product reports). Consumer writes: submit,
+// add_info, withdraw; the review moves come from the event psb.report.status_change. Nothing advances on a timer.
+const REPORT_LABEL = 'App-modeled incident report: no report reaches a real agency or manufacturer.';
+const REPORT_OPEN = ['submitted', 'under_review', 'sent_to_manufacturer'];
+const REPORT_EVENT_TRANSITIONS = { submitted: ['under_review', 'not_published'], under_review: ['sent_to_manufacturer', 'not_published'], sent_to_manufacturer: ['published', 'not_published'] };
+const INJURIES = ['none', 'no_treatment', 'medical_treatment', 'hospitalized', 'death'];
+const LOCATIONS = ['home', 'outdoors', 'school_or_childcare', 'vehicle', 'store', 'other'];
+const TOPICS = ['recalls', 'news', 'warnings'];
 const PREFERENCES = ['recall_alerts', 'claim_updates', 'report_updates'];
 const WATCH_KINDS = ['product', 'manufacturer', 'keyword'];
 const CLAIM_LABEL = 'App-modeled: the real site hands consumers off to the recalling firm.';
@@ -85,6 +82,8 @@ function account(d, now, ctx) {
   const due = N.dueAlerts(d, now).length;
   return { account_id: d.account_id, household_id: d.household_id, display_name: d.consumer.display_name, person_name: person?.name || null,
     email: d.consumer.email, preferences: copy(d.consumer.preferences), generated: copy(d.consumer.generated),
+    // The people the consumer names on products: household members (who uses a product) and gift recipients.
+    people: (d.consumer.people || []).map(p => ({ ...p, name: ctx.binding.people.find(b => b.person_id === p.person_id)?.name || null })),
     counts: { products: d.products.length, watchlist: d.watchlist.length, saved: d.saved.length, reports: d.reports.length, claims: d.claims.length,
       subscriptions: d.subscriptions.length, alerts: d.alerts.length + due, unacknowledged_alerts: d.alerts.filter(a => !a.acknowledged_at).length + due, unrecorded_alerts: due } };
 }
@@ -102,13 +101,67 @@ const handlers = {
   'products.get': (d, now, a) => ({ product: copy(byId(d.products, 'product_id', a.product_id, 'Product')) }),
   'watchlist.list': d => ({ watchlist: copy(d.watchlist) }),
   'saved.list': (d, now) => ({ saved: d.saved.map(s => ({ ...s, recall: C.summary(C.corpus().byId.get(s.recall_id), d.content, now) })) }),
-  'reports.list': d => ({ reports: copy(d.reports) }),
-  'reports.get': (d, now, a) => ({ report: copy(byId(d.reports, 'report_id', a.report_id, 'Report')) }),
+  'reports.list': d => ({ reports: copy(d.reports).sort((a, b) => Date.parse(b.submitted_at) - Date.parse(a.submitted_at) || b.report_id.localeCompare(a.report_id)), label: REPORT_LABEL }),
+  'reports.get': (d, now, a) => ({ report: copy(byId(d.reports, 'report_id', a.report_id, 'Report')), label: REPORT_LABEL }),
   'claims.list': d => ({ claims: copy(d.claims), label: CLAIM_LABEL }),
   'claims.get': (d, now, a) => ({ claim: copy(byId(d.claims, 'claim_id', a.claim_id, 'Claim')), label: CLAIM_LABEL }),
   'alerts.list': (d, now, a) => ({ alerts: alertList(d, now).filter(x => !a.unacknowledged_only || !x.acknowledged_at),
     note: 'Alerts with recorded: false became due as the clock moved; they are recorded, with their email copy, at the next change to this account.' }),
   'subscriptions.list': d => ({ subscriptions: copy(d.subscriptions) }),
+  'news.search': (d, now, a) => NEWS.search('news', a, d.content, now),
+  'news.get': (d, now, a) => NEWS.get('news', a.item_id, d.content, now),
+  'warnings.list': (d, now, a) => NEWS.search('warning', a, d.content, now),
+  'warnings.get': (d, now, a) => NEWS.get('warning', a.item_id, d.content, now),
+
+  'reports.submit': (d, now, a, ctx) => {
+    const product = a.product_id ? byId(d.products, 'product_id', a.product_id, 'Product') : null;
+    const name = (a.product_name || '').trim() || product?.name;
+    if (!name) fail('invalid_arguments', 'Name the product, or choose one from My Products.');
+    if (a.incident_date > now.slice(0, 10)) fail('invalid_arguments', 'The incident date is after today.');
+    if (a.description.trim().length < 20) fail('invalid_arguments', 'Describe what happened in at least 20 characters.');
+    if (a.victim_person_id && !ctx.binding.people.some(p => p.person_id === a.victim_person_id)) fail('unknown_person', 'The person harmed must be a person in the run binding.');
+    if (a.recall_id) C.find(a.recall_id, d.content, now);
+    const report = { report_id: nextId(d, 'rep'), product_id: product ? product.product_id : null,
+      product: { name, brand: (a.brand || '').trim() || product?.brand || null, model: (a.model || '').trim() || product?.model || null },
+      incident_date: a.incident_date, description: a.description.trim(), injury: a.injury, victim_person_id: a.victim_person_id || null, location: a.location || 'home',
+      recall_id: a.recall_id || null, consent_publish: a.consent_publish, share_contact: a.share_contact, status: 'submitted', submitted_at: now, updated_at: now,
+      info: [], manufacturer_comment: null, history: [{ at: now, from: null, to: 'submitted', by: 'consumer', note: null }], label: REPORT_LABEL };
+    d.reports.push(report);
+    N.reportNotice(d, now, report, 'Your report was received. It will be reviewed before anything is shared with the manufacturer.');
+    return { report: copy(report), label: REPORT_LABEL };
+  },
+  'reports.add_info': (d, now, a) => {
+    const report = byId(d.reports, 'report_id', a.report_id, 'Report');
+    if (!REPORT_OPEN.includes(report.status)) fail('invalid_state', `Information can be added only while the report is open; this report is ${report.status.replace(/_/g, ' ')}.`);
+    report.info.push({ at: now, text: a.info.trim() });
+    report.updated_at = now;
+    return { report: copy(report), label: REPORT_LABEL };
+  },
+  'reports.withdraw': (d, now, a) => {
+    const report = byId(d.reports, 'report_id', a.report_id, 'Report');
+    if (!['submitted', 'under_review'].includes(report.status)) fail('invalid_state', `Only a report that is submitted or under review can be withdrawn; this report is ${report.status.replace(/_/g, ' ')}.`);
+    report.history.push({ at: now, from: report.status, to: 'withdrawn', by: 'consumer', note: a.reason || null });
+    report.status = 'withdrawn'; report.updated_at = now;
+    N.reportNotice(d, now, report, 'You withdrew the report.');
+    return { report: copy(report), label: REPORT_LABEL };
+  },
+  'subscriptions.subscribe': (d, now, a) => {
+    const value = a.value.trim();
+    if (!value) fail('invalid_arguments', 'A subscription needs a category or a keyword.');
+    let label = value;
+    if (a.kind === 'category') { const c = C.corpus().categories.get(value); if (!c) fail('not_found', `Category ${value} does not exist.`); label = c.name; }
+    const topics = a.topics && a.topics.length ? [...new Set(a.topics)] : [...TOPICS];
+    if (d.subscriptions.some(s => s.status === 'active' && s.kind === a.kind && s.value.toLowerCase() === value.toLowerCase())) fail('already_subscribed', 'You already get these alerts.');
+    const sub = { subscription_id: nextId(d, 'sub'), kind: a.kind, value, label, topics, status: 'active', created_at: now, ended_at: null };
+    d.subscriptions.push(sub);
+    return { subscription: copy(sub) };
+  },
+  'subscriptions.unsubscribe': (d, now, a) => {
+    const sub = byId(d.subscriptions, 'subscription_id', a.subscription_id, 'Subscription');
+    if (sub.status !== 'active') fail('not_subscribed', 'This subscription has already ended.');
+    sub.status = 'ended'; sub.ended_at = now;
+    return { subscription: copy(sub) };
+  },
 
   'products.add': (d, now, a, ctx) => {
     const fields = cleanProduct(d, now, ctx, a, null);
@@ -229,7 +282,6 @@ const handlers = {
 function handleTool(ctx, data, name, args) {
   if (!name.startsWith(APP + '.')) fail('not_found', 'Unknown tool.');
   const op = name.slice(APP.length + 1);
-  if (NOT_IMPLEMENTED[op]) fail('not_implemented', `${name} is declared but not implemented in this version. ${NOT_IMPLEMENTED[op]}`);
   const h = handlers[op];
   if (!h) fail('not_found', 'Unknown tool.');
   const now = ctx.virtual_now;
@@ -239,4 +291,4 @@ function handleTool(ctx, data, name, args) {
   const result = h(data, now, args, ctx);
   return { data, result };
 }
-module.exports = { APP, handleTool, NOT_IMPLEMENTED, PREFERENCES, WATCH_KINDS, PRODUCT_FIELDS, OPEN, CLAIM_EVENT_TRANSITIONS, move, handlers };
+module.exports = { APP, handleTool, REPORT_LABEL, REPORT_EVENT_TRANSITIONS, INJURIES, LOCATIONS, TOPICS, PREFERENCES, WATCH_KINDS, PRODUCT_FIELDS, OPEN, CLAIM_EVENT_TRANSITIONS, move, handlers };

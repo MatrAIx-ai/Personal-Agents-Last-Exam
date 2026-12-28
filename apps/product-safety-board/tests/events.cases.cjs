@@ -3,10 +3,10 @@
 // gating (later information never appears earlier) and idempotence. Loaded by business.test.cjs.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { fixture } = require('./harness.cjs');
+const { fixture, bare } = require('./harness.cjs');
 
 const T = name => 'product-safety-board.' + name;
-const HH = id => { const s = structuredClone(require(`../fixtures/households/${id}.json`)); s.content.held_back = []; return s; };
+const HH = id => { const s = bare(require(`../fixtures/households/${id}.json`)); s.content.held_back = []; return s; };
 const ev = (operation, payload, at, event_id) => ({ event_id, at, operation, payload });
 const OLD = 'psb-rcl-26061', NEW = 'psb-rcl-27112';
 const expansion = (at = '2026-12-28T10:00:00-05:00', id = 'ev-upd-1') => ev('psb.recall.update', { recall_id: OLD, source_recall_id: NEW, kind: 'expansion' }, at, id);

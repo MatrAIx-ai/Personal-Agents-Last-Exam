@@ -33,6 +33,10 @@ Routes live in the URL hash, so reload, back/forward and direct visits restore t
 | `#/account/products/new` | Add a product |
 | `#/account/claims`, `#/account/claims/:claim_id`, `#/account/claims/new` | Remedy claims (App-modeled), claim detail, claim form |
 | `#/account/watchlist`, `#/account/saved`, `#/account/alerts`, `#/account/preferences` | Watchlist, saved recalls, alert history, email preferences |
+| `#/account/products/:product_id/edit` | Edit product details: every field, who uses it (household member) and gift for (gift recipient) |
+| `#/news`, `#/news/:item_id`, `#/warnings`, `#/warnings/:item_id` | News releases and product safety warnings with search; while no items are included the page says so |
+| `#/report`, `#/account/reports`, `#/account/reports/:report_id` | Report an unsafe product (App-modeled), my reports, report status with add information and withdraw |
+| `#/account/subscriptions` | Email alert sign-ups by keyword or product category, with unsubscribe |
 
 Writes send the version of the last read. Each write control keeps one `request_id`: a button for as long as it is
 on the page, a form until one of its fields is edited. A second press, or a retry after a lost answer, repeats the
@@ -55,10 +59,9 @@ not sampled into the package's image pool); the source photo URL stays in the MC
 Recall text is real crawled text and is shown unchanged, except that the real agency name and domains are
 replaced on screen by Product Safety Board, PSB and psb.example. The MCP data keeps the captured text.
 
-## Not built
+## Not included
 
-News releases, product safety warnings, incident reports (report form and status, my reports) and category alert
-sign-up have no pages: no news or warning data was collected and reports and subscriptions are not implemented.
-They are listed as not in this build in the page footer, so there are no dead controls.
+No news releases or safety warnings are in the package yet. Their pages exist and say so in plain words; they fill
+once real items are imported with `scripts/import-news.cjs`.
 
 Browser acceptance: `node apps/product-safety-board/tests/browser.test.cjs` (see `../evidence/README.md`).

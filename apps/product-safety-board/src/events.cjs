@@ -7,7 +7,8 @@ const { fail, ms, startOfDayET, nextId } = require('./util.cjs');
 const C = require('./corpus.cjs');
 const N = require('./notify.cjs');
 const M = require('./matching.cjs');
-const { CLAIM_EVENT_TRANSITIONS, OPEN, move } = require('./operations.cjs');
+const { CLAIM_EVENT_TRANSITIONS, OPEN, move, REPORT_EVENT_TRANSITIONS } = require('./operations.cjs');
+const NEWS = require('./news.cjs');
 
 // The six proposal events plus the delivery record (Chenngzz-style "keep the delivery result in App state").
 const DECLARED = ['psb.recall.publish', 'psb.recall.update', 'psb.recall.remedy_change', 'psb.news.publish', 'psb.report.status_change', 'psb.claim.status_change', 'psb.notification.delivery_recorded', 'psb.alerts.evaluate'];
@@ -99,6 +100,35 @@ const handlers = {
       rejected: 'The claim was rejected: ' + (p.reason || 'no reason given') + '.', approved: 'The claim was approved.',
       fulfilled: `The remedy was fulfilled (${p.fulfillment ? p.fulfillment.kind + (p.fulfillment.tracking_ref ? ', tracking ' + p.fulfillment.tracking_ref : '') : ''}).`, closed: 'The claim is closed.' };
     N.claimNotice(d, now, c, words[p.to]);
+    return d;
+  },
+  // A held-back real news release or warning (from dataset/news.json) becomes visible. Nothing is invented: an
+  // item that is not in the dataset is refused. Subscribers to its categories or keywords are alerted (due alerts).
+  'psb.news.publish'(ctx, d, e) {
+    const now = ctx.virtual_now, p = e.payload, item = NEWS.dataset().byId.get(p.item_id);
+    if (!item) fail('invalid_event', `${p.item_id} is not in the news dataset (${NEWS.dataset().status === 'empty' ? 'the dataset holds no news releases or warnings yet; import them with scripts/import-news.cjs' : 'unknown item'}); no item is invented.`);
+    if (item.kind !== p.kind) fail('invalid_event', `${p.item_id} is a ${NEWS.KIND_WORD[item.kind]}, not a ${NEWS.KIND_WORD[p.kind]}.`);
+    if ((p.categories || []).some(c => !item.categories.includes(c))) fail('invalid_event', 'The event names a category the item does not have.');
+    if (!d.content.news_held_back.includes(item.item_id)) fail('invalid_event', `${item.item_id} is not held back in this run; it is public from its date.`);
+    if (d.content.news_released.some(r => r.item_id === item.item_id)) fail('invalid_event', `${item.item_id} was already published in this run.`);
+    if (ms(now) < ms(startOfDayET(item.date))) fail('invalid_event', `${item.item_id} cannot be published before its real date ${item.date}.`);
+    d.content.news_released.push({ item_id: item.item_id, at: now, event_id: e.event_id });
+    N.recordDue(d, now);
+    return d;
+  },
+  // Incident report review (App-modeled): only the allowed moves; a report is published only with the reporter's
+  // consent. The reporter gets an alert and, when report updates are on, a Mail copy.
+  'psb.report.status_change'(ctx, d, e) {
+    const now = ctx.virtual_now, p = e.payload, r = d.reports.find(x => x.report_id === p.report_id);
+    if (!r) fail('invalid_event', `Unknown report ${p.report_id}.`);
+    if (!(REPORT_EVENT_TRANSITIONS[r.status] || []).includes(p.to)) fail('invalid_event', `A report cannot move from ${r.status} to ${p.to}.`);
+    if (p.to === 'published' && !r.consent_publish) fail('invalid_event', 'The reporter did not agree to publish this report.');
+    r.history.push({ at: now, from: r.status, to: p.to, by: 'event', note: null });
+    r.status = p.to; r.updated_at = now;
+    if (p.manufacturer_comment) r.manufacturer_comment = { at: now, text: p.manufacturer_comment };
+    const words = { under_review: 'Your report is being reviewed.', sent_to_manufacturer: 'Your report was sent to the manufacturer, who may comment on it.',
+      published: 'Your report is published in the public database' + (p.manufacturer_comment ? ', with a comment from the manufacturer.' : '.'), not_published: 'Your report will not be published.' };
+    N.reportNotice(d, now, r, words[p.to] + (p.manufacturer_comment ? `\nManufacturer comment: ${p.manufacturer_comment}` : ''));
     return d;
   },
   // Records the alerts that became due as the clock moved (env.advance_time calls no App code), with their Mail

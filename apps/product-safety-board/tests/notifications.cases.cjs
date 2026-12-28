@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { fixture } = require('./harness.cjs');
+const { fixture, bare } = require('./harness.cjs');
 const { compile } = require('./schema-validator.cjs');
 const publisher = require('../src/publisher.cjs');
 
@@ -83,7 +83,7 @@ test('a rejected delivery is recorded on the copy; the alert stays; outcomes are
 
 test('Mail wire message: valid against the pinned Mail contract, with a deep link', () => {
   const valid = compile(require('../schemas/mail-router-message.schema.json'), path.join(__dirname, '../schemas'));
-  const f = fixture({ seed: require('../fixtures/households/hh-05.json') });
+  const f = fixture({ seed: bare(require('../fixtures/households/hh-05.json')) });
   const c = f.call(T('claims.create'), { product_id: 'prd-hh-05-03', recall_id: 'psb-rcl-26077', remedy_option: 'Refund' }).claim;
   f.call(T('claims.submit'), { claim_id: c.claim_id });
   const g = fixture();

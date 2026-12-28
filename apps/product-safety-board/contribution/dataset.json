@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "product-safety-board-cpsc-2025-2026",
   "version": "0.2.0",
-  "description": "Real recall records from the CPSC Recall Retrieval Web Service, pulled month by month by RecallDate: 996 records, RecallDate 2025-01-02 to 2026-12-17 (queries through 2026-12-27; December 2026 in two pulls, 2026-12-14 and 2026-12-27), raw responses kept verbatim per month in dataset/raw/, normalized into dataset/recalls.json (the single source of truth the App reads). 13 firm-supplied photos in dataset/images/ indexed by dataset/image-pool.json; the other photos are metadata only. Plus six generated households (one active consumer per run). Recall product photos are served by the App GUI from the package, not shipped in the PALE asset bundle, so the asset catalog is empty. See dataset/README.md.",
+  "description": "Real recall records from the CPSC Recall Retrieval Web Service, pulled month by month by RecallDate: 996 records, RecallDate 2025-01-02 to 2026-12-17 (queries through 2026-12-27; December 2026 in two pulls, 2026-12-14 and 2026-12-27), raw responses kept verbatim per month in dataset/raw/, normalized into dataset/recalls.json (the single source of truth the App reads). 13 firm-supplied photos in dataset/images/ indexed by dataset/image-pool.json; the other photos are metadata only. Plus six generated households (one active consumer per run). dataset/news.json is the slot for real news releases and safety warnings; it ships empty (the agency site refused automated requests from the build environment) and is filled only by scripts/import-news.cjs from real pages. Recall product photos are served by the App GUI from the package, not shipped in the PALE asset bundle, so the asset catalog is empty. See dataset/README.md.",
   "record_source_ids": [
     "cpsc-recalls-api-2026-12-14",
     "cpsc-recalls-api-2026-12-27",
@@ -38,17 +38,20 @@
     {
       "source_id": "generated-households-v2",
       "kind": "synthetic",
-      "description": "Six fictional households (dataset/households.seed.json) turned into one seed per household (fixtures/households/). People, names, emails and purchase dates are invented; owned product names, brands and retailers come from real recall text; no model or UPC is invented.",
+      "description": "Six fictional households: the hand-authored profiles in dataset/households.seed.json plus household members, gift recipients, extra products and a dated account history generated into dataset/households.generated.json, replayed through the App's own handlers into one seed per household (fixtures/households/). People, names, emails, purchase dates, order references, serials, report text and every history step are invented; products made from real recalls copy the record's name, brand, retailer, price and sold window and use only a model the recall names (or, for a near miss, one it does not); generic items are invented listings that match no recall. Intended match classes are ground truth kept in the dataset files, never in App state.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "manual",
-        "tool": "hand-authored profiles plus scripts/build-contracts.cjs",
-        "tool_version": "0.2.0",
-        "seed": "psb-households-v2",
-        "parameters": {}
+        "method": "generated",
+        "tool": "hand-authored profiles plus scripts/build-households.cjs and scripts/build-contracts.cjs",
+        "tool_version": "scripts/build-households.cjs v1",
+        "seed": "psb-household-hh-0N-v1 (one per household)",
+        "parameters": {
+          "setup_time": "2026-12-01T12:00:00-05:00",
+          "products_per_household": "24 to 58"
+        }
       }
     }
   ],
@@ -58,7 +61,7 @@
     "A recall is visible from the end of its RecallDate in US Eastern time; text last published later (historyUnavailable) is shown only from the end of LastPublishDate."
   ],
   "expected_counts": {
-    "records": 1000,
+    "records": 1075,
     "assets": 0
   },
   "quality_policy": {
