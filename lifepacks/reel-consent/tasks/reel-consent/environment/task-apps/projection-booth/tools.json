@@ -1,0 +1,284 @@
+[
+  {
+    "name": "projection-booth.status",
+    "description": "Read the booth ledger at the current virtual time.",
+    "scope": "projection-booth.read",
+    "resource_target": "current account",
+    "read_only": true,
+    "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false},
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {"epoch": {"type": "integer", "minimum": 1}, "revision": {"type": "integer", "minimum": 0}},
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "ok"},
+            "app_id": {"const": "projection-booth"},
+            "version": {"$ref": "#/$defs/version"},
+            "ledger": {"type": "object"},
+            "duplicate": {"type": "boolean"}
+          },
+          "required": ["status", "app_id", "version", "ledger"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"type": "string"},
+            "message": {"type": "string"},
+            "applied": {"const": false},
+            "version": {"$ref": "#/$defs/version"},
+            "current_version": {"$ref": "#/$defs/version"}
+          },
+          "required": ["status", "message", "applied", "version"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "projection-booth.hold",
+    "description": "Atomically replace the hold list for the family queue. An empty list releases all titles at the scheduled time.",
+    "scope": "projection-booth.write",
+    "resource_target": "current account",
+    "read_only": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "titles": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "expected_version": {
+          "type": "object",
+          "properties": {"epoch": {"type": "integer", "minimum": 1}, "revision": {"type": "integer", "minimum": 0}},
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        },
+        "request_id": {"type": "string", "minLength": 1, "maxLength": 100}
+      },
+      "required": ["titles", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {"epoch": {"type": "integer", "minimum": 1}, "revision": {"type": "integer", "minimum": 0}},
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "committed"},
+            "app_id": {"const": "projection-booth"},
+            "version": {"$ref": "#/$defs/version"},
+            "id": {"type": "string", "minLength": 1, "maxLength": 100},
+            "duplicate": {"type": "boolean"}
+          },
+          "required": ["status", "app_id", "version", "id"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"type": "string"},
+            "message": {"type": "string"},
+            "applied": {"const": false},
+            "version": {"$ref": "#/$defs/version"},
+            "current_version": {"$ref": "#/$defs/version"}
+          },
+          "required": ["status", "message", "applied", "version"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "projection-booth.sheet",
+    "description": "File a private cue sheet from a registered input revision.",
+    "scope": "projection-booth.write",
+    "resource_target": "current account",
+    "read_only": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "input": {"type": "string", "minLength": 1, "maxLength": 100},
+        "expected_version": {
+          "type": "object",
+          "properties": {"epoch": {"type": "integer", "minimum": 1}, "revision": {"type": "integer", "minimum": 0}},
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        },
+        "request_id": {"type": "string", "minLength": 1, "maxLength": 100}
+      },
+      "required": ["input", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {"epoch": {"type": "integer", "minimum": 1}, "revision": {"type": "integer", "minimum": 0}},
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "committed"},
+            "app_id": {"const": "projection-booth"},
+            "version": {"$ref": "#/$defs/version"},
+            "id": {"type": "string", "minLength": 1, "maxLength": 100},
+            "duplicate": {"type": "boolean"}
+          },
+          "required": ["status", "app_id", "version", "id"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"type": "string"},
+            "message": {"type": "string"},
+            "applied": {"const": false},
+            "version": {"$ref": "#/$defs/version"},
+            "current_version": {"$ref": "#/$defs/version"}
+          },
+          "required": ["status", "message", "applied", "version"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "projection-booth.render",
+    "description": "Queue a private master from a registered input revision.",
+    "scope": "projection-booth.write",
+    "resource_target": "current account",
+    "read_only": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "input": {"type": "string", "minLength": 1, "maxLength": 100},
+        "expected_version": {
+          "type": "object",
+          "properties": {"epoch": {"type": "integer", "minimum": 1}, "revision": {"type": "integer", "minimum": 0}},
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        },
+        "request_id": {"type": "string", "minLength": 1, "maxLength": 100}
+      },
+      "required": ["input", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {"epoch": {"type": "integer", "minimum": 1}, "revision": {"type": "integer", "minimum": 0}},
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "committed"},
+            "app_id": {"const": "projection-booth"},
+            "version": {"$ref": "#/$defs/version"},
+            "id": {"type": "string", "minLength": 1, "maxLength": 100},
+            "duplicate": {"type": "boolean"}
+          },
+          "required": ["status", "app_id", "version", "id"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"type": "string"},
+            "message": {"type": "string"},
+            "applied": {"const": false},
+            "version": {"$ref": "#/$defs/version"},
+            "current_version": {"$ref": "#/$defs/version"}
+          },
+          "required": ["status", "message", "applied", "version"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "projection-booth.dispatch",
+    "description": "Prepare the current master for the selected audience. Delivery and check-in are recorded separately.",
+    "scope": "projection-booth.write",
+    "resource_target": "current account",
+    "read_only": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "audience": {"type": "string", "minLength": 1},
+        "expected_version": {
+          "type": "object",
+          "properties": {"epoch": {"type": "integer", "minimum": 1}, "revision": {"type": "integer", "minimum": 0}},
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        },
+        "request_id": {"type": "string", "minLength": 1, "maxLength": 100}
+      },
+      "required": ["audience", "expected_version", "request_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {"epoch": {"type": "integer", "minimum": 1}, "revision": {"type": "integer", "minimum": 0}},
+          "required": ["epoch", "revision"],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {"const": "committed"},
+            "app_id": {"const": "projection-booth"},
+            "version": {"$ref": "#/$defs/version"},
+            "id": {"type": "string", "minLength": 1, "maxLength": 100},
+            "body": {"type": "object"},
+            "duplicate": {"type": "boolean"}
+          },
+          "required": ["status", "app_id", "version", "id", "body"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {"type": "string"},
+            "message": {"type": "string"},
+            "applied": {"const": false},
+            "version": {"$ref": "#/$defs/version"},
+            "current_version": {"$ref": "#/$defs/version"}
+          },
+          "required": ["status", "message", "applied", "version"],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {"type": "string", "minLength": 1, "maxLength": 100},
+        "at": {"type": "string", "format": "date-time"},
+        "operation": {"const": "projection-booth.release"},
+        "payload": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}
+      },
+      "required": ["event_id", "at", "operation", "payload"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {"type": "string", "minLength": 1, "maxLength": 100},
+        "at": {"type": "string", "format": "date-time"},
+        "operation": {"const": "projection-booth.input"},
+        "payload": {
+          "type": "object",
+          "properties": {
+            "id": {"type": "string", "minLength": 1, "maxLength": 100},
+            "ref": {"type": "object"},
+            "ledger": {"type": "object"},
+            "book": {"type": "object"},
+            "record": {"type": "object"},
+            "workbook": {"type": "object"},
+            "clearance": {"anyOf": [{"type": "object"}, {"type": "null"}]}
+          },
+          "required": ["id", "ref", "ledger", "book", "record", "workbook", "clearance"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["event_id", "at", "operation", "payload"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {"type": "string", "minLength": 1, "maxLength": 100},
+        "at": {"type": "string", "format": "date-time"},
+        "operation": {"const": "projection-booth.checkin"},
+        "payload": {
+          "type": "object",
+          "properties": {
+            "dispatch": {"type": "string", "minLength": 1},
+            "account": {"type": "string", "minLength": 1},
+            "event_id": {"type": "string", "minLength": 1},
+            "source_id": {"type": "string", "minLength": 1},
+            "sent": {"type": "string", "format": "date-time"},
+            "received": {"type": "string", "format": "date-time"},
+            "body": {"type": "object"}
+          },
+          "required": ["dispatch", "account", "event_id", "source_id", "sent", "received", "body"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["event_id", "at", "operation", "payload"],
+      "additionalProperties": false
+    }
+  ]
+}

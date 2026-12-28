@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "app_id": "projection-booth",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {"contact": "BochengYin on GitHub, PALE task #671"},
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": ["projection-booth.release", "projection-booth.input", "projection-booth.checkin"],
+  "capabilities": {"modes": ["synthetic"], "resources": false, "ui": "none", "real_delivery": false},
+  "limitations": [
+    "Synthetic queue and private master metadata only. No media encoding or external publication.",
+    "A trusted task host supplies verified inputs and delivery evidence via Infra events."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

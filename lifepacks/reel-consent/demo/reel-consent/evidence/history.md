@@ -1,0 +1,5 @@
+# History audit
+
+The base seed contains **308 distinct Sydney dates** before the request at 2026-12-13T16:00:00+11:00. Union the day column of school_log() with the dates in World().view_file()['records'] before any clock advance. The 300 school dates span 21 April 2025 through 11 December 2026. The ten distinct project dates add eight days to this range. Room attendance and the course guide reuse school dates. Paperwork, the pledge and signed scans determine the exclusions. The later recut belongs to the runtime event stream.
+
+[User history](../../../tasks/reel-consent/context/user/history.json) references the [workspace seed](../../../tasks/reel-consent/environment/workspace/desk/seed.json). The [generator](../../../adapter/scenario.py) is authoritative. Count dates once across all selected sources. The actor has only the operation surface and cannot inspect the generator. The [unit suite](../../../adapter/test_scenario.py) checks the history and/or its delivery. No prior unscripted conversation or model memory is loaded.

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "account_id": {"type": "string", "minLength": 1, "maxLength": 100},
+    "owner_person_id": {"type": "string", "minLength": 1, "maxLength": 100},
+    "start": {"type": "string", "format": "date-time"},
+    "queue": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+    "audiences": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {"type": "string", "minLength": 1, "maxLength": 100},
+        "uniqueItems": true,
+        "minItems": 1
+      }
+    },
+    "batches": {"type": "array", "items": {"type": "object"}},
+    "releases": {"type": "array", "items": {"type": "object"}},
+    "inputs": {"type": "array", "items": {"type": "object"}},
+    "sheets": {"type": "array", "items": {"type": "object"}},
+    "jobs": {"type": "array", "items": {"type": "object"}},
+    "dispatches": {"type": "array", "items": {"type": "object"}},
+    "receipts": {"type": "array", "items": {"type": "object"}}
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "start",
+    "queue",
+    "audiences",
+    "batches",
+    "releases",
+    "inputs",
+    "sheets",
+    "jobs",
+    "dispatches",
+    "receipts"
+  ],
+  "additionalProperties": false
+}
