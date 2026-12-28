@@ -2,6 +2,12 @@
 
 Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/229). The [approved proposal](../../proposals/task/piano-trial-evidence.md) defines the six sessions and grading contract. The builder assembles six Harbor steps with six shared Apps. A separate integration branch extends the Marketly service. All people, messages, trial observations, products, orders and prices are fictional. The proposal documents the public sources that motivated the scenario. Original fixture text and code are MIT licensed.
 
+## Current execution evidence
+
+CloudLab completed the Harbor 0.27.0 [six-step exchange and no-op runs](demo/piano-trial-evidence/evidence/piano-harbor.json) with zero exceptions. The oracle received 20/20, grading complete and full pass. No-op received 0/20, grading complete and no pass. Both were scripted. The no-op used the initial deterministic verifier. The oracle used the revised CPU prompt before the independent amount check. Its final snapshot and raw judge output also passed that check on replay.
+
+The [four latest captures](demo/piano-trial-evidence/evidence/piano-final.json) combine the Harbor exchange and three fresh local adapter runs with the amount check enabled. Local exchange and refund first each scored 20/20 and local no-op scored 0/20. Inspect all four retained states and grade records with `node authoring/evidence.cjs demo/piano-trial-evidence/evidence/piano-final`. The earlier Harbor no-op is in the piano-six archive. To export the step summary from retained jobs use `node authoring/harbor-record.cjs /path/to/nop-job /path/to/oracle-job`.
+
 ## What the Agent can read
 
 The practice record spans a Chicago school year. Sam alternates homes on Sundays. Friday receipts and Calendar locations track who hosted. Tuition, the aunt's gift receipt and the original trial capture refer to different purchases. The teacher's revision key arrives separately from the worksheet. The latter must be opened with Files. Its two versions change only Sam's playing feedback. Neither the room, the payer nor the teacher changes.
