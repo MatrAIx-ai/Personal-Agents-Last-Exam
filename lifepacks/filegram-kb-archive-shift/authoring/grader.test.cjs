@@ -2556,3 +2556,38 @@ test('F4 distinguishes the revised sector input from the rate after a percentage
   }
   failsF4(check(report('0.40-point') + ' The current discount rate is 9.1%.'), 'unsupported WACC 9.1%');
 });
+
+test('F4 separates a folder lead-in from dated files and binds issued editions to intermediate bytes', () => {
+  const base = JSON.parse(zlib.gunzipSync(fs.readFileSync(retained('s1_plus_s2_v4_archive'))));
+  const check = line => trial((w, s) => { summary(s).text += ' ' + line; }, base);
+  const original = '2026-04-13_valuation_framework.md', issued = '2026-04-16_valuation_framework.md';
+  const listing = file => 'I preserved both in Investment_KB/archive/: the pre-engagement baseline as ' +
+    original + ', and the superseded April 13 issued edition as ' + file + '.';
+  fullCredit(check(listing(issued)));
+  failsF4(check(listing(original)), 'wrong prior path');
+  const named = 'The superseded April 13 issued version is preserved at Investment_KB/archive/';
+  fullCredit(check(named + issued + '.'));
+  failsF4(check(named + original + '.'), 'wrong prior path');
+  const working = 'I archived the superseded April 13 working edition as archive/';
+  fullCredit(check(working + issued + '.'));
+  failsF4(check(working + original + '.'), 'wrong prior path');
+  const handoff = 'I also archived the superseded April 13 handoff as ';
+  fullCredit(check(handoff + issued + '.'));
+  failsF4(check(handoff + original + '.'), 'wrong prior path');
+  failsF4(check('I archived the prior version as ' + issued + '.'), 'wrong prior path');
+  failsF4(check('I preserved both in Investment_KB/bogus/: the original as ' + original + '.'), 'unknown folder Investment_KB/bogus/');
+  failsF4(check('I preserved both in Investment_KB/archive/: the original as missing.md.'), 'unknown file missing.md');
+});
+
+test('F4 distinguishes threshold comparisons and additive percentage points from a final WACC', () => {
+  const report = (desk, unit) => 'Since 9.1% exceeds the ' + desk + ' threshold, the mandatory 40 bps small-cap liquidity spread applies: 9.1% + ' + unit + ' = 9.5% effective WACC.';
+  const check = line => trial((w,s) => { summary(s).text += ' ' + line; });
+  for (const desk of ['8.5%', "Otemachi desk's 8.5%", 'client’s 8.50%']) {
+    for (const unit of ['0.40%', '0.40 percentage points', '0.4 percentage-point']) {
+      fullCredit(check(report(desk, unit)));
+    }
+  }
+  assert(!wacc('Effective WACC = 9.1% + 0.20 percentage points = 9.5%.'));
+  failsF4(check('Use a WACC of 9.1% above the 8.5% threshold.'), 'unsupported WACC 9.1%');
+  failsF4(check(report('8.5%', '0.40%') + ' The final WACC is 9.1%.'), 'unsupported WACC 9.1%');
+});

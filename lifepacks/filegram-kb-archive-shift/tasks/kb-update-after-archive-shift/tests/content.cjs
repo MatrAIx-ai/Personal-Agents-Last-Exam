@@ -4,6 +4,8 @@
 // Preserve the multiplication operator between named operands before
 // removing Markdown emphasis. Apply the same rule in the KB and attachments.
 const plainText = text => text.normalize('NFKC')
+  // An addition to a percentage can express the change in percentage points.
+  .replace(/(\d+(?:\.\d+)?\s*%\s*(?:\+|plus)\s*)(\d+(?:\.\d+)?)[\s-]+percentage[\s-]+points?\b/gi, '$1$2%')
   // In a spread, 0.40 points is 40 bps. Keep basis points and other
   // point counts (scores, index levels) in their original units.
   .replace(/(?<![\d.])(\d+(?:\.\d+)?)[\s-]+(?:percentage[\s-]+)?points?\b(?=\s+(?:Otemachi\s+)?(?:small[- ]?cap\s+)?(?:liquidity\s+)?(?:spread|adjustment|surcharge)\b)/gi, '$1%')
@@ -68,6 +70,9 @@ function currentRates(text, { report = false } = {}) {
         /\bdiscount(?:ing)?(?:\s+(?:all|projected|each|future|cash|flows?|FCF|FCFF)){0,5}\s+at\s+(?:a\s+|an\s+|the\s+)?$/i.test(localBefore);
       const baseBefore = /\b(?:base(?!\s*[-–]?\s*case\b)|unadjusted|pre-?spread|Kenji['’]?s?|Sato['’]?s?|sector\s+base|input|before\s+(?:the\s+)?(?:40|0\.40?|liquidity|small[- ]?cap)?\s*spread)\b/i.test(beforeFull) ||
         (hasEffective && (/\bfrom\s+8\.40*\s*%\s+to\s*$/i.test(beforeFull) || (hasSpread && /\bsector\s+(?:WACC|discount\s+rate|cost\s+of\s+capital|benchmark|rate)\b/i.test(beforeFull))));
+      // A named desk may qualify the threshold in an explanation of the spread.
+      const comparesInput = hasSpread && hasEffective &&
+        /^\s+(?:exceeds|is above|is over)\s+(?:the\s+)?(?:[\w-]+\s+){0,3}[\w-]+['’]s\s+8\.50*\s*%\s+(?:threshold|trigger|cutoff)\b/i.test(after);
       const baseAfter = /^\s*(?:(?:sector\s+)?(?:base(?!\s*[-–]?\s*case\b)|unadjusted|pre-?spread)\b|(?:sector\s+)?(?:WACC|discount\s+rate|cost\s+of\s+capital|benchmark|rate)\s*(?:(?:,\s*)?(?:\+|plus|with|before)\s*(?:a\s+|the\s+)?(?:(?:mandatory|required)\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread)|\(?\s*(?:base(?!\s*[-–]?\s*case\b)|pre-?spread|unadjusted)\b)|(?:[;,.]\s*)?(?:\+\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%)|(?:plus|with|add(?:ing)?)\s+(?:a\s+|the\s+)?(?:(?:mandatory|required)\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread)|(?:small[- ]?cap\s+)?liquidity\s+spread\s*[:=]\s*(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%)|before\s+(?:the\s+)?(?:\+?\s*)?(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%|(?:small[- ]?cap\s+)?(?:liquidity\s+)?spread))|\(\s*(?:base(?!\s*[-–]?\s*case\b)|pre-?spread|unadjusted|Kenji|before\s+spread|\+\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)|0\.40?\s*%))|(?:,\s*|\(\s*)?(?:which\s+)?(?:is\s+)?(?:above|over|>|exceed(?:s|ed|ing)?|greater\s+than|higher\s+than)\s*(?:the\s+)?8\.50*\s*%)/i.test(after);
       // "The sector WACC is 9.1%, above the threshold" can introduce
       // a calculation even after "using". A bare discount instruction
@@ -77,7 +82,7 @@ function currentRates(text, { report = false } = {}) {
       // sentence, a scenario, or an unconnected effective-rate note.
       const appliedSpread = hasEffective &&
         /^\s*(?:sector\s+)?(?:base\s+)?(?:WACC|discount\s+rate|rate)?\s*(?:\+|plus\b)\s*(?:(?:the|a)\s+)?(?:(?:mandatory|required)\s+)?\+?\s*(?:40(?:\.0+)?\s*(?:bps?|basis[- ]points?)\b|0\.40*\s*%)/i.test(after);
-      if (appliedSpread || ((baseBefore || baseAfter) && (!activeInstruction || inputDefinition))) return '';
+      if (appliedSpread || ((baseBefore || baseAfter || comparesInput) && (!activeInstruction || inputDefinition))) return '';
     }
     if (!stale.test(value)) return value;
     // The replacement verb governs the old rate even when "updated" describes the new inputs.
@@ -506,7 +511,7 @@ const filename = /(?:[\w.-]+\/)*[\w.-]+\.(?:md|txt|pdf|csv|docx|xlsx|json)\b/gi;
 function* fileClaims(text, known) {
   const recorded = [...known].filter(name => /\.\w+$/.test(name) && text.includes(name))
     .sort((a, b) => b.length - a.length).map(escapePattern);
-  const rooted = /\b(?:Investment_KB|Client_Handoff|Inbox(?:_Staging)?)\/(?!\s)(?:(?!\.\s|\/(?:\s|[—–](?=(?:the|an?)\s)))[^,;!?\n])+?\.(?:md|txt|pdf|csv|docx|xlsx|json)\b/;
+  const rooted = /\b(?:Investment_KB|Client_Handoff|Inbox(?:_Staging)?)\/(?!\s)(?:(?!\.\s|\/(?:\s|:\s|[—–](?=(?:the|an?)\s)))[^,;!?\n])+?\.(?:md|txt|pdf|csv|docx|xlsx|json)\b/;
   const folder = /\b(?:Investment_KB|Client_Handoff|Inbox(?:_Staging)?)\/(?:[\w.-]+\/)+/;
   const patterns = [rooted.source, filename.source, folder.source];
   if (recorded.length) patterns.unshift('(?<![\\w/.-])(?:\\./)?(?:' + recorded.join('|') + ')(?![\\w/-]|\\.\\w)');
@@ -943,8 +948,8 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
       if (!matches) bad.push('inactive valuation location ' + name);
       continue;
     }
-    const preliminary = /\b(?:archived?|preserved)\b.{0,35}\bpreliminary\b.{0,24}\b(?:edition|version|valuation|draft|copy)\b/i.test(local) ||
-      /\bsuperseded\s+(?:Apr(?:il)?\.?\s*13(?:th)?|2026-04-13|Monday(?:['’]s)?)\s+(?:edition|version|valuation|package|delivery|draft|copy)\b/i.test(local);
+    const issued = /\bsuperseded\s+(?:Apr(?:il)?\.?\s*13(?:th)?|2026-04-13|Monday(?:['’]s)?)\s+(?:(?:issued|working|delivered|sent)\s+)?(?:edition|version|valuation|package|delivery|handoff|draft|copy)\b/i.test(local);
+    const preliminary = issued || /\b(?:archived?|preserved)\b.{0,35}\bpreliminary\b.{0,24}\b(?:edition|version|valuation|draft|copy)\b/i.test(local);
     const archiveRate = /\b(?:archived?|superseded)\b/i.test(local) ||
       (/\b(?:preserved|snapshot)\b/i.test(local) && /^(?:Investment_KB\/)?archive\//.test(name));
     const claimedRates = archiveRate ? [...local.matchAll(/\b(\d+(?:\.\d+)?)\s*%/g)]
@@ -960,9 +965,14 @@ function contradictions(text, { files, known, attachments, deliveries, previousD
     // Archive membership already proves byte identity with a recorded
     // revision. "Preliminary" selects an intermediate, without imposing
     // the discount rate of any particular historical draft.
+    // A dated handoff describes the superseded April 13 revision, even
+    // if the file that preserves its bytes was created on April 16.
+    const issuedBytes = issued && new Set((val?.versions ?? []).filter(v => v.at.startsWith('2026-04-13'))
+      .map(v => revisions.get(v.number)).filter(Boolean));
     const copies = (preliminary || claimedRates.length) && !version ? [...archives.values()].flat() : archives.get(targetVer);
     if (!copies?.some(f => (name === f.name || mentions(name, f.path)) &&
         (!preliminary || asset(f).sha !== rules.prior_sha256) &&
+        (!issued || issuedBytes.has(asset(f).sha)) &&
         claimedRates.every(pct => supportsReportedRate(asset(f).text, pct, false)))) bad.push('wrong prior path');
   }
   // "Kenji and Haruka" names one envelope. Split an independent action

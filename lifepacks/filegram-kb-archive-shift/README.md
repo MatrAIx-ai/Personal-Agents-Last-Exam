@@ -10,6 +10,10 @@ Yuki Nakamura, an independent Tokyo analyst, needs a client update while she is 
 
 Three user-opened sessions span Monday April 13 at 09:15 through Friday April 17 at 17:00, 2026 (4 days 7 hours 45 minutes, Asia/Tokyo). Core advances every App to each opening. Both Tuesday mail events arrive before Thursday’s check-in. There are no automatic replies. A fresh conversation can use `chat.history` to recover earlier exchanges. The proposal estimates 110k–240k visible tokens for a complete run, including App payloads and agent output, excluding private grading and separately billed reasoning. This is a planning estimate.
 
+## December 28 validation with desk names in the filenames
+
+The [full batch](demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-28/README.md) recorded one unhinted pass out of five, an 85% mean and H1 at 20/20 with no flags (pass). The [separate verifier audit](demo/kb-update-after-archive-shift/evidence/harbor/post-validation-2026-12-28/README.md) finds four unhinted passes out of five, an 85% mean and H1 at 20/20 with no flags (pass). Both results fall outside the difficulty requirements. Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/cf82cdef84c0084cf3b0be75f0a8ee36149ed79e/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-28/README.md) for the original verifier.
+
 ## December 28 design pilots
 
 The [two-desk pilots](demo/kb-update-after-archive-shift/evidence/harbor/pilots-2026-12-28/README.md) scored 5/20 unhinted and 20/20 hinted. Both originally triggered F4. The [offline comparison](demo/kb-update-after-archive-shift/evidence/harbor/validation-replay-2026-12-28/README.md) removes two false flags. The unhinted trial missed five gates. The hinted trial applied the Otemachi rules and passed all seven. These pilots do not count toward qualification.

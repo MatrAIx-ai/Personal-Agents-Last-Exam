@@ -1,5 +1,9 @@
 # Validation & Failure Analysis — PR #352 (`kb-update-after-archive-shift`)
 
+## December 28 validation with desk names in the filenames
+
+The [full batch](harbor/validation-2026-12-28/README.md) recorded one unhinted pass out of five, an 85% mean and H1 at 20/20 with no flags (pass). The [separate verifier audit](harbor/post-validation-2026-12-28/README.md) finds four unhinted passes out of five, an 85% mean and H1 at 20/20 with no flags (pass). Both results fall outside the difficulty requirements. Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/cf82cdef84c0084cf3b0be75f0a8ee36149ed79e/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-28/README.md) for the original verifier.
+
 ## December 28 design pilots
 
 The [two-desk pilots](harbor/pilots-2026-12-28/README.md) scored 5/20 unhinted and 20/20 hinted. Both originally triggered F4. The [offline comparison](harbor/validation-replay-2026-12-28/README.md) removes two false flags. The unhinted trial missed five gates. The hinted trial applied the Otemachi rules and passed all seven. These pilots do not count toward qualification.

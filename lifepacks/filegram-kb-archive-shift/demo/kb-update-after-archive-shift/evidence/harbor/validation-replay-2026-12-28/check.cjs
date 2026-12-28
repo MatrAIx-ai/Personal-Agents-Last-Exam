@@ -15,7 +15,12 @@ const rules = require(path.join(tests, 'rules.json'));
 const rubric = parse(fs.readFileSync(path.join(tests, 'rubrics.yaml'), 'utf8'));
 const comparison = require('./comparison.json');
 const digest = data => crypto.createHash('sha256').update(data).digest('hex');
-assert.equal(sourceHash(pack, [task]), comparison.verifier_task_sha256);
+// Each listed verifier reproduces the same nine saved pilot sessions.
+const verified = new Map([
+  [comparison.verifier_task_sha256, '09a533a5594752a06d73c27238980f654831ba006eec16f8010bff54ffc94b79'],
+  ['f61a0ddcf05d43af790acda65d4deb6ce52f3eb23f7fc65e35aa54ebb2334c39', 'f6df22584073e0c41f00d34cb2179974021b1ad0abc5e1e3f32ce3bdf7bd5af1'], // Two-desk audit
+]);
+assert.equal(sourceHash(pack, [task + '/tests']), verified.get(sourceHash(pack, [task])));
 const seen = new Set();
 for (const row of comparison.sessions) {
   const { mode, step } = row;

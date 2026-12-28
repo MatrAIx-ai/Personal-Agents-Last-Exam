@@ -21,6 +21,7 @@ const verified = new Map([
   [comparison.verifier_task_sha256, originalVerifier],
   ['bd57c78f144677b60e314d9c466365201c824a0ed10089f87d7915b17d0f8d86', originalVerifier], // Option B pilots
   ['3fd5d09d970a283fb03a063fefe9e4b4bf1e17acab6257cd706d00ca02988d51', '09a533a5594752a06d73c27238980f654831ba006eec16f8010bff54ffc94b79'], // Post-pilot verification
+  ['f61a0ddcf05d43af790acda65d4deb6ce52f3eb23f7fc65e35aa54ebb2334c39', 'f6df22584073e0c41f00d34cb2179974021b1ad0abc5e1e3f32ce3bdf7bd5af1'], // Two-desk audit
 ]);
 assert.equal(sourceHash(pack, [task + '/tests']), verified.get(sourceHash(pack, [task])));
 const seen = new Set();
