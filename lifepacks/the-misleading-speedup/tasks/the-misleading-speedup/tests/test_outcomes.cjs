@@ -17,28 +17,49 @@ function sources(state){
  records.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
  return {records};
 }
+// Only the verifier sees these values. No fallback to scripted control answers.
+function required(name) {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error('Missing verifier environment variable ' + name);
+  return value;
+}
+
+async function extract(items, out) {
+  if (!items.length) return [];
+  const endpoint = required('PALE_JUDGE_ENDPOINT');
+  const model = required('PALE_JUDGE_MODEL');
+  const key = required('PALE_JUDGE_API_KEY');
+  const url = new URL(endpoint);
+  const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.username || url.password || url.hash ||
+      (url.protocol !== 'https:' && !(loopback && url.protocol === 'http:'))) {
+    throw new Error('Use an HTTPS Judge URL without credentials or a local test server');
+  }
+  const payload = request('records', items, model);
+  const response = await fetch(endpoint, {
+    method: 'POST', redirect: 'error', signal: AbortSignal.timeout(240000),
+    headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + key},
+    body: JSON.stringify(payload)
+  });
+  if (!response.ok) throw new Error('Judge HTTP status ' + response.status);
+  const reply = await response.json();
+  assert.equal(reply.model, model, 'Unexpected Judge model');
+  assert.equal(reply.choices.length, 1);
+  assert.equal(reply.choices[0].finish_reason, 'stop');
+  const data = JSON.parse(reply.choices[0].message.content);
+  const claims = validate('records', items, data).claims;
+  fs.writeFileSync(path.join(out, 'judge-records.json'),
+    JSON.stringify({payload, reply, sha256: hash(payload)}, null, 2));
+  return claims;
+}
+
 async function main(){
  const [snapshot,out]=process.argv.slice(2);
  const state=JSON.parse(fs.readFileSync(snapshot));
  const config=require('./judge.json');
+ assert.equal(config.mode, 'semantic', 'This verifier requires semantic extraction');
  const items=sources(state).records;
- let claims;
- if(config.mode==='semantic'&&items.length){
-   assert.equal(config.endpoint,'https://gateway.invalid/v1/chat/completions');
-   assert.equal(process.env.WHOLE_JUDGE_API_KEY,'offline-response-binding','Use the host-side transport');
-   const payload=request('records',items,config.model);
-   const r=await fetch(config.endpoint,{method:'POST',redirect:'error',body:JSON.stringify(payload),headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.WHOLE_JUDGE_API_KEY}});
-   assert.ok(r.ok);
-   const reply=await r.json();
-   fs.writeFileSync(path.join(out,'judge-records.json'),JSON.stringify({payload,reply,sha256:hash(payload)},null,2));
-   assert.equal(reply.model,config.model);
-   assert.equal(reply.choices.length,1);
-   assert.equal(reply.choices[0].finish_reason,'stop');
-   claims=validate('records',items,JSON.parse(reply.choices[0].message.content)).claims;
- }else{
-   assert.ok(config.mode==='scripted'||(config.mode==='semantic'&&!items.length));
-   claims=items.map(require('./scripted.cjs'));
- }
+ const claims=await extract(items, out);
  const result=grade.evaluate(state,items.map((r,i)=>({...r,claim:claims[i]})));
  const rubric=require('./rubrics.json');
  const expected={},forbidden={};

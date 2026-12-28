@@ -18,7 +18,25 @@ assert.equal(doc.inputs_sha256,sha(ev+'/inputs.json'));
 const locked=read(ev+'/inputs.json');
 const files=read(root+'/manifest.json').files;
 // Keep the historical run ledger intact. Check all runtime files against that ledger.
-// Only distribution helpers differ. New control exports bind every current file directly.
+// Bind the four packaging changes to both versions. New exports use current hashes.
+const updated = {
+  "tasks/the-misleading-speedup/tests/judge.json": [
+    "3772d286b87cee57d23c36cb6ad584c53b5dc690fcc54b1e8d53b23f00dc29e1",
+    "a942e6c4419f32e125c817ad0231d77a3303a95a0b4869a014f324868c8eccd8"
+  ],
+  "tasks/the-misleading-speedup/tests/test_outcomes.cjs": [
+    "0e9b30922c77cdc08a304a50bb07706050849c6f1178150b64dccf45f47b2c51",
+    "d3d83e9ded5c0c2da9b6ac29c53398a06702a4176bf078e59e2b456590e2be60"
+  ],
+  "tasks/the-misleading-speedup/tests/rubrics.yaml": [
+    "818fa62200734bbd45e6bea9f5faa5306fdab87bed9e24ee83eaea875798fca0",
+    "9d8b924b2601430ec8eccf2fe6c5cb93200eb5a3ad23414e8fd8bea64cca1521"
+  ],
+  "validation/transport.cjs": [
+    "e9610b50bdad04aa286129526a2edc32b0f63bc8c5fce84794af6690b8890dd4",
+    "1b290aa839f05e99a9d4fd440a671f636f13f52be90482f7ff2ccb85586ce777"
+  ]
+};
 const current=Object.keys(files).filter(n=>/^(tasks|validation|authoring)\//.test(n)).sort();
 const recorded=doc.inputs_sha256==='fe688a0fbaa2ab436dcf7e012b1f019c66ce459a2a2f2d861140fef8b54830c5';
 const omitted=new Set(['validation/history-regression.py','validation/v44-input.json']);
@@ -28,7 +46,9 @@ assert.deepEqual(Object.keys(locked).filter(n=>!recorded||!omitted.has(n)).sort(
 for(const file of current){
  const actual=sha(path.join(root,file));
  assert.equal(actual,files[file],file);
- if(recorded && file==='validation/README.md')assert.equal(actual,'f13418ed58840e760ea92dfc11878584ab493a7747a56683138e5c3baeda56b4',file);
+ if(recorded && Object.hasOwn(updated,file)){
+   assert.deepEqual([locked[file],actual],updated[file],file);
+ }else if(recorded && file==='validation/README.md')assert.equal(actual,'f13418ed58840e760ea92dfc11878584ab493a7747a56683138e5c3baeda56b4',file);
  else if(!recorded||!revised.has(file))assert.equal(actual,locked[file],file);
 }
 // Resolve shared files referenced by the published v46 preparation records.
