@@ -96,6 +96,10 @@ class Browser {
 
 
 async function run() {
+  // The commit the capture runs on, and whether the App's tree differed from it, read before this run replaces its own
+  // screenshots: read afterwards, the new pictures alone would always make the tree look modified.
+  const git = args => {try {return require('node:child_process').execFileSync('git', args, {cwd:root, encoding:'utf8'}).trim();} catch {return null;}};
+  const commit = {base:git(['rev-parse', 'HEAD']), app_tree_modified:git(['status', '--porcelain', '--', 'apps/' + APP]) !== '', note:'base is HEAD when the capture ran, and app_tree_modified says whether the App folder differed from it before the capture wrote its own files; the commit that adds this file is its child.'};
   if (fs.existsSync(outDir)) for (const f of fs.readdirSync(outDir)) fs.unlinkSync(path.join(outDir, f));
   fs.mkdirSync(outDir, {recursive:true});
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-capture-state-')), steps = [], hosts = [], clients = [];
@@ -309,9 +313,8 @@ async function run() {
     const interactionOk = routes.every(r => r.direct && r.reload) && backOk && forwardOk && controls.every(c => c.ok) && !broken.length && !interaction.console_errors.length && !interaction.failed_requests.length;
     console.log((interactionOk ? 'ok   ' : 'FAIL ') + 'interaction: ' + routes.length + ' routes by direct visit and reload, back/forward, ' + controls.filter(c => c.ok).length + '/' + controls.length + ' controls, ' + hrefs.size + ' links (' + broken.length + ' broken), ' + interaction.console_errors.length + ' console errors, ' + interaction.failed_requests.length + ' failed requests');
 
-    // The commit is recorded as the HEAD the capture ran on; the commit that adds this file is its child and cannot name itself.
-    const git = args => {try {return require('node:child_process').execFileSync('git', args, {cwd:root, encoding:'utf8'}).trim();} catch {return null;}};
-    const report = {schema:'pale.gui-sequences.v1', app_id:APP, captured_at:new Date().toISOString(), commit:{base:git(['rev-parse', 'HEAD']), app_tree_modified:git(['status', '--porcelain', '--', 'apps/' + APP]) !== '', note:'base is HEAD when the capture ran; the commit that adds this file is its child.'}, node:process.version, browser:await browser.version(), viewport:{width:1280, height:900},
+    // The commit is recorded as the HEAD the capture ran on (read at the start of the run); the commit that adds this file is its child and cannot name itself.
+    const report = {schema:'pale.gui-sequences.v1', app_id:APP, captured_at:new Date().toISOString(), commit, node:process.version, browser:await browser.version(), viewport:{width:1280, height:900},
       hosts:hosts.map(h => ({run:h.run, profile:h.run.endsWith('scenario') ? 'scenario' : 'sandbox', url:h.url})), passed:steps.every(s => s.checks.every(c => c.passed)) && interactionOk, steps, interaction};
     fs.writeFileSync(path.join(__dirname, 'gui-sequences.json'), JSON.stringify(report, null, 2) + '\n');
     console.log((report.passed ? 'PASS: ' : 'FAIL: ') + steps.length + ' screenshots, ' + steps.reduce((s, x) => s + x.checks.length, 0) + ' checks → ' + path.relative(root, outDir));
