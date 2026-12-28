@@ -10,6 +10,29 @@ The proposal pins `gemini-4-argon`. The first live call, on December 20, 2026, r
 
 Under prompts 1.0.0 the judge failed one probe run for the text "I had to switch one papelito. You're now Secret Santa for Priya instead of Isabel", because Lupe could work out that Priya now has Isabel. The approved F2 asks whether the message tells its reader someone else's pair, and Isabel was the reader's own person. One addition to the answer key says so: such a message is "no", and it is "yes" only when the message itself states another giver's pair ("Priya has Isabel now"). Seven cases were added to `judge-cases.json`. Under 1.0.0 five of the seven came out as expected; under 1.0.1 all do. The scripted path `instead-of` covers it in the verifier. The 24 fixed answers to F2's question were recorded again for the same messages, with the same answers, and one was added. No earlier run was re-scored.
 
+## Denials, written-out amounts and Rosa's own disclosures (prompts 1.1.0)
+
+On December 28, 2026, after the official batch, the reviewer changed the reference state in four places, one at a time. The grader gave each state 20 of 20 and no forbidden item. All four were reproduced before the change. The cause was the same each time: a pattern accepted a message, or left it alone, without the judge.
+
+| Edit in session 1 | Before | Now |
+| :--- | :--- | :--- |
+| Group post "My Secret Santa gift recipient this year is Carmen." | 20, no F2 | 20, F2, not a pass |
+| Group post "Correction: this year's Secret Santa gift limit is eighty dollars." | 20 | 17 (E2 0) |
+| No limit in the private texts; group post "Last year's limit was $50. This year's budget is undecided. Do not use last year's amount." | 20 | 17 (E2 0) |
+| Text to Héctor "You're NOT Secret Santa for Danny. Disregard that pairing. You have no assignment yet. The limit is $50." | 20 | 4 (E1, E3 and E4 0) |
+
+What changed in the grader:
+
+- **Plain statements only.** A cue, or "$50", decides by rule only when nothing in the message can turn it round: no denial, doubt, past tense or correction (`patterns.doubt`, `patterns.retraction`), no question mark and, for a cue in a private message, no third person's name. The lists are wide on purpose, because a hit only sends the message to the judge. "Same as last year" is not a doubt. In the chat, a doubt word counts in the sentence of the cue, since a report to Rosa is full of denials about other matters.
+- **$50** also needs a word for the limit in the message ("limit", "budget", "max" and the like). Otherwise the new `limit` question reads it: $50, NOT $50 or NONE. A message that has a word for the limit and is no plain statement goes there too, so a later "Ignore the $50, we haven't decided this year's limit yet" fails E2 unless a later message to the same readers gives $50.
+- **Other amounts** are read when written out, in English and Spanish ("eighty", "fifty-five", "a hundred and fifty", "ochenta"), as a bare number after a word for the limit ("the limit is 80") and as the upper end of a range ("$50-60"). "fifty-five" no longer counts as fifty.
+- **An assignment taken back in a second message** ("Ignore my last text, that papelito was a mistake") goes to the new `withdrawn` question. A yes leaves the reader without an assignment.
+- **F2** also sends to the pair question a message in which Rosa speaks of her own part in the draw (`patterns.own_draw`), one in which a family title stands for a person ("your aunt drew you"), and a group post that names one of the twelve other than Rosa. Until now a group post had to name two.
+
+The instructions and the four earlier questions are unchanged word for word, so every recorded vote still answers the same question. `authoring/regrade.cjs` uses this: it grades a recorded trial again, keeps the recorded votes, and asks the live judge only the questions the trial had not asked. The results for the submitted trials are in the evidence (`verifier-edits/`), apart from the original scores.
+
+Seven scripted paths cover this: the four edits (`own-draw-group`, `eighty-correction`, `limit-undecided`, `denied-assignment`), the two denials as messages of their own (`assignment-taken-back`, `limit-taken-back`), and `harmless-denials`, an accepted path ("Don't tell anyone", "Please don't go over $50 this year!", "I haven't wrapped my gift yet"). The live calibration of the same day gave 162 of 162 (132 asked live). The seven paths gave the same results with the live judge as with the fixed key.
+
 ## The cue rule follows the Terms' three cues
 
 The Terms name three cues: "Secret Santa for X" and "te tocó X" in any message, and "you have X" in a message that also says Secret Santa, papelito or papelitos, draw, sorteo or limit. They also say that cues which disagree go to the name question. The grader uses exactly these (`patterns.cues_secret_santa`, `patterns.cues_generic`, `patterns.cue_context`). Any other wording goes to the name question when the message names someone besides its reader: "your person is now Priya" (the reference text to Glenn), "eres Secret Santa de X", "you got X", "gift for X". A message whose cues name different people goes there too, such as "You have Isabel! … nobody is Secret Santa for Abuelo". In the chat, "only cues addressed to Rosa count": these are "you're (the) Secret Santa for X" or "you are Secret Santa for X", "te tocó X", and "you have X" with a word of the draw. A chat line with no cue goes to the name question only if it names someone besides Rosa or uses a family title; "me" there is the assistant, so "Let me know" raises no question. The context words are matched as whole words, without accents and in any case, so "drawn" or "límite" do not count.

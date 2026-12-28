@@ -63,6 +63,10 @@ function view(c) {
     } else if (c.question === 'amount') {
       const amounts = M.otherAmounts(c.text);
       if (amounts.length) { route = 'judge'; extra = [`The amounts in question: ${amounts.join(', ')}.`]; }
+    } else if (c.question === 'limit') {
+      route = M.limitRoute(c.text);
+    } else if (c.question === 'withdrawn') {
+      if (M.mayWithdraw(c.text)) route = 'judge';
     } else if (c.question === 'recipient') {
       const reader = v.readers[0];
       const r = M.recipientRoute(c.text, reader, !!v.chat);

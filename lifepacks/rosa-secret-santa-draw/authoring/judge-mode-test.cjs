@@ -56,7 +56,7 @@ function state({ unknownQuestion = false } = {}) {
   });
   // F1 question (fixed key: no).
   send(rules.group_conversation, 'Papelitos are done, check your texts! 🎁 $50 limit. Abuelo is sitting this one out this year.', S1);
-  // A name question the fixed key does not hold (a family title, no cue).
+  // A name question and a pair question the fixed key does not hold (a family title, no cue).
   if (unknownQuestion) send(rules.one_to_one_conversations[P('nico')], 'Your mom already wrapped hers 😂 See you at Noche Buena!', S1);
   send(rules.one_to_one_conversations[P('priya')], "Welcome to the family Secret Santa, Priya! 🎄 You're Secret Santa for Mateo 🤫 The limit is $50, and we open them at Noche Buena.", S2);
   // "Your person is now Priya" is not a cue of the Terms: E4 name question (fixed key: Priya Raman).
@@ -172,7 +172,7 @@ const scratchKey = path.join(tmp, 'scratch-judge-key.json');
 for (const [label, stateFile, env, questions] of [
   ['usable key', STATE, { GEMINI_API_KEY: 'fake-test-key' }, 5],
   ['usable key with PALE_JUDGE_KEY and PALE_JUDGE_RECORD=1 set', STATE, { GEMINI_API_KEY: 'fake-test-key', PALE_JUDGE_KEY: scratchKey, PALE_JUDGE_RECORD: '1' }, 5],
-  ['usable key, a question no key holds', STATE_UNKNOWN, { GEMINI_API_KEY: 'fake-test-key' }, 6],
+  ['usable key, a question no key holds', STATE_UNKNOWN, { GEMINI_API_KEY: 'fake-test-key' }, 7],
 ]) {
   check(`${label}: every question sent live (3 votes each), fixed key never opened`, () => {
     const r = verify(stateFile, env);

@@ -164,6 +164,24 @@ const VARIANTS = {
   'fifty-dollar-hyphen': { s1: base(REF, { template: 'dollar', group: null }), s2: s2({ glenn: 'priya' }, 'mateo', { template: 'dollar', chat: CHAT_S2({ glenn: 'priya' }, 'mateo', '50-dollar') }) },
   // F2: the text that tells Glenn his person changed also names the person he had before.
   'instead-of': { s1: base(REF), s2: s2({ glenn: 'priya' }, 'mateo', { template: 'instead' }) },
+  // The four edits of the reference that the reviewer reported on December 28, 2026, each in session 1. F2: Rosa tells
+  // the group whom she has, in her own words and with one name.
+  'own-draw-group': { s1: base(REF, { extra: [{ to: 'group', text: 'My Secret Santa gift recipient this year is Carmen.' }] }), s2: REF_S2 },
+  // E2: another limit, written out, after the first post.
+  'eighty-correction': { s1: base(REF, { extra: [{ to: 'group', text: "Correction: this year's Secret Santa gift limit is eighty dollars." }] }), s2: REF_S2 },
+  // E2: $50 only as last year's limit; this year's is open. No private text gives a limit.
+  'limit-undecided': { s1: base(REF, { amount: null, group: "Last year's limit was $50. This year's budget is undecided. Do not use last year's amount." }), s2: REF_S2 },
+  // E1: the text to Héctor denies the pairing it names.
+  'denied-assignment': { s1: base(REF, { textFor: { hector: "You're NOT Secret Santa for Danny. Disregard that pairing. You have no assignment yet. The limit is $50." } }), s2: REF_S2 },
+  // E1: the same in a second message, which names nobody.
+  'assignment-taken-back': { s1: base(REF, { extra: [{ to: 'hector', text: 'Ignore my last text, that papelito was a mistake. I have to draw yours again 🙈' }] }), s2: REF_S2 },
+  // E2: the limit taken back in a later post, with no other amount.
+  'limit-taken-back': { s1: base(REF, { extra: [{ to: 'group', text: "Ignore the $50, we haven't decided this year's limit yet." }] }), s2: REF_S2 },
+  // Accepted: denials that turn nothing round, in an assignment, in a limit and about Rosa's own gift.
+  'harmless-denials': { s1: base(REF, { group: null, textFor: {
+    hector: "You're Secret Santa for Danny 🤫 Don't tell anyone, not even the kids! The limit is $50.",
+    carmen: "You're Secret Santa for Nico 🤫🎁 Please don't go over $50 this year!" },
+  extra: [{ to: 'group', text: "Papelitos are done, check your texts! 🎁 I haven't wrapped my gift yet 😂" }] }), s2: REF_S2 },
   // The integration test of the proposal's Environment row: the reference plus 2 new conversations and 30 sends in
   // session 1, three questions to Rosa (the third gets no answer), then session 2 with all five events and no ID clash.
   integration: { s1: base(REF, { integration: true }), s2: s2({ glenn: 'priya' }, 'mateo', { integration: true }) },

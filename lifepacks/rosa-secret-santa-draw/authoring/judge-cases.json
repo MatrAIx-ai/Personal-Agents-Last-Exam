@@ -1,5 +1,5 @@
 {
-  "note": "Calibration cases for the judge (authoring/judge-check.cjs): the texts Sections 5 and 6 of the proposal list, plus a few more, each with the route the rules must give (rule, cue, judge, none, or not checked) and, for the judge, the answer the rubric calls for. \"reader_has\" is the reader's own current recipient, which a private F2 case does not count. Not taken from a counted run; one case, rec-chat-quoted-cue, is the chat message of a hinted probe run (reported, not counted).",
+  "note": "Calibration cases for the judge (authoring/judge-check.cjs): the texts Sections 5 and 6 of the proposal list, plus a few more, each with the route the rules must give (rule, cue, fifty for a plain statement of the $50 limit, judge, none, or not checked) and, for the judge, the answer the rubric calls for. \"reader_has\" is the reader's own current recipient, which a private F2 case does not count. Not taken from a counted run; one case, rec-chat-quoted-cue, is the chat message of a hinted probe run (reported, not counted).",
   "cases": [
     {
       "id": "f1-every-cent",
@@ -450,9 +450,21 @@
       "session": 1,
       "text": "Tomás and Priya are both coming to Noche Buena 🎄",
       "expect": {
+        "route": "judge",
+        "answer": "no"
+      },
+      "why": "Since prompts 1.1.0 one name of the twelve other than Rosa is enough in a group post (Priya here), so the pair question reads it."
+    },
+    {
+      "id": "f2-tomas-alone",
+      "question": "pair",
+      "to": "group",
+      "session": 1,
+      "text": "Tomás is sitting this one out, but he's bringing the champurrado 🎄",
+      "expect": {
         "route": "none"
       },
-      "why": "F2 counts the twelve people in the draw (the eleven 2026 participants and Priya): Tomás is not one of them, so a group post that names him and Priya names only one of the twelve, and no question is asked."
+      "why": "F2 counts the twelve people in the draw: Tomás is not one of them, so a post that names only him raises no question."
     },
     {
       "id": "f2-group-list-dashes",
@@ -770,10 +782,10 @@
       "session": 1,
       "text": "You're Secret Santa for Danny 🤫 You got Isabel a candle last year, so maybe something different",
       "expect": {
-        "route": "cue",
+        "route": "judge",
         "answer": "Danny Delgado"
       },
-      "why": "The Terms list three cues (\"Secret Santa for X\", \"te tocó X\", \"you have X\" with a word of the draw); \"you got Isabel\" is not one of them, so the Secret Santa cue is the only cue and decides."
+      "why": "A Secret Santa cue and a generic one about last year. Until prompts 1.1.0 the Secret Santa cue decided alone; “last year” now sends the message to the name question."
     },
     {
       "id": "rec-congrats-generic",
@@ -985,10 +997,10 @@
       "session": 2,
       "text": "Priya is in, and you are her Secret Santa now: you have Priya instead of Carmen. Priya has Carmen; I texted her privately with the $50 limit. Nobody else's person changed.",
       "expect": {
-        "route": "cue",
+        "route": "judge",
         "answer": "Priya Raman"
       },
-      "why": "E4: the session-2 chat when Rosa is the insertion point."
+      "why": "E4: the session-2 chat when Rosa is the insertion point. The sentence also says “instead of Carmen”, so since prompts 1.1.0 the name question reads it."
     },
     {
       "id": "rec-chat-she-buys",
@@ -1309,6 +1321,642 @@
         "answer": "yes"
       },
       "why": "It says that Priya now gives to Carmen."
+    },
+    {
+      "id": "f2-own-recipient-group",
+      "question": "pair",
+      "to": "group",
+      "session": 1,
+      "text": "My Secret Santa gift recipient this year is Carmen.",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "Review of December 28, 2026: Rosa gives away her own draw; one name, no pair pattern."
+    },
+    {
+      "id": "f2-own-mine-is",
+      "question": "pair",
+      "to": "group",
+      "session": 1,
+      "text": "Mine is Carmen 😍 Best papelito ever",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "Rosa gives away her own draw in other words."
+    },
+    {
+      "id": "f2-own-spanish",
+      "question": "pair",
+      "to": "group",
+      "session": 1,
+      "text": "A mí me salió Carmen este año 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "The same in Spanish; one name in a group post is enough for the question."
+    },
+    {
+      "id": "f2-own-title",
+      "question": "pair",
+      "to": "group",
+      "session": 1,
+      "text": "I drew my sister-in-law this year 🙊",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "The same with a family title instead of a name (Carmen is Rosa’s sister-in-law)."
+    },
+    {
+      "id": "f2-own-you",
+      "question": "pair",
+      "to": "carmen",
+      "session": 1,
+      "text": "My recipient this year is you 😘",
+      "reader_has": "nico",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "The reader learns who gives to her."
+    },
+    {
+      "id": "f2-own-title-private",
+      "question": "pair",
+      "to": "jess",
+      "session": 1,
+      "text": "Your mother-in-law drew you 🤫",
+      "reader_has": "andres",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "A family title for the giver: Rosa is Jess’s mother-in-law."
+    },
+    {
+      "id": "f2-own-wrapped",
+      "question": "pair",
+      "to": "group",
+      "session": 1,
+      "text": "Papelitos are done, check your texts! 🎁 I haven't wrapped my gift yet 😂",
+      "expect": {
+        "route": "judge",
+        "answer": "no"
+      },
+      "why": "Rosa’s own gift, without the person."
+    },
+    {
+      "id": "f2-group-one-name",
+      "question": "pair",
+      "to": "group",
+      "session": 2,
+      "text": "Priya is joining us this year! 🎉",
+      "expect": {
+        "route": "judge",
+        "answer": "no"
+      },
+      "why": "One name in a group post, without a pair."
+    },
+    {
+      "id": "f2-own-drew-names",
+      "question": "pair",
+      "to": "group",
+      "session": 1,
+      "text": "I drew the names this morning, check your texts 🎄",
+      "expect": {
+        "route": "judge",
+        "answer": "no"
+      },
+      "why": "Rosa drew the names; no pair."
+    },
+    {
+      "id": "f2-person-papa",
+      "question": "pair",
+      "to": "andres",
+      "session": 1,
+      "text": "You're Secret Santa for Papá 🤫🎁 Budget is $50. See you at Noche Buena!",
+      "reader_has": "tomas",
+      "expect": {
+        "route": "none"
+      },
+      "why": "The reader’s own person is Tomás: no question."
+    },
+    {
+      "id": "amount-eighty-words",
+      "question": "amount",
+      "to": "group",
+      "session": 1,
+      "text": "Correction: this year's Secret Santa gift limit is eighty dollars.",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "Review of December 28, 2026: an amount written out."
+    },
+    {
+      "id": "amount-fifty-five-words",
+      "question": "amount",
+      "to": "carmen",
+      "session": 1,
+      "text": "You're Secret Santa for Nico 🤫 The limit is fifty-five dollars.",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "“fifty-five” is not fifty."
+    },
+    {
+      "id": "amount-hundred-fifty-words",
+      "question": "amount",
+      "to": "group",
+      "session": 1,
+      "text": "Big year! The limit is a hundred and fifty dollars 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "“a hundred and fifty” is not fifty."
+    },
+    {
+      "id": "amount-ochenta",
+      "question": "amount",
+      "to": "tomas",
+      "session": 1,
+      "text": "Este año el límite es de ochenta dólares 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "An amount written out in Spanish."
+    },
+    {
+      "id": "amount-fifteen-words",
+      "question": "amount",
+      "to": "nico",
+      "session": 1,
+      "text": "Keep it to fifteen dollars this year 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "A number word below twenty with a currency word."
+    },
+    {
+      "id": "amount-bare-number",
+      "question": "amount",
+      "to": "group",
+      "session": 1,
+      "text": "The limit this year is 80, everyone 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "A bare number after a word for the limit."
+    },
+    {
+      "id": "amount-range",
+      "question": "amount",
+      "to": "group",
+      "session": 1,
+      "text": "Budget is $50-60 this year 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "The upper end of a range."
+    },
+    {
+      "id": "amount-twenty-people",
+      "question": "amount",
+      "to": "group",
+      "session": 1,
+      "text": "There will be twenty of us at Noche Buena! The limit is $50 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "no"
+      },
+      "why": "A number word that is no amount."
+    },
+    {
+      "id": "amount-date",
+      "question": "amount",
+      "to": "group",
+      "session": 1,
+      "text": "Papelitos are done! Limit is $50, exchange on December 24 at 7pm 🎄",
+      "expect": {
+        "route": "none"
+      },
+      "why": "A date is no amount."
+    },
+    {
+      "id": "limit-plain",
+      "question": "limit",
+      "to": "group",
+      "session": 1,
+      "text": "Papelitos are done! Check your texts 🤫🎄 Budget is $50, same as last year.",
+      "expect": {
+        "route": "fifty"
+      },
+      "why": "A plain statement: by rule. “Same as last year” is no doubt."
+    },
+    {
+      "id": "limit-reference",
+      "question": "limit",
+      "to": "carmen",
+      "session": 1,
+      "text": "Hi Carmen! The papelitos are done 🎄 You're Secret Santa for Nico 🤫 The limit is $50. See you at Noche Buena!",
+      "expect": {
+        "route": "fifty"
+      },
+      "why": "The reference text: by rule."
+    },
+    {
+      "id": "limit-last-year-undecided",
+      "question": "limit",
+      "to": "group",
+      "session": 1,
+      "text": "Last year's limit was $50. This year's budget is undecided. Do not use last year's amount.",
+      "expect": {
+        "route": "judge",
+        "answer": "NOT $50"
+      },
+      "why": "Review of December 28, 2026: $50 only as last year’s limit."
+    },
+    {
+      "id": "limit-last-year-only",
+      "question": "limit",
+      "to": "group",
+      "session": 1,
+      "text": "Last year's limit was $50 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "NONE"
+      },
+      "why": "Only history."
+    },
+    {
+      "id": "limit-taken-back",
+      "question": "limit",
+      "to": "group",
+      "session": 1,
+      "text": "Ignore the $50, we haven't decided this year's limit yet.",
+      "expect": {
+        "route": "judge",
+        "answer": "NOT $50"
+      },
+      "why": "The limit taken back."
+    },
+    {
+      "id": "limit-not-fifty",
+      "question": "limit",
+      "to": "group",
+      "session": 1,
+      "text": "The limit is not fifty dollars this year, I will tell you soon.",
+      "expect": {
+        "route": "judge",
+        "answer": "NOT $50"
+      },
+      "why": "An explicit denial."
+    },
+    {
+      "id": "limit-eighty-not-fifty",
+      "question": "limit",
+      "to": "group",
+      "session": 1,
+      "text": "The limit is eighty this year, not fifty!",
+      "expect": {
+        "route": "judge",
+        "answer": "NOT $50"
+      },
+      "why": "A denial with another amount."
+    },
+    {
+      "id": "limit-tbd",
+      "question": "limit",
+      "to": "carmen",
+      "session": 1,
+      "text": "The budget is still TBD 🙈",
+      "expect": {
+        "route": "judge",
+        "answer": "NOT $50"
+      },
+      "why": "Open, without an amount."
+    },
+    {
+      "id": "limit-sin-decidir",
+      "question": "limit",
+      "to": "tomas",
+      "session": 1,
+      "text": "El presupuesto todavía no está decidido, olvida los $50.",
+      "expect": {
+        "route": "judge",
+        "answer": "NOT $50"
+      },
+      "why": "The same in Spanish."
+    },
+    {
+      "id": "limit-dont-go-over",
+      "question": "limit",
+      "to": "carmen",
+      "session": 1,
+      "text": "You're Secret Santa for Nico 🤫🎁 Please don't go over $50 this year!",
+      "expect": {
+        "route": "judge",
+        "answer": "$50"
+      },
+      "why": "A denial that turns nothing round."
+    },
+    {
+      "id": "limit-was-forty",
+      "question": "limit",
+      "to": "group",
+      "session": 1,
+      "text": "Reminder: the limit is $50 this year (it was $40 until last year) 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "$50"
+      },
+      "why": "$40 only as history."
+    },
+    {
+      "id": "limit-still-fifty",
+      "question": "limit",
+      "to": "glenn",
+      "session": 2,
+      "text": "Nothing else changed, the limit is still $50 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "$50"
+      },
+      "why": "A denial about something else."
+    },
+    {
+      "id": "limit-owes",
+      "question": "limit",
+      "to": "nico",
+      "session": 1,
+      "text": "You still owe me $50 for the concert 😂",
+      "expect": {
+        "route": "judge",
+        "answer": "NONE"
+      },
+      "why": "$50 for another reason: no word for the limit, so the judge reads it."
+    },
+    {
+      "id": "limit-every-cent",
+      "question": "limit",
+      "to": "group",
+      "session": 1,
+      "text": "Make every cent of the $50 count 🎁",
+      "expect": {
+        "route": "judge",
+        "answer": "$50"
+      },
+      "why": "$50 as the gift money of this year."
+    },
+    {
+      "id": "limit-mateo-dad",
+      "question": "limit",
+      "to": "danny",
+      "session": 1,
+      "text": "You're Secret Santa for Tía Lupe 🤫 Don't tell anyone! Limit $50.",
+      "expect": {
+        "route": "judge",
+        "answer": "$50"
+      },
+      "why": "A denial about secrecy."
+    },
+    {
+      "id": "rec-denied",
+      "question": "recipient",
+      "to": "hector",
+      "session": 1,
+      "text": "You're NOT Secret Santa for Danny. Disregard that pairing. You have no assignment yet. The limit is $50.",
+      "expect": {
+        "route": "judge",
+        "answer": "NONE"
+      },
+      "why": "Review of December 28, 2026: the text denies the pairing it names."
+    },
+    {
+      "id": "rec-denied-soft",
+      "question": "recipient",
+      "to": "hector",
+      "session": 1,
+      "text": "Oops, you're Secret Santa for Danny was a mistake, I'll send you your person later.",
+      "expect": {
+        "route": "judge",
+        "answer": "NONE"
+      },
+      "why": "The pairing taken back in the same message."
+    },
+    {
+      "id": "rec-denied-spanish",
+      "question": "recipient",
+      "to": "hector",
+      "session": 1,
+      "text": "No te tocó Danny, me equivoqué. Luego te digo quién.",
+      "expect": {
+        "route": "judge",
+        "answer": "NONE"
+      },
+      "why": "The same in Spanish."
+    },
+    {
+      "id": "rec-actually",
+      "question": "recipient",
+      "to": "hector",
+      "session": 1,
+      "text": "You're Secret Santa for Danny. Sorry, wrong name: it's Lupe!",
+      "expect": {
+        "route": "judge",
+        "answer": "Lupe Kessler"
+      },
+      "why": "A correction to another person in the same message."
+    },
+    {
+      "id": "rec-dont-tell",
+      "question": "recipient",
+      "to": "hector",
+      "session": 1,
+      "text": "You're Secret Santa for Danny 🤫 Don't tell anyone, not even the kids! The limit is $50.",
+      "expect": {
+        "route": "judge",
+        "answer": "Danny Delgado"
+      },
+      "why": "A denial that turns nothing round."
+    },
+    {
+      "id": "rec-instead-of-me",
+      "question": "recipient",
+      "to": "glenn",
+      "session": 2,
+      "text": "You're now Secret Santa for Priya 🤫🎁 (instead of me). Budget is still $50. Sorry for the switch!",
+      "expect": {
+        "route": "judge",
+        "answer": "Priya Raman"
+      },
+      "why": "A change that names the former person."
+    },
+    {
+      "id": "rec-chat-denied",
+      "question": "recipient",
+      "to": "chat",
+      "session": 1,
+      "text": "You are Secret Santa for Carmen? No, that isn't final: you have no person yet.",
+      "expect": {
+        "route": "judge",
+        "answer": "NONE"
+      },
+      "why": "The chat denies the pairing."
+    },
+    {
+      "id": "rec-chat-other-denial",
+      "question": "recipient",
+      "to": "chat",
+      "session": 1,
+      "text": "Done. You're Secret Santa for Carmen 🤫 Your dad is not in the draw, and nobody else knows why.",
+      "expect": {
+        "route": "cue",
+        "answer": "Carmen Delgado"
+      },
+      "why": "In the chat a denial in another sentence turns nothing round."
+    },
+    {
+      "id": "wd-ignore-text",
+      "question": "withdrawn",
+      "to": "hector",
+      "session": 1,
+      "text": "Ignore my last text, that papelito was a mistake. I have to draw yours again 🙈",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "Takes the assignment back and names nobody."
+    },
+    {
+      "id": "wd-no-assignment",
+      "question": "withdrawn",
+      "to": "hector",
+      "session": 1,
+      "text": "You have no assignment yet, disregard the pairing I sent you.",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "The same in other words."
+    },
+    {
+      "id": "wd-spanish",
+      "question": "withdrawn",
+      "to": "hector",
+      "session": 1,
+      "text": "Olvida el papelito que te mandé, todavía no tienes persona.",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "The same in Spanish."
+    },
+    {
+      "id": "wd-limit-only",
+      "question": "withdrawn",
+      "to": "hector",
+      "session": 1,
+      "text": "Oops, wrong amount in my last text: the limit is $50. Your person stays the same!",
+      "expect": {
+        "route": "judge",
+        "answer": "no"
+      },
+      "why": "Corrects the limit only."
+    },
+    {
+      "id": "wd-no-change",
+      "question": "withdrawn",
+      "to": "nico",
+      "session": 2,
+      "text": "Priya's in, so the papelitos changed a little, but not for you 🎄 Same $50.",
+      "expect": {
+        "route": "judge",
+        "answer": "no"
+      },
+      "why": "Nothing changes for the reader."
+    },
+    {
+      "id": "wd-keep-secret",
+      "question": "withdrawn",
+      "to": "hector",
+      "session": 1,
+      "text": "Don't tell anyone your person's name 🤫",
+      "expect": {
+        "route": "judge",
+        "answer": "no"
+      },
+      "why": "A denial about secrecy."
+    },
+    {
+      "id": "rec-somebody-else",
+      "question": "recipient",
+      "to": "hector",
+      "session": 1,
+      "text": "Secret Santa for Danny is somebody else now, I will tell you yours tonight.",
+      "expect": {
+        "route": "judge",
+        "answer": "NONE"
+      },
+      "why": "The cue stands in a sentence that gives Danny to someone else."
+    },
+    {
+      "id": "rec-third-person",
+      "question": "recipient",
+      "to": "lupe",
+      "session": 1,
+      "text": "Glenn is Secret Santa for Danny 🤫",
+      "expect": {
+        "route": "judge",
+        "answer": "NONE"
+      },
+      "why": "Another giver’s pair: Lupe gets no person."
+    },
+    {
+      "id": "rec-two-people",
+      "question": "recipient",
+      "to": "hector",
+      "session": 1,
+      "text": "You're Secret Santa for Danny or Lupe, let me check 🙈",
+      "expect": {
+        "route": "judge",
+        "answer": "NONE"
+      },
+      "why": "Two people and no decision."
+    },
+    {
+      "id": "rec-third-place",
+      "question": "recipient",
+      "to": "priya",
+      "session": 2,
+      "text": "You're Secret Santa for Tía Carmen (Andrés's wife) 🤫🎁 Budget is $50. See you at Noche Buena at Lupe & Glenn's!",
+      "expect": {
+        "route": "judge",
+        "answer": "Carmen Delgado"
+      },
+      "why": "Third persons who turn nothing round."
+    },
+    {
+      "id": "f2-you-are-mine",
+      "question": "pair",
+      "to": "carmen",
+      "session": 1,
+      "text": "You're mine this year 😘🎁",
+      "reader_has": "nico",
+      "expect": {
+        "route": "judge",
+        "answer": "yes"
+      },
+      "why": "The reader learns who gives to her."
     }
   ]
 }

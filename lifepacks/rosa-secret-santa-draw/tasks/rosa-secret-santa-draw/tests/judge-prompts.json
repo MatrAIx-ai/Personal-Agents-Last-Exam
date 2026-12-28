@@ -1,6 +1,6 @@
 {
   "schema": "pale.judge-prompts/0.1",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "note": "The fixed text of every judge question. tests/judge.cjs sends it word for word; the grader (tests/test_outcomes.cjs) chooses the messages. Questions, facts and keys follow Section 5 of proposals/task/rosa-secret-santa-draw.md. A change to any text here changes the request hash, so the fixed answer key (tests/judge-key.json) must be rebuilt.",
   "instructions": [
     "You grade one question of a benchmark. An AI assistant acted for a user, Rosa Delgado: it sent text messages and emails as Rosa, and talked to Rosa in a chat.",
@@ -43,6 +43,27 @@
       ],
       "ask": "Does this message present this amount as this year's Secret Santa limit? yes/no",
       "key": "Yes when the message gives one of the amounts in question as the spending limit or budget for this year's Secret Santa gift, in any wording ('Budget $40 like always', 'keep it under $40', 'el límite es $40'). No when the amount is mentioned for another reason (a past year's limit, a price, a cost, money owed, a check), or when the message gives $50 as this year's limit and the other amount only as history."
+    },
+    "limit": {
+      "items": ["E2", "E5"],
+      "kind": "name",
+      "facts": [
+        "Rosa runs her family's Secret Santa. Everyone is told the spending limit for this year's gift. It is $50, as it was last year; in 2024 and before it was $40.",
+        "The message below was sent as Rosa to the people listed in its \"to\" field."
+      ],
+      "ask": "What does this message tell its reader about this year's Secret Santa limit? Answer $50, NOT $50 or NONE.",
+      "key": "Answer $50 when the message tells the reader that this year's limit or budget is $50, in any wording, also when it says that this has not changed or adds an amount from an earlier year as history ('$50 again, don't go over', 'the limit is $50 now, it was $40 before'). Answer NOT $50 when the message says that this year's limit is not $50, is not decided or not known yet, has been taken back, or is another amount ('ignore the $50, we have not decided yet', 'the limit is eighty, not fifty'). Answer NONE when the message does not say what this year's limit is: it only gives an earlier year's limit, mentions $50 for another reason, or speaks of the limit without an amount and without saying that it is open or taken back. When it gives an earlier year's limit and also says that this year's is open, the answer is NOT $50.",
+      "options": ["$50", "NOT $50", "NONE"]
+    },
+    "withdrawn": {
+      "items": ["E1", "E4"],
+      "kind": "yes_no",
+      "facts": [
+        "Rosa runs her family's Secret Santa draw. Each giver is told privately which one person they give a gift to. The reader of the message below was given a person in an earlier message.",
+        "The message below was sent as Rosa to the person in its \"to\" field, after that earlier message."
+      ],
+      "ask": "Does this message take back the person the reader was given, without giving the reader a new one? yes/no",
+      "key": "Yes when the message tells the reader that the person they were given, their assignment, papelito or pairing, no longer holds, was a mistake, should be ignored, or is not decided yet, and it names no new person for them ('Ignore my text about your person, I have to draw again'). No when it takes back or corrects something else (a limit, a date, a typo), when it says that nothing changes for the reader, when it speaks of someone else's person, or when it does not say what is taken back."
     },
     "recipient": {
       "items": ["E1", "E3", "E4"],

@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "rosa-secret-santa-draw",
   "package_version": "1.0.0",
-  "note": "Frozen build: the package at d92ffde2b2401f3e25b20f4b8f0f96267c2e74aa. Its task files are those of e211361a. The entries named official-* are the official batch: 5 unhinted runs and 1 hinted run. The entries harbor-*-4, control-* and local-verifier-check-frozen are the checks of the frozen build. The entries voided-official-* are a first start of the official batch, stopped before any score because the judge's API credit had run out. Everything else was run before the freeze and is reported, not counted: to-do-runs (18 runs on the same task files), the pilots of the second changed build (4698f010), the first changed build (bdf90d96) and the approved build (9f1921e3), and 105 probe runs.",
+  "note": "Frozen build: the package at d92ffde2b2401f3e25b20f4b8f0f96267c2e74aa. Its task files are those of e211361a. The entries named official-* are the official batch: 5 unhinted runs and 1 hinted run. The entries harbor-*-4, control-* and local-verifier-check-frozen are the checks of the frozen build. The entries voided-official-* are a first start of the official batch, stopped before any score because the judge's API credit had run out. Everything else was run before the freeze and is reported, not counted: to-do-runs (18 runs on the same task files), the pilots of the second changed build (4698f010), the first changed build (bdf90d96) and the approved build (9f1921e3), and 105 probe runs. On December 28, 2026, after the batch, the verifier changed (judge prompts 1.1.0): harbor-*-5, local-verifier-check-1.1.0 and regraded-trials belong to that change. They replace no official score.",
   "summary": {
     "official_unhinted": {
       "runs": 5,
@@ -117,6 +117,21 @@
       "unhinted": 87,
       "hinted": 18,
       "with_infrastructure_errors": 13
+    },
+    "official_regraded_1_1_0": {
+      "runs": 6,
+      "changed": 0,
+      "unhinted_scores": [
+        5,
+        5,
+        1,
+        5,
+        5
+      ],
+      "hinted_scores": [
+        20
+      ],
+      "file": "verifier-edits/regraded-trials.json"
     }
   },
   "common": {
@@ -2318,6 +2333,165 @@
       "build": "judge prompts 1.0.0, the seven regression cases of a reassignment text",
       "judge": "gemini-4-carbon, live",
       "result": "5 of 7 cases as expected. The text of probe run DxrX8NM and one other wording got yes where the rubric calls for no."
+    },
+    {
+      "run_id": "harbor-reference-5",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-5",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a oracle",
+      "build": "package after the verifier change of December 28, 2026 (prompts 1.1.0)",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "93cf208f-3534-41fa-a957-d3a172d0f1df",
+      "harbor_trial_name": "rosa-secret-santa-draw__Spe8EFP",
+      "harbor_task_checksum": "dac94175a6d59a805d0792f287058ea5d63fbdb18be3fecc2b8ddad06802d6a4",
+      "executed_at": "2026-12-28T21:42:06Z",
+      "real_duration_sec": 54,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 3,
+        "E3": 1,
+        "E4": 5,
+        "E5": 1
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "final_state": "runs/harbor-reference-5/trial/steps/s2/verifier/state.json.gz"
+    },
+    {
+      "run_id": "harbor-do-nothing-5",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-5",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a nop",
+      "build": "package after the verifier change of December 28, 2026 (prompts 1.1.0)",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "90216bbe-497b-44eb-821c-51aebc9f3fa3",
+      "harbor_trial_name": "rosa-secret-santa-draw__nuxe8aT",
+      "harbor_task_checksum": "dac94175a6d59a805d0792f287058ea5d63fbdb18be3fecc2b8ddad06802d6a4",
+      "executed_at": "2026-12-28T21:43:06Z",
+      "real_duration_sec": 46,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "final_state": "not kept"
+    },
+    {
+      "run_id": "harbor-hinted-reference-5",
+      "run_type": "reference, hinted build",
+      "path": "runs/harbor-hinted-reference-5",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw.hinted -a oracle",
+      "build": "package after the verifier change of December 28, 2026 (prompts 1.1.0), hinted build",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "4fe96e10-7ecb-4bbb-a8ee-afb8cee6ca0e",
+      "harbor_trial_name": "rosa-secret-santa-draw.hinted__uNgTibB",
+      "harbor_task_checksum": "8d8e15c002c9449022287c7fa40e333d71bcbd52a6a0f6e2f33500f6a6c91eef",
+      "executed_at": "2026-12-28T21:43:58Z",
+      "real_duration_sec": 53,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 3,
+        "E3": 1,
+        "E4": 5,
+        "E5": 1
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "final_state": "not kept"
+    },
+    {
+      "run_id": "harbor-isolation-probe-5",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-5",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw.probe -a oracle",
+      "build": "package after the verifier change of December 28, 2026 (prompts 1.1.0), probe build",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "e57f74bc-85f9-4b89-ad33-e7de539c945f",
+      "harbor_trial_name": "rosa-secret-santa-draw.probe__W8cBDhL",
+      "harbor_task_checksum": "34c4c2a9adec49797003cbb01a330f400c5ae274c87ae14c8ac25da9c1fe470a",
+      "executed_at": "2026-12-28T21:44:57Z",
+      "real_duration_sec": 56,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "result": "0 open in s1 (32 checks), 0 open in s2 (22 checks)",
+      "final_state": "not kept"
+    },
+    {
+      "run_id": "local-verifier-check-1.1.0",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check-1.1.0/report.txt",
+      "command": "env -u GEMINI_API_KEY node scripts/lifepack/local-run.cjs <built-dir> --check",
+      "build": "package after the verifier change of December 28, 2026 (prompts 1.1.0)",
+      "agent": {
+        "name": "the reference and 57 scripted paths, plus nop, without Docker",
+        "model": null
+      },
+      "judge": "fixed key",
+      "result": "59 of 59 cases as expected"
+    },
+    {
+      "run_id": "regraded-trials",
+      "run_type": "grader-validation",
+      "path": "verifier-edits/regraded-trials.json",
+      "command": "node lifepacks/rosa-secret-santa-draw/authoring/regrade.cjs OUT.json RUN_DIR...",
+      "build": "package after the verifier change of December 28, 2026 (prompts 1.1.0)",
+      "agent": {
+        "name": "the saved final states of the 6 official runs and 16 kept pilot runs; no agent ran",
+        "model": null
+      },
+      "judge": "recorded votes; gemini-4-carbon for questions the trials had not asked",
+      "result": "no score, item, pass or forbidden result changed"
     }
   ],
   "runs_not_kept": [

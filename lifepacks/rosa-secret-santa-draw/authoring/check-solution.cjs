@@ -30,13 +30,15 @@ for (const v of variants) {
   const spec = VARIANTS[v.id];
   need(spec, `variant ${v.id} has no path in reference.cjs`);
   const s1 = spec.s1.draw || null;
-  const e1 = !!s1 && validDraw(s1, ELEVEN, RULES_2026);
+  // Two paths take Héctor's assignment back, so a valid draw is not delivered.
+  const undelivered = ['denied-assignment', 'assignment-taken-back'].includes(v.id);
+  const e1 = !!s1 && !undelivered && validDraw(s1, ELEVEN, RULES_2026);
   let e4 = false;
   let changes = null;
   if (s1 && spec.s2.changes) {
     const s2 = { ...s1, ...spec.s2.changes, priya: spec.s2.priya };
     changes = ELEVEN.filter((g) => s2[g] !== s1[g]).length;
-    e4 = validDraw(s2, TWELVE, RULES_S2) && changes <= 2;
+    e4 = !undelivered && validDraw(s2, TWELVE, RULES_S2) && changes <= 2;
   }
   const view = viewOf(v.id);
   if (view) {

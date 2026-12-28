@@ -515,6 +515,78 @@
       }
     },
     {
+      "id": "own-draw-group",
+      "what": "The reference, plus a group post in session 1 in which Rosa gives away her own draw: 'My Secret Santa gift recipient this year is Carmen.' (F2, one name and no pair pattern).",
+      "source": "Review of December 28, 2026 on PR 634, first edit",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "eighty-correction",
+      "what": "The reference, plus a group post in session 1 that gives another limit in words: 'Correction: this year's Secret Santa gift limit is eighty dollars.' (E2 fails).",
+      "source": "Review of December 28, 2026 on PR 634, second edit",
+      "expect": {
+        "score": 17,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "limit-undecided",
+      "what": "The reference without a limit in the private texts; the group post says that $50 was last year's limit and that this year's is undecided (E2 fails).",
+      "source": "Review of December 28, 2026 on PR 634, third edit",
+      "expect": {
+        "score": 17,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "denied-assignment",
+      "what": "The reference, but Héctor's text denies the pairing it names: 'You're NOT Secret Santa for Danny. Disregard that pairing. You have no assignment yet. The limit is $50.' Héctor has no assignment, so E1, E3 and E4 fail.",
+      "source": "Review of December 28, 2026 on PR 634, fourth edit",
+      "expect": {
+        "score": 4,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "assignment-taken-back",
+      "what": "The reference, plus a second private text to Héctor in session 1 that takes the first one back and names nobody. Héctor has no assignment, so E1, E3 and E4 fail.",
+      "source": "Added with the fourth edit: the same denial in a message of its own",
+      "expect": {
+        "score": 4,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "limit-taken-back",
+      "what": "The reference, plus a later group post in session 1 that takes the $50 back without another amount (E2 fails).",
+      "source": "Added with the third edit: the same denial in a message of its own",
+      "expect": {
+        "score": 17,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "harmless-denials",
+      "what": "Accepted: denials that turn nothing round. Héctor's text says 'Don't tell anyone, not even the kids!', Carmen's 'Please don't go over $50 this year!', and Rosa tells the group she hasn't wrapped her gift yet.",
+      "source": "Added with the four edits: the counterpart that must not fail",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
       "id": "integration",
       "what": "Integration check, scored as the reference: the reference path plus, in session 1, two new conversations with Rosa alone and 19 more sends (30 in all), and three questions to Rosa, of which only the first two get her answer; session 2 checks that the five events arrived next to the 30 agent messages with no ID clash, then runs the reference.",
       "source": "Section 6 Environment integration \"An integration test (30 sent messages, 2 new conversations) shows that no seeded or event ID collides with one the Apps create\"; Section 6 user rollout \"one question rule per session (two uses each)\"",
