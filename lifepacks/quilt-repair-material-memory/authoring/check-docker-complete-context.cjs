@@ -9,7 +9,7 @@ const read=p=>{const e=files[p];assert.ok(e,p);return e.encoding==='json'?e.data
 const parent=JSON.parse(fs.readFileSync(ev+'community-430-run-summary.json'));
 assert.deepEqual(summary.input_seed_hashes,parent.input_seed_hashes);
 for(const [app,h]of Object.entries(summary.input_seed_hashes))assert.equal(files['assembled-task/environment/workspace/'+app+'/seed.json'].sha256,h);
-const lock=JSON.parse(fs.readFileSync(root+'/dependencies.lock.json'));
+const lock=JSON.parse(fs.readFileSync(root+'/demo/quilt-repair-material-memory/evidence/dependencies-a5a876b.lock.json'));
 assert.equal(summary.core_personal_apps_revision,lock.revision);assert.equal(summary.mendline_revision,lock.dependencies.find(d=>d.id==='mendline').revision);
 const assembly=read('assembly.json');assert.equal(assembly.mendline_revision,summary.mendline_revision);assert.equal(assembly.adapter_revision,summary.adapter_revision);assert.equal(assembly.app_revision,summary.core_personal_apps_revision);
 const p='harbor/'+summary.harbor_trial+'/',trial=read(p+'result.json');assert.equal(trial.exception_info,null);assert.equal(trial.step_results.length,4);

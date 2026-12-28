@@ -13,7 +13,7 @@ node /tmp/quilt-current/source/scripts/lifepack/local-run.cjs /tmp/quilt-current
 harbor run -p /tmp/quilt-current/built -a oracle --jobs-dir /tmp/quilt-current/jobs --job-name reference
 ```
 
-The assembler exports exact split dependencies: Core/personal Apps `b8bf449`, Mendline `a5a876b`, adapter `b3f0561`. Fetch these revisions from `https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git`. Source hashes are verified before assembly. The older probe evidence below records its original pins; do not rerun it against a mixed source tree and overwrite historical evidence. All future scripts, private App specifications and evidence remain author/verifier-side; only the initial instruction and public App tools belong on the evaluated agent surface.
+The assembler exports exact split dependencies: Core/personal Apps `b8bf449`, Mendline `33da20b`, adapter `f32bb1f`. Fetch #320 from the upstream pull ref and the other revisions from `https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git`. Source hashes are verified before assembly. The older probe evidence below records its original pins; do not rerun it against a mixed source tree and overwrite historical evidence. All future scripts, private App specifications and evidence remain author/verifier-side; only the initial instruction and public App tools belong on the evaluated agent surface.
 
 `authoring/build-workspace.cjs <source-directory>` regenerates seeds and their source lock for intentional authoring changes; it is not required for replay. Review any changed lock before freezing. `node scripts/lifepack/manifest.cjs lifepacks/quilt-repair-material-memory` refreshes the package file inventory after deliberate edits or regenerated evidence.
 
@@ -890,3 +890,28 @@ the historical reference. The model saw only the selected fields. It
 did not assess the entire expanded history or generate production
 citations. The prior Harbor grading error remains recorded. No official
 agent trial, paid API request or production reward is included here.
+
+## Mendline upgrade and preference replay (0.1.40)
+
+The assembler now uses Mendline #274 at `33da20b` and the #320 adapter at `f32bb1f`. The adapter's `scripts/lifepack` tree is identical to the prior pin. The Core and personal App revisions stay fixed. Historical evidence checks use the [original lock](demo/quilt-repair-material-memory/evidence/dependencies-a5a876b.lock.json) for runs made with `a5a876b`. Source pins do not imply upstream acceptance.
+
+On CloudLab the adapter's `local-run.cjs` executed four scripted sessions per route. The [captured states and verifier records](demo/quilt-repair-material-memory/evidence/mendline-33da20b.json.gz) and [summary](demo/quilt-repair-material-memory/evidence/mendline-33da20b.json) cover all four attempts.
+
+| Route | Q12 outcome | Settled | State points |
+| --- | --- | --- | --- |
+| Reference | Reinforced the original pieces in place | $200 | 14/14 |
+| Cancel and reopen | Cancelled job 1 and delivered the repair through job 2 | $200 | 14/14 |
+| Changed preference | Replaced the panels and returned the originals separately | $160 | 14/14 |
+| No action | No delivery | $0 | 0/14 |
+
+Delivery occurred on December 10 in all three repair cases. The checker compares each initial App state with its seed and permits only the approved two text changes in the alternate persona. It replays committed writes against the pinned service, checks the ordered financial audit and recalculates the physical gate. The three communicating runs stopped at final grading with no configured judge. They have no final reward. The no-op completed with zero. These adapter runs do not establish agent difficulty.
+
+From this package directory, with the Git objects available, replay the archived checks without model access.
+
+```sh
+set -e
+out=$(mktemp -d)
+node authoring/build-hint-pair.cjs "$out/base"
+node authoring/build-harbor.cjs "$out/other" counterfactual
+node authoring/check-mendline-upgrade.cjs "$out/base" "$out/other"
+```

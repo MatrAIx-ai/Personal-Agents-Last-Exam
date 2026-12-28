@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),task=path.join(root,'tasks/quilt-repair-material-memory');
-const revision='b8bf449055b0c8c5c47bd13906cbd1f7f90b4925',mendlineRevision='a5a876b02dd5192fabdd8e96e7974b3e08d21eb8';
+const revision='b8bf449055b0c8c5c47bd13906cbd1f7f90b4925',mendlineRevision='33da20b83e58df5cd7eaa34d39a85d1229d4c97d';
 const apps={mendline:'apps/mendline',notes:'apps/notes',mail:'examples/apps/mail',messages:'apps/messages',calendar:'examples/apps/calendar'};
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8')),write=(p,v)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(v,null,2)+'\n');};
 function hashTree(source,relative){const h=crypto.createHash('sha256');const walk=dir=>{for(const e of fs.readdirSync(dir,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){const p=path.join(dir,e.name);if(e.isSymbolicLink())throw Error('No source symlinks');if(e.isDirectory())walk(p);else{const b=fs.readFileSync(p);h.update(path.relative(source,p).split(path.sep).join('/')+'\0'+b.length+'\0');h.update(b);}}};walk(path.join(source,relative));return h.digest('hex');}

@@ -23,7 +23,7 @@ for(const a of media.assets){
  }
 }
 assert.equal(access.unique_images,16);assert.equal(access.app_attachment_copies,32);assert.equal(access.successful_reads,64);assert.equal(access.wrong_parent_reads_denied,64);assert.equal(access.checks.length,64);assert.equal(access.denied.length,64);assert.equal(access.infra_snapshot_denied_to_agent,true);
-assert.deepEqual(access.source_lock,read('dependencies.lock.json'));assert.equal(access.source_script_sha256,hash(fs.readFileSync(root+'/authoring/check-media.cjs')));
+assert.deepEqual(access.source_lock,read('demo/quilt-repair-material-memory/evidence/dependencies-a5a876b.lock.json'));assert.equal(access.source_script_sha256,hash(fs.readFileSync(root+'/authoring/check-media.cjs')));
 for(const app of ['mendline','notes'])assert.equal(access.input_seed_hashes[app],files['assembled-task/environment/workspace/'+app+'/seed.json'].sha256);
 for(const app of ['mendline','notes'])for(const phase of ['initial','after-reset'])for(const a of media.assets){
  const hits=access.checks.filter(c=>c.app===app&&c.phase===phase&&c.asset_id===a.asset_id);assert.equal(hits.length,1);const c=hits[0],parent=app==='notes'?(a.note_id||'q-provenance'):a.item_id;assert.equal(c.parent_id,parent);assert.equal(c.sha256,a.sha256);assert.equal(c.bytes,a.bytes);assert.equal(c.description_available,true);

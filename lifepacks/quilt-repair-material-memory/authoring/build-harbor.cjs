@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const {root,hashTree,mendlineRevision}=require('./build-workspace.cjs');
-const repo=path.resolve(__dirname,'../../..'),APP='b8bf449055b0c8c5c47bd13906cbd1f7f90b4925',ADAPTER='b3f05619ce1e5ed10074ee433a75ef3a8182899c';
+const repo=path.resolve(__dirname,'../../..'),APP='b8bf449055b0c8c5c47bd13906cbd1f7f90b4925',ADAPTER='f32bb1f7b8929013ec71d1421c562bdf10221e97';
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 const write=(p,v)=>fs.writeFileSync(p,JSON.stringify(v,null,2)+'\n');
 function build(destination,{variant='baseline'}={}){
@@ -43,7 +43,7 @@ function build(destination,{variant='baseline'}={}){
  const manifest=read(path.join(packageDir,'manifest.json'));
  for(const [id,roots]of Object.entries(integrity.SOURCE_ROOTS)){
   const revision=id==='lifepack-harbor-steps'?ADAPTER:APP;
-  manifest.dependencies.push({id,kind:id==='lifepack-harbor-steps'?'adapter':id==='pale-runtime'?'core':'apps',version:id==='lifepack-harbor-steps'?'0.5.0':'source-pinned',revision,source:'https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/tree/'+revision,accepted:false,content_snapshot:{algorithm:'sha256',roots,sha256:integrity.sourceHash(source,roots)}});
+  manifest.dependencies.push({id,kind:id==='lifepack-harbor-steps'?'adapter':id==='pale-runtime'?'core':'apps',version:id==='lifepack-harbor-steps'?'0.5.0':'source-pinned',revision,source:'https://github.com/'+(revision===ADAPTER?'MatrAIx-ai':'XuanmiaoG')+'/Personal-Agents-Last-Exam/tree/'+revision,accepted:false,content_snapshot:{algorithm:'sha256',roots,sha256:integrity.sourceHash(source,roots)}});
   manifest.tasks[0].dependencies.push(id);
  }
  manifest.assembly={preference_variant:variant,preference_changes:variant==='counterfactual'?['notes/q-trial/body','messages/q-choice/text']:[],app_revision:APP,mendline_revision:mendlineRevision,adapter_revision:ADAPTER,source_package_version:original.package_version,transformations:['Register the unchanged pinned Mendline App in the disposable registry','Materialize original base64 attachments into workspace assets; remap catalog storage paths without changing asset bytes'],assets};

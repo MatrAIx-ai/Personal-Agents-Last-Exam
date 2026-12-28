@@ -6,7 +6,7 @@ const {apps,task,root,hashTree}=require('./build-workspace.cjs');
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 const write=(p,v)=>{fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,JSON.stringify(v,null,2)+'\n');};
-const ADAPTER='b3f05619ce1e5ed10074ee433a75ef3a8182899c';
+const ADAPTER='f32bb1f7b8929013ec71d1421c562bdf10221e97';
 const ADAPTER_HASH='f26bbf958cb282bbdc7de19fbfb26b52d47b02dcae773759a57c495bf53ae266';
 async function run(source,adapter){
  source=path.resolve(source);adapter=path.resolve(adapter);

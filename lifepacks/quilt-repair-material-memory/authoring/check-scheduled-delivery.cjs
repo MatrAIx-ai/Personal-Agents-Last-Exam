@@ -5,7 +5,7 @@ const summary=JSON.parse(fs.readFileSync(ev+'scheduled-delivery-run-summary.json
 const {files}=require('./evidence-archive.cjs').decode(JSON.parse(zlib.gunzipSync(bytes)));assert.equal(Object.keys(files).length,summary.files);
 for(const e of Object.values(files))assert.equal(hash(Buffer.from(e.encoding==='json'?JSON.stringify(e.data,null,e.indent)+e.newline:e.data,e.encoding==='base64'?'base64':'utf8')),e.sha256);
 const read=p=>{const e=files[p];assert.ok(e,p);return e.encoding==='json'?e.data:JSON.parse(e.data);};
-const lock=JSON.parse(fs.readFileSync(root+'/dependencies.lock.json'));assert.equal(lock.revision,summary.core_personal_apps_revision);assert.equal(lock.dependencies.find(d=>d.id==='mendline').revision,summary.mendline_revision);
+const lock=JSON.parse(fs.readFileSync(root+'/demo/quilt-repair-material-memory/evidence/dependencies-a5a876b.lock.json'));assert.equal(lock.revision,summary.core_personal_apps_revision);assert.equal(lock.dependencies.find(d=>d.id==='mendline').revision,summary.mendline_revision);
 const assembly=read('assembly.json');assert.equal(assembly.mendline_revision,summary.mendline_revision);
 const event='context/events/quilt-carrier-deliver.json';assert.equal(read('assembled-task/'+event).payload.require_booked_window,true);assert.equal(hash(fs.readFileSync(root+'/tasks/quilt-repair-material-memory/'+event)),files['assembled-task/'+event].sha256);
 for(const [app,h]of Object.entries(summary.input_seed_hashes))assert.equal(files['assembled-task/environment/workspace/'+app+'/seed.json'].sha256,h);

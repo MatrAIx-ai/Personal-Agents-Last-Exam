@@ -23,7 +23,7 @@ Section 6 now plans one qualifying model instead of three families. Keep five fr
 | Recovery | Version-bound cancel/reopen, fresh-ticket, wrong-scope, late-window and disposal-reversal evidence | Broader deadline/recovery coverage against the final frozen artifact |
 | Grading | 14 deterministic reference points; total range 14–20 | Freeze and run a real reproducible judge, validate its judgments, and obtain automatic complete reference/alternative scores. The OpenAI provider and boundary are implemented but tested only with synthetic protocol/HTTP responses; the container-specific lock preparer and fresh local no-op are verified, while Quilt-specific credential transport, authenticated provider access and live semantic quality remain unverified |
 | Personalization | Controlled preference reversal with fixed scripted policies | Adaptive model behavior in both variants; scripted policies are not model evaluations |
-| Dependencies | Core/personal Apps b8bf449, Mendline a5a876b, experimental adapter b3f0561 | Supported integration acceptance for the actual dependencies; closure of broad issue #135 is not by itself a prerequisite |
+| Dependencies | Core/personal Apps b8bf449, Mendline 33da20b, experimental adapter f32bb1f | Supported integration acceptance for the actual dependencies; closure of broad issue #135 is not by itself a prerequisite |
 | Models | Official December 1 roster is published | Resolve and freeze exact model versions, configuration, reasoning settings and budgets; roster IDs alone are not evidence of a resolved immutable version |
 
 ## Batch specification to complete before authorization
