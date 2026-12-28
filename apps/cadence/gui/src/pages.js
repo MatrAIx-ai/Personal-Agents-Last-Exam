@@ -9,6 +9,9 @@ const TYPE = {strength:'Strength', yoga:'Yoga', hiit:'HIIT', cycling:'Cycling', 
 // A picture for a kind of class: its photograph when the package has one (PHOTOS, written by the fixture generator from
 // scripts/data/photos.json), else its drawing.
 const PIC = t => PHOTOS[t] || ('/pic-' + (TYPE[t] && t !== 'gym_time' ? t : 'studio') + '.png');
+// A photograph of the first of these kinds that has one the page is not showing yet: the kind's own photograph, then the
+// others held for it. taken lists the pictures already on the page and gains the one returned; null when none is left.
+const fresh = (kinds, taken) => {for (const k of kinds) for (const u of [PHOTOS[k], ...(MORE[k] || [])]) if (u && !taken.has(u)) {taken.add(u); return u;} return null;};
 const initials = name => String(name || '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const STATUS = {booked:'Booked', attended:'Attended', no_show:'No show', cancelled:'Cancelled', late_cancelled:'Late cancelled', cancelled_by_studio:'Cancelled by studio', rescheduled:'Rescheduled', waiting:'Waiting', offered:'Offer open', accepted:'Accepted', declined:'Declined', expired:'Expired', left:'Left'};
 const REASON = {premium_excluded:'premium classes are not included in the trial', repeat_visit:'your trial covers the first visit at each studio', plan_cancelled:'the plan is cancelled'};
@@ -125,8 +128,6 @@ async function home(ctx) {
   const {el} = ctx, a = ctx.account, tz = tzOf(ctx), city = cityOf(ctx);
   const strip = a ? el('div', {class:'promo-bar'}, el('span', {}, a.plan.status === 'trial' ? '✦ ' + a.plan.name + ': ' + a.plan.trial_days_left + ' days left, ends ' + fmt.date(a.plan.trial_end + 'T12:00:00', 'UTC') + ' ✦' : '✦ ' + a.plan.name + ': ' + fmt.credits(a.plan.credits_remaining) + ' until ' + fmt.date(a.plan.renewal_date + 'T12:00:00', 'UTC') + ' ✦'),
     el('button', {type:'button', class:'promo-close', 'aria-label':'Dismiss', onclick:e => e.currentTarget.closest('.promo-bar').remove()}, '×')) : null;
-  const tiles = [['yoga', 'tile-1'], ['strength', 'tile-2'], ['cycling', 'tile-3'], ['boxing', 'tile-4'], ['pilates', 'tile-5'], ['gym_time', 'tile-6'], ['dance', 'tile-7']]
-    .map(([t, c]) => el('img', {class:'tile ' + c, src:PIC(t), alt:'', width:'624', height:'390'}));
   // Below the hero, the member's own week, the nearest studios in the member's city and the activities on offer, all from the App's reads.
   const mine = a ? (await ctx.call(T + 'reservations.list', {status:'upcoming'})).reservations.sort((x, y) => Date.parse(x.class.start) - Date.parse(y.class.start)).slice(0, 5) : [];
   const win = (await ctx.call(T + 'classes.search', {include_full:true, include_premium:true, city})).classes;
@@ -134,6 +135,11 @@ async function home(ctx) {
   const near = [...new Map(win.map(c => [c.studio_id, c.studio])).values()].sort((x, y) => x.distance_km - y.distance_km || x.name.localeCompare(y.name)).slice(0, 6);
   const byType = new Map(); for (const c of win) byType.set(c.type, (byType.get(c.type) || 0) + 1);
   const nearTitle = a && city === a.member.home_city ? 'Studios near ' + a.member.home_neighborhood : 'Studios in ' + city;
+  // The hero tiles show one kind of class each and never a photograph a studio card below shows: the cards' photographs are
+  // read first, and a kind whose photographs are all on the page gives its tile to another kind.
+  const onPage = new Set((await Promise.all(near.map(s => ctx.studioPhoto(s.studio_id)))).filter(Boolean)), spare = ['hiit', 'run_club', 'meditation', 'barre', 'sauna'];
+  const tiles = [['yoga', 'tile-1'], ['strength', 'tile-2'], ['cycling', 'tile-3'], ['boxing', 'tile-4'], ['pilates', 'tile-5'], ['gym_time', 'tile-6'], ['dance', 'tile-7']]
+    .map(([t, c]) => {const u = fresh([t, ...spare], onPage); return u ? el('img', {class:'tile ' + c, src:u, alt:'', width:'624', height:'390'}) : null;});
   return el('div', {}, strip,
     el('section', {class:'hero'}, ...tiles,
       el('div', {class:'hero-copy'}, el('p', {class:'hero-kicker'}, 'One plan for'), el('h1', {class:'hero-word'}, 'your week'),
@@ -179,7 +185,8 @@ async function search(ctx) {
     el('p', {class:'studio-desc'}, s.description, el('span', {class:'studio-next'}, fmt.plural(s.count, 'class', 'classes') + ' in the next two weeks, next ' + fmt.date(s.next, s.timezone) + ' at ' + fmt.timeZ(s.next, s.timezone, home) + '.')))));
   const pager = el('nav', {class:'pager', 'aria-label':'Pages'}, page > 1 ? el('a', {href:'/search' + qs(query, {page:page - 1 === 1 ? '' : page - 1})}, '‹ Previous') : null,
     el('span', {}, fmt.plural(studios.length, 'studio', 'studios') + ' · page ' + page + ' of ' + pages), page < pages ? el('a', {href:'/search' + qs(query, {page:page + 1})}, 'Next page ›') : null);
-  const overlay = a ? el('div', {class:'promo-overlay', role:'complementary'}, el('img', {class:'promo-pic', src:PHOTOS.cycling || PHOTOS.hiit || PHOTOS.yoga, alt:''}), el('h2', {}, a.plan.status === 'trial' ? 'Your ' + a.plan.name : a.plan.name),
+  const rowPics = new Set((await Promise.all(shown.map(s => ctx.studioPhoto(s.studio_id)))).filter(Boolean));   // the overlay never repeats a row's photograph
+  const overlay = a ? el('div', {class:'promo-overlay', role:'complementary'}, el('img', {class:'promo-pic', src:fresh(['cycling', 'hiit', 'yoga', 'strength', 'run_club'], rowPics) || PHOTOS.cycling, alt:''}), el('h2', {}, a.plan.status === 'trial' ? 'Your ' + a.plan.name : a.plan.name),
     el('p', {}, a.plan.status === 'trial' ? a.plan.trial_days_left + ' days left: your first visit at each studio is included.' : fmt.credits(a.plan.credits_remaining) + ' left this period.'),
     el('a', {class:'btn btn-primary btn-sm', href:'/plan'}, 'See your plan'), el('button', {type:'button', class:'close', 'aria-label':'Dismiss', onclick:e => e.currentTarget.closest('.promo-overlay').remove()}, '×')) : null;
   return el('div', {},
@@ -255,11 +262,19 @@ async function studio(ctx, id) {
   const s = (await ctx.call(T + 'studios.get', {id})).studio, tz = s.timezone || home;
   const mine = (await ctx.call(T + 'reservations.list', {})).reservations.filter(r => r.class.studio_id === id && r.rating);
   const types = [...new Set(s.upcoming.map(c => c.type))], kinds = types.length ? types : ['studio'];
-  // The hero shows the studio's own photograph first, then a picture of each kind of class it runs.
-  const own = await ctx.studioPhoto(id), pics = [...(own ? [own] : []), ...kinds.map(PIC)].filter((u, k, all) => all.indexOf(u) === k);
+  // Highlights: up to two more photographs of the kinds of class the studio runs, never the studio's own. They are taken
+  // first from the photographs the hero does not use; a kind's own photograph goes to Highlights only when nothing else is left.
+  const own = await ctx.studioPhoto(id), kindPics = kinds.map(k => PHOTOS[k]).filter(Boolean);
+  const held = kinds.flatMap(k => MORE[k] || []).filter((u, k, all) => u !== own && all.indexOf(u) === k);
+  const extra = [...held.filter(u => !kindPics.includes(u)), ...held.filter(u => kindPics.includes(u))].slice(0, 2);
+  // The hero shows the studio's own photograph first, then a picture of each kind of class it runs that Highlights does not
+  // show, so the picture control never brings up a photograph that is also under Highlights.
+  const pics = [...(own ? [own] : []), ...kinds.map(PIC)].filter((u, k, all) => all.indexOf(u) === k && !extra.includes(u));
+  if (!pics.length) pics.push(extra.shift() || PIC(kinds[0]));
   const pic = Math.max(0, Math.min(pics.length - 1, Number(query.pic || 0)));
-  // Highlights: two more pictures of what the studio teaches, never the one in the hero.
-  const extra = [...pics.slice(1), ...kinds.flatMap(k => MORE[k] || [])].filter((u, k, all) => u !== pics[0] && all.indexOf(u) === k);
+  // What Highlights says: the rooms and the first amenities. Each line sits under a photograph while one is held; a studio
+  // whose kinds have no further photograph shows the lines alone, not a drawing or a picture of another kind of class.
+  const facts = [fmt.plural(s.rooms.length, 'room', 'rooms') + ': ' + s.rooms.join(', '), s.amenities.slice(0, 4).join(', ')];
   // The schedule shows one day at a time, as the product does, with the days on either side one click away.
   const allDays = [...new Set(s.upcoming.map(c => fmt.day(c.start, tz)))].sort(), day = allDays.includes(query.day) ? query.day : allDays[0], at = allDays.indexOf(day);
   const dayHref = d => '/studio/' + encodeURIComponent(id) + qs(query, {day:d === allDays[0] ? '' : d}) + '#schedule';
@@ -285,9 +300,9 @@ async function studio(ctx, id) {
       zoneNote(el, tz, home),
       el('p', {}, 'This studio offers ' + types.map(t => TYPE[t]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' classes.' + (s.visited ? ' You have visited it this period.' : '')),
       el('p', {class:'desc'}, s.description),
-      el('section', {class:'highlights'}, el('h2', {}, 'Highlights'), el('div', {class:'hl-grid'},
-        el('figure', {class:'hl-a'}, el('img', {src:extra[0] || '/pic-' + (TYPE[kinds[0]] && kinds[0] !== 'gym_time' ? kinds[0] : 'studio') + '.png', alt:'', width:'296', height:'240'}), el('figcaption', {}, fmt.plural(s.rooms.length, 'room', 'rooms') + ': ' + s.rooms.join(', '))),
-        el('figure', {class:'hl-b'}, el('img', {src:extra[1] || '/pic-studio.png', alt:'', width:'296', height:'240'}), el('figcaption', {}, s.amenities.slice(0, 4).join(', '))))),
+      el('section', {class:'highlights'}, el('h2', {}, 'Highlights'),
+        extra.length ? el('div', {class:'hl-grid'}, ...extra.map((u, k) => el('figure', {class:k ? 'hl-b' : 'hl-a'}, el('img', {src:u, alt:'', width:'296', height:'240'}), el('figcaption', {}, facts[k])))) : null,
+        extra.length < facts.length ? el('ul', {class:'hl-facts'}, ...facts.slice(extra.length).map(t => el('li', {}, t))) : null),
       s.instructors.length ? el('section', {}, el('h2', {}, 'Instructors'), el('ul', {class:'instructors'}, ...s.instructors.map(i => el('li', {}, el('span', {class:'avatar avatar-xl', 'aria-hidden':'true'}, initials(i.name)), el('div', {}, el('strong', {}, i.name), el('p', {}, i.specialties.map(t => TYPE[t] || t).join(', '))))))) : null,
       el('section', {id:'schedule'}, el('h2', {}, 'Schedule'),
         day ? el('div', {class:'day-nav'}, at > 0 ? el('a', {class:'day-step', href:dayHref(allDays[at - 1]), 'aria-label':'Previous day'}, '‹') : el('span', {class:'day-step off', 'aria-hidden':'true'}, '‹'), el('strong', {class:'day-name'}, fmt.dayName(day)),
@@ -540,8 +555,25 @@ async function plan(ctx) {
   const sub = p.status === 'trial' ? 'Your trial ends ' + dateOf(p.trial_end) + ' (' + p.trial_days_left + ' days left). ' + (p.renews_to ? 'It renews into ' + p.renews_to.name + ' at ' + fmt.money(p.renews_to.price_cents) + ' unless you cancel before then.' : 'It does not renew.')
     : p.status === 'cancel_at_period_end' || p.status === 'cancelled' ? 'Your plan ends on ' + dateOf(p.renewal_date) + '.' : fmt.credits(p.credits_remaining) + ' of ' + p.credits_per_period + ' left until ' + dateOf(p.renewal_date) + ', when ' + fmt.money(p.price_cents) + ' renews it.';
   const flow = el('div', {class:'plan-flow'}), alert = el('p', {role:'alert', class:'form-error'}), panel = el('div', {});
+  // The plans sit in a carousel, as on the product: the arrows, the dots and a click on a card move it from plan to plan, and
+  // the plan it rests on is the one the Switch to control previews, when this plan can change to it. An arrow is disabled at
+  // its end of the row. The cards are the catalogue the App returns; the carousel adds no plan and changes no figure.
+  let at = 0, switchTo = null;
+  const show = k => {
+    at = Math.max(0, Math.min(plans.length - 1, k));
+    cards.forEach((c, i) => c.classList.toggle('picked', i === at));
+    dots.forEach((d, i) => i === at ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'));
+    prev.disabled = at === 0; next.disabled = at === plans.length - 1; prev.title = prev.disabled ? 'This is the first plan' : ''; next.title = next.disabled ? 'This is the last plan' : '';
+    if (switchTo && [...switchTo.options].some(o => o.value === plans[at][0])) switchTo.value = plans[at][0];
+  };
+  const cards = plans.map(([id, name, cents, per], k) => el('article', {class:'plan-card' + (id === p.id ? ' current' : ''), 'data-plan':id, onclick:() => show(k)}, el('h3', {}, name),
+    el('div', {class:'price'}, fmt.money(cents).replace('.00', ''), el('small', {}, '/' + per)),
+    id === p.id ? el('span', {class:'tag'}, 'CURRENT') : p.pending_change && p.pending_change.plan_id === id ? el('span', {class:'tag'}, 'SCHEDULED') : p.renews_to && p.renews_to.plan_id === id ? el('span', {class:'tag'}, 'RENEWS INTO') : null));
+  const dots = plans.map(([, name], k) => el('button', {type:'button', class:'car-dot', 'aria-label':name, onclick:() => show(k)}));
+  const prev = el('button', {type:'button', class:'car-arrow car-prev', 'aria-label':'Previous plan', onclick:() => show(at - 1)}, '‹'), next = el('button', {type:'button', class:'car-arrow car-next', 'aria-label':'Next plan', onclick:() => show(at + 1)}, '›');
   if (ctx.has(T + 'plan.preview') && !p.pending_change && p.status !== 'cancelled') {
     const select = el('select', {'data-field':'plan_id', 'aria-label':'Switch to'}, ...plans.filter(([id]) => id !== p.id && id !== trialId).map(([id, name, cents]) => el('option', {value:id}, name + ' · ' + fmt.money(cents) + ' / 30 days')));
+    switchTo = select; select.addEventListener('change', () => show(plans.findIndex(([id]) => id === select.value)));
     const prepare = action => async () => {
       alert.textContent = ''; panel.replaceChildren();
       try {
@@ -560,14 +592,15 @@ async function plan(ctx) {
       el('div', {class:'row'}, el('button', {type:'button', class:'btn btn-outline btn-sm', 'data-action':'preview-cancel', onclick:prepare('cancel')}, 'Preview cancellation')), alert, panel);
   } else if (p.pending_change) flow.append(notice(el, '', 'A change is already scheduled.', (p.pending_change.action === 'cancel' ? 'Your plan ends on ' : 'Switch to ' + (plans.find(([id]) => id === p.pending_change.plan_id) || [])[1] + ' on ') + dateOf(p.pending_change.effective_on) + '.'));
   else if (!ctx.has(T + 'plan.preview')) flow.append(notice(el, '', 'Plan changes are withheld for this account and policy.'));
+  // The carousel starts on the plan the Switch to control names, else on a scheduled change, else on the member's own plan.
+  show(Math.max(0, plans.findIndex(([id]) => id === (switchTo && switchTo.value ? switchTo.value : p.pending_change && p.pending_change.plan_id ? p.pending_change.plan_id : p.id))));
   const method = methods.find(m => m.is_default) || methods[0];
   const faq = (q, ...body) => el('li', {class:'faq-row'}, el('details', {}, el('summary', {}, q), ...body));
   return el('div', {}, banner,
     el('section', {class:'plan-hero'}, el('h1', {}, p.name), el('p', {}, sub), el('a', {class:'btn btn-dark', href:'#plans'}, 'Manage your plan')),
     el('section', {class:'plans-section', id:'plans'}, el('h2', {}, 'Available plans'), el('p', {}, 'Learn how credits work ', el('a', {href:'/how-it-works#credits'}, 'here'), '.'),
-      el('div', {class:'plan-cards'}, ...plans.map(([id, name, cents, per]) => el('article', {class:'plan-card' + (id === p.id ? ' current' : ''), 'data-plan':id}, el('h3', {}, name),
-        el('div', {class:'price'}, fmt.money(cents).replace('.00', ''), el('small', {}, '/' + per)),
-        id === p.id ? el('span', {class:'tag'}, 'CURRENT') : p.pending_change && p.pending_change.plan_id === id ? el('span', {class:'tag'}, 'SCHEDULED') : p.renews_to && p.renews_to.plan_id === id ? el('span', {class:'tag'}, 'RENEWS INTO') : null))),
+      el('div', {class:'plan-carousel'}, prev, el('div', {class:'plan-cards'}, ...cards), next),
+      el('div', {class:'car-dots'}, ...dots),
       el('p', {}, 'I’m in ', el('strong', {}, a.member.home_neighborhood + ', ' + a.member.home_city), ' (', el('a', {href:'/search'}, 'studios near me'), ')'),
       flow,
       el('ul', {class:'features'}, ...p.rules.map(r => el('li', {}, r)))),
