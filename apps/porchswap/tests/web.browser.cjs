@@ -1241,6 +1241,202 @@ async function meanwhile(s, check) {
 
 // The frames of a run that passed, with the tables that say what each one shows, written where the evidence index
 // links to them. Nothing here is taken on a failing run: a check that fails stops the test before its frame.
+// A fourth run, on the whole history (fixtures/history.json, loaded at its end) in a window 390 by 844 pixels: lists
+// long enough to scroll on a phone, and what a press there can get wrong. It takes no frames.
+async function phone(s, check) {
+  const { page } = s;
+  const history = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/history.json'), 'utf8'));
+  const loaded = await s.infra.call('env.load_seed', { expected_version: await s.version(), request_id: 'web-phone-history', data: history, virtual_now: require('../scripts/build-history.cjs').end });
+  assert.equal(loaded.status, 'ready', JSON.stringify(loaded));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await s.open();
+  const me = history.account.member_id;
+  // A tap at a thing's top left reaches it: it is in the window and not under the header that stays at the top.
+  const onScreen = selector => page.evaluate(sel => {
+    const n = [...document.querySelectorAll(sel)].filter(x => x.getClientRects().length).pop();
+    if (!n) return false;
+    const r = n.getBoundingClientRect(), x = r.left + Math.min(12, r.width / 2), y = r.top + Math.min(12, r.height / 2);
+    return y >= 0 && y < innerHeight && n.contains(document.elementFromPoint(x, y));
+  }, selector);
+  const rowOf = (rows, id) => rows.slice(0, -1) + '="' + id + '"]';
+  // A section that shows its heading and nothing under it.
+  const emptyParts = () => page.evaluate(() => [...document.querySelectorAll('.ps-part')].filter(p => p.getClientRects().length).filter(p => ![...p.children]
+    .filter(c => !c.matches('h2, h3, .ps-heading')).some(c => c.textContent.trim() || c.matches('img, figure, input, select, textarea, button') || c.querySelector('img, figure, input, select, textarea, button')))
+    .map(p => location.hash + ' "' + p.textContent.trim().slice(0, 30) + '"'));
+  const empty = new Set();
+  const look = async () => { for (const x of await emptyParts()) empty.add(x); };
+
+  // ---- the Back above a record ----
+  const lists = [['#/selling', '[data-list=my-listings] [data-listing-id]', 'listingId', 'back-to-list'], ['#/inbox', '[data-list=threads] [data-thread-id]', 'threadId', 'back-to-list'],
+    ['#/orders', '[data-list=orders] [data-order-id]', 'orderId', 'back-to-list'], ['#/offers?show=all', '[data-list=offers] [data-offer-id]', 'offerId', 'back-to-list'],
+    ['#/', '[data-list=listings] [data-listing-id]', 'listingId', 'close-listing']];
+  const lost = [];
+  for (const [address, rows, key, back] of lists) {
+    await s.visit(address);
+    await look();
+    await page.evaluate(() => scrollTo(0, 900)); await sleep(150);
+    const { id, was } = await page.evaluate(([sel, key]) => {
+      const row = [...document.querySelectorAll(sel)].find(n => { const r = n.getBoundingClientRect(); return r.top > 200 && r.bottom < innerHeight - 100; });
+      return { id: row ? row.dataset[key] : null, was: scrollY };
+    }, [rows, key]);
+    await s.click(rowOf(rows, id));
+    await look();
+    await s.click(page.locator('[data-action=' + back + ']:visible').first());
+    const now = await page.evaluate(() => ({ address: location.hash, y: scrollY }));
+    if (!id || was < 850 || now.address !== address || Math.abs(now.y - was) > 60 || !(await onScreen(rowOf(rows, id)))) lost.push(address + ': ' + JSON.stringify({ id, was, ...now }));
+  }
+  if (lost.length) console.log('  lost: ' + lost.join('; '));
+  await check('On a phone, the Back above a record goes back to its list where it was left, 900 pixels down, in My listings, Messages, Orders, Offers and Browse', lost.length === 0);
+  // Opened from anywhere else, the same Back shows the list; on the form to sell, it closes the form.
+  const elsewhere = [];
+  for (const kind of ['offer', 'order', 'thread']) {
+    await s.visit('#/notifications');
+    const object = await page.locator('[data-action=open-object][data-object^="' + kind + ':"]').first().getAttribute('data-object');
+    await s.click(page.locator('[data-action=open-object][data-object="' + object + '"]').first());
+    const list = { offer: '#/offers', order: '#/orders', thread: '#/inbox' }[kind];
+    await s.click(page.locator('[data-action=back-to-list]:visible').first());
+    const address = await s.address();
+    if (address.split('?')[0] !== list || !(await page.locator('.collection').isVisible()) || (await page.locator('.detail').isVisible())) elsewhere.push(object + ' → ' + address);
+  }
+  await s.go('Browse');
+  await s.click('[data-action=new-listing]');
+  const form = (await s.address()) === '#/selling/new' && (await s.count('[data-new-listing]')) === 1;
+  await s.click(page.locator('[data-action=back-to-list]:visible').first());
+  if (!form || (await s.address()) !== '#/selling' || (await s.count('[data-new-listing]')) !== 0 || !(await page.locator('.collection').isVisible())) elsewhere.push('the form to sell → ' + await s.address());
+  if (elsewhere.length) console.log('  elsewhere: ' + elsewhere.join('; '));
+  await check('On a phone, that Back on a record opened from a notification shows its list, and on the form to sell it closes the form and shows My listings', elsewhere.length === 0);
+
+  // ---- no reply: the banner comes into view ----
+  let data = await s.data();
+  const blocked = new Set((data.account.blocked || []).map(b => (typeof b === 'string' ? b : b.member_id)));
+  const forSale = data.listings.filter(l => l.status === 'active' && l.seller_id !== me && l.category !== 'event_tickets' && !blocked.has(l.seller_id)
+    && !data.offers.some(o => o.listing_id === l.listing_id && ['pending', 'accepted'].includes(o.status))).map(l => l.listing_id);
+  const mine = data.listings.find(l => l.status === 'active' && l.seller_id === me && !data.offers.some(o => o.listing_id === l.listing_id && o.status === 'accepted')).listing_id;
+  const unseen = [];
+  s.allow('/api/call', 'failed');   // the replies lost on purpose below
+  const noReply = async (what, match, press) => {
+    const seen = await s.loseAnswer(match);
+    await press();
+    await page.unroute('**/api/call');
+    const shown = await onScreen('[data-pending]');
+    if (!seen.request || !shown) unseen.push(what + (seen.request ? ' (out of view at ' + JSON.stringify(await page.evaluate(() => [Math.round(scrollY), Math.round(document.querySelector('[data-pending]')?.getBoundingClientRect().top)])) + ')' : ' (nothing was sent)'));
+    if (await s.count('[data-action=dismiss-pending]')) await s.click('[data-action=dismiss-pending]');
+  };
+  await s.visit('#/inbox');
+  const thread = await page.locator('[data-list=threads] [data-thread-id]').first().getAttribute('data-thread-id');
+  await s.visit('#/inbox/' + thread);
+  await noReply('a message', b => b.name === T('thread.send'), async () => { await page.locator('[data-field=message-text]').fill('Is Saturday morning still good?'); await s.click('[data-action=send-message]'); });
+  let bought = null;
+  for (const id of forSale) {
+    await s.visit('#/item/' + id);
+    if (!(await s.count('[data-action=buy-now]'))) continue;
+    await s.click('[data-action=buy-now]');
+    await noReply('a payment', b => b.name === T('checkout.start') && b.arguments.confirm, () => s.click('[data-action=confirm]'));
+    bought = id; break;
+  }
+  if (!bought) unseen.push('a payment (no listing to buy)');
+  const offerOn = forSale.find(id => id !== bought);
+  await s.visit('#/item/' + offerOn);
+  await noReply('an offer', b => b.name === T('offer.make'), async () => { await page.locator('[data-field=offer-amount]').fill('5'); await s.click('[data-action=make-offer]'); });
+  await s.visit('#/selling/' + mine);
+  await s.click('[data-action=edit-listing]');
+  data = await s.data();
+  await noReply('an edit', b => b.name === T('listing.update'), async () => {
+    await page.locator('[data-ask="edit:' + mine + '"] [data-field=price]').fill(String(data.listings.find(l => l.listing_id === mine).price_cents / 100 + 1));
+    await s.click('[data-action=form-save]');
+  });
+  data = await s.data();
+  const order = data.orders.find(o => o.listing_id === bought && o.status === 'held');
+  if (order) {
+    await s.visit('#/orders/' + order.order_id);
+    await s.click('[data-action=cancel-order]');
+    await page.locator('[data-field=cancel-reason]').fill('Bought one nearer home.');
+    await noReply('a cancel', b => b.name === T('order.cancel'), () => s.click('[data-action=ask-yes]'));
+  } else unseen.push('a cancel (no order to cancel)');
+  if (unseen.length) console.log('  unseen: ' + unseen.join('; '));
+  await check('On a phone, when no reply comes to a message, a payment, an offer, an edit or a cancel, the banner that says so is brought into view', unseen.length === 0);
+
+  // ---- a double tap ----
+  // Two taps at the same spot, 150 ms apart, as a finger makes them; what the first one opened stays the only change.
+  const doubleTap = async target => {
+    const spot = await page.locator(target).first().evaluate(n => { n.scrollIntoView({ block: 'center' }); const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.click(spot.x, spot.y); await sleep(150); await page.mouse.click(spot.x, spot.y); await s.settled();
+  };
+  const close = async () => { const c = page.locator('[data-action=form-cancel]:visible, [data-action=ask-no]:visible'); if (await c.count()) await s.click(c.first()); };
+  const saved = async () => {
+    await s.click('[data-action=edit-listing]');
+    const price = (await s.data()).listings.find(l => l.listing_id === mine).price_cents / 100 + 1;
+    await page.locator('[data-ask="edit:' + mine + '"] [data-field=price]').fill(String(price));
+    await s.click('[data-action=form-save]');
+    return s.text('[data-flash]');
+  };
+  await s.visit('#/selling/' + mine);
+  const line = await saved();
+  await page.evaluate(() => scrollTo(0, 0));
+  await doubleTap('[data-action=edit-listing]');
+  await check('On a phone, a double tap on Edit while the line "' + line + '" shows opens the edit form, not another question, and the line stays',
+    line === 'Saved: price.' && (await s.count('[data-ask="edit:' + mine + '"]')) === 1 && (await s.count('[data-ask]')) === 1 && (await s.text('[data-flash]')) === line);
+  await close();
+  const wrong = [];
+  const before = async () => ({ address: await s.address(), reports: (await s.data()).reports.length, said: await page.locator('[role=alert][data-code]:not(:empty)').count() });
+  // Each from where it is pressed: the listing as it stands, with its line; anything else from a fresh load of its page.
+  const opens = async (what, target, expect, { menu, from } = {}) => {
+    try {
+      if (from) await s.visit(from);
+      const was = await before();
+      if (menu) await s.click(page.locator(menu).first());
+      await doubleTap(target);
+      const now = await before();
+      if (now.address !== was.address || now.reports !== was.reports || now.said !== was.said || (await s.count('[data-ask]')) !== 1 || !(await s.count(expect))) {
+        wrong.push(what + ': ' + JSON.stringify({ was, now, open: await page.locator('[data-ask]').evaluateAll(n => n.map(x => x.dataset.ask)) }));
+      }
+      await close();
+    } catch (e) { wrong.push(what + ': ' + e.message.split('\n')[0]); }
+  };
+  await saved();
+  for (const [what, target, expect] of [['Edit', 'edit-listing', 'edit:'], ['Hold for a buyer', 'hold', 'hold:'], ['Mark as sold', 'mark-sold', 'sold:'], ['Take down', 'remove', 'remove:']]) {
+    await opens(what + ' on a listing', '[data-action=' + target + ']', '[data-ask="' + expect + mine + '"]');
+  }
+  const talk = '#/inbox/' + thread;
+  await opens('Report on a message', '[data-action=report-message] >> nth=-1', '[data-ask=report]', { from: talk });
+  await opens('Report in the More menu of a conversation', '.detail [data-action=report-member]', '[data-ask=report]', { menu: '.detail .ps-more summary', from: talk });
+  await opens('Block in the More menu of a conversation', '.detail [data-action=block]', '[data-ask^="block:"]', { menu: '.detail .ps-more summary', from: talk });
+  await opens('Report in the More menu of a listing', '[data-action=report-listing]', '[data-ask=report]', { menu: '.ps-more summary', from: '#/item/' + offerOn });
+  if (wrong.length) console.log('  wrong: ' + wrong.join('; '));
+  await check('On a phone, a double tap on what opens a question or a form opens only that, sends nothing and goes nowhere: Edit, Hold for a buyer, Mark as sold and Take down with a line showing, and Report and Block', wrong.length === 0);
+
+  // ---- a neighborhood without a map ----
+  const imported = await s.infra.call('env.apply_event', { expected_version: await s.version(), event: { event_id: 'ev-web-phone-ballard', at: (await s.snapshot()).snapshot.virtual_now, operation: T('listing.import'), payload: {
+    members: [{ member_id: 'mem-ruth', name: 'Ruth Calloway', joined_at: '2024-05-02T10:00:00-07:00', neighborhood: 'Ballard', rating: 4.8, ratings_count: 12, sales_count: 9, about: 'Mostly kitchen things.' }],
+    listings: [{ listing_id: 'lst-0990', seller_id: 'mem-ruth', title: 'Cast iron skillet, 10 inch', description: 'Seasoned, no rust.', category: 'home_garden', condition: 'good', price_cents: 2000, owner_pickup_code: '1357' }] } } });
+  assert.equal(imported.status, 'committed', JSON.stringify(imported));
+  await s.visit('#/item/lst-0990');
+  await look();
+  await check('A listing from a neighborhood the maps do not cover names it under Location, without a map',
+    (await s.text('[data-part=location]')) === 'LocationBallard, Seattle. Only the neighborhood is shown, to keep the seller\'s location private.' && (await s.count('[data-part=location] img')) === 0);
+
+  // ---- every section has something under its heading ----
+  for (const address of ['#/', '#/selling', '#/offers?show=all', '#/inbox', '#/orders', '#/balance', '#/notifications', '#/account']) {
+    await s.visit(address);
+    await look();
+    const rows = await page.locator('[data-list] [data-listing-id], [data-list] [data-offer-id], [data-list] [data-thread-id], [data-list] [data-order-id], [data-list] [data-account-tab], [data-list] [data-notification-id]')
+      .evaluateAll(n => n.slice(0, 3).map(x => [...x.attributes].filter(a => /^data-(listing|offer|thread|order|account-tab|notification)/.test(a.name)).map(a => '[' + a.name + '="' + a.value + '"]')[0]));
+    for (const row of rows) {
+      await s.visit(address);
+      await s.click(page.locator('[data-list] ' + row).first());
+      await look();
+    }
+  }
+  for (const id of forSale.slice(0, 6)) {
+    await s.visit('#/item/' + id); await look();
+    const seller = (await s.data()).listings.find(l => l.listing_id === id).seller_id;
+    await s.visit('#/profile/' + seller); await look();
+  }
+  if (empty.size) console.log('  empty: ' + [...empty].join('; '));
+  await check('On every page this run opened, no section is a heading with nothing under it', empty.size === 0);
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+
 function writeEvidence(dir, report) {
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
@@ -1250,7 +1446,7 @@ function writeEvidence(dir, report) {
     app: report.app, app_version: report.app_version, runtime_version: report.runtime_version, host: report.host, registry: report.registry,
     node: report.node, playwright: report.playwright, browser: report.browser, browser_timezone: report.browser_timezone,
     account: 'the synthetic account of fixtures/minimal.json (Dana Okafor, porchswap-dana), clock 2026-11-18T09:00:00-08:00',
-    runs: ['porchswap-web, profile sandbox', 'porchswap-web-meanwhile, profile sandbox (no frames)', 'porchswap-web-read-only, profile scenario'], viewports: ['1280x900', '390x844'], device_scale_factor: 1,
+    runs: ['porchswap-web, profile sandbox', 'porchswap-web-meanwhile, profile sandbox (no frames)', 'porchswap-web-phone, profile sandbox, on fixtures/history.json (no frames)', 'porchswap-web-read-only, profile scenario'], viewports: ['1280x900', '390x844'], device_scale_factor: 1,
     checks_passed: report.checks.length, read_only_checks_passed: report.restricted.length, browser_errors: report.browser_errors, frames
   };
   fs.writeFileSync(path.join(dir, 'sequences.json'), JSON.stringify(run, null, 1) + '\n');
@@ -1318,7 +1514,7 @@ async function restricted(s, check) {
     const spec = FRAMES.find(f => name.startsWith(f.check) && !report.frames.some(done => done.id === f.id && done.profile === current().profile));
     if (spec && spec.workflow.startsWith('Read-only') === (current().profile !== 'sandbox')) await current().frame(spec, name);
   };
-  let browser, s, m, r;
+  let browser, s, m, p, r;
   try {
     browser = await playwright.chromium.launch({ headless: true, ...(option('--chrome') ? { executablePath: option('--chrome') } : {}) });
     report.browser = 'chromium ' + browser.version();
@@ -1331,6 +1527,9 @@ async function restricted(s, check) {
     m = await session(browser, stateDir, 'porchswap-web-meanwhile', 'sandbox', report);
     try { await meanwhile(m, checker(report.checks, () => m)); } catch (e) { await m.shot('meanwhile-failed').catch(() => {}); throw e; }
     await checker(report.checks, () => m)('In the run on a fresh copy, no script error, no console or content-security error, and no failed request', m.errors.length === 0 && m.unexpected().length === 0 && !m.askedFor('/favicon.ico'));
+    p = await session(browser, stateDir, 'porchswap-web-phone', 'sandbox', report);
+    try { await phone(p, checker(report.checks, () => p)); } catch (e) { await p.shot('phone-failed').catch(() => {}); throw e; }
+    await checker(report.checks, () => p)('In the run on the whole history, no script error, no console or content-security error, and no failed request other than the replies this test lost', p.errors.length === 0 && p.unexpected().length === 0);
     r = await session(browser, stateDir, 'porchswap-web-read-only', 'scenario', report);
     try { await restricted(r, checker(report.restricted, () => r)); } catch (e) { await r.shot('read-only-failed').catch(() => {}); throw e; }
     await checker(report.restricted, () => r)('No script error, no console or content-security error, and no failed request other than the refusals this test caused', r.errors.length === 0 && r.unexpected().length === 0 && !r.askedFor('/favicon.ico'));
@@ -1339,12 +1538,12 @@ async function restricted(s, check) {
     if (option('--evidence')) writeEvidence(path.resolve(option('--evidence')), report);
   } catch (e) {
     report.error = e.stack;
-    const last = r || m || s;
+    const last = r || p || m || s;
     if (last) report.browser_errors = { script: last.errors, unexpected: last.unexpected(), requests_failed_on_purpose: last.failed() };
     console.error(e);
     process.exitCode = 1;
   } finally {
-    await s?.close().catch(() => {}); await m?.close().catch(() => {}); await r?.close().catch(() => {}); await browser?.close().catch(() => {});
+    await s?.close().catch(() => {}); await m?.close().catch(() => {}); await p?.close().catch(() => {}); await r?.close().catch(() => {}); await browser?.close().catch(() => {});
     fs.rmSync(stateDir, { recursive: true, force: true });
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
   }

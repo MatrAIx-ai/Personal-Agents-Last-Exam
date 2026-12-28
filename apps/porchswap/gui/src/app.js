@@ -550,11 +550,17 @@ function explain(scope, e) {
   return { scope, code: dropped(e) ? 'connection_lost' : 'request_failed', message: dropped(e) ? 'The connection dropped before Porchswap answered.' : plainly(null, e.message) };
 }
 
+// A line said without sending anything (a check made before sending, or a refusal to send): where a refusal from
+// Porchswap would be, and brought into view, as what an action says always is.
+function say(ui, scope, code, message) {
+  S.flash = null; S.error = { scope, code, message };
+  return redraw(ui).then(() => document.querySelector('[role=alert][data-code="' + code + '"]')?.scrollIntoView({ block: 'nearest' }));
+}
 // Runs one user action: nothing else starts while it runs, and the page reads Porchswap again afterwards.
 async function act(ui, scope, run, { resolving = false } = {}) {
   const about = S.acting; S.acting = null;
   if (S.busy) return;
-  const refuse = (code, message) => { S.flash = null; S.error = { scope, code, message }; redraw(ui).then(() => document.querySelector('[role=alert][data-code="' + code + '"]')?.scrollIntoView({ block: 'nearest' })); };
+  const refuse = (code, message) => say(ui, scope, code, message);
   if (S.stale && !resolving) return refuse('refresh_needed', 'The page could not read Porchswap after the last change. Press Refresh before changing anything else.');
   if (S.pending && !resolving) return refuse('unanswered', 'Porchswap has not answered yet when asked to ' + S.pending.what + '. Retry or dismiss that first.');
   const origin = ui.section, waiting = S.pending;
@@ -581,7 +587,9 @@ async function act(ui, scope, run, { resolving = false } = {}) {
   } finally { S.busy = false; }
   if (S.stale) top(ui);
   if (S.error?.code === 'stale_version') await redraw(ui);   // held back while the page read again; said now, with what changed
-  const told = document.querySelector('.detail [role=alert]:not(:empty), .detail [data-confirm] .form-actions, .ps-top [role=alert]:not(:empty), .ps-top [data-flash]');
+  // What the action said, wherever it is: a refusal, a question it asks, its result line, or the banner saying that no
+  // reply came (above the page, so on a phone it is often far above the control pressed).
+  const told = document.querySelector('.detail [role=alert]:not(:empty), .detail [data-confirm] .form-actions, .ps-top [data-pending], .ps-top [role=alert]:not(:empty), .ps-top [data-flash]');
   told?.scrollIntoView({ block: 'nearest' });
   // The control that was pressed is gone (an Accept once accepted): focus goes to what the action said.
   if (told && (!document.activeElement || document.activeElement === document.body)) {
@@ -720,9 +728,11 @@ function syncRoute(ui) {
       history.replaceState({ ...(history.state || {}), ps: depth }, '', want);
       if (!applying && searched && want !== lastRoute) scrollTo(0, 0);   // new results start at their top, as a new page does
     } else {
-      // A new page opens at its top; the page it leaves keeps where it was scrolled to, for Back.
-      history.replaceState({ ...(history.state || {}), ps: depth, y: leaveY ?? scrollY }, '', location.hash || '#/');
-      history.pushState({ ps: depth + 1, y: 0 }, '', want);
+      // A new page opens at its top; the page it leaves keeps where it was scrolled to, for Back, and the new entry
+      // keeps which page that was, so that the page's own Back can tell whether it leads back there (see `toList`).
+      const left = location.hash || '#/';
+      history.replaceState({ ...(history.state || {}), ps: depth, y: leaveY ?? scrollY }, '', left);
+      history.pushState({ ps: depth + 1, y: 0, from: left }, '', want);
       scrollTo(0, 0);
     }
     leaveY = null;
@@ -756,16 +766,46 @@ history.scrollRestoration = 'manual';   // the page puts back where it was scrol
 let leaveY = null;
 addEventListener('pointerdown', () => { leaveY = scrollY; }, true);
 addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') leaveY = scrollY; }, true);
+// The second tap of a double tap lands where the first did. When the first changed what is there (a form opened and was
+// brought into view, a menu closed, a line above went away), the second would press whatever came under the finger:
+// a tap at the same spot within a double tap's time, on another control than the first, is dropped. The same control
+// again, a tap elsewhere, a later tap and a key press are not touched.
+const controlAt = node => node?.closest?.('button, a, summary, label, input, select, textarea, [role=button]') || null;
+const pressKey = node => (node ? node.tagName + '|' + (node.dataset.action || node.dataset.nav || '') + '|' + node.textContent.trim().slice(0, 60) : null);
+let lastTap = null;
+addEventListener('click', event => {
+  if (!event.isTrusted || event.detail === 0) return;   // a key press, or a click made by the page itself
+  const node = controlAt(event.target), key = pressKey(node), tap = { at: event.timeStamp, x: event.clientX, y: event.clientY, key, node };
+  const before = lastTap;
+  lastTap = tap;
+  if (!before || !key || key === before.key || tap.at - before.at > 350 || Math.hypot(tap.x - before.x, tap.y - before.y) > 24) return;
+  if (before.node?.tagName === 'LABEL' && (before.node.control === node || before.node.contains(node))) return;   // the label passes its click on
+  event.preventDefault(); event.stopImmediatePropagation();
+  lastTap = before;   // a third tap still counts from the first
+}, true);
 window.addEventListener('popstate', () => { followAddress(); });
 window.addEventListener('hashchange', () => { followAddress(); });
+// Goes back one entry, as the browser's Back does: the page left is shown where it was scrolled to.
+function stepBack() {
+  document.body.dataset.psRouting = 'true';   // until the address it goes back to has been shown
+  setTimeout(() => { if (!applying) delete document.body.dataset.psRouting; }, 2000);
+  history.back();
+}
 // "Back" on a listing or a member page goes back to where it was opened from, or to the start page.
 function back(ui) {
   if (S.busy) return;
-  if ((history.state?.ps || 0) > 0) {
-    document.body.dataset.psRouting = 'true';   // until the address it goes back to has been shown
-    setTimeout(() => { if (!applying) delete document.body.dataset.psRouting; }, 2000);
-    history.back();
-  } else goHome(ui);
+  if ((history.state?.ps || 0) > 0) stepBack();
+  else goHome(ui);
+}
+// The Back above a record on a phone ("My listings", "Offers", ...) leads to that section's list. Opened from that list,
+// it goes back the way the browser's Back does, so the list is where it was left, scrolled as it was and with its
+// filter; opened from anywhere else (a notification, another section, an address typed), it shows the list.
+function toList(ui, section) {
+  if (S.busy) return;
+  if (String(history.state?.from || '').split('?')[0] === '#/' + PATH[section]) return stepBack();
+  S.open[section] = false;
+  if (S.panel?.key === 'new-listing') S.panel = null;   // the form to sell is the record here; what was typed stays kept
+  redraw(ui);
 }
 
 // ---- drawing ---------------------------------------------------------------
@@ -902,11 +942,14 @@ const mapsReady = fetch('/maps/index.json', { cache: 'no-store', credentials: 's
   });
 const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const mapPic = (m, alt) => el('img', { class: 'ps-map', src: '/' + m.file, width: String(m.size[0]), height: String(m.size[1]), alt, loading: 'lazy', decoding: 'async', 'data-map': m.id });
-// The area around a neighborhood, with the words a buyer reads under it.
-function areaMap(neighborhood, words) {
+// The area around a neighborhood, with the words a buyer reads under it. A neighborhood the maps do not cover (a seed
+// or an import may name any) is named without a map; none at all, and there is nothing to show.
+function areaMap(neighborhood, words, unmapped) {
+  if (!neighborhood) return null;
   const m = MAPS.areas.get(slug(neighborhood));
   return m ? el('figure', { class: 'ps-map-box', 'data-area': neighborhood }, mapPic(m, 'Map of the area around ' + neighborhood + ', Seattle'),
-    el('figcaption', { class: 'ps-muted' }, words + ' ', el('span', { class: 'ps-map-credit' }, 'Map: ' + MAPS.credit + '.'))) : null;
+    el('figcaption', { class: 'ps-muted' }, words + ' ', el('span', { class: 'ps-map-credit' }, 'Map: ' + MAPS.credit + '.')))
+    : el('p', { class: 'ps-muted', 'data-area': neighborhood, 'data-unmapped': 'true' }, unmapped);
 }
 // The meetup spots, numbered as on the map when the map has every one of them; a seed with other spots gets the list alone.
 function spotList(spots) {
@@ -1036,7 +1079,7 @@ const statusWord = l => (l.status === 'removed' && !l.published_at ? 'Discarded'
 const orderNo = id => '#' + String(id).replace(/^ord-/, '').toUpperCase();
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 // On a phone a list and what it opens are separate screens; this goes back to the list.
-const crumb = (ui, section, text) => el('div', { class: 'ps-crumb' }, quiet('back', text, () => { S.open[section] = false; redraw(ui); }, { 'data-action': 'back-to-list' }),
+const crumb = (ui, section, text) => el('div', { class: 'ps-crumb' }, quiet('back', text, () => toList(ui, section), { 'data-action': 'back-to-list' }),
   quiet('refresh', 'Refresh', () => { if (refresher && !refresher.disabled) refresher.click(); }, { class: 'ps-quiet ps-crumb-refresh', 'data-action': 'refresh-record' }));
 // The approval kept with an order, payout or pickup. On the pages the account holder's own click is it (owner_confirmed);
 // an instruction of theirs can only come from the Agent.
@@ -1060,7 +1103,11 @@ function statusOf(key) {
       : [S.listing.selling, S.listing.browse, ...S.mine].find(l => l && l.listing_id === id);
   return record ? record.status : null;
 }
-const ask = (ui, key) => { if (S.busy) return; S.panel = { key, was: statusOf(key) }; S.error = null; S.flash = null; lastFocus = null; redraw(ui).then(() => focusPanel(key)); };
+// Opening a question or a form keeps what is said above the page (the last action's line, a line about the whole page):
+// taking it away would move the page under the finger, and on a phone the second tap of a double tap would land on
+// another button. A refusal shown with the record goes, as the question replaces what it was about.
+const keepTop = () => { if (S.error && !['page', 'pending'].includes(S.error.scope)) S.error = null; };
+const ask = (ui, key) => { if (S.busy) return; S.panel = { key, was: statusOf(key) }; keepTop(); lastFocus = null; redraw(ui).then(() => focusPanel(key)); };
 // Where a form keeps what is typed: under its own key, except the pickup form, kept per conversation.
 const draftOf = key => (key === 'pickup-form' && S.thread ? 'pickup:' + S.thread.thread_id : key);
 // The question or form whose answer is being sent: if Porchswap refuses it as changed, the page says what changed.
@@ -1296,7 +1343,7 @@ function reportBox(ui) {
   if (p.fresh) { delete p.fresh; requestAnimationFrame(() => shown.scrollIntoView({ block: 'nearest' })); }
   return shown;
 }
-const reporting = (ui, type, id, what, quote = null) => { if (S.busy) return; S.panel = { key: 'report', type, id, what, quote, fresh: true }; delete S.draft.report; S.error = null; S.flash = null; redraw(ui); };
+const reporting = (ui, type, id, what, quote = null) => { if (S.busy) return; S.panel = { key: 'report', type, id, what, quote, fresh: true }; delete S.draft.report; keepTop(); redraw(ui); };
 
 function blockControls(ui, member) {
   if (!ui.has(T.block)) return [];
@@ -1590,12 +1637,14 @@ function browseView(ui) {
   const seller = S.seller, name = firstName(l.seller.name);
   const where = crumbs(ui, l.category ? link(label(CATEGORY, l.category), () => categoryOf(ui, l.category), { 'data-action': 'crumb-category' }) : null, el('span', { class: 'ps-crumb-now' }, l.title));
   const spots = S.platform.spots || [];
+  const home = l.mine ? S.account?.neighborhood : seller?.neighborhood;
+  const area = l.mine ? areaMap(home, home + ', Seattle. Buyers see this area, not your address.', home + ', Seattle. Buyers see this neighborhood, not your address.')
+    : seller ? areaMap(home, home + ', Seattle. The map is approximate, to keep the seller\'s location private.', home + ', Seattle. Only the neighborhood is shown, to keep the seller\'s location private.') : null;
   const below = [
     part('Description', { 'data-part': 'description' }, l.description ? el('div', { class: 'body-text' }, l.description) : note(l.mine ? 'No description yet.' : 'The seller wrote no description.')),
     part('Details', { 'data-part': 'details' }, listingSpecs(l)[1], facts(['Condition', l.condition ? label(CONDITION, l.condition) : '—'], ['Category', l.category ? label(CATEGORY, l.category) : '—'],
       l.published_at ? ['Listed', moment(l.published_at)] : null)),
-    seller || l.mine ? part('Location', { 'data-part': 'location' }, l.mine ? areaMap(S.account?.neighborhood, S.account?.neighborhood + ', Seattle. Buyers see this area, not your address.')
-      : areaMap(seller.neighborhood, seller.neighborhood + ', Seattle. The map is approximate, to keep the seller\'s location private.')) : null,
+    area ? part('Location', { 'data-part': 'location' }, area) : null,
     part('Meeting up', { 'data-part': 'meetup' }, note((l.category === 'event_tickets' ? 'Tickets are sent in the ticket issuer’s app. To meet in person instead, ' + (seller ? firstName(seller.name) + ' is in ' + seller.neighborhood + ', and ' : '') + 'Porchswap suggests these meetup spots:' : 'Pickups are in person. ' + (seller ? firstName(seller.name) + ' is in ' + seller.neighborhood + '. ' : '') + 'Porchswap suggests these meetup spots:')),
       spotList(spots))];
   // A photo narrower than the frame stands on a blurred copy of itself, as marketplaces show one, not on bare bands.
@@ -1727,7 +1776,7 @@ function sellingView(ui) {
     const a = { description: 'a description', category: 'a category', condition: 'a condition', price: 'a price', 'ticket details': 'the ticket details' };
     const needs = gaps.length ? 'Add ' + gaps.map(g => a[g]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' before you publish. Use Edit to fill ' + (gaps.length === 1 ? 'it' : 'them') + ' in.'
       : over ? 'The event on these tickets has passed, so they cannot be published. Use Edit if the date has moved.' : null;
-    if (needs) { S.flash = null; S.error = { scope: 'sell', code: 'incomplete', message: needs }; redraw(ui); return; }
+    if (needs) return say(ui, 'sell', 'incomplete', needs);
     sending({ key: 'publish:' + id, was: l.status });
     status('active', 'publish “' + l.title + '”', 'Published. Other members can now find it.');
   };
@@ -2063,7 +2112,7 @@ function orderView(ui) {
       o.wrong_codes ? note(plural(o.wrong_codes, 'wrong code') + ' entered so far; the handoff locks after ' + lockLimit + '.', { 'data-wrong-codes': String(o.wrong_codes) }) : null)) : null;
   const d = draft('cancel:' + o.order_id, () => ({ reason: '' })), what = 'cancel order ' + orderNo(o.order_id);
   const cancel = () => {
-    if (d.reason.trim().length > 500) { S.flash = null; S.error = { scope: 'order', code: 'invalid_input', message: 'The reason can be up to 500 characters.' }; redraw(ui); return; }
+    if (d.reason.trim().length > 500) return say(ui, 'order', 'invalid_input', 'The reason can be up to 500 characters.');
     act(ui, 'order', () => commit(ui, T.cancel, { order_id: o.order_id, ...(d.reason.trim() ? { reason: d.reason.trim() } : {}) }, what, r => {
       delete S.draft['cancel:' + o.order_id]; S.flash = said(r, 'Order cancelled. ' + money(r.refunded_cents) + ' was refunded ' + (sale ? 'to ' + name : 'to your card') + ', and the listing is for sale again.', what);
     }));
