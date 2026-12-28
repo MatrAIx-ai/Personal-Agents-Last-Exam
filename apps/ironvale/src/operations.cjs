@@ -49,8 +49,9 @@ function computeRefund(data, booking) {
   return r;
 }
 
-function getCatalog() {
+function getCatalog(ctx) {
   return {
+    as_of: ctx.virtual_now,
     stations: copy(K.STATIONS), services: [...K.SERVICES], route: { ...K.ROUTE },
     snapshot: { kind: 'real', dates: [...K.SNAPSHOT_DATES], trains: K.SNAPSHOT.records.length, collected_on: '2026-12-02' },
     derived: { kind: 'synthetic', first_date: '2025-01-01', last_date: '2026-11-30', trains: K.HISTORY.records.length },
@@ -208,7 +209,7 @@ function changeBooking(ctx, data, args) {
 
 function handleTool(ctx, data, name, args) {
   switch (name) {
-    case 'ironvale.catalog.get': return { data, result: getCatalog() };
+    case 'ironvale.catalog.get': return { data, result: getCatalog(ctx) };
     case 'ironvale.trains.search': {
       if (!K.STATION_MAP.has(args.from) || !K.STATION_MAP.has(args.to)) fail('invalid_arguments', 'Unknown station code');
       if (args.from === args.to) fail('invalid_arguments', 'Origin and destination must be different stations');

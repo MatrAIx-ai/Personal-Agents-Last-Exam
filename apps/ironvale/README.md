@@ -89,7 +89,6 @@ contracts`, `npm run contracts:check`).
   fare rule, preview equal to the applied refund, earned points clawed back.
 - `ironvale.bookings.change`: same reservation number, difference settled in
   the original payment method.
-
 - `ironvale.bookings.change` after an operator cancellation: another train on
   the same date in the same class at no charge.
 
@@ -119,6 +118,28 @@ business state: the event commits only a record in `event_records` with the
 refusal code and reason. Core rejects duplicate event ids and events older
 than the run clock; the App also refuses an event id it already recorded.
 
+## Web pages (`gui/`)
+
+The web pages run on the shared PALE Web Host (`runtime/web/server.cjs`) and
+read and write only through the `ironvale.*` MCP tools, so the pages and an
+agent see one state. Routes: search (`#/`), results with every fare class in
+dollars and points (`#/results`), passengers and payment (`#/checkout`),
+confirmation, My Trips with lookup by reservation number and last name
+(`#/trips`), cancel with the refund preview (`#/trips/cancel`), change
+(`#/trips/change`) and the Ironvale Rewards account with its ledger
+(`#/account`). See `gui/README.md`.
+
+```sh
+node runtime/web/server.cjs --app ironvale --registry apps/ironvale/registry.json
+```
+
+## Coverage
+
+`node scripts/coverage.cjs` writes `evidence/coverage.json`: real and
+synthetic counts per month, distinct dates, earliest and latest dates, and
+the gaps (the 11 December 2026 dates the crawl did not return, and January
+2027, whose 298 real records are not in this repository).
+
 ## Run locally
 
 Node.js 18 or newer; no package install. From the repository root:
@@ -128,13 +149,19 @@ Node.js 18 or newer; no package install. From the repository root:
 node --test apps/ironvale/tests/business.test.cjs
 node --test apps/ironvale/tests/runtime.test.cjs   # on the repository runtime Core
 node apps/ironvale/examples/run.cjs
+node apps/ironvale/tests/browser.test.cjs          # needs Playwright (npm ci)
 npm run app:verify -- --app apps/ironvale
 ```
 
 ## Not in this build yet
 
-The Web Host GUI, the coverage report and the layout evidence. No photographs are included: the earlier amtrak.com
-photographs were removed and licensed replacements are not in the package.
+- Photographs: the earlier amtrak.com photographs were removed and licensed
+  replacements are not in the package; the home page states "Photo not
+  included" in their place.
+- The January 2027 records (and the rest of the forward crawl) are not loaded.
+- Layout scores: no reference page could be measured (the reference site
+  answered 403 on 2026-12-28), so no score is claimed
+  (`evidence/layout/README.md`).
 
 Amtrak is a trademark of the National Railroad Passenger Corporation, named
 only to identify the reference site.

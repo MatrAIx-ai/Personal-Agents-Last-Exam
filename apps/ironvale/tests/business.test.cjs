@@ -328,7 +328,7 @@ test('brand check: the reference brand appears only in provenance lines; no dash
   (function walk(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name), rel = path.relative(ROOT, p);
-      if (e.isDirectory()) { if (rel !== 'evidence') walk(p); continue; }
+      if (e.isDirectory()) { if (e.name !== 'node_modules') walk(p); continue; }
       if (/\.(png|jpe?g)$/.test(e.name) || rel === 'dataset/history.json') continue;
       const lines = fs.readFileSync(p, 'utf8').split('\n');
       lines.forEach((line, i) => {
@@ -338,6 +338,15 @@ test('brand check: the reference brand appears only in provenance lines; no dash
     }
   })(ROOT);
   assert.deepEqual(hits, []);
+});
+
+test('coverage report is current and states the gaps', () => {
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(ROOT, 'scripts/coverage.cjs'), '--check'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const report = JSON.parse(fs.readFileSync(path.join(ROOT, 'evidence/coverage.json'), 'utf8'));
+  assert.equal(report.totals.real.trains, 862);
+  assert.equal(report.gaps[0].dates.length, 7); // 11 dates in 7 ranges
+  assert.ok(report.gaps[1].dates.includes('2027-01'));
 });
 
 require('./writes.cases.cjs');

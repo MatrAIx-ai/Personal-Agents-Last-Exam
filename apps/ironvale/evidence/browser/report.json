@@ -1,0 +1,133 @@
+{
+  "app": "ironvale",
+  "passed": true,
+  "checks": [
+    "Home shows the search form with New York Penn Station to Washington Union Station",
+    "Favicon is declared and served",
+    "Logo image loads",
+    "Missing photograph is stated, not drawn",
+    "Home: no internal ids or field keys on the page",
+    "Search opens the results page",
+    "Train 2103 shows Business at $78 and 2,808 points",
+    "Results never show a data label",
+    "Results: no internal ids or field keys on the page",
+    "Results page is scrolled down before navigating",
+    "Navigation scrolls to the top",
+    "Checkout shows the trip and the fare rule",
+    "The account holder fills passenger 1",
+    "eVoucher is preselected from the preferences (eVoucher before card)",
+    "Checkout: no internal ids or field keys on the page",
+    "Double press on Book trip makes one booking",
+    "Booking paid by eVoucher: $78.00 taken from the balance",
+    "Confirmation page shows the reservation number and a visible message",
+    "Confirmation: no internal ids or field keys on the page",
+    "Reload keeps the confirmation page",
+    "Back returns to checkout",
+    "Forward returns to the confirmation",
+    "My Trips lists the new trip as upcoming",
+    "Past trips include the 45 travelled trips and the cancelled one",
+    "Reload on My Trips keeps the page",
+    "Lookup with a wrong last name says so",
+    "Lookup with the right last name shows the trip",
+    "My Trips: no internal ids or field keys on the page",
+    "Change: no internal ids or field keys on the page",
+    "Double press on Choose makes one change",
+    "The $16.00 difference goes back to the eVoucher with a visible message",
+    "Refund preview shows the eVoucher refund",
+    "Cancel: no internal ids or field keys on the page",
+    "Double press on Cancel this trip cancels once",
+    "Applied refund equals the preview",
+    "Cancellation message is visible",
+    "Too few points: visible error and no change",
+    "Double press on a points booking makes one booking for 2,952 points",
+    "Sold-out fares are shown as Sold out with no link",
+    "A date without trains says so",
+    "Stale page write is refused and explained",
+    "After refresh the booking goes through once",
+    "The booking made over MCP shows in My Trips",
+    "Operator cancellation shows on the trip",
+    "Delay shows with the new times",
+    "My Trips after events: no internal ids or field keys on the page",
+    "Operator-cancelled Coach trip refunds to the card",
+    "Card refund applied once",
+    "Account shows the points and eVoucher balances",
+    "Account activity lists every ledger entry with plain labels",
+    "Account: no internal ids or field keys on the page",
+    "Phone width #/: no horizontal scroll",
+    "Phone width #/results: no horizontal scroll",
+    "Phone width #/trips: no horizontal scroll",
+    "Phone width #/account: no horizontal scroll",
+    "Table cells break only between words",
+    "No page errors",
+    "No request leaves the local Host",
+    "The page never loads the dataset files"
+  ],
+  "sequences": [
+    {
+      "workflow": "book the usual train",
+      "start": "Home, commuter seed",
+      "action": "Search Dec 18, choose Business on 2103, keep eVoucher, double-click Book trip",
+      "result": "Reservation FV8T3N, eVoucher $78.00"
+    },
+    {
+      "workflow": "find a reservation (wrong last name)",
+      "start": "My Trips",
+      "action": "Enter the code and Nobody",
+      "result": "No reservation matches that reservation number and last name."
+    },
+    {
+      "workflow": "find a reservation",
+      "start": "My Trips",
+      "action": "Enter the code and Avery, double-click Find Trip",
+      "result": "The trip FV8T3N"
+    },
+    {
+      "workflow": "change train",
+      "start": "Change page for FV8T3N",
+      "action": "Double-click Choose on Business 2101 5:10 AM",
+      "result": "$16.00 returned to the eVoucher"
+    },
+    {
+      "workflow": "cancel",
+      "start": "Cancel page for FV8T3N",
+      "action": "Double-click Cancel this trip",
+      "result": "$62.00 back to your eVoucher balance; 124 points earned on this trip removed."
+    },
+    {
+      "workflow": "insufficient points",
+      "start": "Checkout for Private Rooms on the 6:03 AM Multiple Trains, Dec 18",
+      "action": "Choose points, Book trip",
+      "result": "Not enough Ironvale Rewards points: this trip needs 17,280 points and your balance is 11,148."
+    },
+    {
+      "workflow": "book with points",
+      "start": "Results Dec 18",
+      "action": "Coach on train 111, choose points, double-click Book trip",
+      "result": "Reservation YW8RFM, 2,952 points"
+    },
+    {
+      "workflow": "sold-out fare",
+      "start": "Results Dec 6",
+      "action": "Look for a link on a sold-out fare",
+      "result": "Shown as Sold out, no link"
+    },
+    {
+      "workflow": "book by card on a stale page",
+      "start": "Checkout for 111 Coach, Dec 23, loaded before an MCP booking",
+      "action": "Choose card, Book trip, Refresh, double-click Book trip",
+      "result": "Refused with the conflict message, then booked once by card"
+    },
+    {
+      "workflow": "operator cancellation",
+      "start": "My Trips after the train 111 cancellation event",
+      "action": "Cancel trip, double-click Cancel this trip",
+      "result": "Train cancelled by Ironvale Rail: full refund to your original payment method; $116.00 back to your card; 232 points earned on this trip removed."
+    },
+    {
+      "workflow": "account",
+      "start": "Any page",
+      "action": "Open Ironvale Rewards",
+      "result": "8,474 points, $116.00 eVoucher, 58 activity rows"
+    }
+  ]
+}

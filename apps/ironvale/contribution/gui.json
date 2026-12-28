@@ -1,1 +1,58 @@
-{"audience":["reviewer"],"content_policy":{"missing_asset_behavior":"placeholder","remote_allowlist":[],"remote_fetch":"disabled","svg":"disabled","untrusted_html":"text_only"},"extensions":[],"observation":{"mechanism":"screen_observation","payload_policy":"visible_surface_only"},"routes":[{"asset_bindings":[],"path":"/","route_id":"main"}],"schema_version":"pale.gui.v1","state_connection":{"adapter":"pale.mcp_bridge","app_ids":["ironvale"],"authoritative_state":"app_runtime"},"status":"declared","surface_id":"ironvale-web"}
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "ironvale-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "ironvale"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    { "route_id": "search", "path": "/#/", "asset_bindings": [] },
+    { "route_id": "results", "path": "/#/results", "asset_bindings": [] },
+    { "route_id": "checkout", "path": "/#/checkout", "asset_bindings": [] },
+    { "route_id": "confirmation", "path": "/#/confirmation", "asset_bindings": [] },
+    { "route_id": "trips", "path": "/#/trips", "asset_bindings": [] },
+    { "route_id": "trips-cancel", "path": "/#/trips/cancel", "asset_bindings": [] },
+    { "route_id": "trips-change", "path": "/#/trips/change", "asset_bindings": [] },
+    { "route_id": "account", "path": "/#/account", "asset_bindings": [] }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "style": "gui/src/style.css",
+        "icon": "gui/public/favicon.svg",
+        "root": "gui/public"
+      }
+    }
+  ],
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "renderer_ref": "gui/src/view.js"
+}

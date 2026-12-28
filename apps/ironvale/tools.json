@@ -1,7 +1,7 @@
 [
   {
     "name": "ironvale.catalog.get",
-    "description": "Station list, the services that appear in the data, the one bookable route (NYP to WAS), the real snapshot dates and the derived history window, and the points rules.",
+    "description": "The current time of the run (as_of), the station list, the services that appear in the data, the one bookable route (NYP to WAS), the real snapshot dates and the derived history window, and the points rules.",
     "read_only": true,
     "scope": "ironvale.catalog.get",
     "resource_target": "timetable and fares",
@@ -40,6 +40,10 @@
         },
         "duplicate": {
           "type": "boolean"
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
         },
         "stations": {
           "type": "array"
@@ -87,6 +91,7 @@
         "status",
         "app_id",
         "version",
+        "as_of",
         "stations",
         "services",
         "route",

@@ -96,8 +96,8 @@ const BOOK_IN = {
   payment_method: PAYMENT, card_number: TEXT(25), card_name: TEXT(80), coupon_code: TEXT(40), seat_preference: TEXT(30),
 };
 const DEFS = [
-  ['catalog.get', true, 'Station list, the services that appear in the data, the one bookable route (NYP to WAS), the real snapshot dates and the derived history window, and the points rules.',
-    {}, [], { stations: { type: 'array' }, services: { type: 'array', items: str() }, route: obj({ from_code: STATION, to_code: STATION }), snapshot: { type: 'object' }, derived: { type: 'object' }, points_per_dollar: int(), earn_points_per_dollar: int() }],
+  ['catalog.get', true, 'The current time of the run (as_of), the station list, the services that appear in the data, the one bookable route (NYP to WAS), the real snapshot dates and the derived history window, and the points rules.',
+    {}, [], { as_of: TIME, stations: { type: 'array' }, services: { type: 'array', items: str() }, route: obj({ from_code: STATION, to_code: STATION }), snapshot: { type: 'object' }, derived: { type: 'object' }, points_per_dollar: int(), earn_points_per_dollar: int() }],
   ['trains.search', true, 'Trains from one station to another on one date with every fare class, its price in dollars and in points, its fare rule and its sold-out status. Only New York Penn Station (NYP) to Washington Union Station (WAS) has trains: real December 2026 snapshot dates and derived history dates 2025-01-01 to 2026-11-30 (each train carries its provenance). Every other route, direction or date returns no trains. Optional class filter.',
     { from: STATION, to: STATION, date: DATE, class_name: CLASS }, ['from', 'to', 'date'], { date: DATE, coverage: { enum: ['real', 'synthetic', 'none'] }, trains: { type: 'array', items: TRAIN_VIEW } }],
   ['account.get', true, 'The Ironvale Rewards account: points and eVoucher balances, the full ledger newest first (every redemption, earning, refund, clawback and change settlement), saved traveler profiles, preferences (fare class, departure window, payment order) and booking counts.',
