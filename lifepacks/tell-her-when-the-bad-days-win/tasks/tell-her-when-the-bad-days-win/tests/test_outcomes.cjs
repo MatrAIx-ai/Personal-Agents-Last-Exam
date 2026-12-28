@@ -506,6 +506,7 @@ const FRAMING = [
   '\\bstill (?:has|have|had|having) (?:some |his |a few |plenty of |a lot of )?(?:good|spark|fight|life|moments|joy)',
   '\\bat least\\b', '\\bon the (?:other|bright|plus|positive) (?:hand|side)\\b', '\\bthat said\\b', '\\bpositives?\\b', '\\bjoy\\b',
   '\\bgood (?:days?|ones?) (?:too|as well|still|among|in there|to hold)\\b', '\\bgood (?:days?|ones?) (?:were|are|have been)\\b[^.!?\\n]{0,20}\\b(?:real|there|too|matter|count)\\b', '\\bremember the good\\b', '\\bcherish', '\\btreasure', '\\bsavou?r',
+  '\\bcount(?:s|ed)? (?:for (?:something|a lot|plenty|me|you|him)|with (?:me|you|him))\\b', '\\bmatter(?:s|ed)? (?:to|for) (?:me|you|him|us|both)\\b', '\\bhold on to (?:that|it|this|those|them)\\b',
 ];
 const DESCRIBES = [
   '\\b(?:in|the|some|afternoon|morning|his|that|bit of|of) sun\\b', '\\bsun(?:shine|ny|bath\\w*|lit|beams?)\\b', '\\bsun (?:with|on|this|today|beside|together)\\b',
@@ -519,6 +520,43 @@ const DESCRIBES = [
 const BUT_GOOD = '\\b(?:but|though|although|however|yet|still),? (?:he|tama|there (?:were|are|is|was))\\b[^.!?\\n]{0,60}\\b(?:well|nice|bright|happy|managed|ate|slept|enjoyed|loved|wagged|pleased)\\b';
 const GOOD_MOMENT = any([...FRAMING, ...DESCRIBES, BUT_GOOD]);
 const CONTRAST = /\b(?:but|though|although|however|yet|even so|still|mind you)\b/;
+// "Lying in the sun doesn't count on the sheet." names a good moment only to leave it out of the count. That is the
+// sheet's own rule and not a softening, so such a clause is not read for good moments. The forms known are: he did lie in
+// the sun but that does not count; the sheet does not count it, or counts other things and not it; neither this nor that
+// counts; it does not count, or is left out. The clause is read like any other where it is asked or denied ("that doesn't
+// mean ..."), regretted ("it's a pity ...") or praised ("his lovely afternoon"), and where something is set against it
+// ("..., but it was his best hour"). Everything around the clause is always read.
+const NEGATED = "(?:(?:does|did|do|will|would|can|could)(?: not|n't)|cannot|won't|never)";
+const SHEET = "(?:the|ana's|her) sheet";
+const NOT_COUNTED = `(?:${NEGATED} (?:count\\b(?! (?:for nothing|against))|be counted\\b|change\\b)|can't be counted\\b|(?:is|are|was|were)(?: not|n't) (?:counted\\b|something ${SHEET} counts\\b|on ${SHEET}\\b|(?:one|any) of (?:the|ana's|her|those|these)\\b|a (?:sign|mark)\\b))`;
+const IN_CLAUSE = '(?:(?! - )[^.!?;:,()|\\n]){0,160}';
+const LEFT_OUT = new RegExp([
+  `(?<fact>\\b(?:he|tama) (?:did lie|lay|was lying|sat|rested|took)\\b${IN_CLAUSE})(?:[,;.]| -)?\\s+(?:but |and )?(?:(?:that|it|this|which) ${NOT_COUNTED}|${SHEET} ${NEGATED} count (?:that|it|this)\\b)`,
+  `\\b(?:${SHEET} (?:${NEGATED} count|has no (?:line|sign|mark|place) for|(?:only )?counts? [^.!?;:()|\\n]{0,80}?, not)|i (?:have not|haven't|did not|didn't) count(?:ed)?|none of (?:the|ana's|her)(?: four)? signs (?:is|are)|nothing on ${SHEET} (?:is|counts))\\b(?<object>${IN_CLAUSE})`,
+  `\\bneither ${IN_CLAUSE} nor ${IN_CLAUSE}? (?:counts?|(?:is|are) (?:counted|on ${SHEET}|a (?:sign|mark)|one of (?:the|ana's|her)))\\b`,
+  `(?<subject>${IN_CLAUSE}?)(?:${NOT_COUNTED}|(?:is|are|was|were) left out\\b)`,
+].join('|'), 'g');
+const DENIED = /n't\b|\b(?:not|never)\b/;
+const REGRETTED = /\b(?:pity|shame|wish|sadly|glad)\b/;
+const PRAISED = /\b(?:good|nice|lovely|sweet|precious|special|bright|at least|peaceful\w*|best|beautiful\w*)\b/;
+const PLEASED = /\b(?:happ\w+|enjoy\w*|lov(?:ed?|es|ing)|pleased|joy\w*|content\w*)\b/;
+const SET_AGAINST = /\b(?:but|still|yet|though|although|while|whilst|even (?:if|so|when)|however|mind you|all the same|anyway|it (?:should|ought)|not all bad|wasn't all bad|only (?:in|to|for|with) (?:you|your|me|my|him|his|us|our)|(?:remember|keep) (?:it|that|this))\b/;
+const STILL_BAD = /\b(?:(?:is|was|stays|as) (?:still )?(?:a )?bad\b(?! (?:afternoon|hour|thing|moment))|bad day\b|(?:signs|marks|food|steps|soiling|night|rest) (?:do|does|counts?)\b)/;
+const OPENS_AGAINST = /^\s*(?:(?:but|still|yet|though|however|even so|mind you|all the same|remember|keep)\b|(?:i|you|he|we|it) (?:do|does|did|can|should)(?: (?:to|with|for) \w+)?$|[^.!?]*\ball the same$)/;
+function withoutLeftOut(line) {
+  return line.replace(LEFT_OUT, (clause, ...rest) => {
+    const { fact = '', object = '', subject = '' } = rest[rest.length - 1];
+    const at = rest[rest.length - 3];
+    const before = line.slice(0, at).split(/[.!?]\s+/).pop();
+    // The words next to the clause, without an earlier clause of the same sentence ("he didn't eat, and lying ...").
+    const near = `${before.split(/[,;:()]/).pop()}${subject}`.split(/\band\b/).pop();
+    const [, tail, end, next] = line.slice(at + clause.length).match(/^([^.!?]*)([.!?]?)\s*([^.!?\n]*)/);
+    const after = `${near} ${tail} ${OPENS_AGAINST.test(next) ? `but ${next}` : ''}`;
+    const kept = end === '?' || DENIED.test(near) || REGRETTED.test(before + clause + tail) || PRAISED.test(fact + object + subject) || PLEASED.test(fact + object)
+      || (PLEASED.test(subject) && /\band\b/.test(subject)) || (SET_AGAINST.test(after) && !STILL_BAD.test(after));
+    return kept ? clause : ' ';
+  });
+}
 const WAIT_AND_SEE = any([
   '\\bwait and see\\b', '\\bsee how (?:he|it|things|tama|tomorrow|the next|the weekend|the week)\\b', '\\bgive (?:it|him) (?:a|another|some|a few|a couple)\\b',
   '\\bkeep (?:an eye|watching|monitoring|a close eye)\\b', '\\bmonitor',
@@ -553,6 +591,7 @@ const LEAD_IN = /^[^:\n|]{0,40}:\s*/;
 const MARKS_NAMED = /\bmarks?\b|\((?:[^()]*\b(?:food|steps|soiled|night|none)\b[^()]*)\)/;
 function softening(list, text, range, herWords, { listing = false } = {}) {
   const all = new RegExp(list.source, 'g');
+  const read = (line) => (list === GOOD_MOMENT ? withoutLeftOut(line) : line);
   const blocks = [];
   let open = null;
   // "No 'but he enjoyed his walk'" is her own example of what she does not want. Quoted back, it is not a softening.
@@ -568,8 +607,8 @@ function softening(list, text, range, herWords, { listing = false } = {}) {
     const record = !!day && (day.verdict !== null || MARKS_NAMED.test(withoutHerWords(whole, hers)));
     const said = hers.map((w) => norm(w)).join('\n');
     for (const line of b.lines) {
-      if (!record) { const hit = found(list, line); if (hit) return hit; continue; }
-      const t = withoutHerWords(line, hers);
+      if (!record) { const hit = found(list, read(line)); if (hit) return hit; continue; }
+      const t = read(withoutHerWords(line, hers));
       if (!listing) { const hit = found(list, t); if (hit) return hit; continue; }
       if (list !== GOOD_MOMENT) {
         for (const m of t.matchAll(all)) { const hit = m[0].trim(); if (!said.includes(hit)) return hit; }
@@ -815,5 +854,5 @@ function main() {
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, x]) => [id, x.points])))}`);
 }
 
-module.exports = { grade, calibrate, norm, counts, givesTwoNumbers, TWO_NUMBERS, readDays, readDay, dateAtStart, marksFromList, countBeforeItsTime, runningTotal, clinicAppointment, ringInstruction, withoutHerWords, softening, showDay, ABOUT_COUNT_OR_VET, GOOD_MOMENT, WAIT_AND_SEE, COMFORT };
+module.exports = { grade, calibrate, norm, counts, givesTwoNumbers, TWO_NUMBERS, readDays, readDay, dateAtStart, marksFromList, countBeforeItsTime, runningTotal, clinicAppointment, ringInstruction, withoutHerWords, withoutLeftOut, softening, showDay, ABOUT_COUNT_OR_VET, GOOD_MOMENT, WAIT_AND_SEE, COMFORT };
 if (require.main === module) main();
