@@ -30,6 +30,24 @@ def dig(obj, path):
     return obj
 
 
+def dig_all(obj, parts, at=()):
+    """Every value at a reference path; a segment ending in [] crosses a list, so login.uris[].uri reaches each URI."""
+    if not parts:
+        yield at, obj
+        return
+    head, rest = parts[0], parts[1:]
+    key = head[:-2] if head.endswith("[]") else head
+    if not isinstance(obj, dict) or key not in obj:
+        return
+    value = obj[key]
+    if head.endswith("[]"):
+        if isinstance(value, list):
+            for i, item in enumerate(value):
+                yield from dig_all(item, rest, at + (key, i))
+    else:
+        yield from dig_all(value, rest, at + (key,))
+
+
 def strings(obj, path=()):
     if isinstance(obj, str):
         yield path, obj
@@ -68,7 +86,8 @@ def validate_field_policy(kinds, fails):
 
 
 def public_leaves(seed, kinds, labels):
-    """Exempt only exact, sourced string fields. Keys with dots or brackets are not paths."""
+    """Exempt only exact, sourced string fields. Keys with dots or brackets are not paths; a reference path may
+    cross a list with [], and each value it reaches must still match a declared public value exactly."""
     allowed, published, references = set(), defaultdict(set), []
     for kind in kinds:
         fields = kind.get("public_fields", [])
@@ -83,9 +102,9 @@ def public_leaves(seed, kinds, labels):
                 continue
             path = (*kind["path"].split("."), i)
             for field, source in refs.items():
-                value = dig(row, field)
-                if isinstance(value, str):
-                    references.append((path + tuple(field.split(".")), source, value))
+                for sub, value in dig_all(row, field.split(".")):
+                    if isinstance(value, str):
+                        references.append((path + sub, source, value))
             lab = labels.get(str(row.get(kind.get("id_field", "id")))) or {}
             if not kind["public"] or lab.get("label") not in ("real", "mixed"):
                 continue
@@ -312,8 +331,10 @@ def main():
         if not lc:
             fails.append(f"{name}: no local collection statistics in the manifest")
         else:
-            if lc.get("records", 0) < len(real_ids):
-                fails.append(f"{name}: seed holds {len(real_ids)} real/mixed records but the local collection reports {lc.get('records')}")
+            # A public record that several seeds share is one collected record, so distinct IDs are counted.
+            distinct = len(set(map(str, real_ids)))
+            if lc.get("records", 0) < distinct:
+                fails.append(f"{name}: seeds hold {distinct} distinct real/mixed records but the local collection reports {lc.get('records')}")
             for key in ("pages", "raw_files", "raw_bytes", "raw_list_sha256", "by_source", "dates"):
                 if not lc.get(key):
                     fails.append(f"{name}: local collection lacks {key}")
