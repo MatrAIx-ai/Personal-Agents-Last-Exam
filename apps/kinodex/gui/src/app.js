@@ -75,7 +75,7 @@ h4{margin:0}
 .kx-nav a:hover{color:#fff}
 .kx-nav a[aria-current=page]{color:#fff}
 .kx-nav a[aria-current=page]::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:#6fd3c6}
-#status{max-width:1280px;margin:0 auto;padding:4px 24px 6px;font-size:12px;color:var(--muted);background:transparent}
+#status{max-width:1280px;height:auto;min-height:30px;margin:0 auto;padding:4px 24px 6px;font-size:12px;color:var(--muted);background:transparent}
 #status[data-pinned]{position:sticky;top:var(--head,0);z-index:4}
 #status[data-error=true]{max-width:none;padding:9px 24px;color:var(--red);background:var(--red-soft);font-weight:500}
 .page{max-width:1280px;margin:0 auto;padding:16px 24px 64px}

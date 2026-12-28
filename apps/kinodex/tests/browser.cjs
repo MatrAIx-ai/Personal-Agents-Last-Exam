@@ -117,7 +117,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   // rating) is left out: no "null", "undefined" or "NaN", and no line of facts with an empty slot or a dot at either end or
   // beside another dot (round of 2026-12-24). The catalog's own texts hold none of these words.
   const EMPTY_WORDS = /\b(?:null|undefined|NaN)\b/g;
-  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: [], plural: [], stuck_status: [], system_words: [], empty: []};
+  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: [], plural: [], stuck_status: [], system_words: [], empty: [], status_overlap: []};
   report.favicon = [];
   async function readable(page) {
     return page.evaluate(() => document.body.innerText + '\n' + [...document.querySelectorAll('input,textarea,select,[placeholder],[title],[aria-label]')].map(x => [
@@ -143,7 +143,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     for (const m of own.replace(/“[^”]*”/g, '“…”').match(SYSTEM_WORDS) || []) report.text_scan.system_words.push(where + ': ' + m);
     const line = await page.evaluate(() => ({busy: document.querySelector('#app')?.getAttribute('aria-busy'), state: document.querySelector('#status')?.dataset.state || '', text: document.querySelector('#status')?.textContent || ''}));
     if (line.busy === 'false' && ['loading', 'saving'].includes(line.state)) report.text_scan.stuck_status.push(where + ': "' + line.text + '"');
+    const fit = await lineFit(page);
+    if (!fit.clear) report.text_scan.status_overlap.push(where + ': "' + line.text + '" ' + JSON.stringify(fit));
   }
+  // Where the status line's words end, and where its own box ends and the page's content starts (round of 2026-12-27): the
+  // words stay in the box and above the content. A pinned line lies over a scrolled page on purpose, so there only the box counts.
+  const lineFit = page => page.evaluate(() => {
+    const line = document.querySelector('#status'), main = document.querySelector('#page');
+    if (!line || !main) return {clear: true};
+    const range = document.createRange(); range.selectNodeContents(line);
+    const words = range.getBoundingClientRect(), box = line.getBoundingClientRect(), top = main.getBoundingClientRect().top, up = x => Math.round((x - box.top) * 100) / 100;
+    return {words: up(words.bottom), box: up(box.bottom), page: up(top), clear: !words.height || (words.bottom <= box.bottom + 0.5 && ('pinned' in line.dataset || words.bottom <= top + 0.5))};
+  });
   async function step(page, action, expected, observe, {shot = true, full = false} = {}) {
     const observed = await observe();
     await scan(page, seq.id + ' step ' + (seq.steps.length + 1));
@@ -4112,6 +4123,24 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       });
     }
 
+    // A confirmation that wraps at 390 px (a correction's, on a title with a long name) and the lines of one line around it.
+    const LONG = SEED.titles.find(t => t.name === 'Harry Potter and the Order of the Phoenix') || SEED.titles.filter(t => t.kind === 'film').sort((x, y) => y.name.length - x.name.length)[0];
+    for (const [pg, w] of [[p6, DESKTOP.width], [p6m, PHONE.width]]) {
+      await step(pg, (w === PHONE.width ? 'At 390×844, ' : 'At 1360×900, ') + 'on ' + LONG.name + ' open Suggest an edit, runtime; type a runtime and evidence; click "Submit", then "Refresh".',
+        'The confirmation, on ' + (w === PHONE.width ? 'more than one line' : 'one line') + ', ends above the page\'s content; "Up to date." then takes one line of 30 px.', async () => {
+        await route(pg, '#/title/' + LONG.title_id + '/edit/runtime');
+        await pg.fill('[data-edit-form] [name=proposed]', String(LONG.editions[0].runtime_minutes + 7)); await pg.fill('[data-edit-form] [name=evidence]', 'Timed it.');
+        await click(pg, '[data-action=submit-correction]'); await statusIs(pg, 'Correction submitted');
+        const long = await lineFit(pg);
+        await click(pg, '[data-action=refresh]'); await statusIs(pg, 'Up to date.');
+        const short = await lineFit(pg), sent = (await t6.agent.call('kinodex.corrections.list')).corrections.find(c => c.title_id === LONG.title_id && c.field === 'runtime' && c.status === 'submitted');
+        await t6.write('kinodex.corrections.withdraw', {id: sent.correction_id});
+        check('At ' + w + ' px a long confirmation ends above the page\'s content, and a line of one line is 30 px high (' + JSON.stringify([long, short]) + ')',
+          long.clear && long.words <= long.page && (w === PHONE.width ? long.box > 40 : long.box === 30) && short.clear && short.box === 30);
+        return 'The confirmation: ' + JSON.stringify(long) + '; "Up to date.": ' + JSON.stringify(short);
+      });
+    }
+
     // ---------- M: small screen ----------
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -4138,6 +4167,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const named = sentences.filter(x => new RegExp(SYSTEM_WORDS.source, 'i').test(x));
     check('All ' + sentences.length + ' sentences of the GUI\'s message table use plain words: none names the system, a printed link or a run', sentences.length >= 20 && named.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: the status line never stays on "Loading…" or "Saving…" once the page has finished', report.text_scan.stuck_status.length === 0);
+    check('Across ' + report.text_scan.pages + ' pages: the status line\'s words stay in its box and above the page\'s content (' + (report.text_scan.status_overlap.slice(0, 5).join('; ') || 'none over it') + ')', report.text_scan.status_overlap.length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: no Kinodex ID in visible text, fields, labels or tooltips', report.text_scan.ids.length === 0);
