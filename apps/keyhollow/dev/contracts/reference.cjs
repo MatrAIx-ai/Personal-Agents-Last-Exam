@@ -19,8 +19,9 @@ const twoFactor = obj({id:str(1, 200), source_id:source, name:str(1, 200), domai
   url:nul(str(1, 2000)), tfa:arr(str(1, 50), {maxItems:20}), custom_software:arr(str(1, 200), {maxItems:20}), custom_hardware:arr(str(1, 200), {maxItems:20}),
   documentation:nul(str(1, 2000)), recovery:nul(str(1, 2000)), notes:nul(str(1, 2000)), img:nul(str(1, 200)), regions:arr(str(1, 20), {maxItems:300}),
   keywords:arr(str(1, 100), {maxItems:20})});
+// A plan's price and the features its card on the pricing page lists, as published.
 const plan = obj({id:en(...PLAN_IDS), source_id:source, name:str(1, 100), annual_price_cents:int(0), price_basis:en('flat', 'per_user'),
-  users_included:nul(int(1)), max_users:nul(int(1)), trial_days:nul(int(0))});
+  users_included:nul(int(1)), max_users:nul(int(1)), trial_days:nul(int(0)), features:arr(str(1, 200), {maxItems:30})});
 const seed = {
   reference:obj({sites:arr(site, {maxItems:1000}), breaches:arr(breach, {maxItems:2000}), equivalent_domains:arr(group, {maxItems:200}),
     two_factor_directory:arr(twoFactor, {maxItems:3000}), plans:arr(plan, {maxItems:10})}),

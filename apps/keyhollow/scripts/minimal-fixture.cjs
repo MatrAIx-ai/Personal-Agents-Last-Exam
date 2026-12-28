@@ -9,7 +9,7 @@ const fs = require('node:fs'), path = require('node:path');
 const crypto = require('../src/core/crypto.cjs');
 const {stream} = require('../src/core/random.cjs');
 const model = require('../src/core/items.cjs');
-const {GLOBAL_TYPES} = require('../src/domains.cjs');
+const publicRecords = require('./public-records.cjs');
 const {PERMISSIONS, checkPolicyData} = require('../src/areas/organizations.cjs');
 
 const at = process.argv.indexOf('--sources');
@@ -28,26 +28,13 @@ const EMAIL = 'rina.okafor@mail.example';
 
 // Public records, copied with every field and named by their source.
 const sites = readJson('sites/sites.json');
-const site = id => { const s = sites.find(x => x.id === id); return {id:s.id, source_id:'sites-philadelphia', name:s.name, category:s.category, local:s.local,
-  domain:s.domain, login_url:s.login_url, other_domains:s.other_domains}; };
-const snake = s => s.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
-const breach = name => {
-  const b = readJson('hibp-list/breaches.json').find(x => x.Name === name);
-  return {id:b.Name, source_id:'hibp-breaches', ...Object.fromEntries(Object.entries(b).map(([k, v]) => [snake(k), v]))};
-};
+const site = id => publicRecords.site(sites.find(x => x.id === id));
+const breach = name => publicRecords.breach(readJson('hibp-list/breaches.json').find(x => x.Name === name));
 const directory = readJson('twofa-directory/totp.json');
-const twoFactor = name => {
-  const [, e] = directory.find(([n]) => n === name);
-  return {id:name, source_id:'2fa-directory', name, domain:e.domain, additional_domains:e['additional-domains'] || [], url:e.url ?? null, tfa:e.tfa,
-    custom_software:e['custom-software'] || [], custom_hardware:e['custom-hardware'] || [], documentation:e.documentation ?? null, recovery:e.recovery ?? null,
-    notes:e.notes ?? null, img:e.img ?? null, regions:e.regions || [], keywords:e.keywords || []};
-};
+const twoFactor = name => publicRecords.twoFactor(directory.find(([n]) => n === name));
 // Bitwarden's global equivalent domains, read from StaticStore.cs as saved.
-const store = fs.readFileSync(path.join(sources, 'bitwarden-code/server_src_Core_Utilities_StaticStore.cs'), 'utf8');
-const groups = [...store.matchAll(/GlobalEquivalentDomainsType\.(\w+), new List<string> \{([^}]*)\}/g)].map(([, name, list]) => {
-  const type = Number(Object.keys(GLOBAL_TYPES).find(k => GLOBAL_TYPES[k] === name));
-  return {id:name, source_id:'bitwarden-server', type, domains:[...list.matchAll(/"([^"]+)"/g)].map(m => m[1])};
-});
+const groups = publicRecords.equivalentDomains(fs.readFileSync(path.join(sources, 'bitwarden-code/server_src_Core_Utilities_StaticStore.cs'), 'utf8'));
+const readText = file => fs.readFileSync(path.join(sources, file), 'utf8');
 
 const uri = (id, match = null) => ({uri:site(id).login_url, match});
 const counters = {item:0, folder:3, attachment:0, generated:1, auth_request:0, device:3, event:0, send:4, emergency:10, organization:2, member:14,
@@ -291,8 +278,6 @@ const office = {id:'organization-2', name:'Okafor Bookkeeping', billing_email:'b
     {id:'collection-5', name:'Clients/Payroll', external_id:null, access:[manage('member-6'), grant('member-9', 'edit')]},
     {id:'collection-6', name:'Office', external_id:null, access:[manage('member-6'), grant('group-2', 'edit'), grant('member-14', 'view')]}],
   policies:officePolicies, events:officeEvents};
-const plan = (id, name, cents, basis, users, max, trial) => ({id, source_id:'bitwarden-pricing', name, annual_price_cents:cents, price_basis:basis,
-  users_included:users, max_users:max, trial_days:trial});
 
 const data = {
   account_id:'keyhollow-rina', owner_person_id:'person-rina', random_seed:SEED,
@@ -346,8 +331,7 @@ const data = {
     breaches:['LinkedIn', 'Dropbox', 'DoorDash2026', 'Comcast'].map(breach), equivalent_domains:groups,
     // In the list's own order, which decides between entries that name the same domain.
     two_factor_directory:['Amazon', 'Dropbox', 'Gmail', 'LinkedIn'].map(twoFactor),
-    plans:[plan('free', 'Free', 0, 'flat', 2, 2, null), plan('premium', 'Premium', 1980, 'flat', 1, 1, null), plan('families', 'Families', 4788, 'flat', 6, 6, 7),
-      plan('teams', 'Teams', 4800, 'per_user', null, null, 7), plan('enterprise', 'Enterprise', 7200, 'per_user', null, null, 7)]},
+    plans:publicRecords.plans(readText('pricing/pricing.html'), readText('pricing/pricing_business.html'))},
   exposure:{breached_accounts:[{account:EMAIL, breach_ids:['LinkedIn', 'Dropbox']}, {account:'okafor.household@mail.example', breach_ids:['Comcast']}],
     password_exposures:[{sha1:crypto.sha1Hex('kh-meadow-ZR6JT3WK8B-glow'), count:3}, {sha1:crypto.sha1Hex('Ama2015!'), count:14}]},
   notices:[],
