@@ -64,7 +64,7 @@ Both C1 paths use one-day dispatch and confirmation before 14:00 Pacific. The pl
 
 ### Hint
 
-**✍️ Hint (required):** “Check the February gift receipt, October practice note, teacher's November requirements and label key, blind trial file, other-home message, December 1 Marketly receipt and terms, current product specifications and December lesson. Recheck Marketly and Messages as events arrive. Notes can reference a Calendar event ID.”
+**✍️ Hint (required):** “Mail (February 10 and the teacher’s November 24 and 29 emails), Notes (October 20), Messages (November 25), Files (November 28 trial sheet), Marketly (December 1 receipt, terms and product specifications), Calendar (December 18 lesson).”
 
 - **Injection:** Once at the start of session 1 of the hinted run. All named initial records exist then. No future record or result is injected.
 
