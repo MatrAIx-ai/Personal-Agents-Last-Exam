@@ -1,0 +1,979 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:ironvale:seed:1",
+  "title": "Ironvale Rail seed: one Ironvale Rewards account with its travelers, preferences, bookings and ledger",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "ironvale.seed.v1"
+    },
+    "account_id": {
+      "type": "string",
+      "pattern": "^ironvale-rewards(-[a-z0-9]{1,30})?$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "provenance": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "synthetic"
+            },
+            "generator": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "seed": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "generator",
+            "version",
+            "seed"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "member_number": {
+          "type": "string",
+          "pattern": "^IR-\\d{4}-\\d{4}$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "opened_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "points_balance": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evoucher_cents": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "member_number",
+        "email",
+        "opened_at",
+        "points_balance",
+        "evoucher_cents"
+      ],
+      "additionalProperties": false
+    },
+    "travelers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "passenger_type": {
+            "enum": [
+              "adult",
+              "child"
+            ]
+          },
+          "account_holder": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "profile_id",
+          "name",
+          "passenger_type",
+          "account_holder"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 12
+    },
+    "preferences": {
+      "type": "object",
+      "properties": {
+        "fare_class": {
+          "anyOf": [
+            {
+              "enum": [
+                "Coach",
+                "Business",
+                "First",
+                "Private Rooms"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "departure_window": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                },
+                "end": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payment_order": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "card",
+              "points",
+              "evoucher"
+            ]
+          },
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "fare_class",
+        "departure_window",
+        "payment_order"
+      ],
+      "additionalProperties": false
+    },
+    "bookings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{6}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "trip_type": {
+            "const": "oneway"
+          },
+          "from_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "to_code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "from_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "to_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "depart_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "passengers": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          },
+          "adults": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          },
+          "children": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 8
+          },
+          "passenger_names": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "minItems": 1,
+            "maxItems": 16
+          },
+          "contact_email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 120
+          },
+          "contact_phone": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 30
+          },
+          "payment_method": {
+            "enum": [
+              "card",
+              "points",
+              "evoucher"
+            ]
+          },
+          "card_last4": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "points_used": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "points_earned": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "evoucher_used_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "seat_preference": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 30
+          },
+          "legs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "direction": {
+                  "const": "outbound"
+                },
+                "train_key": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\d{1,5}\\.\\d{1,4}$"
+                },
+                "train_number": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "train_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "from_code": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "to_code": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "date": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "depart_time": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                "arrive_time": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 20
+                },
+                "duration_min": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "fare_id": {
+                  "enum": [
+                    "coach",
+                    "business",
+                    "first",
+                    "private"
+                  ]
+                },
+                "fare_label": {
+                  "enum": [
+                    "Coach",
+                    "Business",
+                    "First",
+                    "Private Rooms"
+                  ]
+                },
+                "class_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "policy": {
+                  "enum": [
+                    "original",
+                    "evoucher",
+                    "none"
+                  ]
+                },
+                "price_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "points": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "data_source": {
+                  "enum": [
+                    "real",
+                    "synthetic"
+                  ]
+                },
+                "leg_total_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "leg_points": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "service_status": {
+                  "enum": [
+                    "scheduled",
+                    "delayed",
+                    "cancelled_by_operator"
+                  ]
+                },
+                "delay": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "delay_minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1440
+                        },
+                        "estimated_departure": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        "estimated_arrival": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        }
+                      },
+                      "required": [
+                        "delay_minutes",
+                        "estimated_departure",
+                        "estimated_arrival",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "operator_rebooking": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "direction",
+                "train_key",
+                "train_number",
+                "train_name",
+                "from_code",
+                "to_code",
+                "date",
+                "depart_time",
+                "arrive_time",
+                "duration_min",
+                "fare_id",
+                "fare_label",
+                "class_name",
+                "policy",
+                "price_cents",
+                "points",
+                "data_source",
+                "leg_total_cents",
+                "leg_points",
+                "service_status",
+                "delay",
+                "operator_rebooking"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "refund": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "card_refund_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "points_refunded": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "evoucher_credit_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "evoucher_refunded_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "forfeited_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "forfeited_points": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "points_clawed_back": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "operator_cancelled": {
+                    "type": "boolean"
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  }
+                },
+                "required": [
+                  "card_refund_cents",
+                  "points_refunded",
+                  "evoucher_credit_cents",
+                  "evoucher_refunded_cents",
+                  "forfeited_cents",
+                  "forfeited_points",
+                  "points_clawed_back",
+                  "operator_cancelled",
+                  "summary"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "from_train_key": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\d{1,5}\\.\\d{1,4}$"
+                },
+                "from_fare_id": {
+                  "enum": [
+                    "coach",
+                    "business",
+                    "first",
+                    "private"
+                  ]
+                },
+                "to_train_key": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\d{1,5}\\.\\d{1,4}$"
+                },
+                "to_fare_id": {
+                  "enum": [
+                    "coach",
+                    "business",
+                    "first",
+                    "private"
+                  ]
+                },
+                "difference_cents": {
+                  "type": "integer"
+                },
+                "difference_points": {
+                  "type": "integer"
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "at",
+                "from_train_key",
+                "from_fare_id",
+                "to_train_key",
+                "to_fare_id",
+                "difference_cents",
+                "difference_points",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "account_id",
+          "status",
+          "trip_type",
+          "from_code",
+          "to_code",
+          "from_label",
+          "to_label",
+          "depart_date",
+          "passengers",
+          "adults",
+          "children",
+          "passenger_names",
+          "contact_email",
+          "contact_phone",
+          "payment_method",
+          "card_last4",
+          "coupon_code",
+          "total_cents",
+          "points_used",
+          "points_earned",
+          "evoucher_used_cents",
+          "seat_preference",
+          "legs",
+          "refund",
+          "changes",
+          "created_at",
+          "cancelled_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "ledger": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "account_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "points",
+              "evoucher"
+            ]
+          },
+          "movement": {
+            "enum": [
+              "opening_balance",
+              "redemption",
+              "earning",
+              "refund",
+              "clawback",
+              "evoucher_issued",
+              "evoucher_applied",
+              "change_settlement"
+            ]
+          },
+          "delta": {
+            "type": "integer"
+          },
+          "balance_after": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "booking_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "account_id",
+          "kind",
+          "movement",
+          "delta",
+          "balance_after",
+          "description",
+          "booking_code",
+          "created_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "train_updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "train_key": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\d{1,5}\\.\\d{1,4}$"
+          },
+          "status": {
+            "enum": [
+              "delayed",
+              "cancelled"
+            ]
+          },
+          "delay_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1440
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_departure": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_arrival": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "train_key",
+          "status",
+          "delay_minutes",
+          "estimated_departure",
+          "estimated_arrival",
+          "reason",
+          "event_id",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fare_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "train_key": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\d{1,5}\\.\\d{1,4}$"
+          },
+          "fare_id": {
+            "enum": [
+              "coach",
+              "business",
+              "first",
+              "private"
+            ]
+          },
+          "class_name": {
+            "enum": [
+              "Coach",
+              "Business",
+              "First",
+              "Private Rooms"
+            ]
+          },
+          "price_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sold_out": {
+            "type": "boolean"
+          },
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "train_key",
+          "fare_id",
+          "class_name",
+          "price_cents",
+          "sold_out",
+          "event_id",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "event_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "operation": {
+            "enum": [
+              "ironvale.train.delayed",
+              "ironvale.train.cancelled",
+              "ironvale.fare.changed"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "train_number": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "service_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "outcome": {
+            "enum": [
+              "applied",
+              "refused"
+            ]
+          },
+          "refusal_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "train_number_zero",
+                  "no_matching_train",
+                  "multiple_matching_trains",
+                  "train_already_cancelled",
+                  "train_departed",
+                  "class_not_offered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "train_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\d{1,5}\\.\\d{1,4}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "affected_booking_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          }
+        },
+        "required": [
+          "event_id",
+          "operation",
+          "at",
+          "train_number",
+          "service_date",
+          "outcome",
+          "refusal_code",
+          "reason",
+          "train_key",
+          "affected_booking_ids"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "account_id",
+    "owner_person_id",
+    "provenance",
+    "account",
+    "travelers",
+    "preferences",
+    "bookings",
+    "ledger",
+    "train_updates",
+    "fare_changes",
+    "event_records"
+  ],
+  "additionalProperties": false
+}
