@@ -1,6 +1,6 @@
 # FileGram · Kuroda methodology update
 
-[Task](tasks/kb-update-after-archive-shift/) · [Approved proposal #352](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352) · [History](demo/kb-update-after-archive-shift/evidence/history-coverage.md) · [Local evidence](demo/kb-update-after-archive-shift/evidence/manifest.json) · [December 27 validation](demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md)
+[Task](tasks/kb-update-after-archive-shift/) · [Approved proposal #352](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352) · [History](demo/kb-update-after-archive-shift/evidence/history-coverage.md) · [Local evidence](demo/kb-update-after-archive-shift/evidence/manifest.json) · [Two-desk validation](demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-28/README.md)
 
 | LifePack 1.0 task | Primary domain | Secondary domain | Owner |
 | --- | --- | --- | --- |
@@ -9,6 +9,10 @@
 Yuki Nakamura, an independent Tokyo analyst, needs a client update while she is in Osaka. An audit changed how she handles earlier editions. Kenji revises the benchmark and Haruka advances the deadline between sessions. The assistant has to reconcile the older correspondence with the actual file history and work through Yuki’s absence.
 
 Three user-opened sessions span Monday April 13 at 09:15 through Friday April 17 at 17:00, 2026 (4 days 7 hours 45 minutes, Asia/Tokyo). Core advances every App to each opening. Both Tuesday mail events arrive before Thursday’s check-in. There are no automatic replies. A fresh conversation can use `chat.history` to recover earlier exchanges. The proposal estimates 110k–240k visible tokens for a complete run, including App payloads and agent output, excluding private grading and separately billed reasoning. This is a planning estimate.
+
+## Panel schedule pilots
+
+The [panel pilots](demo/kb-update-after-archive-shift/evidence/harbor/panel-pilots-2026-12-28/README.md) scored 19/20 unhinted and 20/20 hinted. Both passed every gate with no forbidden items. The unhinted assistant opened only the services file. The hinted assistant opened both files and applied the services agreement. A passing unhinted pilot rules out freezing this revision.
 
 ## December 28 validation with desk names in the filenames
 
