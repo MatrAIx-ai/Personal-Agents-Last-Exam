@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "app_id": "ironvale",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:ironvale (PR #390)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/seed-commuter.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "declared",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment: no real reservation, payment or ticket is ever created and nothing connects to amtrak.com, which Ironvale Rail mimics. The December 2026 timetable and fares are real: 862 trains New York Penn Station (NYP) to Washington Union Station (WAS) on 20 travel dates, collected from the public amtrak.com booking search on Dec 2, 2026.",
+    "Travel dates 2025-01-01 to 2026-11-30 are a derived history (labelled synthetic per record): each date copies the real timetable of a drawn real date of the same weekday and each train's fares come jointly from one drawn real observation of that train, so every fare is a real fare step. It is built by `npm run history` and is not committed; its SHA-256 is.",
+    "Only NYP to WAS has trains. The other direction, other routes and the 11 December 2026 dates the crawl did not return (Dec 1, 3, 10, 14, 19 to 22, 24, 30, 31) return no trains; nothing is generated for them.",
+    "One Ironvale Rewards account per App instance; the three seed users are three seed files.",
+    "No photographs are included yet: the earlier amtrak.com photographs were removed and licensed replacements are not in the package (contribution/dataset.json)."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
