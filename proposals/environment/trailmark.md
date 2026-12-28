@@ -1,126 +1,111 @@
+# Environment Track proposal
+
+Trailmark mimics the REI store (rei.com US). It is a fictional outdoor-gear store; all browsing, cart, checkout, membership and order state lives inside the App, payment is simulated, and nothing connects to rei.com at run time. This revision answers the four plan points of the design review of Dec 27, 2026 (data window and size, personal history, events, GUI deliverable) and folds in the implementation notes where they are plan text. Data collection has not started. When it begins is a separate decision of the owner; everything about collection below is a plan that runs only after that decision. Once approved, this proposal is the acceptance baseline for the code.
+
 ## 1. App and domains
 
-- **Authors / GitHub handles:** Minghao Guo (@MinghoKwok)
-- **Reference app or website / URL:** REI, https://www.rei.com (US store). This environment mirrors the REI store on rei.com US. The App itself carries a fictional name, Trailmark, modelled on the original, following the naming approach agreed for the author's other ShoppingBench environments.
-- **Primary domain:** Shopping & groceries
-- **Secondary domains:** Fitness & wellbeing (outdoor activity product lines: camping, hiking, climbing, cycling, running, snow sports, paddling)
+- **Authors / GitHub handles (required):** Minghao Guo (@MinghoKwok)
+- **Reference app or website / URL (required):** Trailmark (mimics the REI store, rei.com US), https://www.rei.com
+- **Primary domain (required):** Shopping & groceries
+- **Secondary domains (optional):** Fitness & wellbeing (outdoor activity product lines: camping, hiking, climbing, cycling, running, snow sports, paddling)
+
+### Domain names
+
+Primary domain Shopping & groceries; secondary domain Fitness & wellbeing.
 
 ## 2. What you plan to build
 
-A shopping environment that mimics the REI store (rei.com US) closely
-enough for end-to-end personal-agent shopping tasks. Nothing connects to
-the real REI: all browsing, cart and checkout state lives inside the App,
-and payment at checkout is simulated.
+**✍️ Your answer (required):** Trailmark, a multi-brand outdoor-gear store that mimics rei.com US for personal-agent shopping tasks: browse and search by activity and department, configure size and color variants, manage a cart, buy a membership, check out as a guest or a member with simulated payment, earn and spend member rewards, cancel orders before they ship, and shop Outlet and one-off used gear, through fourteen `trailmark.*` MCP tools and a Web Host GUI on one shared state.
 
-Planned workflows:
+App id, package directory and tool prefix are all `trailmark` (`apps/trailmark/`, tools `trailmark.*`). Workflows:
 
-- Browse the catalog by activity category (camp and hike, climb, cycle,
-  run, snow, paddle, travel) and by department (footwear, clothing,
-  gear), with the filters the real store exposes (brand, size, color,
-  price, rating, sale).
-- Open a product page with full variant selection: every color option,
-  every size, and per-variant availability, plus the product's star
-  rating, review count and questions and answers as shown on the real
-  page.
-- Add configured variants to a cart, review and edit the cart, and check
-  out with simulated payment, either as a guest or as a signed-in Co-op
-  Member.
-- Look up a placed order afterwards by order number and see its line
-  items, totals, member rewards earned and status.
+- Browse the catalog by activity category (camp and hike, climb, cycle, run, snow, paddle, travel) and by department (footwear, clothing, gear), with the filters the real store exposes (brand, size, color, price, rating, sale, Outlet) (`trailmark.catalog.browse`, `trailmark.catalog.search`).
+- Open a product page with the full variant matrix: every color, every size and width, availability per variant, the price layer (regular, sale, clearance, Outlet), member-only prices, star rating, review count and rewritten review and question summaries (`trailmark.products.get`).
+- Browse used gear: one-off items, each with a condition grade and a quantity of exactly one (`trailmark.used.list`).
+- Cart: add a configured variant, list, change a quantity and remove a line (`trailmark.cart.add`, `trailmark.cart.list`, `trailmark.cart.update_quantity`, `trailmark.cart.remove`). A used-gear line cannot go above 1 (refused with `single_quantity_item`); a quantity above the variant's stock is refused with `insufficient_stock`.
+- Membership: buy a one-time membership for the signed-in account (`trailmark.membership.buy`), at the fee shown on the public membership page when the data are collected. From then on, member prices apply and eligible full-price purchases earn the member reward.
+- Check out with simulated payment, guest or member, with member pricing, a reward balance that can be applied, and reward accrual decided by account state and item eligibility (`trailmark.checkout.create`). The App creates the order number.
+- Orders: look up an order by number and email (`trailmark.orders.find`), list the account's orders (`trailmark.orders.list`), and cancel an order while it is `placed` or `processing` (`trailmark.orders.cancel`); once `shipped` the cancel is refused with `already_shipped`. A cancelled order restores stock, returns any reward applied and removes the reward it would have earned.
+- Account (`trailmark.account.get`): membership state, saved sizes, saved addresses, reward balance with a ledger of every movement (earned, issued, applied, reversed on cancellation) and past orders.
 
-The environment's core difficulty is the co-op pricing and inventory
-structure, as on the real store:
+Value for personal-agent tasks, as on the real store: the correct total and the correct reward depend on who checks out (guest, non-member, member) and on which items are eligible, not just on what is in the cart. Regular, sale, clearance and Outlet prices sit side by side, so one product family can appear at several prices. Size and color form a two-dimensional variant matrix where one width and size can be sold out next to an available one. Used gear sells once and is gone. Sale changes, sell-outs and shipping arrive as events while a task runs.
 
-- REI is a co-op. Members pay a one-time fee and earn an annual member
-  reward of 10% back on eligible full-price purchases, and some prices
-  and coupons are member-only. The correct total, and the correct
-  reward earned, depend on who is checking out and on which items are
-  eligible, not just on what is in the cart.
-- Three price layers sit side by side: regular price, sale and
-  clearance prices, and REI Outlet prices for past-season stock, so the
-  same product family can appear at several prices with different
-  availability.
-- Size and color form a two-dimensional variant matrix with
-  per-variant availability, as in the author's Nike environment: a boot
-  can be in stock in one width and size and sold out in the next.
-- Used gear (the real store's re-supply program) consists of one-off
-  items, each with its own condition grade and a quantity of exactly
-  one: once it sells, it is gone, so an agent cannot assume a listing
-  can be re-ordered or quantity-adjusted.
+**Seeded users and a task that depends on history.** Three synthetic accounts, each with orders, saved sizes and reward entries spread across 2025-01-01 to 2026-12-31, drawn from the derived history (Section 4). Each is delivered as its own seed file and loaded through `env.load_seed`.
 
-This gives ShoppingBench an outdoor-specialty counterpart to the
-general marketplaces and the single-brand stores: a multi-brand catalog
-where membership state, price layer and one-off inventory all change
-what the correct action is.
+- `tm-user-member`, a member since February 2025 with 18 orders across both years, saved sizes (men's trail shoe 10.5 wide, men's jacket M), and a reward ledger: the 2025 member reward earned on eligible full-price purchases, issued in March 2026 and partly applied to a May 2026 order, leaving a balance. Task: "Reorder my trail running shoes in my size and use my member reward." The agent must take the model from the account's past orders (the pair bought twice, in April 2025 and June 2026), the size and width from saved sizes, and apply exactly the remaining reward balance. Check in App state: one new order with that product, size 10.5 wide, the reward balance at 0 and a ledger entry for the amount applied.
+- `tm-user-family`, a member household with saved sizes for two adults and two children. The children's sizes were updated over time (a youth ski boot bought in mondo 22.0 in December 2025, a saved size updated to 23.0 in October 2026). Task: "Buy my daughter new ski boots, the same model as last winter, in her current size." The right size comes from the updated saved size, not from the December 2025 order. Check: one new order for that model in 23.0.
+- `tm-user-occasional`, a non-member with 7 orders over the window. On Dec 2, 2026 the account placed two orders with the same headlamp by mistake; one is `shipped`, the other is still `processing`. Task: "I ordered the same headlamp twice last week. Cancel the one that has not shipped." Check: the `processing` order is `cancelled` with stock restored, the shipped order is unchanged.
+
+**Brand-owned names.** The App never shows the reference store's name or logo. Brand-owned names in the data are mapped and the mapping is recorded in `contribution/dataset.json`: the store's own-brand line becomes "Trailmark"; its Outlet section becomes "Trailmark Outlet"; its used-gear program becomes "Trailmark Used Gear"; its membership and member reward become "Trailmark Membership" and "member reward". Third-party product brands and model names stay, as product facts.
+
+**Acceptance rows.** One success row and one refusal row for each main workflow are business tests:
+
+| Workflow | Success row | Refusal row (state unchanged) |
+| :--- | :--- | :--- |
+| Browse and product | Filter to size 10.5 wide returns only products with that variant in stock | Unknown product id returns `not_found` |
+| Cart | Change a new-gear line from 1 to 2 | Raise a used-gear line to 2: `single_quantity_item` |
+| Membership | Non-member buys membership, member prices apply in the cart | Member buys again: `already_member` |
+| Checkout | Member checkout applies the reward and earns 10% on eligible full-price lines only | Checkout with a sold-out variant line: `variant_sold_out` |
+| Orders | Cancel a `processing` order: stock and reward restored | Cancel a `shipped` order: `already_shipped` |
+| Events | The agent orders a tent in the run; `trailmark.order.status_changed` keyed by account and product then marks it `shipped`, and a later cancel is refused | Status event with no matching order, and one matching two orders, both change nothing and record `no_match` and `multiple_matches` |
+
+**Related work.** The author's proposal [#396](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/396) already carries the parts accepted in its review (data window, seeded users, events, Web Host GUI), and the author's single-brand store work uses the same size and color variant matrix; this proposal applies both to a multi-brand catalog. What Trailmark adds: membership state that changes price and reward, three price layers side by side, and one-off used gear.
 
 ## 3. Potential app connections
 
-- **Internal personal apps:** None in v1. A future order-confirmation
-  message to the Mail App is the natural first connection and would
-  follow `docs/app-integrations.md` with a declared receive contract on
-  the Mail side; it is explicitly out of scope here.
-- **Other apps and websites:** None. The package runs standalone on the
-  shared runtime.
+- **Internal personal apps (required):** None in this PR. A future order-confirmation message to the Mail App would follow `docs/app-integrations.md` with Mail's declared receive contract; it is out of scope here.
+- **Other apps and websites (required):** None. The package runs standalone on the shared runtime.
 
 ### Integration details
 
-- **Operations and access:** Planned agent-facing MCP tools along the
-  lines of `trailmark.catalog.browse` and `trailmark.catalog.search`
-  (category, activity and filter browsing), `trailmark.products.get`
-  (one product with its full variant matrix, prices, rating and review
-  count), `trailmark.cart.add`, `trailmark.cart.list` and
-  `trailmark.cart.remove`, `trailmark.checkout.create` (simulated
-  payment, guest or Member pricing and reward accrual applied by
-  account state), `trailmark.orders.find` (order lookup) and
-  `trailmark.account.get` (membership state and reward balance). Infra
-  uses the standard `env.*` lifecycle operations. Final tool names
-  follow the App contribution guide at implementation time.
-- **State and lifecycle:** One Co-op Member account plus a guest mode
-  per App instance, isolated by run; seed, reset and snapshot are
-  Core's. Writes use `expected_version` and `request_id` and the run's
-  virtual clock; failures preserve state. Cart and order state is per
-  account, so Member and guest sessions never share a cart. Used-gear
-  items carry a quantity of one and leave the catalog when sold.
-- **Events and notifications:** None in v1. No incoming events are
-  accepted; order confirmations are read back through order lookup
-  rather than pushed.
-- **Shared data and dependencies:** No App dependencies. The product
-  catalog is the crawled snapshot described in section 4, packaged with
-  the App. People and account binding is the package fixture. The App
-  package runs on its own with only the shared runtime and these
-  declared contents.
+- **Operations and access (required):** Agent access is the fourteen `trailmark.*` MCP tools listed in Section 2 through `service.cjs --role agent` (inputs and outputs in `apps/trailmark/tools.json`). The GUI is App-owned business pages (`gui/index.html`, `gui/src/app.js`) mounted by the shared Web Host and declared through the `pale.web` extension in `contribution/gui.json`; every GUI read and write goes through the same MCP tools, so GUI and MCP share one state. Infra only (`--role infra`): the standard `env.*` lifecycle operations for seed load, reset, snapshot and event injection with the three events below.
+- **State and lifecycle (required):** One Trailmark instance per run, isolated by run, holding the catalog reference, one account (one of the three seeded users, or a guest session) with its cart, orders and reward ledger. New seed and state fields: membership state and join date, saved sizes with their update dates, saved addresses, past orders with status history, and reward ledger entries; the seed schema and validation are extended to match. A smoke fixture (`fixtures/minimal.json`, one guest, no orders) stays separate from the delivery seeds. Order status moves `placed` to `processing` to `shipped` to `delivered`, or to `cancelled` from the first two. Seed, reset and snapshot are owned by Core. Writes use `expected_version` and `request_id` with the run's virtual clock (`ctx.virtual_now`); a repeated `request_id` returns the first result, a stale version is rejected, and a failed write leaves state unchanged. A used-gear item leaves the catalog when it sells.
+- **Events and notifications (required):** Three accepted events in Core's envelope (`event_id`, `at`, `operation`, `payload`); no outgoing notifications. Values are illustrative. Each event gets schema validation, rejects a duplicate `event_id` and a stale event (an `at` earlier than the last applied event for the same key) with state unchanged, and has business tests.
+
+  ```json
+  {"event_id": "evt-tm-0001", "at": "2026-12-10T09:00:00-05:00", "operation": "trailmark.price.changed",
+   "payload": {"product_id": "tm-p-10421", "layer": "sale", "price_cents": 15993, "ends_at": "2026-12-24T23:59:00-05:00"}}
+  ```
+  Effect: from `at`, the product shows the sale price on new reads, cart lines are repriced on the next read and flagged as changed, and checkout uses the new price; placed orders keep what they paid. A sale line is full-price no longer, so it stops earning the member reward. When `ends_at` passes, the regular price returns. `layer: "regular"` with no `ends_at` changes the regular price.
+
+  ```json
+  {"event_id": "evt-tm-0002", "at": "2026-12-11T14:00:00-05:00", "operation": "trailmark.variant.sold_out",
+   "payload": {"product_id": "tm-p-20877", "color": "Basalt", "size": "10.5", "width": "wide"}}
+  ```
+  Effect: the variant's stock becomes 0 and it shows as sold out; a cart line with it is flagged and checkout refuses that line with `variant_sold_out` until it is removed. For a used-gear item the payload is `{"used_item_id": "tm-u-0311"}` and the item leaves the catalog. Orders already placed are unchanged.
+
+  ```json
+  {"event_id": "evt-tm-0003", "at": "2026-12-12T08:00:00-05:00", "operation": "trailmark.order.status_changed",
+   "payload": {"order_number": null, "account_id": "tm-user-member", "product_id": "tm-p-10421",
+               "placed_on": "2026-12-11", "to_status": "shipped"}}
+  ```
+  The event names its order either by `order_number` or, because a task's events are written before the run and the App creates the order number only at checkout, by values known in advance: `account_id` and `product_id`, optionally narrowed by `placed_on`, among orders that are not cancelled and whose status comes before `to_status`. If both forms are given they must agree. Exactly one order must match. When no order matches, or when several match, the event changes no state: it is refused with `no_match` or `multiple_matches`, and the reason is recorded as the event status. On one match, the order moves to `to_status` and its status history records the time; `shipped` ends the cancel window.
+- **Shared data and dependencies (required):** No App dependencies (`dependencies: []`). People and account binding come from the package fixture `fixtures/binding.json`, extended to the three seeded users. Order numbers, cart line ids and ledger ids are App-owned. Media: real photographs of the same kind of item (for example a two-person backpacking tent, a trail running shoe), licensed for redistribution and stored locally under `apps/trailmark/assets/`, each with source URL, author and license in `contribution/assets.catalog.json`; the reference store's own product pictures are not used, and no picture is drawn or generated; only the App's own logo is self-made. The App runs with only the shared runtime and the shared Web Host.
 
 ## 4. Construction plan and effort
 
+**✍️ Work breakdown (required):**
+
 | Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
 | :--- | :--- | :--- | :--- |
-| Web / app construction | Storefront pages mirroring rei.com US: home and category landing, activity and department pages, product page with size and color selection, used-gear listing pages, cart, simulated checkout, order lookup. GUI declared in the same style as the author's earlier environment Apps, with original-product screenshots captured from rei.com as the layout reference. | Working browse to checkout to order-lookup flows; implemented screenshots paired with the originals and ordered start, action and result sequences for each workflow, including the sold-out-variant, guest-versus-Member and used-gear single-quantity paths; layout similarity scores filled in later with gui-layout-compare, as in the earlier environment PRs. | 4 to 6 |
-| Data and image collection | Real-data crawl of rei.com US, to start on plan approval. Scope: gear and apparel across the main activity lines (camp and hike, climb, cycle, run, snow, paddle, travel), REI Co-op own-brand lines plus the major third-party brands the store carries, REI Outlet listings, and a sample of used-gear listings with condition grades. Per product: regular price, sale or outlet price where shown, color options, available sizes, star rating and review count, member reward eligibility and member-only price or coupon notes, and badges. Reviews and questions and answers are collected in a separate file per site practice, with full text for flagship products. | A frozen catalog snapshot file with per-product provenance (source page and crawl date); completeness checks that every loaded product carries a full variant matrix and both guest and Member price fields where the real page shows them; broken-image check on packaged media. | 3 to 4 |
-| Synthetic data and assets | The catalog anchor is the real December 2026 snapshot from the live US store. Following the data-window approach agreed in the design review of the author's earlier environment PRs, any earlier history the dataset carries is derived from the real snapshot's own rules (price ladders, sale cycles, availability proportions), and every derived record is labeled synthetic in the dataset file with the generator name, version and seed recorded; the generator ships in the App package with a determinism test. Derived data never invents a sold-out state. | Provenance split reported in the dataset file: real crawled products counted separately from derived records; consistency checks that derived records follow the snapshot's own price and availability rules instead of inventing new ones. | 1 to 2 |
-| App integrations | None in v1 (see section 3). | N/A: no delivered connection, so no dependency demonstration is owed. The Mail order-confirmation link is a named future option only. | N/A |
-| Validation and reset | Business tests over the MCP tools (variant availability, Member versus guest totals, reward accrual on eligible versus ineligible items, sale and outlet pricing, used-gear single-quantity sale, order lookup), the repository app verify, GUI workflow runs against the declared client, and seed and reset checks. | Exact commands and results recorded in the PR after implementation, plus an evidence index linking layout screenshot pairs, workflow sequences and test output, following the submission-evidence guide. | 2 to 3 |
+| Web / app construction | New package `apps/trailmark/` with the fourteen tools, the three events and the seed fields above. GUI per `docs/gui-standard.md`, a Web Host GUI with its own route for each page, reachable from visible navigation: home (`/`), activity and department pages (`/c/:category`), search results (`/search`), product page (`/p/:product`), Trailmark Outlet (`/outlet`), used gear list (`/used`), used item page (`/used/:item`), cart (`/cart`), checkout (`/checkout`), order confirmation (`/orders/:number/confirmed`), order lookup (`/orders/lookup`), account (`/account`), account order detail with cancel (`/account/orders/:number`), saved sizes (`/account/sizes`), rewards and ledger (`/account/rewards`), membership (`/membership`). Pages are filled from the delivered dataset and the seed users. Planned layout pairs with the original, captured after the collection decision and the robots.txt and terms check, in a real browser, stopping before any purchase: home, an activity page, search results, a product page, the Outlet page, the used-gear list, a used item page, the cart with one item, the first checkout step as a guest (no payment submitted), the public order lookup form (empty, nothing submitted) and the public membership page. N/A, because the original needs a real purchase or a real member account: order confirmation, account, account order detail, saved sizes and rewards. If the site blocks a planned capture, the evidence index records what blocked it (bot check, sign-in wall, error page) with the URL and date, and only then is that pair N/A. | `gui-layout-compare` run in `apps/trailmark/evidence/layout/` with eleven scored pairs (same state and viewport) and the average against the 0.5 pass mark; N/A pages listed with their reason and offered for manual review. Every control responds or is removed or disabled with a reason; no unhandled console errors; reload, back/forward and direct visits keep page and state. Ordered start, action, result sequences for guest checkout, member checkout with reward, membership purchase, cart quantity change, order cancel, a sold-out variant and a used-gear purchase. Browser tests check that an MCP update shows in the GUI. | 5 to 6 |
+| Data and image collection | Status: not started; starts only after the owner's separate decision on when collection begins. Plan, in order: (1) read rei.com's `robots.txt` and terms of use and record what they allow, with the date; collect only pages they allow, at a low request rate, from the public US store without signing in; if they do not allow it, nothing is collected from the site and this workstream comes back for design review with another public source. (2) Method: product pages reached from the public category listings, recorded as saved pages and extracted offline. (3) Per record: source URL, collection date and time, method, product id, brand, model name, category and department, regular price, sale, clearance or Outlet price where shown, member-only price or coupon note, every color, size and width with availability, star rating and review count, member reward eligibility, badges; for used gear, condition grade and price. Review and question text is not copied: the App carries short summaries rewritten in its own words, or licensed text; ratings and counts stay as facts. Target product counts for the real snapshot (targets, not counts already held): camp and hike 300, climb 120, cycle 150, run 150, snow 150, paddle 80, travel 50 (1,000 new-gear products; footwear, clothing and gear are facets across them), plus 150 Outlet listings and 100 used-gear items. Images: real photographs of the same kind of item from openly licensed collections such as Wikimedia Commons (CC0, public domain, CC BY, CC BY-SA), one per product family where available, downscaled and stored locally. | `contribution/dataset.json` records, per record, source URL, collection date and method, the robots.txt and terms check, and the brand mapping. Completeness checks: every product carries a full variant matrix and both guest and member price fields where the real page shows them; counts per category against the targets, with any shortfall reported, not filled with generated products. Each image has source, author and license in `assets.catalog.json`; no reference-store product picture; no broken or repeated placeholder media. | 3 to 4 |
+| Synthetic data and assets | Window 2025-01-01 through 2026-12-31, counted in America/New_York. Real records are the collected snapshot, each with its collection date; because collection starts only after the owner's decision, snapshot records dated after 2026-12-31 are counted outside the window in the report, and the store's current catalog (products, variants, prices, availability) is the real snapshot. History inside the window is derived from the snapshot's own rules and labeled derived: weekly price records per product drawn with a fixed seed from that product's real price steps (regular, sale, clearance, Outlet), sale periods at the observed sale share per category, so weeks do not repeat one price set; past sell-outs at the observed rate (the share of variants shown sold out in the snapshot, or the in-stock to sold-out rate between collection passes if there is more than one), each labeled derived and never presented as real; the three seeded users' orders, saved sizes and reward ledgers built on those derived prices, with the reward rules recorded as modeled (10% on eligible full-price purchases, issued once a year in March). Every derived record carries `provenance: synthetic` with generator name (`trailmark-history`), version and seed; the generator ships in the package. | Coverage report by record kind (product, variant availability, price, sale period, sell-out, Outlet listing, used-gear item, seeded order, saved-size change, reward ledger entry) and by month, with real and derived counts in separate columns and outside-window records counted apart; gaps listed. A regeneration test checks byte-identical output. Consistency checks: every derived price is a real price step for its product, no two weeks of a product repeat the same price set, derived sell-out share matches the observed rate, seeded totals and rewards rebuild from the derived prices. The `synthetic` label stays in the data and the report, not on the store pages. | 2 to 3 |
+| App integrations | None in this PR (see Section 3). | N/A: no connection is delivered, so no dependency demonstration applies. | N/A (no connection in this PR) |
+| Validation and reset | Business tests over the MCP tools: variant availability, member versus guest totals, reward accrual on eligible versus ineligible lines, reward applied and reversed on cancel, membership purchase, cart quantity rules, sale and Outlet pricing, used-gear single-quantity sale, order lookup and cancel, the three events with their no-match and multiple-match rows, and every acceptance row in Section 2. Repository app verify, Web Host browser workflows, seed loading for each user, reset and the coverage script. | On the final tree: exact Node version, `npm run app:verify -- --app apps/trailmark`, the business tests, repository `npm test`, the browser tests and the coverage script, rerun and recorded in `apps/trailmark/evidence/README.md`, which indexes the layout report, sequences, tests and coverage. | 2 to 3 |
 
-- **Milestones, owners and dependencies:** (1) Crawl rei.com US and
-  freeze the catalog snapshot. (2) Build the App (catalog, product,
-  cart, checkout, orders, membership) against the frozen snapshot.
-  (3) Business tests, verify run and evidence assembly, submitted in
-  this same PR after plan approval, per the repository process. Owner:
-  Minghao Guo (@MinghoKwok) for all three. No dependency on other PRs;
-  the build follows the same package shape as the author's earlier
-  environment Apps.
-- **Resources and total effort:** About 10 to 15 person-days in total.
-  Costs are crawl and build time only; the snapshot is small (product
-  records plus downscaled product imagery) and needs no external service
-  at run time.
-- **Scope boundary and open questions:** US store only. Simulated
-  checkout only: no real payment, no real REI account, no connection to
-  rei.com at run time. Gear rentals, classes and trips, and store
-  pickup inventory by location are out of scope for v1. Open question
-  for maintainers: none beyond the standard design review; the data
-  approach follows the settlement reached on the author's earlier
-  environment PRs.
-- **License and external dependencies:** Code under the repository
-  license. Product names, prices and imagery are REI's and its brands',
-  used only as an academic evaluation snapshot inside the App package,
-  with provenance recorded per product; nothing is hosted externally
-  and no external service is needed at run time.
+- **Milestones, owners and dependencies (required):** Owner for all workstreams: Minghao Guo (@MinghoKwok). Order inside this PR, after plan approval: (1) data collection, once the owner's separate decision allows it to begin; (2) package, tools, events and seed fields against the frozen snapshot; (3) derived history, coverage report and seed users; (4) Web Host GUI, layout evidence and sequences; (5) tests and evidence index. The history generator, event plumbing and Web Host pattern are reused from the author's earlier Environments. Schedule of the owner's open Environments, worked one after another (dates after approval are counted from that PR's approval):
+
+  | Order | PR | Status now | Next step | When |
+  | :--- | :--- | :--- | :--- | :--- |
+  | 1 | #420 America Daily | v1 submitted, in validation | answer validation findings | now |
+  | 2 | #422 Product Safety Board | v1 implementation pushed | answer review | now |
+  | 3 | #421 National Airspace Monitor, #651 Hyott | v1 due 2027-01-10 | submit v1 | due 2027-01-10 |
+  | 4 | [#390](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/390) Ironvale, [#391](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/391) Heronwing, [#392](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/392) Roadmere | revised proposals awaiting re-review | implementation | after each approval, once order 3 is submitted |
+  | 5 | [#393](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/393) to [#396](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/396) | proposals open | design review, then implementation | after order 4 is submitted |
+  | 6 | #467 Trailmark (this PR) | this revision | re-review; collection after the owner's decision; implementation | v1 14 days after approval and the collection decision, once order 5 is submitted |
+  | 7 | #475 | revision in progress | re-review, then implementation | after order 6 is submitted |
+
+- **Resources and total effort (required):** About 13 to 17 person-days in total (estimate). No paid data sources or hosted services. Storage: snapshot records and derived history about 3 to 5 MB of JSON (estimate); images downscaled within the media budget the repository sets for App packages; layout evidence outside the media budget. Compute: Node.js and a local browser.
+- **Scope boundary and open questions (required):** US store only. Simulated checkout only: no real payment, no real store account, no connection to rei.com at run time. Out of scope: returns and exchanges, gear rentals, classes and trips, store pickup inventory by location, the Mail link. Open: when data collection begins is the owner's separate decision; if the robots.txt and terms check does not allow collection, the data source comes back for design review before any data are collected.
+- **License and external dependencies (required):** Code is MIT (`apps/trailmark/LICENSE`). Product facts (names, prices, sizes, availability, ratings and counts) will be collected from the public website after the checks above and reproduced for academic research use, with provenance per record; review and question prose is rewritten or licensed; the derived history is synthetic and labeled so. REI is a trademark of its owner, named only to identify the reference site. Photographs are real, openly licensed images with source, author and license per file; the reference store's own pictures are not used; only the App's own logo is self-made. Original-site screenshots are kept only as layout-comparison evidence. Everything is redistributed in the package; nothing is hosted; no external service is needed at run time.
