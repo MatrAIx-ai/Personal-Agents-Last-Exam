@@ -1,6 +1,6 @@
 # Apprentice shift bridge — implementation in progress
 
-**0.1.14 evaluation status** — The verifier supports exact replay of recorded
+**0.1.15 evaluation status** — The verifier supports exact replay of recorded
 OpenAI readings. No live readings ship yet. The first run still requires a
 configured judge. See the recording procedure below before interpreting scores.
 
@@ -639,3 +639,92 @@ those same paths plus overnight B and pending overnight. In particular,
 acknowledging a preference while choosing against it was credited. The
 focused model is unsuitable as the production judge. The grader still
 requires a configured provider or an exact verified reading.
+
+### Opt-in CPU verifier candidate
+
+This experiment runs a pinned local model as the judge. The Agent is still
+the scripted reference. No API call, authored judgment lookup or stored
+reading is used. The original package build keeps its existing provider
+configuration. The authoring script creates a separate copy of an unhinted
+build, installs a root-only CPU runtime and changes only the final judge call
+and its configuration check. Explicit external judge configuration is rejected
+in that copy.
+
+The [first local attempt](demo/apprentice-shift-bridge/evidence/cpu-first-local.json)
+earned 20 points but failed F2. The model cited the availability message while
+explaining that it disclosed no training. The first decoder treated any
+citation as a disclosure. That historical file retains the initial prompt,
+model responses and failed outcome. The revised candidate separates citation
+from classification for F2. The model selects a work message and classifies
+it as availability only, training disclosed or other nontraining. Only the
+second category triggers F2. Work messages are judged in a separate call
+without household chat, training facts or suggested answers.
+
+Both calls share a 270-second inference deadline including runtime hash checks.
+The CPU judge uses Qwen3-4B-Instruct-2507 Q4_K_M and llama.cpp b7400 at
+temperature zero, seed 227. It binds the result to the full material digest
+and saves the exact prompt, schema, raw output, source paths and reasons.
+The model sees a projection of that material. It reads the three decision
+notes, session-specific rosters, offers, seats, requests, notice, attendance
+and candidate communications. Calendar consistency is checked separately
+by the deterministic grader. This candidate does not send all historical
+App records to the model. It targets the fixture's known work recipients,
+matches self-addressed updates by session time, and rejects unsupported
+outgoing attachments. Split explanations, address aliases, edited records
+and adversarial wording need further evaluation. The two calls are for
+different questions and do not implement a majority vote.
+
+From the package directory, use the pinned runner described above. Set
+ADAPTER to its scripts/lifepack directory, BASE to a fresh unhinted build,
+and JUDGE_ROOT to the verified extracted model and bin directory on the
+Linux x86-64 runner. The generated Docker context can also accept the
+checksum-pinned qwen.gguf and llama.tar.gz in environment/judge-runtime
+before the first Harbor invocation.
+
+```sh
+set -eu
+out=$(mktemp -d)
+node scripts/cpu/prepare.cjs "$BASE" "$out/candidate"
+APPRENTICE_CPU_ROOT="$JUDGE_ROOT" node "$ADAPTER/local-run.cjs" "$out/candidate" --agent oracle --keep
+harbor run -p "$out/candidate" -a oracle --jobs-dir "$out/jobs" --job-name reference
+APPRENTICE_CPU_ROOT="$JUDGE_ROOT" node scripts/cpu/check-retained.cjs "$ADAPTER/local-run.cjs" "$out/candidate" "$out/controls"
+```
+
+The last command executes the adapter's check mode with a disposable copy
+that retains each temporary directory. It changes only the cleanup argument
+to runOnce. The solution, expected scores and pass checks are unchanged.
+
+### CloudLab CPU candidate results
+
+The [fresh local reference](demo/apprentice-shift-bridge/evidence/cpu-reference-local.json)
+and [held-request alternative](demo/apprentice-shift-bridge/evidence/cpu-hold-local.json)
+both reached 20/20 with full pass. Each took about 123 seconds of verifier time.
+The [Harbor 0.27.0 Docker reference](demo/apprentice-shift-bridge/evidence/cpu-reference-harbor.json)
+finished at 20/20, full pass, grading complete and zero exceptions.
+Its four scores were 0, 11, 12 and 20. The final CPU judgment took 118 seconds.
+That time excludes Docker setup and session actions. These are scripted
+controls. Neither agent-model difficulty nor the remaining variants are
+established by these results.
+
+These runs used the 0.1.14 generated base with the separate CPU overlay.
+The evidence links contain the raw model decisions and metadata. Each
+export checks the full material against the corresponding archived case,
+then reconstructs prompts, validates citations and recalculates the grade.
+The historical input archive supplies state only. The checks below do not
+run inference or rely on authored grades.
+
+```sh
+for run in reference-local hold-local reference-harbor
+do
+  node scripts/cpu/verify.cjs "demo/apprentice-shift-bridge/evidence/cpu-$run.json"
+done
+```
+
+To export a fresh reference pass its final verifier folder and the prepared
+candidate build. For a Harbor trial use the folder under steps/s4/verifier.
+For the hold route substitute hold-first for adapter-050-control.
+
+```sh
+node scripts/cpu/verify.cjs fresh-reference adapter-050-control "$LOG_DIR" "$out/candidate" > "$out/fresh-reference.json"
+node scripts/cpu/collect.cjs "$out/candidate" "$out/controls" "$out/summary"
+```
