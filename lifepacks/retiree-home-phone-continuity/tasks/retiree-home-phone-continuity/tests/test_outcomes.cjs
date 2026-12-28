@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {evaluate}=require('./grade.cjs');
 const {material,ids}=require('./material.cjs');
 const {judge}=require('./semantic.cjs');
+const {offline}=require('./offline.cjs');
 function score(snap,review={}){
   const h=snap.apps.homelink;
   const service=structuredClone(h.data.service);
@@ -22,7 +23,8 @@ function score(snap,review={}){
 async function verify(snap,settings,key,provider){
   const evidence=material(snap);
   const final=snap.session.id==='s4';
-  const {review,execution}=final?await judge(evidence,settings,key,provider):
+  const {review,execution}=final?
+    (settings?.mode==='offline'?await offline(evidence):await judge(evidence,settings,key,provider)):
     {review:{},execution:{status:'deferred_until_final_session'}};
   const outcome=score(snap,review);
   assert(!final||outcome.complete,'Incomplete verdict');
@@ -40,7 +42,7 @@ if(require.main===module){
     const snap=JSON.parse(fs.readFileSync(input,'utf8'));
     write('semantic-input',material(snap));
     const file=path.join(__dirname,'judge-config.json');
-    const settings=snap.session.id==='s4'&&fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):null;
+    const settings=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):{mode:'offline'};
     const {outcome,reward,execution}=await verify(snap,settings,process.env.HOMELINK_JUDGE_API_KEY);
     write('judge-execution',execution);
     write('outcome',outcome);

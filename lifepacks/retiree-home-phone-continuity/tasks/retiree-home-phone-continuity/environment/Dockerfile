@@ -8,8 +8,12 @@ FROM node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6e
 # Agent command-line tools are installed into the container by Harbor and need ca-certificates, curl and git.
 # install.sh needs sudo: the agent's account reaches the Apps through one sudo rule.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl git sudo \
+ && apt-get install -y --no-install-recommends ca-certificates curl git sudo libgomp1 \
  && rm -rf /var/lib/apt/lists/*
+
+# CPU judge artifacts are private to the root verifier. Optional pre-fetched files
+# in the generated context must match the same digests as direct downloads.
+RUN --mount=type=bind,source=judge-runtime,target=/inputs bash /inputs/install.sh
 
 COPY pale/ /opt/pale/
 COPY pale-task/ /opt/pale-task/
