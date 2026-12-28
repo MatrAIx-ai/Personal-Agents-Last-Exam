@@ -99,7 +99,8 @@ and document which source supports each public field. For each kind in `real-dat
   details inside a venue, still get scanned.
 - Keep private rows `synthetic`. Link to a public entity by ID where possible. If a booking repeats a public
   contact, declare `"public_references": {"venue_phone": "venues.phone"}`. Only an exact match to a declared
-  public value in that seed qualifies. A guest callback number or text in a note still gets scanned.
+  public value in that seed qualifies. A guest callback number or text in a note still gets scanned. A reference
+  path may cross a list with `[]`, as in `"login.uris[].uri": "sites.login_url"`; each value it reaches must match.
 - Reserve `identifying_fields` for non-public values in the local parsed records. When migrating an older
   manifest, move published business fields out of that list into `public_fields`. Use `[]` if none remain.
   Run `collect_stats.py --write` again. It searches for those private values throughout the seed, even in
