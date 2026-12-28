@@ -1,6 +1,6 @@
 # Layout comparison with Allianz Travel Insurance
 
-**Status: pass.** All nine scored pairs are measured, with an average of 0.81 against a pass mark of 0.50; six pairs are not applicable. The report page is [report/index.html](report/index.html), which opens from a checkout; the text output is [layout-compare.txt](layout-compare.txt), and the measured facts are in [reference.json](reference.json) and [candidate.json](candidate.json). The two pages measured live are also kept on their own in [reference-live.json](reference-live.json), with their pictures in [live/](live/).
+**Status: pass.** All nine scored pairs are measured, with an average of 0.82 against a pass mark of 0.50; six pairs are not applicable. The report page is [report/index.html](report/index.html), which opens from a checkout; the text output is [layout-compare.txt](layout-compare.txt), and the measured facts are in [reference.json](reference.json) and [candidate.json](candidate.json). The two pages measured live are also kept on their own in [reference-live.json](reference-live.json), with their pictures in [live/](live/).
 
 The score is a measurement, not the review's verdict. The table below records, for each pair, what still differs when the two pages are set side by side, and why.
 
@@ -20,7 +20,7 @@ node apps/tripmend/dev/layout.cjs reference <folder of the saved Allianz pages>
 node apps/tripmend/dev/layout.cjs compare
 ```
 
-The pages were changed after the first measurement to follow Allianz's layout more closely, without copying its brand or text: the header now sits in the content column, which is 946 pixels wide as Allianz's is; the home page's headline moved into the quote card, followed by a panel of five reasons to protect a trip; the plan summary moved into the plan page's hero; the alert page gained a picture banner and an article in sections; the alert list shows one block per event; the checklist gives four cells per row; and the plans page shows only its plan cards, as the plan describes it. The first measurement averaged 0.52 over the same seven pairs.
+The pages were changed after the first measurement to follow Allianz's layout more closely, without copying its brand or text: the header now sits in the content column, which is 946 pixels wide as Allianz's is; the home page's headline moved into the quote card, followed by a panel of five reasons to protect a trip; the plan summary moved into the plan page's hero; the alert page gained a picture banner and an article in sections; the alert list shows one block per event; the checklist gives four cells per row; and the plans page shows its plan cards, below a full-width photograph added after the review of 28 December 2026. The first measurement averaged 0.52 over the same seven pairs.
 
 ## The fifteen pairs
 
@@ -28,11 +28,11 @@ Reference paths are on `https://www.allianztravelinsurance.com/` unless a full a
 
 | Pair | Tripmend page | Allianz page | Workflows | Score | What still differs by eye, and why |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `home` | `#/` | Home page with its quote form, `/` | 2 | 0.64 | Allianz's home page has a list of three-cell rows further down, 596 pixels wide, which Tripmend has no counterpart for, and a second photograph band; Tripmend's second band is drawn, not a photograph, so its picture share is 43% against 57%. |
+| `home` | `#/` | Home page with its quote form, `/` | 2 | 0.64 | Allianz's home page has a list of three-cell rows further down, 596 pixels wide, which Tripmend has no counterpart for. Both pages have a second photograph band; Tripmend's photograph fills its band behind the panel, so its picture share is higher, 74% against 57%. |
 | `results` | `#/quote?regions=PT&…` | Quote results, step 1, `/compare-plans`, reached from the quote form with the made-up trip and measured live | 2 | 0.93 | Allianz's plan cards are taller, 896 against 580 pixels, because each lists every benefit below its price; Tripmend folds the benefits into a details control under each plan. |
 | `travelers` | `#/buy?…&plan=plus` | Traveler Information, step 2, `/buy/traveler-info`, after choosing OneTrip Prime and declining two offers of extra cover, measured live | 2 | 0.56 | Allianz's traveler page is a long form of one-field rows, which the measure reads as a list; Tripmend asks only for each traveler's insured cost, because the account already holds the travelers, so it has no such list. Its main column is narrower, 566 against 713 pixels, because the plan summary beside it is wider. |
 | `complete` | `#/buy/complete/<id>` | N/A. Purchase Complete, step 4, `/buy/purchase-complete`, shows a policy only after a real purchase. | 2 | N/A | |
-| `plans` | `#/plans` | Our Plans, `/find-a-plan` | 1 | 0.86 | Allianz's plans page opens with a full-width photograph; Tripmend's opens with a plain band, because the plan gives this page no hero picture, so its picture share is 11% against 30%. |
+| `plans` | `#/plans` | Our Plans, `/find-a-plan` | 1 | 0.97 | Both pages open with a full-width photograph. Allianz's plan cards are wider and shorter, 322 by 470 pixels against 297 by 579, because each Tripmend card adds a tagline and the plan's premium rate to its picture, name and description. |
 | `plan` | `#/plans/plus` | OneTrip Prime plan page, `/find-a-plan/onetrip-prime.htm` | 1 | 0.94 | Allianz's hero card is a second quote form; Tripmend's card summarizes the plan's four main benefits and links to the quote. |
 | `alerts` | `#/alerts` | Coverage Alerts, `/coverage-alerts` | 1 | 0.93 | Each Tripmend alert block carries its date, its effect and a link, so it is taller, 177 against 105 pixels. |
 | `alert` | `#/alerts/<newest>` | One coverage alert, `/coverage-alerts/war-in-middle-east-surrounding-region.htm`, or another alert listed at capture time | 1 | 0.87 | Allianz's alert article runs in longer sections, 128 against 79 pixels, and its banner is shorter, so its picture share is lower. |

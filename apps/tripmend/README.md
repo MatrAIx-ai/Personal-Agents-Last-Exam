@@ -13,9 +13,9 @@ Built and tested against the approved plan:
 - The 22 Agent tools, the rule functions with their table tests, and the six Infra events. Events find policies by a trip selector and claims by a claim selector, never by ID, and answer `no_match` or `multiple_matches` without changing anything. A decision is given as a rule or per expense category, and the App computes the amount for each category.
 - The eight notice types delivered to the real Mail App through Infra's router, and documents read from Mail, Files and Messages and attached with their bytes.
 - The evaluation dataset of twelve accounts with its coverage report.
-- The ten web pages with their 24 photographs, browser tests in Chromium, ordered sequences for workflows 1 to 5 and the five error cases, and the layout comparison with Allianz's pages.
+- The ten web pages with their 32 photographs, browser tests in Chromium, ordered sequences for workflows 1 to 5 and the five error cases, and the layout comparison with Allianz's pages.
 
-The layout comparison with Allianz passes: nine scored pairs average 0.81 against a pass mark of 0.50, and six pairs are not applicable, one of them, the claim tool's first step, by the author's decision because the measure cannot score it. [evidence/layout/README.md](evidence/layout/README.md) gives every pair, its score and what still differs.
+The layout comparison with Allianz passes: nine scored pairs average 0.82 against a pass mark of 0.50, and six pairs are not applicable, one of them, the claim tool's first step, by the author's decision because the measure cannot score it. [evidence/layout/README.md](evidence/layout/README.md) gives every pair, its score and what still differs.
 
 The implementation review of 28 December 2026 asked for 19 changes. [evidence/README.md](evidence/README.md#review-of-28-december-2026) lists each point with its change and the check that covers it.
 
@@ -94,9 +94,9 @@ Errors appear on the page where they happen, in the page's words, with the App's
 
 ### Pictures
 
-The home, coverage alerts and claims center pages each have one hero picture, each plan card has its own picture, and each of the 18 destination regions in the dataset has its own picture, shown on its policies: 24 photographs in all, and no picture repeats. They are served from `gui/public/images/`, the `web.root` folder of the `pale.web` extension, so they do not count against Core's budget of 64 assets and 1 MiB. Together they take 1.8 MB, under the plan's 3 MB.
+The home, coverage alerts, claims center and plans pages each have one hero picture, and the home page's "Why protect your trip?" band has its own. Each plan card has its own picture, and each of the 24 destination regions that the quote form offers has its own picture, shown on its policies: 32 photographs in all, and no picture repeats. They are served from `gui/public/images/`, the `web.root` folder of the `pale.web` extension, so they do not count against Core's budget of 64 assets and 1 MiB. Together they take 2.4 MB, under the plan's 3 MB.
 
-All 24 come from Wikimedia Commons: 20 under CC0 1.0 and 4 in the public domain. `contribution/dataset.json` lists each one as a reused source with its file page, author, licence, what it shows and its access date, 28 December 2026. Each was resized, to 1280 pixels wide for a hero and 800 pixels for the others, and re-encoded as JPEG without metadata. Each picture's alternative text says what it shows. A destination region without a photograph would show a drawn placeholder with its name, so the page never loads a missing file. Eighteen of the files came to Commons from Unsplash under the CC0 terms Unsplash used before 2017, and the Bahamas photograph is public domain because its Flickr author marked it so; a reviewer may wish to confirm these licences.
+All 32 come from Wikimedia Commons: 28 under CC0 1.0 and 4 in the public domain. `contribution/dataset.json` lists each one as a reused source with its file page, author, licence, what it shows and its access date, 28 December 2026. Each was resized, to 1280 pixels wide for a hero or the home band and 800 pixels for the others, and re-encoded as JPEG without metadata. Each picture's alternative text says what it shows. A destination region without a photograph would show a drawn placeholder with its name, so the page never loads a missing file. Twenty-two of the files came to Commons from Unsplash under the CC0 terms Unsplash used before 2017, and the Bahamas photograph is public domain because its Flickr author marked it so; a reviewer may wish to confirm these licences. For two of them, the plans page's wing and the home band's road, the Commons licence review was still pending on the access date.
 
 ## How it behaves
 

@@ -297,15 +297,20 @@ function claimTone(claim) {
 const PICTURES = {
   hero:{home:{src:'/images/hero-home.jpg', alt:'An airliner wing with a plain white winglet above a layer of clouds under a blue sky'},
     alerts:{src:'/images/hero-alerts.jpg', alt:'Hurricane Isabel photographed from the International Space Station in September 2003'},
-    claims:{src:'/images/hero-claims.jpg', alt:'A stack of old leather and canvas suitcases with a few small travel stickers'}},
+    claims:{src:'/images/hero-claims.jpg', alt:'A stack of old leather and canvas suitcases with a few small travel stickers'},
+    plans:{src:'/images/hero-plans.jpg', alt:'An airliner wing seen from a cabin window at sunset, above an orange and pink haze'},
+    why:{src:'/images/band-why.jpg', alt:'A winding road through moss-covered lava fields toward a misty mountain on the Sn\u00e6fellsnes peninsula, Iceland'}},
   plans:{basic:{src:'/images/plan-basic.jpg', alt:'An empty white-sand beach beside turquoise water on Shroud Cay in the Bahamas'},
     plus:{src:'/images/plan-plus.jpg', alt:'A calm mountain lake below forested slopes and rocky peaks'},
     premier:{src:'/images/plan-premier.jpg', alt:'The walled old town of Kor\u010dula, Croatia, seen across clear blue water'}},
   regions:{
+    'AU':{src:'/images/region-au.jpg', alt:'The Sydney Harbour Bridge and the Sydney Opera House at sunset, seen across the harbour'},
     'BS':{src:'/images/region-bs.jpg', alt:'Clear turquoise water lapping a white-sand beach at Little Exuma in the Bahamas'},
     'CA-BC':{src:'/images/region-ca-bc.jpg', alt:'The downtown Vancouver skyline reflected in the harbour at dusk'},
     'CA-ON':{src:'/images/region-ca-on.jpg', alt:'The Toronto skyline and CN Tower seen across a calm lagoon from the Toronto Islands'},
+    'CH':{src:'/images/region-ch.jpg', alt:'The Matterhorn in Switzerland at sunset, with snow and cloud on its slopes'},
     'CR':{src:'/images/region-cr.jpg', alt:'La Fortuna Waterfall falling through dense rainforest in Costa Rica'},
+    'DE':{src:'/images/region-de.jpg', alt:'Neuschwanstein Castle above the forest at Schwangau in Bavaria, Germany'},
     'ES':{src:'/images/region-es.jpg', alt:'The Alc\u00e1zar of Toledo rising above the old city of Toledo, Spain'},
     'FR':{src:'/images/region-fr.jpg', alt:'Notre-Dame de Paris seen across the Seine from the \u00cele Saint-Louis side'},
     'GB':{src:'/images/region-gb.jpg', alt:'The City of London skyline, including the Gherkin, under a cloudy sky'},
@@ -316,10 +321,13 @@ const PICTURES = {
     'JM':{src:'/images/region-jm.jpg', alt:'The long sandy beach and turquoise water at Negril, Jamaica'},
     'JP':{src:'/images/region-jp.jpg', alt:'A traditional wooden pavilion beside a raked gravel garden in Tokyo'},
     'MX-ROO':{src:'/images/region-mx-roo.jpg', alt:'Turquoise Caribbean waves washing onto a white-sand beach in Canc\u00fan'},
+    'NL':{src:'/images/region-nl.jpg', alt:'Wooden windmills on a grassy bank at Zaanse Schans, the Netherlands'},
     'PR':{src:'/images/region-pr.jpg', alt:'A Spanish sentry box on the old fort wall of San Juan, Puerto Rico, at night'},
     'PT':{src:'/images/region-pt.jpg', alt:'A Lisbon street of tall old buildings with tram tracks under a sunset sky'},
+    'US-CA':{src:'/images/region-us-ca.jpg', alt:'The Golden Gate Bridge in San Francisco under a purple sunset sky, with waves on the rocky shore'},
     'US-FL':{src:'/images/region-us-fl.jpg', alt:'An aerial view of the Atlantic beach and coastline near St. Augustine, Florida'},
-    'US-HI':{src:'/images/region-us-hi.jpg', alt:'An aerial view of the green, ridged cliffs of the N\u0101 Pali Coast on Kaua\u02bbi, Hawaii'}}
+    'US-HI':{src:'/images/region-us-hi.jpg', alt:'An aerial view of the green, ridged cliffs of the N\u0101 Pali Coast on Kaua\u02bbi, Hawaii'},
+    'US-NY':{src:'/images/region-us-ny.jpg', alt:'The Manhattan skyline in silhouette at sundown, seen across the water from North Hempstead on Long Island'}}
 };
 function picture(entry, label, attrs = {}) {
   if (!entry) return h('div', {class:'picture placeholder ' + (attrs.class || ''), role:'img', 'aria-label':label}, h('span', {}, label));
@@ -544,7 +552,7 @@ route(/^\/$/, async ({query, account}) => {
     h('section', {class:'hero hero-home'},
       picture(PICTURES.hero.home, 'An airplane wing above the clouds', {class:'hero-picture', eager:true}),
       h('div', {class:'container hero-inner'}, h('div', {class:'hero-card'}, form))),
-    h('section', {class:'why-band'}, h('div', {class:'container why-inner'},
+    h('section', {class:'why-band'}, picture(PICTURES.hero.why, 'A road through open country', {class:'why-picture'}), h('div', {class:'container why-inner'},
       h('div', {class:'why-panel'}, h('h2', {}, 'Why protect your trip?'), h('p', {class:'why-sub'}, 'Because plans change.'),
         h('div', {class:'why-list'}, [['You have to cancel before you leave', 'Your prepaid, non-refundable trip costs can be paid back when you cancel for a covered reason, such as sickness or a layoff.'],
           ['Your flight leaves hours late', 'Lodging, meals and local transportation during a covered delay can be paid back, up to the daily amount of your plan.'],
@@ -715,8 +723,9 @@ route(/^\/buy\/complete\/([^/]+)$/, async ({params:[id], account}) => {
 route(/^\/plans$/, async () => {
   const {rules} = await call('tripmend.rules.get');
   return page('Our plans',
-    h('section', {class:'page-hero'}, h('div', {class:'container'}, crumbs(['#/', 'Home'], ['#/plans', 'Our plans']),
-      h('h1', {}, 'Our plans'), h('p', {class:'lead'}, 'Three single-trip plans that protect your prepaid trip costs. Compare them, then get a quote for your trip.'))),
+    h('section', {class:'hero hero-slim'}, picture(PICTURES.hero.plans, 'An airplane wing at sunset', {class:'hero-picture', eager:true}),
+      h('div', {class:'container hero-inner'}, h('div', {class:'hero-copy'}, crumbs(['#/', 'Home'], ['#/plans', 'Our plans']),
+        h('h1', {}, 'Our plans'), h('p', {class:'lead'}, 'Three single-trip plans that protect your prepaid trip costs. Compare them, then get a quote for your trip.')))),
     h('section', {class:'container band'}, h('div', {class:'card-grid'}, PLAN_ORDER.map(id => h('article', {class:'plan-card'},
       picture(PICTURES.plans[id], rules.plans[id].name + ' plan', {class:'card-picture'}),
       h('div', {class:'card-body'}, h('p', {class:'eyebrow'}, TAGLINES[id]), h('h2', {}, rules.plans[id].name), h('p', {}, planCopy(rules, id)),

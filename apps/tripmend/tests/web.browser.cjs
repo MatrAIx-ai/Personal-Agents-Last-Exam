@@ -8,7 +8,8 @@
 //   - send Infra operations from the page, which the Host refuses;
 //   - check the points of the implementation review of 28 December 2026: no purchase or
 //     submission from a double click, typed values kept, place and focus kept, a lost
-//     answer named, plain messages, outcome colours, region names and page widths;
+//     answer named, plain messages, outcome colours, region names, page widths and
+//     photographs that load;
 //   - fail on any console error.
 // Run from the public checkout after `npm ci` and `npx playwright install chromium`:
 //   npm run test:web                  in apps/tripmend
@@ -97,7 +98,12 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
   function begin(id, title, workflow) { sequence = {id, title, workflow, steps:[]}; sequences.push(sequence); }
   async function step(action, expected, observed, state = null) {
     const n = sequence.steps.length + 1, file = `${sequence.id}-${String(n).padStart(2, '0')}.jpg`;
-    if (EVIDENCE) { fs.mkdirSync(OUT, {recursive:true}); await page.screenshot({path:path.join(OUT, file), type:'jpeg', quality:80}); }
+    if (EVIDENCE) {
+      // Pictures load lazily and decode after the page renders; without this wait a screenshot shows empty frames.
+      await page.evaluate(() => Promise.all([...document.images].filter(i => { const r = i.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; })
+        .map(i => i.decode().catch(() => null))));
+      fs.mkdirSync(OUT, {recursive:true}); await page.screenshot({path:path.join(OUT, file), type:'jpeg', quality:80});
+    }
     sequence.steps.push({step:n, screenshot:file, route:new URL(page.url()).hash, action, expected, observed, state});
   }
   const agree = () => main().locator('input[name=agree]').check();
@@ -703,6 +709,28 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       await page.getByRole('dialog').getByRole('button', {name:'Go back'}).click();
       assert.equal((await read('tripmend.policies.list')).policies.length, count + 1, 'no second policy without the question');
       assert.ok(lostAnswerErrors.every(e => /ERR_FAILED/.test(e)), lostAnswerErrors.join('\n'));
+    });
+
+    await t.test('review 8: the six added destinations, the home band and the plans page show photographs', async () => {
+      // A placeholder is a div and a missing file never decodes, so either fails here.
+      const loaded = async picture => { await picture.scrollIntoViewIfNeeded();
+        return picture.evaluate(async x => x.tagName === 'IMG' && x.alt !== '' && await x.decode().then(() => x.naturalWidth > 0, () => false)); };
+      for (const [n, regions] of [['DE', 'NL'], ['US-CA', 'US-NY'], ['CH', 'AU']].entries()) {
+        const trip = {plan:'basic', regions, departure_date:'2027-05-10', return_date:'2027-05-17', first_deposit_date:'2027-02-01',
+          addon:false, travelers:[{traveler_id:'trv-1', insured_cents:100000}]};
+        const {total_cents} = await read('tripmend.quote.price', trip);
+        const r = await agent.call('tripmend.policy.purchase', {...trip, confirm_premium_cents:total_cents,
+          expected_version:await version(), request_id:'mcp-pictures-' + n});
+        assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300));
+        await open('/policies/' + r.id);
+        const pictures = await main().locator('.record-picture').all();
+        assert.equal(pictures.length, 2, regions.join(' and '));
+        for (const [i, picture] of pictures.entries()) assert.ok(await loaded(picture), regions[i] + ' shows its photograph');
+      }
+      await open('/');
+      assert.ok(await loaded(main().locator('.why-band .why-picture')), 'the home band shows its photograph');
+      await open('/plans');
+      assert.ok(await loaded(main().locator('.hero .hero-picture')), 'the plans page shows its photograph');
     });
 
     await t.test('business access only: the Host refuses Infra operations sent from the page', async () => {
