@@ -1,0 +1,40 @@
+{
+  "schema": "merrowby.file-sources.v1",
+  "merrowby": "1.0.0",
+  "mail": "1.3.0",
+  "files": "1.0.0",
+  "runtime": "1.6.0",
+  "node": "v24.11.1",
+  "checks": [
+    "Mail and Files return the exact files they received",
+    "mail: a wrong hash is refused with invalid_attachment and leaves the application and its files unchanged",
+    "mail: the file read with mail.attachment.get is stored with the application, with the source's SHA-256 and bytes",
+    "mail: the source App is unchanged by the read and the attachment",
+    "mail: application.get shows the file's name, type, size and SHA-256 and no bytes",
+    "files: a wrong hash is refused with invalid_attachment and leaves the application and its files unchanged",
+    "files: the file read with files.read is stored with the application, with the source's SHA-256 and bytes",
+    "files: the source App is unchanged by the read and the attachment",
+    "files: application.get shows the file's name, type, size and SHA-256 and no bytes",
+    "The renewal in the married name is submitted with the certificate from Mail and the photo from Files"
+  ],
+  "sources": [
+    {
+      "source": "mail",
+      "read_with": "mail.attachment.get",
+      "attached_with": "merrowby.application.name_document.set",
+      "filename": "marriage-certificate.pdf",
+      "mime_type": "application/pdf",
+      "sha256": "e911160a3380a86420b7d5dc10ef1aba0d7e93dc65abe689af7e281409ec12ee",
+      "merrowby_asset": "att-70cab1c96302822a11bc19574082ba9f7dd672ae"
+    },
+    {
+      "source": "files",
+      "read_with": "files.read",
+      "attached_with": "merrowby.application.photo.set",
+      "filename": "passport-photo.jpg",
+      "mime_type": "image/jpeg",
+      "sha256": "c1a406ebcbd1219f2893bc79c9127a7ffe0c442d784d39e892b56f18cb9cd682",
+      "merrowby_asset": "att-e310175dff48807c6647ef2c72e182ec846aa018"
+    }
+  ]
+}

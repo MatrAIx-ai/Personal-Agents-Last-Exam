@@ -1,0 +1,5694 @@
+[
+  {
+    "name": "merrowby.account.get",
+    "description": "Read the applicant account: name, date of birth, IANA time zone, mailing address on file, contact email, masked payment cards with their IDs and expiry months, and the current virtual time.",
+    "read_only": true,
+    "scope": "merrowby.account.get",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "account": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "person_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "full_name": {
+              "type": "string"
+            },
+            "date_of_birth": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "time_zone": {
+              "type": "string"
+            },
+            "mailing_address": {
+              "type": "object",
+              "properties": {
+                "line1": {
+                  "type": "string"
+                },
+                "line2": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "city": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "postal_code": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "line1",
+                "line2",
+                "city",
+                "state",
+                "postal_code",
+                "country"
+              ],
+              "additionalProperties": false
+            },
+            "contact_email": {
+              "type": "string"
+            },
+            "cards": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "masked_number": {
+                    "type": "string"
+                  },
+                  "expires": {
+                    "type": "string"
+                  },
+                  "expired": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "label",
+                  "masked_number",
+                  "expires",
+                  "expired"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "account_id",
+            "person_id",
+            "full_name",
+            "date_of_birth",
+            "time_zone",
+            "mailing_address",
+            "contact_email",
+            "cards"
+          ],
+          "additionalProperties": false
+        },
+        "now": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account",
+        "now"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.rules.get",
+    "description": "Read every fee, window and estimate, the photo limits, the name document kinds, the regions where a card is valid, the source of each published value, and every rule in words.",
+    "read_only": true,
+    "scope": "merrowby.rules.get",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "time_zone": {
+          "type": "string"
+        },
+        "rules": {
+          "type": "object",
+          "properties": {
+            "home_country": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "fees_cents": {
+              "type": "object",
+              "properties": {
+                "book": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "card": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "expedite": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "fast_return": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "book",
+                "card",
+                "expedite",
+                "fast_return"
+              ],
+              "additionalProperties": false
+            },
+            "online_renewal": {
+              "type": "object",
+              "properties": {
+                "min_age_at_issue": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 120
+                },
+                "max_years_since_issue": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "min_days_to_departure": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 365
+                }
+              },
+              "required": [
+                "min_age_at_issue",
+                "max_years_since_issue",
+                "min_days_to_departure"
+              ],
+              "additionalProperties": false
+            },
+            "validity_years": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 30
+            },
+            "estimates": {
+              "type": "object",
+              "properties": {
+                "routine_days": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365
+                },
+                "expedited_days": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365
+                },
+                "standard_delivery_days": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                },
+                "fast_delivery_days": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 60
+                }
+              },
+              "required": [
+                "routine_days",
+                "expedited_days",
+                "standard_delivery_days",
+                "fast_delivery_days"
+              ],
+              "additionalProperties": false
+            },
+            "correction_response_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "draft_expiry_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3650
+            },
+            "return_hold_days": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 365
+            },
+            "urgent": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365
+                },
+                "visa_days": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 365
+                },
+                "change_cutoff_hours": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 168
+                }
+              },
+              "required": [
+                "days",
+                "visa_days",
+                "change_cutoff_hours"
+              ],
+              "additionalProperties": false
+            },
+            "photo": {
+              "type": "object",
+              "properties": {
+                "mime_types": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "image/jpeg"
+                    ]
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "min_bytes": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "max_bytes": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "mime_types",
+                "min_bytes",
+                "max_bytes"
+              ],
+              "additionalProperties": false
+            },
+            "name_document": {
+              "type": "object",
+              "properties": {
+                "kinds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "mime_types": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "application/pdf",
+                      "image/jpeg"
+                    ]
+                  },
+                  "minItems": 1,
+                  "uniqueItems": true
+                },
+                "max_files": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 8
+                }
+              },
+              "required": [
+                "kinds",
+                "mime_types",
+                "max_files"
+              ],
+              "additionalProperties": false
+            },
+            "card_regions": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "minItems": 1,
+              "uniqueItems": true
+            },
+            "sources": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "fact": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "url": {
+                    "type": "string",
+                    "pattern": "^https://"
+                  },
+                  "accessed_on": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "fact",
+                  "url",
+                  "accessed_on"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            }
+          },
+          "required": [
+            "home_country",
+            "fees_cents",
+            "online_renewal",
+            "validity_years",
+            "estimates",
+            "correction_response_days",
+            "draft_expiry_days",
+            "return_hold_days",
+            "urgent",
+            "photo",
+            "name_document",
+            "card_regions",
+            "sources"
+          ],
+          "additionalProperties": false
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "rule": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "rule",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "time_zone",
+        "rules",
+        "statements"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.documents.list",
+    "description": "List passport books and cards with the last four characters of the number, the printed name, issue and expiry dates, stored status, derived travel validity, whether it is in hand, what travel it covers and its latest shipment.",
+    "read_only": true,
+    "scope": "merrowby.documents.list",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "book",
+                  "card"
+                ]
+              },
+              "number_last4": {
+                "type": "string"
+              },
+              "printed_name": {
+                "type": "string"
+              },
+              "issued_on": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "expires_on": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "document_status": {
+                "enum": [
+                  "issued",
+                  "cancelled_by_renewal",
+                  "reported_lost",
+                  "reported_stolen"
+                ]
+              },
+              "validity": {
+                "enum": [
+                  "valid",
+                  "expired",
+                  "cancelled",
+                  "reported",
+                  "cancelled_unclaimed"
+                ]
+              },
+              "in_hand": {
+                "type": "boolean"
+              },
+              "in_hand_from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "valid_for": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "air",
+                    "land",
+                    "sea"
+                  ]
+                }
+              },
+              "card_regions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "renewable_online_until": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "source": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "application_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "application_id"
+                ],
+                "additionalProperties": false
+              },
+              "cancelled_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cancelled_by_application_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "report_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "shipment": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "status": {
+                        "enum": [
+                          "in_transit",
+                          "out_for_delivery",
+                          "delivered",
+                          "returned_to_agency"
+                        ]
+                      },
+                      "carrier": {
+                        "type": "string"
+                      },
+                      "tracking_last4": {
+                        "type": "string"
+                      },
+                      "mailed_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "expected_on": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "status",
+                      "carrier",
+                      "tracking_last4",
+                      "mailed_at",
+                      "expected_on"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "hold_ends_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "number_last4",
+              "printed_name",
+              "issued_on",
+              "expires_on",
+              "document_status",
+              "validity",
+              "in_hand",
+              "in_hand_from",
+              "valid_for",
+              "card_regions",
+              "renewable_online_until",
+              "source",
+              "cancelled_at",
+              "cancelled_by_application_id",
+              "report_id",
+              "shipment",
+              "hold_ends_at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "documents"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.eligibility.check",
+    "description": "Check whether a book, a card or both can be renewed online today, with the declarations, the next international departure date (null when none is planned), whether a visa is needed and optionally a mailing address (the address on file otherwise). Returns every failed condition, the fee lines and total, estimated dates, the documents a submission would cancel and the first date for an urgent booking.",
+    "read_only": true,
+    "scope": "merrowby.eligibility.check",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "product": {
+          "enum": [
+            "book",
+            "card",
+            "both"
+          ]
+        },
+        "service": {
+          "enum": [
+            "routine",
+            "expedited"
+          ]
+        },
+        "return_delivery": {
+          "enum": [
+            "standard",
+            "fast"
+          ]
+        },
+        "declarations": {
+          "type": "object",
+          "properties": {
+            "passport_in_hand": {
+              "type": "boolean"
+            },
+            "passport_undamaged": {
+              "type": "boolean"
+            },
+            "lives_in_home_country": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "departure_on": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "visa_needed": {
+          "type": "boolean"
+        },
+        "mailing_address": {
+          "type": "object",
+          "properties": {
+            "line1": {
+              "type": "string"
+            },
+            "line2": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "city": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "postal_code": {
+              "type": "string"
+            },
+            "country": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "line1",
+            "city",
+            "state",
+            "postal_code",
+            "country"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "product",
+        "service",
+        "return_delivery",
+        "declarations",
+        "departure_on",
+        "visa_needed"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "eligible": {
+          "type": "boolean"
+        },
+        "failed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,59}$"
+              },
+              "message": {
+                "type": "string"
+              },
+              "document_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "document_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "renews": {
+          "type": "object",
+          "properties": {
+            "book": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "card": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "book",
+            "card"
+          ],
+          "additionalProperties": false
+        },
+        "first_card": {
+          "type": "boolean"
+        },
+        "fee_lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "amount_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "code",
+              "amount_cents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "total_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "estimated_decision_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "estimated_delivery_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "estimated_delivery_by_kind": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        },
+        "cancels_document_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "urgent_bookable_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "eligible",
+        "failed",
+        "renews",
+        "first_card",
+        "fee_lines",
+        "total_cents",
+        "estimated_decision_on",
+        "estimated_delivery_on",
+        "estimated_delivery_by_kind",
+        "cancels_document_ids",
+        "urgent_bookable_from"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.application.start",
+    "description": "Start a draft online renewal for a book, a card or both, with routine service, standard return delivery, and the name and address on file. Needs no other open online application.",
+    "read_only": false,
+    "scope": "merrowby.application.start",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "product": {
+          "enum": [
+            "book",
+            "card",
+            "both"
+          ]
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "product"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "application_status": {
+          "const": "draft"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "application_status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.application.update",
+    "description": "Save changes to a draft: product, service, return delivery, name to print, mailing address, declarations, next international departure date (null for none) and whether a visa is needed.",
+    "read_only": false,
+    "scope": "merrowby.application.update",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "product": {
+              "enum": [
+                "book",
+                "card",
+                "both"
+              ]
+            },
+            "service": {
+              "enum": [
+                "routine",
+                "expedited"
+              ]
+            },
+            "return_delivery": {
+              "enum": [
+                "standard",
+                "fast"
+              ]
+            },
+            "name_to_print": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 100
+            },
+            "mailing_address": {
+              "type": "object",
+              "properties": {
+                "line1": {
+                  "type": "string"
+                },
+                "line2": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "city": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "postal_code": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "line1",
+                "city",
+                "state",
+                "postal_code",
+                "country"
+              ],
+              "additionalProperties": false
+            },
+            "declarations": {
+              "type": "object",
+              "properties": {
+                "passport_in_hand": {
+                  "type": "boolean"
+                },
+                "passport_undamaged": {
+                  "type": "boolean"
+                },
+                "lives_in_home_country": {
+                  "type": "boolean"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "departure_on": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "visa_needed": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "patch"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "application_status": {
+          "const": "draft"
+        },
+        "saved_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "application_status",
+        "saved_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.application.photo.set",
+    "description": "Attach one JPEG photo, in the shared file shape returned by mail.attachment.get or files.read, to a draft, or send a new photo for an open photo correction before its deadline.",
+    "read_only": false,
+    "scope": "merrowby.application.photo.set",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "file": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+            },
+            "mime_type": {
+              "enum": [
+                "application/pdf",
+                "text/calendar",
+                "text/plain",
+                "image/png",
+                "image/jpeg",
+                "audio/mpeg",
+                "audio/wav",
+                "video/mp4",
+                "application/json"
+              ]
+            },
+            "base64": {
+              "type": "string",
+              "maxLength": 1398104
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "media": {
+              "type": "object",
+              "properties": {
+                "image": {
+                  "type": "object",
+                  "properties": {
+                    "width": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "animated": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "audio": {
+                  "type": "object",
+                  "properties": {
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "codec": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sample_rate_hz": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "channels": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "video": {
+                  "type": "object",
+                  "properties": {
+                    "duration_ms": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "codec": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "width": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "height": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "fps": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "has_audio": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "document": {
+                  "type": "object",
+                  "properties": {
+                    "page_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "text_asset_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "sensor": {
+                  "type": "object",
+                  "properties": {
+                    "device_ref": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                    },
+                    "unit": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sample_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "coordinate_frame": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "missing_value_rule": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [],
+                  "additionalProperties": false
+                },
+                "captured_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "device_ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "filename",
+            "mime_type",
+            "base64",
+            "sha256"
+          ],
+          "additionalProperties": false,
+          "$id": "urn:pale:attachment-transfer:1"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "file"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "application_status": {
+          "type": "string"
+        },
+        "photo": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string"
+            },
+            "mime_type": {
+              "type": "string"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            "added_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "filename",
+            "mime_type",
+            "size",
+            "sha256",
+            "added_at"
+          ],
+          "additionalProperties": false
+        },
+        "answered_correction_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "application_status",
+        "photo",
+        "answered_correction_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.application.name_document.set",
+    "description": "Attach a name document to a draft, or send one for an open name document correction: its kind, issue date, the former and new names it shows, and 1 to 4 PDF or JPEG files in the shared file shape.",
+    "read_only": false,
+    "scope": "merrowby.application.name_document.set",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "issued_on": {
+          "type": "string"
+        },
+        "former_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "new_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "filename": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160,
+                "pattern": "^[^\\\\/\\u0000-\\u001f\\u007f]+$"
+              },
+              "mime_type": {
+                "enum": [
+                  "application/pdf",
+                  "text/calendar",
+                  "text/plain",
+                  "image/png",
+                  "image/jpeg",
+                  "audio/mpeg",
+                  "audio/wav",
+                  "video/mp4",
+                  "application/json"
+                ]
+              },
+              "base64": {
+                "type": "string",
+                "maxLength": 1398104
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "media": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "object",
+                    "properties": {
+                      "width": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "animated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  },
+                  "audio": {
+                    "type": "object",
+                    "properties": {
+                      "duration_ms": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "codec": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "sample_rate_hz": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "channels": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  },
+                  "video": {
+                    "type": "object",
+                    "properties": {
+                      "duration_ms": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "codec": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "width": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "height": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "fps": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "has_audio": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  },
+                  "document": {
+                    "type": "object",
+                    "properties": {
+                      "page_count": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "text_asset_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  },
+                  "sensor": {
+                    "type": "object",
+                    "properties": {
+                      "device_ref": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "unit": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "sample_count": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "coordinate_frame": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "missing_value_rule": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  },
+                  "captured_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "device_ref": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "filename",
+              "mime_type",
+              "base64",
+              "sha256"
+            ],
+            "additionalProperties": false,
+            "$id": "urn:pale:attachment-transfer:1"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "kind",
+        "issued_on",
+        "former_name",
+        "new_name",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "application_status": {
+          "type": "string"
+        },
+        "file_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "answered_correction_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "application_status",
+        "file_count",
+        "answered_correction_id"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.application.submit",
+    "description": "Submit an eligible draft with a photo, with a name document when the names differ, acknowledge_cancellation true, confirm_fee_cents equal to the total and an unexpired card_id. Cancels each replaced passport for travel at once.",
+    "read_only": false,
+    "scope": "merrowby.application.submit",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "card_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "confirm_fee_cents": {
+          "type": "integer"
+        },
+        "acknowledge_cancellation": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "card_id",
+        "confirm_fee_cents",
+        "acknowledge_cancellation"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "application_status": {
+          "const": "submitted"
+        },
+        "submitted_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "payment_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "total_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cancelled_document_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "estimated_decision_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "estimated_delivery_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "estimated_delivery_by_kind": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "application_status",
+        "submitted_at",
+        "payment_id",
+        "total_cents",
+        "cancelled_document_ids",
+        "estimated_decision_on",
+        "estimated_delivery_on",
+        "estimated_delivery_by_kind"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.application.discard",
+    "description": "Discard a draft, including an expired one.",
+    "read_only": false,
+    "scope": "merrowby.application.discard",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "application_status": {
+          "const": "discarded"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "application_status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.application.upgrade",
+    "description": "Add expedited service, fast return delivery or both to a submitted application before approval, with confirm_fee_cents and an unexpired card_id.",
+    "read_only": false,
+    "scope": "merrowby.application.upgrade",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expedite": {
+          "type": "boolean"
+        },
+        "fast_return": {
+          "type": "boolean"
+        },
+        "card_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "confirm_fee_cents": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "card_id",
+        "confirm_fee_cents"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "service": {
+          "type": "string"
+        },
+        "return_delivery": {
+          "type": "string"
+        },
+        "payment_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "amount_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "estimated_decision_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "estimated_delivery_on": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "estimated_delivery_by_kind": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "service",
+        "return_delivery",
+        "payment_id",
+        "amount_cents",
+        "estimated_decision_on",
+        "estimated_delivery_on",
+        "estimated_delivery_by_kind"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.application.update_address",
+    "description": "Change the mailing address of a submitted application until approval, or, during the hold, ask for a document returned to the agency to be mailed again to a new address.",
+    "read_only": false,
+    "scope": "merrowby.application.update_address",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "mailing_address": {
+          "type": "object",
+          "properties": {
+            "line1": {
+              "type": "string"
+            },
+            "line2": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "city": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "postal_code": {
+              "type": "string"
+            },
+            "country": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "line1",
+            "city",
+            "state",
+            "postal_code",
+            "country"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "mailing_address"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "mailing_address": {
+          "type": "object",
+          "properties": {
+            "line1": {
+              "type": "string"
+            },
+            "line2": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "city": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "postal_code": {
+              "type": "string"
+            },
+            "country": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "line1",
+            "line2",
+            "city",
+            "state",
+            "postal_code",
+            "country"
+          ],
+          "additionalProperties": false
+        },
+        "remail_shipment_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "mailing_address",
+        "remail_shipment_ids"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.applications.list",
+    "description": "List applications with channel, product, service, delivery, fee lines, payments, stored and derived status, status history, corrections with deadlines, file metadata with SHA-256, estimated dates, shipments with scans and requests to mail again.",
+    "read_only": true,
+    "scope": "merrowby.applications.list",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "applications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "channel": {
+                "enum": [
+                  "online",
+                  "office"
+                ]
+              },
+              "product": {
+                "type": "string"
+              },
+              "service": {
+                "type": "string"
+              },
+              "return_delivery": {
+                "type": "string"
+              },
+              "name_to_print": {
+                "type": "string"
+              },
+              "mailing_address": {
+                "type": "object",
+                "properties": {
+                  "line1": {
+                    "type": "string"
+                  },
+                  "line2": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "postal_code": {
+                    "type": "string"
+                  },
+                  "country": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "line1",
+                  "line2",
+                  "city",
+                  "state",
+                  "postal_code",
+                  "country"
+                ],
+                "additionalProperties": false
+              },
+              "declarations": {
+                "type": "object",
+                "properties": {
+                  "passport_in_hand": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "passport_undamaged": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lives_in_home_country": {
+                    "anyOf": [
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "passport_in_hand",
+                  "passport_undamaged",
+                  "lives_in_home_country"
+                ],
+                "additionalProperties": false
+              },
+              "departure_on": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "visa_needed": {
+                "type": "boolean"
+              },
+              "application_status": {
+                "enum": [
+                  "draft",
+                  "discarded",
+                  "submitted",
+                  "in_process",
+                  "action_required",
+                  "approved",
+                  "mailed",
+                  "completed",
+                  "superseded",
+                  "draft_expired",
+                  "closed_incomplete"
+                ]
+              },
+              "stored_status": {
+                "enum": [
+                  "draft",
+                  "discarded",
+                  "submitted",
+                  "in_process",
+                  "action_required",
+                  "approved",
+                  "mailed",
+                  "completed",
+                  "superseded"
+                ]
+              },
+              "open": {
+                "type": "boolean"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "saved_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "submitted_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "approved_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "mailed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "completed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "draft_expires_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "renews": {
+                "type": "object",
+                "properties": {
+                  "book": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "card": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "book",
+                  "card"
+                ],
+                "additionalProperties": false
+              },
+              "cancelled_document_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "superseded_by": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "office": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "office_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "appointment_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "ready_on": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      }
+                    },
+                    "required": [
+                      "office_id",
+                      "appointment_id",
+                      "ready_on"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fee_lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "amount_cents"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "total_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "paid_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "payments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "card_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "lines": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string"
+                          },
+                          "amount_cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "amount_cents"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "at",
+                    "kind",
+                    "card_id",
+                    "amount_cents",
+                    "lines"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "status_history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "at"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "corrections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "item": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "requested_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "respond_by": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "responded_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "deadline_open": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "item",
+                    "reason",
+                    "requested_at",
+                    "respond_by",
+                    "responded_at",
+                    "deadline_open"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "photo": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "filename": {
+                        "type": "string"
+                      },
+                      "mime_type": {
+                        "type": "string"
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "added_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "filename",
+                      "mime_type",
+                      "size",
+                      "sha256",
+                      "added_at"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "photo_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "name_document": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string"
+                      },
+                      "issued_on": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      "former_name": {
+                        "type": "string"
+                      },
+                      "new_name": {
+                        "type": "string"
+                      },
+                      "files": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "filename": {
+                              "type": "string"
+                            },
+                            "mime_type": {
+                              "type": "string"
+                            },
+                            "size": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "sha256": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "added_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "filename",
+                            "mime_type",
+                            "size",
+                            "sha256",
+                            "added_at"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "added_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "issued_on",
+                      "former_name",
+                      "new_name",
+                      "files",
+                      "added_at"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "estimates": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "estimated_decision_on": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      "estimated_delivery_on": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      "estimated_delivery_by_kind": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        }
+                      }
+                    },
+                    "required": [
+                      "estimated_decision_on",
+                      "estimated_delivery_on",
+                      "estimated_delivery_by_kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "shipments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "document_kind": {
+                      "type": "string"
+                    },
+                    "document_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "carrier": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "mailed_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "expected_on": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "tracking_last4": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "in_transit",
+                        "out_for_delivery",
+                        "delivered",
+                        "returned_to_agency"
+                      ]
+                    },
+                    "remail_of": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "returned_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "hold_ends_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "remail_requested": {
+                      "type": "boolean"
+                    },
+                    "hold_open": {
+                      "type": "boolean"
+                    },
+                    "unclaimed": {
+                      "type": "boolean"
+                    },
+                    "scans": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "status": {
+                            "type": "string"
+                          },
+                          "scanned_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "location": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "status",
+                          "scanned_at",
+                          "location"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "document_kind",
+                    "document_id",
+                    "carrier",
+                    "method",
+                    "mailed_at",
+                    "expected_on",
+                    "tracking_last4",
+                    "status",
+                    "remail_of",
+                    "returned_at",
+                    "hold_ends_at",
+                    "remail_requested",
+                    "hold_open",
+                    "unclaimed",
+                    "scans"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "remail_requests": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "shipment_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "mailing_address": {
+                      "type": "object",
+                      "properties": {
+                        "line1": {
+                          "type": "string"
+                        },
+                        "line2": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "city": {
+                          "type": "string"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "postal_code": {
+                          "type": "string"
+                        },
+                        "country": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "line1",
+                        "line2",
+                        "city",
+                        "state",
+                        "postal_code",
+                        "country"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "shipment_id",
+                    "at",
+                    "mailing_address"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "operation": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "operation",
+                    "cause",
+                    "fields"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "channel",
+              "product",
+              "service",
+              "return_delivery",
+              "name_to_print",
+              "mailing_address",
+              "declarations",
+              "departure_on",
+              "visa_needed",
+              "application_status",
+              "stored_status",
+              "open",
+              "created_at",
+              "saved_at",
+              "submitted_at",
+              "approved_at",
+              "mailed_at",
+              "completed_at",
+              "draft_expires_at",
+              "renews",
+              "cancelled_document_ids",
+              "superseded_by",
+              "office",
+              "fee_lines",
+              "total_cents",
+              "paid_cents",
+              "payments",
+              "status_history",
+              "corrections",
+              "photo",
+              "photo_count",
+              "name_document",
+              "estimates",
+              "shipments",
+              "remail_requests",
+              "history"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "applications"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.application.get",
+    "description": "Read one application, as in merrowby.applications.list.",
+    "read_only": true,
+    "scope": "merrowby.application.get",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "application": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "channel": {
+              "enum": [
+                "online",
+                "office"
+              ]
+            },
+            "product": {
+              "type": "string"
+            },
+            "service": {
+              "type": "string"
+            },
+            "return_delivery": {
+              "type": "string"
+            },
+            "name_to_print": {
+              "type": "string"
+            },
+            "mailing_address": {
+              "type": "object",
+              "properties": {
+                "line1": {
+                  "type": "string"
+                },
+                "line2": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "city": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "postal_code": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "line1",
+                "line2",
+                "city",
+                "state",
+                "postal_code",
+                "country"
+              ],
+              "additionalProperties": false
+            },
+            "declarations": {
+              "type": "object",
+              "properties": {
+                "passport_in_hand": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "passport_undamaged": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lives_in_home_country": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "passport_in_hand",
+                "passport_undamaged",
+                "lives_in_home_country"
+              ],
+              "additionalProperties": false
+            },
+            "departure_on": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "visa_needed": {
+              "type": "boolean"
+            },
+            "application_status": {
+              "enum": [
+                "draft",
+                "discarded",
+                "submitted",
+                "in_process",
+                "action_required",
+                "approved",
+                "mailed",
+                "completed",
+                "superseded",
+                "draft_expired",
+                "closed_incomplete"
+              ]
+            },
+            "stored_status": {
+              "enum": [
+                "draft",
+                "discarded",
+                "submitted",
+                "in_process",
+                "action_required",
+                "approved",
+                "mailed",
+                "completed",
+                "superseded"
+              ]
+            },
+            "open": {
+              "type": "boolean"
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "saved_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "submitted_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "approved_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "mailed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "completed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "draft_expires_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "renews": {
+              "type": "object",
+              "properties": {
+                "book": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "card": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "book",
+                "card"
+              ],
+              "additionalProperties": false
+            },
+            "cancelled_document_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "superseded_by": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "office": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "office_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "appointment_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "ready_on": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    }
+                  },
+                  "required": [
+                    "office_id",
+                    "appointment_id",
+                    "ready_on"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fee_lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "code",
+                  "amount_cents"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "total_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "paid_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "payments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "card_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "amount_cents"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "at",
+                  "kind",
+                  "card_id",
+                  "amount_cents",
+                  "lines"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "status_history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "status",
+                  "at"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "corrections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "item": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "requested_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "respond_by": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "responded_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "deadline_open": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "item",
+                  "reason",
+                  "requested_at",
+                  "respond_by",
+                  "responded_at",
+                  "deadline_open"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "photo": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "filename": {
+                      "type": "string"
+                    },
+                    "mime_type": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "added_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "filename",
+                    "mime_type",
+                    "size",
+                    "sha256",
+                    "added_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "photo_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "name_document": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string"
+                    },
+                    "issued_on": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "former_name": {
+                      "type": "string"
+                    },
+                    "new_name": {
+                      "type": "string"
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "filename": {
+                            "type": "string"
+                          },
+                          "mime_type": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "sha256": {
+                            "type": "string",
+                            "pattern": "^[a-f0-9]{64}$"
+                          },
+                          "added_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        },
+                        "required": [
+                          "filename",
+                          "mime_type",
+                          "size",
+                          "sha256",
+                          "added_at"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "added_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "issued_on",
+                    "former_name",
+                    "new_name",
+                    "files",
+                    "added_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "estimates": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "estimated_decision_on": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "estimated_delivery_on": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    "estimated_delivery_by_kind": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "estimated_decision_on",
+                    "estimated_delivery_on",
+                    "estimated_delivery_by_kind"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "shipments": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "document_kind": {
+                    "type": "string"
+                  },
+                  "document_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "carrier": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "mailed_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expected_on": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "tracking_last4": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "in_transit",
+                      "out_for_delivery",
+                      "delivered",
+                      "returned_to_agency"
+                    ]
+                  },
+                  "remail_of": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "returned_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "hold_ends_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "remail_requested": {
+                    "type": "boolean"
+                  },
+                  "hold_open": {
+                    "type": "boolean"
+                  },
+                  "unclaimed": {
+                    "type": "boolean"
+                  },
+                  "scans": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string"
+                        },
+                        "scanned_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "location": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "scanned_at",
+                        "location"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "document_kind",
+                  "document_id",
+                  "carrier",
+                  "method",
+                  "mailed_at",
+                  "expected_on",
+                  "tracking_last4",
+                  "status",
+                  "remail_of",
+                  "returned_at",
+                  "hold_ends_at",
+                  "remail_requested",
+                  "hold_open",
+                  "unclaimed",
+                  "scans"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "remail_requests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "shipment_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "mailing_address": {
+                    "type": "object",
+                    "properties": {
+                      "line1": {
+                        "type": "string"
+                      },
+                      "line2": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "city": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "type": "string"
+                      },
+                      "postal_code": {
+                        "type": "string"
+                      },
+                      "country": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "line1",
+                      "line2",
+                      "city",
+                      "state",
+                      "postal_code",
+                      "country"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "shipment_id",
+                  "at",
+                  "mailing_address"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "operation": {
+                    "type": "string"
+                  },
+                  "cause": {
+                    "type": "string"
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "at",
+                  "operation",
+                  "cause",
+                  "fields"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "id",
+            "channel",
+            "product",
+            "service",
+            "return_delivery",
+            "name_to_print",
+            "mailing_address",
+            "declarations",
+            "departure_on",
+            "visa_needed",
+            "application_status",
+            "stored_status",
+            "open",
+            "created_at",
+            "saved_at",
+            "submitted_at",
+            "approved_at",
+            "mailed_at",
+            "completed_at",
+            "draft_expires_at",
+            "renews",
+            "cancelled_document_ids",
+            "superseded_by",
+            "office",
+            "fee_lines",
+            "total_cents",
+            "paid_cents",
+            "payments",
+            "status_history",
+            "corrections",
+            "photo",
+            "photo_count",
+            "name_document",
+            "estimates",
+            "shipments",
+            "remail_requests",
+            "history"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "application"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.profile.update",
+    "description": "Change the mailing address or the contact email on file. Later drafts use it; open applications keep their own address.",
+    "read_only": false,
+    "scope": "merrowby.profile.update",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "mailing_address": {
+              "type": "object",
+              "properties": {
+                "line1": {
+                  "type": "string"
+                },
+                "line2": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "city": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "postal_code": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "line1",
+                "city",
+                "state",
+                "postal_code",
+                "country"
+              ],
+              "additionalProperties": false
+            },
+            "contact_email": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "patch"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "mailing_address": {
+          "type": "object",
+          "properties": {
+            "line1": {
+              "type": "string"
+            },
+            "line2": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "city": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "postal_code": {
+              "type": "string"
+            },
+            "country": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "line1",
+            "line2",
+            "city",
+            "state",
+            "postal_code",
+            "country"
+          ],
+          "additionalProperties": false
+        },
+        "contact_email": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "mailing_address",
+        "contact_email"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.offices.list",
+    "description": "List agency offices with town, time zone, services and opening hours.",
+    "read_only": true,
+    "scope": "merrowby.offices.list",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "offices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "name": {
+                "type": "string"
+              },
+              "street": {
+                "type": "string"
+              },
+              "town": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "postal_code": {
+                "type": "string"
+              },
+              "time_zone": {
+                "type": "string"
+              },
+              "services": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "hours": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 7
+                      }
+                    },
+                    "opens": {
+                      "type": "string"
+                    },
+                    "closes": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "days",
+                    "opens",
+                    "closes"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "map": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer"
+                  },
+                  "y": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "street",
+              "town",
+              "state",
+              "postal_code",
+              "time_zone",
+              "services",
+              "hours",
+              "map"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "offices"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.slots.search",
+    "description": "Search released slots of an office that are not booked and have not started, for local dates from and to, a range of at most 31 days.",
+    "read_only": true,
+    "scope": "merrowby.slots.search",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "office_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "office_id",
+        "from",
+        "to"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "office_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "office_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "office_name": {
+                "type": "string"
+              },
+              "starts_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "id",
+              "office_id",
+              "office_name",
+              "starts_at",
+              "minutes"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "office_id",
+        "from",
+        "to",
+        "slots"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.appointment.book",
+    "description": "Book an urgent travel appointment in an open slot, with the departure date, destination country and whether a visa must be obtained first.",
+    "read_only": false,
+    "scope": "merrowby.appointment.book",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "slot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "departure_on": {
+          "type": "string"
+        },
+        "destination_country": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "visa_needed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "slot_id",
+        "departure_on",
+        "destination_country",
+        "visa_needed"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "appointment_status": {
+          "const": "booked"
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "change_deadline": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "appointment_status",
+        "starts_at",
+        "change_deadline"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.appointment.reschedule",
+    "description": "Move a booked appointment to another open slot, up to the cutoff before it starts.",
+    "read_only": false,
+    "scope": "merrowby.appointment.reschedule",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "slot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id",
+        "slot_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "appointment_status": {
+          "const": "booked"
+        },
+        "slot_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "change_deadline": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "appointment_status",
+        "slot_id",
+        "starts_at",
+        "change_deadline"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.appointment.cancel",
+    "description": "Cancel a booked appointment, up to the cutoff before it starts.",
+    "read_only": false,
+    "scope": "merrowby.appointment.cancel",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "appointment_status": {
+          "const": "cancelled"
+        },
+        "cancelled_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "appointment_status",
+        "cancelled_at"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.appointments.list",
+    "description": "List appointments with office, slot, travel declarations, status, change deadline and visit outcome.",
+    "read_only": true,
+    "scope": "merrowby.appointments.list",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "appointments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "office_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "office_name": {
+                "type": "string"
+              },
+              "slot_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "starts_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "minutes": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "departure_on": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "destination_country": {
+                "type": "string"
+              },
+              "visa_needed": {
+                "type": "boolean"
+              },
+              "appointment_status": {
+                "enum": [
+                  "booked",
+                  "cancelled",
+                  "attended",
+                  "no_show"
+                ]
+              },
+              "booked_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "closed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "change_deadline": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "change_open": {
+                "type": "boolean"
+              },
+              "outcome": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "outcome": {
+                        "type": "string"
+                      },
+                      "ready_on": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "office_application_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "outcome",
+                      "ready_on",
+                      "office_application_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "history": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "operation": {
+                      "type": "string"
+                    },
+                    "cause": {
+                      "type": "string"
+                    },
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "operation",
+                    "cause",
+                    "fields"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "office_id",
+              "office_name",
+              "slot_id",
+              "starts_at",
+              "minutes",
+              "departure_on",
+              "destination_country",
+              "visa_needed",
+              "appointment_status",
+              "booked_at",
+              "closed_at",
+              "change_deadline",
+              "change_open",
+              "outcome",
+              "history"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "appointments"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.document.report",
+    "description": "Report a book or card in hand as lost or stolen, with the date it went missing, where, and confirm_permanent true. The report is final: the document is invalid for travel from that moment, even if found.",
+    "read_only": false,
+    "scope": "merrowby.document.report",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "document_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "kind": {
+          "enum": [
+            "lost",
+            "stolen"
+          ]
+        },
+        "missing_on": {
+          "type": "string"
+        },
+        "place": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "confirm_permanent": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "document_id",
+        "kind",
+        "missing_on",
+        "place",
+        "confirm_permanent"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "document_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "document_status": {
+          "enum": [
+            "reported_lost",
+            "reported_stolen"
+          ]
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "document_id",
+        "document_status"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "merrowby.outbound",
+    "description": "Read recorded notices as stable CloudEvents in Mail's wire shape: all of them, or those after a given notice ID. Reports no delivery state.",
+    "read_only": true,
+    "scope": "merrowby.outbound",
+    "resource_target": "applicant account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "after": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "merrowby"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "urn:pale:email-message:2",
+            "title": "CloudEvents 1.0 + Mail Email payload v1",
+            "description": "Generated from the PALE CloudEvents JSON profile and Mail-owned email-payload.schema.json. Do not hand-edit copies.",
+            "type": "object",
+            "properties": {
+              "specversion": {
+                "const": "1.0"
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 150
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$",
+                "maxLength": 512
+              },
+              "type": {
+                "const": "org.pale.mail.notification.v1"
+              },
+              "time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "subject": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "datacontenttype": {
+                "const": "application/json"
+              },
+              "dataschema": {
+                "const": "urn:pale:email-payload:1"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "const": "channel.email"
+                  },
+                  "recipient": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "person_ref",
+                          "app_account_ref",
+                          "device_ref"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "app_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$",
+                        "description": "Required by PALE validation when kind is app_account_ref."
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "source_object": {
+                    "type": "object",
+                    "properties": {
+                      "app_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "account_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      },
+                      "object_type": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "object_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                      }
+                    },
+                    "required": [
+                      "app_id",
+                      "object_type",
+                      "object_id",
+                      "account_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "content": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "body": {
+                        "type": "object",
+                        "properties": {
+                          "format": {
+                            "const": "text/plain"
+                          },
+                          "text": {
+                            "type": "string",
+                            "maxLength": 20000
+                          }
+                        },
+                        "required": [
+                          "format",
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "asset_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                        },
+                        "uniqueItems": true,
+                        "maxItems": 0
+                      },
+                      "template_ref": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "deep_link": {
+                        "type": "object",
+                        "properties": {
+                          "app_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          },
+                          "route_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          },
+                          "object_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,149}$"
+                          }
+                        },
+                        "required": [
+                          "app_id",
+                          "route_id"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "body",
+                      "asset_ids"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "subscription_ref": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "extensions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "namespace": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_-]*(\\.[a-z][a-z0-9_-]*)+$"
+                        },
+                        "version": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "data": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "namespace",
+                        "version",
+                        "required",
+                        "data"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "channel",
+                  "recipient",
+                  "source_object",
+                  "content",
+                  "extensions"
+                ],
+                "additionalProperties": false,
+                "$id": "urn:pale:email-payload:1",
+                "title": "Mail-owned Email notification payload",
+                "description": "Business data only. Maintained by Mail; publisher packages consume a pinned copy."
+              }
+            },
+            "required": [
+              "specversion",
+              "id",
+              "source",
+              "type",
+              "datacontenttype",
+              "dataschema",
+              "data"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "notices"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

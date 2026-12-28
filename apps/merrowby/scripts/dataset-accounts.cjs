@@ -1,0 +1,353 @@
+'use strict';
+// The twenty-four applicants of the evaluation dataset and the story of each
+// one's two years. Every person, street and town is invented; the states are
+// real states of the Central time zone, and every email address ends in
+// .example. scripts/dataset-replay.cjs turns each story into tool calls and
+// Infra events.
+//
+// Episodes:
+//   renew / draft   an online application: start, saves, photo, name document,
+//                   submit, agency status changes, corrections and answers,
+//                   upgrade, approval, mailing, carrier scans, a request to
+//                   mail again. Fields left out end the story at that stage.
+//   urgent          an urgent travel appointment: slot release, booking,
+//                   reschedule, cancellation, visit or no-show, collection.
+//   move, email     profile changes; move with app:true also changes the
+//                   address of the open application.
+//   report          a lost or stolen report on the latest book or card.
+// `final` lists the status each application reads at the dataset clock, in
+// creation order, so the generator fails if a story drifts.
+const A = (line1, city, state, postal_code, line2 = null) => ({line1, line2, city, state, postal_code, country:'US'});
+
+const ACCOUNTS = [
+  {name:'abernathy', applicant:'Lena Abernathy', born:'1984-02-19', since:'2024-05-12', address:A('27 Lanternfly Lane', 'Wendmoor', 'IL', '60934'),
+    email:'lena.abernathy@post.example', cards:[['Visa', '4821', '2028-09'], ['Mastercard', '1177', '2025-11']], held:[{kind:'book', issued:'2015-04-02'}],
+    summary:'Renewed her book and added a first card in early 2025, with a backup urgent appointment that she cancelled when the book arrived. She moved before the card arrived, so it was mailed again to her new address. In October 2026 the new book was stolen, and she replaced it at the Chicago office before a trip.',
+    final:['completed', 'completed'],
+    story:[
+      {renew:'both', start:'2025-01-18', saves:['2025-01-22'], departure:'2025-03-14', submit:'2025-01-26', inProcess:'2025-02-03',
+        corrections:[['photo', 'shadow_on_face', '2025-02-12', '2025-02-15']], upgrade:{at:'2025-02-24', fast_return:true},
+        approve:'2025-03-05', mail:'2025-03-06', deliver:{book:'2025-03-08', card:{ofd:'2025-03-17', returned:'2025-03-20'}},
+        remail:{kind:'card', at:'2025-03-22', to:A('1408 Copperkettle Drive', 'Wendmoor', 'IL', '60934'), profile:false, mail:'2025-03-25', deliver:'2025-04-02'}},
+      {urgent:'of-2', release:'2025-02-28', book:'2025-03-03', departure:'2025-03-14', to:'Mexico', slot:'2025-03-10 09:30', cancel:'2025-03-08 19:40'},
+      {move:'2025-03-11', to:A('1408 Copperkettle Drive', 'Wendmoor', 'IL', '60934')},
+      {report:'book', kind:'stolen', at:'2026-10-05', missing:'2026-10-04', place:'Bag taken on a commuter train'},
+      {urgent:'of-2', release:'2026-10-21', book:'2026-10-22', departure:'2026-11-02', to:'Mexico', slot:'2026-10-27 10:30',
+        attend:{ready:'2026-10-29', collect:'2026-10-29'}}]},
+
+  {name:'castillo', applicant:'Marisol Castillo', born:'1979-11-02', since:'2024-02-03', address:A('3315 Saltbox Court', 'Pellridge', 'TX', '75189'),
+    email:'marisol.castillo@mailbox.example', cards:[['Visa', '3390', '2027-04'], ['Discover', '6012', '2029-01']],
+    held:[{kind:'book', issued:'2016-08-11'}, {kind:'card', issued:'2016-08-11'}],
+    summary:'Started a card-only renewal in 2025 and discarded it. In 2026 she renewed book and card together, answered a photo request, moved, and upgraded with a backup appointment when her trip moved earlier. She moved again just before the trip, so the card went back to the agency and was mailed again to her new address. She lost that card in December 2026.',
+    final:['discarded', 'completed'],
+    story:[
+      {draft:'card', start:'2025-09-14', photo:false, discard:'2025-09-14'},
+      {renew:'both', start:'2026-02-28', saves:['2026-03-04'], departure:'2026-06-20', submit:'2026-03-08', inProcess:'2026-03-16',
+        corrections:[['photo', 'glare_on_glasses', '2026-03-30', '2026-04-02']], upgrade:{at:'2026-04-20', expedite:true, fast_return:true},
+        approve:'2026-04-24', mail:'2026-04-27', deliver:{book:'2026-04-29', card:{ofd:'2026-05-08', returned:'2026-05-12'}},
+        remail:{kind:'card', at:'2026-05-16', to:A('51 Mossbank Street', 'Duskwater', 'TX', '75561'), profile:false, mail:'2026-05-19', deliver:'2026-05-28'}},
+      {move:'2026-04-11', to:A('908 Haybarn Road', 'Pellridge', 'TX', '75189'), app:true},
+      {urgent:'of-3', release:'2026-04-24', book:'2026-04-25', departure:'2026-05-08', to:'Spain', slot:'2026-05-05 09:00', cancel:'2026-04-29 20:15'},
+      {move:'2026-05-02', to:A('51 Mossbank Street', 'Duskwater', 'TX', '75561')},
+      {report:'card', kind:'lost', at:'2026-12-12', missing:'2026-12-06', place:'Lost at a holiday market'}]},
+
+  {name:'dunmore', applicant:'Graham Dunmore', born:'1968-06-30', since:'2024-09-21', address:A('1642 Bellwether Road', 'Stavebrook', 'MO', '63388'),
+    email:'graham.dunmore@inbox.example', cards:[['Mastercard', '5402', '2027-12']], held:[{kind:'book', issued:'2011-05-23'}, {kind:'card', issued:'2015-02-10'}],
+    summary:'In 2025 an online renewal was too close to a trip to Ireland, so he booked an urgent appointment and cancelled it when the trip was called off. In 2026 he renewed book and card two days before the 15-year limit; the card came back to the agency and was mailed again after he added his unit number.',
+    final:['discarded', 'completed'],
+    story:[
+      {move:'2025-08-16', to:A('77 Kilnworth Avenue', 'Stavebrook', 'MO', '63388')},
+      {email:'2025-08-16 20:40', to:'g.dunmore@inbox.example'},
+      {draft:'book', start:'2025-09-20', departure:'2025-10-03', photo:false, discard:'2025-09-20'},
+      {urgent:'of-2', release:'2025-09-22', book:'2025-09-23', departure:'2025-10-03', to:'Ireland', slot:'2025-09-26 09:00', cancel:'2025-09-24'},
+      {renew:'both', first:'book', start:'2026-04-11', saves:['2026-05-20'], photo:'2026-05-20', submit:'2026-05-21', inProcess:'2026-05-29',
+        corrections:[['photo', 'background_not_plain', '2026-06-08', '2026-06-10'], ['photo', 'head_size', '2026-06-17', '2026-06-20']],
+        approve:'2026-07-06', mail:'2026-07-08', deliver:{book:'2026-07-17', card:{ofd:'2026-07-21', returned:'2026-07-24'}},
+        remail:{kind:'card', at:'2026-07-28', to:A('77 Kilnworth Avenue', 'Stavebrook', 'MO', '63388', 'Unit B'), mail:'2026-07-30', deliver:'2026-08-07'}}]},
+
+  {name:'eklund', applicant:'Signe Eklund', born:'1990-01-27', since:'2024-11-02', address:A('615 Skylark Terrace', 'Tallowick', 'MN', '55987'),
+    email:'signe.eklund@post.example', cards:[['Visa', '7710', '2026-08'], ['Mastercard', '2093', '2029-05']],
+    held:[{kind:'book', issued:'2016-11-20'}, {kind:'card', issued:'2015-02-16'}],
+    summary:'Renewed her card in spring 2025 and moved before it arrived, so the card went back to the agency and was mailed again to her new address; that card was stolen in August. She cancelled a visa appointment in 2026 and renewed her expired book in November 2026, changed the address on the submitted application after another move and upgraded to expedited service; it is in process at the clock.',
+    final:['completed', 'discarded', 'in_process'],
+    story:[
+      {renew:'card', start:'2025-02-15', saves:['2025-02-19'], submit:'2025-02-23', inProcess:'2025-03-04', corrections:[['photo', 'photo_blurry', '2025-03-12', '2025-03-15']],
+        approve:'2025-04-08', mail:'2025-04-10', deliver:{card:{ofd:'2025-04-21', returned:'2025-04-24'}},
+        remail:{kind:'card', at:'2025-04-26', to:A('2201 Foxglove Run', 'Tallowick', 'MN', '55987'), profile:false, mail:'2025-04-28', deliver:'2025-05-06'}},
+      {move:'2025-04-19', to:A('2201 Foxglove Run', 'Tallowick', 'MN', '55987')},
+      {draft:'book', start:'2025-05-31', photo:false, discard:'2025-06-01'},
+      {report:'card', kind:'stolen', at:'2025-08-03', missing:'2025-08-02', place:'Wallet stolen at a lakeside festival'},
+      {urgent:'of-1', release:'2026-06-12', book:'2026-06-15', departure:'2026-07-10', to:'India', visa:true, slot:'2026-06-18 10:00', cancel:'2026-06-17'},
+      {renew:'book', start:'2026-11-21', submit:'2026-11-22', inProcess:'2026-12-01', upgrade:{at:'2026-12-09', expedite:true}},
+      {move:'2026-11-24', to:A('48 Orchardgate Drive', 'Fernhollow', 'MN', '55021'), app:true}]},
+
+  {name:'farrow', applicant:'Tobias Farrow', born:'1986-09-09', since:'2024-08-17', address:A('390 Weathervane Lane', 'Cobbleford', 'AR', '72110'),
+    email:'tobias.farrow@mailbox.example', cards:[['Visa', '5563', '2028-02']], held:[{kind:'book', issued:'2015-12-01'}, {kind:'card', issued:'2015-03-09'}],
+    summary:'Renewed his card in spring 2025. His book renewal that autumn was still waiting on a new photo when a business trip to London came up, so he went to the Dallas office, which superseded the online application.',
+    final:['completed', 'superseded', 'completed'],
+    story:[
+      {renew:'card', start:'2025-03-22', saves:['2025-03-26'], submit:'2025-03-30', inProcess:'2025-04-08', corrections:[['photo', 'head_size', '2025-04-16', '2025-04-19']],
+        approve:'2025-05-12', mail:'2025-05-14', deliver:{card:'2025-05-24'}},
+      {renew:'book', start:'2025-09-27', saves:['2025-10-01'], submit:'2025-10-05', inProcess:'2025-10-14', corrections:[['photo', 'expression_not_neutral', '2025-10-24', null]]},
+      {urgent:'of-3', release:'2025-11-03', book:'2025-11-03', departure:'2025-11-14', to:'United Kingdom', slot:'2025-11-06 09:30',
+        reschedule:{at:'2025-11-05', slot:'2025-11-07 10:00'}, attend:{ready:'2025-11-10', collect:'2025-11-10'}}]},
+
+  {name:'galvez', applicant:'Renata Galvez', born:'1993-03-15', since:'2024-04-06', address:A('4120 Juniper Hollow Road', 'Quarrystead', 'TX', '76052'),
+    email:'renata.galvez@inbox.example', cards:[['Mastercard', '8834', '2028-06']], held:[{kind:'book', issued:'2017-02-28'}],
+    summary:'Discarded a 2025 draft. In October 2026 she cancelled a visa appointment for a trip she postponed to February, then renewed her book with a first card for drives into Mexico, answered a photo request and received both in December, shortly before a move.',
+    final:['discarded', 'completed'],
+    story:[
+      {draft:'book', start:'2025-05-10', discard:'2025-05-17'},
+      {email:'2025-12-06', to:'renata.g@inbox.example'},
+      {move:'2025-12-10', to:A('77 Riverlet Way', 'Quarrystead', 'TX', '76052')},
+      {urgent:'of-3', release:'2026-10-09', book:'2026-10-12', departure:'2026-11-05', to:'India', visa:true, slot:'2026-10-16 10:30', cancel:'2026-10-14'},
+      {renew:'both', start:'2026-10-17', saves:['2026-10-21'], departure:'2027-02-20', submit:'2026-10-25', inProcess:'2026-11-03',
+        corrections:[['photo', 'photo_too_dark', '2026-11-05', '2026-11-06']], approve:'2026-12-01', mail:'2026-12-03', deliver:{book:'2026-12-14', card:'2026-12-17'}},
+      {move:'2026-12-19', to:A('2290 Cinderwick Lane', 'Quarrystead', 'TX', '76052')}]},
+
+  {name:'halvorsen', applicant:'Erik Halvorsen', born:'1975-12-12', since:'2024-03-23', address:A('88 Chalkhill Avenue', 'Osterholt', 'MN', '56301'),
+    email:'erik.halvorsen@post.example', cards:[['Visa', '1048', '2027-10']], held:[{kind:'book', issued:'2016-12-20'}, {kind:'card', issued:'2014-06-05'}],
+    summary:'Renewed his card in summer 2025 and his book in late 2026, after discarding a first draft. He added his unit number to the open application and cancelled a backup appointment; the book renewal was approved the day before the clock.',
+    final:['completed', 'discarded', 'approved'],
+    story:[
+      {renew:'card', start:'2025-05-31', saves:['2025-06-04'], submit:'2025-06-08', inProcess:'2025-06-16', corrections:[['photo', 'shadow_on_face', '2025-06-25', '2025-06-28']],
+        approve:'2025-07-21', mail:'2025-07-22', deliver:{card:'2025-08-02'}},
+      {move:'2025-10-11', to:A('1730 Thimble Street', 'Osterholt', 'MN', '56301')},
+      {draft:'both', start:'2026-11-07', photo:false, discard:'2026-11-08'},
+      {renew:'book', start:'2026-11-14', submit:'2026-11-15', inProcess:'2026-11-23', corrections:[['photo', 'head_size', '2026-12-02', '2026-12-03']],
+        approve:'2026-12-30'},
+      {move:'2026-12-05', to:A('1730 Thimble Street', 'Osterholt', 'MN', '56301', 'Unit 4'), app:true},
+      {urgent:'of-1', release:'2026-12-21', book:'2026-12-21', departure:'2027-01-03', to:'Norway', slot:'2026-12-28 13:00', cancel:'2026-12-24'}]},
+
+  {name:'iwasaki', applicant:'Keiko Iwasaki', born:'1988-05-05', since:'2024-10-12', address:A('2014 Pinwheel Street', 'Glimmerton', 'IL', '61254'),
+    email:'keiko.iwasaki@mailbox.example', cards:[['Visa', '6627', '2029-03']], held:[{kind:'book', issued:'2016-01-14'}],
+    summary:'Started a renewal when her book expired in January 2026 and let the draft expire. She discarded it in October, renewed her book with a first card and fast return, and answered a photo request. She cancelled a backup appointment once the renewal was approved; the book arrived on 23 December and the card is still in transit at the clock.',
+    final:['discarded', 'mailed'],
+    story:[
+      {email:'2025-09-27 21:10', to:'keiko.iwasaki@inbox.example'},
+      {draft:'book', start:'2026-01-15', saves:['2026-01-20'], discard:'2026-10-25 19:10'},
+      {renew:'both', delivery:'fast', start:'2026-10-25 19:20', saves:['2026-10-31'], submit:'2026-11-01', inProcess:'2026-11-09',
+        corrections:[['photo', 'photo_too_dark', '2026-11-18', '2026-11-20']], approve:'2026-12-17 11:20', mail:'2026-12-21', deliver:{book:'2026-12-23'}},
+      {urgent:'of-2', release:'2026-12-11', book:'2026-12-14', departure:'2026-12-26', to:'Canada', slot:'2026-12-18 11:00', cancel:'2026-12-17 20:05'}]},
+
+  {name:'jankowski', applicant:'Pawel Jankowski', born:'1982-10-21', since:'2024-06-29', address:A('905 Hearthstone Avenue', 'Brindlecomb', 'WI', '54220'),
+    email:'pawel.jankowski@post.example', cards:[['Mastercard', '3318', '2027-07']], held:[{kind:'book', issued:'2016-10-03'}],
+    summary:'Started a draft in January 2026 and discarded it. In autumn he renewed his book and added a first card for drives into Canada, then moved after the renewal was approved, when the address could no longer change. The card and the book were returned to the agency in December and are held there at the clock.',
+    final:['discarded', 'mailed'],
+    story:[
+      {email:'2025-11-08', to:'pjankowski@post.example'},
+      {draft:'book', start:'2026-01-10', saves:['2026-01-14', '2026-01-21'], photo:false, discard:'2026-02-03'},
+      {renew:'both', start:'2026-09-19', saves:['2026-09-23'], submit:'2026-09-27', inProcess:'2026-10-06', corrections:[['photo', 'head_size', '2026-10-15', '2026-10-19']],
+        approve:'2026-11-23', mail:'2026-11-25', deliver:{card:{ofd:'2026-12-03', returned:'2026-12-08'}, book:{ofd:'2026-12-07', returned:'2026-12-10'}}},
+      {move:'2026-11-28', to:A('61 Tinderbox Way', 'Larchwick', 'WI', '54313')}]},
+
+  {name:'kessler', applicant:'Dana Kessler', born:'1980-04-08', since:'2024-12-07', address:A('7712 Pemberly Lane', 'Varnum Ridge', 'KS', '66614'),
+    email:'dana.kessler@inbox.example', cards:[['Visa', '2256', '2026-03'], ['Mastercard', '9071', '2029-09']],
+    held:[{kind:'book', issued:'2014-03-03', name:'Dana Pruitt'}, {kind:'card', issued:'2014-03-03', name:'Dana Pruitt'}],
+    summary:'Renewed book and card in her restored name with a divorce decree in 2025. She moved before the card arrived, the card went back to the agency and was never claimed. In 2026 she lost the new book and replaced it at the Chicago office before a trip.',
+    final:['mailed', 'completed'],
+    story:[
+      {renew:'both', start:'2025-01-25', saves:['2025-02-04'], submit:'2025-02-09', inProcess:'2025-02-18',
+        nameDoc:{kind:'divorce_decree', issued:'2024-11-15', place:'District Court of Varnum County, Kansas'},
+        corrections:[['name_document', 'document_unreadable', '2025-03-03', '2025-03-10'], ['photo', 'glare_on_glasses', '2025-03-17', '2025-03-19']],
+        approve:'2025-04-04', mail:'2025-04-07', deliver:{book:'2025-04-16', card:{ofd:'2025-04-21', returned:'2025-04-25'}}},
+      {move:'2025-04-18', to:A('340 Orrinsville Road', 'Varnum Ridge', 'KS', '66614')},
+      {email:'2026-01-10', to:'dana.kessler@mailbox.example'},
+      {report:'book', kind:'lost', at:'2026-06-13', missing:'2026-06-07', place:'Misplaced while packing'},
+      {urgent:'of-2', release:'2026-06-22', book:'2026-06-23', departure:'2026-07-03', to:'Italy', slot:'2026-06-26 10:00',
+        reschedule:{at:'2026-06-24', slot:'2026-06-25 13:30'}, attend:{ready:'2026-06-30', collect:'2026-06-30'}}]},
+
+  {name:'lindgren', applicant:'Maren Lindgren', born:'1972-08-25', since:'2024-07-20', address:A('54 Ironvale Court', 'Marrowdale', 'MN', '55744'),
+    email:'maren.lindgren@mailbox.example', cards:[['Discover', '4470', '2028-11']], held:[{kind:'book', issued:'2015-06-30'}, {kind:'card', issued:'2014-09-15'}],
+    summary:'Renewed her card in spring 2025. Her book renewal that summer needed a new photo; with a family wedding in Norway coming, she upgraded, booked a backup appointment and cancelled it when the renewal was approved. She lost that book during a move in 2026 and replaced it at the Minneapolis office before a trip to Iceland.',
+    final:['completed', 'completed', 'completed'],
+    story:[
+      {renew:'card', start:'2025-03-01', saves:['2025-03-05'], submit:'2025-03-09', inProcess:'2025-03-18', corrections:[['photo', 'background_not_plain', '2025-03-26', '2025-03-29']],
+        approve:'2025-04-21', mail:'2025-04-23', deliver:{card:'2025-05-03'}},
+      {renew:'book', start:'2025-06-21', saves:['2025-06-25'], submit:'2025-06-29', inProcess:'2025-07-08',
+        corrections:[['photo', 'expression_not_neutral', '2025-07-21', '2025-07-23']], upgrade:{at:'2025-07-24', expedite:true, fast_return:true},
+        approve:'2025-07-30 10:40', mail:'2025-07-31', deliver:{book:'2025-08-02'}},
+      {urgent:'of-1', release:'2025-07-25', book:'2025-07-28', departure:'2025-08-09', to:'Norway', slot:'2025-07-31 11:00', cancel:'2025-07-30 20:10'},
+      {move:'2026-05-23', to:A('1903 Kettlewood Drive', 'Marrowdale', 'MN', '55744')},
+      {report:'book', kind:'lost', at:'2026-05-30', missing:'2026-05-23', place:'Lost during a house move'},
+      {urgent:'of-1', release:'2026-06-11', book:'2026-06-12', departure:'2026-06-25', to:'Iceland', slot:'2026-06-16 09:30',
+        attend:{ready:'2026-06-18', collect:'2026-06-18'}}]},
+
+  {name:'moreau', applicant:'Celeste Moreau', born:'1991-02-14', since:'2024-01-27', address:A('2418 Calloway Bend Road', 'Rushcombe', 'LA', '70451'),
+    email:'celeste.moreau@post.example', cards:[['Visa', '8120', '2028-04']], held:[{kind:'book', issued:'2015-06-19', name:'Celeste Fontaine'}, {kind:'card', issued:'2015-06-19', name:'Celeste Fontaine'}],
+    summary:'Renewed her book and card under her maiden name in 2025. Married in September 2026, moved, and renewed the book in her married name. She answered a photo request; the agency then asked for a certified copy of the marriage certificate, which is still due at the clock. She cancelled a backup appointment for a trip she called off.',
+    final:['completed', 'discarded', 'action_required'],
+    story:[
+      {renew:'both', name:'Celeste Fontaine', start:'2025-05-03', saves:['2025-05-07'], submit:'2025-05-11', inProcess:'2025-05-20',
+        approve:'2025-06-16', mail:'2025-06-18', deliver:{book:'2025-06-27', card:'2025-07-01'}},
+      {draft:'book', start:'2026-10-11', photo:false, discard:'2026-10-12'},
+      {move:'2026-10-17', to:A('66 Wrenhaven Street', 'Thistlebury', 'LA', '70817')},
+      {email:'2026-10-17 21:05', to:'celeste.moreau@inbox.example'},
+      {renew:'book', start:'2026-11-07', saves:['2026-11-11'], submit:'2026-11-15', inProcess:'2026-11-23',
+        nameDoc:{kind:'marriage_certificate', issued:'2026-09-19', place:'Clerk of Court, Thistlebury Parish, Louisiana'},
+        corrections:[['photo', 'shadow_on_face', '2026-11-25', '2026-11-28'], ['name_document', 'certified_copy_needed', '2026-12-03', null]]},
+      {urgent:'of-4', release:'2026-12-16', book:'2026-12-18', departure:'2026-12-30', to:'France', slot:'2026-12-22 10:00', cancel:'2026-12-21'}]},
+
+  {name:'nakamura', applicant:'Daichi Nakamura', born:'1987-07-07', since:'2024-02-17', address:A('1187 Sparrowgate Road', 'Ambergate', 'IL', '60420'),
+    email:'daichi.nakamura@inbox.example', cards:[['Mastercard', '6155', '2027-02'], ['Visa', '0432', '2030-01']],
+    held:[{kind:'book', issued:'2016-03-01'}, {kind:'card', issued:'2015-05-18'}],
+    summary:'Renewed his card in summer 2025. He booked a visa appointment for a postponed trip to China and did not go. He renewed his expired book in November 2026; the agency asked for a new photo, which is still due at the clock.',
+    final:['completed', 'discarded', 'action_required'],
+    story:[
+      {renew:'card', start:'2025-06-14', saves:['2025-06-18'], submit:'2025-06-22', inProcess:'2025-07-01', corrections:[['photo', 'photo_blurry', '2025-07-09', '2025-07-12']],
+        approve:'2025-08-04', mail:'2025-08-06', deliver:{card:'2025-08-16'}},
+      {urgent:'of-2', release:'2025-10-16', book:'2025-10-17', departure:'2025-11-14', to:'China', visa:true, slot:'2025-10-21 09:00', noShow:true},
+      {draft:'book', start:'2026-03-07', saves:['2026-03-11'], photo:false, discard:'2026-03-12'},
+      {renew:'book', start:'2026-11-19', submit:'2026-11-19', inProcess:'2026-11-30', corrections:[['photo', 'shadow_on_face', '2026-12-15', null]]}]},
+
+  {name:'okonkwo', applicant:'Adaeze Okonkwo', born:'1985-12-01', since:'2024-08-03', address:A('640 Sedgefield Crossing', 'Hollin Gap', 'OK', '73099'),
+    email:'adaeze.okonkwo@mailbox.example', cards:[['Visa', '7319', '2028-08']], held:[{kind:'book', issued:'2012-04-18'}],
+    summary:'Missed the deadline for a new photo in 2026, so her first renewal closed incomplete; she had also missed a visa appointment for a cancelled trip. She started again in July, renewed with a first card, and cancelled a backup appointment when the book arrived early.',
+    final:['closed_incomplete', 'completed'],
+    story:[
+      {email:'2025-03-15', to:'a.okonkwo@mailbox.example'},
+      {renew:'book', start:'2026-03-21', submit:'2026-03-22', inProcess:'2026-03-31', corrections:[['photo', 'photo_older_than_six_months', '2026-04-13', null]]},
+      {urgent:'of-3', release:'2026-04-03', book:'2026-04-06', departure:'2026-05-01', to:'Nigeria', visa:true, slot:'2026-04-10 09:30', noShow:true},
+      {move:'2026-05-02', to:A('15 Marigold Bend', 'Hollin Gap', 'OK', '73099'), app:true},
+      {renew:'both', start:'2026-07-14', departure:'2026-09-04', submit:'2026-07-15', inProcess:'2026-07-23',
+        corrections:[['photo', 'head_size', '2026-07-31', '2026-08-01']], approve:'2026-08-20', mail:'2026-08-24', deliver:{book:'2026-08-29', card:'2026-09-02'}},
+      {urgent:'of-3', release:'2026-08-21', book:'2026-08-24', departure:'2026-09-04', to:'Ghana', slot:'2026-08-31 10:00', cancel:'2026-08-29 18:45'}]},
+
+  {name:'petrakis', applicant:'Nikos Petrakis', born:'1977-04-19', since:'2024-10-26', address:A('219 Wickerby Street', 'Orrinsfield', 'IL', '60543'),
+    email:'nikos.petrakis@post.example', cards:[['Mastercard', '2741', '2028-12']], held:[{kind:'book', issued:'2016-09-08'}, {kind:'card', issued:'2015-03-20'}],
+    summary:'Renewed his card in spring 2025 and moved before it arrived, so it was mailed again to his new address; he lost that card in December. He started a book renewal in August 2026 and never finished it, so it reads draft_expired. For a Christmas trip to Greece he cancelled one appointment, rebooked, rescheduled and collected a new book at the Chicago office.',
+    final:['completed', 'draft_expired', 'completed'],
+    story:[
+      {renew:'card', start:'2025-03-08', saves:['2025-03-12'], submit:'2025-03-16', inProcess:'2025-03-25', approve:'2025-04-21', mail:'2025-04-23',
+        deliver:{card:{ofd:'2025-05-02', returned:'2025-05-07'}},
+        remail:{kind:'card', at:'2025-05-10', to:A('1120 Ploughshare Lane', 'Orrinsfield', 'IL', '60543'), profile:false, mail:'2025-05-13', deliver:'2025-05-21'}},
+      {move:'2025-04-26', to:A('1120 Ploughshare Lane', 'Orrinsfield', 'IL', '60543')},
+      {report:'card', kind:'lost', at:'2025-12-13', missing:'2025-12-07', place:'Lost at a holiday party'},
+      {draft:'book', start:'2026-08-22', saves:['2026-08-30', '2026-09-03', '2026-09-16'], photo:'2026-08-30'},
+      {urgent:'of-2', release:'2026-11-13', book:'2026-11-16', departure:'2026-11-26', to:'Greece', slot:'2026-11-20 10:30', cancel:'2026-11-18'},
+      {urgent:'of-2', release:'2026-12-07', book:'2026-12-09', departure:'2026-12-22', to:'Greece', slot:'2026-12-14 10:00',
+        reschedule:{at:'2026-12-11', slot:'2026-12-16 09:30'}, attend:{ready:'2026-12-18', collect:'2026-12-18'}}]},
+
+  {name:'quintero', applicant:'Lucia Quintero', born:'1992-09-30', since:'2024-11-16', address:A('3809 Prairiewind Avenue', 'Fennick Hollow', 'NE', '68134'),
+    email:'lucia.quintero@inbox.example', cards:[['Visa', '5208', '2027-09']], held:[{kind:'book', issued:'2016-07-21', name:'Lucia Ferrer'}],
+    summary:'Renewed in her married name in 2025 but never sent the certified marriage certificate the agency asked for, so the application closed incomplete; she also missed an urgent appointment. She started a new renewal in December 2026, which is an open draft at the clock.',
+    final:['closed_incomplete', 'draft'],
+    story:[
+      {renew:'book', start:'2025-06-07', submit:'2025-06-08', inProcess:'2025-06-17',
+        nameDoc:{kind:'marriage_certificate', issued:'2025-04-26', place:'Clerk of Fennick County, Nebraska'},
+        corrections:[['name_document', 'certified_copy_needed', '2025-07-01', null]]},
+      {urgent:'of-2', release:'2025-07-31', book:'2025-08-01', departure:'2025-08-14', to:'Mexico', slot:'2025-08-05 09:00', noShow:true},
+      {move:'2025-08-30', to:A('702 Bramblewick Court', 'Fennick Hollow', 'NE', '68134'), app:true},
+      {email:'2026-03-14', to:'lucia.quintero@post.example'},
+      {draft:'book', start:'2026-12-19', saves:['2026-12-26'], nameDoc:{kind:'marriage_certificate', issued:'2025-04-26', place:'Clerk of Fennick County, Nebraska'}}]},
+
+  {name:'rasmussen', applicant:'Henrik Rasmussen', born:'1964-01-11', since:'2024-12-14', address:A('140 Cornhusk Lane', 'Rookwell', 'IA', '50263'),
+    email:'henrik.rasmussen@post.example', cards:[['Discover', '3864', '2027-06']], held:[{kind:'book', issued:'2014-10-27'}],
+    summary:'Let a photo request lapse in early 2025, so his first renewal closed incomplete, and cancelled an appointment for a postponed trip. His second renewal, with a first card, completed that summer; he moved between the two deliveries, so the card was mailed again to his new address. His book was stolen in March 2026 and he replaced it at the Minneapolis office.',
+    final:['closed_incomplete', 'completed', 'completed'],
+    story:[
+      {renew:'book', start:'2025-01-02', submit:'2025-01-05', inProcess:'2025-01-14', corrections:[['photo', 'glare_on_glasses', '2025-01-27', null]]},
+      {urgent:'of-1', release:'2025-02-19', book:'2025-02-20', departure:'2025-03-06', to:'Denmark', slot:'2025-02-27 10:00', cancel:'2025-02-24'},
+      {renew:'both', start:'2025-05-10', submit:'2025-05-10', inProcess:'2025-05-19', corrections:[['photo', 'head_size', '2025-06-02', '2025-06-05']],
+        approve:'2025-07-01', mail:'2025-07-03', deliver:{book:'2025-07-11', card:{ofd:'2025-07-14', returned:'2025-07-17'}},
+        remail:{kind:'card', at:'2025-07-19', to:A('88 Millrace Road', 'Rookwell', 'IA', '50263'), profile:false, mail:'2025-07-22', deliver:'2025-07-30'}},
+      {move:'2025-07-12', to:A('88 Millrace Road', 'Rookwell', 'IA', '50263')},
+      {report:'book', kind:'stolen', at:'2026-03-16', missing:'2026-03-15', place:'Stolen from a rental car while traveling'},
+      {urgent:'of-1', release:'2026-04-06', book:'2026-04-07', departure:'2026-04-18', to:'Denmark', slot:'2026-04-10 09:00',
+        attend:{ready:'2026-04-14', collect:'2026-04-14'}}]},
+
+  {name:'szabo', applicant:'Zsofia Szabo', born:'1995-06-18', since:'2024-09-07', address:A('23 Gableford Street', 'Quillmoor', 'WI', '53703', 'Apt 3B'),
+    email:'zsofia.szabo@mailbox.example', cards:[['Visa', '9915', '2029-07']], held:[{kind:'book', issued:'2017-01-09'}, {kind:'card', issued:'2017-01-09'}],
+    summary:'Moved in 2025 and discarded a June 2026 draft because a summer trip was too close. She submitted a renewal of book and card on 29 December 2026 and moved again the next day, changing the address on the submitted application.',
+    final:['discarded', 'submitted'],
+    story:[
+      {move:'2025-06-28', to:A('410 Lantern Row', 'Quillmoor', 'WI', '53703', 'Apt 12')},
+      {email:'2025-06-28 18:20', to:'zsofia.szabo@inbox.example'},
+      {draft:'both', start:'2026-06-06', departure:'2026-07-10', photo:false, discard:'2026-06-07'},
+      {renew:'both', start:'2026-12-27', saves:['2026-12-28'], photo:'2026-12-28', submit:'2026-12-29'},
+      {move:'2026-12-30', to:A('19 Copperbeech Court', 'Elmswick', 'WI', '53562'), app:true}]},
+
+  {name:'thibodeaux', applicant:'Remy Thibodeaux', born:'1983-03-03', since:'2024-11-30', address:A('1215 Cypressknee Road', 'Marlow Ferry', 'LA', '70072'),
+    email:'remy.thibodeaux@inbox.example', cards:[['Mastercard', '4429', '2028-03']], held:[{kind:'book', issued:'2015-05-11', name:'Remy Broussard'}],
+    summary:'Renewed in his new name with a court order and a first card in 2025, after a new photo and a certified order; he moved between the two deliveries, so the card was mailed again. He also cancelled an appointment for a postponed trip. His book was stolen from his car in August 2026 and he replaced it at the New Orleans office.',
+    final:['completed', 'completed'],
+    story:[
+      {renew:'both', start:'2025-03-08', saves:['2025-03-12'], submit:'2025-03-16', inProcess:'2025-03-25',
+        nameDoc:{kind:'court_order', issued:'2024-12-02', place:'Civil District Court, Marlow Parish, Louisiana'},
+        corrections:[['photo', 'background_not_plain', '2025-04-07', '2025-04-09'], ['name_document', 'order_not_certified', '2025-04-21', '2025-05-02']],
+        approve:'2025-05-23', mail:'2025-05-27', deliver:{book:'2025-06-04', card:{ofd:'2025-06-09', returned:'2025-06-12'}},
+        remail:{kind:'card', at:'2025-06-14', to:A('47 Pelican Rest Lane', 'Marlow Ferry', 'LA', '70072'), profile:false, mail:'2025-06-17', deliver:'2025-06-25'}},
+      {urgent:'of-4', release:'2025-04-10', book:'2025-04-11', departure:'2025-04-24', to:'Jamaica', slot:'2025-04-17 09:30', cancel:'2025-04-15'},
+      {move:'2025-06-06', to:A('47 Pelican Rest Lane', 'Marlow Ferry', 'LA', '70072')},
+      {report:'book', kind:'stolen', at:'2026-08-15', missing:'2026-08-14', place:'Car broken into'},
+      {urgent:'of-4', release:'2026-08-21', book:'2026-08-24', departure:'2026-09-05', to:'Belize', slot:'2026-08-27 10:30',
+        attend:{ready:'2026-08-31', collect:'2026-08-31'}}]},
+
+  {name:'underhill', applicant:'Felicity Underhill', born:'1970-10-10', since:'2024-06-01', address:A('506 Magnolia Spur', 'Dunsley Bluff', 'MS', '39047'),
+    email:'felicity.underhill@post.example', cards:[['Visa', '6650', '2027-11']], held:[{kind:'book', issued:'2014-12-18'}],
+    summary:'Could not find her expired book before a trip to Costa Rica in February 2025, reported it lost and got a new book at the New Orleans office. In 2026 she renewed online to add a first passport card, with delivery to her office; the book arrived there, but the card was returned and was mailed again to her home.',
+    final:['completed', 'completed'],
+    story:[
+      {report:'book', kind:'lost', at:'2025-01-30', missing:'2025-01-25', place:'Could not be found at home'},
+      {urgent:'of-4', release:'2025-01-31', book:'2025-02-03', departure:'2025-02-14', to:'Costa Rica', slot:'2025-02-05 09:00',
+        reschedule:{at:'2025-02-04', slot:'2025-02-06 09:00'}, attend:{ready:'2025-02-10', collect:'2025-02-10'}},
+      {move:'2025-10-25', to:A('2702 Cottonmere Road', 'Dunsley Bluff', 'MS', '39047')},
+      {renew:'both', start:'2026-05-09', saves:[{on:'2026-05-11', patch:{mailing_address:A('1 Willowmarsh Plaza', 'Dunsley Bluff', 'MS', '39047', 'Suite 210')}}, '2026-05-19'],
+        submit:'2026-05-20', inProcess:'2026-05-28', approve:'2026-06-24', mail:'2026-06-26', deliver:{book:'2026-07-07', card:{ofd:'2026-07-09', returned:'2026-07-14'}},
+        remail:{kind:'card', at:'2026-07-18', to:A('2702 Cottonmere Road', 'Dunsley Bluff', 'MS', '39047'), profile:false, mail:'2026-07-21', deliver:'2026-07-30'}}]},
+
+  {name:'valdivia', applicant:'Joaquin Valdivia', born:'1989-11-23', since:'2024-04-20', address:A('812 Mesquite Bend', 'Loma Brava', 'TX', '78744'),
+    email:'joaquin.valdivia@mailbox.example', cards:[['Mastercard', '1583', '2027-05']], held:[{kind:'book', issued:'2016-12-05'}, {kind:'card', issued:'2016-12-05'}],
+    summary:'Lost his card on a road trip in 2025. He started an online renewal of his book in July 2026 and left it, so it reads draft_expired. The book expired in December just before a trip to Chile, too late to renew online; he cancelled one appointment when the trip moved and holds an appointment at the Dallas office on 6 January 2027.',
+    final:['draft_expired'],
+    story:[
+      {report:'card', kind:'lost', at:'2025-08-09', missing:'2025-08-02', place:'Lost on a road trip'},
+      {draft:'book', start:'2026-07-18', saves:['2026-07-22']},
+      {urgent:'of-3', release:'2026-12-14', book:'2026-12-18', departure:'2026-12-30', to:'Chile', slot:'2026-12-23 10:00', cancel:'2026-12-21'},
+      {urgent:'of-3', release:'shared', book:'2026-12-28', departure:'2027-01-09', to:'Chile', slot:'2027-01-06 09:30'}]},
+
+  {name:'whitcombe', applicant:'Harriet Whitcombe', born:'1966-05-27', since:'2024-03-09', address:A('1420 Dogwood Spindle Lane', 'Fairhollow', 'AL', '36532'),
+    email:'harriet.whitcombe@inbox.example', cards:[['Visa', '7046', '2028-01']], held:[{kind:'book', issued:'2017-09-12'}, {kind:'card', issued:'2015-06-02'}],
+    summary:'Renewed her card in 2025. A book draft from February 2026 expired, so she discarded it in July and renewed again before a trip to Portugal, with a backup appointment she cancelled the evening the new book arrived. She lost her card in October 2026.',
+    final:['completed', 'discarded', 'completed'],
+    story:[
+      {renew:'card', start:'2025-05-10', saves:['2025-05-14'], submit:'2025-05-18', inProcess:'2025-05-27', corrections:[['photo', 'shadow_on_face', '2025-06-04', '2025-06-07']],
+        approve:'2025-06-30', mail:'2025-07-02', deliver:{card:'2025-07-12'}},
+      {move:'2026-01-31', to:A('77 Camellia Turn', 'Fairhollow', 'AL', '36532')},
+      {draft:'book', start:'2026-02-21', saves:['2026-02-24', '2026-03-03'], discard:'2026-07-11 10:05'},
+      {renew:'book', start:'2026-07-11 10:20', departure:'2026-09-10', submit:'2026-07-12', inProcess:'2026-07-21',
+        corrections:[['photo', 'glare_on_glasses', '2026-07-29', '2026-07-31']], approve:'2026-08-24', mail:'2026-08-26', deliver:{book:'2026-09-04'}},
+      {urgent:'of-4', release:'2026-08-27', book:'2026-08-28', departure:'2026-09-10', to:'Portugal', slot:'2026-09-08 10:00', cancel:'2026-09-04 19:30'},
+      {report:'card', kind:'lost', at:'2026-10-17', missing:'2026-10-10', place:'Lost at a farmers market'}]},
+
+  {name:'yarbrough', applicant:'Beau Yarbrough', born:'1978-02-02', since:'2024-07-13', address:A('6100 Red Mesa Road', 'Tannerhill', 'OK', '74012'),
+    email:'beau.yarbrough@post.example', cards:[['Visa', '3472', '2029-02']], held:[{kind:'book', issued:'2016-10-18'}, {kind:'card', issued:'2015-08-27'}],
+    summary:'Renewed his card over the 2025 holidays and moved before it arrived, so it was mailed again in January. His book renewal of November 2026 was in process when a trip to Mexico came up: he missed one urgent appointment through illness, then attended another on 29 December, which superseded the online application; the new book is ready on 5 January 2027.',
+    final:['completed', 'superseded', 'in_process'],
+    story:[
+      {renew:'card', start:'2025-11-08', saves:['2025-11-12'], submit:'2025-11-16', inProcess:'2025-11-25', corrections:[['photo', 'head_size', '2025-12-03', '2025-12-06']],
+        approve:'2025-12-29', mail:'2025-12-31', deliver:{card:{ofd:'2026-01-08', returned:'2026-01-13'}},
+        remail:{kind:'card', at:'2026-01-17', to:A('245 Sorghum Mill Road', 'Tannerhill', 'OK', '74012'), profile:false, mail:'2026-01-20', deliver:'2026-01-29'}},
+      {move:'2026-01-03', to:A('245 Sorghum Mill Road', 'Tannerhill', 'OK', '74012')},
+      {email:'2026-01-24', to:'beau.yarbrough@inbox.example'},
+      {renew:'book', start:'2026-11-07', submit:'2026-11-08', inProcess:'2026-11-16'},
+      {urgent:'of-3', release:'2026-12-15', book:'2026-12-16', departure:'2026-12-30', to:'Mexico', slot:'2026-12-21 10:00', noShow:true},
+      {urgent:'of-3', release:'2026-12-23', book:'2026-12-26', departure:'2027-01-08', to:'Mexico', slot:'2026-12-29 10:00', attend:{ready:'2027-01-05'}}]},
+
+  {name:'zielinski', applicant:'Agnieszka Zielinski', born:'1987-12-15', since:'2024-05-25', address:A('718 Rowanberry Court', 'Halvering', 'IL', '60103'),
+    email:'agnieszka.zielinski@mailbox.example', cards:[['Mastercard', '8806', '2028-10']],
+    held:[{kind:'book', issued:'2015-08-24', name:'Agnieszka Nowak'}, {kind:'card', issued:'2015-08-24', name:'Agnieszka Nowak'}],
+    summary:'Married in May 2025. She discarded a first draft until the marriage certificate arrived, then renewed book and card in her married name and answered a photo request. She moved between the two deliveries, so the card went back to the agency and was mailed again. She missed an appointment for a cancelled trip, and her new card was stolen in March 2026.',
+    final:['discarded', 'completed'],
+    story:[
+      {draft:'both', start:'2025-07-12', photo:false, discard:'2025-07-12'},
+      {renew:'both', start:'2025-07-19', submit:'2025-07-20', inProcess:'2025-07-29',
+        nameDoc:{kind:'marriage_certificate', issued:'2025-05-31', place:'Clerk of Halvering County, Illinois'},
+        corrections:[['photo', 'glare_on_glasses', '2025-08-11', '2025-08-13']], approve:'2025-09-08', mail:'2025-09-10',
+        deliver:{book:'2025-09-19', card:{ofd:'2025-09-22', returned:'2025-09-25'}},
+        remail:{kind:'card', at:'2025-09-27', to:A('3125 Quarrybrook Drive', 'Halvering', 'IL', '60103'), profile:false, mail:'2025-09-30', deliver:'2025-10-08'}},
+      {move:'2025-09-20', to:A('3125 Quarrybrook Drive', 'Halvering', 'IL', '60103')},
+      {urgent:'of-2', release:'2025-08-14', book:'2025-08-18', departure:'2025-08-30', to:'Poland', slot:'2025-08-25 09:00', noShow:true},
+      {report:'card', kind:'stolen', at:'2026-03-07', missing:'2026-03-06', place:'Purse stolen at a restaurant'}]}
+];
+module.exports = {ACCOUNTS};
