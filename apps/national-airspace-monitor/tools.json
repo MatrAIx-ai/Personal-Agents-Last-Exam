@@ -78,7 +78,7 @@
   },
   {
     "name": "national-airspace-monitor.airports.list",
-    "description": "The airport catalog (every airport the dataset mentions) with identity, coordinates where the collected status capture carries them, and active event kinds. Filter by code or name text, or to airports with active events.",
+    "description": "The airport catalog (every airport the dataset mentions) with identity, coordinates (from the collected status capture, else the airport reference table, with the source of each), time zone, and active event kinds. Filter by code or name text, or to airports with active events.",
     "read_only": true,
     "scope": "national-airspace-monitor.airports.list",
     "resource_target": "national status corpus at virtual now",
@@ -1235,7 +1235,7 @@
   },
   {
     "name": "national-airspace-monitor.trips.create",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Save a trip of one or more flight legs (departure and arrival airports from the catalog, local times with their UTC offset). Saved trip writes are built with trip matching in the next stage.",
+    "description": "Save a trip of one or more flight legs (departure and arrival airports from the catalog, local times with their UTC offset).",
     "read_only": false,
     "scope": "national-airspace-monitor.trips.create",
     "resource_target": "traveler account",
@@ -1377,7 +1377,7 @@
   },
   {
     "name": "national-airspace-monitor.trips.update",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Change a saved trip (name, note or the whole leg list). Saved trip writes are built with trip matching in the next stage.",
+    "description": "Change a saved trip (name, note or the whole leg list).",
     "read_only": false,
     "scope": "national-airspace-monitor.trips.update",
     "resource_target": "traveler account",
@@ -1529,7 +1529,7 @@
   },
   {
     "name": "national-airspace-monitor.trips.delete",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Delete a saved trip. Saved trip writes are built with trip matching in the next stage.",
+    "description": "Delete a saved trip.",
     "read_only": false,
     "scope": "national-airspace-monitor.trips.delete",
     "resource_target": "traveler account",
@@ -1722,7 +1722,7 @@
   },
   {
     "name": "national-airspace-monitor.alerts.acknowledge",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Acknowledge an alert. Refused when it is already acknowledged. Alerts are created by trip and airport matching, built in the next stage.",
+    "description": "Acknowledge an alert. Refused when it is already acknowledged.",
     "read_only": false,
     "scope": "national-airspace-monitor.alerts.acknowledge",
     "resource_target": "traveler account",

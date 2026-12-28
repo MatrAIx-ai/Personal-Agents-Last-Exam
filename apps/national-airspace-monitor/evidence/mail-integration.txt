@@ -1,0 +1,114 @@
+{
+  "case1_saved_trip": {
+    "action": "agent trips.create, then env.apply_event nam.ground_stop.issue EWR (program_id gs-ewr-20261218-1)",
+    "business": {
+      "alert": "al-lena-0043",
+      "reason": "saved_trip",
+      "trip": "trip-lena-16",
+      "legs": [
+        {
+          "leg_id": "trip-lena-16-l1",
+          "side": "departure",
+          "airport": "EWR",
+          "time": "2026-12-18T17:05:00-05:00"
+        }
+      ]
+    },
+    "messaging_receipt": "committed",
+    "app_outcome": "delivered",
+    "mail_record": {
+      "id": "router-5913c581c185741d18c0c32a0c2122fb",
+      "subject": "Ground stop at EWR affects your trip on Dec 18",
+      "from": "national-airspace-monitor@pale.example",
+      "to": [
+        "maya.main@example.com"
+      ],
+      "excerpt": "A ground stop is in effect at Newark Liberty International (EWR) until 5:30 PM EST. Reason: WEATHER / THUNDERSTORMS.\nYour saved trip \"Boston meeting\":\nLeg EWR to BOS (UAL 1452) departs EWR at 5:05 PM "
+    }
+  },
+  "case2_followed_airport": {
+    "action": "env.apply_event nam.gdp.issue BOS (average 52 min, threshold 30)",
+    "business": {
+      "alert": "al-lena-0044",
+      "reason": "followed_airport"
+    },
+    "messaging_receipt": "committed",
+    "app_outcome": "delivered",
+    "mail_record": {
+      "id": "router-253e20a6d64eb3d184e863d937958ef0",
+      "subject": "Ground delay program at BOS, an airport you follow",
+      "from": "national-airspace-monitor@pale.example",
+      "to": [
+        "maya.main@example.com"
+      ],
+      "excerpt": "A ground delay program is in effect at General Edward Lawrence Logan International Airport (BOS) from 9:00 PM EST (Dec 18) until 11:59 PM EST, average delay 52 min, maximum 118 min. Reason: WEATHER / "
+    }
+  },
+  "case3_cleared_and_duplicates": {
+    "cleared": {
+      "action": "env.apply_event nam.ground_stop.cancel gs-ewr-20261218-1",
+      "alert": "al-lena-0045",
+      "app_outcome": "delivered",
+      "mail_record": {
+        "id": "router-fbe9608d31ef0dd69f78a32698d6dd4a",
+        "subject": "Ground stop at EWR was cancelled",
+        "from": "national-airspace-monitor@pale.example",
+        "to": [
+          "maya.main@example.com"
+        ],
+        "excerpt": "The ground stop at Newark Liberty International (EWR) was cancelled (5:00 PM EST on Dec 18). It earlier affected your saved trip \"Boston meeting\".\n\nSee Account > Saved trips > trip-lena-16 in National"
+      }
+    },
+    "same_event_id_again": {
+      "duplicate": true,
+      "alerts_unchanged": true,
+      "copies_unchanged": true
+    },
+    "republish_delivered_copy": {
+      "duplicate": true
+    },
+    "inbox_unchanged": true
+  },
+  "case4_other_traveler": {
+    "action": "env.apply_event nam.ground_stop.issue DEN (Ines follows DEN)",
+    "messaging_receipt": "rejected",
+    "code": "source_identity_mismatch",
+    "alert_kept": true,
+    "app_outcome": "delivery_failed",
+    "outcome": {
+      "status": "rejected",
+      "code": "source_identity_mismatch",
+      "router_event_id": null,
+      "recorded_at": "2026-12-18T22:10:00Z"
+    }
+  },
+  "case5_missing_recipient": {
+    "messaging_receipt": "rejected",
+    "code": "recipient_unavailable",
+    "alert_kept": true,
+    "ground_stop_kept": true,
+    "app_outcome": "delivery_failed",
+    "outcome": {
+      "status": "rejected",
+      "code": "recipient_unavailable",
+      "router_event_id": null,
+      "recorded_at": "2026-12-18T21:05:00Z"
+    },
+    "inbox_unchanged": true
+  },
+  "case6_not_granted": {
+    "messaging_receipt": "rejected",
+    "code": "recipient_not_authorized",
+    "alert_kept": true,
+    "ground_stop_kept": true,
+    "app_outcome": "delivery_failed",
+    "outcome": {
+      "status": "rejected",
+      "code": "recipient_not_authorized",
+      "router_event_id": null,
+      "recorded_at": "2026-12-18T21:05:00Z"
+    },
+    "inbox_unchanged": true
+  }
+}
+PASS: National Airspace Monitor -> Messaging -> Mail, 6 cases.

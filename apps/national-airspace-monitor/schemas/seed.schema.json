@@ -285,11 +285,45 @@
                   "type": "string",
                   "format": "date-time"
                 },
+                "acknowledged_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "notification_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "kind": {
                   "enum": [
                     "issued",
                     "updated",
                     "cleared"
+                  ]
+                },
+                "trigger": {
+                  "enum": [
+                    "issue",
+                    "extend",
+                    "revise",
+                    "update",
+                    "cancel",
+                    "reopen",
+                    "end",
+                    "clear"
                   ]
                 },
                 "event_id": {
@@ -327,16 +361,38 @@
                     }
                   ]
                 },
-                "leg_id": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                "legs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "leg_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "side": {
+                        "enum": [
+                          "departure",
+                          "arrival"
+                        ]
+                      },
+                      "airport": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z]{3}$"
+                      },
+                      "time": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2})$"
+                      }
                     },
-                    {
-                      "type": "null"
-                    }
-                  ]
+                    "required": [
+                      "leg_id",
+                      "side",
+                      "airport",
+                      "time"
+                    ],
+                    "additionalProperties": false
+                  }
                 },
                 "title": {
                   "type": "string",
@@ -344,45 +400,24 @@
                 },
                 "detail": {
                   "type": "string",
-                  "maxLength": 2000
-                },
-                "acknowledged_at": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "notification_id": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+                  "maxLength": 4000
                 }
               },
               "required": [
                 "alert_id",
                 "at",
+                "acknowledged_at",
+                "notification_id",
                 "kind",
+                "trigger",
                 "event_id",
                 "event_kind",
                 "airport",
                 "reason",
                 "trip_id",
-                "leg_id",
+                "legs",
                 "title",
-                "detail",
-                "acknowledged_at",
-                "notification_id"
+                "detail"
               ],
               "additionalProperties": false
             }

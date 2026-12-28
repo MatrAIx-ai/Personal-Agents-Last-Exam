@@ -11,19 +11,27 @@ A fictional national airspace status website modeled on the NAS Status page and 
 | `src/overlay.cjs` | Run overlay written by events (added events and changes); the corpus never changes |
 | `src/operations.cjs` | MCP tool handlers |
 | `src/model.cjs` | Seed validation, record enumeration |
-| `src/events.cjs` | Infra event payloads and handlers |
+| `src/matching.cjs` | Which saved legs an event affects (airport, side, time, scope) |
+| `src/alerts.cjs` | Alert records and queued Mail copies; seeded alert history |
+| `src/events.cjs` | Infra event payloads and handlers, ID rule |
+| `src/publisher.cjs` | Sends queued Mail copies through Messaging and records each outcome |
+| `SPEC.md` | Business rules: time, matching, alerts, Mail copies, events and IDs |
 | `dataset/corpus.json` | The dataset (see `dataset/README.md`) |
 | `scripts/import-corpus.cjs` | The importer: collected materials to `dataset/corpus.json` (`--check` for a byte-identical rebuild check) |
 | `scripts/importer/` | Advisory and capture readers, event derivation, the `nam-backfill` generator |
 | `scripts/build-contracts.cjs` | Writes `tools.json`, schemas, fixtures, `FUNCTIONS.md` and declaration lists (`--check`) |
 | `scripts/seed-travelers.cjs` | Expands `dataset/travelers.json` into the traveler seeds |
-| `tests/business.test.cjs` | App-only business tests (loaded by `app:verify`) |
+| `scripts/importer/airportsdata.cjs` | Airport reference table (coordinates, names, time zones) from the airportsdata package |
+| `tests/business.test.cjs` | App-only business tests (loaded by `app:verify`; includes the importer, matching and event cases) |
+| `examples/mail-integration/run.cjs` | National Airspace Monitor to Messaging to the real Mail App, six cases (output in `evidence/mail-integration.txt`) |
 
 ## Commands (repository root)
 
 ```sh
 node --test apps/national-airspace-monitor/tests/*.test.cjs
 npm run app:verify -- --app apps/national-airspace-monitor
+npm run app:verify -- --app apps/national-airspace-monitor --with examples/apps/mail
+node apps/national-airspace-monitor/examples/mail-integration/run.cjs
 node apps/national-airspace-monitor/scripts/import-corpus.cjs --materials <dir> [--check]
 node apps/national-airspace-monitor/scripts/build-contracts.cjs [--check]
 node apps/national-airspace-monitor/examples/run.cjs

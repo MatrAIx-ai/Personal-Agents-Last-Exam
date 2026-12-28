@@ -2,29 +2,30 @@
 // Expands the hand-authored traveler profiles (dataset/travelers.json) into seed accounts, deterministically
 // (seed nam-travelers-v1). Each traveler gets 15 saved trips: 5 in 2025 (before the dataset window, so their legs
 // read as not covered), 6 between the first collected day and the seed time (2 of them deliberately on a real ground
-// stop or ground delay program at one of the traveler's airports) and 4 after the seed time. Alert history is left
-// empty here; the matcher fills it (scripts/build-contracts.cjs) so alerts always agree with the corpus.
-const { iso, ms, rng, MIN, DAY_MS } = require('../src/util.cjs');
+// stop or ground delay program at one of the traveler's airports) and 4 after the seed time. Alert history comes from
+// the App's matching and alert rules run over the corpus up to the seed time (src/alerts.cjs history).
+const { iso, ms, rng, MIN, DAY_MS, tzOffset, offsetMs, localIso } = require('../src/util.cjs');
 const P = require('../dataset/travelers.json');
 
 const SEED = P._provenance.seed;
-const offsetMs = off => (off[0] === '-' ? -1 : 1) * (Number(off.slice(1, 3)) * 60 + Number(off.slice(4, 6))) * MIN;
-// A UTC instant written in the airport's local offset.
-function local(utcMs, airport) {
-  const off = P.utc_offsets[airport];
-  if (!off) throw Error(`No UTC offset for ${airport} in dataset/travelers.json.`);
-  return iso(utcMs + offsetMs(off)).replace('Z', off);
+const CORPUS = require('../dataset/corpus.json');
+// Leg times are written in each airport's local time, from the time zone of the airport reference table.
+function zone(airport) {
+  const a = CORPUS.airports.find(x => x.code === airport);
+  if (!a || !a.tz) throw Error(`No time zone for ${airport} in the airport catalog.`);
+  return a.tz;
 }
+const local = (utcMs, airport) => localIso(utcMs, zone(airport));
 function leg(tripId, i, from, to, departUtc, minutes, carrier, r) {
   return { leg_id: `${tripId}-l${i}`, from, to, depart: local(departUtc, from), arrive: local(departUtc + minutes * MIN, to), carrier, flight_number: String(r.int(100, 2999)), operation: 'scheduled_airline' };
 }
 // Local clock hour h on a calendar date at the airport, as a UTC instant.
-const at = (date, h, m, airport) => ms(`${date}T00:00:00Z`) + (h * 60 + m) * MIN - offsetMs(P.utc_offsets[airport]);
+const at = (date, h, m, airport) => ms(`${date}T00:00:00Z`) + (h * 60 + m) * MIN - offsetMs(tzOffset(zone(airport), ms(`${date}T12:00:00Z`)));
 const day = t => iso(t).slice(0, 10);
 
 function buildTravelers(corpus, { seedTime, firstDay }) {
   const seedMs = ms(seedTime);
-  return P.travelers.map(p => {
+  const travelers = P.travelers.map(p => {
     const r = rng(`${SEED}|${p.key}`), trips = [];
     let n = 0;
     const add = (legs, created, name) => {
@@ -87,8 +88,20 @@ function buildTravelers(corpus, { seedTime, firstDay }) {
       profile: { display_name: p.name, home_airport: p.home, notes: p.notes,
         generated: { kind: 'generated', method: 'Hand-authored profile in dataset/travelers.json expanded by scripts/seed-travelers.cjs; names, routes and flight numbers are invented.', seed: SEED } },
       follows: p.follows.map((a, i) => ({ airport: a, added_at: iso(ms('2026-10-01T15:00:00Z') + i * 3 * DAY_MS) })),
-      trips, preferences: { ...p.preferences }, alerts: [], counters: {}
+      trips, preferences: { ...p.preferences }, alerts: [], counters: { trip: trips.length }
     };
   });
+  // Alert history: the App's own matching and alert rules run over the corpus events up to the seed time, so every
+  // seeded alert agrees with the corpus, the traveler's follows, trips and preferences. Alerts older than a day are
+  // acknowledged a few minutes to a few hours after they were raised.
+  require('../src/alerts.cjs').history(travelers, seedTime);
+  for (const t of travelers) {
+    const r = rng(`${SEED}|ack|${t.account_id}`);
+    for (const a of t.alerts) {
+      const ack = ms(a.at) + r.int(5, 240) * MIN;
+      if (ms(a.at) < seedMs - DAY_MS && ack < seedMs) a.acknowledged_at = iso(ack);
+    }
+  }
+  return travelers;
 }
 module.exports = { buildTravelers, people: () => P.travelers.map(p => ({ person_id: 'person-' + p.key, name: p.name })) };

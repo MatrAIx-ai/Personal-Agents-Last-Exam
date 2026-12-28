@@ -35,7 +35,7 @@ const PREFS_IN = { event_types: { type: 'array', items: str() }, min_delay_min: 
 const DEFS = [
   ['status.current', true, 'National status at the current time: active ground stops, ground delay programs, airspace flow programs, closures (with scope), general arrival and departure delays and deicing, plus programs issued to start later, the last update time and what the dataset holds for today (real, labelled generated fill, or nothing). Filter by event types.',
     { types: { type: 'array', items: KIND } }, [], ['as_of', 'last_updated', 'coverage', 'counts', 'events', 'scheduled']],
-  ['airports.list', true, 'The airport catalog (every airport the dataset mentions) with identity, coordinates where the collected status capture carries them, and active event kinds. Filter by code or name text, or to airports with active events.',
+  ['airports.list', true, 'The airport catalog (every airport the dataset mentions) with identity, coordinates (from the collected status capture, else the airport reference table, with the source of each), time zone, and active event kinds. Filter by code or name text, or to airports with active events.',
     { query: TEXT(100), active_only: { type: 'boolean' }, ...page }, [], ['total', 'results']],
   ['airports.get', true, 'One airport: identity, active and scheduled events, planned events, events of the last 30 days and the latest advisories that mention it.', { airport: AIRPORT }, ['airport'], ['airport', 'active', 'planned', 'history', 'advisories']],
   ['events.search', true, 'Airport and airspace events known at the current time, by airport, UTC date range (an event matches when its window overlaps the range), event types and status (active, scheduled, ended). Days in the range without collected records are listed in coverage.',
@@ -78,8 +78,10 @@ const tools = DEFS.map(([suffix, ro, description, props, required, keys]) => {
 const GENERATED = obj({ kind: { const: 'generated' }, method: str({ minLength: 1 }), seed: str({ minLength: 1 }) });
 const LEG = obj({ leg_id: ID, from: AIRPORT, to: AIRPORT, depart: LOCAL_TIME, arrive: LOCAL_TIME, carrier: nullable(TEXT(10)), flight_number: nullable(TEXT(10)), operation: { enum: LEG_OPERATIONS } });
 const TRIP = obj({ trip_id: ID, name: str({ minLength: 1, maxLength: 120 }), legs: { type: 'array', items: LEG, minItems: 1, maxItems: 12 }, note: nullable(TEXT(500)), created_at: TIME, updated_at: TIME, origin: { enum: ['seed', 'traveler'] } });
-const ALERT = obj({ alert_id: ID, at: TIME, kind: { enum: ['issued', 'updated', 'cleared'] }, event_id: ID, event_kind: KIND, airport: AIRPORT, reason: { enum: ['followed_airport', 'saved_trip'] },
-  trip_id: nullable(ID), leg_id: nullable(ID), title: TEXT(300), detail: TEXT(2000), acknowledged_at: nullable(TIME), notification_id: nullable(ID) });
+const ALERT_LEG = obj({ leg_id: ID, side: { enum: ['departure', 'arrival'] }, airport: AIRPORT, time: LOCAL_TIME });
+const ALERT = obj({ alert_id: ID, at: TIME, acknowledged_at: nullable(TIME), notification_id: nullable(ID), kind: { enum: ['issued', 'updated', 'cleared'] },
+  trigger: { enum: ['issue', 'extend', 'revise', 'update', 'cancel', 'reopen', 'end', 'clear'] }, event_id: ID, event_kind: KIND, airport: AIRPORT,
+  reason: { enum: ['followed_airport', 'saved_trip'] }, trip_id: nullable(ID), legs: { type: 'array', items: ALERT_LEG }, title: TEXT(300), detail: TEXT(4000) });
 const TRAVELER = obj({
   account_id: ACCOUNT, owner_person_id: ID,
   profile: obj({ display_name: str({ minLength: 1, maxLength: 80 }), home_airport: AIRPORT, notes: nullable(TEXT(500)), generated: GENERATED }),

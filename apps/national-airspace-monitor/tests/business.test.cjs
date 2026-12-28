@@ -13,9 +13,12 @@ const corpus = require('../dataset/corpus.json');
 
 const T = name => 'national-airspace-monitor.' + name;
 // The seed as it stood at an earlier time: only follows and trips that existed by then.
-const asOf = now => { const s = structuredClone(SEED); for (const t of s.travelers) { t.follows = t.follows.filter(f => f.added_at <= now); t.trips = t.trips.filter(x => Date.parse(x.created_at) <= Date.parse(now)); } return s; };
+const asOf = now => { const s = structuredClone(SEED); for (const t of s.travelers) { t.follows = t.follows.filter(f => f.added_at <= now); t.trips = t.trips.filter(x => Date.parse(x.created_at) <= Date.parse(now));
+  t.alerts = t.alerts.filter(a => Date.parse(a.at) <= Date.parse(now)).map(a => ({ ...a, acknowledged_at: a.acknowledged_at && Date.parse(a.acknowledged_at) <= Date.parse(now) ? a.acknowledged_at : null })); } return s; };
 const at = now => fixture({ now, seed: asOf(now) });
 require('./importer.cases.cjs');
+require('./matching.cases.cjs');
+require('./events.cases.cjs');
 
 test('dataset: real advisories with source, a small labelled generated set, unique IDs', () => {
   const real = corpus.advisories.filter(a => a.provenance.kind === 'real'), gen = corpus.advisories.filter(a => a.provenance.kind === 'generated');
@@ -44,16 +47,30 @@ test('dataset: real advisories with source, a small labelled generated set, uniq
   for (const a of corpus.advisories) for (const id of [...a.links.replaces, ...a.links.cancels]) assert.ok(C.corpus().advById.has(id), 'link resolves: ' + id);
 });
 
-test('airport catalog: coordinates only from the collected capture, none guessed', () => {
+test('airport catalog: capture coordinates kept, the rest from the reference table with its source, none guessed', () => {
   assert.equal(corpus.airports.length, 50);
-  const placed = corpus.airports.filter(a => a.lat !== null);
-  assert.deepEqual(placed.map(a => a.code), ['DEN', 'DFW', 'EWR', 'HNL', 'IAH', 'LAS', 'LAX', 'OPF', 'SAN', 'TEB', 'YVR']);
-  for (const a of placed) assert.equal(a.coordinates_source.captured_at, '2026-12-06T17:21:19Z');
-  for (const a of corpus.airports.filter(x => x.lat === null)) { assert.equal(a.lon, null); assert.equal(a.coordinates_source, null); assert.equal(a.name, null, 'no official name without a source'); }
+  const by = kind => corpus.airports.filter(a => a.coordinates_source && a.coordinates_source.kind === kind).map(a => a.code);
+  assert.deepEqual(by('status_capture'), ['DEN', 'DFW', 'EWR', 'HNL', 'IAH', 'LAS', 'LAX', 'OPF', 'SAN', 'TEB', 'YVR']);
+  assert.equal(by('reference_table').length, 38);
+  for (const a of corpus.airports.filter(x => x.coordinates_source && x.coordinates_source.kind === 'status_capture')) {
+    assert.equal(a.coordinates_source.captured_at, '2026-12-06T17:21:19Z');
+    assert.ok(a.reference_check && !a.reference_check.over_threshold && a.reference_check.max_delta_deg <= 0.05, a.code);
+  }
+  for (const a of corpus.airports.filter(x => x.coordinates_source && x.coordinates_source.kind === 'reference_table')) {
+    assert.deepEqual([a.coordinates_source.package, a.coordinates_source.version, a.coordinates_source.license, a.coordinates_source.retrieved], ['airportsdata', '20261207', 'MIT', '2026-12-28']);
+    const row = require('../dataset/reference/airportsdata-extract.json').airports[a.code];
+    assert.deepEqual([a.lat, a.lon], [row.lat, row.lon]);
+    assert.equal(a.coordinates_source.record, a.country === 'CA' ? 'C' + a.code : row.record);
+  }
+  assert.equal(corpus.airports.find(a => a.code === 'SDL').coordinates_source.matched_by, 'faa_lid', 'matched by FAA identifier, not IATA (SCF)');
+  const sfa = corpus.airports.find(a => a.code === 'SFA');
+  assert.deepEqual([sfa.lat, sfa.lon, sfa.coordinates_source, sfa.name], [null, null, null, null]);
+  assert.deepEqual(corpus.airport_reference.not_found, ['SFA']);
+  assert.ok(corpus.airports.every(a => a.code === 'SFA' || a.tz), 'time zones for every placed airport');
   const f = fixture();
   const list = f.call(T('airports.list'), { limit: 200 });
   assert.equal(list.total, 50);
-  assert.equal(list.airports_without_coordinates, 39);
+  assert.equal(list.airports_without_coordinates, 1);
   assert.equal(f.call(T('airports.list'), { query: 'denver' }).results[0].code, 'DEN');
   assert.equal(f.call(T('airports.get'), { airport: 'ZZZ' }).status, 'unknown_airport');
 });
@@ -229,18 +246,11 @@ test('writes: stale version refused, repeated request_id returns the first recei
   assert.equal(f.call(T('follows.add'), { airport: 'IAH', request_id: 'r1' }).status, 'idempotency_conflict');
 });
 
-test('declared tools not built in this stage return not_implemented and change nothing', () => {
-  const f = fixture();
+test('every declared tool and event is implemented', () => {
   assert.equal(tools.length, 22);
-  for (const op of Object.keys(NOT_IMPLEMENTED)) {
-    const tool = tools.find(t => t.name === T(op));
-    assert.match(tool.description, /^NOT IMPLEMENTED/);
-    const before = f.data;
-    const args = { 'trips.create': { name: 'x', legs: [{ from: 'EWR', to: 'BOS', depart: '2026-12-18T17:05:00-05:00', arrive: '2026-12-18T18:20:00-05:00' }] }, 'trips.update': { trip_id: 'trip-lena-01' },
-      'trips.delete': { trip_id: 'trip-lena-01' }, 'alerts.acknowledge': { alert_id: 'al-0001' } }[op];
-    assert.equal(f.call(T(op), args).status, 'not_implemented');
-    assert.deepEqual(f.data, before);
-  }
+  assert.deepEqual(Object.keys(NOT_IMPLEMENTED), []);
+  assert.ok(tools.every(t => !/^NOT IMPLEMENTED/.test(t.description)));
+  assert.deepEqual(require('../app.json').event_types, require('../src/events.cjs').DECLARED);
 });
 
 test('seeds: six generated travelers, every reference resolves, invalid seeds are refused', () => {

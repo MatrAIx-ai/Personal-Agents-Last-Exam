@@ -83,3 +83,25 @@ test('full rebuild from the collected materials is byte-identical (runs when NAM
   const { build, serialize } = require('../scripts/import-corpus.cjs');
   assert.equal(serialize(build(path.resolve(process.env.NAM_MATERIALS))), fs.readFileSync(path.join(__dirname, '../dataset/corpus.json'), 'utf8'));
 });
+
+test('airport reference: matching rule, capture kept, disagreement over 0.05 degrees noted, unmatched stays empty', () => {
+  const R = require('../scripts/importer/airportsdata.cjs');
+  const rows = R.parseCsv('"icao","iata","name","city","subd","country","elevation","lat","lon","tz","lid"\n' +
+    '"KSDL","SCF","Scottsdale Airport","Scottsdale","Arizona","US",1510,33.622881,-111.910531,"America/Phoenix","SDL"\n' +
+    '"CYYZ","YYZ","Toronto Pearson International Airport","Mississauga","Ontario","CA",569,43.6772,-79.6306,"America/Toronto",""\n' +
+    '"KXYZ","XYZ","Test ""Quoted"" Field","Here","Texas","US",1,30.1,-97.1,"America/Chicago","XYZ"\n');
+  assert.equal(rows[2].name, 'Test "Quoted" Field');
+  const pkg = { source: { package: 'airportsdata', version: 'test', license: 'MIT', retrieved: '2026-12-28' }, rows };
+  const ref = R.extract(pkg, [{ code: 'SDL', canadian: false }, { code: 'SCF', canadian: false }, { code: 'YYZ', canadian: true }, { code: 'XYZ', canadian: false }]);
+  assert.equal(ref.airports.SDL.record, 'KSDL');
+  assert.equal(ref.airports.SCF, null, 'an IATA code is not an FAA identifier');
+  assert.equal(ref.airports.YYZ.matched_by, 'icao_c_prefix');
+  const warnings = [];
+  const base = { name: null, advisory_name: null, country: null, lat: null, lon: null, coordinates_source: null };
+  const out = R.apply([{ ...base, code: 'SCF' }, { ...base, code: 'SDL' }, { ...base, code: 'XYZ', name: 'Capture name', lat: 30.2, lon: -97.1, coordinates_source: { kind: 'status_capture' } }, { ...base, code: 'QQQ' }], ref, warnings);
+  assert.deepEqual([out[0].lat, out[0].coordinates_source], [null, null]);
+  assert.equal(out[1].coordinates_source.kind, 'reference_table');
+  assert.deepEqual([out[2].lat, out[2].name, out[2].coordinates_source.kind, out[2].reference_check.over_threshold], [30.2, 'Capture name', 'status_capture', true]);
+  assert.ok(warnings.some(w => /XYZ: status capture coordinates/.test(w)));
+  assert.ok(warnings.some(w => /QQQ is not in the airport reference extract/.test(w)));
+});

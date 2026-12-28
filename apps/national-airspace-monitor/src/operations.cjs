@@ -4,17 +4,13 @@
 const { fail, copy, ms, DAY, utcDate } = require('./util.cjs');
 const C = require('./corpus.cjs');
 const O = require('./overlay.cjs');
-const { ALERT_TYPES, MAX_THRESHOLD } = require('./model.cjs');
+const { ALERT_TYPES, MAX_THRESHOLD, LEG_OPERATIONS, checkTrip } = require('./model.cjs');
+const M = require('./matching.cjs');
 
 const APP = 'national-airspace-monitor';
 const ACCOUNT_LABEL = 'App-modeled: the reference site has no accounts; followed airports, saved trips, alert preferences and alert history are modeled by this App.';
-// Declared in the approved proposal and built in a later stage of this version. Calls return not_implemented and change nothing.
-const NOT_IMPLEMENTED = {
-  'trips.create': 'Saved trip writes are built with trip matching in the next stage.',
-  'trips.update': 'Saved trip writes are built with trip matching in the next stage.',
-  'trips.delete': 'Saved trip writes are built with trip matching in the next stage.',
-  'alerts.acknowledge': 'Alerts are created by trip and airport matching, built in the next stage.'
-};
+// Declared tools not built in this version (none). Calls would return not_implemented and change nothing.
+const NOT_IMPLEMENTED = {};
 
 function traveler(d, args) {
   const id = args.account_id || d.account_id;
@@ -60,12 +56,12 @@ const handlers = {
     if (q) list = list.filter(x => [x.code, x.name, x.advisory_name].some(v => v && v.toLowerCase().includes(q)));
     if (a.active_only) list = list.filter(x => x.active_events > 0);
     return { ...page(list, a, 100), airports_without_coordinates: C.corpus().airports.filter(x => x.lat === null).length,
-      note: 'Coordinates come only from the collected status capture; airports without them are listed but not placed on the map.' };
+      note: 'Coordinates come from the collected status capture, else from the airport reference table (see coordinates_source); airports without them are listed but not placed on the map.' };
   },
   'airports.get': (d, now, a) => {
     const air = C.airport(a.airport), code = air.code, views = O.views(d, now).filter(v => v.airport === code);
     const t = ms(now), recent = 30 * 86400e3;
-    const advisories = C.corpus().advisories.filter(x => x.airports.includes(code) && C.advisoryVisible(x, now)).reverse().slice(0, 25).map(C.advisorySummary);
+    const advisories = O.advisories(d).filter(x => x.airports.includes(code) && C.advisoryVisible(x, now)).reverse().slice(0, 25).map(C.advisorySummary);
     const planned = C.corpus().planned.map(p => C.plannedView(p, now)).filter(p => p && !['past', 'issued'].includes(p.status) && p.airports.includes(code));
     return { airport: C.airportIdentity(air), as_of: now, coverage: C.coverage(utcDate(now)),
       active: views.filter(v => v.status === 'active').sort(byStartDesc), scheduled: views.filter(v => v.status === 'scheduled').sort(byStartDesc), planned,
@@ -83,7 +79,7 @@ const handlers = {
     const v = O.view(d, a.event_id, now);
     if (!v) fail('not_found', `Event ${a.event_id} does not exist or was not known by the current time.`);
     return { event: v, airport: v.airport ? C.airportIdentity(C.airport(v.airport)) : null,
-      advisories: v.advisory_ids.map(id => C.corpus().advById.get(id)).filter(Boolean).map(C.advisorySummary) };
+      advisories: v.advisory_ids.map(id => O.advisoryById(d, id)).filter(Boolean).map(C.advisorySummary) };
   },
   'planned.list': (d, now, a) => {
     if (a.airport) C.airport(a.airport);
@@ -95,15 +91,15 @@ const handlers = {
     const date = a.date || utcDate(now);
     if (!DAY.test(date)) fail('invalid_arguments', 'date is YYYY-MM-DD.');
     const fac = a.facility ? a.facility.toUpperCase() : null;
-    const list = C.corpus().advisories.filter(x => x.date === date && C.advisoryVisible(x, now) && (!a.type || x.type === a.type) && (!fac || x.facility.split('/').includes(fac) || x.facility === fac))
+    const list = O.advisories(d).filter(x => x.date === date && C.advisoryVisible(x, now) && (!a.type || x.type === a.type) && (!fac || x.facility.split('/').includes(fac) || x.facility === fac))
       .sort((x, y) => Number(y.number) - Number(x.number)).map(C.advisorySummary);
     return { date, coverage: C.coverage(date), ...page(list, a, 100) };
   },
-  'advisories.get': (d, now, a) => ({ advisory: C.advisoryDetail(C.findAdvisory(a.advisory_id, now), now) }),
+  'advisories.get': (d, now, a) => ({ advisory: C.advisoryDetail(O.findAdvisory(d, a.advisory_id, now), now) }),
   'advisories.search': (d, now, a) => {
     const r = dayRange(a), words = String(a.query || '').toUpperCase().split(/\s+/).filter(Boolean);
     if (a.airport) C.airport(a.airport);
-    const list = C.corpus().advisories.filter(x => C.advisoryVisible(x, now) && (!a.type || x.type === a.type) && (!a.airport || x.airports.includes(a.airport.toUpperCase()))
+    const list = O.advisories(d).filter(x => C.advisoryVisible(x, now) && (!a.type || x.type === a.type) && (!a.airport || x.airports.includes(a.airport.toUpperCase()))
       && ms(x.date + 'T00:00:00Z') >= r.from && ms(x.date + 'T00:00:00Z') < r.to && (!words.length || words.every(w => (x.header + ' ' + x.title + ' ' + x.text).toUpperCase().includes(w))))
       .reverse().map(C.advisorySummary);
     return page(list, a);
@@ -125,9 +121,9 @@ const handlers = {
       created_at: x.created_at, updated_at: x.updated_at, origin: x.origin })), label: ACCOUNT_LABEL };
   },
   'trips.get': (d, now, a) => {
-    const t = traveler(d, a), trip = t.trips.find(x => x.trip_id === a.trip_id);
-    if (!trip) fail('not_found', `Trip ${a.trip_id} does not exist for ${t.account_id}.`);
-    return { account_id: t.account_id, trip: copy(trip), label: ACCOUNT_LABEL };
+    const t = traveler(d, a), trip = findTrip(t, a.trip_id);
+    return { account_id: t.account_id, trip: { ...copy(trip), legs: legsWithMatches(d, now, trip) }, matching_rules: MATCHING_RULES,
+      alerts: t.alerts.filter(x => x.trip_id === trip.trip_id).map(x => x.alert_id), label: ACCOUNT_LABEL };
   },
   'alerts.list': (d, now, a) => {
     const t = traveler(d, a);
@@ -149,6 +145,39 @@ const handlers = {
     t.follows.splice(i, 1);
     return { account_id: t.account_id, removed: code };
   },
+  'trips.create': (d, now, a) => {
+    const t = traveler(d, a);
+    if (t.trips.length >= MAX_TRIPS) fail('limit_reached', `A traveler can save at most ${MAX_TRIPS} trips.`);
+    const n = Math.max(t.counters.trip || 0, ...t.trips.map(x => Number(x.trip_id.split('-').at(-1)) || 0)) + 1;
+    t.counters.trip = n;
+    const trip_id = `trip-${t.account_id.replace('nam-traveler-', '')}-${String(n).padStart(2, '0')}`;
+    const trip = { trip_id, name: cleanName(a.name), legs: buildLegs(a.legs, trip_id, 0), note: a.note ?? null, created_at: now, updated_at: now, origin: 'traveler' };
+    t.trips.push(trip);
+    return { account_id: t.account_id, trip: copy(trip), affected_now: affectedNow(d, now, trip) };
+  },
+  'trips.update': (d, now, a) => {
+    const t = traveler(d, a), trip = findTrip(t, a.trip_id);
+    if (!['name', 'legs', 'note'].some(k => k in a)) fail('invalid_arguments', 'Nothing to update: give name, note or legs.');
+    const next = { ...trip };
+    if ('name' in a) next.name = cleanName(a.name);
+    if ('note' in a) next.note = a.note;
+    if ('legs' in a) next.legs = buildLegs(a.legs, trip.trip_id, Math.max(0, ...trip.legs.map(l => Number(l.leg_id.split('-l').at(-1)) || 0)));
+    next.updated_at = now;
+    Object.assign(trip, next);
+    return { account_id: t.account_id, trip: copy(trip), affected_now: affectedNow(d, now, trip) };
+  },
+  'trips.delete': (d, now, a) => {
+    const t = traveler(d, a), trip = findTrip(t, a.trip_id);
+    t.trips.splice(t.trips.indexOf(trip), 1);
+    return { account_id: t.account_id, removed: trip.trip_id, note: 'Alerts raised earlier for this trip stay in the alert history.' };
+  },
+  'alerts.acknowledge': (d, now, a) => {
+    const t = traveler(d, a), alert = t.alerts.find(x => x.alert_id === a.alert_id);
+    if (!alert) fail('not_found', `Alert ${a.alert_id} does not exist for ${t.account_id}.`);
+    if (alert.acknowledged_at) fail('already_acknowledged', `Alert ${a.alert_id} was already acknowledged at ${alert.acknowledged_at}.`);
+    alert.acknowledged_at = now;
+    return { account_id: t.account_id, alert: copy(alert) };
+  },
   'preferences.update': (d, now, a) => {
     const t = traveler(d, a), p = a.patch;
     if (!Object.keys(p).length) fail('invalid_arguments', 'Nothing to update.');
@@ -162,6 +191,37 @@ const handlers = {
     return { account_id: t.account_id, preferences: copy(t.preferences) };
   }
 };
+const MAX_TRIPS = 200;
+const MATCHING_RULES = 'A leg is affected when an event at its departure airport covers its departure time, or an event at its arrival airport covers its arrival time (delays only on the side of their direction, deicing only for departures), and the event scope applies to the leg: full scope applies to every leg, general_aviation_only only to general aviation legs, other partial scopes to none. See src/matching.cjs.';
+function findTrip(t, id) {
+  const trip = t.trips.find(x => x.trip_id === id);
+  if (!trip) fail('not_found', `Trip ${id} does not exist for ${t.account_id}.`);
+  return trip;
+}
+const cleanName = n => { const v = String(n || '').trim(); if (!v) fail('invalid_arguments', 'The trip name is empty.'); return v; };
+function buildLegs(input, tripId, after) {
+  const legs = input.map((l, i) => ({ leg_id: `${tripId}-l${after + i + 1}`, from: String(l.from).toUpperCase(), to: String(l.to).toUpperCase(), depart: l.depart, arrive: l.arrive,
+    carrier: l.carrier || null, flight_number: l.flight_number || null, operation: l.operation || 'scheduled_airline' }));
+  for (const l of legs) if (!LEG_OPERATIONS.includes(l.operation)) fail('invalid_leg', `Unknown leg operation ${l.operation}.`);
+  checkTrip(legs, 'Trip', 'write');
+  return legs;
+}
+// Each leg with the events that affect it at the current time, events excluded only by scope, and the dataset
+// coverage of its date (a leg outside the collected window has no events to match, which is not "no disruption").
+function legsWithMatches(d, now, trip) {
+  const views = O.views(d, now);
+  return trip.legs.map(leg => {
+    const affected = [], excluded = [];
+    for (const v of views) for (const h of M.legHits(v, leg, now)) {
+      const item = { event_id: v.event_id, kind: v.kind, airport: v.airport, side: h.side, status: v.status, scope: v.scope.code, start: v.start, end: v.end, cancelled_at: v.cancelled_at,
+        reason: v.reason, avg_delay_min: v.avg_delay_min, max_delay_min: v.max_delay_min, provenance_kind: v.provenance.kind };
+      (h.in_scope ? affected : excluded).push(item);
+    }
+    const days = [...new Set([C.utcDate(leg.depart), C.utcDate(leg.arrive)])];
+    return { ...copy(leg), matching_events: affected, excluded_by_scope: excluded, coverage: days.map(C.coverage).filter(c => c.status !== 'real') };
+  });
+}
+const affectedNow = (d, now, trip) => legsWithMatches(d, now, trip).flatMap(l => l.matching_events.map(m => ({ leg_id: l.leg_id, event_id: m.event_id, side: m.side, status: m.status })));
 function daysBetween(from, to) {
   const out = [];
   for (let x = ms(from + 'T00:00:00Z'); x <= ms(to + 'T00:00:00Z') && out.length < 62; x += 86400e3) out.push(new Date(x).toISOString().slice(0, 10));
@@ -179,4 +239,4 @@ function handleTool(ctx, data, name, args) {
   const result = h(data, now, args, ctx);
   return { data, result };
 }
-module.exports = { APP, handleTool, handlers, NOT_IMPLEMENTED, ACCOUNT_LABEL, traveler };
+module.exports = { APP, handleTool, handlers, NOT_IMPLEMENTED, ACCOUNT_LABEL, MATCHING_RULES, traveler, legsWithMatches };

@@ -19,7 +19,7 @@ The materials directory is read recursively. Accepted files:
 | File | Shape | Becomes |
 | --- | --- | --- |
 | `*.json` advisory list | `{ label: "REAL", source, days: [{ date, crawled, items: [{ n, ctl, date, title, send, full, eff, sig, msg, raw, failed }] }], mostRecent }` (the collector's output) | advisories |
-| `*.json` status snapshot | `{ label: "REAL", source, updated, airports: { CODE: { name, lat, lon } }, events: [...], enRouteActive, afpActive, forecast, announcements }` | captures, events, coordinates |
+| `*.json` status snapshot | `{ label: "REAL", source, updated, airports: { CODE: { name, lat, lon } }, events: [...], enRouteActive, afpActive, forecast, announcements }` | captures, events, capture coordinates |
 | `*.xml` feed capture | the status feed as served (root `AIRPORT_STATUS_INFORMATION`, `Update_Time`, `Delay_type` groups) | captures, events |
 
 Any other file is listed under `skipped` in `corpus.json` and in the importer summary. A file labelled anything other than `REAL` is refused: generated records come only from the generator. Web-archive pages (HTML) must first be converted by the collector into one of the shapes above. The XML reader follows the feed's published element names; no raw XML capture is in the corpus delivered so far, so it is tested only with a hand-made sample (`tests/importer.cases.cjs`). The owner should run `--check` style imports on a few real polls first and look at the summary counts.
@@ -38,7 +38,21 @@ Every real record keeps its source: advisories carry `provenance.source_url`, `c
   - Closures come from the NOTAM in the capture: the window is the NOTAM validity, the reason text is kept verbatim in `reason_text`, the NOTAM in `notam`, and `scope` is read from the NOTAM wording: `full` (no qualifier), `general_aviation_only` ("CLSD TO NON SKED TRANSIENT GA ACFT", "CLSD TO TRANSIENT GA ACFT"), `aircraft_type` ("CLSD TO V-22 VTOL"), `other_partial`. Ground stops for a carrier's subcarriers ("AAL SUBS ONLY") are `carrier_subset`; "CAT I" or "CAT II" stops are `aircraft_category`. `applies_to_scheduled_airline` is true only for `full`.
   - **Event ID rule.** `<prefix>-<element>-<UTC date of start, yyyymmdd>-<k>`, prefixes `gs`, `gdp`, `afp`, `cl`, `dly`, `dice`; the element is the airport code (or FCA name) in lower case; `k` counts from 1 in order of start time among events with the same prefix, element and date.
 - **Planned events.** Items of the operations plans' TERMINAL PLANNED and AIRSPACE FLOW PROGRAM(S) PLANNED sections, runway closures listed under SIRs, and proposed programs. Each keeps every plan that listed it (`listings`); an item stays current until the first later operations plan that no longer lists it; a proposed program links to the program issued for the same element within 6 hours. IDs: `pl-<UTC date first listed>-<k>`.
-- **Airports.** Every airport code the records name (four-letter K and CY codes are shortened to the feed's three-letter form). Names and coordinates come only from the status capture; `advisory_name` is the name the advisories write ("INTO THE ORLANDO AIRPORT"). No FAA airport table was available, so no other coordinates or names are filled in.
+- **Airports.** Every airport code the records name (four-letter K and CY codes are shortened to the feed's three-letter form). Names and coordinates come from the status capture where it lists the airport; `advisory_name` is the name the advisories write ("INTO THE ORLANDO AIRPORT"). Other airports take name, coordinates and time zone from the airport reference table below; `coordinates_source`, `name_source` and `tz_source` say which source each value comes from. An airport neither source places keeps null coordinates and `coordinates_source: null` and is not drawn on the map; nothing is guessed. Current corpus: 11 from the capture, 38 from the reference table, 1 without (SFA, named in an operations plan; it is not an FAA location identifier and is not guessed to be a typo).
+
+## Airport reference table
+
+`dataset/reference/airportsdata-extract.json` holds the rows of the `airportsdata` package (PyPI, MIT license, copied to `dataset/reference/airportsdata-LICENSE.txt`) for the airports the corpus names, with the package version, license, retrieval date and the SHA-256 of the package's `airports.csv`. The package gives airport reference points, official names and IANA time zones; it states that entries are reviewed against national AIPs, ARINC or IATA and that accuracy is not guaranteed. A U.S. code matches the row whose FAA location identifier (`lid`) equals it, a Canadian code the row whose ICAO code is `C` plus the code; nothing else is tried, because IATA codes can differ from FAA identifiers (Scottsdale is SDL to the FAA and SCF to IATA). Where the capture and the reference both place an airport, the corpus keeps the capture and records the difference in `reference_check`; a difference over 0.05 degrees is written to the import notes. In the current corpus the largest difference is 0.0058 degrees (EWR).
+
+When the final collection names airports that are not in the extract, the importer notes them; refresh the extract in the same run:
+
+```sh
+python3 -I -m pip download airportsdata --no-deps -d <empty folder>
+python3 -I -m zipfile -e <empty folder>/airportsdata-<version>-py3-none-any.whl <unpacked folder>
+node apps/national-airspace-monitor/scripts/import-corpus.cjs --materials <dir> --airports <unpacked folder> --airports-retrieved <YYYY-MM-DD>
+```
+
+Seed leg times are written in each airport's local time from these time zones (offsets from the Node.js time zone data).
 
 ## Coverage and missing days
 

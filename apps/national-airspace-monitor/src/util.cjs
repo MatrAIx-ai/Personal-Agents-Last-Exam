@@ -67,6 +67,15 @@ function period(text, ref) {
   }
   return { start, end };
 }
+// UTC offset ("-05:00") of an IANA time zone at an instant, from the runtime's time zone data.
+function tzOffset(tz, at) {
+  const name = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(new Date(at)).find(x => x.type === 'timeZoneName').value;
+  const m = /GMT([+-]\d{2}):?(\d{2})?/.exec(name);
+  return m ? `${m[1]}:${m[2] || '00'}` : '+00:00';
+}
+const offsetMs = off => (off[0] === '-' ? -1 : 1) * (Number(off.slice(1, 3)) * 60 + Number(off.slice(4, 6))) * 60e3;
+// An instant written in the local time of a time zone ("2026-12-06T12:25:00-05:00").
+const localIso = (at, tz) => { const off = tzOffset(tz, at); return new Date(at + offsetMs(off)).toISOString().replace(/\.\d{3}Z$/, off); };
 const sha256 = text => require('node:crypto').createHash('sha256').update(text).digest('hex');
 // Deterministic pseudo-random numbers (mulberry32) seeded from a string, for the generator.
 function rng(seedText) {
@@ -76,4 +85,4 @@ function rng(seedText) {
   const next = () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   return { next, int: (lo, hi) => lo + Math.floor(next() * (hi - lo + 1)), pick: list => list[Math.floor(next() * list.length)] };
 }
-module.exports = { fail, copy, ms, iso, MIN, HOUR, DAY_MS, DAY, OFFSET_TIME, unique, nextId, writtenDate, utcDate, compact, sendTime, dayTime, period, sha256, rng };
+module.exports = { tzOffset, offsetMs, localIso, fail, copy, ms, iso, MIN, HOUR, DAY_MS, DAY, OFFSET_TIME, unique, nextId, writtenDate, utcDate, compact, sendTime, dayTime, period, sha256, rng };

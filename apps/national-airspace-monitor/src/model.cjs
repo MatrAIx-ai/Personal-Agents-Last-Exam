@@ -18,6 +18,12 @@ function checkLeg(leg, where, code) {
   if (ms(leg.arrive) - ms(leg.depart) > 24 * 3600e3) fail(code === 'invalid_seed' ? code : 'invalid_leg', `${where}: a leg cannot last more than 24 hours.`);
 }
 
+// Legs of one trip follow each other: each departs no earlier than the previous one arrives.
+function checkTrip(legs, where, code) {
+  legs.forEach((leg, i) => checkLeg(leg, `${where} leg ${i + 1}`, code));
+  for (let i = 1; i < legs.length; i++) if (ms(legs[i].depart) < ms(legs[i - 1].arrive)) fail(code === 'invalid_seed' ? code : 'invalid_leg', `${where} leg ${i + 1} departs before leg ${i} arrives.`);
+}
+
 function validateSeed(ctx, data) {
   const bound = acc => ctx.binding.accounts.some(a => a.app_id === ctx.app_id && a.account_id === acc.account_id && a.owner_person_id === acc.owner_person_id)
     && ctx.binding.people.some(p => p.person_id === acc.owner_person_id);
@@ -38,7 +44,7 @@ function validateSeed(ctx, data) {
     for (const trip of tr.trips) {
       unique(trip.legs, 'leg_id', `leg of ${trip.trip_id}`);
       if (!trip.legs.length) fail('invalid_seed', `Trip ${trip.trip_id} has no legs.`);
-      trip.legs.forEach((leg, i) => checkLeg(leg, `Trip ${trip.trip_id} leg ${i + 1}`, 'invalid_seed'));
+      checkTrip(trip.legs, `Trip ${trip.trip_id}`, 'invalid_seed');
       notLater(trip.created_at, `Trip ${trip.trip_id}`);
       if (ms(trip.updated_at) < ms(trip.created_at)) fail('invalid_seed', `Trip ${trip.trip_id} was updated before it was created.`);
     }
@@ -48,8 +54,14 @@ function validateSeed(ctx, data) {
     for (const a of tr.alerts) {
       if (!events.has(a.event_id)) fail('invalid_seed', `Alert ${a.alert_id} names unknown event ${a.event_id}.`);
       notLater(a.at, `Alert ${a.alert_id}`);
-      const e = corpus.eventById.get(a.event_id);
-      if (e && ms(a.at) < ms(e.visible_from)) fail('invalid_seed', `Alert ${a.alert_id} is earlier than its event was known.`);
+      const e = corpus.eventById.get(a.event_id) || data.overlay.events.find(x => x.event_id === a.event_id);
+      if (ms(a.at) < ms(e.visible_from)) fail('invalid_seed', `Alert ${a.alert_id} is earlier than its event was known.`);
+      if (a.event_kind !== e.kind || a.airport !== e.airport) fail('invalid_seed', `Alert ${a.alert_id} does not describe event ${a.event_id}.`);
+      if (a.acknowledged_at && (ms(a.acknowledged_at) < ms(a.at) || (now && ms(a.acknowledged_at) > ms(now)))) fail('invalid_seed', `Alert ${a.alert_id} has an impossible acknowledgement time.`);
+      if ((a.reason === 'saved_trip') !== (a.trip_id !== null) || (a.reason === 'followed_airport' && a.legs.length)) fail('invalid_seed', `Alert ${a.alert_id} mixes trip and airport fields.`);
+      const trip = a.trip_id && tr.trips.find(x => x.trip_id === a.trip_id);
+      if (trip) for (const l of a.legs) if (!trip.legs.some(x => x.leg_id === l.leg_id)) fail('invalid_seed', `Alert ${a.alert_id} names leg ${l.leg_id}, which is not on ${a.trip_id}.`);
+      if (a.notification_id && !data.outbox.some(n => n.notification_id === a.notification_id && n.alert_id === a.alert_id)) fail('invalid_seed', `Alert ${a.alert_id} names a notification the outbox does not hold.`);
     }
   }
   unique(data.outbox, 'notification_id', 'notification');
@@ -58,11 +70,11 @@ function validateSeed(ctx, data) {
 const travelerRecords = t => [...t.follows.map(f => ({ ...f, account_id: t.account_id })), ...t.trips, ...t.alerts];
 // Corpus records plus the travelers' own records. contribution/dataset.json expected_counts matches this list for the
 // fixture seed (scripts/build-contracts.cjs writes it).
-const records = data => [...C.corpus().advisories, ...C.corpus().events, ...C.corpus().planned, ...C.corpus().airports, ...data.overlay.events, ...data.travelers.flatMap(travelerRecords), ...data.outbox];
+const records = data => [...C.corpus().advisories, ...C.corpus().events, ...C.corpus().planned, ...C.corpus().airports, ...data.overlay.events, ...data.overlay.advisories, ...data.travelers.flatMap(travelerRecords), ...data.outbox];
 const objects = data => [
   ...C.corpus().advisories.map(a => a.advisory_id), ...C.corpus().events.map(e => e.event_id), ...C.corpus().planned.map(p => p.planned_id), ...C.corpus().airports.map(a => 'airport:' + a.code),
-  ...data.overlay.events.map(e => e.event_id),
+  ...data.overlay.events.map(e => e.event_id), ...data.overlay.advisories.map(a => a.advisory_id),
   ...data.travelers.flatMap(t => [...t.follows.map(f => `follow:${t.account_id}:${f.airport}`), ...t.trips.map(x => x.trip_id), ...t.alerts.map(a => a.alert_id)]),
   ...data.outbox.map(n => n.notification_id)
 ];
-module.exports = { validateSeed, records, objects, references: () => [], checkLeg, ALERT_TYPES, LEG_OPERATIONS, MAX_THRESHOLD };
+module.exports = { validateSeed, records, objects, references: () => [], checkLeg, checkTrip, ALERT_TYPES, LEG_OPERATIONS, MAX_THRESHOLD };

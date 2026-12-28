@@ -21,7 +21,21 @@
     "policies": "fixtures/policies.json"
   },
   "dependencies": [],
-  "event_types": [],
+  "event_types": [
+    "nam.ground_stop.issue",
+    "nam.ground_stop.extend",
+    "nam.ground_stop.cancel",
+    "nam.gdp.issue",
+    "nam.gdp.revise",
+    "nam.gdp.cancel",
+    "nam.airport.close",
+    "nam.airport.reopen",
+    "nam.delay.update",
+    "nam.deicing.start",
+    "nam.deicing.end",
+    "nam.advisory.publish",
+    "nam.notification.delivery_recorded"
+  ],
   "capabilities": {
     "modes": [
       "synthetic"
@@ -34,10 +48,12 @@
     "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment with no live connection and no real delivery. The status content itself is real: 1,331 ATCSCC advisories collected from the advisories database for 2026-11-21 to 2026-12-06 and the airport status feed capture of 2026-12-06 17:21 UTC, trimmed into dataset/corpus.json by scripts/import-corpus.cjs. Only the traveler accounts and a small labelled generated set are not real.",
     "Generated records: 131 advisories (ground delay programs, their cancellations and airport arrival delays) on the 40 days of 2026-11-01 to 2026-12-26 without collected advisories, each labelled provenance generated with generator nam-backfill, version and seed. No ground stop, closure, deicing or zero-capacity state is generated. 2026-12-27 to 2026-12-31 are not collected yet; the final collection replaces the corpus through the same importer.",
     "The dataset window is 2026-11-01 to 2026-12-31. The proposal's 2025-01-01 to 2026-10-31 history is not covered: nothing was collected for it and, by review decision, the generated set stays small rather than filling 22 months.",
-    "Airport coordinates exist only for the 11 airports in the collected status capture (DEN, DFW, EWR, HNL, IAH, LAS, LAX, OPF, SAN, TEB, YVR). No FAA airport table is available locally, so the other 39 airports have no coordinates or official name and are not placed on the map; none is guessed.",
+    "Airport coordinates: the 11 airports in the collected status capture keep the capture's coordinates; 38 more come from the airportsdata reference table (PyPI package airportsdata 20261207, MIT, retrieved 2026-12-28), matched by FAA location identifier or Canadian ICAO code, with the source recorded per airport. SFA, named once in an operations plan, matches no airport identifier and stays without coordinates; none is guessed.",
     "No deicing entry, en route constraint or airspace flow program appears in the collected status capture, so deicing is never shown from the corpus.",
-    "Implemented in this build: all 15 read tools, follows.add, follows.remove and preferences.update. Saved trip writes, trip matching, alerts, events and Mail notifications are declared and return not_implemented until the next stages.",
-    "The winter traveler flies through DEN, LAS and PHX instead of SLC, which is not in the airport catalog."
+    "Implemented in this build: all 22 tools and all 13 events, trip and airport matching with scope rules, alerts and Mail copies through Messaging with the delivery outcome recorded in App state. The GUI is not built yet (gui_ref is null).",
+    "The winter traveler flies through DEN, LAS and PHX instead of SLC, which is not in the airport catalog.",
+    "Messaging approves one publisher account per App, so in a run only the Mail copies of the account named in the Messaging publisher configuration are delivered; copies for the other travelers of the same instance are rejected (source_identity_mismatch) and that outcome is recorded on each copy. The alerts themselves are kept for every traveler.",
+    "Seeded alert history comes from the App's own matching rules over the corpus up to the seed time, so its size follows the corpus: 11 to 104 alerts per traveler (the proposal estimated 30 to 150). Seeded alerts have no Mail copy; they predate the run."
   ],
   "dataset": "contribution/dataset.json",
   "contribution": "contribution/contribution.json"

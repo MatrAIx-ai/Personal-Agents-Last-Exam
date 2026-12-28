@@ -40,8 +40,8 @@ function airport(code, what = 'Airport') {
   if (!a) fail('unknown_airport', `${what} ${code} is not in the airport catalog.`);
   return a;
 }
-const airportIdentity = a => ({ code: a.code, name: a.name, advisory_name: a.advisory_name, country: a.country, lat: a.lat, lon: a.lon,
-  coordinates_source: a.coordinates_source, coordinates_available: a.lat !== null && a.lon !== null });
+const airportIdentity = a => ({ code: a.code, name: a.name, name_source: a.name_source, advisory_name: a.advisory_name, city: a.city, subdivision: a.subdivision, country: a.country,
+  lat: a.lat, lon: a.lon, coordinates_source: a.coordinates_source, coordinates_available: a.lat !== null && a.lon !== null, tz: a.tz });
 
 // ---------------------------------------------------------------- events at a time
 // The run overlay (src/overlay.cjs, written by events) adds events and changes; corpus-only callers pass none.
@@ -58,17 +58,17 @@ function eventView(e, now, changes = []) {
     if (c.change === 'revise') { cur = { ...cur, ...c.fields }; revisions.push({ at: c.at, source: { kind: 'run_event', event_id: c.run_event_id, advisory_id: c.advisory_id || null }, ...c.fields }); }
     if (c.change === 'cancel') { cancelledAt = c.at; cancelAdvisory = c.advisory_id || null; }
   }
-  const end = cur.end || null;
+  const end = cur.end || null, start = cur.start || e.start;
   const endsAt = [end, cancelledAt].filter(Boolean).map(ms);
   const effectiveEnd = endsAt.length ? Math.min(...endsAt) : null;
-  const status = t < ms(e.start) ? 'scheduled' : effectiveEnd !== null && t >= effectiveEnd ? 'ended' : 'active';
+  const status = t < ms(start) ? 'scheduled' : effectiveEnd !== null && t >= effectiveEnd ? 'ended' : 'active';
   const advisoryIds = e.advisory_ids.filter(id => { const a = corpus().advById.get(id); return !a || ms(a.issued_at) <= t; });
   for (const c of extra) if (c.advisory_id && !advisoryIds.includes(c.advisory_id)) advisoryIds.push(c.advisory_id);
   return {
     event_id: e.event_id, kind: e.kind, airport: e.airport, element: e.element, direction: e.direction, status,
     ended_reason: status === 'ended' ? (cancelledAt !== null && ms(cancelledAt) <= (end ? ms(end) : Infinity) ? 'cancelled' : 'expired') : null,
     scope: e.scope, reason: cur.reason ?? e.reason, reason_text: e.reason_text, notam: e.notam,
-    start: e.start, end, end_basis: e.basis === 'status_feed' && status === 'active' && e.end_basis !== 'stated' ? 'open' : e.end_basis, cancelled_at: cancelledAt, cancel_advisory_id: cancelAdvisory,
+    start, end, end_basis: e.basis === 'status_feed' && status === 'active' && e.end_basis !== 'stated' ? 'open' : e.end_basis, cancelled_at: cancelledAt, cancel_advisory_id: cancelAdvisory,
     avg_delay_min: cur.avg_delay_min ?? null, max_delay_min: cur.max_delay_min ?? null, min_delay_min: cur.min_delay_min ?? null, total_delay_min: cur.total_delay_min ?? null,
     trend: cur.trend ?? null, probability_of_extension: cur.probability_of_extension ?? null, program_rate: cur.program_rate ?? null, facilities_included: cur.facilities_included ?? null,
     feed_reason: e.feed_reason || null, basis: e.basis, delay_basis: e.delay_basis || null, visible_from: e.visible_from,
@@ -96,6 +96,8 @@ function advisorySummary(a) {
     airports: a.airports, provenance_kind: a.provenance.kind };
 }
 function advisoryDetail(a, now) {
+  if (a.provenance.kind === 'run_event') return { ...advisorySummary(a), effective: a.effective, signature: a.signature, text: a.text, text_capture: a.text_capture, facilities: a.facilities,
+    replaces: a.links.replaces, cancels: a.links.cancels, replaced_by: [], cancelled_by: [], program_ids: [], program_advisories: [], provenance: a.provenance };
   const t = ms(now), rev = corpus().reverse.get(a.advisory_id) || { replaced_by: [], cancelled_by: [] };
   const vis = ids => ids.filter(id => ms(corpus().advById.get(id).issued_at) <= t);
   // Advisories in the same program chain (issue, revisions, cancellation) visible at now.

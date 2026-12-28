@@ -15,6 +15,7 @@ const { sha256, ms, iso, DAY_MS } = require('../src/util.cjs');
 const A = require('./importer/advisories.cjs');
 const S = require('./importer/snapshots.cjs');
 const { derive } = require('./importer/derive.cjs');
+const R = require('./importer/airportsdata.cjs');
 const B = require('./importer/backfill.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -29,7 +30,8 @@ function walk(dir) {
   }
   return out;
 }
-function build(materials, config = CONFIG) {
+// options.airports: an unpacked airportsdata wheel (with options.retrieved); without it the committed extract is used.
+function build(materials, config = CONFIG, options = {}) {
   const warnings = [], sources = [], realAdvisories = [], captures = [], skipped = [];
   for (const file of walk(materials)) {
     const name = path.relative(materials, file).split(path.sep).join('/'), bytes = fs.readFileSync(file);
@@ -64,7 +66,16 @@ function build(materials, config = CONFIG) {
   const ids = new Set();
   for (const a of advisories) { if (ids.has(a.advisory_id)) throw Error(`duplicate advisory id ${a.advisory_id} (a generated day overlaps a real one)`); ids.add(a.advisory_id); }
   A.link(advisories);
-  const { events, planned, airports } = derive({ advisories, captures: caps, warnings });
+  const derived = derive({ advisories, captures: caps, warnings });
+  const { events, planned } = derived;
+  let reference;
+  if (options.airports) {
+    const pkg = R.readPackage(options.airports, options.retrieved);
+    reference = R.extract(pkg, derived.airports.map(a => ({ code: a.code, canadian: a.country === 'CA' })));
+    options.writeReference = () => R.writeExtract(pkg, reference);
+  } else reference = R.loadExtract();
+  if (!reference) warnings.push('no airport reference extract; only status capture coordinates are used.');
+  const airports = R.apply(derived.airports, reference, warnings);
 
   // ---- checks that stop the import
   const problems = [];
@@ -98,6 +109,8 @@ function build(materials, config = CONFIG) {
     generation: { generator: B.GENERATOR, version: config.generator.version, seed: config.generator.seed, fill: config.fill, per_day: config.generator.per_day,
       days_filled: [...new Set(generated.map(a => a.date))].length, advisories: generated.length, repetition: rep },
     coverage: { time_basis: 'UTC calendar day (advisory dates are UTC)', days },
+    airport_reference: reference ? { ...reference.source, matched: Object.values(reference.airports).filter(Boolean).length,
+      not_found: Object.entries(reference.airports).filter(([, v]) => !v).map(([k]) => k), max_delta_deg: R.MAX_DELTA_DEG } : null,
     import_notes: warnings,
     airports, advisories, events, planned
   };
@@ -114,7 +127,9 @@ function main() {
   const out = path.resolve(arg('--out') || path.join(ROOT, 'dataset/corpus.json'));
   if (!materials || !fs.existsSync(materials)) { console.error('Give the collected materials directory with --materials (or NAM_MATERIALS).'); process.exit(2); }
   let corpus;
-  try { corpus = build(path.resolve(materials)); } catch (e) { console.error(e.message); process.exit(1); }
+  const options = { airports: arg('--airports') && path.resolve(arg('--airports')), retrieved: arg('--airports-retrieved') };
+  if (options.airports && process.argv.includes('--check')) { console.error('--airports writes the reference extract; run it without --check.'); process.exit(2); }
+  try { corpus = build(path.resolve(materials), CONFIG, options); } catch (e) { console.error(e.message); process.exit(1); }
   const text = serialize(corpus);
   const summary = `${corpus.advisories.length} advisories (${corpus.advisories.filter(a => a.provenance.kind === 'real').length} real, ${corpus.generation.advisories} generated), ` +
     `${corpus.events.length} events, ${corpus.planned.length} planned, ${corpus.airports.length} airports (${corpus.airports.filter(a => a.lat !== null).length} with coordinates), ${corpus.captures.length} captures, ${corpus.import_notes.length} import notes, ${corpus.skipped.length} files skipped`;
@@ -125,6 +140,7 @@ function main() {
   }
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, text);
+  if (options.writeReference) { options.writeReference(); console.log(`Wrote ${path.relative(process.cwd(), R.EXTRACT)} from ${corpus.airport_reference.package} ${corpus.airport_reference.version}`); }
   console.log(`Wrote ${path.relative(process.cwd(), out)}: ${summary}`);
 }
 if (require.main === module) main();

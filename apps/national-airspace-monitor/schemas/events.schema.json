@@ -247,6 +247,47 @@
             "advisory_id": {
               "type": "string",
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "scope": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "enum": [
+                    "full",
+                    "general_aviation_only",
+                    "aircraft_type",
+                    "carrier_subset",
+                    "aircraft_category",
+                    "other_partial"
+                  ]
+                },
+                "qualifier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "carrier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 10
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -565,6 +606,10 @@
                 "decreasing",
                 "steady"
               ]
+            },
+            "delay_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
@@ -604,6 +649,10 @@
             "airport": {
               "type": "string",
               "pattern": "^[A-Za-z]{3}$"
+            },
+            "deicing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
@@ -640,6 +689,10 @@
             "airport": {
               "type": "string",
               "pattern": "^[A-Za-z]{3}$"
+            },
+            "deicing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             }
           },
           "required": [
@@ -694,7 +747,8 @@
             }
           },
           "required": [
-            "advisory_id"
+            "advisory_id",
+            "text_ref"
           ],
           "additionalProperties": false
         }
