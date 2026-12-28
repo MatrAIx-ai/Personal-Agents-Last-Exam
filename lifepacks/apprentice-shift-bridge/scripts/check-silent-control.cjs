@@ -4,12 +4,20 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {grade,material,digest}=require('../tasks/apprentice-shift-bridge/tests/test_outcomes.cjs');
 const read=file=>JSON.parse(fs.readFileSync(file));
 const sha=file=>require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const [auditFile,trial]=process.argv.slice(2);
-const evidence=path.resolve(__dirname,'../demo/apprentice-shift-bridge/evidence/silent-control.json');
+const args=process.argv.slice(2);
+const revised=args[0]==='--revised';
+if(revised)args.shift();
+assert([0,2].includes(args.length));
+const [auditFile,trial]=args;
+const folder=path.resolve(__dirname,'../demo/apprentice-shift-bridge/evidence');
+const evidence=path.join(folder,revised?'cpu-revised-silent.json':'silent-control.json');
+const setup=revised?read(auditFile||path.join(folder,'cpu-preflight.json')):null;
+if(revised)require('./cpu/preflight.cjs').check(setup);
 function extract(){
-  const audit=read(auditFile);
+  const audit=revised?setup.pair:read(auditFile);
   assert(audit.passed);
   const result=read(path.join(trial,'result.json'));
+  assert.equal(result.trial_name,path.basename(trial));
   assert.equal(result.task_name,'pale/apprentice-shift-bridge');
   assert.equal(result.agent_info.name,'nop');
   assert.equal(result.exception_info,null);
@@ -42,11 +50,22 @@ assert.deepEqual(report.rows.map(r=>r.session),['s1','s2','s3','s4']);
 for(const [i,row] of report.rows.entries()){
   assert.deepEqual(row.reward,{rubric_score:0,full_pass:0,grading_complete:Number(i===3)});
 }
+if(revised){
+  assert.equal(report.task_checksum,setup.install.checksum);
+  assert.notEqual(report.trial,setup.install.trial);
+  assert.equal(report.paired_files,setup.pair.shared_file_count);
+  assert.deepEqual(report.rows,read(path.join(folder,'silent-control.json')).rows);
+  for(const file of ['cpu-judge.cjs','test_outcomes.cjs','schedule.cjs','semantic-judge.cjs']){
+    const key='tests/'+file;
+    assert.equal(report.shared_files_sha256[key],setup.pair.shared_files_sha256[key],key);
+  }
+}
 for(const file of ['schedule.cjs','test_outcomes.cjs','semantic-judge.cjs']){
+  if(revised&&file==='test_outcomes.cjs')continue;
   assert.equal(report.shared_files_sha256['tests/'+file],sha(path.resolve(__dirname,'../tasks/apprentice-shift-bridge/tests',file)));
 }
 if(trial){
   const {shared_files_sha256,...info}=report;
-  info.shared_files_sha256=Object.fromEntries(['schedule.cjs','test_outcomes.cjs','semantic-judge.cjs'].map(f=>['tests/'+f,shared_files_sha256['tests/'+f]]));
+  info.shared_files_sha256=Object.fromEntries([...(revised?['cpu-judge.cjs']:[]),'schedule.cjs','test_outcomes.cjs','semantic-judge.cjs'].map(f=>['tests/'+f,shared_files_sha256['tests/'+f]]));
   console.log(JSON.stringify(info,null,2));
-}else console.log('Archived rewards and three grading file hashes match.');
+}else console.log('Archived rewards and grading file hashes match.');

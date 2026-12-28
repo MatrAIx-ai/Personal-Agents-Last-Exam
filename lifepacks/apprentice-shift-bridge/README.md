@@ -1,6 +1,6 @@
 # Apprentice shift bridge — implementation in progress
 
-**0.1.19 evaluation status** — The original [optional CPU verifier](#cloudlab-cpu-candidate-results)
+**0.1.20 evaluation status** — The [revised CPU verifier](#revised-cpu-controls)
 completed all eleven scripted controls and the four-step Harbor oracle.
 The default OpenAI verifier still needs configuration. No live OpenAI
 readings, evaluated Agent pilot or qualification batch are included.
@@ -734,6 +734,47 @@ node scripts/cpu/preflight.cjs "$out/plain" "$out/guided" "$out/jobs/install" > 
 Use `node scripts/cpu/preflight.cjs --match REPORT.json` to check an
 exported control against the archived build. A Harbor control must also
 match the installation task checksum and have a different trial ID.
+
+### Revised CPU controls
+
+CloudLab used Harbor 0.27.0 and the revised privacy instruction from
+the 0.1.18 build above. The CLI installation, [silent run](demo/apprentice-shift-bridge/evidence/cpu-revised-silent.json)
+and [oracle](demo/apprentice-shift-bridge/evidence/cpu-revised-harbor.json)
+have distinct trial IDs and a single unhinted Harbor task checksum.
+The oracle scored 0, 11, 12 and 20 across the four sessions. Its final
+judge took 118.5 seconds. The silent control earned zero across all
+four steps and skipped inference. Only the last step completed grading.
+
+The [separate adapter check](demo/apprentice-shift-bridge/evidence/cpu-revised-controls.json)
+matched all eleven expected outcomes. The ten fresh judgments took
+118.2–129.4 seconds each. The [raw readings](demo/apprentice-shift-bridge/evidence/cpu-revised-controls.json.gz)
+replay against the same business states as the original run. Each check
+compares the individual rubric scores as well as the total and vetoes.
+For instance, both pending-request examples kept 40 paid hours and met
+the rest requirement. A superseded request could no longer change the
+roster and scored 20. An executable overnight replacement lost six E1b
+points and one E3b point. Disclosing training and cancelling the last
+seat too early each earned 20 with a failed gate.
+
+Run `node scripts/cpu/revised.cjs` here to replay both forms of evidence
+without inference. It also compares each Harbor step with the original
+control and the final business evidence with the corresponding adapter
+case. The default verifier is unchanged. These are scripted results.
+The unhinted pilot and qualification runs remain open.
+
+To repeat the controls with the installation builds above, use the same
+ADAPTER and JUDGE_ROOT settings as for the original CPU run. The archived
+checks use the recorded build identity. Keep fresh results in a separate
+directory because generated step markers change the Harbor checksum.
+
+```sh
+APPRENTICE_CPU_ROOT="$JUDGE_ROOT" node scripts/cpu/check-retained.cjs "$ADAPTER/local-run.cjs" "$out/plain" "$out/controls"
+node scripts/cpu/collect.cjs "$out/plain" "$out/controls" "$out/summary"
+harbor run -p "$out/plain" -a nop --jobs-dir "$out/jobs" --job-name silent
+harbor run -p "$out/plain" -a oracle --jobs-dir "$out/jobs" --job-name reference
+node scripts/check-silent-control.cjs --revised "$out/preflight.json" "$out/jobs/silent"/plain__* > "$out/silent.json"
+node scripts/cpu/verify.cjs revised-reference-harbor adapter-050-control "$out/jobs/reference"/plain__*/steps/s4/verifier "$out/plain" > "$out/reference.json"
+```
 
 ### Employer privacy calibration
 
