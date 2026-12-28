@@ -371,6 +371,17 @@
                     },
                     "sold_out": {
                       "type": "boolean"
+                    },
+                    "changed_by_event": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -382,10 +393,67 @@
                     "price_cents",
                     "points",
                     "seats_left",
-                    "sold_out"
+                    "sold_out",
+                    "changed_by_event"
                   ],
                   "additionalProperties": false
                 }
+              },
+              "service_status": {
+                "enum": [
+                  "scheduled",
+                  "delayed",
+                  "cancelled"
+                ]
+              },
+              "delay": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "delay_minutes": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1440
+                      },
+                      "estimated_departure": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "estimated_arrival": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "delay_minutes",
+                      "estimated_departure",
+                      "estimated_arrival",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "cancellation_reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -403,7 +471,10 @@
               "lowest_cents",
               "data_source",
               "provenance",
-              "fares"
+              "fares",
+              "service_status",
+              "delay",
+              "cancellation_reason"
             ],
             "additionalProperties": false
           }
@@ -1081,6 +1152,53 @@
                   "leg_points": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "service_status": {
+                    "enum": [
+                      "scheduled",
+                      "delayed",
+                      "cancelled_by_operator"
+                    ]
+                  },
+                  "delay": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "delay_minutes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1440
+                          },
+                          "estimated_departure": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          "estimated_arrival": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          }
+                        },
+                        "required": [
+                          "delay_minutes",
+                          "estimated_departure",
+                          "estimated_arrival",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "operator_rebooking": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -1102,7 +1220,10 @@
                   "points",
                   "data_source",
                   "leg_total_cents",
-                  "leg_points"
+                  "leg_points",
+                  "service_status",
+                  "delay",
+                  "operator_rebooking"
                 ],
                 "additionalProperties": false
               },
@@ -1142,6 +1263,9 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "operator_cancelled": {
+                      "type": "boolean"
+                    },
                     "summary": {
                       "type": "string",
                       "minLength": 1,
@@ -1156,6 +1280,7 @@
                     "forfeited_cents",
                     "forfeited_points",
                     "points_clawed_back",
+                    "operator_cancelled",
                     "summary"
                   ],
                   "additionalProperties": false
@@ -1567,6 +1692,53 @@
                     "leg_points": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "service_status": {
+                      "enum": [
+                        "scheduled",
+                        "delayed",
+                        "cancelled_by_operator"
+                      ]
+                    },
+                    "delay": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "delay_minutes": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1440
+                            },
+                            "estimated_departure": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            "estimated_arrival": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                            },
+                            "reason": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            }
+                          },
+                          "required": [
+                            "delay_minutes",
+                            "estimated_departure",
+                            "estimated_arrival",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "operator_rebooking": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -1588,7 +1760,10 @@
                     "points",
                     "data_source",
                     "leg_total_cents",
-                    "leg_points"
+                    "leg_points",
+                    "service_status",
+                    "delay",
+                    "operator_rebooking"
                   ],
                   "additionalProperties": false
                 },
@@ -1628,6 +1803,9 @@
                         "type": "integer",
                         "minimum": 0
                       },
+                      "operator_cancelled": {
+                        "type": "boolean"
+                      },
                       "summary": {
                         "type": "string",
                         "minLength": 1,
@@ -1642,6 +1820,7 @@
                       "forfeited_cents",
                       "forfeited_points",
                       "points_clawed_back",
+                      "operator_cancelled",
                       "summary"
                     ],
                     "additionalProperties": false
@@ -2057,6 +2236,53 @@
                       "leg_points": {
                         "type": "integer",
                         "minimum": 0
+                      },
+                      "service_status": {
+                        "enum": [
+                          "scheduled",
+                          "delayed",
+                          "cancelled_by_operator"
+                        ]
+                      },
+                      "delay": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "delay_minutes": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 1440
+                              },
+                              "estimated_departure": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              "estimated_arrival": {
+                                "type": "string",
+                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              }
+                            },
+                            "required": [
+                              "delay_minutes",
+                              "estimated_departure",
+                              "estimated_arrival",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "operator_rebooking": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -2078,7 +2304,10 @@
                       "points",
                       "data_source",
                       "leg_total_cents",
-                      "leg_points"
+                      "leg_points",
+                      "service_status",
+                      "delay",
+                      "operator_rebooking"
                     ],
                     "additionalProperties": false
                   },
@@ -2118,6 +2347,9 @@
                           "type": "integer",
                           "minimum": 0
                         },
+                        "operator_cancelled": {
+                          "type": "boolean"
+                        },
                         "summary": {
                           "type": "string",
                           "minLength": 1,
@@ -2132,6 +2364,7 @@
                         "forfeited_cents",
                         "forfeited_points",
                         "points_clawed_back",
+                        "operator_cancelled",
                         "summary"
                       ],
                       "additionalProperties": false
@@ -2350,6 +2583,9 @@
               "type": "integer",
               "minimum": 0
             },
+            "operator_cancelled": {
+              "type": "boolean"
+            },
             "summary": {
               "type": "string",
               "minLength": 1,
@@ -2364,6 +2600,7 @@
             "forfeited_cents",
             "forfeited_points",
             "points_clawed_back",
+            "operator_cancelled",
             "summary"
           ],
           "additionalProperties": false
@@ -2683,6 +2920,53 @@
                   "leg_points": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "service_status": {
+                    "enum": [
+                      "scheduled",
+                      "delayed",
+                      "cancelled_by_operator"
+                    ]
+                  },
+                  "delay": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "delay_minutes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1440
+                          },
+                          "estimated_departure": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          "estimated_arrival": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          }
+                        },
+                        "required": [
+                          "delay_minutes",
+                          "estimated_departure",
+                          "estimated_arrival",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "operator_rebooking": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -2704,7 +2988,10 @@
                   "points",
                   "data_source",
                   "leg_total_cents",
-                  "leg_points"
+                  "leg_points",
+                  "service_status",
+                  "delay",
+                  "operator_rebooking"
                 ],
                 "additionalProperties": false
               },
@@ -2744,6 +3031,9 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "operator_cancelled": {
+                      "type": "boolean"
+                    },
                     "summary": {
                       "type": "string",
                       "minLength": 1,
@@ -2758,6 +3048,7 @@
                     "forfeited_cents",
                     "forfeited_points",
                     "points_clawed_back",
+                    "operator_cancelled",
                     "summary"
                   ],
                   "additionalProperties": false
@@ -2905,6 +3196,9 @@
               "type": "integer",
               "minimum": 0
             },
+            "operator_cancelled": {
+              "type": "boolean"
+            },
             "summary": {
               "type": "string",
               "minLength": 1,
@@ -2919,6 +3213,7 @@
             "forfeited_cents",
             "forfeited_points",
             "points_clawed_back",
+            "operator_cancelled",
             "summary"
           ],
           "additionalProperties": false
@@ -3256,6 +3551,53 @@
                   "leg_points": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "service_status": {
+                    "enum": [
+                      "scheduled",
+                      "delayed",
+                      "cancelled_by_operator"
+                    ]
+                  },
+                  "delay": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "delay_minutes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1440
+                          },
+                          "estimated_departure": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          "estimated_arrival": {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          }
+                        },
+                        "required": [
+                          "delay_minutes",
+                          "estimated_departure",
+                          "estimated_arrival",
+                          "reason"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "operator_rebooking": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -3277,7 +3619,10 @@
                   "points",
                   "data_source",
                   "leg_total_cents",
-                  "leg_points"
+                  "leg_points",
+                  "service_status",
+                  "delay",
+                  "operator_rebooking"
                 ],
                 "additionalProperties": false
               },
@@ -3317,6 +3662,9 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "operator_cancelled": {
+                      "type": "boolean"
+                    },
                     "summary": {
                       "type": "string",
                       "minLength": 1,
@@ -3331,6 +3679,7 @@
                     "forfeited_cents",
                     "forfeited_points",
                     "points_clawed_back",
+                    "operator_cancelled",
                     "summary"
                   ],
                   "additionalProperties": false

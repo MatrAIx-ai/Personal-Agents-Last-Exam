@@ -413,6 +413,53 @@
                 "leg_points": {
                   "type": "integer",
                   "minimum": 0
+                },
+                "service_status": {
+                  "enum": [
+                    "scheduled",
+                    "delayed",
+                    "cancelled_by_operator"
+                  ]
+                },
+                "delay": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "delay_minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1440
+                        },
+                        "estimated_departure": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        "estimated_arrival": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        }
+                      },
+                      "required": [
+                        "delay_minutes",
+                        "estimated_departure",
+                        "estimated_arrival",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "operator_rebooking": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -434,7 +481,10 @@
                 "points",
                 "data_source",
                 "leg_total_cents",
-                "leg_points"
+                "leg_points",
+                "service_status",
+                "delay",
+                "operator_rebooking"
               ],
               "additionalProperties": false
             },
@@ -474,6 +524,9 @@
                     "type": "integer",
                     "minimum": 0
                   },
+                  "operator_cancelled": {
+                    "type": "boolean"
+                  },
                   "summary": {
                     "type": "string",
                     "minLength": 1,
@@ -488,6 +541,7 @@
                   "forfeited_cents",
                   "forfeited_points",
                   "points_clawed_back",
+                  "operator_cancelled",
                   "summary"
                 ],
                 "additionalProperties": false
@@ -679,6 +733,232 @@
         "additionalProperties": false
       },
       "maxItems": 10000
+    },
+    "train_updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "train_key": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\d{1,5}\\.\\d{1,4}$"
+          },
+          "status": {
+            "enum": [
+              "delayed",
+              "cancelled"
+            ]
+          },
+          "delay_minutes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1440
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_departure": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_arrival": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "train_key",
+          "status",
+          "delay_minutes",
+          "estimated_departure",
+          "estimated_arrival",
+          "reason",
+          "event_id",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "fare_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "train_key": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\d{1,5}\\.\\d{1,4}$"
+          },
+          "fare_id": {
+            "enum": [
+              "coach",
+              "business",
+              "first",
+              "private"
+            ]
+          },
+          "class_name": {
+            "enum": [
+              "Coach",
+              "Business",
+              "First",
+              "Private Rooms"
+            ]
+          },
+          "price_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sold_out": {
+            "type": "boolean"
+          },
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "train_key",
+          "fare_id",
+          "class_name",
+          "price_cents",
+          "sold_out",
+          "event_id",
+          "at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "event_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "operation": {
+            "enum": [
+              "ironvale.train.delayed",
+              "ironvale.train.cancelled",
+              "ironvale.fare.changed"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "train_number": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "service_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "outcome": {
+            "enum": [
+              "applied",
+              "refused"
+            ]
+          },
+          "refusal_code": {
+            "anyOf": [
+              {
+                "enum": [
+                  "train_number_zero",
+                  "no_matching_train",
+                  "multiple_matching_trains",
+                  "train_already_cancelled",
+                  "train_departed",
+                  "class_not_offered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "train_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}\\.\\d{1,5}\\.\\d{1,4}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "affected_booking_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          }
+        },
+        "required": [
+          "event_id",
+          "operation",
+          "at",
+          "train_number",
+          "service_date",
+          "outcome",
+          "refusal_code",
+          "reason",
+          "train_key",
+          "affected_booking_ids"
+        ],
+        "additionalProperties": false
+      }
     }
   },
   "required": [
@@ -690,7 +970,10 @@
     "travelers",
     "preferences",
     "bookings",
-    "ledger"
+    "ledger",
+    "train_updates",
+    "fare_changes",
+    "event_records"
   ],
   "additionalProperties": false
 }

@@ -8,6 +8,7 @@ const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const APP = 'ironvale';
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+const E = require('../src/events.cjs');
 
 const str = (extra = {}) => ({ type: 'string', ...extra });
 const int = (min = 0, extra = {}) => ({ type: 'integer', minimum: min, ...extra });
@@ -31,20 +32,23 @@ const PROVENANCE = { anyOf: [
   obj({ kind: { const: 'real' }, source_id: str(), source_page: str(), collected_on: DATE, method: str() }),
   obj({ kind: { const: 'synthetic' }, generator: str(), version: str(), seed: str(), timetable_from: DATE, fares_from: DATE }),
 ] };
-const FARE_VIEW = obj({ id: FARE_ID, label: CLASS, class_name: TEXT(40, 1), policy: POLICY, policy_label: TEXT(200, 1), price_cents: int(), points: int(), seats_left: nullable(int()), sold_out: { type: 'boolean' } });
+const FARE_VIEW = obj({ id: FARE_ID, label: CLASS, class_name: TEXT(40, 1), policy: POLICY, policy_label: TEXT(200, 1), price_cents: int(), points: int(), seats_left: nullable(int()), sold_out: { type: 'boolean' }, changed_by_event: nullable(ID) });
+const DELAY = obj({ delay_minutes: int(1, { maximum: 1440 }), estimated_departure: HHMM, estimated_arrival: HHMM, reason: TEXT(80, 1) });
 const TRAIN_VIEW = obj({
   train_key: TRAIN_KEY, train_number: int(), train_name: TEXT(80, 1), from_code: STATION, to_code: STATION, date: DATE,
   depart_time: TEXT(20, 1), arrive_time: TEXT(20, 1), depart_min: int(), duration_min: int(), miles: int(), lowest_cents: nullable(int()),
   data_source: { enum: ['real', 'synthetic'] }, provenance: PROVENANCE, fares: { type: 'array', items: FARE_VIEW },
+  service_status: { enum: ['scheduled', 'delayed', 'cancelled'] }, delay: nullable(DELAY), cancellation_reason: nullable(TEXT(80, 1)),
 });
 const LEG = obj({
   direction: { const: 'outbound' }, train_key: TRAIN_KEY, train_number: int(), train_name: TEXT(80, 1), from_code: STATION, to_code: STATION, date: DATE,
   depart_time: TEXT(20, 1), arrive_time: TEXT(20, 1), duration_min: int(), fare_id: FARE_ID, fare_label: CLASS, class_name: TEXT(40, 1), policy: POLICY,
   price_cents: int(), points: int(), data_source: { enum: ['real', 'synthetic'] }, leg_total_cents: int(), leg_points: int(),
+  service_status: { enum: ['scheduled', 'delayed', 'cancelled_by_operator'] }, delay: nullable(DELAY), operator_rebooking: { type: 'boolean' },
 });
 const REFUND = obj({
   card_refund_cents: int(), points_refunded: int(), evoucher_credit_cents: int(), evoucher_refunded_cents: int(),
-  forfeited_cents: int(), forfeited_points: int(), points_clawed_back: int(), summary: TEXT(1000, 1),
+  forfeited_cents: int(), forfeited_points: int(), points_clawed_back: int(), operator_cancelled: { type: 'boolean' }, summary: TEXT(1000, 1),
 });
 const CHANGE = obj({ at: TIME, from_train_key: TRAIN_KEY, from_fare_id: FARE_ID, to_train_key: TRAIN_KEY, to_fare_id: FARE_ID, difference_cents: { type: 'integer' }, difference_points: { type: 'integer' }, note: TEXT(300, 1) });
 const BOOKING = obj({
@@ -65,6 +69,13 @@ const LEDGER = obj({
 const ACCOUNT = obj({ name: TEXT(80, 1), member_number: str({ pattern: '^IR-\\d{4}-\\d{4}$' }), email: TEXT(120, 3), opened_at: TIME, points_balance: int(), evoucher_cents: int() });
 const TRAVELER = obj({ profile_id: ID, name: TEXT(80, 1), passenger_type: { enum: ['adult', 'child'] }, account_holder: { type: 'boolean' } });
 const PREFERENCES = obj({ fare_class: nullable(CLASS), departure_window: nullable(obj({ start: HHMM, end: HHMM })), payment_order: { type: 'array', items: PAYMENT, uniqueItems: true } });
+const TRAIN_UPDATE = obj({ train_key: TRAIN_KEY, status: { enum: ['delayed', 'cancelled'] }, delay_minutes: nullable(int(1, { maximum: 1440 })), estimated_departure: nullable(HHMM), estimated_arrival: nullable(HHMM), reason: TEXT(80, 1), event_id: ID, at: TIME });
+const FARE_CHANGE = obj({ train_key: TRAIN_KEY, fare_id: FARE_ID, class_name: CLASS, price_cents: int(), sold_out: { type: 'boolean' }, event_id: ID, at: TIME });
+const EVENT_RECORD = obj({
+  event_id: ID, operation: { enum: E.EVENT_TYPES }, at: TIME, train_number: int(), service_date: DATE, outcome: { enum: ['applied', 'refused'] },
+  refusal_code: nullable({ enum: ['train_number_zero', 'no_matching_train', 'multiple_matching_trains', 'train_already_cancelled', 'train_departed', 'class_not_offered'] }),
+  reason: nullable(TEXT(300, 1)), train_key: nullable(TRAIN_KEY), affected_booking_ids: { type: 'array', items: ID },
+});
 const GENERATED = obj({ kind: { const: 'synthetic' }, generator: str(), version: str(), seed: str() });
 
 const seed = {
@@ -74,6 +85,7 @@ const seed = {
     schema: { const: 'ironvale.seed.v1' }, account_id: str({ pattern: '^ironvale-rewards(-[a-z0-9]{1,30})?$' }), owner_person_id: ID,
     provenance: nullable(GENERATED), account: ACCOUNT, travelers: { type: 'array', items: TRAVELER, maxItems: 12 }, preferences: PREFERENCES,
     bookings: { type: 'array', items: BOOKING, maxItems: 2000 }, ledger: { type: 'array', items: LEDGER, maxItems: 10000 },
+    train_updates: { type: 'array', items: TRAIN_UPDATE }, fare_changes: { type: 'array', items: FARE_CHANGE }, event_records: { type: 'array', items: EVENT_RECORD },
   }),
 };
 
@@ -111,10 +123,17 @@ const tools = DEFS.map(([suffix, ro, description, props, required, result]) => {
   return { name, description, read_only: ro, scope: name, resource_target: suffix.startsWith('catalog') || suffix.startsWith('trains') ? 'timetable and fares' : 'Ironvale Rewards account', inputSchema: input, outputSchema: output };
 });
 
+const TRAIN_REF = { train_number: int(0, { maximum: 99999 }), service_date: DATE };
+const PAYLOADS = {
+  'ironvale.train.delayed': obj({ ...TRAIN_REF, delay_minutes: int(1, { maximum: 1440 }), estimated_departure: HHMM, estimated_arrival: HHMM, reason: TEXT(80, 1) }),
+  'ironvale.train.cancelled': obj({ ...TRAIN_REF, reason: TEXT(80, 1) }),
+  'ironvale.fare.changed': obj({ ...TRAIN_REF, class_name: CLASS, price_cents: int(0, { maximum: 1000000 }), sold_out: { type: 'boolean' } }),
+};
 const events = {
   $schema: 'https://json-schema.org/draft/2020-12/schema', $id: 'urn:pale:ironvale:events:1',
-  ...obj({ event_id: ID, at: TIME, operation: str({ minLength: 1, maxLength: 0 }), payload: { type: 'object' } }),
+  anyOf: E.EVENT_TYPES.map(t => obj({ event_id: ID, at: TIME, operation: { const: t }, payload: PAYLOADS[t] })),
 };
+manifest.event_types = [...E.EVENT_TYPES];
 const state = JSON.parse(fs.readFileSync(path.join(root, 'schemas/state.schema.json'), 'utf8'));
 state.properties.package_version = { const: manifest.version };
 state.properties.app_id = { const: APP };
@@ -123,12 +142,13 @@ const policies = { scenario: { allow, constraints: {} }, sandbox: { allow, const
 
 const contribution = JSON.parse(fs.readFileSync(path.join(root, 'contribution/contribution.json'), 'utf8'));
 contribution.interfaces.find(i => i.interface_id === 'agent-mcp').operations = tools.map(t => ({ name: t.name, effect: t.read_only ? 'read' : 'write', caller: 'agent' }));
+contribution.events.accepts = E.EVENT_TYPES.map(type => ({ type, schema_ref: 'schemas/events.schema.json', status: 'implemented' }));
 const dataset = JSON.parse(fs.readFileSync(path.join(root, 'contribution/dataset.json'), 'utf8'));
 const defaultSeed = JSON.parse(fs.readFileSync(path.join(root, manifest.fixtures.seed), 'utf8'));
-dataset.expected_counts = { records: defaultSeed.bookings.length + defaultSeed.ledger.length, assets: 0 };
+dataset.expected_counts = { records: defaultSeed.bookings.length, assets: 0 };
 
 const outputs = {
-  'tools.json': tools, 'schemas/seed.schema.json': seed, 'schemas/state.schema.json': state, 'schemas/events.schema.json': events,
+  'app.json': manifest, 'tools.json': tools, 'schemas/seed.schema.json': seed, 'schemas/state.schema.json': state, 'schemas/events.schema.json': events,
   'fixtures/policies.json': policies, 'contribution/contribution.json': contribution, 'contribution/dataset.json': dataset,
 };
 const stale = [];

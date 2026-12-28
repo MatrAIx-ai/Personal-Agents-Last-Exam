@@ -308,7 +308,7 @@ test('seed validation rejects tampered state', () => {
     change(bad);
     assert.throws(() => plugin.validateSeed(f.ctx, bad), pattern);
   }
-  assert.throws(() => plugin.applyEvent(f.ctx, f.data, { event_id: 'x', at: f.ctx.virtual_now, operation: 'ironvale.train.delayed', payload: {} }), /does not accept/);
+  assert.throws(() => plugin.applyEvent(f.ctx, f.data, { event_id: 'x', at: f.ctx.virtual_now, operation: 'ironvale.other', payload: {} }), /does not accept/);
 });
 
 test('optional diagnostics cannot change business results', () => {
@@ -339,3 +339,6 @@ test('brand check: the reference brand appears only in provenance lines; no dash
   })(ROOT);
   assert.deepEqual(hits, []);
 });
+
+require('./writes.cases.cjs');
+require('./events.cases.cjs');

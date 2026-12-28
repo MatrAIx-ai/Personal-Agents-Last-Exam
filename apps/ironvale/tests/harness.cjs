@@ -8,6 +8,7 @@ const app = require('../app.json').app_id;
 const tools = require('../tools.json');
 const schemaDir = path.resolve(__dirname, '../schemas');
 const seedValid = compile(require('../schemas/seed.schema.json'), schemaDir);
+const eventValid = compile(require('../schemas/events.schema.json'), schemaDir);
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, path.resolve(__dirname, '..'))]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, path.resolve(__dirname, '..'))]));
 const SEEDS = { minimal: 'minimal.json', commuter: 'seed-commuter.json', family: 'seed-family.json', occasional: 'seed-occasional.json' };
@@ -24,6 +25,16 @@ function fixture({ logging = true, seed = 'minimal', now = CLOCK } = {}) {
   return {
     ctx, get data() { return structuredClone(data); }, get logs() { return structuredClone(logs); },
     setNow(value) { ctx.virtual_now = value; },
+    // Emulates Core's env.apply_event: schema check, clock never moves back, all-or-nothing commit.
+    event(event) {
+      assert.ok(eventValid(event), 'Event schema');
+      if (Date.parse(event.at) < Date.parse(ctx.virtual_now)) { const e = new Error('The App virtual clock cannot move backwards.'); e.code = 'invalid_event'; throw e; }
+      const previous = ctx.virtual_now;
+      ctx.virtual_now = event.at;
+      try { const next = plugin.applyEvent(ctx, structuredClone(data), structuredClone(event)); validate(next); data = next; }
+      catch (e) { ctx.virtual_now = previous; throw e; }
+      return structuredClone(data.event_records.at(-1));
+    },
     call(name, args = {}) {
       const tool = tools.find(t => t.name === name);
       assert.ok(tool, 'Known tool');
@@ -39,4 +50,4 @@ function fixture({ logging = true, seed = 'minimal', now = CLOCK } = {}) {
     },
   };
 }
-module.exports = { fixture, SEEDS, seedValid };
+module.exports = { fixture, SEEDS, seedValid, eventValid };

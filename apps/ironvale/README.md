@@ -90,8 +90,34 @@ contracts`, `npm run contracts:check`).
 - `ironvale.bookings.change`: same reservation number, difference settled in
   the original payment method.
 
+- `ironvale.bookings.change` after an operator cancellation: another train on
+  the same date in the same class at no charge.
+
 Points rules are modeled: 36 points per $1 to redeem, 2 points per $1 earned
 on card and eVoucher bookings, children at half fare.
+
+## Events (Infra, `env.apply_event`)
+
+Payloads are in `schemas/events.schema.json`; `examples/scenario.json` is a
+delay. Each event is matched to one train by train number and service date.
+
+- `ironvale.train.delayed`: the train and the confirmed bookings on it show
+  the delay and the estimated times; fares, refunds and balances do not
+  change.
+- `ironvale.train.cancelled`: the train shows as cancelled and cannot be
+  booked; its bookings become `cancelled_by_operator`. Cancelling refunds
+  in full to the original payment method whatever the fare rule (points come
+  back as points, earned points are clawed back); changing moves the trip to
+  another train on the same date in the same class at no charge. This is a
+  modeled rule (see `contribution/dataset.json`).
+- `ironvale.fare.changed`: new searches, bookings and changes use the new
+  fare and sold-out flag; existing bookings keep what they paid.
+
+Train number 0 (25 snapshot rows), no match, more than one match, a departed
+or already cancelled train, or a class the train does not offer change no
+business state: the event commits only a record in `event_records` with the
+refusal code and reason. Core rejects duplicate event ids and events older
+than the run clock; the App also refuses an event id it already recorded.
 
 ## Run locally
 
@@ -100,15 +126,14 @@ Node.js 18 or newer; no package install. From the repository root:
 ```sh
 (cd apps/ironvale && npm run history)
 node --test apps/ironvale/tests/business.test.cjs
+node --test apps/ironvale/tests/runtime.test.cjs   # on the repository runtime Core
 node apps/ironvale/examples/run.cjs
 npm run app:verify -- --app apps/ironvale
 ```
 
 ## Not in this build yet
 
-The three events (`ironvale.train.delayed`, `ironvale.train.cancelled`,
-`ironvale.fare.changed`), the Web Host GUI, the coverage report and the
-layout evidence. No photographs are included: the earlier amtrak.com
+The Web Host GUI, the coverage report and the layout evidence. No photographs are included: the earlier amtrak.com
 photographs were removed and licensed replacements are not in the package.
 
 Amtrak is a trademark of the National Railroad Passenger Corporation, named

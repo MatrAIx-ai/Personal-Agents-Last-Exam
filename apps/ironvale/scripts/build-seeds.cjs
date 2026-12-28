@@ -35,7 +35,7 @@ function start(user, { member, email, opened, travelers, preferences, openingPoi
   const data = {
     schema: 'ironvale.seed.v1', account_id: user.account_id, owner_person_id: user.person_id, provenance: { ...PROVENANCE },
     account: { name: user.name, member_number: member, email, opened_at: opened, points_balance: 0, evoucher_cents: 0 },
-    travelers, preferences, bookings: [], ledger: [],
+    travelers, preferences, bookings: [], ledger: [], train_updates: [], fare_changes: [], event_records: [],
   };
   if (openingPoints) addLedger({ virtual_now: opened }, data, 'points', 'opening_balance', openingPoints, 'Opening points balance of the seed account', null);
   return data;
