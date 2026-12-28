@@ -547,7 +547,7 @@ function renderNav(r) {
 // confirmation), "gone" (a standing page's own record no longer exists, so the page became Not found) or "error" (a
 // refusal, with data-error and data-code; data-kept when a standing page stayed as drawn after a refused read, which the
 // next good read replaces with "Up to date."). In the last two states it stays at the top of the screen while the page is
-// scrolled (position:sticky), so a refusal is seen wherever its button is.
+// scrolled (position:sticky), so a refusal is seen wherever its button is; dropRefusal() takes an old one away ("none").
 function sayState(state, text, code) {
   status.textContent = text; status.dataset.state = state;
   delete status.dataset.error; delete status.dataset.kept;
@@ -560,6 +560,25 @@ const current = () => root.dataset.view === 'not-found' ? sayState('none', '') :
 function fail(error) {
   sayState('error', error.message, error.code || 'error');
   status.dataset.error = 'true';
+}
+// The page's own checks (a field left empty, an amount out of range) write their message beside the form's button. From
+// then on a refusal still on the status line is out of date, so a new attempt, or such a message, takes it away; a page
+// kept after a refused read (data-kept) goes on saying so.
+function dropRefusal() {
+  if (status.dataset.state === 'error' && !status.dataset.kept) sayState('none', '');
+}
+// Writes such a message; with `parts` (the form's button and field) it is brought on screen with them, below a status
+// line held at the top of the screen.
+function ownMessage(node, words, ...parts) {
+  dropRefusal();
+  node.textContent = words;
+  if (parts.length) bringUp(...parts, node);
+}
+function bringUp(...nodes) {
+  for (const n of nodes) n.scrollIntoView({block: 'nearest'});
+  if (getComputedStyle(status).position !== 'sticky') return;
+  const hidden = status.getBoundingClientRect().bottom - Math.min(...nodes.map(n => n.getBoundingClientRect().top));
+  if (hidden > 0) window.scrollBy(0, -hidden);
 }
 function loading(value) {
   root.setAttribute('aria-busy', String(value));
@@ -764,7 +783,7 @@ function formDialog({title, intro, build, submitLabel, submit, refused = ['saved
   const extra = el('div', {class: 'tr-dialog-extra'});
   const form = el('form', {novalidate: '', 'data-form-dialog': '', onsubmit: async e => {
     e.preventDefault();
-    error.textContent = ''; extra.replaceChildren();
+    dropRefusal(); error.textContent = ''; extra.replaceChildren();
     if (location.hash !== dialogHash) {dialogGone = true; dialog.close(); return;}
     const missing = requiredProblem(form);
     if (missing) {error.textContent = missing.message; missing.field.focus(); showFormError(form); return;}
@@ -1223,8 +1242,32 @@ function checkout(show, venue, l, quantity) {
   const belowText = () => 'The total is ' + (moved ? 'now ' : '') + money(q.total_cents) + ', above the maximum of ' + money(cents(max.value)) + ' you entered. Raise the maximum to buy these tickets.';
   const buyError = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
   max.addEventListener('input', () => {typedMax = {key, value: max.value, total: q.total_cents}; moved = false; buyError.textContent = '';});
-  max.addEventListener('change', () => {if (below()) buyError.textContent = belowText();});
-  if (moved && below()) buyError.textContent = belowText();
+  // Leaving the field for Buy brings the message on screen with it: the message moves the button, which can lose the click.
+  max.addEventListener('change', () => {
+    if (!below()) return;
+    ownMessage(buyError, belowText());
+    setTimeout(() => {if (document.activeElement === buy) bringUp(max, buy, buyError);});
+  });
+  if (moved && below()) {
+    // Said again by a redraw, it is no newer than a refusal on the status line.
+    if (main.querySelector('[data-checkout] [data-form-error]')?.textContent === belowText()) buyError.textContent = belowText();
+    else ownMessage(buyError, belowText());
+  }
+  const stop = words => {max.focus(); ownMessage(buyError, words, max, buy);};
+  const buy = can(T.buy) ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'buy', onclick: async () => {
+    dropRefusal(); buyError.textContent = '';
+    if (!String(max.value).trim()) {stop(max.dataset.required); return;}
+    if (!(Number(max.value) >= 0)) {stop('Enter the maximum total as an amount in euros, 0 or more.'); return;}
+    if (cents(max.value) > CAP_CENTS) {stop('Enter a maximum total of at most ' + money(CAP_CENTS) + '.'); return;}
+    if (below()) {stop(belowText()); return;}
+    try {
+      await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)},
+        {quiet: true, next: out => ['Bought ' + plural(quantity, 'ticket') + ' for ' + money(out.purchase.total_cents) + '. Delivery is due by ' + when(out.purchase.deliver_by) + '.', 'purchases']});
+      typedMax = null;
+    } catch (e) {
+      if (e.code === 'price_above_max') {const m = /€[\d,]+\.\d\d/.exec(e.detail || ''); if (m) fail(Object.assign(Error('The total is now ' + m[0] + ', above your maximum. Nothing was charged.'), {code: e.code}));}
+    }
+  }}, 'Buy ' + plural(quantity, 'ticket') + ' for ' + money(q.total_cents)) : '';
   const box = el('section', {class: 'tr-checkout', 'aria-label': 'Checkout', 'data-checkout': l.listing_id},
     checkoutPictures(show, venue, l),
     el('h3', {}, sectionName(l.section_id) + ' · ' + rowSeats(q.seat_ids)), el('p', {class: 'tr-sub'}, plural(quantity, 'ticket') + (quantity === 1 ? '' : ' · ' + (q.adjacent ? 'Seated together' : 'Not side by side')) + ' · sold by ' + (l.own ? 'you' : 'another fan')),
@@ -1238,20 +1281,7 @@ function checkout(show, venue, l, quantity) {
     can(T.buy) ? field('Maximum total I will pay', max, 'If the price rises before you buy, Turnrow charges nothing and tells you the new total.',
       'Enter the most you will pay in all, in euros (the total is ' + money(q.total_cents) + ').') : '',
     can(T.buy) ? buyError : '',
-    can(T.buy) ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'buy', onclick: async () => {
-      buyError.textContent = '';
-      if (!String(max.value).trim()) {buyError.textContent = max.dataset.required; max.focus(); return;}
-      if (!(Number(max.value) >= 0)) {buyError.textContent = 'Enter the maximum total as an amount in euros, 0 or more.'; max.focus(); return;}
-      if (cents(max.value) > CAP_CENTS) {buyError.textContent = 'Enter a maximum total of at most ' + money(CAP_CENTS) + '.'; max.focus(); return;}
-      if (below()) {buyError.textContent = belowText(); max.focus(); return;}
-      try {
-        await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)},
-          {quiet: true, next: out => ['Bought ' + plural(quantity, 'ticket') + ' for ' + money(out.purchase.total_cents) + '. Delivery is due by ' + when(out.purchase.deliver_by) + '.', 'purchases']});
-        typedMax = null;
-      } catch (e) {
-        if (e.code === 'price_above_max') {const m = /€[\d,]+\.\d\d/.exec(e.detail || ''); if (m) fail(Object.assign(Error('The total is now ' + m[0] + ', above your maximum. Nothing was charged.'), {code: e.code}));}
-      }
-    }}, 'Buy ' + plural(quantity, 'ticket') + ' for ' + money(q.total_cents)) : '',
+    buy,
     el('p', {class: 'tr-guarantee'}, el('strong', {}, 'Turnrow guarantee. '), 'Every order is covered: valid tickets delivered on time, or comparable seats or your money back.'));
   return box;
 }
@@ -1334,9 +1364,9 @@ async function showSell(r) {
   const form = el('form', {class: 'tr-steps', novalidate: '', 'data-keep': '', onsubmit: async e => {
     e.preventDefault();
     const a = sellArgs(form);
-    formError.textContent = '';
+    dropRefusal(); formError.textContent = '';
     const problem = sellProblem(a, show);
-    if (problem) {formError.textContent = problem; return;}
+    if (problem) {ownMessage(formError, problem, e.submitter || form.querySelector('[data-action=list]')); return;}
     const ticked = new FormData(form).getAll('ticket');
     try {
       await write(T.create, a, {quiet: true, next: out => ['Listed ' + seatsText(out.listing.seat_ids) + ' at ' + money(out.listing.price_in_effect_cents) + ' each.', 'listings']});
@@ -1381,7 +1411,11 @@ async function showSell(r) {
   form.addEventListener('input', e => {if (e.isTrusted) form.dataset.dirty = ''; clearTimeout(form.timer); form.timer = setTimeout(update, 250);});
   // A message beside the List button follows every change: it names what is still missing, or goes when nothing is. The price
   // is not natively required, so the form's own message names it (the field carries aria-required).
-  for (const type of ['input', 'change']) form.addEventListener(type, () => {if (formError.textContent) formError.textContent = sellProblem(sellArgs(form), show) || '';});
+  for (const type of ['input', 'change']) form.addEventListener(type, () => {
+    if (!formError.textContent) return;
+    const problem = sellProblem(sellArgs(form), show);
+    if (problem) ownMessage(formError, problem); else formError.textContent = '';
+  });
   form.append(
     el('section', {class: 'tr-step'}, el('h3', {}, 'Which tickets?', el('span', {class: 'tr-req'}, ' (required)')), el('p', {class: 'tr-sub'}, 'A listing holds seats from one section and row.'),
       ...[...rows].map(([key, list]) => el('fieldset', {class: 'tr-options'}, el('span', {}, el('strong', {}, seatsText(list.map(k => k.seat_id), {short: true}))),

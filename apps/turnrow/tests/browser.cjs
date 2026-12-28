@@ -3586,6 +3586,116 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await pg.context().close();
     }
 
+    // N. A new message takes the place of an old refusal: after a refused save, the next message the page writes itself (a
+    // field left empty, an amount out of range) is the only one, on screen with its button and covered by nothing. A page
+    // kept after a refused read still says so. One run per width.
+    sequence('f3', 'An old refusal goes when the page writes a new message', null);
+    for (const viewport of [DESKTOP, PHONE]) {
+      const w = viewport.width, h = await host('browser-turnrow-newer-' + w), AT = data('clock.json').initial_time;
+      const read = (name, args = {}) => h.agent.call('turnrow.' + name, args);
+      let n = 0;
+      const market = (op, listing_id, extra) => h.world.apply({event_id: 'f3-market-' + (++n), at: AT, operation: 'market.update', payload: {changes: [{op, listing_id, ...extra}]}});
+      await market('add', 'lst-f3', {listing: {show_id: SC, seller_label: 'Jonas K.', section_id: 'PR', row: '13', seat_ids: ['PR-13-11', 'PR-13-12'], price_per_ticket_cents: 9000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: AT}});
+      const elsewhere = () => market('reprice', 'lst-f3', {price_per_ticket_cents: 9000 - (n + 1) * 10});
+      const mine = (await h.write('turnrow.listings.create', {ticket_ids: ['tk-hg-pr-6-9', 'tk-hg-pr-6-10'], price_per_ticket_cents: 9500, split_rule: 'all_together', delivery_method: 'mobile_transfer'})).listing;
+      const pair = (await read('listings.search', {show_id: SJ, quantity: 2, limit: 5})).listings.find(l => !l.own), total = pair.for_quantity.total_cents;
+      const purchases = (await read('purchases.list')).purchases.length, listings = (await read('my_listings.list')).listings.length;
+      const unchanged = async () => (await read('purchases.list')).purchases.length === purchases && (await read('my_listings.list')).listings.length === listings;
+      const pg = await open(h, viewport), BUY = '[data-action=buy]', LIST = '[data-action=list]', MAX = '[data-checkout] input[name=max_total]', SHOW = '#/show/' + SJ + '/2//' + pair.listing_id;
+      // The status line, and the message `sel` as a person sees it: whether all of it, and its button, is in the viewport
+      // with nothing over it.
+      const look = (sel, button) => pg.evaluate(([sel, button]) => {
+        const st = document.querySelector('#status'), node = document.querySelector(sel), press = document.querySelector(button);
+        const clear = (r, own) => r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && [[r.left + 2, (r.top + r.bottom) / 2], [r.right - 2, (r.top + r.bottom) / 2], [(r.left + r.right) / 2, r.top + 2], [(r.left + r.right) / 2, r.bottom - 2]].every(([x, y]) => {
+          const top = document.elementFromPoint(x, y); return !!top && (top === own || own.contains(top));});
+        const range = document.createRange(); if (node) range.selectNodeContents(node);
+        const lines = node ? [...range.getClientRects()].filter(r => r.width > 0) : [];
+        return {status: st.textContent.trim(), state: st.dataset.state, kept: st.dataset.kept || null, message: node?.textContent || '', seen: lines.length > 0 && lines.every(r => clear(r, node)), button: !!press && clear(press.getBoundingClientRect(), press)};
+      }, [sel, button]);
+      // The button just under the status line, where that line, held at the top of the screen, hides what is above the button.
+      const under = sel => pg.evaluate(sel => {const b = document.querySelector(sel); b.scrollIntoView({block: 'start'}); window.scrollBy(0, -document.querySelector('#status').getBoundingClientRect().height - 4);}, sel);
+      const REFUSED = 'Something changed since this page was loaded', refusedSave = async press => {await elsewhere(); await act(pg, press); await refused(pg, 'stale_version'); await pg.waitForTimeout(350); return look('#status', '#status');};
+      const isRefusal = x => x.state === 'error' && x.status.startsWith(REFUSED) && x.seen;
+      const only = (x, words) => x.message.startsWith(words) && x.seen && x.button && x.status === '';
+      const say = x => '"' + x.message + '" ' + (x.seen ? 'on screen' : 'NOT on screen') + ', status line ' + (x.status ? '"' + x.status + '"' : 'empty');
+
+      await step(pg, 'At ' + w + ' px, on Hertha BSC v SV Darmstadt 98 with the cheapest pair chosen: an Infra market.update makes "Buy" refused; then empty the maximum total and click "Buy" with the button just under the status line. The same, each after its own refused "Buy", with a maximum of -5, of €100,000.01 and of €1.00.',
+        'Each time the refusal goes from the status line, and the checkout\'s own message is the only one, on screen with "Buy" and covered by nothing. Nothing is bought.', async () => {
+        const seen = [];
+        await nav(pg, SHOW);
+        for (const [value, words] of [['', 'Enter the most you will pay'], ['-5', 'Enter the maximum total as an amount'], ['100000.01', 'Enter a maximum total of at most €100,000.00.'], ['1.00', 'The total is ' + money(total)]]) {
+          await pg.fill(MAX, (total / 100).toFixed(2));
+          const first = await refusedSave(() => pg.click(BUY));
+          await pg.fill(MAX, value);
+          // The last is typed and Buy pressed at once: the message comes as the field is left, before the click.
+          if (value !== '1.00') await pg.press(MAX, 'Tab');
+          await under(BUY); await pg.click(BUY);
+          seen.push({value, first: isRefusal(first), words, ...await look('[data-checkout] [data-form-error]', BUY)});
+        }
+        check('N at ' + w + ' px after a refused Buy, a maximum left empty, below 0, too high or below the total gets the only message, on screen with Buy', seen.every(x => x.first && only(x, x.words)) && await unchanged(), seen);
+        return seen.map(x => (x.value || 'empty') + ': ' + say(x)).join('; ') + '; MCP: ' + purchases + ' purchases, as before';
+      });
+      await step(pg, 'At ' + w + ' px, on the same checkout: "Buy", refused in the same way; then type a maximum of €1.00 and leave the field, clicking nothing. Then "Buy" refused once more with the total as the maximum, and the seller raises the price.',
+        'Each time the checkout says that the total is above the maximum, and the old refusal goes: when the field is left, and when the page follows the new price by itself.', async () => {
+        await pg.fill(MAX, (total / 100).toFixed(2));
+        const first = await refusedSave(() => pg.click(BUY));
+        await pg.locator(MAX).focus(); await pg.keyboard.press('ControlOrMeta+a'); await pg.keyboard.type('1.00'); await pg.keyboard.press('Tab');
+        const left = await look('[data-checkout] [data-form-error]', BUY);
+        await pg.fill(MAX, (total / 100).toFixed(2));
+        const second = await refusedSave(() => pg.click(BUY));
+        await market('reprice', pair.listing_id, {price_per_ticket_cents: pair.price_per_ticket_cents + 500});
+        await pg.waitForFunction(() => /^The total is now /.test(document.querySelector('[data-checkout] [data-form-error]')?.textContent || ''), null, {timeout: 10000});
+        const followed = await look('[data-checkout] [data-form-error]', BUY);
+        await market('reprice', pair.listing_id, {price_per_ticket_cents: pair.price_per_ticket_cents});
+        check('N at ' + w + ' px the old refusal goes when the maximum is left below the total, and when the price rises above it', isRefusal(first) && isRefusal(second) && left.message.startsWith('The total is ' + money(total)) && !left.status.startsWith(REFUSED)
+          && followed.message.startsWith('The total is now ') && !followed.status.startsWith(REFUSED) && await unchanged(), {first, left, second, followed});
+        return 'Field left: ' + say(left) + '; price raised: ' + say(followed) + '; MCP: ' + purchases + ' purchases, as before';
+      });
+      await step(pg, 'At ' + w + ' px, on Sell tickets for Ronja Räubertochter with one seat ticked and a price: an Infra market.update makes "List tickets" refused; then untick the seat and click "List tickets" with the button just under the status line. The same with the seat ticked and the price emptied.',
+        'The refusal goes as soon as the form names what is missing, and that message is the only one, on screen with "List tickets" and covered by nothing. Nothing is listed.', async () => {
+        const seen = [], seat = pg.locator('input[name=ticket]').first(), ERROR = 'form.tr-steps [data-form-error]';
+        await nav(pg, '#/sell/' + WP);
+        for (const [name, spoil, words] of [['no seat', () => seat.uncheck(), 'Tick at least one seat to list.'], ['no price', () => pg.fill('input[name=price]', ''), 'Enter a price per ticket.']]) {
+          await seat.check(); await pg.fill('input[name=price]', '20.00');
+          const first = await refusedSave(() => pg.click(LIST));
+          await spoil(); const typed = await look(ERROR, LIST);
+          await under(LIST); await pg.click(LIST);
+          seen.push({name, words, first: isRefusal(first), typed, ...await look(ERROR, LIST)});
+        }
+        check('N at ' + w + ' px after a refused List, no seat and no price get the only message, on screen with List tickets', seen.every(x => x.first && x.typed.message === x.words && x.typed.status === '' && only(x, x.words)) && await unchanged(), seen);
+        return seen.map(x => x.name + ': ' + say(x)).join('; ') + '; MCP: ' + listings + ' listings, as before';
+      });
+      await step(pg, 'At ' + w + ' px, a refused "Delist" on My listings, then "Edit" on the same listing with the price emptied, "Save changes" and Escape. A refused "Buy", then "Set price alert" with no maximum, "Save alert" and Escape.',
+        'Each dialog says what is missing, on screen with its button; the old refusal is gone from the status line then, and stays gone after Escape.', async () => {
+        const seen = [], card = '[data-listing="' + mine.listing_id + '"] ', SAVE = 'dialog [data-action=dialog-submit]';
+        for (const [name, hash, refuse, opener, input, words] of [
+          ['Edit listing', '#/listings', async () => {await pg.click(card + '[data-action=delist]'); await dialog(pg); return refusedSave(() => pg.click('dialog [data-action=dialog-confirm]'));}, card + '[data-action=edit-listing]', 'price', 'Enter a price per ticket.'],
+          ['Set price alert', SHOW, () => refusedSave(() => pg.click(BUY)), '[data-action=set-alert]', 'max', 'Enter the most you will pay per ticket']]) {
+          await nav(pg, hash); const first = await refuse();
+          await pg.click(opener); await dialog(pg); await pg.fill('dialog input[name=' + input + ']', ''); await pg.click(SAVE);
+          const x = await look('dialog [data-form-error]', SAVE);
+          await pg.keyboard.press('Escape'); await pg.waitForSelector('dialog[open]', {state: 'detached'});
+          seen.push({name, words, first: isRefusal(first), ...x, after: (await look('#status', '#status')).status});
+        }
+        const now = (await read('my_listings.list')).listings.find(l => l.listing_id === mine.listing_id);
+        check('N at ' + w + ' px a dialog\'s own message is the only one after a refused button, also once the dialog is closed', seen.every(x => x.first && only(x, x.words) && !x.after.startsWith(REFUSED)) && now.status === 'active' && now.price_per_ticket_cents === 9500 && await unchanged(), seen);
+        return seen.map(x => x.name + ': ' + say(x) + ', after Escape ' + (x.after ? '"' + x.after + '"' : 'empty')).join('; ') + '; MCP: the listing is ' + now.status + ' at ' + money(now.price_per_ticket_cents);
+      });
+      await step(pg, 'At ' + w + ' px, on the checkout: "Refresh" while the Host answers turnrow.shows.get with 400 (planted), so the page stays as drawn; then a maximum of €1.00 and "Buy" with the button just under the status line.',
+        'The status line still says that the page shows what was read before, and the checkout\'s message is on screen with "Buy", not under that line.', async () => {
+        await nav(pg, SHOW);
+        const used = await plant(pg, {tool: 'turnrow.shows.get', call: [[400, 'Unreadable request']]});
+        await click(pg, '[data-action=refresh]'); await unplant(pg);
+        const before = await look('#status', '#status');
+        await pg.fill(MAX, '1.00'); await under(BUY); await pg.click(BUY);
+        const x = await look('[data-checkout] [data-form-error]', BUY);
+        check('N at ' + w + ' px a page kept after a refused read still says so, and the checkout\'s message is not under that line', used.call >= 1 && before.kept === 'true' && before.status.endsWith('The page shows what was read before.') && x.status === before.status && x.kept === 'true'
+          && x.message.startsWith('The total is ' + money(total)) && x.seen && x.button && (await pg.evaluate(() => document.documentElement.scrollWidth)) <= w && await unchanged(), {before, x});
+        return say(x) + '; MCP: ' + purchases + ' purchases, as before';
+      });
+      await pg.context().close();
+    }
+
     // C. A write still pending while the person goes on: the header Refresh, another page, a stale delete. Whichever of
     // the write and the page change finishes last releases the page; until the write has answered every frame says
     // "Saving…", the page stays busy, its buttons and the header Refresh stay off, and "Up to date." is never said in
