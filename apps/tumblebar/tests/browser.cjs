@@ -74,8 +74,11 @@ instance(async({host,snapshot,agent,admin,load})=>{
     await action(()=>tile(1,7).click(),'selected','coin');
     await action(()=>tile(1,7).dblclick(),'collected','collect');
     assert.equal((await read()).coins,145);
+    // The original bubble sequence is a portrait recording.
+    if (comparison) await page.setViewportSize({width:360,height:778});
     await action(()=>tile(2,6).tap(),'Choose an option','quote');
     await action(()=>click('Skip'),'skipped','skip');
+    if (comparison) await page.setViewportSize(viewport);
     assert.equal((await read()).diamonds,30);
     const reload=async data=>{
       assert.equal((await load(data)).status,'ready');
