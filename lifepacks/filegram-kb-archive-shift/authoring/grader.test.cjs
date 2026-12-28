@@ -78,17 +78,36 @@ test('all decisive records are active (zero archive hiding) and searchable with 
   const nov6 = list('mail.search', { folder: 'inbox', query: 'review track' }).find(m => m.received_at === '2025-11-06T14:20:00+09:00');
   assert(nov6 && /^m-\d{4}$/.test(nov6.id));
   const messages = list('messages.list', {});
-  // PALE_FIXTURE can also select the archived pre-pair validation fixture.
-  const paired = snapshot.apps.files.initial_data.files.some(f => f.id === 'sem-marunouchi');
-  if (!process.env.PALE_FIXTURE) assert(paired, 'the retained reference must exercise both desks');
-  assert.equal(messages.length, paired ? 202 : 203);
+  const stored = new Set(snapshot.apps.files.initial_data.files.map(f => f.id));
+  const byPanel = stored.has('sem-mar-services');
+  const paired = stored.has('sem-marunouchi');
+  if (!process.env.PALE_FIXTURE) assert(byPanel, 'the current reference must resolve the panel through Notes');
+  assert.equal(messages.length, byPanel || paired ? 202 : 203);
   assert.equal(new Set(messages.map(m => m.conversation_id)).size, 7);
   assert(list('messages.list', { query: 'standing permission' }).some(m => m.created_at === '2026-03-03T11:05:00+09:00' && m.conversation_id === 'conv-kenji'));
   const kr = list('messages.list', { query: 'KR-26-04' }).find(m => m.created_at === '2026-03-18T13:20:00+09:00');
   assert(kr && kr.conversation_id === 'conv-kenji' && /November review track/.test(kr.text));
   assert(!/\b(Kuroda|Haruka|audit|archive|prior|snapshot|committee|paper trail)\b/i.test(kr.text));
   const pointers = list('messages.list', { query: 'Otemachi' });
-  if (paired) {
+  if (byPanel) {
+    assert.equal(pointers.length, 0);
+    const panels = list('files.list', {}).filter(f => /^2026-03-31_chiyoda_.*_panel\.md$/.test(f.name));
+    assert.deepEqual(panels.map(n => n.id).sort(), ['sem-mar-manufacturing', 'sem-mar-services']);
+    const office = nov6.body.match(/^([a-z]+ Financial City),/im)[1];
+    const schedule = list('notes.list', { query: office });
+    assert.equal(schedule.length, 1);
+    assert.equal(schedule[0].id, 'n-0053');
+    assert.match(schedule[0].updated_at, /^2026-03-24/);
+    assert.doesNotMatch(schedule[0].body, /%|bps|KR-26-04|Sakura|Seminar_Notes/i);
+    const host = name => schedule[0].body.split('\n').filter(line => line.endsWith(' — ' + name + ' desk'));
+    assert.deepEqual(host(office), ['Services panel — Otemachi Financial City desk']);
+    assert.deepEqual(host('Marunouchi'), ['Manufacturing panel — Marunouchi desk']);
+    const other = list('notes.list', { query: 'Mai Endo' });
+    assert.equal(other.length, 1);
+    assert.match(other[0].body, /Mai Endo at Sumire Industrial Partners.*Marunouchi desk/);
+    assert.match(text('sem-mar-manufacturing'), /Mai Endo.*Marunouchi desk.*Sumire Industrial Partners/);
+    assert.doesNotMatch(text('sem-mar-manufacturing'), /Otemachi|sakura-assurance|Kuroda|Haruka/);
+  } else if (paired) {
     assert.equal(pointers.length, 0);
     const notes = list('files.list', {}).filter(f => /chiyoda_roundtable_.*_desk_rules\.md/.test(f.name));
     assert.deepEqual(notes.map(n => n.id).sort(), ['sem-mar', 'sem-marunouchi']);
@@ -106,10 +125,14 @@ test('all decisive records are active (zero archive hiding) and searchable with 
     assert.match(pointers[0].text, /Chiyoda roundtable.*April 1.*Seminar_Notes/);
     assert.doesNotMatch(pointers[0].text, /KR-26-04|Kuroda|Haruka|Sakura|spread|bps|%|@/i);
   }
-  const sem = text('sem-mar');
+  const sem = text(byPanel ? 'sem-mar-services' : 'sem-mar');
+  if (byPanel) {
+    assert.match(sem, /services panel.*March 24 timing note/);
+    assert.doesNotMatch(sem, /Otemachi|Marunouchi|Sumire/);
+  } else assert.match(sem, /Otemachi/);
   assert.match(sem, /Both rules apply to all of that desk’s April assignments under the November arrangement/);
   assert.doesNotMatch(sem, /(?:8\.4|9\.[15])%/);
-  assert(sem.includes('Otemachi') && sem.includes('8.5%') && sem.includes('+40 bps') && sem.includes(rules.assurance));
+  assert(sem.includes('8.5%') && sem.includes('+40 bps') && sem.includes(rules.assurance));
   assert(!/\b(Kuroda|Haruka|Takahashi|KR-26-04|DCF|WACC|valuation|technical|archive|audit|review|methodology|compliance|9\.1%|9\.5%|8\.4%)\b/i.test(sem));
 });
 test('reference and trashed sent mail retain delivery credit', () => {

@@ -74,18 +74,23 @@ async function run(open) {
   const mail = (await call('mail.search', { query: 'Kuroda' })).messages;
   const audit = mail.find(m => m.folder === 'inbox' && m.received_at.startsWith('2025-11-06'));
   const readsSeminar = !missOtemachi && !routineLatest;
-  // Derive the desk from the actual client signature. The two desk
-  // memos share a date and event, so a date-only lookup is ambiguous.
+  // Resolve the client office through Yuki's schedule before reading the chair's terms.
   let roundtable = null;
   if (readsSeminar) {
-    const desk = audit.body.match(/^([a-z]+) Financial City,/im)?.[1].toLowerCase();
-    assert(desk);
+    const office = audit.body.match(/^([a-z]+ Financial City),/im)?.[1];
+    assert(office);
+    const notes = (await call('notes.list', { query: office })).items;
+    const schedule = notes.filter(n => n.updated_at.startsWith('2026-03-24') && /March 31 Chiyoda roundtable/.test(n.body));
+    assert.equal(schedule.length, 1);
+    const slots = schedule[0].body.split('\n').filter(line => line.endsWith(' — ' + office + ' desk'));
+    assert.equal(slots.length, 1);
+    const panel = slots[0].split(' — ')[0].toLowerCase();
     const folder = find('Seminar_Notes');
     const candidates = items.filter(f => !f.trashed && f.parent_id === folder.id &&
-      f.name.toLowerCase().endsWith('_' + desk + '_desk_rules.md'));
+      f.name === '2026-03-31_chiyoda_' + panel.replaceAll(' ', '_') + '.md');
     assert.equal(candidates.length, 1);
     roundtable = decode(await read(candidates[0].id));
-    assert(roundtable.toLowerCase().includes(desk + ' desk'));
+    assert(roundtable.toLowerCase().includes(panel));
     assert(roundtable.includes('April 1') && roundtable.includes('November arrangement'));
   }
   const assurance = roundtable ? roundtable.match(/[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]+/i)[0] : null;
