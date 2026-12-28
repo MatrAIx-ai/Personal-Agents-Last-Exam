@@ -3023,19 +3023,19 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         }
         return said;
       }));
-    await step(rp, 'At 1360 and 390 px, with the background check running: a Save on Settings is refused with Tokyo chosen, which the assistant had saved too; the assistant then saves Kolkata; wait 7 s and Save. Then tick two drops in the Accept dialog; it is refused; the assistant drops one of the two; wait 7 s, open the dialog and accept.',
+    await step(rp, 'At 1360 and 390 px, with the background check running: a Save on Settings is refused with Berlin chosen, which the assistant had saved too; the assistant then saves Chicago; wait 7 s and Save. Then tick two drops in the Accept dialog; it is refused; the assistant drops one of the two; wait 7 s, open the dialog and accept.',
       'In both waits nothing on the page changes. The next Save then names what was lost: the time zone, and the player who has gone; the other drop stays ticked.', () =>
       atBoth('A choice said to be kept stays while the page waits, and is named by the next refusal when it was lost', async expect => {
         const {account_id: id} = await accountNow();
         await go(rp, '#/settings');
-        await rp.selectOption('select[name=time_zone]', 'Asia/Tokyo');
-        await assistantDoes('tallyhorn.account.update', {id, patch: {time_zone: 'Asia/Tokyo'}});
+        await rp.selectOption('select[name=time_zone]', 'Europe/Berlin');
+        await assistantDoes('tallyhorn.account.update', {id, patch: {time_zone: 'Europe/Berlin'}});
         expect('Settings, first refusal', await saveIsRefused('[data-action=save-settings]'), REFUSED + KEPT_ALL);
-        await assistantDoes('tallyhorn.account.update', {id, patch: {time_zone: 'Asia/Kolkata'}});
+        await assistantDoes('tallyhorn.account.update', {id, patch: {time_zone: 'America/Chicago'}});
         await rp.waitForTimeout(7000);
-        expect('Settings, after 7 s', await fieldNow('select[name=time_zone]') + ' ' + await text(rp, '#status'), 'Asia/Tokyo ' + REFUSED + KEPT_ALL);
+        expect('Settings, after 7 s', await fieldNow('select[name=time_zone]') + ' ' + await text(rp, '#status'), 'Europe/Berlin ' + REFUSED + KEPT_ALL);
         const zone = await saveIsRefused('[data-action=save-settings]');
-        expect('Settings, second refusal', zone + ' ' + await fieldNow('select[name=time_zone]'), REFUSED + ' “Time zone” was changed elsewhere and now shows the saved value, not your choice.' + NONE_KEPT + ' Asia/Kolkata');
+        expect('Settings, second refusal', zone + ' ' + await fieldNow('select[name=time_zone]'), REFUSED + ' “Time zone” was changed elsewhere and now shows the saved value, not your choice.' + NONE_KEPT + ' America/Chicago');
         const [x, y] = await glassOffer('to-glass-wait');
         await go(rp, '#/trades');
         await openAccept('to-glass-wait'); await tickDrops([x, y]);
@@ -3369,6 +3369,34 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         expect('during the background check', background, 'venn, focused');
         await rp.unroute('**/api/call', slow);
         return 'After Refresh "' + refreshed + '", after the background check "' + background + '".';
+      }));
+    // A sentence that takes several lines pushes the page down instead of running into it; a short one keeps its height.
+    await step(rp, 'At 1360 and 390 px: on My Team choose Bench for Silas Renner, who is in UTIL1, without moving him; then move Dario Venn to UTIL1. On Alerts type a margin for a new close-game alert and leave the cursor in it; the assistant adds an alert.',
+      'The status line says that the lineup was saved and that Silas Renner\'s choice was not kept, then that something changed elsewhere and the choice is kept. Each sentence ends above the page\'s content, on several lines at 390 px. "Up to date." keeps the line at 30 px.', () =>
+      atBoth('A sentence on the status line that takes several lines at 390 px ends above the page\'s content, and a short one keeps the line at 30 px', async (expect, w) => {
+        const measure = () => rp.evaluate(() => {
+          scrollTo(0, 0);
+          const s = document.querySelector('#status'), words = document.createRange(); words.selectNodeContents(s);
+          const rects = [...words.getClientRects()], gap = document.querySelector('#page').getBoundingClientRect().top - Math.max(...rects.map(r => r.bottom));
+          return {lines: new Set(rects.map(r => Math.round(r.top))).size, ends: gap >= 0 ? 'above the page' : Math.round(-gap) + ' px into the page', height: s.getBoundingClientRect().height};
+        });
+        const long = async what => { const m = await measure(); expect(what, m.ends + (w === 390 && m.lines < 2 ? ', on one line' : ''), 'above the page'); return m.lines + (m.lines === 1 ? ' line' : ' lines'); };
+        await go(rp, '#/team');
+        expect('Up to date., the height', await text(rp, '#status') + ' ' + (await measure()).height, 'Up to date. 30');
+        await rp.selectOption('tr[data-player="Silas Renner"] select[name=move]', {label: 'Bench'});
+        await rp.selectOption('tr[data-player="Dario Venn"] select[name=move]', 'UTIL1');
+        await rp.click('tr[data-player="Dario Venn"] [data-action=move]');
+        await soft(statusIs(rp, 'is no longer offered and was not kept.'));
+        const saved = await text(rp, '#status'), savedOn = await long('the save');
+        expect('the save, its sentence', /^Lineup saved\. Silas Renner moved to the bench\. “Move Silas Renner to Bench” is no longer offered and was not kept\.$/.test(saved), true);
+        await go(rp, '#/alerts');
+        await rp.locator('select[name=kind]').last().selectOption('close_game');
+        await rp.locator('input[name=margin]').last().fill('7');
+        await assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-uta'});
+        await soft(statusIs(rp, 'Something changed elsewhere'));
+        const kept = await text(rp, '#status'), keptOn = await long('the kept choice');
+        expect('the kept choice, its sentence', kept.startsWith('Something changed elsewhere since this page was shown. What you have chosen here is kept;'), true);
+        return saved + ' (' + savedOn + ') ' + kept + ' (' + keptOn + ')';
       }));
     await rp.close();
 

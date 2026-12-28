@@ -70,7 +70,7 @@ body{background:var(--th-bg);color:var(--th-ink);font:15px/1.45 system-ui,-apple
 .th-nav a{color:#c9d6de;text-decoration:none;padding:8px 8px;white-space:nowrap;border-bottom:3px solid transparent;font-weight:600;font-size:14px}
 .th-nav a[aria-current=page]{color:#fff;border-color:var(--th-brand-2)}
 .th-nav .sep{border-left:1px solid #3a4c58;margin:8px 4px}
-#status{margin:0;padding:6px 16px;font-size:13px;background:#e3ecf0;color:var(--th-muted)}
+#status{height:auto;min-height:30px;margin:0;padding:6px 16px 4.5px;font-size:13px;background:#e3ecf0;color:var(--th-muted)}
 #status[data-error]{background:#fbe9e7;color:var(--th-bad);font-weight:600}
 #status[data-error],#status[data-note]{position:sticky;top:0;z-index:5}
 .page{padding:14px 16px 40px}
