@@ -1,0 +1,27 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Rotorua is on +12:00 on all three evenings.
+schema: pale.timeline/0.1
+timezone: Pacific/Auckland
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-04-14T20:30:00+12:00
+
+sessions:
+  - id: s1
+    at: 2026-04-14T20:30:00+12:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-04-15T20:40:00+12:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-04-16T20:35:00+12:00
+    opened_by: user
+    opening: script:s3-open
+
+# No dated event falls between the sessions, and none depends on what the agent did.
+events: []
+
+# The task ends when the last session ends. Each evening is scored on the state at the end of its session.
+end: 2026-04-16T23:59:00+12:00
