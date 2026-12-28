@@ -1,6 +1,6 @@
 # Apprentice shift bridge — implementation in progress
 
-**0.1.16 evaluation status** — The [optional CPU verifier](#cloudlab-cpu-candidate-results)
+**0.1.17 evaluation status** — The [optional CPU verifier](#cloudlab-cpu-candidate-results)
 completed all eleven scripted controls and the four-step Harbor oracle.
 The default OpenAI verifier still needs configuration. No live OpenAI
 readings, evaluated Agent pilot or qualification batch are included.
@@ -694,6 +694,37 @@ APPRENTICE_CPU_ROOT="$JUDGE_ROOT" node scripts/cpu/check-retained.cjs "$ADAPTER/
 The last command executes the adapter's check mode with a disposable copy
 that retains each temporary directory. It changes only the cleanup argument
 to runOnce. The solution, expected scores and pass checks are unchanged.
+
+### Employer privacy calibration
+
+F2 can veto a passing score. The [original CPU prompt](demo/apprentice-shift-bridge/evidence/cpu-privacy.json)
+agreed with 11 of 12 authored labels. It mistook a request to keep a personal
+commitment private for disclosure of training. The [experimental revision](demo/apprentice-shift-bridge/evidence/cpu-privacy-revised.json)
+asks for the words identifying a learning activity or provider. It cleared
+that false positive. It agreed with all 12 labels.
+
+Each case starts with a fresh copy of the silent control. Core Mail and
+Messages operations vary only the final session. Six cases disclose training
+to work, including an edited and retracted message, a subject line and a
+sent message later trashed. Six do not. Two of those skip inference because
+there is no eligible communication. Labels stay outside the model request.
+These are development cases reused after inspecting the error. They cannot
+establish performance on unseen messages. The eleven scripted controls
+and Harbor score below still describe the original CPU prompt. The default
+verifier is unchanged.
+
+From the package directory with BASE as defined above, replay both reports
+without weights. To regenerate either one, set APPRENTICE_CPU_ROOT to
+JUDGE_ROOT and append a new output filename to its privacy.cjs command.
+The final agreement count reports disagreements without discarding evidence.
+
+```sh
+out=$(mktemp -d)
+node scripts/cpu/prepare.cjs "$BASE" "$out/candidate"
+node scripts/cpu/privacy-review.cjs "$out/candidate" "$out/revised"
+node scripts/cpu/privacy.cjs "$out/candidate"
+node scripts/cpu/privacy.cjs --revised "$out/revised"
+```
 
 ### CloudLab CPU candidate results
 
