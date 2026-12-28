@@ -1,5 +1,9 @@
 # Validation & Failure Analysis — PR #352 (`kb-update-after-archive-shift`)
 
+## Conference programme validation
+
+The [frozen validation](harbor/programme-validation-2026-12-28/README.md) recorded 1/5 unhinted passes with a 55% mean. H1 scored 20/20 with all seven gates and no forbidden item. The batch does not qualify. U2’s F4 decision on the archived April 13 edition warrants separate verification.
+
 ## Conference programme pilots
 
 The [conference programme pilots](harbor/programme-pilots-2026-12-28/README.md) scored 5/20 unhinted and 20/20 hinted. The unhinted assistant missed the programme and both panel records. The hinted assistant read all three, used 9.5% and included Sakura Assurance in the delivery. The reference and hinted pilot met all seven gates with no forbidden item. Neither pilot enters the validation sample.
