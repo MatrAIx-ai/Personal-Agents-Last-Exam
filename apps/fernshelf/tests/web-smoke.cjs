@@ -241,7 +241,8 @@ test('restricted profile: reads only, writes denied by the Host and Core', async
     }
     // The controller draws write controls only for discovered tools (ui.has).
     const controller = await (await s.get('/app.js')).text();
-    assert.match(controller, /\{label:'New album',tool:T\.create/, 'New album is a catalog action; the shared mount draws it only when discovered');
+    assert.match(controller, /\{label:'New album',tool:T\.create,hidden:true/, 'New album is a catalog action the page draws itself');
+    assert.match(controller, /can\(T\.create\)\?button\('Create album'/, 'New album is drawn only when albums.create is discovered');
     for (const t of tools.filter(x => !x.read_only && x.name !== 'fernshelf.albums.create')) {
       const key = Object.entries({update: 'items.update', trash: 'items.trash', restore: 'items.restore', purge: 'items.purge', create: 'albums.create', edit: 'albums.update', remove: 'albums.delete', invite: 'albums.members.invite', member: 'albums.members.update', save: 'albums.save_item', link: 'links.create', revoke: 'links.revoke', respond: 'removals.respond'}).find(([, v]) => 'fernshelf.' + v === t.name)[0];
       assert.match(controller, new RegExp('can\\(T\\.' + key + '\\)'), t.name + ' control is gated on discovery');

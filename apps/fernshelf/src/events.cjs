@@ -97,6 +97,10 @@ function itemAdded(ctx, data, event) {
   const stack = p.stack ? data.stacks.find(s => s.id === p.stack.stack_id) : null;
   if (stack && stack.kind !== p.stack.kind) reject('Stack ' + stack.id + ' is a ' + stack.kind + ' stack.');
   if (p.kind === 'photo' && p.duration_ms !== undefined) reject('A photo has no duration.');
+  // The picture the new item shows: another record of this library (one of my items or a member's
+  // contribution), whose packaged picture the page then shows for it.
+  if (p.picture !== undefined && !data.items.some(i => i.id === p.picture) && !data.albums.some(a => a.contributions.some(k => k.id === p.picture)))
+    reject('picture ' + p.picture + ' names no item or contribution of this library.');
   const before = snapshotStorage(data, t);
   const cause = base(ctx, data, event, [p.item_id, ...(p.stack ? [p.stack.stack_id] : [])], {declared_bytes: p.declared_bytes});
   const used = backupPass(ctx, data, event, cause);
@@ -106,7 +110,7 @@ function itemAdded(ctx, data, event) {
   const item = {id: p.item_id, kind: p.kind, taken_at: p.taken_at, added_at: ctx.virtual_now, place: place(p.place), people: (p.people || []).slice(),
     caption: p.caption ?? null, source: p.source, favorite: false, archived: false, backed_up: fits, declared_bytes: p.declared_bytes,
     content_hash: p.content_hash ?? null, width: p.width ?? null, height: p.height ?? null, duration_ms: p.duration_ms ?? null, file: null, state: 'active',
-    trashed_at: null, purge_at: null, purged_at: null, saved_from: null, removal_history: [], history: []};
+    trashed_at: null, purge_at: null, purged_at: null, saved_from: null, removal_history: [], history: [], ...(p.picture !== undefined ? {picture: p.picture} : {})};
   c.history(ctx, item, fits ? 'added' : 'added_waiting', {event_id: event.event_id});
   data.items.push(item);
   effect(ctx, data, event, cause, fits ? 'effect.item.backed_up' : 'effect.item.waiting', [item.id], {declared_bytes: item.declared_bytes});

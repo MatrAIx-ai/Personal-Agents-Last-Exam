@@ -49,8 +49,8 @@ const SAY={
  invalid_window:'Choose a time in the future.',
  invalid_state:'This has already changed (for example it was already answered, moved to the trash or ended). Refresh to see it as it is now.',
  invalid_arguments:'That change could not be made as entered. Check the fields and try again.',
- stale_version:'Something changed in the library since this was opened. Close it, refresh and try again.',
- idempotency_conflict:'Something changed in the library since this was opened. Close it, refresh and try again.',
+ stale_version:'The library kept changing while this was being saved, so nothing was saved. Try again.',
+ idempotency_conflict:'This change was already sent with different details. Try again.',
  permission_denied:'This action is not available in this session.',
  not_available:'This is not available in this session.'
 };
@@ -58,7 +58,7 @@ const SAY={
 const plain=m=>typeof m==='string'&&!/\b(?:it|al|ln|rr|ct|pl|st|vw|ntf|person|img)-[\w-]+|\d{4}-\d\d-\d\dT|confirm: true|patch|_ids?\b/.test(m);
 const say=e=>(['invalid_arguments','invalid_window'].includes(e?.code)&&plain(e.message)?e.message:SAY[e?.code])||(/locked/i.test(e?.message||'')?'The library is busy for a moment. Try again.':/fetch|network/i.test(e?.message||'')?'The connection was interrupted. Try again; nothing is done twice.':e?.message||'Something went wrong.');
 // A refusal outside a dialog is shown as an error banner under the search bar (the status line).
-const fail=e=>ui.error(Error(say(e)));
+const fail=e=>ui.error(Error(e?.say||say(e)));
 // The shared schema forms show a refusal's message as it came; this page replaces it with its own
 // sentence as soon as the form marks the error with its code.
 new MutationObserver(list=>{for(const m of list){const t=m.target;if(t.classList?.contains('form-error')&&t.dataset.code&&!t.closest('.fs-dialog'))t.textContent=say({code:t.dataset.code,message:t.textContent});}})
@@ -97,6 +97,7 @@ function watchStatus(){
  const st=document.querySelector('#status');if(!st||st.dataset.fsWatched)return;st.dataset.fsWatched='1';
  // A view read that finishes just after the confirmation (the page reading again) keeps it in place.
  const sync=()=>{if(!st.dataset.error&&QUIET.includes(st.textContent)&&shown&&Date.now()<shown.until&&st.textContent!==shown.text){st.textContent=shown.text;return;}
+  if(st.dataset.error)refreshOffer(st,()=>closeViewer());
   st.classList.toggle('fs-show',!st.dataset.error&&!QUIET.includes(st.textContent)&&st.dataset.dropped!==st.textContent);};
  new MutationObserver(sync).observe(st,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-error']});sync();
 }
@@ -132,14 +133,15 @@ const iconButton=(kind,label,onclick,cls='')=>{const b=el('button',{type:'button
 // image file that fernshelf.items.read returns for the 64 items that carry one (the preview is the
 // same file, so it is shown at once and replaced by the bytes when the read answers), and the
 // preview at its natural size for every other item. An item the reference library does not hold
-// (one an event adds during a task) has no preview and shows a placeholder tile with its type.
+// shows the picture of the record its `picture` field names (the photo the event that added it
+// named, or the contribution a saved copy came from); an added item whose event named none shows
+// one of the packaged photographs, chosen from its ID, so no tile is ever an empty box.
 const PREVIEWS=new Set(["ct-june-0001","ct-june-0002","ct-nico-0001","ct-nico-0002","ct-omar-0004","ct-omar-0005","ct-omar-0006","ct-omar-0007","ct-sam-0001","ct-sam-0002","ct-sam-0003","ct-sam-0004","ct-theo-0001","ct-theo-0002","ct-theo-0004","ct-theo-0005","it-2406-0101","it-2406-0102","it-2406-0103","it-2406-0461","it-2406-0462","it-2406-0463","it-2407-0104","it-2407-0105","it-2407-0106","it-2407-0414","it-2407-0432","it-2408-0107","it-2408-0108","it-2408-0109","it-2408-0110","it-2408-0111","it-2408-0112","it-2408-0464","it-2408-0465","it-2409-0113","it-2409-0114","it-2409-0115","it-2409-0116","it-2409-0117","it-2409-0118","it-2409-0119","it-2409-0120","it-2409-0121","it-2409-0122","it-2409-0123","it-2409-0124","it-2409-0397","it-2409-0415","it-2409-0433","it-2409-0466","it-2409-0467","it-2409-0468","it-2409-0469","it-2410-0125","it-2410-0126","it-2410-0127","it-2410-0128","it-2410-0129","it-2410-0130","it-2410-0131","it-2410-0132","it-2410-0453","it-2410-0454","it-2410-0455","it-2410-0456","it-2410-0457","it-2410-0458","it-2410-0459","it-2410-0460","it-2410-0470","it-2410-0471","it-2411-0133","it-2411-0134","it-2411-0135","it-2411-0136","it-2411-0137","it-2411-0138","it-2411-0139","it-2411-0140","it-2411-0141","it-2411-0142","it-2411-0143","it-2411-0144","it-2411-0145","it-2411-0146","it-2411-0147","it-2411-0148","it-2411-0149","it-2411-0150","it-2411-0151","it-2411-0152","it-2411-0153","it-2411-0154","it-2411-0155","it-2411-0398","it-2411-0416","it-2411-0434","it-2411-0472","it-2411-0473","it-2411-0474","it-2411-0475","it-2411-0476","it-2411-0477","it-2411-0478","it-2412-0156","it-2412-0157","it-2412-0158","it-2501-0159","it-2501-0160","it-2501-0161","it-2501-0162","it-2501-0163","it-2501-0164","it-2501-0165","it-2501-0166","it-2501-0167","it-2501-0168","it-2501-0399","it-2501-0417","it-2501-0479","it-2501-0480","it-2502-0169","it-2503-0170","it-2503-0171","it-2503-0172","it-2503-0173","it-2503-0174","it-2503-0175","it-2503-0176","it-2503-0177","it-2503-0178","it-2503-0179","it-2503-0180","it-2503-0181","it-2503-0182","it-2503-0183","it-2503-0184","it-2503-0185","it-2503-0186","it-2503-0187","it-2503-0188","it-2503-0189","it-2503-0190","it-2503-0191","it-2503-0192","it-2503-0193","it-2503-0194","it-2503-0195","it-2503-0196","it-2503-0400","it-2503-0418","it-2503-0481","it-2503-0482","it-2503-0483","it-2503-0484","it-2503-0485","it-2504-0197","it-2504-0198","it-2504-0199","it-2504-0200","it-2504-0201","it-2504-0202","it-2504-0203","it-2504-0204","it-2504-0205","it-2504-0206","it-2504-0207","it-2504-0208","it-2504-0209","it-2504-0210","it-2504-0211","it-2504-0212","it-2504-0213","it-2504-0214","it-2504-0215","it-2504-0216","it-2504-0217","it-2504-0218","it-2504-0219","it-2504-0220","it-2504-0221","it-2504-0222","it-2504-0223","it-2504-0224","it-2504-0225","it-2504-0226","it-2504-0227","it-2504-0228","it-2504-0229","it-2504-0230","it-2504-0231","it-2504-0232","it-2504-0233","it-2504-0234","it-2504-0235","it-2504-0236","it-2504-0237","it-2504-0238","it-2504-0239","it-2504-0240","it-2504-0241","it-2504-0242","it-2504-0243","it-2504-0244","it-2504-0245","it-2504-0246","it-2504-0247","it-2504-0248","it-2504-0249","it-2504-0401","it-2504-0419","it-2504-0486","it-2504-0487","it-2504-0488","it-2504-0490","it-2504-0491","it-2504-0492","it-2505-0250","it-2505-0251","it-2505-0252","it-2505-0253","it-2505-0254","it-2505-0255","it-2505-0256","it-2505-0258","it-2505-0259","it-2505-0261","it-2505-0262","it-2505-0264","it-2505-0266","it-2505-0267","it-2505-0268","it-2505-0269","it-2505-0270","it-2505-0271","it-2505-0272","it-2505-0273","it-2505-0274","it-2505-0275","it-2505-0276","it-2505-0277","it-2505-0278","it-2505-0279","it-2505-0280","it-2505-0281","it-2505-0282","it-2505-0283","it-2505-0284","it-2505-0402","it-2505-0403","it-2505-0420","it-2505-0421","it-2505-0493","it-2505-0494","it-2505-0495","it-2505-0496","it-2505-0497","it-2506-0285","it-2506-0286","it-2506-0287","it-2506-0288","it-2506-0289","it-2506-0498","it-2507-0290","it-2507-0291","it-2507-0292","it-2507-0293","it-2507-0294","it-2507-0404","it-2507-0422","it-2508-0295","it-2508-0296","it-2509-0297","it-2509-0298","it-2509-0299","it-2509-0300","it-2509-0301","it-2509-0499","it-2510-0302","it-2510-0303","it-2510-0304","it-2510-0305","it-2510-0307","it-2510-0405","it-2510-0423","it-2510-0500","it-2511-0309","it-2511-0311","it-2511-0312","it-2511-0501","it-2512-0313","it-2512-0314","it-2512-0315","it-2512-0316","it-2512-0317","it-2512-0406","it-2512-0424","it-2601-0319","it-2601-0320","it-2601-0435","it-2601-0445","it-2602-0321","it-2602-0436","it-2602-0446","it-2603-0323","it-2603-0324","it-2603-0325","it-2603-0327","it-2603-0328","it-2603-0407","it-2603-0425","it-2603-0437","it-2603-0447","it-2603-0502","it-2604-0329","it-2604-0330","it-2604-0331","it-2604-0332","it-2604-0333","it-2604-0334","it-2604-0335","it-2604-0336","it-2604-0338","it-2604-0408","it-2604-0426","it-2604-0438","it-2604-0448","it-2605-0340","it-2605-0341","it-2605-0343","it-2605-0344","it-2605-0345","it-2605-0346","it-2605-0347","it-2605-0348","it-2605-0349","it-2605-0409","it-2605-0427","it-2605-0439","it-2605-0449","it-2606-0350","it-2606-0352","it-2606-0353","it-2606-0355","it-2606-0440","it-2606-0450","it-2607-0356","it-2607-0357","it-2607-0358","it-2607-0410","it-2607-0428","it-2607-0441","it-2607-0451","it-2608-0359","it-2608-0360","it-2608-0361","it-2608-0362","it-2608-0364","it-2608-0411","it-2608-0429","it-2608-0442","it-2608-0452","it-2609-0366","it-2609-0368","it-2609-0443","it-2610-0369","it-2610-0370","it-2610-0371","it-2610-0372","it-2610-0373","it-2610-0374","it-2610-0375","it-2610-0376","it-2610-0377","it-2610-0378","it-2610-0379","it-2610-0380","it-2610-0381","it-2610-0382","it-2610-0383","it-2610-0384","it-2610-0385","it-2610-0386","it-2610-0387","it-2610-0388","it-2610-0389","it-2610-0390","it-2610-0391","it-2610-0412","it-2610-0413","it-2610-0430","it-2610-0431","it-2610-0444","it-2610-0949","it-2611-0392","it-2611-0393","it-2611-0394","it-2611-0395","it-2611-0489","it-2611-0503","it-2611-0504","it-2611-0505","it-2611-0506","it-2611-0507","it-2611-0508","it-2611-0509","it-2611-0510","it-2611-0511","it-2611-0512","it-2611-0513","it-2611-0514","it-2611-0515","it-2611-0516","it-2611-0931","it-2611-0932","it-2611-0933","it-2611-0934","it-2611-0935","it-2611-0936","it-2611-0937","it-2611-0940","it-2611-0941","it-2611-0942","it-2611-0943","it-2611-0950","it-2611-0952","it-2611-0955","it-2611-0957","it-2611-0960","it-2612-0517","it-2612-0518","it-2612-0519","it-2612-0520","it-2612-0521","it-2612-0522","it-2612-0523","it-2612-0524","it-2612-0525","it-2612-0526","it-2612-0527","it-2612-0528","it-2612-0529","it-2612-0530","it-2612-0531","it-2612-0532","it-2612-0533","it-2612-0534","it-2612-0535","it-2612-0536","it-2612-0537","it-2612-0538","it-2612-0539","it-2612-0540","it-2612-0541"]); // filled in by scripts/build-previews.cjs
-// A saved copy of a member's contribution shows that contribution's picture; search rows do not
-// carry saved_from, so it is read once with items.get (it never changes).
-const savedFrom=new Map();
-const previewId=item=>PREVIEWS.has(item.id)?item.id:item.saved_from?.contribution_id&&PREVIEWS.has(item.saved_from.contribution_id)?item.saved_from.contribution_id:savedFrom.get(item.id)||null;
+const STAND_INS=[...PREVIEWS].filter(id=>id.startsWith('it-'));
+const named=item=>item.picture||item.saved_from?.contribution_id||null;
+const previewId=item=>PREVIEWS.has(item.id)?item.id:PREVIEWS.has(named(item))?named(item):STAND_INS.length?STAND_INS[[...String(item.id)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%STAND_INS.length]:null;
 // Each MCP call costs a full state read in Core, and the Agent process answers one call at a time,
-// so MCP reads made for pictures (image bytes, album covers, saved copies) go through a short queue
+// so MCP reads made for pictures (image bytes) go through a short queue
 // (two in flight) and never hold up a click for long.
 const queue=[];let inFlight=0;
 // An item's image file never changes (no write replaces it, and a purged item is never read again),
@@ -153,22 +155,27 @@ async function read(name,args){for(let i=0;;i++){try{return await ui.call(name,a
 // ---------- versions ----------
 // Core keeps one version for the whole library, and every read answers with it. `seen` is the
 // version at which every list the current view shows was read: the view is read as one batch, and
-// the batch is read again until all its answers carry the same version. Every write sends the
+// the batch is read again until all its answers carry the same version. Every write first sends the
 // version of the read that produced what the person was looking at when they decided:
 // - a form reads the record it shows when it opens and sends that read's version;
 // - a confirmation, chooser or other dialog drawn from the view keeps `seen` as it was when the
 //   dialog opened, and sends that;
 // - a plain button sends `seen` as it was when the button was drawn.
-// So a write never pairs values read at one version with a newer version, and if anything committed
-// since, Core refuses it (stale_version) and the page says so. A later read that answers with a
-// newer version than `seen` means the view is out of date, and the page reads the whole view again,
-// also behind an open dialog: the view then shows the change, while the dialog still sends the
-// version it was drawn at, so its write is refused rather than applied to state it did not show.
+// Core refuses that write (stale_version) if anything at all committed since. The page then reads
+// again the one thing the write changes (its subject: the photo, the album, the member, the link,
+// the request, the items in the trash) and compares it with what the person saw. If the subject is
+// as it was shown, the change elsewhere was unrelated, and the write is sent again with the version
+// of that new read; if the subject itself changed (the album was deleted or renamed, the member has
+// already left, the item was restored or deleted for good, the caption was edited elsewhere), the
+// write is not sent: the page says exactly what changed, keeps what was typed and chosen, and takes
+// the new state as what is shown, so Save after reading the message applies the change to it.
+// A later read that answers with a newer version than `seen` means the view is out of date, and the
+// page reads the whole view again, also behind an open dialog.
 let seen=null,loadingView=false,writing=false,staleTimer=null,picked=null;
 const same=(a,b)=>!!a&&!!b&&a.epoch===b.epoch&&a.revision===b.revision;
 const newer=(v,than)=>!!v&&!!than&&(v.epoch>than.epoch||(v.epoch===than.epoch&&v.revision>than.revision));
 function noticed(version){
- if(loadingView||writing||staleTimer||!newer(version,seen))return;
+ if(loadingView||writing||bulkRun||staleTimer||!newer(version,seen))return;
  // The item the person last opened stays open, even if its panel had not finished loading.
  staleTimer=setTimeout(()=>{staleTimer=null;if(!loadingView&&!writing)ui.refresh(picked||ui.selected?.id).catch(fail);},0);
 }
@@ -177,8 +184,6 @@ const look=(name,args)=>read(name,args).then(r=>{noticed(r.version);return r;});
 // The job runs on a later turn, so a picture box made just now is in the page by then.
 function later(job,first=false){return new Promise((resolve,reject)=>{queue[first?'unshift':'push']({job,resolve,reject});setTimeout(pump,0);});}
 function pump(){while(inFlight<2&&queue.length){const {job,resolve,reject}=queue.shift();inFlight++;job().then(resolve,reject).finally(()=>{inFlight--;pump();});}}
-// Album covers are read when they come within 1500 px of the window, well before they are seen.
-const observer=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){observer.unobserve(e.target);e.target.loadImage?.();}},{rootMargin:'1500px 0px'});
 // A tile is the picture alone; its box is sized from the record's width and height before the picture
 // arrives, and the browser fetches pictures well ahead of the window (lazy loading). Captions are
 // never printed on a tile: they are its accessible name and tooltip.
@@ -198,13 +203,6 @@ function media(item,{large=false,known=true,onImage=null,eager=false}={}){
  const pid=previewId(item),src=pid?'/previews/'+pid+'.jpg':null;
  if(src)picture(box,src,item,{large:large||eager,natural:large&&!reading});
  else{box.classList.add(reading?'pending':'none');box.append(icon(TYPE_ICON(item)));if(large)box.append(el('small',{},reading?'Loading image…':note));}
- // A saved copy of a contribution: find which contribution it came from, then show its preview.
- if(!src&&item.source==='saved_from_share'&&!savedFrom.has(item.id)&&can(T.get)){
-  later(()=>box.isConnected?look(T.get,{id:item.id}):Promise.resolve(null)).then(r=>{
-   const c=r?.item?.saved_from?.contribution_id;if(!c||!PREVIEWS.has(c))return;savedFrom.set(item.id,c);
-   if(box.isConnected&&!box.querySelector('img'))picture(box,'/previews/'+c+'.jpg',item,{large:large||eager,natural:large&&!reading});
-  }).catch(()=>{});
- }
  if(reading){
   // The viewer: the image file through items.read on the Agent connection.
   const show=img=>{picture(box,img.url,item,{large:true,data:{'data-sha256':img.sha256}});onImage?.(img);};
@@ -245,6 +243,35 @@ function tile(item,{selectable=true,label,known=true,open=null}={}){
  return b;
 }
 
+// ---------- pointer and focus ----------
+// A click that opens or closes the viewer, a dialog or a confirmation, or moves to another view,
+// changes what lies under the pointer. For a short moment after that, a clear layer covers what has
+// just appeared, so the second click of a double click (or a double tap) lands on nothing instead of
+// on a control that was not there when the person pressed: one rule for every such click.
+const SHIELD_MS=450;
+function shield(layer=document.body){const s=el('div',{class:'fs-shield','aria-hidden':'true'});layer.append(s);setTimeout(()=>s.remove(),SHIELD_MS);}
+// What identifies a control well enough to find it again after its view is drawn anew.
+function focusKey(n){
+ if(!n||n===document.body||!n.isConnected)return null;
+ return {node:n,record:n.closest('[data-record-id]')?.dataset.recordId||null,label:n.getAttribute('aria-label'),text:n.textContent.trim(),viewer:!!n.closest('dialog.fs-viewer')};
+}
+function findAgain(k){
+ if(!k)return null;if(k.node.isConnected)return k.node;
+ const scope=k.viewer?document.querySelector('dialog.fs-viewer[open]'):document.querySelector('#app');if(!scope)return null;
+ const all=[...scope.querySelectorAll('button,summary,[tabindex],input,select,textarea')].filter(n=>n.getClientRects().length);
+ const same=n=>(k.label?n.getAttribute('aria-label')===k.label:n.textContent.trim()===k.text);
+ return all.find(n=>same(n)&&(n.closest('[data-record-id]')?.dataset.recordId||null)===k.record)||all.find(same)||(k.record?scope.querySelector('[data-record-id="'+CSS.escape(k.record)+'"]'):null);
+}
+// Focus goes back now and, if the control is drawn again by the read that follows a write, once more then.
+let focusAfterDraw=null;
+function returnFocus(k){if(!k)return;const n=findAgain(k);n?.focus({preventScroll:true});focusAfterDraw=k;setTimeout(()=>{if(focusAfterDraw===k)focusAfterDraw=null;},4000);}
+function redrawn(){const k=focusAfterDraw;if(!k)return;const a=document.activeElement;if(a&&a!==document.body&&a.isConnected&&!a.closest('dialog.fs-dialog'))return;setTimeout(()=>findAgain(k)?.focus({preventScroll:true}),0);}
+// A message that asks for a refresh carries a Refresh button of its own, so it is reachable at any width.
+function refreshOffer(box,before=()=>{}){
+ if(!/refresh/i.test(box.textContent)||box.querySelector('.fs-refresh-now'))return;
+ box.append(' ',el('button',{type:'button',class:'fs-refresh-now',onclick:()=>{before();ui.refresh().catch(fail);}},'Refresh'));
+}
+
 // ---------- dialogs ----------
 // Fernshelf's forms show only the fields a person fills in; record IDs, decisions and other fixed
 // arguments are set by the button that opened the form and are never fields. Each form first reads
@@ -255,6 +282,28 @@ function tile(item,{selectable=true,label,known=true,open=null}={}){
 const localInput=v=>{if(!v)return '';const d=new Date(v);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 // The same instant written in the browser's zone, as the datetime-local fields show and read it.
 const browserTime=v=>v&&Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(v)):'—';
+// A date field is read only when it is complete: a partly typed date or a year that is not four
+// digits is an error shown at the field (nothing is sent), never read as "no date".
+function fieldError(n,text){
+ n.setAttribute('aria-invalid','true');const wrap=n.closest('label');let m=wrap?.querySelector('.fs-field-error');
+ if(!m){m=el('small',{class:'fs-field-error',role:'alert'});wrap?.append(m);}
+ m.textContent=text;n.focus();
+ n.addEventListener('input',()=>{n.removeAttribute('aria-invalid');m.remove();},{once:true});
+ return Object.assign(Error(text),{code:'invalid_field',atField:true});
+}
+function dateValue(n){
+ if(n.validity.badInput)throw fieldError(n,'Enter the whole date and time (month, day, year, hour and minute), or clear the field.');
+ if(!n.value)return '';
+ const year=Number(n.value.split('-')[0]),t=Date.parse(n.value);
+ if(!(year>=1000&&year<=9999)||!Number.isFinite(t))throw fieldError(n,'Enter a year with four digits.');
+ return new Date(t).toISOString();
+}
+// The same for a date without a time (the Filters panel's From and To).
+function dayValue(n){
+ if(n.validity.badInput)throw fieldError(n,'Enter the whole date (month, day and year), or clear the field.');
+ if(n.value&&!/^\d{4}-/.test(n.value))throw fieldError(n,'Enter a year with four digits.');
+ return n.value;
+}
 const YESNO=[{value:'true',label:'Yes'},{value:'false',label:'No'}];
 const ROLES=[{value:'viewer',label:'Viewer'},{value:'contributor',label:'Contributor'}];
 function input(f){
@@ -267,15 +316,19 @@ function input(f){
 // open({title, submit, tool, load, fields, args}): `load` reads what the form shows and returns
 // {version, ...}; `fields(got)` lists the fields; `args(values, got)` builds the write; `refused(e,
 // sent, got)`, if given, may name the rule a refusal broke (e.say) from what the form read.
-async function openForm({title,submit,tool,load,fields,args,intro,refused}){
- const got=await load();
+// One form opens at a time: a second press on an opener while its form is still being read does nothing.
+let opening=false;
+async function openForm({title,submit,tool,load,fields,args,intro,refused,check,after}){
+ if(opening)return null;
+ opening=true;let got;
+ try{got=await load();}finally{opening=false;}
  const list=fields(got),inputs={};
  const body=[...(intro?[intro(got)]:[]),...list.map(f=>{const n=inputs[f.key]=input(f);return el('label',{class:'field'},el('span',{},f.label+(f.required?' *':'')),f.help?el('small',{},f.help):null,n);})];
  const d=dialog(title,body,{confirm:submit,run:async()=>{
   const values={};
-  for(const [k,n] of Object.entries(inputs))values[k]=n.type==='datetime-local'?(n.value?new Date(n.value).toISOString():''):n.value;
+  for(const [k,n] of Object.entries(inputs))values[k]=n.type==='datetime-local'?dateValue(n):n.value;
   const sent=args(values,got);
-  try{await write(tool,sent,{version:got.version,form:true,wait:false});}
+  try{const result=await write(tool,sent,{version:got.version,check:check(sent,got),wait:!!after});await after?.(result);}
   catch(e){refused?.(e,sent,got);throw e;}
  }});
  d.classList.add('fs-form');
@@ -294,6 +347,8 @@ function editDetails(id){
    {key:'favorite',path:'patch.favorite',label:'Favourite',type:'select',options:YESNO,value:item.favorite},
    {key:'archived',path:'patch.archived',label:'Archived',type:'select',options:YESNO,value:item.archived},
    {key:'taken_at',path:'patch.taken_at',label:'Corrected capture time',type:'datetime',value:item.taken_at,help:'Currently '+browserTime(item.taken_at)+'. In your browser’s local time.'}],
+  // Only the fields this form changes are compared with the item as read again: an edit elsewhere to a field left alone is kept.
+  check:({patch},{item})=>itemCheck(id,item,Object.keys(patch)),
   args:(v,{item})=>{
    const patch={};
    if('caption' in v){const c=v.caption.trim()||null;if(c!==item.caption)patch.caption=c;}
@@ -311,11 +366,12 @@ function editDetails(id){
 }
 function renameAlbum(id){
  return openForm({title:'Rename album',submit:'Rename',tool:T.edit,load:()=>albumNow(id),
+  check:(sent,got)=>albumCheck(id,a=>{if(a.title===got.album.title)return null;const was=got.album.title;got.album.title=a.title;return '“'+was+'” was renamed elsewhere to “'+a.title+'”. Check the new title, then rename again or cancel.';}),
   fields:({album})=>[{key:'title',label:'Album title',max:120,value:album.title,required:true}],
   args:(v,{album})=>{const title=v.title.trim();if(!title)throw Error('Enter a title.');if(title===album.title)noChange();return {id,title};}});
 }
 function invite(id){
- return openForm({title:'Invite to an album',submit:'Send invitation',tool:T.invite,load:()=>albumNow(id),
+ return openForm({title:'Invite to an album',submit:'Send invitation',tool:T.invite,load:()=>albumNow(id),check:()=>albumCheck(id),
   intro:({album})=>el('p',{class:'muted'},'Invite someone to “'+album.title+'”. Viewers see the album; contributors can also add their own photos.'),
   fields:({album})=>{const current=new Set(album.members.filter(m=>['invited','joined'].includes(m.status)).map(m=>m.person_id));
    return [{key:'person_id',label:'Person',type:'select',required:true,options:(A.people||[]).filter(p=>!current.has(p.person_id)&&p.person_id!==A.account?.owner_person_id).map(p=>({value:p.person_id,label:p.display_name}))},
@@ -324,12 +380,13 @@ function invite(id){
 }
 function changeRole(id,personId){
  return openForm({title:'Change role',submit:'Save role',tool:T.member,load:()=>albumNow(id),
+  check:(sent,got)=>{const m=memberNow(got.album,personId)||{};return memberCheck(id,personId,m,{role:true});},
   intro:({album})=>el('p',{class:'muted'},(memberNow(album,personId)?.display_name||personName(personId))+' in “'+album.title+'”.'),
   fields:({album})=>[{key:'role',label:'Role',type:'select',required:true,options:ROLES,value:memberNow(album,personId)?.role}],
   args:(v,{album})=>{if(v.role===memberNow(album,personId)?.role)noChange();return {id,person_id:personId,role:v.role};}});
 }
 function createLink(id){
- return openForm({title:'Create a link',submit:'Create link',tool:T.link,load:()=>albumNow(id),
+ return openForm({title:'Create a link',submit:'Create link',tool:T.link,load:()=>albumNow(id),check:()=>albumCheck(id),
   intro:({album})=>el('p',{class:'muted'},'Anyone with the link can see “'+album.title+'” until it expires or you revoke it.'),
   fields:()=>[{key:'expires_at',label:'Expire after',type:'datetime',help:'Leave empty for a link that does not expire. In your browser’s local time.'}],
   args:v=>({id,...(v.expires_at?{expires_at:v.expires_at}:{})})}).then(d=>{
@@ -341,14 +398,31 @@ function createLink(id){
     chips.append(el('button',{type:'button',class:'fs-preset',onclick:()=>{field.value=value?localInput(value):'';for(const c of chips.children)c.setAttribute('aria-pressed',String(c.textContent===label));}},label));
    field.closest('label').after(chips);return d;});
 }
+// New album: a form of this page (not the shared schema form), so that a change elsewhere in the
+// library while it is open does not stop it: a new album has nothing that could have changed.
+function createAlbum(){
+ return openForm({title:'New album',submit:'Create album',tool:T.create,load:async()=>({version:seen}),check:()=>fresh,
+  fields:()=>[{key:'title',label:'Album title',max:120,required:true}],
+  args:v=>{const title=v.title.trim();if(!title)throw Error('Enter a title.');return {title};},
+  after:r=>ui.navigate('album:'+r.id)});
+}
 function answer(id,decision){
  return openForm({title:decision==='honor'?'Honour this request':'Decline this request',submit:decision==='honor'?'Honour request':'Decline request',tool:T.respond,
   load:async()=>{const r=await look(T.removals,{});return {version:r.version,request:r.removals.find(x=>x.id===id)};},
+  check:(sent,{request})=>async()=>{const r=await read(T.removals,{}),now=r.removals.find(x=>x.id===id);
+   if(!now)throw changed('This request no longer exists.');
+   if(request&&now.state!==request.state)throw changed('This request was '+(now.state==='withdrawn'?'withdrawn by '+now.from.display_name:stateName(now.state).toLowerCase())+' elsewhere since this was opened.');
+   return r;},
   intro:({request})=>el('p',{class:'muted'},request?(request.from.display_name+' asked '+when(request.requested_at)+'. '+(decision==='honor'?'Honouring takes the photos down from the albums and links the request covers.':'Declining leaves the photos where they are.')):'This request no longer exists.'),
   fields:()=>[{key:'note',label:'Note to the requester',type:'textarea',max:2000,help:'Optional. Kept with your answer.'}],
   args:v=>({id,decision,...(v.note?.trim()?{note:v.note.trim()}:{})})});
 }
+// One dialog at a time: opening one closes any other. Enter in a one-line field confirms (not in a
+// confirmation that deletes or removes something). When the dialog closes, keyboard focus returns to
+// the control that opened it, or to the same control drawn again after the view is read again.
 function dialog(title,body,{confirm,danger=false,run}={}){
+ for(const other of document.querySelectorAll('dialog.fs-dialog[open]'))other.close();
+ const opener=focusKey(document.activeElement);
  const error=el('p',{role:'alert',class:'form-error'});
  const d=el('dialog',{class:'fs-dialog','aria-label':title});
  const done=el('button',{type:'button',onclick:()=>d.close()},confirm?'Cancel':'Close');
@@ -357,13 +431,15 @@ function dialog(title,body,{confirm,danger=false,run}={}){
   const go=el('button',{type:'submit',class:danger?'primary danger':'primary'},confirm);
   actions.append(go);
   go.addEventListener('click',async()=>{
+   if(go.disabled)return;
    go.disabled=true;error.textContent='';delete error.dataset.code;
-   try{await run(d);d.close();}catch(e){error.textContent=e.say||say(e);error.dataset.code=e.code||'request_failed';}
+   try{await run(d);d.close();}catch(e){if(!e.atField){error.textContent=e.say||say(e);refreshOffer(error,()=>d.close());}error.dataset.code=e.code||'request_failed';}
    finally{go.disabled=false;}
   });
+  if(!danger)d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches?.('input:not([type=checkbox]):not([type=search])')){e.preventDefault();go.click();}});
  }
  d.append(el('h2',{},title),el('div',{class:'fs-dialog-body'},body),error,actions);
- d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+ d.addEventListener('close',()=>{d.remove();returnFocus(opener);});document.body.append(d);d.showModal();shield(d);
  return d;
 }
 // A write sends the version its caller captured (see "versions" above; there is no default) and
@@ -371,17 +447,24 @@ function dialog(title,body,{confirm,danger=false,run}={}){
 // lost commits once. While the view is being read again, only forms (which carry their own read)
 // write; a control drawn from the view is refused as stale. After a write the whole view is read
 // again; a dialog closes as soon as its write commits (wait: false) while that read goes on behind it.
+// `check` reads the write's subject again (see "versions" above) and returns that read (its version
+// is the one to send), or throws `changed` with the sentence that says what changed.
 const pendingWrites=new Map();
-async function write(name,args,{version,form=false,keepId=ui.selected?.id,wait=true,refresh=true}={}){
+async function write(name,args,{version,check,keepId=ui.selected?.id,wait=true,refresh=true}={}){
  if(writing)throw Error('Another change is still being saved.');
- if(!version||(loadingView&&!form))throw Object.assign(Error('stale'),{code:'stale_version'});
- const payload={...structuredClone(args),expected_version:structuredClone(version)},key=name+JSON.stringify(payload);
- if(!pendingWrites.has(key))pendingWrites.set(key,'web-'+crypto.randomUUID());
- payload.request_id=pendingWrites.get(key);
- const app=document.querySelector('#app');
+ const key=name+JSON.stringify(args),app=document.querySelector('#app');
  writing=true;app.setAttribute('aria-busy','true');
  let result;
- try{result=await ui.call(name,payload);pendingWrites.delete(key);}
+ try{
+  // A write whose answer was lost is sent again unchanged (same request ID and version), so it commits once.
+  let v=loadingView?null:version;
+  for(let attempt=0;;attempt++){
+   if(!pendingWrites.has(key)){if(!v)v=(await check()).version;pendingWrites.set(key,{id:'web-'+crypto.randomUUID(),version:v});}
+   const p=pendingWrites.get(key);
+   try{result=await ui.call(name,{...structuredClone(args),expected_version:structuredClone(p.version),request_id:p.id});pendingWrites.delete(key);break;}
+   catch(e){if(e.code!=='stale_version'||attempt>=4)throw e;pendingWrites.delete(key);v=(await check()).version;}
+  }
+ }
  catch(e){app.setAttribute('aria-busy','false');throw e;}
  finally{writing=false;}
  // A step of several writes (see chain) reads the view once, after the last one.
@@ -390,6 +473,40 @@ async function write(name,args,{version,form=false,keepId=ui.selected?.id,wait=t
  if(wait)await after;else after.catch(fail);
  return result;
 }
+// ---------- what a write changes ----------
+const changed=text=>Object.assign(Error(text),{code:'changed',say:text});
+async function readOr(name,args,gone){try{return await read(name,args);}catch(e){if(e.code==='not_found')throw changed(gone);throw e;}}
+const THING=i=>i?.kind==='video'?'video':'photo';
+// One item: its state, and the fields the write changes, as shown.
+const itemCheck=(id,shown,fields=[])=>async()=>{
+ const r=await readOr(T.get,{id},'This '+THING(shown)+' no longer exists.'),i=r.item;
+ if(i.state!==shown.state)throw changed(i.state==='trashed'?'This '+THING(i)+' was moved to the trash elsewhere.':i.state==='purged'?'This '+THING(i)+' was deleted for good elsewhere.':'This '+THING(i)+' was restored from the trash elsewhere.');
+ const diff=fields.filter(k=>JSON.stringify(i[k]??null)!==JSON.stringify(shown[k]??null));
+ if(diff.length){for(const k of diff)shown[k]=i[k];throw changed('The '+diff.map(k=>FIELDS[k]||human(k)).join(' and ')+' of this '+THING(i)+' changed elsewhere since this was opened. Check it, then save again or cancel.');}
+ return r;
+};
+// Several items: each is still in the state the page showed it in (active or in the trash).
+const idsCheck=(ids,state)=>async()=>{
+ const first=await read(T.search,{state,collapse_stacks:false,limit:200}),rows=[...first.rows];
+ for(let o=200;o<first.total;o+=200)rows.push(...(await read(T.search,{state,collapse_stacks:false,limit:200,cursor:String(o)})).rows);
+ const here=new Set(rows.map(r=>r.id)),gone=ids.filter(id=>!here.has(id));
+ if(gone.length)throw changed((gone.length===ids.length?(ids.length===1?'This item':'These items'):plural(gone.length,'item')+' of these')+(state==='trashed'?' left the trash elsewhere (restored or deleted for good)':' left the library view elsewhere (moved to the trash or deleted)')+' since this was shown. Nothing was changed.');
+ return first;
+};
+// An album: it still exists, and `test` (given the album as read now) names anything else that changed.
+const albumCheck=(id,test)=>async()=>{
+ const r=await readOr(T.album,{id},'This album no longer exists.');
+ if(r.album.deleted_at)throw changed('“'+r.album.title+'” was deleted elsewhere.');
+ const problem=test?.(r.album);if(problem)throw changed(problem);
+ return r;
+};
+const memberCheck=(id,personId,shown,{role=false}={})=>albumCheck(id,a=>{const m=a.members.find(x=>x.person_id===personId),name=m?.display_name||personName(personId);
+ if(!m||!['invited','joined'].includes(m.status))return name+' is no longer a member of “'+a.title+'”'+(m?' ('+stateName(m.status).toLowerCase()+' elsewhere)':'')+'.';
+ if(role&&m.role!==shown.role){const was=shown.role;shown.role=m.role;return name+'’s role in “'+a.title+'” was changed elsewhere from '+stateName(was)+' to '+stateName(m.role)+'. Check it, then save again or cancel.';}});
+const linkCheck=(albumId,linkId)=>albumCheck(albumId,a=>{const l=a.links.find(x=>x.id===linkId);return !l||l.state!=='active'?'This link is no longer active (it was revoked or has expired).':null;});
+// A write with no subject (a new album) only needs the current version.
+const fresh=()=>read(T.account,{});
+
 function report(name,args,result){
  const parts=[];
  if(result.warnings?.length)parts.push(el('h3',{},'Shown again to people who asked for removal'),el('ul',{class:'fs-list'},result.warnings.map(w=>el('li',{},
@@ -418,12 +535,12 @@ function chooseAlbum(ids,{after=null}={}){
  const filter=el('input',{type:'search',placeholder:'Search albums','aria-label':'Search albums'}),list=el('div',{class:'fs-choices'});
  const d=dialog('Add '+plural(ids.length,'item')+' to an album',[filter,list]);d.classList.add('fs-chooser');
  const choice=a=>el('button',{type:'button',class:'fs-choice',onclick:async()=>{
-  try{await write(T.edit,{id:a.id,add_ids:ids},{version});d.close();leavePicking();after?.();}
+  try{await write(T.edit,{id:a.id,add_ids:ids},{version,check:albumCheck(a.id)});d.close();leavePicking();after?.();}
   catch(e){d.querySelector('.form-error').textContent=say(e);d.querySelector('.form-error').dataset.code=e.code||'request_failed';}
- }},cover(a,{small:true,eager:true}),el('span',{class:'fs-choice-text'},el('strong',{},a.title),el('small',{},plural(a.item_count,'item')+' · '+(a.state==='shared'?'Shared':'Private'))));
+ }},cover(a,{small:true}),el('span',{class:'fs-choice-text'},el('strong',{},a.title),el('small',{},plural(a.item_count,'item')+' · '+(a.state==='shared'?'Shared':'Private'))));
  const draw=()=>{
   const q=filter.value.trim().toLowerCase(),shown=albums.filter(a=>!q||a.title.toLowerCase().includes(q));list.replaceChildren();
-  if(!q&&can(T.create))list.append(el('button',{type:'button',class:'fs-choice new',onclick:()=>{d.close();ui.action(T.create);}},el('span',{class:'fs-media none fs-plus','aria-hidden':'true'},'+'),el('span',{class:'fs-choice-text'},el('strong',{},'New album…'),el('small',{},'Create it, then add the items from its page'))));
+  if(!q&&can(T.create))list.append(el('button',{type:'button',class:'fs-choice new',onclick:()=>{d.close();createAlbum().catch(fail);}},el('span',{class:'fs-media none fs-plus','aria-hidden':'true'},'+'),el('span',{class:'fs-choice-text'},el('strong',{},'New album…'),el('small',{},'Create it, then add the items from its page'))));
   if(!q&&shown.length>3){list.append(el('h3',{},'Recent'));for(const a of recentAlbums())list.append(choice(a));list.append(el('h3',{},'All albums'));}
   for(const a of shown)list.append(choice(a));
   if(!albums.length)list.append(el('p',{class:'muted'},'No albums yet. Create one first.'));
@@ -444,7 +561,7 @@ function pickItems(album){
  const draw=()=>{const q=filter.value.toLowerCase(),list=pool.filter(r=>!q||[r.caption,placeOf(r),day(r.taken_at)].join(' ').toLowerCase().includes(q));
   body.replaceChildren(list.length?grid(list,{make:pickTile}):el('p',{class:'muted fs-pad'},'No photos match “'+filter.value+'”.'));};
  filter.addEventListener('input',draw);draw();
- const d=dialog('Add to “'+album.title+'”',[el('div',{class:'fs-picker-tools'},filter,count),body],{confirm:'Add to album',run:async()=>{if(!picked.size)throw Error('Choose at least one item.');await write(T.edit,{id:album.id,add_ids:[...picked]},{version,wait:false});}});
+ const d=dialog('Add to “'+album.title+'”',[el('div',{class:'fs-picker-tools'},filter,count),body],{confirm:'Add to album',run:async()=>{if(!picked.size)throw Error('Choose at least one item.');await write(T.edit,{id:album.id,add_ids:[...picked]},{version,check:albumCheck(album.id),wait:false});}});
  d.classList.add('fs-picker');
 }
 
@@ -452,33 +569,52 @@ function pickItems(album){
 // Ticking a tile's circle (or "Select") starts selecting; the header then reads "N selected" with the
 // actions for the view. Actions on several items call the App's tools: one call where the tool takes
 // several IDs, otherwise one call per item, each sending the version the page's previous call
-// returned, so a change made elsewhere in between is refused rather than overwritten.
+// returned; a change elsewhere in between is checked against that step's own items (see "versions").
+// One action runs at a time: while it runs the bar shows how far it has got ("Saving 4 of 12…") and
+// its buttons do nothing, so a second press cannot start a second run that cuts the first short. If
+// a step is refused, the bar says how many items changed and why, and the items not changed stay
+// selected for another try.
 const bulkBar=el('div',{class:'fs-bulk'});
-function leavePicking(){picking=false;chosen.clear();ui.navigate(ui.section).catch(fail);}
+let bulkRun=null,bulkNote=null;
+function leavePicking(){picking=false;chosen.clear();bulkNote=null;ui.navigate(ui.section).catch(fail);}
 async function chain(steps,version,keepId){
- let v=version,done=0;
- try{for(const s of steps){const r=await write(s.name,s.args,{version:v,refresh:false});v=r.version;done++;}}
- catch(e){if(done)e.say=say(e)+' '+done+' of '+steps.length+' changes were saved before that.';throw e;}
- // The view is read again once, after the last step or the step that was refused.
- finally{picking=false;chosen.clear();ui.refresh(keepId).then(()=>{if(done===steps.length)confirmDone(steps[0].name);}).catch(fail);}
+ if(bulkRun||!steps.length)return;
+ const total=steps.reduce((n,s)=>n+s.ids.length,0),left=new Set(steps.flatMap(s=>s.ids));
+ let v=version,done=0;bulkRun={done,total};bulkNote=null;updateBulk();
+ try{
+  for(const s of steps){const r=await write(s.name,s.args,{version:v,check:s.check,refresh:false});v=r.version;for(const id of s.ids)left.delete(id);done+=s.ids.length;bulkRun.done=done;updateBulk();}
+ }
+ catch(e){bulkNote=(e.say||say(e))+' '+(done?done+' of '+total+' items were changed; the other '+(total-done)+' are still selected.':'No item was changed.');chosen.clear();for(const id of left)chosen.add(id);}
+ finally{
+  const ok=done===total;bulkRun=null;
+  if(ok){picking=false;chosen.clear();}
+  // The view is read again once, after the last step or the step that was refused.
+  ui.refresh(keepId).then(()=>{if(ok)confirmDone(steps[0].name);else if(!picking&&bulkNote){ui.error(Error(bulkNote));bulkNote=null;}}).catch(fail);
+ }
 }
+// The steps of a bulk action on items (one call per item, or one per 50 IDs), each with the check of its own items.
+const perItem=(items,patch)=>items.map(i=>({name:T.update,args:{id:i.id,patch},ids:[i.id],check:itemCheck(i.id,{...i,state:'active'})}));
+const perChunk=(name,ids,state,extra={})=>chunks(ids).map(c=>({name,args:{ids:c,...extra},ids:c,check:idsCheck(c,state)}));
 const chunks=(ids,n=50)=>{const out=[];for(let k=0;k<ids.length;k+=n)out.push(ids.slice(k,k+n));return out;};
 function updateBulk(){
  bulkBar.replaceChildren();
  const ids=[...chosen],trash=ui.section==='trash',version=seen,items=ids.map(record).filter(Boolean);
- if(!picking){bulkBar.append(button('Select',()=>{picking=true;chosen.clear();return ui.navigate(ui.section);},'quiet'));return;}
- bulkBar.append(button('×',leavePicking,'quiet fs-close'),el('strong',{},ids.length+' selected'));
+ if(!picking){bulkBar.append(button('Select',()=>{picking=true;chosen.clear();bulkNote=null;return ui.navigate(ui.section);},'quiet'));return;}
+ bulkBar.append(button('×',leavePicking,'quiet fs-close'),el('strong',{},bulkRun?'Saving '+bulkRun.done+' of '+bulkRun.total+'…':ids.length+' selected'));
+ if(bulkRun){const p=el('progress',{class:'fs-progress',max:String(bulkRun.total),'aria-label':'Changes saved so far'});p.value=bulkRun.done;bulkBar.append(p);}
+ if(bulkNote&&!bulkRun)bulkBar.append(el('span',{class:'fs-bulk-note',role:'alert'},bulkNote));
+ const act=(label,run,cls='')=>{const b=button(label,()=>{if(!bulkRun&&ids.length)return run();},cls);b.disabled=!!bulkRun;return b;};
  if(trash){
-  if(can(T.restore))bulkBar.append(button('Restore',()=>ids.length&&chain(chunks(ids).map(c=>({name:T.restore,args:{ids:c}})),version)));
-  if(can(T.purge))bulkBar.append(button('Delete forever',()=>ids.length&&confirmPurge(ids),'danger'));
+  if(can(T.restore))bulkBar.append(act('Restore',()=>chain(perChunk(T.restore,ids,'trashed'),version)));
+  if(can(T.purge))bulkBar.append(act('Delete forever',()=>confirmPurge(ids),'danger'));
  }else{
-  if(can(T.edit))bulkBar.append(button('Add to album',()=>ids.length&&chooseAlbum(ids)));
+  if(can(T.edit))bulkBar.append(act('Add to album',()=>chooseAlbum(ids)));
   if(can(T.update)){
    const allFav=items.length&&items.every(i=>i.favorite),inArchive=ui.section==='archive';
-   bulkBar.append(button(allFav?'Unfavourite':'Favourite',()=>ids.length&&chain(items.filter(i=>i.favorite===allFav).map(i=>({name:T.update,args:{id:i.id,patch:{favorite:!allFav}}})),version)));
-   bulkBar.append(button(inArchive?'Unarchive':'Archive',()=>ids.length&&chain(items.filter(i=>i.archived===inArchive).map(i=>({name:T.update,args:{id:i.id,patch:{archived:!inArchive}}})),version)));
+   bulkBar.append(act(allFav?'Unfavourite':'Favourite',()=>chain(perItem(items.filter(i=>i.favorite===allFav),{favorite:!allFav}),version)));
+   bulkBar.append(act(inArchive?'Unarchive':'Archive',()=>chain(perItem(items.filter(i=>i.archived===inArchive),{archived:!inArchive}),version)));
   }
-  if(can(T.trash))bulkBar.append(button('Move to trash',()=>ids.length&&chain(chunks(ids).map(c=>({name:T.trash,args:{ids:c}})),version),'danger'));
+  if(can(T.trash))bulkBar.append(act('Move to trash',()=>chain(perChunk(T.trash,ids,'active'),version),'danger'));
  }
 }
 const bulkWrites=()=>ui.section==='trash'?can(T.restore)||can(T.purge):ui.section==='storage'||ui.section==='photos'||ui.section==='favorites'||ui.section==='archive'||ui.section.startsWith('album:')?can(T.edit)||can(T.trash)||can(T.update):false;
@@ -486,8 +622,8 @@ function confirmPurge(ids,{all=false}={}){
  const version=seen,bytes=ids.map(record).filter(Boolean).reduce((n,i)=>n+(i.backed_up?i.declared_bytes:0),0);
  dialog(all?'Empty the trash?':'Delete forever?',[el('p',{},plural(ids.length,'item')+' will be deleted for good and their space freed ('+size(bytes)+'). This cannot be undone.')],
   {confirm:all?'Empty trash':'Delete forever',danger:true,run:async()=>{
-   if(ids.length<=50){picking=false;chosen.clear();await write(T.purge,{ids,confirm:true},{version,wait:false});}
-   else await chain(chunks(ids).map(c=>({name:T.purge,args:{ids:c,confirm:true}})),version);
+   if(ids.length<=50){await write(T.purge,{ids,confirm:true},{version,check:idsCheck(ids,'trashed'),wait:false});picking=false;chosen.clear();}
+   else await chain(perChunk(T.purge,ids,'trashed',{confirm:true}),version);
   }});
 }
 
@@ -543,7 +679,7 @@ const filterNames=()=>{const out=[];const q=searchBox()?.value;if(q)out.push(['t
  if(filters.kind)out.push(['kind',filters.kind==='video'?'Videos':'Photos']);if(filters.favorite)out.push(['favorite','Favourites']);if(filters.archived)out.push(['archived','Archived']);
  if(filters.album_id)out.push(['album_id','In “'+albumTitle(filters.album_id)+'”']);return out;};
 const searchBox=()=>document.querySelector('.toolbar input[type=search]');
-const searching=()=>filterNames().length>0;
+const searching=()=>!!hits&&SEARCH_VIEWS.includes(ui.section)&&filterNames().length>0;
 function clearFilter(key){if(key==='text'){searchBox().value='';}else if(key==='dates'){delete filters.start;delete filters.end;}else delete filters[key];return ui.refresh();}
 function chipRow(){
  const row=el('div',{class:'fs-chips'});
@@ -559,9 +695,9 @@ function filterPanel(){
  const body=[sel('label_id','Person',(A.labels||[]).map(l=>[l.id,l.name]),filters.label_id),sel('place','Place',places.map(p=>[p,p]),filters.place),
   el('div',{class:'fs-two'},date('start','From'),date('end','To')),sel('kind','Type',[['photo','Photos'],['video','Videos']],filters.kind),
   sel('album_id','Album',A.albums.filter(a=>!a.deleted_at).map(a=>[a.id,a.title]),filters.album_id),check('favorite','Favourites only'),check('archived','Archived only'),
-  el('p',{class:'muted'},'The search box matches captions. Results show photos and videos from your library and the trash view.')];
+  el('p',{class:'muted'},'The search box matches captions. Results show photos and videos from your library; the trash is not searched.')];
  const d=dialog('Search filters',body,{confirm:'Search',run:async()=>{
-  const next={};for(const n of d.querySelectorAll('[data-filter]')){const k=n.dataset.filter;if(n.type==='checkbox'){if(n.checked)next[k]=true;}else if(n.value)next[k]=n.value;}
+  const next={};for(const n of d.querySelectorAll('[data-filter]')){const k=n.dataset.filter;if(n.type==='checkbox'){if(n.checked)next[k]=true;}else if(n.type==='date'){const v=dayValue(n);if(v)next[k]=v;}else if(n.value)next[k]=n.value;}
   if(next.start&&next.end&&next.start>next.end)throw Error('The start date is after the end date.');
   filters=next;await ui.refresh();}});
  d.querySelector('.form-actions').prepend(button('Clear',()=>{for(const n of d.querySelectorAll('[data-filter]'))n.type==='checkbox'?n.checked=false:n.value='';},'quiet'));
@@ -580,7 +716,7 @@ function libraryView(shown,ui){
  if(trash){
   head.append(el('p',{class:'fs-banner'},'Trashed items are deleted for good '+(A.account?.trash_retention_days??30)+' days after they were moved here. Until then they still count against your storage.'));
   const all=ui.records.filter(r=>r.state==='trashed').map(r=>r.id),tools=el('div',{class:'fs-toolbar'});
-  if(all.length&&can(T.restore)){const version=seen;tools.append(button('Restore all',()=>chain(chunks(all).map(c=>({name:T.restore,args:{ids:c}})),version)));}
+  if(all.length&&can(T.restore)){const version=seen;tools.append(button('Restore all',()=>chain(perChunk(T.restore,all,'trashed'),version)));}
   if(all.length&&can(T.purge))tools.append(button('Empty trash…',()=>confirmPurge(all,{all:true}),'danger'));
   head.append(tools);
  }else if(query)head.append(chipRow());
@@ -600,7 +736,7 @@ function albumsView(){
  for(const [k,t] of [['all','All'],['shared','Shared'],['private','Private']])chips.append(el('button',{type:'button','aria-pressed':String(filterBy===k),onclick:()=>{sessionSet('fernshelf-album-filter',k);return ui.navigate('albums');}},t));
  const sort=el('select',{'aria-label':'Sort albums'});for(const [k,t] of [['recent','Most recent'],['title','Title'],['created','Oldest first']])sort.append(el('option',{value:k},t));sort.value=sortBy;
  sort.addEventListener('change',()=>{sessionSet('fernshelf-album-sort',sort.value);ui.navigate('albums').catch(fail);});
- const tools=el('div',{class:'fs-head'},chips,el('span',{class:'fs-toolbar'},sort,can(T.create)?button('Create album',()=>ui.action(T.create),'primary'):null));
+ const tools=el('div',{class:'fs-head'},chips,el('span',{class:'fs-toolbar'},sort,can(T.create)?button('Create album',()=>createAlbum(),'primary'):null));
  const cards=el('div',{class:'fs-albums'});
  let list=A.albums.filter(a=>!a.deleted_at&&(filterBy==='all'||(filterBy==='shared')===(a.state==='shared')));
  list=list.slice().sort(sortBy==='title'?(a,b)=>a.title.localeCompare(b.title):sortBy==='created'?(a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at):(a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
@@ -616,29 +752,20 @@ function albumsView(){
 }
 const sessionGet=k=>{try{return sessionStorage.getItem(k);}catch{return null;}};
 const sessionSet=(k,v)=>{try{sessionStorage.setItem(k,v);}catch{}};
-// An album's cover is its first entry that has a picture (one of the account's items, or a member's
-// contribution); the album is read when the cover comes near the window, so opening a view costs no
-// extra call up front. What is read is kept only until the view is
-// read again. The same read gives the album's date range.
-const covers=new Map();
-const rangeText=(list)=>{const t=list.map(e=>Date.parse(e.taken_at)).filter(Number.isFinite);if(!t.length)return '';const lo=Math.min(...t),hi=Math.max(...t),a=new Date(lo).toISOString(),b=new Date(hi).toISOString();
+// An album's cover is the first entry it shows (one of the account's items, or a member's
+// contribution) and its dates are the capture times of what it shows: both come with the albums list
+// (cover_id, taken_from, taken_to), so every cover is drawn with the list, with no read of its own.
+const rangeText=(from,to)=>{if(!from||!to)return '';const a=from,b=to;
  return monthShort(a)===monthShort(b)?(day(a)===day(b)?day(a):fmt(a,{month:'short',day:'numeric'})+' – '+day(b)):monthShort(a)+' – '+monthShort(b);};
-function cover(a,{small=false,range=null,eager=false}={}){
- const box=el('div',{class:'fs-media none empty-album'+(small?' small':'')},icon('album'));
+const listRange=list=>{const t=list.map(e=>Date.parse(e.taken_at)).filter(Number.isFinite);return t.length?rangeText(new Date(Math.min(...t)).toISOString(),new Date(Math.max(...t)).toISOString()):'';};
+function cover(a,{small=false,range=null}={}){
+ if(range)range.textContent=rangeText(a.taken_from,a.taken_to);
  // An album with nothing in it has no picture to show (as in the reference product): an album icon.
- if(!a.item_count){box.dataset.empty='true';return box;}
- if(!can(T.album))return box;
- const put=c=>{if(range&&c)range.textContent=c.range;const r=c?.rec;if(r&&box.isConnected){const m=media(r,{eager:true});m.classList.add('empty-album');if(small)m.classList.add('small');box.replaceWith(m);}};
- if(covers.has(a.id)){requestAnimationFrame(()=>put(covers.get(a.id)));return box;}
- box.loadImage=()=>later(()=>look(T.album,{id:a.id}).then(r=>r.album)).then(d=>{
-  const recs=d.entries.map(e=>e.mine?record(e.id)||{...e,state:'active'}:{...(d.contributions.find(x=>x.id===e.id)||e),kind:'photo'});
-  const c={rec:recs.find(r=>previewId(r))||null,range:rangeText(d.entries)};covers.set(a.id,c);put(c);
- }).catch(e=>{box.dataset.refused=e.code||'unavailable';box.title='Cover not available';});
- // In a short list that scrolls inside a dialog (the album chooser) every cover is read at once.
- requestAnimationFrame(()=>{if(!box.isConnected)return;if(eager)box.loadImage();else observer.observe(box);});
- return box;
+ if(!a.item_count||!a.cover_id){const box=el('div',{class:'fs-media none empty-album'+(small?' small':'')},icon('album'));box.dataset.empty='true';return box;}
+ const m=media(record(a.cover_id)||{id:a.cover_id,kind:'photo',state:'active'},{eager:true});m.classList.add('empty-album');if(small)m.classList.add('small');m.dataset.cover=a.cover_id;
+ return m;
 }
-const openAlbum=id=>{picking=false;chosen.clear();closeViewer();return ui.navigate('album:'+id);};
+const openAlbum=id=>{picking=false;chosen.clear();closeViewer({restore:false});return ui.navigate('album:'+id);};
 // A member or link row. On the Sharing page its buttons belong to the view (they are drawn again
 // with it); in the Share dialog `version` is the view's version when the dialog opened and `leave`
 // closes the dialog, so the form or confirmation a button opens sits over the album page.
@@ -649,14 +776,14 @@ function memberRow(album,m,{version:drawn,leave=null}={}){
   active&&can(T.member)?el('span',{class:'fs-row-actions'},
    roleButton(album,m,leave),
    button('Remove',()=>{const version=drawn||seen;leave?.();dialog('Remove '+(m.display_name||m.person_id)+'?',[el('p',{},'They will stop seeing “'+album.title+'”. Anything they contributed leaves the album. Views and saves they already made stay recorded.')],
-    {confirm:'Remove member',danger:true,run:()=>write(T.member,{id:album.id,person_id:m.person_id,remove:true},{version,wait:false})});},'quiet danger')):null);
+    {confirm:'Remove member',danger:true,run:()=>write(T.member,{id:album.id,person_id:m.person_id,remove:true},{version,check:memberCheck(album.id,m.person_id,m),wait:false})});},'quiet danger')):null);
 }
 // The member's role, shown on the row; choosing it opens the Change role form.
 function roleButton(album,m,leave=null){const b=button(stateName(m.role)+' ▾',()=>{leave?.();return changeRole(album.id,m.person_id);},'quiet fs-role');b.setAttribute('aria-label','Change role ('+stateName(m.role)+')');b.title='Change role';return b;}
-function linkRow(l,{album=null,version:drawn,leave=null}={}){
+function linkRow(l,{album=null,albumId=album?.id,version:drawn,leave=null}={}){
  return el('li',{class:'fs-person'},el('span',{class:'avatar small fs-link-icon','aria-hidden':'true'},'↗'),
   el('div',{},el('strong',{},(album?album.title+' · ':'')+'Link · '+stateName(l.state)),el('small',{},'Created '+day(l.created_at)+(l.expires_at?' · expires '+when(l.expires_at):' · no expiry')+(l.revoked_at?' · revoked '+day(l.revoked_at):'')+' · '+plural(l.views.length,'view')+', '+plural(l.views.reduce((n,v)=>n+v.saved_item_ids.length,0),'save'))),
-  l.state==='active'&&can(T.revoke)?el('span',{class:'fs-row-actions'},button('Revoke',()=>{const version=drawn||seen;leave?.();dialog('Revoke this link?',[el('p',{},'Nobody will be able to open the album with this link any more. Views and saves already recorded stay recorded.')],{confirm:'Revoke link',danger:true,run:()=>write(T.revoke,{id:l.id},{version,wait:false})});},'quiet danger')):null);
+  l.state==='active'&&can(T.revoke)?el('span',{class:'fs-row-actions'},button('Revoke',()=>{const version=drawn||seen;leave?.();dialog('Revoke this link?',[el('p',{},'Nobody will be able to open the album with this link any more. Views and saves already recorded stay recorded.')],{confirm:'Revoke link',danger:true,run:()=>write(T.revoke,{id:l.id},{version,check:linkCheck(albumId,l.id),wait:false})});},'quiet danger')):null);
 }
 // The Share dialog of an album: its members (role, remove, invite, former members) and its links
 // (create, revoke). It is drawn from the album as the view read it and keeps that version: Remove and
@@ -670,7 +797,7 @@ function shareAlbum(id){
   el('section',{},el('h3',{},'Members'),members.length?el('ul',{class:'fs-people'},members.map(m=>memberRow(a,m,{version,leave}))):el('p',{class:'muted'},'Not shared with anyone.'),
    can(T.invite)?button('Invite',()=>{leave();return invite(id);},'quiet'):null,
    past.length?el('details',{},el('summary',{},plural(past.length,'former member')),el('ul',{class:'fs-people'},past.map(m=>memberRow(a,m,{version,leave})))):null),
-  el('section',{},el('h3',{},'Links'),a.links.length?el('ul',{class:'fs-people'},a.links.map(l=>linkRow(l,{version,leave}))):el('p',{class:'muted'},'No links.'),
+  el('section',{},el('h3',{},'Links'),a.links.length?el('ul',{class:'fs-people'},a.links.map(l=>linkRow(l,{albumId:id,version,leave}))):el('p',{class:'muted'},'No links.'),
    can(T.link)?button('Create link',()=>{leave();return createLink(id);},'quiet'):null));
  const d=dialog('Share “'+a.title+'”',[body]);d.classList.add('fs-share');
  return d;
@@ -713,7 +840,7 @@ function albumView(id){
  });
  const g=grid(entries,{make:e=>e.make()});
  const hidden=a.hidden_item_ids.length?el('p',{class:'muted fs-pad'},plural(a.hidden_item_ids.length,'item')+' of this album '+(a.hidden_item_ids.length===1?'is':'are')+' in the trash and hidden until restored.'):null;
- const range=rangeText(a.entries);
+ const range=listRange(a.entries);
  const head=el('div',{class:'fs-album-head'},albumBar(tools),el('h2',{class:'fs-album-title'},a.title),
   el('p',{class:'fs-album-meta','data-album-title':a.title},[range,plural(a.entries.length,'item')].filter(Boolean).join(' · ')),
   el('p',{class:'fs-album-sub'},(a.state==='shared'?'Shared':'Private')+' · created '+day(a.created_at)+(a.links.some(l=>l.state==='active')?' · link on':'')),faces);
@@ -721,13 +848,14 @@ function albumView(id){
  const emptyCard=el('div',{class:'empty fs-empty-card'},el('div',{class:'fs-empty-art','aria-hidden':'true'},'+'),el('h3',{},'Add photos'),el('p',{},'This album is empty.'),can(T.edit)?button('Select photos',()=>pickItems(a),'primary'):null);
  return el('div',{class:'fs-pane fs-album-page'+(picking?' picking':'')},head,a.entries.length?g:emptyCard,hidden);
 }
+const exposure=a=>{const j=a.members.filter(m=>m.status==='joined').length,l=a.links.filter(x=>x.state==='active').length;return plural(j,'joined member')+' and '+plural(l,'active link');};
 function deleteAlbum(a,summary){
  const version=seen,exposed=a.members.some(m=>m.status==='joined')||a.links.some(l=>l.state==='active');
  const box=el('input',{type:'checkbox',id:'fs-confirm-delete'});
  dialog('Delete “'+a.title+'”?',[el('p',{},'The album goes away; its items stay in your library.'),
   exposed?el('label',{class:'fs-check-line'},box,el('span',{},'Also end access for '+plural(a.members.filter(m=>m.status==='joined').length,'joined member')+' and '+plural(summary?.active_links.length||0,'active link')+'.')):null],
   {confirm:'Delete album',danger:true,run:async()=>{
-   try{await write(T.remove,{id:a.id,...(box.checked?{confirm:true}:{})},{version});}
+   try{await write(T.remove,{id:a.id,...(box.checked?{confirm:true}:{})},{version,check:albumCheck(a.id,now=>{const was=exposure(a),is=exposure(now);return was===is?null:'Who can see “'+now.title+'” changed elsewhere since this was opened: now '+is+'. Cancel, then choose Delete album again to see who would lose access.';})});}
    // Only point at what this dialog offers: the box if it is drawn, otherwise opening it again.
    catch(e){if(e.code==='confirm_required')e.say=exposed?'“'+a.title+'” is still shared. Tick “Also end access” to delete it and end that access, or cancel.':'“'+a.title+'” is now shared with someone. Cancel, then choose Delete album again to see who would lose access.';throw e;}
    await ui.navigate('albums');}});
@@ -737,7 +865,7 @@ function contribution(a,c){
  const body=[media({...c,has_file:false},{large:true}),
   row('From',personName(c.person_id)),row('Caption',c.caption||'—'),row('Taken',when(c.taken_at)),row('Place',placeOf(c)),
   row('People',(c.people||[]).map(labelName).join(', ')||'—'),row('Size',size(c.declared_bytes)),row('Added',when(c.added_at)),area];
- const version=seen,d=dialog('Shared by '+personName(c.person_id),body,can(T.save)?{confirm:'Save to my library',run:()=>write(T.save,{id:a.id,item_id:c.id},{version,wait:false})}:{});
+ const version=seen,d=dialog('Shared by '+personName(c.person_id),body,can(T.save)?{confirm:'Save to my library',run:()=>write(T.save,{id:a.id,item_id:c.id},{version,check:albumCheck(a.id,now=>now.contributions.some(k=>k.id===c.id&&k.state==='present')?null:'This photo is no longer shared in “'+now.title+'”.'),wait:false})}:{});
  if(can(T.exposure))look(T.exposure,{id:c.id}).then(x=>{if(d.isConnected)area.replaceChildren(exposureView(x));}).catch(e=>area.replaceChildren(el('p',{class:'muted'},say(e))));
  else area.remove();
 }
@@ -759,7 +887,7 @@ function sharingView(){
  for(const a of shared){
   const members=a.members.filter(m=>['invited','joined'].includes(m.status)),links=a.links.filter(l=>l.state==='active');
   list.append(el('article',{class:'fs-card'},el('div',{class:'fs-card-head'},el('h3',{},a.title),button('Open album',()=>openAlbum(a.id),'quiet')),
-   el('ul',{class:'fs-people'},members.map(m=>memberRow(a,m)),links.map(l=>linkRow(l)))));
+   el('ul',{class:'fs-people'},members.map(m=>memberRow(a,m)),links.map(l=>linkRow(l,{albumId:a.id})))));
  }
  if(!shared.length)return el('div',{class:'fs-pane'},el('div',{class:'fs-head'},tabs),el('div',{class:'empty fs-empty-card'},el('h3',{},'Nothing is shared'),el('p',{},'Invite people to an album or create a link to share it.')));
  return el('div',{class:'fs-pane'},el('div',{class:'fs-head'},tabs,intro),cards,el('h3',{class:'fs-month'},'Who sees what'),list);
@@ -795,7 +923,7 @@ function storageView(){
  const s=A.storage;if(!s)return el('div',{class:'empty'},el('h3',{},'Storage is not available'));
  const bar=el('div',{class:'fs-meter',role:'meter','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':String(s.used_percent),'aria-label':'Storage used'},el('span',{class:'used'}),el('span',{class:'trash'}));
  bar.firstChild.style.width=Math.min(100,(s.used_bytes-s.trash_bytes)/s.quota_bytes*100)+'%';bar.lastChild.style.width=Math.min(100,s.trash_bytes/s.quota_bytes*100)+'%';
- const largest=s.largest_items.map(x=>record(x.id)).filter(Boolean),dups=s.duplicate_item_ids.map(record).filter(Boolean);
+ const largest=s.largest_items.map(x=>record(x.id)).filter(Boolean),dups=duplicates();
  // Counts per area, from the items this view read (the library's active and trashed items).
  const area=(label,list)=>{const ph=list.filter(i=>i.kind==='photo'),vd=list.filter(i=>i.kind==='video');
   return el('tr',{},el('th',{scope:'row'},label),el('td',{},String(ph.length)),el('td',{},String(vd.length)),el('td',{},String(list.length)),el('td',{},size(list.reduce((n,i)=>n+(i.backed_up?i.declared_bytes:0),0))));};
@@ -815,16 +943,27 @@ function storageView(){
   el('article',{class:'fs-card'},el('h3',{},'Items by area'),table,el('p',{class:'muted'},'Counts as shown in each view; stacks count once, by their cover.')),
   el('div',{class:'fs-head'},bulkWrites()?(updateBulk(),bulkBar):null),
   el('h3',{class:'fs-month'},'Largest items'),largest.length?grid(largest,{group:'none'}):el('p',{class:'muted fs-pad'},'None.'),
-  el('h3',{class:'fs-month'},'Duplicate copies'),el('p',{class:'muted fs-pad'},'Open a copy to compare it with the others of its group on the Duplicates page.'),
+  el('h3',{class:'fs-month'},'Duplicates · '+size(s.duplicate_bytes)),el('p',{class:'muted fs-pad'},dupSummary(dups)+' Open one to compare it with the others of its group on the Duplicates page.'),
   dups.length?el('div',{class:'fs-pad'},button('Review duplicates',()=>openDuplicates(dups[0].id))):null,
   dups.length?(()=>{const g=el('div',{class:'fs-days flat'}),t=watchTiles(el('div',{class:'fs-day-tiles'}));for(const i of dups)t.append(tile(i,{open:openDuplicates}));g.append(el('section',{class:'fs-day wide'},t));return g;})():el('p',{class:'muted fs-pad'},'No duplicates found.'));
 }
 // Duplicates: a page of its own (Storage links to it) that shows one duplicate group at a time, its
-// copies side by side, with previous and next through the groups. The groups are the duplicate copies
-// the storage summary names that the library lists; each is compared with the items it duplicates.
+// copies side by side, with previous and next through the groups. The groups are exactly what the
+// storage summary counts in duplicate_bytes: each near-duplicate stack that still holds more than its
+// cover (shown by the cover, compared with its versions) and each later copy with the same content
+// as an earlier item (compared with the items it duplicates).
 let dupAt=0;
-const duplicates=()=>(A.storage?.duplicate_item_ids||[]).map(record).filter(r=>r&&r.state==='active');
-function openDuplicates(id){const k=duplicates().findIndex(r=>r.id===id);dupAt=Math.max(0,k);closeViewer();return ui.navigate('duplicates');}
+function duplicates(){
+ const s=A.storage;if(!s)return [];
+ const counted=new Set(s.duplicate_item_ids),out=[];
+ for(const r of ui.records){if(r.state!=='active')continue;
+  if(r.stack_kind==='duplicate'&&r.stack_size>1)out.push(r);
+  else if(counted.has(r.id)&&r.stack_kind!=='duplicate')out.push(r);}
+ return out;
+}
+function openDuplicates(id){const k=duplicates().findIndex(r=>r.id===id);dupAt=Math.max(0,k);closeViewer({restore:false});return ui.navigate('duplicates');}
+const dupSummary=list=>{const st=list.filter(r=>r.stack_kind==='duplicate').length,ex=list.length-st;
+ return list.length?[ex?plural(ex,'exact copy').replace('copys','copies'):null,st?plural(st,'near-duplicate stack'):null].filter(Boolean).join(' and ')+'.':'No duplicates.';};
 function duplicatesView(){
  const list=duplicates();if(!A.storage)return el('div',{class:'empty'},el('h3',{},'Storage is not available'));
  if(!list.length)return el('div',{class:'fs-pane'},el('div',{class:'empty fs-empty-card'},el('div',{class:'fs-empty-art','aria-hidden':'true'},'⧉'),el('h3',{},'No duplicates'),el('p',{},'Copies with the same content would be listed here.')));
@@ -834,7 +973,7 @@ function duplicatesView(){
  pager.firstChild.disabled=dupAt===0;pager.lastChild.disabled=dupAt>=list.length-1;
  const area=el('div',{class:'fs-compare-page'},el('p',{class:'muted fs-pad'},'Reading the copies…'));
  compareCopies(list[dupAt].id,{into:area}).catch(e=>{if(area.isConnected)area.replaceChildren(el('p',{class:'muted fs-pad'},say(e)));});
- return el('div',{class:'fs-pane'},el('div',{class:'fs-head'},el('p',{class:'muted'},'Resolve each group by keeping the copy you want and moving the others to the trash. Only deleting them for good frees their space ('+size(A.storage.duplicate_bytes)+' in duplicates now).')),pager,area);
+ return el('div',{class:'fs-pane'},el('div',{class:'fs-head'},el('p',{class:'muted'},plural(list.length,'group')+': '+dupSummary(list)+' Together they hold '+size(A.storage.duplicate_bytes)+', the duplicates Storage counts. Resolve each group by keeping the copy you want and moving the others to the trash; only deleting them for good frees their space.')),pager,area);
 }
 // The copies of one duplicate group side by side, read when the comparison opens: the versions of its
 // stack, or the items with the same content (an exact copy has the same capture time and size, and
@@ -851,9 +990,9 @@ async function compareCopies(id,{into}){
  }
  const rowFor=v=>{const rec=record(v.id)||{id:v.id,state:v.state,kind:v.kind,width:v.width,height:v.height};
   const tools=el('div',{class:'fs-toolbar'});
-  if(!v.is_cover&&v.state==='active'&&item.stack&&can(T.update))tools.append(button('Make cover',()=>write(T.update,{id:v.id,patch:{make_cover:true}},{version}),'quiet'));
-  if(v.state==='active'&&can(T.trash))tools.append(button('Move to trash',()=>write(T.trash,{ids:[v.id]},{version}),'quiet danger'));
-  return el('div',{class:'fs-compare-copy'},media(rec,{known:!!record(v.id)}),v.is_cover?badge('Cover','shared'):null,
+  if(!v.is_cover&&v.state==='active'&&item.stack&&can(T.update))tools.append(button('Make cover',()=>write(T.update,{id:v.id,patch:{make_cover:true}},{version,check:itemCheck(v.id,{...v,state:'active'})}),'quiet'));
+  if(v.state==='active'&&can(T.trash))tools.append(button('Move to trash',()=>write(T.trash,{ids:[v.id]},{version,check:idsCheck([v.id],'active')}),'quiet danger'));
+  return el('div',{class:'fs-compare-copy','data-copy-id':v.id},media(rec,{known:!!record(v.id)}),v.is_cover?badge('Cover','shared'):null,
    row('Taken',seconds(v.taken_at)),row('Size',size(v.declared_bytes)),row('Pixels',v.width&&v.height?v.width+' × '+v.height:'—'),
    v.source?row('Source',(SOURCES[v.source]?.[0]||human(v.source))+' · added '+day(v.added_at)):null,row('State',v.state==='active'?'In the library':stateName(v.state)),tools);};
  if(into.isConnected)into.replaceChildren(el('p',{class:'fs-compare-intro'},(versions.length===1?'1 copy':versions.length+' copies')+' of '+(item.caption?'“'+item.caption+'”':'this photo')+'. '+(item.stack?'Keep one as the cover and move the others to the trash.':'They have the same content; move the copies you do not need to the trash.')),el('div',{class:'fs-compare'},...versions.map(rowFor)));
@@ -890,12 +1029,12 @@ function exposureView(x){
 }
 function peopleEditor(item){
  const version=seen,wrap=el('div',{class:'tags fs-people-tags'});
- for(const id of item.people)wrap.append(el('span',{class:'tag'},labelName(id),item.state==='active'&&can(T.update)?el('button',{type:'button',class:'fs-x','aria-label':'Remove '+labelName(id),onclick:()=>write(T.update,{id:item.id,patch:{remove_people:[id]}},{version,keepId:item.id}).catch(fail)},'×'):null));
+ for(const id of item.people)wrap.append(el('span',{class:'tag'},labelName(id),item.state==='active'&&can(T.update)?el('button',{type:'button',class:'fs-x','aria-label':'Remove '+labelName(id),onclick:()=>write(T.update,{id:item.id,patch:{remove_people:[id]}},{version,check:itemCheck(item.id,item),keepId:item.id}).catch(fail)},'×'):null));
  if(!item.people.length)wrap.append(el('span',{class:'muted'},'No people labelled'));
  if(item.state==='active'&&can(T.update)){
   const add=el('select',{'aria-label':'Add a person'},el('option',{value:''},'+ Add person'));
   for(const l of (A.labels||[]).filter(l=>!item.people.includes(l.id)))add.append(el('option',{value:l.id},l.name));
-  add.addEventListener('change',()=>{if(add.value)write(T.update,{id:item.id,patch:{add_people:[add.value]}},{version,keepId:item.id}).catch(fail);});
+  add.addEventListener('change',()=>{if(add.value)write(T.update,{id:item.id,patch:{add_people:[add.value]}},{version,check:itemCheck(item.id,item),keepId:item.id}).catch(fail);});
   wrap.append(add);
  }
  return wrap;
@@ -915,19 +1054,21 @@ function photoView(item){
  if(active&&can(T.edit))acts.push(iconButton('album','Add to album',()=>chooseAlbum([item.id]),'fs-vbtn'));
  acts.push(viewer.info);
  if(active&&can(T.update)){
-  const fav=iconButton('heart',item.favorite?'Unfavourite':'Favourite',()=>write(T.update,{id:item.id,patch:{favorite:!item.favorite}},{version,keepId:item.id}),'fs-vbtn'+(item.favorite?' on':''));
+  const fav=iconButton('heart',item.favorite?'Unfavourite':'Favourite',()=>write(T.update,{id:item.id,patch:{favorite:!item.favorite}},{version,check:itemCheck(item.id,{...item},['favorite']),keepId:item.id}),'fs-vbtn'+(item.favorite?' on':''));
   fav.setAttribute('aria-pressed',String(!!item.favorite));if(!item.favorite)fav.querySelector('path').setAttribute('fill','none');
   acts.push(fav,iconButton('edit','Edit details',()=>editDetails(item.id),'fs-vbtn'));
  }
- if(active&&can(T.trash))acts.push(iconButton('trash','Move to trash',()=>write(T.trash,{ids:[item.id]},{version}),'fs-vbtn'));
+ if(active&&can(T.trash))acts.push(iconButton('trash','Move to trash',()=>write(T.trash,{ids:[item.id]},{version,check:idsCheck([item.id],'active')}),'fs-vbtn'));
  if(active&&can(T.update)){
   const sum=el('summary',{class:'fs-vbtn','aria-label':'More actions',title:'More'});sum.append(icon('more'));
   const more=el('details',{class:'fs-more fs-vmore'},sum,el('div',{class:'fs-menu',role:'menu'},
-   button(item.archived?'Unarchive':'Archive',()=>{more.open=false;return write(T.update,{id:item.id,patch:{archived:!item.archived}},{version,keepId:item.id});})));
+   button(item.archived?'Unarchive':'Archive',()=>{more.open=false;return write(T.update,{id:item.id,patch:{archived:!item.archived}},{version,check:itemCheck(item.id,{...item},['archived']),keepId:item.id});})));
   acts.push(more);
  }
  viewer.actions.replaceChildren(...acts);
- if(item.state==='trashed'&&can(T.restore))bar.append(button('Restore',()=>write(T.restore,{ids:[item.id]},{version,keepId:item.id}),'primary'));
+ // The photo's buttons appear once its read has answered: that too changes what lies under the pointer.
+ if(viewer.drawn!==item.id){viewer.drawn=item.id;shield(viewer.d);}
+ if(item.state==='trashed'&&can(T.restore))bar.append(button('Restore',()=>write(T.restore,{ids:[item.id]},{version,check:idsCheck([item.id],'trashed'),keepId:item.id}),'primary'));
  if(item.state==='trashed'&&can(T.purge))bar.append(button('Delete forever',()=>confirmPurge([item.id]),'danger'));
  const dims=item.width&&item.height?item.width+' × '+item.height:null;
  const fileText=f=>[f,item.kind==='video'?'Video':megapixels(item),dims,item.duration_ms?duration(item.duration_ms):null,size(item.declared_bytes)].filter(Boolean).join(' · ');
@@ -949,7 +1090,7 @@ function photoView(item){
   item.stack.versions.forEach((v,k)=>{const rec=record(v.id)||{id:v.id,state:v.state,kind:v.kind,width:v.width,height:v.height};
    list.append(el('li',{class:v.id===item.id?'current':''},el('span',{class:'fs-thumb'},media(rec,{known:!!record(v.id)})),
    el('span',{},'Version '+(k+1)+(v.id===item.id?' (this one)':'')+' · '+seconds(v.taken_at)+' · '+size(v.declared_bytes)+(v.state==='trashed'?' · in the trash':'')),v.is_cover?badge('Cover','shared'):null,
-   !v.is_cover&&v.state==='active'&&can(T.update)?button('Make cover',()=>write(T.update,{id:v.id,patch:{make_cover:true}},{version,keepId:item.id}),'quiet'):null,
+   !v.is_cover&&v.state==='active'&&can(T.update)?button('Make cover',()=>write(T.update,{id:v.id,patch:{make_cover:true}},{version,check:itemCheck(v.id,{...v,state:'active'}),keepId:item.id}),'quiet'):null,
    v.id!==item.id?button('Open',()=>{picked=v.id;return ui.select(v.id);},'quiet'):null));});
   art.append(el('section',{},el('h3',{},({edit:'Edited versions',burst:'Burst',duplicate:'Near-duplicates'}[item.stack.kind]||human(item.stack.kind))+' · '+plural(item.stack.versions.length,'version')),list));
  }
@@ -963,9 +1104,11 @@ function photoView(item){
  const tools=el('div',{class:'fs-toolbar'});
  if(here&&inHere.includes(item.id)&&can(T.edit)){
   const i=inHere.indexOf(item.id);
-  if(i>0)tools.append(button('Move earlier',()=>write(T.edit,{id:here.id,order:[...inHere.slice(0,i-1),item.id,inHere[i-1]]},{version,keepId:item.id}),'quiet'));
-  if(i<inHere.length-1)tools.append(button('Move later',()=>write(T.edit,{id:here.id,order:[...inHere.slice(0,i),inHere[i+1],item.id]},{version,keepId:item.id}),'quiet'));
-  tools.append(button('Remove from “'+here.title+'”',()=>write(T.edit,{id:here.id,remove_ids:[item.id]},{version}),'quiet danger'));
+  // Reordering sends the whole order as shown, so it needs that order unchanged; removing needs the item still there.
+  const orderCheck=albumCheck(here.id,a=>JSON.stringify(a.entries.filter(e=>e.mine).map(e=>e.id))===JSON.stringify(inHere)?null:'The order of “'+a.title+'” changed elsewhere since this was shown. Look at it again, then move the photo.');
+  if(i>0)tools.append(button('Move earlier',()=>write(T.edit,{id:here.id,order:[...inHere.slice(0,i-1),item.id,inHere[i-1]]},{version,check:orderCheck,keepId:item.id}),'quiet'));
+  if(i<inHere.length-1)tools.append(button('Move later',()=>write(T.edit,{id:here.id,order:[...inHere.slice(0,i),inHere[i+1],item.id]},{version,check:orderCheck,keepId:item.id}),'quiet'));
+  tools.append(button('Remove from “'+here.title+'”',()=>write(T.edit,{id:here.id,remove_ids:[item.id]},{version,check:albumCheck(here.id,a=>a.entries.some(e=>e.id===item.id)?null:'This photo is no longer in “'+a.title+'”.')}),'quiet danger'));
  }
  art.append(el('section',{},el('h3',{},'Appears in'),item.albums.length?albums:el('p',{class:'muted'},'Not in any album.'),tools));
  if(can(T.exposure)){
@@ -978,7 +1121,7 @@ function photoView(item){
   item.removal_history.map(h=>el('li',{},'Taken down for '+personName(h.person_id)+' on '+day(h.at))))));
  art.append(el('details',{class:'fs-history'},el('summary',{},'History · '+item.history.length+(item.history.length===1?' entry':' entries')),
   el('ul',{class:'fs-list'},[...item.history].reverse().map(h=>el('li',{},when(h.at)+' · '+historyLine(h))))));
- viewerShow(item);
+ viewerShow(item);setTimeout(redrawn,0);
  return art;
 }
 
@@ -1001,7 +1144,10 @@ function openViewer(id){
   d.addEventListener('cancel',e=>{e.preventDefault();closeViewer();});
   d.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable]')||document.querySelector('dialog.fs-dialog[open]'))return;
    if(e.key==='ArrowLeft'){e.preventDefault();step(-1);}else if(e.key==='ArrowRight'){e.preventDefault();step(1);}});
-  document.body.append(d);d.showModal();document.documentElement.classList.add('fs-locked');
+  // The page behind keeps its place: the window's scroll position is kept and given back on closing
+  // (locking the page for the viewer would otherwise reset it to the top).
+  const scroll=window.scrollY,opener=focusKey(document.activeElement);
+  document.body.append(d);d.showModal();document.documentElement.classList.add('fs-locked');shield(d);
   const detail=document.querySelector('.detail'),home=detail.parentNode,after=detail.nextSibling;
   const head=el('div',{class:'fs-info-head'},el('button',{type:'button','aria-label':'Hide the panel',title:'Close',onclick:()=>{d.classList.add('no-info');info.setAttribute('aria-pressed','false');}},'✕'),el('span',{},'Info'));
   d.append(head,detail);
@@ -1009,7 +1155,7 @@ function openViewer(id){
   // into the viewer while it is open, over the picture.
   const status=document.querySelector('#status'),statusHome=status?.parentNode,statusAfter=status?.nextSibling;
   if(status)d.querySelector('.fs-vmain').append(status);
-  viewer={d,stage,prev,next,strip,info,actions,title:top.querySelector('.fs-vtitle'),detail,home,after,status,statusHome,statusAfter,id:null};
+  viewer={d,stage,prev,next,strip,info,actions,title:top.querySelector('.fs-vtitle'),detail,home,after,status,statusHome,statusAfter,id:null,scroll,opener};
  }
  viewer.id=id;viewerStage(id);address(ui.section,id);
  return ui.select(id).catch(fail);
@@ -1037,11 +1183,19 @@ function viewerStrip(item){
    onclick:()=>{if(v.id===item.id)return;picked=v.id;ui.select(v.id).catch(fail);}},media(rec,{known:!!record(v.id)}),v.is_cover?el('span',{class:'fs-strip-cover','aria-hidden':'true'},'Cover'):null);
  }):[]));
 }
-function closeViewer(){
+// Closing gives the page back its scroll position, puts keyboard focus on the tile of the photo that was
+// shown (or the control that opened the viewer) and covers the page for a moment (see "pointer and focus").
+function closeViewer({restore=true}={}){
  if(!viewer)return;const v=viewer;viewer=null;
  v.home.insertBefore(v.detail,v.after&&v.after.parentNode===v.home?v.after:null);
  if(v.status)v.statusHome.insertBefore(v.status,v.statusAfter&&v.statusAfter.parentNode===v.statusHome?v.statusAfter:null);
  v.d.close();v.d.remove();document.documentElement.classList.remove('fs-locked');
+ if(restore){
+  window.scrollTo(0,v.scroll);
+  const tile=document.querySelector('#records [data-record-id="'+CSS.escape(v.id||'')+'"]');
+  (tile||findAgain(v.opener))?.focus({preventScroll:true});
+  shield();
+ }
  if(!fromHistory){fromHistory=true;address(ui.section);fromHistory=false;}
 }
 
@@ -1082,14 +1236,21 @@ async function ensure(section){
 let searchTimer=null,searchHooked=false;
 function debounceSearch(){
  const box=document.querySelector('.toolbar input[type=search]');if(searchHooked||!box)return;searchHooked=true;
- box.addEventListener('input',e=>{e.stopImmediatePropagation();clearTimeout(searchTimer);searchTimer=setTimeout(()=>ui.refresh().catch(fail),450);},true);
+ // Typing in it on another view opens the results in Photos.
+ box.addEventListener('input',e=>{e.stopImmediatePropagation();clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{try{if(!SEARCH_VIEWS.includes(ui.section)){closeViewer({restore:false});picking=false;chosen.clear();sessionStorage.setItem('fernshelf-section','photos');await ui.navigate('photos');}await ui.refresh();}catch(e){fail(e);}},450);},true);
 }
+// The search box and the Filters panel belong to the library views (Photos, Favourites, Archive), as
+// on the reference product, where searching opens a results page: their results are read on their
+// own and shown only there. The library itself (every item and the trash) is always read whole, so
+// Trash, Storage, Duplicates, albums and "Empty trash…" never see a search.
+const SEARCH_VIEWS=['photos','favorites','archive'];
+let hits=null;
 async function loadView(u){
- const text=document.querySelector('.toolbar input[type=search]')?.value||'';
+ const text=SEARCH_VIEWS.includes(u.section)?document.querySelector('.toolbar input[type=search]')?.value||'':'';
  // The filters of the Filters panel are the App's own items.search arguments; dates are local days.
  const f={...(filters.label_id?{label_id:filters.label_id}:{}),...(filters.place?{place:filters.place}:{}),...(filters.start?{start:filters.start}:{}),...(filters.end?{end:filters.end}:{}),
   ...(filters.kind?{kind:filters.kind}:{}),...(filters.favorite?{favorite:true}:{}),...(filters.archived?{archived:true}:{}),...(filters.album_id?{album_id:filters.album_id}:{})};
- const base={limit:PAGE,...(text?{text}:{}),...f};
+ const base={limit:PAGE},query=SEARCH_VIEWS.includes(u.section)&&(text||Object.keys(f).length)?{limit:PAGE,...(text?{text}:{}),...f}:null;
  const open=u.section.startsWith('album:')?u.section.slice(6):null;
  for(let attempt=1;;attempt++){
   const versions=[];
@@ -1098,8 +1259,8 @@ async function loadView(u){
   // The cursor of items.search is an offset: after the first page the others are read together.
   const pages=async args=>{const first=await r(T.search,args),rest=[];for(let o=PAGE;o<first.total;o+=PAGE)rest.push(r(T.search,{...args,cursor:String(o)}));return [...first.rows,...(await Promise.all(rest)).flatMap(x=>x.rows)];};
   // The reads are independent, so they are sent together; the Host passes them to the App in turn.
-  const [rows,trashed,account,albums,removals,openAlbum,storage,notifications]=await Promise.all([
-   pages(base),pages({...base,state:'trashed'}),opt(T.account),opt(T.albums),opt(T.removals),
+  const [rows,trashed,found,account,albums,removals,openAlbum,storage,notifications]=await Promise.all([
+   pages(base),pages({...base,state:'trashed'}),query?pages(query):Promise.resolve(null),opt(T.account),opt(T.albums),opt(T.removals),
    open&&can(T.album)?r(T.album,{id:open}).catch(e=>(e.code==='not_found'?null:Promise.reject(e))):Promise.resolve(null),
    opt(T.storage,{}),opt(T.notifications,{},u.section==='activity')]);
   A={account:account?.account||null,labels:account?.labels||[],people:account?.people||[],albums:albums?.albums||[],removals:removals?.removals||[],
@@ -1108,7 +1269,7 @@ async function loadView(u){
   for(const put of puts)put();
   const consistent=versions.every(v=>same(v,versions[0]));
   if(consistent||attempt>=3){
-   u.records.length=0;u.records.push(...rows,...trashed);
+   u.records.length=0;u.records.push(...rows,...trashed);hits=found;
    seen=consistent?versions[0]:null;
    if(!consistent)ui.error(Error('The library is changing while it is being read. Refresh in a moment before making changes.'));
    return;
@@ -1123,7 +1284,7 @@ async function loadView(u){
 // the sidebar with a "Library" label, the three most recent albums under Albums and the storage meter
 // at the bottom of every page; on a phone one top bar with a menu button that opens the navigation as
 // a drawer. An album page and the viewer take the whole window.
-let shellReady=false;
+let shellReady=false,drawnView=null;
 function decorateShell(){
  const bar=document.querySelector('.toolbar'),search=searchBox();
  if(!shellReady&&bar&&search){
@@ -1152,6 +1313,8 @@ function decorateShell(){
   el('strong',{},'Storage'),el('small',{},size(s.used_bytes)+' of '+size(s.quota_bytes)+' used'),meter));
 }
 function decorateNav(u){
+ const acts=document.querySelector('.sidebar .actions');
+ if(acts&&can(T.create)&&!acts.querySelector('.fs-new-album'))acts.append(el('button',{type:'button',class:'primary fs-new-album',onclick:()=>createAlbum().catch(fail)},'New album'));
  const nav=document.querySelector('.sidebar nav');if(!nav)return;
  const buttons=[...nav.querySelectorAll(':scope > button')],at=label=>buttons.find(b=>b.querySelector('span:nth-child(2)')?.textContent===label);
  const fav=at('Favourites');if(fav)nav.insertBefore(el('p',{class:'fs-nav-label'},'Library'),fav);
@@ -1171,18 +1334,18 @@ export const config={
  list:T.search,collection:'rows',queryField:'text',listArgs:{limit:1},get:T.get,item:'item',
  heading:titleOf,subtitle:i=>day(i.taken_at),symbol:'❦',searchLabel:'Search captions',initialSection:'photos',
  labels:{title:'Album title'},
- // New album is the shared schema form (one field, the title); it shows nothing read from the library.
- actions:[{label:'New album',tool:T.create,primary:true,submit:'Create album',success:'Album created.'}],
+ // New album is listed for the shared mount but drawn by this page (createAlbum), only when can(T.create).
+ actions:[{label:'New album',tool:T.create,hidden:true,primary:true,submit:'Create album',success:'Album created.'}],
  load:async u=>{
   debounceSearch();
-  loadingView=true;seen=null;queue.length=0;covers.clear();
+  loadingView=true;seen=null;queue.length=0;
   try{await loadView(u);}finally{loadingView=false;}
   decorateShell();watchStatus();
   return A;
  },
  sections:u=>{
   const pending=new Set(A.removals?.filter(r=>r.state==='pending').flatMap(r=>r.item_ids)),s=A.storage;
-  const big=new Set(s?[...s.largest_items.map(x=>x.id),...s.duplicate_item_ids]:[]),dupSet=new Set(s?s.duplicate_item_ids:[]);
+  const big=new Set(s?[...s.largest_items.map(x=>x.id),...s.duplicate_item_ids]:[]),dupSet=new Set(duplicates().map(r=>r.id));
   const open=u.section.startsWith('album:')&&A.albums?.find(a=>a.id===u.section.slice(6)&&!a.deleted_at),openDetails=open&&A.details[open.id];
   const pendingCount=A.removals?.filter(r=>r.state==='pending').length||0;
   return [
@@ -1212,6 +1375,11 @@ export const config={
    if(!loadingView)ensure(s).catch(fail);
    return el('div',{class:'empty'},el('p',{},'Loading…'));
   }
+  // Moving to another view changes what lies under the pointer (see "pointer and focus").
+  if(drawnView!==s){if(drawnView)shield();drawnView=s;window.scrollTo(0,0);
+   // Leaving the library views leaves their search, as on the reference product.
+   if(!SEARCH_VIEWS.includes(s)&&(searchBox()?.value||Object.keys(filters).length)){searchBox().value='';filters={};hits=null;}}
+  setTimeout(redrawn,0);
   document.body.dataset.view=['albums','sharing','requests','storage','duplicates','activity'].includes(s)?'overview':'items';
   document.body.dataset.section=s.startsWith('album:')?'album':s;
   document.body.classList.toggle('fs-search-page',searching()&&['photos','favorites','archive'].includes(s));
@@ -1223,13 +1391,14 @@ export const config={
   if(s==='storage')return storageView();
   if(s==='duplicates')return duplicatesView();
   if(s==='activity')return activityView();
-  return libraryView(shown,u);
+  // Searching, a library view shows the search's own results (see loadView).
+  return libraryView(searching()?hits.filter(config.sections(u).find(x=>x.id===s).filter):shown,u);
  },
  view:photoView,
  // with nothing selected the viewer's photo actions go too (only Info stays)
  emptyView:u=>(viewer&&viewer.actions.replaceChildren(viewer.info),el('div',{class:'empty'},el('h3',{},{albums:'Choose an album',sharing:'Who sees what',activity:'Activity',requests:'Removal requests'}[u.section]||'Nothing selected'),
   el('p',{},{albums:'Open an album to see its items, members and links.',sharing:'Open an album to change its members or links.',activity:'Open a notice to go to the album or request it is about.',requests:'Select a photo in a request to see where it is visible.'}[u.section]||'Select an item to see its details.'))),
- sectionAfter:(tool,args,result)=>{report(tool,args,result);return tool===T.create?'album:'+result.id:null;}
+ sectionAfter:(tool,args,result)=>{report(tool,args,result);return null;}
 };
 
 // App styles are added to the shared stylesheet through the CSS object model (no inline styles,
@@ -1555,7 +1724,6 @@ body[data-app=fernshelf] .toolbar .brand-mark{width:28px;height:28px;font-size:1
 .fs-search{padding:0 4px 0 10px}
 .fs-search input{font-size:13px;padding:9px 2px!important;min-width:0}
 .fs-filter-button{padding:6px 8px;font-size:0!important}.fs-filter-button::before{content:'⚲';font-size:15px}
-.fs-icon-button[aria-label=Refresh]{display:none}
 .fs-me{width:32px;height:32px}
 body[data-app=fernshelf] #records{max-height:none;overflow:visible}
 body[data-app=fernshelf] .workspace>.detail{display:none}
@@ -1665,6 +1833,15 @@ dialog.fs-viewer:not(.no-info) .fs-stage{visibility:visible;inset:0}
    is in the Share sheet and who added a photo in that photo's details. */
 .fs-album-page .fs-faces{display:none}
 }
+/* The clear layer that takes the second click of a double click after something opened or closed under the pointer. */
+.fs-shield{position:fixed;inset:0;z-index:2147483647;background:transparent}
+.fs-progress{width:120px;height:6px;flex:0 0 auto}
+.fs-bulk-note{font-size:12px;font-weight:600;color:#a2392d;background:#fde8e6;border-radius:12px;padding:4px 10px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.picking .fs-bulk .fs-bulk-note{white-space:normal;max-height:44px;overflow:auto}
+.fs-field-error{display:block;color:#a2392d!important;font-size:12px;font-weight:600;margin-top:4px}
+input[aria-invalid=true]{border-color:#b4473a!important;box-shadow:0 0 0 1px #b4473a}
+.fs-refresh-now{margin-left:8px;padding:3px 12px;font-size:12px;border-radius:14px;pointer-events:auto}
+@media(max-width:760px){body[data-app=fernshelf] .toolbar .brand-mark{display:none}.fs-icon-button{width:36px;height:36px}}
 /* As Immich's album page: the title, its dates and item count, the members' faces only once it is shared, and day
    headings with the date alone (the place is in each photo's details). */
 .fs-album-page .fs-album-sub,.fs-album-page .fs-faces.private,.fs-album-page .fs-day-head small{display:none}

@@ -170,5 +170,33 @@ test('T13 storage.threshold at 80%: once per crossing, written only by events', 
   bad({taken_at: '2027-02-02T00:00:00-08:00'}, /taken after/);
   bad({stack: {stack_id: 'st-m1', kind: 'edit'}}, /burst stack/);
   bad({duration_ms: 1000}, /no duration/);
+  bad({picture: 'it-nowhere'}, /names no item or contribution/);
   assert.equal(g.tryEvent(added('2027-01-31T00:00:00-08:00', {item_id: 'it-old', declared_bytes: 1000})).status, 'invalid_event', 'an event dated before the current time');
+});
+
+test('T13b an added item names the picture it shows (an item or a member\'s contribution); search, items.get and saved copies carry it', () => {
+  const f = fixture();
+  f.event(added('2026-11-20T10:00:00-08:00', {item_id: 'it-pic-1', declared_bytes: 1000, picture: 'it-m01'}));
+  f.event(added('2026-11-20T10:01:00-08:00', {item_id: 'it-pic-2', declared_bytes: 1000, picture: 'ct-omar-01'}));
+  f.event(added('2026-11-20T10:02:00-08:00', {item_id: 'it-pic-3', declared_bytes: 1000}));
+  const rows = new Map(f.call('fernshelf.items.search', {limit: 200}).rows.map(r => [r.id, r]));
+  assert.deepEqual(['it-pic-1', 'it-pic-2', 'it-pic-3', 'it-m01'].map(id => rows.get(id).picture), ['it-m01', 'ct-omar-01', null, null]);
+  assert.equal(f.call('fernshelf.items.get', {id: 'it-pic-1'}).item.picture, 'it-m01');
+  assert.equal(item(f, 'it-pic-3').picture, undefined, 'state keeps no picture when the event names none');
+  // A saved copy shows the contribution it was saved from.
+  const saved = f.call('fernshelf.albums.save_item', {id: 'al-reunion', item_id: 'ct-omar-01'});
+  assert.equal(f.call('fernshelf.items.get', {id: saved.id}).item.picture, 'ct-omar-01');
+});
+
+test('T13c albums.list carries each album\'s cover (its first shown entry) and the capture times of what it shows', () => {
+  const f = fixture(), list = () => new Map(f.call('fernshelf.albums.list').albums.map(a => [a.id, a]));
+  for (const a of list().values()) {
+    const entries = f.call('fernshelf.albums.get', {id: a.id}).album.entries, times = entries.map(e => Date.parse(e.taken_at));
+    assert.equal(a.cover_id, entries.length ? entries[0].id : null, a.id);
+    assert.deepEqual([a.taken_from, a.taken_to], entries.length ? [new Date(Math.min(...times)).toISOString(), new Date(Math.max(...times)).toISOString()] : [null, null], a.id);
+  }
+  // Trashing the cover moves it to the next entry shown.
+  assert.equal(list().get('al-reunion').cover_id, 'it-m01');
+  f.call('fernshelf.items.trash', {ids: ['it-m01']});
+  assert.equal(list().get('al-reunion').cover_id, 'it-m03');
 });

@@ -26,13 +26,16 @@ function accountGet(ctx, data) {
     people: c.copy(data.people)};
 }
 
+// The record whose picture an item shows: the photo named by the event that added it, or the
+// contribution a saved copy came from. Pictures are page assets, never App state; this only names a record.
+const pictureOf = item => item.picture || (item.saved_from ? item.saved_from.contribution_id : null);
 function row(data, idx, item, t, zone, stackInfo) {
   if (d.itemState(item, t) === 'purged') return {...d.purgedView(item, t), local_date: c.localDate(item.taken_at, zone), stack_id: null, stack_kind: null, stack_size: null, is_cover: false};
   return {id: item.id, kind: item.kind, taken_at: item.taken_at, local_date: c.localDate(item.taken_at, zone), added_at: item.added_at,
     place: placeLabel(item), people: item.people.slice(), caption: item.caption, source: item.source, favorite: item.favorite, archived: item.archived,
     backed_up: item.backed_up, declared_bytes: item.declared_bytes, state: d.itemState(item, t), has_file: item.file !== null && d.itemState(item, t) !== 'purged',
     width: item.width, height: item.height, trashed_at: item.trashed_at, purge_at: item.purge_at,
-    days_left: d.itemState(item, t) === 'trashed' ? Math.max(0, Math.ceil((c.ms(item.purge_at) - t) / 86400000)) : null, ...stackInfo};
+    days_left: d.itemState(item, t) === 'trashed' ? Math.max(0, Math.ceil((c.ms(item.purge_at) - t) / 86400000)) : null, picture: pictureOf(item), ...stackInfo};
 }
 function search(ctx, data, args) {
   const t = d.now(ctx), zone = data.account.time_zone, idx = d.index(data);
@@ -83,6 +86,7 @@ function itemGet(ctx, data, args) {
   // A purged item is a record with its ID, times and history only.
   const view = state === 'purged' ? c.copy(d.purgedView(item, t)) : Object.assign(c.copy(item), {purged_at: null, file: item.file === null ? null : {asset_id: item.file}});
   view.file = view.file || null;
+  if (state !== 'purged') view.picture = pictureOf(item);
   view.albums = state === 'purged' ? [] : data.albums.filter(a => !a.deleted_at && a.item_ids.includes(item.id)).map(a => ({album_id: a.id, title: a.title,
     album_state: d.albumState(a), shows_item: state === 'active', shared: d.isShared(data, a, t)}));
   view.removal_requests = data.removals.filter(r => r.item_ids.includes(item.id)).map(r => ({id: r.id, from_person_id: r.from_person_id, state: r.state,
@@ -108,13 +112,20 @@ function viewView(data, v) {
   return {view_id: v.id, at: v.at, surface: c.copy(v.surface), viewer: v.viewer.anonymous ? {anonymous: true, person_id: null, display_name: null}
     : {anonymous: false, ...personView(data, v.viewer.person_id)}, viewed_item_ids: v.viewed_item_ids.slice(), saved_item_ids: v.saved_item_ids.slice()};
 }
+// The first entry an album shows, and the capture times of what it shows (the list's cover and dates).
+function coverOf(a, idx, t) {
+  const shows = d.albumShows(a, idx, t), at = id => c.ms((idx.items.get(id) || idx.contributions.get(id).contribution).taken_at);
+  if (!shows.length) return {cover_id: null, taken_from: null, taken_to: null};
+  const times = shows.map(at);
+  return {cover_id: shows[0], taken_from: new Date(Math.min(...times)).toISOString(), taken_to: new Date(Math.max(...times)).toISOString()};
+}
 function albumsList(ctx, data, args) {
   const t = d.now(ctx), idx = d.index(data);
   const albums = data.albums.filter(a => args.include_deleted || !a.deleted_at).map(a => {
     const count = s => a.members.filter(m => m.status === s).length;
     return {id: a.id, title: a.title, state: d.albumState(a), created_at: a.created_at, item_count: d.albumShows(a, idx, t).length,
       contribution_count: a.contributions.filter(k => !k.removed_at).length,
-      members: {invited: count('invited'), joined: count('joined')}, active_links: d.activeLinks(data, a.id, t).map(l => l.id), deleted_at: a.deleted_at};
+      members: {invited: count('invited'), joined: count('joined')}, active_links: d.activeLinks(data, a.id, t).map(l => l.id), deleted_at: a.deleted_at, ...coverOf(a, idx, t)};
   });
   return {albums};
 }

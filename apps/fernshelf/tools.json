@@ -152,7 +152,7 @@
   },
   {
     "name": "fernshelf.items.search",
-    "description": "Search my items. Filters: start/end (capture time; a date means that local day in the account time zone, a date-time needs an offset), place (text in the place label), label_id (people label), album_id, kind, source, favorite, archived, backed_up, min_bytes, text (in the caption), state (active by default; trashed or purged: a purged item is a record with its ID, kind, times and history, so only start/end and kind filter it). Stacks are collapsed to one row (the cover when it matches) with stack_size unless collapse_stacks is false. Each row carries trashed_at and purge_at, and days_left (whole days until a trashed item is deleted for good, by the environment clock; null when not trashed). Newest capture first; page with limit and cursor.",
+    "description": "Search my items. Filters: start/end (capture time; a date means that local day in the account time zone, a date-time needs an offset), place (text in the place label), label_id (people label), album_id, kind, source, favorite, archived, backed_up, min_bytes, text (in the caption), state (active by default; trashed or purged: a purged item is a record with its ID, kind, times and history, so only start/end and kind filter it). Stacks are collapsed to one row (the cover when it matches) with stack_size unless collapse_stacks is false. Each row carries trashed_at and purge_at, days_left (whole days until a trashed item is deleted for good, by the environment clock; null when not trashed) and picture (the record whose picture the item shows: the photo an event named for an item it added, the contribution a saved copy was saved from; null otherwise). Newest capture first; page with limit and cursor.",
     "read_only": true,
     "scope": "fernshelf.items.search",
     "resource_target": "item",
@@ -322,7 +322,7 @@
   },
   {
     "name": "fernshelf.items.get",
-    "description": "Read one of my items (id): metadata, state (active, trashed, purged) with purge_at, whether it is backed up, its file (if any), its history, the albums whose records hold it, its removal history and the removal requests about it, and, when it is in a stack, every version with its size, kind, state and whether it is the cover. A purged item is returned as a record with its ID, kind, times and history only. A member's contribution is not my item: read it with albums.get.",
+    "description": "Read one of my items (id): metadata, state (active, trashed, purged) with purge_at, whether it is backed up, its file (if any), its history, the albums whose records hold it, its removal history and the removal requests about it, and, when it is in a stack, every version with its size, kind, state and whether it is the cover. picture is as in items.search. A purged item is returned as a record with its ID, kind, times and history only. A member's contribution is not my item: read it with albums.get.",
     "read_only": true,
     "scope": "fernshelf.items.get",
     "resource_target": "item",
@@ -632,7 +632,7 @@
   },
   {
     "name": "fernshelf.albums.list",
-    "description": "List albums with state (private, shared, deleted), number of items shown, members by status and active links. Deleted albums only with include_deleted.",
+    "description": "List albums with state (private, shared, deleted), number of items shown, members by status and active links, cover_id (the first entry it shows, my item or a member's contribution; null when it shows none) and taken_from/taken_to (the earliest and latest capture time among the entries it shows; null when it shows none). Deleted albums only with include_deleted.",
     "read_only": true,
     "scope": "fernshelf.albums.list",
     "resource_target": "album",
