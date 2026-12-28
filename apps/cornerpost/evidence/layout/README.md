@@ -69,4 +69,5 @@ python3 skills/env/skills/gui-layout-compare/scripts/layout_compare.py \
   apps/cornerpost/evidence/layout/candidate.json \
   --title "Cornerpost and Yelp" \
   > apps/cornerpost/evidence/layout/layout-compare.txt
+sed -i 's/[[:blank:]]*$//' apps/cornerpost/evidence/layout/layout-compare.txt
 ```
