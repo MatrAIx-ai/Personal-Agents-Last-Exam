@@ -54,10 +54,15 @@ async function withSession(fn) {
   page.on('requestfailed', (req) => {
     const errText = req.failure()?.errorText || '';
     // Ignore aborted in-flight background polls triggered by intentional page.reload() / navigation
-    if (errText === 'net::ERR_ABORTED') return;
+    if (errText === 'net::ERR_ABORTED' && req.url().endsWith('/api/call')) return;
     failedRequests.push(req.url() + ' ' + errText);
   });
 
+  page.on('response', response => {
+    if (response.status() >= 400 && !response.url().endsWith('/api/call')) {
+      failedRequests.push(response.status() + ' ' + response.url());
+    }
+  });
   const infra = new Client('cornerpost', 'infra', runId, stateDir, 'cp-browser-infra', { registry: REGISTRY });
   const agent = new Client('cornerpost', 'agent', runId, stateDir, 'cp-browser-agent', { registry: REGISTRY });
   await infra.initialize();
@@ -136,8 +141,14 @@ test('Workflow 3: saved lists CRUD and private notes with reload and MCP readbac
     // Create list
     await page.fill('[data-testid="new-list-name"]', 'Browser QA Shortlist');
     await page.fill('[data-testid="new-list-desc"]', 'Testing saved lists from GUI');
-    await page.click('[data-testid="create-list-btn"]');
+    let creates = 0;
+    page.on('request', request => {
+      if (request.url().endsWith('/api/call') && request.postDataJSON().name === 'cornerpost.lists.create') creates++;
+    });
+    await page.getByTestId('create-list-btn').evaluate(button => { button.click(); button.click(); });
     await waitForBanner(page, /Created list/);
+
+    assert.equal(creates, 1, 'Double-clicking Create must send one write');
 
     // Open the created list
     const listsAfterCreate = (await agent.call('cornerpost.lists.list', {})).lists;
@@ -318,7 +329,7 @@ test('Direct route visits, accessibility checks, and responsive layout at 390, 7
           const hasRawEnum = /\b(auto_transport_moving|home_repair|temporarily_closed|fake_or_paid|not_recommended)\b/.test(text);
           return { overflow, h1Count, title: document.title, hasRawNull, hasRawEnum };
         });
-        assert.ok(audit.overflow <= 2, `Horizontal overflow of ${audit.overflow}px on ${route} at width ${width}px`);
+        assert.ok(audit.overflow <= 0, `Horizontal overflow of ${audit.overflow}px on ${route} at width ${width}px`);
         assert.equal(audit.h1Count, 1, `Expected single <h1> on ${route}, got ${audit.h1Count}`);
         assert.ok(audit.title && audit.title.includes('Cornerpost'), `Missing document.title on ${route}`);
         assert.equal(audit.hasRawNull, false, `Raw null/undefined rendered on ${route}`);
@@ -330,27 +341,7 @@ test('Direct route visits, accessibility checks, and responsive layout at 390, 7
 
 test('Full 2025-2026 evaluation dataset (data/seed.json) loads and renders cleanly in real browser', async () => {
   await withSession(async ({ host, page, infra, agent }) => {
-    const seed = JSON.parse(fs.readFileSync(path.join(APP, 'data/seed.json'), 'utf8'));
-    const dataset = JSON.parse(fs.readFileSync(path.join(APP, 'data/dataset.json'), 'utf8'));
-    const catalog = JSON.parse(fs.readFileSync(path.join(APP, 'data/catalog.json'), 'utf8'));
-    const clock = JSON.parse(fs.readFileSync(path.join(APP, 'data/clock.json'), 'utf8')).initial_time;
-    const binding = JSON.parse(fs.readFileSync(path.join(APP, 'fixtures/binding.json'), 'utf8'));
-    const policies = JSON.parse(fs.readFileSync(path.join(APP, 'fixtures/policies.json'), 'utf8'));
-    const blobs = {};
-    for (const a of catalog.assets) {
-      blobs[a.asset_id] = fs.readFileSync(path.join(APP, 'data', a.storage.path)).toString('base64');
-    }
-    const snap = await infra.call('env.snapshot');
-    const loaded = await infra.call('env.load_seed', {
-      expected_version: snap.version,
-      request_id: 'browser-eval-seed',
-      virtual_now: clock,
-      data: seed,
-      binding,
-      policies,
-      bundle: { dataset, catalog, blobs },
-    });
-    assert.equal(loaded.status, 'ready');
+    await require('./evaluation-seed.cjs')(infra);
 
     // The photo review's position in the default "relevant" order depends on the dataset; open the page that holds it.
     const ranked = (await agent.call('cornerpost.reviews.list', { place_id: 'pl-01', section: 'recommended', sort: 'relevant', limit: 50, offset: 0 })).reviews;
@@ -365,6 +356,13 @@ test('Full 2025-2026 evaluation dataset (data/seed.json) loads and renders clean
     await page.goto(host.url + '/places/pl-01/not-recommended', { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid="not-recommended-list"] .cp-review-card');
     assert.ok((await page.textContent('h1')).includes('14 Other Reviews Not Currently Recommended'));
+
+    // Model an optional photo missing from the catalog without changing the evaluation seed.
+    await page.route('**/photos/credits.json', route => route.fulfill({ json: { photos: [] } }));
+    await page.goto(host.url + '/places/pl-01', { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('.cp-photo-strip img').count(), 0);
+    assert.doesNotMatch(await page.innerText('body'), /\b(null|undefined|NaN)\b/);
+    assert.equal(await page.title(), (await page.innerText('h1')).trim() + ' — Cornerpost');
   });
 });
 
@@ -401,8 +399,7 @@ test('Lost response: retrying a write replays the original request instead of co
     await refreshed;
     await page.waitForTimeout(300);
 
-    // The refresh redraws the form, so the user enters the same name again and retries.
-    await page.fill('[data-testid="new-list-name"]', 'Lost Response List');
+    assert.equal(await page.getByTestId('new-list-name').inputValue(), 'Lost Response List');
     await page.click('[data-testid="create-list-btn"]');
     await waitForBanner(page, /Created list "Lost Response List"/);
     const lists = (await agent.call('cornerpost.lists.list', {})).lists.filter((l) => l.name === 'Lost Response List');
@@ -487,5 +484,77 @@ test('Save to a new list: a lost response on the add step is retried without cre
     assert.equal(lists.length, 1);
     const detail = (await agent.call('cornerpost.lists.get', { list_id: lists[0].list_id })).list;
     assert.deepEqual(detail.items.map((i) => i.place_id), ['pl-02']);
+  });
+});
+
+test('list name, private notes and a quick-add draft survive other saves and focus', async () => {
+  await withSession(async ({ page, host, agent }) => {
+    await page.goto(host.url + '/lists/lst-1');
+    const rename = page.getByTestId('rename-list-input');
+    const notes = page.locator('textarea[data-testid^="item-note-input-"]');
+    await rename.fill('Unsubmitted list title');
+    await page.getByTestId('add-place-note').fill('Call first');
+    await notes.nth(0).fill('First draft');
+    await notes.nth(1).fill('Second draft');
+    await page.locator('[data-testid^="save-note-btn-"]').first().click();
+    await waitForBanner(page, /Saved private note/);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForLoadState('networkidle');
+    assert.equal(await notes.nth(1).inputValue(), 'Second draft');
+    assert.equal(await rename.inputValue(), 'Unsubmitted list title');
+    assert.equal(await page.getByTestId('add-place-note').inputValue(), 'Call first');
+    const list = (await agent.call('cornerpost.lists.get', { list_id: 'lst-1' })).list;
+    assert.equal(list.items[0].note, 'First draft');
+    assert.notEqual(list.items[1].note, 'Second draft');
+    assert.notEqual(list.name, 'Unsubmitted list title');
+  });
+});
+
+test('a late business response cannot replace the current results or their title', async () => {
+  await withSession(async ({ page }) => {
+    let release;
+    const hold = new Promise(resolve => { release = resolve; });
+    await page.route('**/api/call', async route => {
+      if (route.request().postDataJSON().name !== 'cornerpost.places.get') return route.continue();
+      const response = await route.fetch();
+      await hold;
+      await route.fulfill({ response });
+    });
+    const loading = page.waitForRequest(r => r.url().endsWith('/api/call') && r.postDataJSON().name === 'cornerpost.places.get');
+    await page.locator('a[href^="/places/"]').first().click();
+    await loading;
+    await page.click('a[href="/lists"]');
+    await page.getByTestId('new-list-name').waitFor();
+    const received = page.waitForResponse(r => r.url().endsWith('/api/call') && r.request().postDataJSON().name === 'cornerpost.places.get');
+    release();
+    await (await received).finished();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.waitForLoadState('networkidle');
+    await page.waitForFunction(() => document.querySelector('h1').textContent.includes('Saved Lists'));
+    assert.equal(await page.title(), (await page.innerText('h1')).trim() + ' — Cornerpost');
+  });
+});
+
+test('draft search text survives sorting and focus without changing the submitted filters', async () => {
+  await withSession(async ({ page, host }) => {
+    await page.goto(host.url + '/places/pl-01', { waitUntil: 'networkidle' });
+    const search = page.getByTestId('review-search-input');
+    await page.fill('input[name="q"]', 'Auto transport');
+    await search.fill('Enclosed');
+    const old = await page.locator('h1').elementHandle();
+    await page.getByTestId('review-sort-select').selectOption('newest');
+    await page.waitForFunction(h => !h.isConnected, old);
+    assert.equal(await search.inputValue(), 'Enclosed');
+    assert.equal(new URL(page.url()).searchParams.has('rq'), false);
+    await search.focus();
+    const heading = await page.locator('h1').elementHandle();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(h => !h.isConnected, heading);
+    assert.equal(await page.inputValue('input[name="q"]'), 'Auto transport');
+    assert.equal(await search.evaluate(node => document.activeElement === node), true);
+    await search.press('Enter');
+    await page.waitForURL(/rq=Enclosed/);
+    await page.waitForLoadState('networkidle');
+    assert.equal(await search.inputValue(), 'Enclosed');
   });
 });

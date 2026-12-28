@@ -48,6 +48,15 @@ async function run() {
     assert.equal(loaded.status, 'ready');
     ok('env.load_seed loads fixture with virtual_now and 20 real photos');
 
+    for (const tool of ['env.snapshot', 'env.reset', 'env.advance_time', 'env.apply_event']) {
+      let denied;
+      try { denied = await agent.call(tool, {}); }
+      catch (error) { denied = { status: error.code, message: error.message }; }
+      assert.ok(denied.status === 'permission_denied' || /unknown tool|not allowed|permission/i.test(denied.message || denied.error || ''), tool);
+    }
+    assert.deepEqual((await infra.call('env.snapshot')).version, loaded.version);
+    ok('The Agent cannot snapshot, reset, advance time or inject events');
+
     // Photo read via Core resource access registration
     const phRev = await agent.call('cornerpost.reviews.get', { review_id: 'rv-ph-01' });
     assert.equal(phRev.status, 'ok');
@@ -104,8 +113,21 @@ async function run() {
     // env.advance_time reorders relevant score without mutating records
     const scoreBefore = (await agent.call('cornerpost.reviews.get', { review_id: 'rv-tie-a' })).review.relevance_score;
     const dataBeforeClock = JSON.stringify((await infra.call('env.snapshot')).snapshot.data);
+    const posted = Date.parse(snapAfterFail.snapshot.data.reviews.find(r => r.review_id === 'rv-tie-a').posted_at);
+    let version = snapAfterFail.version;
+    async function checkAge(days, delta, expected) {
+      const advanced = await infra.call('env.advance_time', {
+        expected_version: version, request_id: 'age-' + days + '-' + delta,
+        virtual_now: new Date(posted + days * 86400000 + delta * 1000).toISOString(),
+      });
+      assert.equal(advanced.status, 'committed');
+      version = advanced.version;
+      const result = await agent.call('cornerpost.reviews.get', { review_id: 'rv-tie-a' });
+      assert.equal(result.review.relevance_score, expected);
+    }
+    for (const delta of [-1, 0, 1]) await checkAge(90, delta, scoreBefore - Number(delta > 0));
     const adv = await infra.call('env.advance_time', {
-      expected_version: snapAfterFail.version,
+      expected_version: version,
       virtual_now: '2027-06-01T00:00:00-07:00',
       request_id: 'clock-june-2027',
     });
@@ -114,6 +136,10 @@ async function run() {
     assert.equal(scoreAfter, scoreBefore - 1);
     assert.equal(JSON.stringify((await infra.call('env.snapshot')).snapshot.data), dataBeforeClock);
     ok('env.advance_time updates relevance ranking without changing stored records');
+    version = adv.version;
+    for (const delta of [-1, 0, 1]) await checkAge(365, delta, scoreBefore - 1 - Number(delta > 0));
+    assert.equal(JSON.stringify((await infra.call('env.snapshot')).snapshot.data), dataBeforeClock);
+    ok('Review recency changes only after the inclusive 90 and 365 day boundaries');
 
     // Upload a new review with photo, then env.reset restores baseline data, photos, and clock!
     const vNow = (await agent.call('cornerpost.lists.list', {})).version;

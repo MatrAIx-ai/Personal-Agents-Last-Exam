@@ -20,10 +20,14 @@ Pinned versions:
 | **Optional Mail 1.3.0 integration** | Delivered optional (`mail` 1.3.0, Messaging router) | N/A (headless Mail delivery) | 3 notice types delivered, retry dedup, missing grant denied, Mail reset halts with `receiver_lifecycle_changed`, `email_notices:false` quiet | `node apps/cornerpost/tests/mail-delivery.cjs` | [`mail-delivery.json`](mail-delivery.json) (read back with `mail.search` + `mail.get`) | Unmodified `urn:pale:email-message:2` copy verified by `npm run contracts:check` | Passed |
 | **Evaluation dataset (2025-01-01 to 2026-12-31)** | Required (`cornerpost` 1.0.0, `America/Los_Angeles`) | N/A | Loaded via `env.load_seed` (< 2 MiB) and queried across all 24 listings & 1,381 reviews | `scripts/check-rubric.cjs`, `scripts/coverage-report.cjs --check`, `scripts/load-query-check.cjs`, `check_real_data.py` | Verified in browser (`browser.cjs` test 5) | [`coverage.md`](../data/coverage.md) (1,889 dated records, 669 distinct dates, 24/24 months), [`real-data-report.md`](data/real-data-report.md), [`human-review-audit.md`](data/human-review-audit.md) | Passed |
 
+## Additional regression coverage
+
+The [browser suite](../tests/browser.cjs) checks that saving a private note leaves edits in other fields intact, a double-click sends one create request, and an old response cannot change the current page title. It also exercises search drafts across sorting and focus changes and missing catalog photos on the evaluation seed. The [MCP suite](../tests/mcp.cjs) checks Agent permissions and review relevance one second before, at and one second after 90 and 365 days.
+
 ## Verification artifacts
 
 - Public runtime verifier report: [`verify.json`](verify.json) (`"passed": true`)
-- Real MCP boundary, photo access, clock & reset report: [`mcp.json`](mcp.json) (`6/6 passed`)
+- Real MCP boundary, photo access, clock & reset report: [`mcp.json`](mcp.json) (`8/8 passed`)
 - Real Mail 1.3.0 Messaging delivery report: [`mail-delivery.json`](mail-delivery.json) (`passed: true`)
 - Ordered GUI workflow demonstrations (21 steps, covering create/edit/delete, report/withdraw, denied duplicate list, live Infra event, and `stale_version` recovery): [`demos/README.md`](demos/README.md) and [`demos/demos.json`](demos/demos.json)
 - Multi-viewport GUI page screenshots (desktop 1280px, tablet 768px, phone 390px): [`gui/`](gui/)

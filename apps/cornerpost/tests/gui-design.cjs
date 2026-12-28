@@ -20,7 +20,10 @@ const REGISTRY = path.join(REPO, 'apps/cornerpost.registry.json');
 const { start } = require(path.join(REPO, 'runtime/web/server.cjs'));
 const { Client } = require(path.join(REPO, 'runtime/client.cjs'));
 
-test('Responsive design & accessibility audit across 390, 768, and 1280 px on all routes + live refresh title sync', async () => {
+test('Responsive design, accessibility and live title sync on the fixture', () => auditPages(false));
+test('Responsive design, accessibility and live title sync on data/seed.json', () => auditPages(true));
+
+async function auditPages(evaluation) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cornerpost-design-'));
   const runId = 'cp-design-audit';
   const host = await start({ app: 'cornerpost', registry: REGISTRY, run: runId, stateDir, profile: 'sandbox', port: 0 });
@@ -29,8 +32,14 @@ test('Responsive design & accessibility audit across 390, 768, and 1280 px on al
   const browser = await chromium.launch({ headless: true });
 
   try {
+    if (evaluation) await require('./evaluation-seed.cjs')(infra);
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+    page.on('response', res => { if (res.status() >= 400) errors.push(res.url()); });
+    page.on('requestfailed', req => errors.push(req.url()));
     await page.goto(host.accessUrl, { waitUntil: 'networkidle' });
     await page.waitForSelector('.cp-hero');
 
@@ -93,7 +102,7 @@ test('Responsive design & accessibility audit across 390, 768, and 1280 px on al
           }
           const text = document.body.innerText || '';
           const hasRawNull = /\b(null|undefined)\b/.test(text);
-          const hasRawEnum = /\b(auto_transport_moving|home_repair|temporarily_closed|fake_or_paid|not_recommended)\b/.test(text);
+          const hasRawEnum = /\b[a-z]+_[a-z_]+\b/.test(text);
           const hasInternalId = /\b(pl-\d{2}|rv-\d{4}|rv-ph-\d+|rv-tie-[abc]|rv-ana-\d+|lst-\d+|rp-\d+|qn-\d+|ntf-\d+|ph-\d{3}|u-\d{3}|u-ana|car-[a-z-]+\d+)\b|cornerpost\.[a-z]/.test(text);
           return {
             overflow,
@@ -110,7 +119,7 @@ test('Responsive design & accessibility audit across 390, 768, and 1280 px on al
           };
         });
 
-        assert.ok(audit.overflow <= 2, `Overflow ${audit.overflow}px on ${route} @ ${width}px`);
+        assert.ok(audit.overflow <= 0, `Overflow ${audit.overflow}px on ${route} @ ${width}px`);
         assert.equal(audit.h1Count, 1, `Expected 1 <h1> on ${route} @ ${width}px, got ${audit.h1Count}`);
         assert.equal(audit.title, audit.h1Text + ' — Cornerpost', `Title mismatch on ${route}: "${audit.title}" vs "${audit.h1Text}"`);
         assert.equal(audit.skippedHeading, null, `Skipped heading level ${audit.skippedHeading} on ${route}`);
@@ -139,9 +148,10 @@ test('Responsive design & accessibility audit across 390, 768, and 1280 px on al
     });
     assert.equal(upd.status, 'committed');
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await page.waitForFunction(() => document.title === 'Oakridge Pack & Storage — Cornerpost', { timeout: 8000 });
+    await page.waitForFunction(() => document.title === 'Oakridge Pack & Storage — Cornerpost', null, { timeout: 8000 });
+    assert.deepEqual(errors, []);
   } finally {
     await Promise.allSettled([infra.close(), browser.close(), host.close()]);
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
-});
+}

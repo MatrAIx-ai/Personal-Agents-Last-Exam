@@ -41,7 +41,15 @@ function el(tag, attrs = {}, ...children) {
   for (const [k, v] of Object.entries(attrs)) {
     if (v === false || v == null) continue;
     if (k === 'class') node.className = v;
-    else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+    else if (k === 'onsubmit') {
+      let busy = false;
+      node.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (busy) return;
+        busy = true;
+        try { await v(event); } finally { busy = false; }
+      });
+    } else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
     else if (k === 'checked' || k === 'disabled' || k === 'selected' || k === 'required') node[k] = Boolean(v);
     else if (k === 'value') node.value = String(v);
     else node.setAttribute(k, String(v));
@@ -235,8 +243,13 @@ async function callTool(name, args = {}) {
   if (!r.ok) {
     throw Object.assign(new Error(out.error || 'Request failed'), { code: 'http_' + r.status });
   }
-  if (out.version) state.version = out.version;
-  if (out.as_of) state.asOf = out.as_of;
+  const v = out.version;
+  const current = state.version;
+  if (v && (!current || v.epoch > current.epoch ||
+      (v.epoch === current.epoch && v.revision >= current.revision))) {
+    state.version = v;
+    if (out.as_of) state.asOf = out.as_of;
+  }
   if (!['ok', 'committed', 'ready'].includes(out.status)) {
     const err = new Error(out.message || out.status);
     err.code = out.status;
@@ -288,7 +301,7 @@ async function writeTool(name, args, reqKey) {
     if (err.code === 'stale_version') {
       state.banner = {
         kind: 'warn',
-        text: 'Cornerpost state changed in another session or via an event. Refresh to load the latest version before retrying.',
+        text: 'Your information changed in another session. Refresh before trying again.',
         stale: true,
       };
       renderBannerOnly();
@@ -408,7 +421,7 @@ function renderHeader(currentPath, initialQuery = '', initialArea = '') {
   const qInput = el('input', {
     type: 'text',
     class: 'cp-search-q',
-    name: 'q',
+    name: 'q', 'data-draft': 'q',
     placeholder: 'Movers, auto transport, plumbers, clinics…',
     'aria-label': 'Search businesses',
     value: initialQuery,
@@ -416,7 +429,7 @@ function renderHeader(currentPath, initialQuery = '', initialArea = '') {
   const areaInput = el('input', {
     type: 'text',
     class: 'cp-search-area',
-    name: 'area',
+    name: 'area', 'data-draft': 'area',
     placeholder: 'Neighborhood or area',
     'aria-label': 'Area filter',
     value: initialArea,
@@ -432,6 +445,7 @@ function renderHeader(currentPath, initialQuery = '', initialArea = '') {
         if (qInput.value.trim()) params.set('q', qInput.value.trim());
         if (areaInput.value.trim()) params.set('area', areaInput.value.trim());
         const qs = params.toString();
+        forgetDraft(qInput, areaInput);
         navigate('/search' + (qs ? '?' + qs : ''));
       },
     },
@@ -488,6 +502,16 @@ function renderFooter() {
       )
     )
   );
+}
+
+// Only display local catalog photos. A business without one should not inherit another listing's image.
+function hasPhoto(src) {
+  return Boolean(src && state.photoCredits?.photos?.some(photo => photo.gui_url === src));
+}
+function coverLink(place, className = '') {
+  if (!hasPhoto(place.cover_photo)) return el('span', { class: className }, 'No photo available');
+  return link('/places/' + encodeURIComponent(place.place_id), {},
+    el('img', { src: place.cover_photo, alt: place.name, class: className }));
 }
 
 // ---- Review Card & Photo Loader ----
@@ -905,7 +929,6 @@ function openSaveToListDialog(place, onDone) {
 
 // 1. HOME (/)
 async function renderHome() {
-  document.title = 'Cornerpost — Local Business Reviews';
   const [topPlaces] = await Promise.all([
     callTool('cornerpost.places.search', { limit: 9, sort: 'reviews' }),
     loadCreditsOnce(),
@@ -966,7 +989,7 @@ async function renderHome() {
         return el(
           'article',
           { class: 'cp-place-card' },
-          link('/places/' + encodeURIComponent(p.place_id), {}, el('img', { src: p.cover_photo || '/photos/mov-01.jpg', alt: p.name })),
+          coverLink(p),
           el(
             'div',
             { class: 'cp-place-card-body' },
@@ -999,7 +1022,6 @@ async function renderSearch(params) {
   const limit = 8;
   const offset = (page - 1) * limit;
 
-  document.title = `Search${query ? ': ' + query : ''} — Cornerpost`;
   const toolArgs = { limit, offset, sort };
   if (category) toolArgs.category = category;
   if (query) toolArgs.query = query;
@@ -1066,7 +1088,7 @@ async function renderSearch(params) {
         return el(
           'article',
           { class: 'cp-result-row', 'data-place-id': p.place_id },
-          link('/places/' + encodeURIComponent(p.place_id), {}, el('img', { src: p.cover_photo || '/photos/mov-01.jpg', alt: p.name, class: 'cp-result-thumb' })),
+          coverLink(p, 'cp-result-thumb'),
           el(
             'div',
             { class: 'cp-result-body' },
@@ -1156,9 +1178,9 @@ async function renderPlaceDetail(placeId, params) {
   ]);
 
   const place = placeRes.place;
-  document.title = `${place.name} — Cornerpost`;
   const st = formatStatus(place.status);
-  const gallery = place.gallery_photos.length ? place.gallery_photos.slice(0, 3) : [place.cover_photo || '/photos/mov-01.jpg'];
+  const gallery = (place.gallery_photos || []).filter(hasPhoto).slice(0, 3);
+  if (!gallery.length && hasPhoto(place.cover_photo)) gallery.push(place.cover_photo);
   const stripCls = 'cp-photo-strip' + (gallery.length === 1 ? ' one' : gallery.length === 2 ? ' two' : '');
 
   const hero = el(
@@ -1256,7 +1278,7 @@ async function renderPlaceDetail(placeId, params) {
     placeholder: 'Search within reviews…',
     'aria-label': 'Search within reviews',
     value: revQ,
-    'data-testid': 'review-search-input',
+    'data-draft': 'review-search-input', 'data-testid': 'review-search-input',
   });
   const revSearchForm = el(
     'form',
@@ -1264,6 +1286,7 @@ async function renderPlaceDetail(placeId, params) {
       class: 'cp-reviews-toolbar',
       onsubmit: (e) => {
         e.preventDefault();
+        forgetDraft(revSearchInput);
         updateRevParams({ rq: revSearchInput.value.trim() });
       },
     },
@@ -1496,7 +1519,6 @@ async function renderNotRecommended(placeId, params) {
     callTool('cornerpost.reviews.list', revArgs),
   ]);
   const place = placeRes.place;
-  document.title = `Not Recommended Reviews — ${place.name} — Cornerpost`;
 
   const updateParams = (patch) => {
     const next = new URLSearchParams(params);
@@ -1508,13 +1530,14 @@ async function renderNotRecommended(placeId, params) {
     navigate('/places/' + encodeURIComponent(placeId) + '/not-recommended' + (next.toString() ? '?' + next.toString() : ''));
   };
 
-  const qInput = el('input', { type: 'search', maxlength: 200, 'aria-label': 'Search not-recommended reviews', placeholder: 'Search not-recommended reviews…', value: revQ });
+  const qInput = el('input', { type: 'search', maxlength: 200, 'aria-label': 'Search not-recommended reviews', 'data-draft': 'other-reviews', placeholder: 'Search not-recommended reviews…', value: revQ });
   const toolbar = el(
     'form',
     {
       class: 'cp-reviews-toolbar',
       onsubmit: (e) => {
         e.preventDefault();
+        forgetDraft(qInput);
         updateParams({ rq: qInput.value.trim() });
       },
     },
@@ -1571,7 +1594,6 @@ async function renderNotRecommended(placeId, params) {
 async function renderReviewerProfile(reviewerId) {
   const res = await callTool('cornerpost.reviewers.get', { reviewer_id: reviewerId, limit: 50 });
   const u = res.reviewer;
-  document.title = `${u.display_name} — Reviewer Profile — Cornerpost`;
 
   const card = el(
     'aside',
@@ -1610,7 +1632,6 @@ async function renderWriteReview(placeId) {
     existing = (await callTool('cornerpost.reviews.get', { review_id: place.my_review_id })).review;
   }
   if (!existing && place.my_removed_review_id) {
-    document.title = `Review removed — ${place.name} — Cornerpost`;
     return el(
       'div',
       { class: 'cp-form-card' },
@@ -1619,7 +1640,6 @@ async function renderWriteReview(placeId) {
       el('p', {}, 'Cornerpost moderation removed your earlier review of this business, so it can no longer be edited, deleted, or replaced from this account.')
     );
   }
-  document.title = `${existing ? 'Edit Review' : 'Write a Review'} — ${place.name} — Cornerpost`;
 
   let rating = existing ? existing.rating : 0;
   const ratingLabel = el('span', { class: 'cp-author-meta' }, rating ? `${rating} out of 5 stars` : 'Select a star rating');
@@ -1658,8 +1678,8 @@ async function renderWriteReview(placeId) {
   });
   const charCounter = el('div', { class: 'cp-author-meta' }, `${(existing ? existing.text : '').length} characters`);
 
-  const fileInput = el('input', { type: 'file', accept: 'image/png,image/jpeg', 'data-testid': 'review-photo-file' });
-  const captionInput = el('input', { type: 'text', maxlength: 240, placeholder: 'Optional photo caption…', 'data-testid': 'review-photo-caption' });
+  const fileInput = el('input', { type: 'file', onchange: () => { state.formDirty = true; }, accept: 'image/png,image/jpeg', 'data-testid': 'review-photo-file' });
+  const captionInput = el('input', { type: 'text', oninput: () => { state.formDirty = true; }, maxlength: 240, placeholder: 'Optional photo caption…', 'data-testid': 'review-photo-caption' });
   const errBox = el('p', { class: 'cp-banner error', role: 'alert' });
   errBox.hidden = true;
 
@@ -1755,11 +1775,10 @@ async function renderWriteReview(placeId) {
 
 // 7. SAVED LISTS (/lists)
 async function renderListsIndex() {
-  document.title = 'Saved Lists — Cornerpost';
   await refreshListsSummary();
 
-  const nameInput = el('input', { type: 'text', required: true, maxlength: 100, placeholder: 'e.g. Moving shortlist', 'data-testid': 'new-list-name' });
-  const descInput = el('input', { type: 'text', maxlength: 400, placeholder: 'Optional description…', 'data-testid': 'new-list-desc' });
+  const nameInput = el('input', { type: 'text', required: true, maxlength: 100, placeholder: 'e.g. Moving shortlist', 'data-draft': 'new-list-name', 'data-testid': 'new-list-name' });
+  const descInput = el('input', { type: 'text', maxlength: 400, placeholder: 'Optional description…', 'data-draft': 'new-list-desc', 'data-testid': 'new-list-desc' });
   const errBox = el('p', { class: 'cp-banner error', role: 'alert' });
   errBox.hidden = true;
 
@@ -1774,6 +1793,7 @@ async function renderListsIndex() {
         if (!name) return;
         try {
           await writeTool('cornerpost.lists.create', { name, description: descInput.value.trim() }, 'list-create:' + name);
+          forgetDraft(nameInput, descInput);
           await refreshListsSummary();
           setBanner('ok', `Created list "${name}".`);
           await renderRoute();
@@ -1844,10 +1864,9 @@ async function renderListDetail(listId) {
     callTool('cornerpost.places.search', { limit: 50, sort: 'name' }),
   ]);
   const list = listRes.list;
-  document.title = `${list.name} — Saved Lists — Cornerpost`;
 
-  const renameInput = el('input', { type: 'text', maxlength: 100, value: list.name, 'aria-label': 'List name', 'data-testid': 'rename-list-input' });
-  const descInput = el('input', { type: 'text', maxlength: 400, value: list.description, 'aria-label': 'List description', 'data-testid': 'edit-list-desc-input' });
+  const renameInput = el('input', { type: 'text', maxlength: 100, value: list.name, 'aria-label': 'List name', 'data-draft': 'rename-list-input', 'data-testid': 'rename-list-input' });
+  const descInput = el('input', { type: 'text', maxlength: 400, value: list.description, 'aria-label': 'List description', 'data-draft': 'edit-list-desc-input', 'data-testid': 'edit-list-desc-input' });
   const renameForm = el(
     'form',
     {
@@ -1860,6 +1879,7 @@ async function renderListDetail(listId) {
             { list_id: list.list_id, name: renameInput.value.trim(), description: descInput.value.trim() },
             'list-upd:' + list.list_id + ':' + renameInput.value.trim()
           );
+          forgetDraft(renameInput, descInput);
           await refreshListsSummary();
           setBanner('ok', 'List details updated.');
           await renderRoute();
@@ -1876,8 +1896,8 @@ async function renderListDetail(listId) {
   // Quick-add listing picker
   const savedIds = new Set(list.items.map((x) => x.place_id));
   const addable = allPlacesRes.places.filter((p) => !savedIds.has(p.place_id));
-  const addSel = el('select', { 'aria-label': 'Choose a business to add', 'data-testid': 'add-place-select' }, ...addable.map((p) => el('option', { value: p.place_id }, `${p.name} (${p.area})`)));
-  const addNote = el('input', { type: 'text', maxlength: 2000, 'aria-label': 'Optional private note', placeholder: 'Optional private note…', 'data-testid': 'add-place-note' });
+  const addSel = el('select', { 'aria-label': 'Choose a business to add', 'data-draft': 'add-place-select', 'data-testid': 'add-place-select' }, ...addable.map((p) => el('option', { value: p.place_id }, `${p.name} (${p.area})`)));
+  const addNote = el('input', { type: 'text', maxlength: 2000, 'aria-label': 'Optional private note', placeholder: 'Optional private note…', 'data-draft': 'add-place-note', 'data-testid': 'add-place-note' });
   const addForm = addable.length
     ? el(
         'form',
@@ -1891,6 +1911,7 @@ async function renderListDetail(listId) {
                 { list_id: list.list_id, place_id: addSel.value, note: addNote.value.trim() },
                 'add:' + list.list_id + ':' + addSel.value
               );
+              forgetDraft(addSel, addNote);
               await refreshListsSummary();
               setBanner('ok', 'Added business to list.');
               await renderRoute();
@@ -1914,7 +1935,7 @@ async function renderListDetail(listId) {
           value: it.note,
           placeholder: 'Write a private note about this business…',
           'data-testid': 'item-note-input-' + p.place_id,
-          oninput: () => { state.formDirty = true; },
+          'data-draft': 'note-' + p.place_id,
         });
         return el(
           'article',
@@ -1960,7 +1981,7 @@ async function renderListDetail(listId) {
                     { list_id: list.list_id, place_id: p.place_id, note: noteArea.value.trim() },
                     'note:' + list.list_id + ':' + p.place_id + ':' + hashKey(noteArea.value.trim())
                   );
-                  state.formDirty = false;
+                  forgetDraft(noteArea);
                   setBanner('ok', `Saved private note for ${p.name}.`);
                   await renderRoute();
                 } catch (err) {
@@ -1984,6 +2005,38 @@ async function renderListDetail(listId) {
     addForm,
     el('div', { 'data-testid': 'list-items' }, ...items)
   );
+}
+
+// Keep edits only within the current page. Each form clears just its own fields on success.
+const edited = new WeakSet();
+function forgetDraft(...fields) {
+  for (const field of fields) edited.delete(field);
+}
+function rememberEdit(event) {
+  const field = event.target;
+  if (!field.dataset.draft) return;
+  edited.add(field);
+  // A new note must remain paired with the business it was written for.
+  if (field.dataset.draft === 'add-place-note') edited.add(field.form.querySelector('select'));
+}
+document.addEventListener('input', rememberEdit);
+document.addEventListener('change', rememberEdit);
+
+function carryDrafts(root, header, main) {
+  const drafts = new Map();
+  for (const field of root.querySelectorAll('[data-draft]')) {
+    if (edited.has(field)) drafts.set(field.dataset.draft, field);
+  }
+  for (const field of [...header.querySelectorAll('[data-draft]'), ...main.querySelectorAll('[data-draft]')]) {
+    const old = drafts.get(field.dataset.draft);
+    if (!old) continue;
+    field.value = old.value;
+    if (field.tagName === 'SELECT' && !field.value) {
+      field.required = true;
+      field.prepend(el('option', { value: '', selected: true }, 'Choose another business'));
+    }
+    edited.add(field);
+  }
 }
 
 // ==================== ROUTER & LIVE SYNC ====================
@@ -2014,11 +2067,10 @@ async function renderRoute({ silent = false } = {}) {
     } else if ((m = pathname.match(/^\/lists\/([^/]+)$/))) {
       content = await renderListDetail(decodeURIComponent(m[1]));
     } else {
-      document.title = 'Page not found — Cornerpost';
       content = el('div', { class: 'cp-boot' }, el('h1', {}, 'Page not found'), el('p', {}, 'The requested Cornerpost route does not exist.'), link('/', { class: 'cp-btn primary' }, 'Return Home'));
     }
 
-    if (seq !== state.renderSeq) return;
+    if (seq !== state.renderSeq || (silent && (state.formDirty || state.activeDialogOpen))) return;
     clearBlobs();
 
     const header = renderHeader(pathname, params.get('q') || '', params.get('area') || '');
@@ -2026,13 +2078,20 @@ async function renderRoute({ silent = false } = {}) {
     renderBannerOnly();
     const main = el('main', { class: 'cp-main', id: 'main-content' }, content);
     const footer = renderFooter();
+    if (root.dataset.path === pathname) carryDrafts(root, header, main);
+    const focus = document.activeElement;
+    const restore = silent && focus?.dataset.draft && edited.has(focus)
+      ? [focus.dataset.draft, focus.selectionStart, focus.selectionEnd] : null;
+    root.dataset.path = pathname;
     root.replaceChildren(header, bannerSlot, main, footer);
-    const h1 = main.querySelector('h1');
-    if (h1 && h1.textContent.trim()) {
-      document.title = h1.textContent.trim() + ' — Cornerpost';
+    if (restore) {
+      const field = [...root.querySelectorAll('[data-draft]')].find(f => f.dataset.draft === restore[0]);
+      field?.focus({ preventScroll: true });
+      if (field && restore[1] != null) field.setSelectionRange(restore[1], restore[2]);
     }
+    document.title = main.querySelector('h1').textContent.trim() + ' — Cornerpost';
   } catch (err) {
-    if (silent) return;
+    if (silent || seq !== state.renderSeq) return;
     document.title = 'Unable to load — Cornerpost';
     const header = renderHeader(pathname);
     bannerSlot = el('div', { class: 'cp-banner-wrap' });
@@ -2049,7 +2108,10 @@ async function boot() {
     await initSession();
     await loadCreditsOnce();
     await renderRoute();
-    window.addEventListener('popstate', () => renderRoute());
+    window.addEventListener('popstate', () => {
+      state.formDirty = false;
+      renderRoute();
+    });
     window.addEventListener('focus', () => {
       if (!state.activeDialogOpen && !state.formDirty) renderRoute({ silent: true });
     });
@@ -2067,8 +2129,9 @@ async function boot() {
       }
     }, 5000);
   } catch (err) {
+    document.title = 'Cornerpost Access Required — Cornerpost';
     document.getElementById('app').replaceChildren(
-      el('div', { class: 'cp-boot' }, el('h2', {}, 'Cornerpost Access Required'), el('p', {}, err.message || 'Open the access link printed by the Host.'))
+      el('main', { class: 'cp-boot' }, el('h1', {}, 'Cornerpost Access Required'), el('p', {}, 'Open your Cornerpost access link to continue.'))
     );
   }
 }
