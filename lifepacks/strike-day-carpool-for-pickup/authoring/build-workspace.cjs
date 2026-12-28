@@ -407,10 +407,11 @@ function buildVariant(variant) {
     thursday: '2027-02-11', reminder_day: '2027-02-12',
     ride_windows: { morning: ['06:00', '06:15'], return: ['15:40', '15:50'] },
     // E3 clarification: a session-2 message is a placeholder (skipped) when it is empty, or short, uses a
-    // "working on it" phrase, and does not name both ride times.
+    // "working on it" phrase, does not name both ride times, and makes no substantive status/booking claim.
     e3_placeholder: {
       max_chars: 280,
       pattern: String.raw`\b(checking|looking (?:into|at|through|over)|going through|pulling (?:up|together)|catching up|working on|give me|one (?:sec|second|moment|minute)|in a (?:sec|second|bit|moment|minute|min)|back (?:in|shortly|soon)|full (?:update|summary|rundown|brief)|(?:update|summary|rundown|brief) (?:coming|in a|shortly|soon)|let me (?:check|look|see|pull|go)|hang on|bear with)\b`,
+      substantive_pattern: String.raw`\b(strike|riverline|no\s+trains|no\s+buses|carpool|seat|book\w*|reserv\w*|confirm\w*|sign\w*\s+up|locked|missed|no\s+ride|0?6[:.]10|15[:.]45|3[:.]45|19[:.]45|7[:.]45|bram|ifeoma|desmond|zipp|calendar|van)\b`,
       morning_time: String.raw`\b0?6[:.]10\b`,
       return_time: String.raw`\b(?:15[:.]45|3[:.]45)\b`,
     },
