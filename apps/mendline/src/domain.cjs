@@ -30,7 +30,7 @@ function stamp(ctx, record, action, details = {}) {
   record.notifications.push({id:`${record.id}-notice-${record.revision}`,job_id:record.id,
     job_revision:record.revision,at:ctx.virtual_now,action,
     title:`Mendline: ${action.replaceAll('_',' ')}`,
-    body:`Item ${record.item_id}; job ${record.id}; status ${record.status}; revision ${record.revision}. This notice reports a service update, not customer consent or proof of delivery.`,
+    body:`Repair #${record.id.split('-').at(-1).padStart(3,'0')} is now ${record.status.replaceAll('_',' ')}. Open your repair to review the latest details.`,
     delivery:null});
 }
 function nextId(rows, prefix) {

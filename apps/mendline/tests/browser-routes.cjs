@@ -33,7 +33,12 @@ async function run(){
   const listShots=process.env.PALE_MENDLINE_LIST_SCREENSHOTS;if(listShots)fs.mkdirSync(listShots,{recursive:true});
   for(const width of [390,768,1440]){
     const captureContext=await browser.newContext({viewport:{width,height:1000},storageState:await context.storageState()}),capture=await captureContext.newPage();
-    try{capture.setDefaultTimeout(8000);await capture.goto(page.url());await capture.locator('.repair-heading').waitFor();await capture.getByLabel('Find a repair in the sidebar').fill('quilt');assert.ok(await capture.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(listShots)await capture.screenshot({path:path.join(listShots,'repair-navigation-'+width+'.png'),fullPage:false});}finally{await captureContext.close();}
+    try{capture.setDefaultTimeout(8000);await capture.goto(page.url());await capture.locator('.repair-heading').waitFor();if(width===390){
+      assert.ok((await capture.locator('.repair-heading').boundingBox()).y<350);
+      assert.equal(await capture.locator('.records').isVisible(),false);
+      await capture.getByRole('button',{name:'Find a repair',exact:true}).click();
+    }
+    await capture.getByLabel('Find a repair in the sidebar').fill('quilt');assert.ok(await capture.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(listShots)await capture.screenshot({path:path.join(listShots,'repair-navigation-'+width+'.png'),fullPage:false});}finally{await captureContext.close();}
   }
   await page.getByLabel('Find a repair in the sidebar').fill('no-such-repair');assert.equal(await links.count(),0);await records.getByText('No repairs match. Clear the search or change the status.').waitFor();
   await page.getByLabel('Find a repair in the sidebar').fill('');await page.getByLabel('Repair status',{exact:true}).selectOption('cancelled');
@@ -43,7 +48,11 @@ async function run(){
   assert.equal(await links.first().getAttribute('data-job-id'),target);
   await page.getByLabel('Find a repair in the sidebar').fill('');
   await page.getByRole('button',{name:'All repairs',exact:true}).click();
+  assert.match(await page.locator('.repair-card').first().innerText(),/032/);
   await page.getByLabel('Search repairs').fill(reference.split(' · ')[0]);assert.equal(await page.locator('.repair-card').count(),1);
+  await page.getByRole('button',{name:'Open repair',exact:true}).click();await page.goBack();
+  assert.equal(await page.getByLabel('Search repairs').inputValue(),reference.split(' · ')[0]);
+  const missing=await context.newPage();await missing.goto(host.url+'/?view=quotes&job=job-77');await missing.getByText('Repair not found',{exact:true}).waitFor();await missing.close();
   checks.push('32 sidebar records have distinct reference/date labels; newest order, textile/reference search, status filter, empty recovery, keyboard selection, selected state and responsive layouts verified');
   await page.getByLabel('Search repairs').fill('quilt');assert.ok(await page.locator('.repair-card').count()>0);assert.ok(await page.locator('.repair-card').count()<30);
   await page.getByLabel('Search repairs').fill('no-such-textile');await page.getByText('No repairs match these filters.').waitFor();
@@ -85,7 +94,7 @@ async function run(){
   checks.push('repair list fits mobile, tablet and desktop');
   const photoJob=(await host.client.call('mendline.jobs.list')).jobs.find(j=>j.item_id==='ruth-item-1');
   await page.goto(host.url+'/?view=item&job='+photoJob.id);
-  await page.waitForFunction(()=>document.querySelector('img[alt*="Original synthetic intake"]')?.naturalWidth===1536);
+  await page.waitForFunction(()=>document.querySelector('img[alt*="Textile illustration"]')?.naturalWidth===1536);
   assert.ok((await page.locator('figcaption').innerText()).includes('Initial condition only'));
   for(const width of [390,1440]){await page.setViewportSize({width,height:1000});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));if(shots)await page.screenshot({path:path.join(shots,'synthetic-quilt-'+width+'.png'),fullPage:true});}
   checks.push('authorized JPEG damage image loads automatically, is labeled synthetic initial condition and fits mobile/desktop');assert.deepEqual(errors,[]);

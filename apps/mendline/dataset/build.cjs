@@ -103,11 +103,11 @@ function build(profile){
     call('case.open',{job_id:j.id,part_ids:[part.id],description:'Confirm that the identified original comes home with this repair.'},2);
    }
   }
-  call('return.book',{job_id:j.id,address:({ruth:'48 Alder Row, Apt 2, Fictional Ward, NY 00000',devin:'215 College Walk, Room 304, Fictional Ward, NY 00000',cam:'70 Foundry Lane, Studio 6, Fictional Ward, NY 00000',lee:'9 Juniper Court, Fictional Ward, NY 00000'})[profile.id],window:window(4,5)},3);
+  call('return.book',{job_id:j.id,address:({ruth:'48 Alder Row, Apt 2, Albany, NY 12203',devin:'215 College Walk, Room 304, Albany, NY 12203',cam:'70 Foundry Lane, Studio 6, Albany, NY 12203',lee:'9 Juniper Court, Albany, NY 12203'})[profile.id],window:window(4,5)},3);
   event('carrier.collect',{},4);event('carrier.deliver',[schedule.recover,schedule.missing].includes(n)?{missing_part_ids:[part.id]}:{},5);
   for(const o of j.obligations||[])event('charge.settle',{obligation_kind:o.kind,assessment_spec_id:j.quotes.find(q=>q.id===o.quote_id).assessment_spec_id},6);
   if(n===schedule.refund){
-   const refundId=episode+'-credit';data.refund_specs.push({id:refundId,item_id:i.id,service_episode:episode,charge_kind:'repair_invoice',amount_cents:500,reason:'Synthetic service credit after rescheduling'});
+   const refundId=episode+'-credit';data.refund_specs.push({id:refundId,item_id:i.id,service_episode:episode,charge_kind:'repair_invoice',amount_cents:500,reason:'Service credit after rescheduling'});
    event('refund.authorize',{refund_spec_id:refundId},6);event('refund.settle',{obligation_kind:'repair_refund',refund_spec_id:refundId},6);
   }
   if(j.cases?.length){
