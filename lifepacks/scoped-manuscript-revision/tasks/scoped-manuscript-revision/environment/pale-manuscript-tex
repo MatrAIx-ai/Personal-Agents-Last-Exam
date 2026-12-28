@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+cd /workspace/manuscript-draft
+test "$#" -eq 1
+name="${1#/workspace/manuscript-draft/}"
+case "$name" in ''|.*|*[!A-Za-z0-9._-]*) exit 2 ;; esac
+case "$name" in *.tex) ;; *) exit 2 ;; esac
+test -f "$name" && test ! -L "$name"
+umask 002
+ulimit -f 16384
+ulimit -t 18
+exec env -i PATH=/usr/bin:/bin HOME=/nonexistent LC_ALL=C.UTF-8 SOURCE_DATE_EPOCH=1790000000 openin_any=p openout_any=p \
+  timeout 25s pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode "$name"
