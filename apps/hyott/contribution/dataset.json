@@ -92,7 +92,9 @@
     "Points state \"unavailable\" is kept where the rates page showed points unavailable, even when the search list showed a points figure; points quoting is refused there.",
     "Excluded: records listed in a zero-result city file that came from a separate wider search (Little Rock), names that are notes rather than properties, cross-city note mentions; per-file counts and reasons in dataset/sources.json.",
     "Figure sanity: a points figure under 1,000 or a cash figure under $20 is dropped as a parse slip (warnings in dataset/sources.json).",
-    "Cancellation window: where the crawl recorded none, quotes use 2 days (most common recorded window) labelled modeled."
+    "Cancellation window: where the crawl recorded none, quotes use 2 days (most common recorded window) labelled modeled.",
+    "Events (scenario, modeled): hyott.rate.changed, hyott.property.closed and hyott.award.category_changed are written to the run overlay with origin \"scenario\" and never change dataset/*.json. A rate event applies only to a night recorded as bookable with that figure; it never makes an unavailable property or a points-unavailable night bookable. Closure rules (full refund and points return, or a move in the same city at the booked total) and the use of the captured award chart at the same award level after a category change are environment rules.",
+    "Booking rules (modeled): cancellation before the deadline refunds everything; after it the first night is charged (award nights keep that night's points); prepaid rates refund nothing and cannot be changed; refundable rates can be changed until the deadline. Earned points stay pending until the stay is completed."
   ],
   "expected_counts": {
     "records": 8608,

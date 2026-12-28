@@ -38,8 +38,7 @@ function effectiveRecord(rec, overlay, now) {
     for (const [plan, v] of Object.entries(map)) if (v != null && !r.rates.some(p => p.plan === plan)) r.rates.push({ plan, label: plan, price: v / 100, prepaid: false });
     if (c.member_rate_cents != null) r.member_rate = c.member_rate_cents / 100;
     if (c.standard_rate_cents != null) r.standard_rate = c.standard_rate_cents / 100;
-    if (c.points != null) { r.points = c.points; r.points_state = 'bookable'; }
-    if (r.status !== 'bookable' && r.rates.length) r.status = 'bookable';
+    if (c.points != null) r.points = c.points;
     changed.push({ event_id: c.event_id, kind: 'rate_changed' });
   }
   for (const c of due(o.closures).filter(c => rec.stay_date >= c.closed_from && rec.stay_date < c.closed_until)) {
@@ -47,12 +46,12 @@ function effectiveRecord(rec, overlay, now) {
     changed.push({ event_id: c.event_id, kind: 'property_closed' });
   }
   for (const c of due(o.category_changes).filter(c => rec.stay_date >= c.effective_from)) {
-    const chart = rules().awardChart.standard;
-    const level = rec.points != null ? (chart[String(c.from_category)] || []).indexOf(rec.points) : -1;
+    const chart = rules().awardChart.standard, pcChart = rules().pointsCashPoints.standard;
+    const level = r.points != null ? (chart[String(c.from_category)] || []).indexOf(r.points) : -1;
+    const lvl = level >= 0 ? level : 0;
     r = { ...r, category_override: c.to_category };
-    if (level >= 0) r = { ...r, points: chart[String(c.to_category)][level] };
-    else if (rec.points != null) r = { ...r, points: chart[String(c.to_category)][0], points_note: `Repriced from the award chart, category ${c.to_category}, lowest level (the recorded price was not on the category ${c.from_category} chart).` };
-    if (r.points_cash && r.points != null) r = { ...r, points_cash: { points: r.points / 2, cash: r.points_cash.cash } };
+    if (r.points != null) r = { ...r, points: chart[String(c.to_category)][lvl], points_note: level >= 0 ? `Award category ${c.from_category} to ${c.to_category} from ${c.effective_from} (event ${c.event_id}): same award level on the captured chart.` : `Repriced at category ${c.to_category}, lowest level (event ${c.event_id}); the recorded price was not on the category ${c.from_category} chart.` };
+    if (r.points_cash) r = { ...r, points_cash: { points: pcChart[String(c.to_category)][lvl], cash: r.points_cash.cash } };
     changed.push({ event_id: c.event_id, kind: 'award_category_changed' });
   }
   return changed.length ? { ...r, events_applied: changed } : r;
@@ -71,6 +70,7 @@ function cancellationFor(rec, prepaid, checkIn) {
 function options(rec, prop) {
   const out = { cash: [], points: null, points_cash: null, refused: [] };
   if (rec.status !== 'bookable') {
+    if (rec.status === 'closed') { out.refused.push({ payment: 'any', code: 'property_closed', reason: rec.status_note }); return out; }
     const why = rec.status === 'closed' ? rec.status_note : rec.status === 'opening' ? 'The property showed OPENING SOON / COMING SOON for this date; no rates were offered.'
       : rec.status === 'temp-unavailable' ? 'The property showed "Temporarily not available" for this date.' : 'The property showed "Hotel Not Available" for this date (recorded by the crawl).';
     out.refused.push({ payment: 'any', code: 'property_unavailable', reason: why });

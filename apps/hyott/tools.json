@@ -286,7 +286,7 @@
   },
   {
     "name": "hyott.reservations.create",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Book a quoted option with guest details and a simulated card, points, or Points + Cash. Points bookings deduct the award price; cash bookings earn points at the program rate with the tier bonus.",
+    "description": "Book one option (as in hyott.hotels.quote: payment, and rate_plan or option_id for cash) for guest details or a saved guest profile (default: the first preferred profile). Cash and Points + Cash need a simulated card; prepaid rates are charged at booking, other rates are due at the hotel. Points and Points + Cash deduct the points at once (refused with insufficient_points when the balance is short). The reservation records its totals (excluding taxes), cancellation terms and the points it will earn (pending until the stay).",
     "read_only": false,
     "scope": "hyott.reservations.create",
     "resource_target": "active Hyott Rewards account",
@@ -360,6 +360,7 @@
           "properties": {
             "brand": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 40
             },
             "last4": {
@@ -372,6 +373,11 @@
             "last4"
           ],
           "additionalProperties": false
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
         },
         "expected_version": {
           "type": "object",
@@ -398,10 +404,13 @@
         }
       },
       "required": [
+        "property_id",
+        "check_in",
+        "payment",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -433,13 +442,15 @@
         "duplicate": {
           "type": "boolean"
         },
-        "reservation": {}
+        "reservation": {},
+        "quote": {}
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "reservation"
+        "reservation",
+        "quote"
       ],
       "additionalProperties": true
     }
@@ -581,7 +592,7 @@
   },
   {
     "name": "hyott.reservations.cancel_preview",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Preview cancelling a reservation: the exact refund, charge and points returned under its cancellation terms at the current time.",
+    "description": "Preview cancelling an upcoming reservation now: charge, refund, points returned and forfeited, whether the deadline has passed, and why. Before the deadline everything comes back; after it the first night is charged (its points kept for awards); a prepaid rate refunds nothing; a property closed by an event refunds everything.",
     "read_only": true,
     "scope": "hyott.reservations.cancel_preview",
     "resource_target": "active Hyott Rewards account",
@@ -593,8 +604,10 @@
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|-]{0,159}$"
         }
       },
-      "required": [],
-      "additionalProperties": true
+      "required": [
+        "reservation_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -625,19 +638,21 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "preview": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "preview"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "hyott.reservations.cancel",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Cancel a reservation. The outcome equals the preview at the same time.",
+    "description": "Cancel an upcoming reservation. The outcome equals cancel_preview at the same time and state; returned points are written to the ledger.",
     "read_only": false,
     "scope": "hyott.reservations.cancel",
     "resource_target": "active Hyott Rewards account",
@@ -673,10 +688,11 @@
         }
       },
       "required": [
+        "reservation_id",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -708,20 +724,22 @@
         "duplicate": {
           "type": "boolean"
         },
-        "reservation": {}
+        "reservation": {},
+        "outcome": {}
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "reservation"
+        "reservation",
+        "outcome"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "hyott.reservations.modify_preview",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Preview changing the dates, room type or rate plan of a reservation, with the difference to settle.",
+    "description": "Preview changing the dates (check_in, nights), room or rate plan of an upcoming reservation under the same confirmation number and payment type: current and proposed totals and the cash and points difference. Prepaid rates cannot change; refundable rates until the deadline. property_id is accepted only to move a reservation whose property was closed by an event (same city, same dates, booked total).",
     "read_only": true,
     "scope": "hyott.reservations.modify_preview",
     "resource_target": "active Hyott Rewards account",
@@ -752,10 +770,16 @@
         "option_id": {
           "type": "string",
           "maxLength": 40
+        },
+        "property_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,119}$"
         }
       },
-      "required": [],
-      "additionalProperties": true
+      "required": [
+        "reservation_id"
+      ],
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -786,19 +810,21 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "preview": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "preview"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "hyott.reservations.modify",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Change the dates, room type or rate plan under the same confirmation number, settling the difference.",
+    "description": "Apply a modification. The outcome equals modify_preview at the same time and state; a points difference is written to the ledger (adjusted).",
     "read_only": false,
     "scope": "hyott.reservations.modify",
     "resource_target": "active Hyott Rewards account",
@@ -830,6 +856,10 @@
           "type": "string",
           "maxLength": 40
         },
+        "property_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,119}$"
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -855,10 +885,11 @@
         }
       },
       "required": [
+        "reservation_id",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -890,13 +921,15 @@
         "duplicate": {
           "type": "boolean"
         },
-        "reservation": {}
+        "reservation": {},
+        "outcome": {}
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "reservation"
+        "reservation",
+        "outcome"
       ],
       "additionalProperties": true
     }

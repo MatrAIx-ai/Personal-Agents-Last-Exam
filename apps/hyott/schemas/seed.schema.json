@@ -500,6 +500,112 @@
               }
             ]
           },
+          "settlement": {
+            "type": "object",
+            "properties": {
+              "charged_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "due_at_hotel_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "charged_cents",
+              "due_at_hotel_cents"
+            ],
+            "additionalProperties": false
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "property_closed"
+                  ]
+                },
+                "event_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|-]{0,159}$"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "closed_from": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "closed_until": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "reason": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "resolved": {
+                  "enum": [
+                    false,
+                    "cancelled",
+                    "moved"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "event_id",
+                "at",
+                "closed_from",
+                "closed_until",
+                "reason",
+                "options",
+                "resolved"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "action": {
+                  "enum": [
+                    "created",
+                    "modified",
+                    "cancelled",
+                    "flagged"
+                  ]
+                },
+                "note": {
+                  "type": "string",
+                  "maxLength": 600
+                }
+              },
+              "required": [
+                "at",
+                "action",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          },
           "provenance": {
             "type": "object",
             "properties": {
@@ -586,6 +692,9 @@
           "cancellation_outcome",
           "earning",
           "card",
+          "settlement",
+          "flags",
+          "history",
           "provenance"
         ],
         "additionalProperties": false
@@ -661,19 +770,170 @@
         "rate_changes": {
           "type": "array",
           "items": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|-]{0,159}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "origin": {
+                "const": "scenario"
+              },
+              "property_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,119}$"
+              },
+              "stay_date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "room_type": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "member_rate_cents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "standard_rate_cents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "points": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "origin",
+              "property_id"
+            ],
+            "additionalProperties": false
           }
         },
         "closures": {
           "type": "array",
           "items": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|-]{0,159}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "origin": {
+                "const": "scenario"
+              },
+              "property_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,119}$"
+              },
+              "closed_from": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "closed_until": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "reason": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "flagged_reservations": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|-]{0,159}$"
+                }
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "origin",
+              "property_id"
+            ],
+            "additionalProperties": false
           }
         },
         "category_changes": {
           "type": "array",
           "items": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|-]{0,159}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "origin": {
+                "const": "scenario"
+              },
+              "property_id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,119}$"
+              },
+              "from_category": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "to_category": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "effective_from": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "required": [
+              "event_id",
+              "at",
+              "origin",
+              "property_id"
+            ],
+            "additionalProperties": false
           }
         }
       },

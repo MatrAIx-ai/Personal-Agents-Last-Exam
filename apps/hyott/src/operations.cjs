@@ -6,15 +6,9 @@ const C = require('./catalog.cjs');
 const P = require('./pricing.cjs');
 
 const APP = 'hyott';
-const STAGE2 = 'Booking, cancellation and modification are built in the next stage of this package.';
+const B = require('./booking.cjs');
 // Declared in the approved proposal but not built in this version. Calls return not_implemented and change nothing.
-const NOT_IMPLEMENTED = {
-  'reservations.create': STAGE2,
-  'reservations.cancel_preview': STAGE2,
-  'reservations.cancel': STAGE2,
-  'reservations.modify_preview': STAGE2,
-  'reservations.modify': STAGE2
-};
+const NOT_IMPLEMENTED = {};
 
 function reservationView(r, today) {
   const out = copy(r);
@@ -52,7 +46,12 @@ const handlers = {
   'hotels.quote': (d, now, a) => C.quote(a, d, now),
   'account.get': (d, now, a, ctx) => ({ account: account(d, now, ctx) }),
   'reservations.list': (d, now, a) => list(d, a, now),
-  'reservations.find': (d, now, a) => find(d, a, now)
+  'reservations.find': (d, now, a) => find(d, a, now),
+  'reservations.create': (d, now, a) => B.create(d, now, a),
+  'reservations.cancel_preview': (d, now, a) => B.cancelPreview(d, now, a),
+  'reservations.cancel': (d, now, a) => B.cancel(d, now, a),
+  'reservations.modify_preview': (d, now, a) => B.modifyPreview(d, now, a),
+  'reservations.modify': (d, now, a) => B.modify(d, now, a)
 };
 
 function handleTool(ctx, data, name, args) {

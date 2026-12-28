@@ -28,6 +28,7 @@ function fixture({ seed = require('../fixtures/users/hyott-u01.json'), now = req
     at(time) { ctx.virtual_now = time; },
     // Returns the result object; a business refusal is returned as {status: code, message} with data unchanged.
     call(name, args = {}, { version } = {}) {
+      args = JSON.parse(JSON.stringify(args)); // as on the MCP wire: undefined fields are dropped
       const tool = tools.find(t => t.name === name);
       assert.ok(tool, 'Known tool: ' + name);
       const full = tool.read_only ? args : { expected_version: { epoch: 1, revision: version ?? revision }, request_id: 'local-' + (revision + 1), ...args };

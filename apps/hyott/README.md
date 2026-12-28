@@ -41,9 +41,22 @@ parser for the other 1,241 files. Every imported figure is checked to occur in i
 
 ## Tools
 
-See `FUNCTIONS.md` (generated). Implemented in this version: `hyott.hotels.search`, `hyott.catalog.get`,
-`hyott.hotels.quote`, `hyott.account.get`, `hyott.reservations.list`, `hyott.reservations.find`. Booking,
-cancellation and modification and the three events are declared and return `not_implemented`.
+See `FUNCTIONS.md` (generated). All 11 proposal tools are implemented: search, catalog, quote, account, and
+reservations list, find, create, cancel and modify (previews equal the applied outcome at the same time and
+state). Booking and cancellation rules are in `src/booking.cjs`.
+
+## Events
+
+`hyott.rate.changed`, `hyott.property.closed` and `hyott.award.category_changed` (`src/events.cjs`) write a
+run overlay labelled `scenario`; `dataset/*.json` never changes. A rate event applies only to a night recorded
+as bookable with that figure, so no event can create supply. A closure flags upcoming reservations, which may
+cancel in full or move to another property in the same city at the booked total. A category change reprices
+points for later nights on the captured award chart at the same award level. Existing reservations keep their
+booked totals.
+
+## Mail
+
+None: the approved proposal defers the reservation-confirmation link to Mail.
 
 ## Tests
 

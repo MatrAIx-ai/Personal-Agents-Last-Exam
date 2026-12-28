@@ -21,7 +21,11 @@
     "policies": "fixtures/policies.json"
   },
   "dependencies": [],
-  "event_types": [],
+  "event_types": [
+    "hyott.rate.changed",
+    "hyott.property.closed",
+    "hyott.award.category_changed"
+  ],
   "capabilities": {
     "modes": [
       "synthetic"
@@ -35,7 +39,8 @@
     "Hyott mimics hyatt.com under a fictional name. The loyalty program is Hyott Rewards; tier names are mapped to Member, Silver, Gold and Platinum with the captured thresholds and bonuses.",
     "Rates exist only for the sampled stay dates (Wednesdays and Saturdays; each city has its own subset). Searches and quotes for other nights return an empty result or not_in_dataset with the sampled dates; nothing is estimated. A multi-night stay can be quoted only where every night was sampled.",
     "Totals are room plus recorded property fees and exclude taxes (the reference site shows taxes only at the booking step).",
-    "Implemented in this version: hyott.hotels.search, hyott.catalog.get, hyott.hotels.quote, hyott.account.get, hyott.reservations.list and hyott.reservations.find. Booking, cancellation and modification tools and the three events are declared and return not_implemented. No Mail connection (the proposal defers it).",
+    "Implemented: all 11 proposal tools (search, catalog, quote, account, reservations list/find/create, cancel and modify with previews that equal the applied outcome) and the three events hyott.rate.changed, hyott.property.closed and hyott.award.category_changed (scenario overlay; the dataset never changes). No Mail connection: the approved proposal defers it. Earned points stay pending on new reservations; time passing does not complete stays.",
+    "Cancellation deadlines are compared with the run clock's wall time (the clock carries the user's offset), not converted to each property's time zone.",
     "Where the crawl recorded no cancellation window for a property, quotes use 2 days (the most common recorded window) and label the policy as modeled."
   ],
   "dataset": "contribution/dataset.json",

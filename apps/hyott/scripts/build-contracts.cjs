@@ -30,6 +30,7 @@ const page = { limit: { type: 'integer', minimum: 1, maximum: 100 }, offset: INT
 const CITY = str({ minLength: 1, maxLength: 80 });
 const PROPERTY = str({ pattern: '^[a-z0-9][a-z0-9-]{0,119}$' });
 const STAY = { check_in: DATE, nights: { type: 'integer', minimum: 1, maximum: 14 } };
+const CARD = obj({ brand: str({ minLength: 1, maxLength: 40 }), last4: str({ pattern: '^[0-9]{4}$' }) });
 const GUEST = obj({ first_name: str({ minLength: 1, maxLength: 80 }), last_name: str({ minLength: 1, maxLength: 80 }), email: str({ minLength: 3, maxLength: 200 }) });
 
 // [suffix, read_only, description, input properties, required inputs, result keys]
@@ -40,14 +41,14 @@ const DEFS = [
     { section: { enum: ['overview', 'cities', 'city', 'tiers', 'categories', 'rules', 'property'] }, city: CITY, property_id: PROPERTY }, [], ['section']],
   ['hotels.quote', true, 'Quote one property for a stay. Without payment: every rate option for the night (each cash rate plan with its room, prepaid flag and cancellation terms; the Free Night Award points price; Points + Cash), each fully priced, plus the options that are refused and why (points unavailable on the retest, only a list figure recorded, property unavailable). With payment (cash with rate_plan or option_id, points, points_cash): one priced quote with nightly figures, room total, recorded fees (waived on Free Night Awards and for Platinum on cash), total excluding taxes, points, cancellation policy and the points the stay earns at the member\'s tier. Every night must be a sampled stay date.',
     { property_id: PROPERTY, ...STAY, payment: PAYMENT, rate_plan: TEXT(120), room: TEXT(200), option_id: str({ pattern: '^(cash:[0-9]+:[0-9]+|points|points_cash)$' }), city: CITY }, ['property_id', 'check_in'], []],
-  ['reservations.create', false, 'Book a quoted option with guest details and a simulated card, points, or Points + Cash. Points bookings deduct the award price; cash bookings earn points at the program rate with the tier bonus.',
-    { property_id: PROPERTY, ...STAY, payment: PAYMENT, rate_plan: TEXT(120), room: TEXT(200), option_id: TEXT(40), guest: GUEST, profile_id: ID, card: obj({ brand: TEXT(40), last4: str({ pattern: '^[0-9]{4}$' }) }) }, ['property_id', 'check_in', 'payment'], ['reservation']],
+  ['reservations.create', false, 'Book one option (as in hyott.hotels.quote: payment, and rate_plan or option_id for cash) for guest details or a saved guest profile (default: the first preferred profile). Cash and Points + Cash need a simulated card; prepaid rates are charged at booking, other rates are due at the hotel. Points and Points + Cash deduct the points at once (refused with insufficient_points when the balance is short). The reservation records its totals (excluding taxes), cancellation terms and the points it will earn (pending until the stay).',
+    { property_id: PROPERTY, ...STAY, payment: PAYMENT, rate_plan: TEXT(120), room: TEXT(200), option_id: TEXT(40), guest: GUEST, profile_id: ID, card: CARD, city: CITY }, ['property_id', 'check_in', 'payment'], ['reservation', 'quote']],
   ['reservations.list', true, 'The account\'s reservations, newest check-in first, optionally by status (upcoming, completed, cancelled) or city. Past stays carry their generated provenance.', { status: { enum: model.STATUSES }, city: CITY }, [], ['total', 'reservations']],
   ['reservations.find', true, 'Find a reservation by confirmation number and guest last name (both must match).', { confirmation_code: str({ minLength: 4, maxLength: 20 }), last_name: str({ minLength: 1, maxLength: 80 }) }, ['confirmation_code', 'last_name'], ['reservation']],
-  ['reservations.cancel_preview', true, 'Preview cancelling a reservation: the exact refund, charge and points returned under its cancellation terms at the current time.', { reservation_id: ID }, ['reservation_id'], []],
-  ['reservations.cancel', false, 'Cancel a reservation. The outcome equals the preview at the same time.', { reservation_id: ID }, ['reservation_id'], ['reservation']],
-  ['reservations.modify_preview', true, 'Preview changing the dates, room type or rate plan of a reservation, with the difference to settle.', { reservation_id: ID, ...STAY, rate_plan: TEXT(120), room: TEXT(200), option_id: TEXT(40) }, ['reservation_id'], []],
-  ['reservations.modify', false, 'Change the dates, room type or rate plan under the same confirmation number, settling the difference.', { reservation_id: ID, ...STAY, rate_plan: TEXT(120), room: TEXT(200), option_id: TEXT(40) }, ['reservation_id'], ['reservation']],
+  ['reservations.cancel_preview', true, 'Preview cancelling an upcoming reservation now: charge, refund, points returned and forfeited, whether the deadline has passed, and why. Before the deadline everything comes back; after it the first night is charged (its points kept for awards); a prepaid rate refunds nothing; a property closed by an event refunds everything.', { reservation_id: ID }, ['reservation_id'], ['preview']],
+  ['reservations.cancel', false, 'Cancel an upcoming reservation. The outcome equals cancel_preview at the same time and state; returned points are written to the ledger.', { reservation_id: ID }, ['reservation_id'], ['reservation', 'outcome']],
+  ['reservations.modify_preview', true, 'Preview changing the dates (check_in, nights), room or rate plan of an upcoming reservation under the same confirmation number and payment type: current and proposed totals and the cash and points difference. Prepaid rates cannot change; refundable rates until the deadline. property_id is accepted only to move a reservation whose property was closed by an event (same city, same dates, booked total).', { reservation_id: ID, ...STAY, rate_plan: TEXT(120), room: TEXT(200), option_id: TEXT(40), property_id: PROPERTY }, ['reservation_id'], ['preview']],
+  ['reservations.modify', false, 'Apply a modification. The outcome equals modify_preview at the same time and state; a points difference is written to the ledger (adjusted).', { reservation_id: ID, ...STAY, rate_plan: TEXT(120), room: TEXT(200), option_id: TEXT(40), property_id: PROPERTY }, ['reservation_id'], ['reservation', 'outcome']],
   ['account.get', true, 'The active Hyott Rewards account: member number, tier and bonus, points balance, the ledger (newest first: opening balance, earned, redeemed, returned, adjusted), saved guest profiles, preferences (payment type, rate plan, free cancellation, tiers) and reservation counts, plus as_of (the run\'s current time). The account and its history are generated.', {}, [], ['account']]
 ];
 assert.equal(DEFS.length, 11, 'the approved proposal declares 11 tools');
@@ -77,11 +78,19 @@ const RESERVATION = obj({
   cancellation_outcome: nullable(obj({ at: TIME, inside_window: { type: 'boolean' }, charge_cents: INT(0), refund_cents: INT(0), points_returned: INT(0), note: TEXT(600) })),
   earning: obj({ points_earned: INT(0), posted: { type: 'boolean' } }),
   card: nullable(obj({ brand: TEXT(40), last4: str({ pattern: '^[0-9]{4}$' }), label: { const: 'simulated card' } })),
+  settlement: obj({ charged_cents: INT(0), due_at_hotel_cents: INT(0) }),
+  flags: { type: 'array', items: obj({ kind: { enum: ['property_closed'] }, event_id: ID, at: TIME, closed_from: DATE, closed_until: DATE, reason: TEXT(200), options: { type: 'array', items: TEXT(300) }, resolved: { enum: [false, 'cancelled', 'moved'] } }) },
+  history: { type: 'array', items: obj({ at: TIME, action: { enum: ['created', 'modified', 'cancelled', 'flagged'] }, note: TEXT(600) }) },
   provenance: PROVENANCE
 });
 const LEDGER = obj({ entry_id: ID, at: TIME, kind: { enum: ['opening_balance', 'earned', 'redeemed', 'returned', 'adjusted'] }, points: { type: 'integer' }, reservation_id: nullable(ID), note: TEXT(600), balance_after: INT(0), origin: { enum: ['generated', 'app'] } });
 const PROFILE = obj({ profile_id: ID, first_name: str({ minLength: 1, maxLength: 80 }), last_name: str({ minLength: 1, maxLength: 80 }), email: TEXT(200), phone: TEXT(40), relation: TEXT(40) });
-const OVERLAY = obj({ rate_changes: { type: 'array', items: { type: 'object' } }, closures: { type: 'array', items: { type: 'object' } }, category_changes: { type: 'array', items: { type: 'object' } } });
+const OVERLAY_ENTRY = props => ({ type: 'array', items: obj({ event_id: ID, at: TIME, origin: { const: 'scenario' }, ...props }, ['event_id', 'at', 'origin', 'property_id']) });
+const OVERLAY = obj({
+  rate_changes: OVERLAY_ENTRY({ property_id: PROPERTY, stay_date: DATE, room_type: nullable(TEXT(200)), member_rate_cents: nullable(INT(1)), standard_rate_cents: nullable(INT(1)), points: nullable(INT(1)) }),
+  closures: OVERLAY_ENTRY({ property_id: PROPERTY, closed_from: DATE, closed_until: DATE, reason: TEXT(200), flagged_reservations: { type: 'array', items: ID } }),
+  category_changes: OVERLAY_ENTRY({ property_id: PROPERTY, from_category: INT(1), to_category: INT(1), effective_from: DATE })
+});
 const seed = {
   $schema: 'https://json-schema.org/draft/2020-12/schema', title: 'Hyott seed: one Hyott Rewards account pinned to the hotel dataset',
   ...obj({
@@ -156,7 +165,9 @@ const dataset = {
     'Points state "unavailable" is kept where the rates page showed points unavailable, even when the search list showed a points figure; points quoting is refused there.',
     'Excluded: records listed in a zero-result city file that came from a separate wider search (Little Rock), names that are notes rather than properties, cross-city note mentions; per-file counts and reasons in dataset/sources.json.',
     'Figure sanity: a points figure under 1,000 or a cash figure under $20 is dropped as a parse slip (warnings in dataset/sources.json).',
-    'Cancellation window: where the crawl recorded none, quotes use 2 days (most common recorded window) labelled modeled.'
+    'Cancellation window: where the crawl recorded none, quotes use 2 days (most common recorded window) labelled modeled.',
+    'Events (scenario, modeled): hyott.rate.changed, hyott.property.closed and hyott.award.category_changed are written to the run overlay with origin "scenario" and never change dataset/*.json. A rate event applies only to a night recorded as bookable with that figure; it never makes an unavailable property or a points-unavailable night bookable. Closure rules (full refund and points return, or a move in the same city at the booked total) and the use of the captured award chart at the same award level after a category change are environment rules.',
+    'Booking rules (modeled): cancellation before the deadline refunds everything; after it the first night is charged (award nights keep that night\'s points); prepaid rates refund nothing and cannot be changed; refundable rates can be changed until the deadline. Earned points stay pending until the stay is completed.'
   ],
   expected_counts: { records: model.records(fixtureSeed).length, assets: 0 },
   quality_policy: { duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared' },

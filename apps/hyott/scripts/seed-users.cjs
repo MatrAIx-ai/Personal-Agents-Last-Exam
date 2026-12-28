@@ -52,6 +52,8 @@ function reservation(user, n, rand, night, { status = 'completed', guest, profil
     cancellation_outcome: cancel || null,
     earning: { points_earned: earned, posted: status === 'completed' },
     card: night.payment === 'points' ? null : card,
+    settlement: { charged_cents: status === 'cancelled' ? cancel.charge_cents : roomCents + feeCents, due_at_hotel_cents: 0 },
+    flags: [], history: [],
     provenance: { ...night.provenance, derived_from: [night.provenance.derived_from] }
   };
 }

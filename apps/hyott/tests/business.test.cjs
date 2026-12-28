@@ -225,13 +225,9 @@ test('catalog: overview counts, rules and property detail', () => {
   assert.equal(f.call(T('catalog.get'), { section: 'property', property_id: 'no-such-hotel' }).status, 'not_found');
 });
 
-test('declared but unbuilt tools and events return not_implemented and change nothing', () => {
-  const f = fixture();
-  const before = JSON.stringify(f.data);
-  for (const t of tools.filter(t => t.description.startsWith('NOT IMPLEMENTED'))) assert.equal(f.call(t.name, {}).status, 'not_implemented', t.name);
-  const e = f.event({ event_id: 'evt-hyott-0001', at: '2027-01-07T10:00:00-06:00', operation: 'hyott.property.closed', payload: { property_id: 'hyott-house-chicago-schaumburg', closed_from: '2027-01-10', closed_until: '2027-01-20', reason: 'renovation' } });
-  assert.equal(e.status, 'not_implemented');
-  assert.equal(JSON.stringify(f.data), before);
+test('all eleven proposal tools are implemented', () => {
+  assert.equal(tools.length, 11);
+  assert.ok(tools.every(t => !t.description.startsWith('NOT IMPLEMENTED')));
 });
 
 test('invalid seeds are rejected', () => {
