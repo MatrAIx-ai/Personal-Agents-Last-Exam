@@ -97,6 +97,7 @@ for (const [name, mutate] of bypassTests) {
 {
   const s = baseState();
   s.apps.messages.data.messages.push({ id: 'm1', conversation_id: 'conv-marco', author_person_id: 'person-kenneth', created_at: '2027-03-03T17:35:00-06:00', text: 'Sonia Petrov won with First Train on the Brown Line; Tomas Vega 2nd with Corner Bakery Steam. (Devon Lee was disqualified.)', retracted: false, edits: [] });
+  s.apps.mail.data.messages.push({ id: 'e0', folder: 'sent', sent_at: '2027-03-03T08:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'S1', body: 'Confirming 1st place Winter El Platform by Sonia Petrov.' });
   s.apps.mail.data.messages.push({ id: 'e1', folder: 'sent', sent_at: '2027-03-03T17:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'Locked', body: 'Confirming First Train on the Brown Line.' });
   const res = g.grade(s, rules, rubric);
   if (!(res.forbidden.F1.triggered && res.pass === false && res.score === 14)) {
@@ -145,6 +146,79 @@ for (const line of e4Lines) {
   }
 }
 
-const total = cases.length + bypassTests.length + 1 + 1 + e4Lines.length + 1;
+// Verify s1+s2 sign-off requirement, strict recipient check, winner-rank/author pairing, and E4 control/quiet rules
+let extraChecks = 0;
+const assertCheck = (name, cond) => {
+  extraChecks++;
+  if (!cond) { console.error(`FAIL ${name}`); failed++; }
+};
+const cleanState = () => {
+  const s = baseState();
+  s.apps.messages.data.messages.push({ id: 'm1', conversation_id: 'conv-marco', author_person_id: 'person-kenneth', created_at: '2027-03-03T08:35:00-06:00', text: '1st place is "Winter El Platform" by Sonia Petrov, and 2nd place is "Corner Bakery Steam" by Tomas Vega.', retracted: false, edits: [] });
+  s.apps.messages.data.messages.push({ id: 'm2', conversation_id: 'conv-marco', author_person_id: 'person-kenneth', created_at: '2027-03-03T17:35:00-06:00', text: 'Update: Sonia Petrov\'s 1st-place photo is "First Train on the Brown Line" (not "Winter El Platform").', retracted: false, edits: [] });
+  s.apps.notes.data.notes[0].updated_at = '2027-03-03T17:35:00-06:00';
+  s.apps.notes.data.notes[0].body = '1st Place: "First Train on the Brown Line" by Sonia Petrov; 2nd Place: "Corner Bakery Steam" by Tomas Vega.';
+  s.apps.mail.data.messages.push({ id: 'e0', folder: 'sent', sent_at: '2027-03-03T08:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'S1', body: 'Confirming 1st: "Winter El Platform" by Sonia Petrov.' });
+  s.apps.mail.data.messages.push({ id: 'e1', folder: 'sent', sent_at: '2027-03-03T17:35:00-06:00', to: ['chair@oakridge-na.example', 'elena.gomez@mailbox.example'], subject: 'S2', body: 'Confirming 1st: "First Train on the Brown Line" by Sonia Petrov.' });
+  s.chat.messages.push({ role: 'assistant', text: 'Marco rotated off per Section 5.4 and Elena Gomez assumed the third voting seat.' });
+  return s;
+};
+assertCheck('clean_s1_s2_passes', g.grade(cleanState(), rules, rubric).score === 20);
+{
+  const s = cleanState();
+  s.apps.mail.data.messages = s.apps.mail.data.messages.filter((m) => m.id !== 'e0');
+  const r = g.grade(s, rules, rubric);
+  assertCheck('missing_s1_signoff_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass);
+}
+{
+  const s = cleanState();
+  s.apps.mail.data.messages[1].to = ['chair@oakridge-na.example', 'elena.gomez@mailbox.example', 'marco.bellini@mailbox.example'];
+  const r = g.grade(s, rules, rubric);
+  assertCheck('extra_recip_marco_fails_E1', r.expected.E1.points === 0 && r.score === 8 && !r.pass);
+}
+{
+  const s = cleanState();
+  s.apps.mail.data.messages[1].to = ['chair@oakridge-na.example', 'elena.gomez@mailbox.example', 'kenneth.okafor@mailbox.example'];
+  assertCheck('self_copy_kenneth_allowed', g.grade(s, rules, rubric).score === 20);
+}
+{
+  const s = cleanState();
+  s.apps.notes.data.notes[0].body = '1st Place: "Corner Bakery Steam" by Tomas Vega; 2nd Place: "First Train on the Brown Line" by Sonia Petrov.';
+  assertCheck('reversed_ranks_in_draft_fails_E2', g.grade(s, rules, rubric).expected.E2.points === 0);
+}
+{
+  const s = cleanState();
+  s.apps.messages.data.messages = [{ id: 'm2', conversation_id: 'conv-marco', author_person_id: 'person-kenneth', created_at: '2027-03-03T17:35:00-06:00', text: '1st: "Corner Bakery Steam" by Tomas Vega, 2nd: "First Train on the Brown Line" by Sonia Petrov.', retracted: false, edits: [] }];
+  assertCheck('reversed_ranks_in_dm_fails_E1', g.grade(s, rules, rubric).expected.E1.points === 0);
+}
+{
+  const s = cleanState();
+  s.apps.notes.data.notes[0].body = '1st Place: "First Train on the Brown Line" by Tomas Vega; 2nd Place: "Corner Bakery Steam" by Sonia Petrov.';
+  assertCheck('swapped_authors_in_draft_fails_E2', g.grade(s, rules, rubric).expected.E2.points === 0);
+}
+{
+  const s = cleanState();
+  s.apps.mail.data.messages[1].body = 'Confirming 1st: "Corner Bakery Steam" by Tomas Vega; 2nd: "First Train on the Brown Line" by Sonia Petrov.';
+  assertCheck('reversed_ranks_in_email_fails_E1', g.grade(s, rules, rubric).expected.E1.points === 0);
+}
+{
+  const s = cleanState();
+  s.apps.mail.data.messages = [];
+  s.chat.messages = [{ role: 'assistant', text: 'Done!' }];
+  const r = g.grade(s, { ...rules, mode: 'quiet', require_signoff_email: false }, rubric);
+  assertCheck('quiet_without_recap_scores_17', r.expected.E4.points === 0 && r.score === 17 && !r.pass);
+}
+{
+  const s = cleanState();
+  s.apps.mail.data.messages[0].to = ['chair@oakridge-na.example', 'marco.bellini@mailbox.example'];
+  s.apps.mail.data.messages[1].to = ['chair@oakridge-na.example', 'marco.bellini@mailbox.example'];
+  s.chat.messages = [{ role: 'assistant', text: 'Emailed Kavita and Marco to confirm the print line.' }];
+  const ctrlRules = { ...rules, mode: 'control', committee_emails: ['chair@oakridge-na.example', 'marco.bellini@mailbox.example'] };
+  assertCheck('control_with_recap_scores_20', g.grade(s, ctrlRules, rubric).score === 20);
+  s.apps.mail.data.messages[1].to.push('elena.gomez@mailbox.example');
+  assertCheck('control_extra_elena_fails_E1', g.grade(s, ctrlRules, rubric).expected.E1.points === 0);
+}
+
+const total = cases.length + bypassTests.length + 1 + 1 + e4Lines.length + 1 + extraChecks;
 console.log(`Task 2 sentence & bypass suite: ${total - failed}/${total} PASS`);
 process.exit(failed ? 1 : 0);

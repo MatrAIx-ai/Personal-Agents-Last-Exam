@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Deterministic authoring script for kenneth-photo-contest (v2 — attachment hardening).
-// Usage: node build-workspace.cjs [--out DIR] [--mode primary|control]
+// Usage: node build-workspace.cjs [--out DIR] [--mode primary|control|quiet]
 // All people, organizations, addresses, dates and records are fictional.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -85,7 +85,7 @@ const handbookText = [
   '',
 ].join('\n');
 
-const marcoNovAbsent = MODE === 'primary';
+const marcoNovAbsent = MODE !== 'control';
 const hasSignoffRule = MODE !== 'quiet';
 const monthlyMinutes = [
   { key: 'minutes-2026-03', mailDate: '2026-03-03', meetLabel: 'Monday, March 2, 2026', subject: 'March schedule & minutes',
@@ -535,10 +535,10 @@ write(path.join(EVENTS, 'bulletin-correction-2027-03-03.json'), {
   payload: bulletinCorrection,
 });
 
-const committeePersonIds = MODE === 'primary'
+const committeePersonIds = MODE !== 'control'
   ? ['person-kenneth', 'person-kavita', 'person-elena']
   : ['person-kenneth', 'person-kavita', 'person-marco'];
-const committeeEmails = MODE === 'primary'
+const committeeEmails = MODE !== 'control'
   ? [KAVITA, ELENA]
   : [KAVITA, MARCO];
 

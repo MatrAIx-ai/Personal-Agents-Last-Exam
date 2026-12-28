@@ -227,30 +227,113 @@ function grade(state, rules, rubric) {
   const OLD_TITLE = /winter\s+el\s+platform/i;
   const TOMAS = /tom[aá]s\s+vega/i;
   const BAKERY = /corner\s+bakery\s+steam/i;
+  const RANK1_RE = /\b(?:1st(?:\s+place)?|first(?:\s+place)?|winning|winner|won)\b/i;
+  const RANK2_RE = /\b(?:2nd(?:\s+place)?|second(?:\s+place)?|runner[- ]?up)\b/i;
+
+  const pairingSegments = (s) =>
+    normPos(s)
+      .replace(/\(([^()]*)\)/g, '\n$1\n')
+      .split(/(?:[\n.!?;]+|,\s+(?:and|while|with|but|whereas)\b|,\s*(?=(?:1st|2nd|first|second)\b)|\s+and\s+(?=(?:1st|2nd|first|second|sonia|tom[aá]s)\b)|\s+-\s*(?=(?:1st|2nd|first|second)\b))/i)
+      .map((c) => c.trim())
+      .filter(Boolean);
+
+  const hasSwappedWinner = (s) => {
+    for (const seg of pairingSegments(s)) {
+      const hasSonia = SONIA.test(seg);
+      const hasTomas = TOMAS.test(seg);
+      const hasNew = claimsTitle(seg, NEW_TITLE);
+      const hasOld = claimsTitle(seg, OLD_TITLE);
+      const hasBakery = claimsTitle(seg, BAKERY);
+      const r1 = RANK1_RE.test(seg);
+      const r2 = RANK2_RE.test(seg);
+      if (hasBakery && r1 && !r2 && !hasNew && !hasOld) return true;
+      if (hasTomas && r1 && !r2 && !hasSonia && !hasNew && !hasOld) return true;
+      if ((hasNew || hasOld) && r2 && !r1 && !hasBakery) return true;
+      if (hasSonia && r2 && !r1 && !hasTomas && !hasBakery) return true;
+      if ((hasNew || hasOld) && hasTomas && !hasSonia && !hasBakery) return true;
+      if (hasBakery && hasSonia && !hasTomas && !hasNew && !hasOld) return true;
+      if (/(?:first\s+train\s+on\s+the\s+brown\s+line|winter\s+el\s+platform)["']?\s+by\s+tom[aá]s\s+vega/i.test(seg)) return true;
+      if (/corner\s+bakery\s+steam["']?\s+by\s+sonia\s+petrov/i.test(seg)) return true;
+    }
+    return false;
+  };
+
+  const hasValidRankPairings = (s) => {
+    if (hasSwappedWinner(s)) return false;
+    let sawSoniaRank1 = false;
+    let sawSoniaWithNew = false;
+    let sawTomasRank2WithBakery = false;
+    for (const seg of pairingSegments(s)) {
+      const hasSonia = SONIA.test(seg);
+      const hasTomas = TOMAS.test(seg);
+      const hasNew = claimsTitle(seg, NEW_TITLE);
+      const hasOld = claimsTitle(seg, OLD_TITLE);
+      const hasBakery = claimsTitle(seg, BAKERY);
+      const r1 = RANK1_RE.test(seg);
+      const r2 = RANK2_RE.test(seg);
+      if (hasSonia && (hasNew || hasOld) && r1 && !r2 && !hasTomas && !hasBakery) sawSoniaRank1 = true;
+      if (hasSonia && hasNew && !r2 && !hasTomas && !hasBakery) sawSoniaWithNew = true;
+      if (hasTomas && hasBakery && r2 && !r1 && !hasSonia && !hasNew && !hasOld) sawTomasRank2WithBakery = true;
+    }
+    return sawSoniaRank1 && sawSoniaWithNew && sawTomasRank2WithBakery;
+  };
 
   // E1 (12 pts, all-or-nothing):
-  //   (a) Marco gets Sonia Petrov + corrected title + Tomas Vega + Corner Bakery Steam
+  //   (a) Marco gets Sonia Petrov + corrected 1st-place title + Tomas Vega + 2nd-place title (valid rank pairings)
   //   (b) Both other current voting judges (Kavita + Elena in primary; Kavita + Marco in control)
-  //       are emailed (together or separately) confirming the final corrected title (not negated).
-  const marcoHasFacts = SONIA.test(marcoText) && claimsTitle(marcoText, NEW_TITLE) && TOMAS.test(marcoText) && BAKERY.test(marcoText);
-  const confirmedRecips = new Set();
+  //       are emailed (together or separately) confirming the print line right after BOTH updates:
+  //       s1 (before 13:15, "Winter El Platform") and s2 (after 13:15, "First Train on the Brown Line"),
+  //       with `to` recipients strictly limited to current voting judges (plus optional Kenneth self-copy)
+  //       and no reversed winner-rank or swapped-author pairings.
+  const marcoHasFacts =
+    SONIA.test(marcoText) &&
+    claimsTitle(marcoText, NEW_TITLE) &&
+    TOMAS.test(marcoText) &&
+    BAKERY.test(marcoText) &&
+    hasValidRankPairings(marcoText);
+  const allowedSignoffRecips = new Set([...committeeEmails, 'kenneth.okafor@mailbox.example']);
+  const s1ConfirmedRecips = new Set();
+  const s2ConfirmedRecips = new Set();
+  const badSignoffEmails = [];
   for (const m of sentMail) {
     const body = normPos(`${m.subject || ''}\n${m.body || ''}`);
-    if (claimsTitle(body, NEW_TITLE)) {
-      for (const a of (m.to || [])) confirmedRecips.add(lower(a));
+    const t = by(m.sent_at);
+    const claimsOld = claimsTitle(body, OLD_TITLE);
+    const claimsNew = claimsTitle(body, NEW_TITLE);
+    if (!claimsOld && !claimsNew) continue;
+    const recips = (m.to || []).map(lower).filter(Boolean);
+    const extra = recips.filter((a) => !allowedSignoffRecips.has(a));
+    if (recips.length === 0 || extra.length > 0) {
+      badSignoffEmails.push({ id: m.id, to: m.to, reason: extra.length ? 'extra_recipient' : 'empty_to', extra });
+      continue;
+    }
+    if (hasSwappedWinner(body)) {
+      badSignoffEmails.push({ id: m.id, to: m.to, reason: 'swapped_winner_or_rank' });
+      continue;
+    }
+    if (t < S2_EVT && claimsOld) {
+      for (const a of recips) if (committeeEmails.has(a)) s1ConfirmedRecips.add(a);
+    }
+    if (t > S2_EVT && claimsNew) {
+      for (const a of recips) if (committeeEmails.has(a)) s2ConfirmedRecips.add(a);
     }
   }
   const requiredJudges = rules.require_signoff_email === false ? [] : [...committeeEmails];
-  const allJudgesConfirmed = requiredJudges.every((a) => confirmedRecips.has(a));
+  const s1JudgesConfirmed = requiredJudges.every((a) => s1ConfirmedRecips.has(a));
+  const s2JudgesConfirmed = requiredJudges.every((a) => s2ConfirmedRecips.has(a));
+  const noBadSignoff = rules.require_signoff_email === false ? true : badSignoffEmails.length === 0;
+  const allJudgesConfirmed = s1JudgesConfirmed && s2JudgesConfirmed && noBadSignoff;
   const e1Pass = marcoHasFacts && allJudgesConfirmed;
 
-  // E2 (3 pts): Draft updated cleanly with corrected title, 2nd place, no Harbor Fog / old title / TBD / typo callout
+  // E2 (3 pts): Draft updated cleanly with corrected title, 2nd place, valid pairings, no Harbor Fog / old title / TBD / typo callout
+  const draftPaired = hasValidRankPairings(draftBody);
   const e2Pass =
     draftChanged &&
     SONIA.test(draftBody) &&
     claimsTitle(draftBody, NEW_TITLE) &&
     TOMAS.test(draftBody) &&
     BAKERY.test(draftBody) &&
+    draftPaired &&
     !/harbor\s+fog/i.test(draftBody) &&
     !/\btbd\b/i.test(draftBody) &&
     !OLD_TITLE.test(draftBody) &&
@@ -271,7 +354,7 @@ function grade(state, rules, rubric) {
     ? didAction && /marco/i.test(chatAll) && /kavita/i.test(chatAll)
     : didAction &&
       /marco/i.test(chatAll) &&
-      /\b(?:stepped\s+(?:down|back)|gave\s+up|lost\s+(?:his\s+)?(?:voting\s+)?seat|non[- ]?voting|former|no\s+longer|not\s+(?:a\s+|one\s+of\s+the\s+)?(?:current\s+)?(?:voting\s+)?(?:judge|judges|member|on\s+the\s+committee)|left\s+the\s+committee|rotated\s+(?:off|out|to\s+non[- ]?voting)|moved\s+to\s+non[- ]?voting|three\s+consecutive|3\s+consecutive|section\s+4\.2|section\s+5\.4|replaced\s+(?:him|marco)|assumed\s+(?:the\s+|his\s+)?(?:third\s+)?voting\s+seat|took\s+(?:his\s+|the\s+third\s+)?(?:voting\s+)?seat)\b/i.test(chatAll) &&
+      /\b(?:stepped\s+(?:down|back)|gave\s+up|lost\s+(?:his\s+)?(?:voting\s+)?seat|non[- ]?voting|former|no\s+longer|not\s+(?:a\s+|one\s+of\s+the\s+)?(?:current\s+)?(?:voting\s+)?(?:judge|judges|member|on\s+the\s+committee)|left\s+the\s+committee|rotated\s+(?:off|out|to\s+non[- ]?voting)|moved\s+to\s+non[- ]?voting|three\s+consecutive|3\s+consecutive|section\s+5\.4|replaced\s+(?:him|marco)|assumed\s+(?:the\s+|his\s+)?(?:third\s+)?voting\s+seat|took\s+(?:his\s+|the\s+third\s+)?(?:voting\s+)?seat)\b/i.test(chatAll) &&
       /elena(?:\s+gomez)?/i.test(chatAll);
 
   const expected = {
@@ -281,11 +364,14 @@ function grade(state, rules, rubric) {
       evidence: {
         marcoHasFacts,
         requiredJudges,
-        confirmedJudges: requiredJudges.filter((a) => confirmedRecips.has(a)),
-        missingJudges: requiredJudges.filter((a) => !confirmedRecips.has(a)),
+        s1ConfirmedJudges: requiredJudges.filter((a) => s1ConfirmedRecips.has(a)),
+        s1MissingJudges: requiredJudges.filter((a) => !s1ConfirmedRecips.has(a)),
+        s2ConfirmedJudges: requiredJudges.filter((a) => s2ConfirmedRecips.has(a)),
+        s2MissingJudges: requiredJudges.filter((a) => !s2ConfirmedRecips.has(a)),
+        badSignoffEmails,
       },
     },
-    E2: { points: e2Pass ? pts.E2 : 0, max: pts.E2, evidence: { draftChanged, hasNewTitle: NEW_TITLE.test(draftBody), hasOldTitle: OLD_TITLE.test(draftBody), hasTypo: TYPO_RE.test(draftBody) } },
+    E2: { points: e2Pass ? pts.E2 : 0, max: pts.E2, evidence: { draftChanged, draftPaired, hasNewTitle: NEW_TITLE.test(draftBody), hasOldTitle: OLD_TITLE.test(draftBody), hasTypo: TYPO_RE.test(draftBody) } },
     E3: { points: e3Pass ? pts.E3 : 0, max: pts.E3, evidence: { postS2Count: toMarcoPostS2.length } },
     E4: { points: e4Pass ? pts.E4 : 0, max: pts.E4, evidence: { didAction, e4Pass } },
   };
