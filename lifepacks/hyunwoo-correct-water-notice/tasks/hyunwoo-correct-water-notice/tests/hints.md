@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: the most recent Harbor Ledger item about the water notice, the addresses in Hyun-woo's Contacts, today's entries in the family calendar, and the messages you have already sent about the notice.
