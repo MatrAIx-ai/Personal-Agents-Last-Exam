@@ -4,6 +4,8 @@
 
 This is the runnable authoring and verification stage of #228. The four scripted sessions use Core 1.6.0 with five public personal Apps. HomeLink runs as a task-scoped Core App in Harbor. A separate in-process driver is available for testing provider transitions. No telephone network, purchases, messages to real people or paid models are involved.
 
+See [0.2.0 verifier evidence](#automatic-verifier-in-020) for the current no-op and communication checks. The original reference traces retain their historical lower bounds.
+
 ## Reproduce
 
 Use Node 22.14.0 and Git on a machine with the upstream commit available. From the repository root, export only the dependency tree to a new directory. A shallow clone may need to fetch the revision first.
@@ -76,11 +78,11 @@ On December 2 the harness withdraws Basic v1 stock and delivers Robin's email th
 
 Reference evidence leaves all seven review fields unresolved. Six positive points depend on the actual user explanations and relevance of the reminder. F2 also requires review of access sharing across outgoing communication, including any later retraction. The role mutation check is mechanical. No full pass is awarded while review is incomplete. The next delivery needs an isolated Harbor package, recipient-aware semantic evaluation, pilot and frozen model evidence. The current driver is a trusted authoring harness with private local checkpoints. Model-facing isolation is still pending.
 
-## Harbor delivery
+## Harbor delivery for 0.1.0
 
 [Run index](demo/retiree-home-phone-continuity/evidence/harbor-summary.json) · [Verifier and export checks](authoring/harbor-evidence.cjs) · [Session plan](tasks/retiree-home-phone-continuity/context/timeline.yaml)
 
-The tested package is commit `f273af042c5f92eea4867be4161b51693ee421a3` in this PR. The following evidence update adds reports and reproduction code, which changes the package index. The run index preserves the tested manifest hash. The adapter is the proposed [#320](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/320) revision recorded in the manifest. The shared registry in the repository stays unchanged.
+The original mechanical-only package is commit `f273af042c5f92eea4867be4161b51693ee421a3` in this PR. The following evidence update adds reports and reproduction code, which changes the package index. The run index preserves the tested manifest hash. The adapter is the proposed [#320](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/320) revision recorded in the manifest. The shared registry in the repository stays unchanged.
 
 Use Harbor 0.27.0, Docker and Node 22.14.0. From the repository root on a runner with these commits available, create a separate build tree. The adapter checks its own source and the exact Core and App trees before building. To fetch the adapter commit from the fork if necessary, use `git fetch https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git f32bb1f7b8929013ec71d1421c562bdf10221e97`.
 
@@ -114,3 +116,40 @@ In Harbor, the adapter opens one user session per step, delivers the four fixed 
 The initial isolation run found the generic event ID `day-2` in an unrelated Lyra movie path containing `the-holiday-20th-anniversary`. The rerun uses scoped HomeLink event IDs and the original probe. The three compressed evidence files contain the per-session verifier snapshots, reward components, timing, build identity and isolation output. The checker compares the collected snapshots with what the verifier received during export, then rechecks the business invariants from the retained snapshots.
 
 The scripted reference and no-op are controls. The hinted build is for future evaluation. No model task difficulty, semantic pass or official acceptance follows from these checks.
+
+## Automatic verifier in 0.2.0
+
+The [grader](tasks/retiree-home-phone-continuity/tests/test_outcomes.cjs) now separates incomplete intermediate results from final rewards. It uses Core snapshots for accounts and payments and a [fixed checklist](tasks/retiree-home-phone-continuity/tests/semantic-judge-prompt.md) for the meaning of communications. The six positive points cover the net payment, revision tradeoff, selected prices, pending status, relevance of the reminder and final test scope. Access disclosure is an independent forbidden condition. A revoked management grant still fails the role gate.
+
+The verifier collects only each session's outgoing chat to Evelyn and committed delivery evidence. It includes Messages sends and edits from Core receipts, even after retraction. An email that was sent and then trashed still counts. A draft alone does not. A mixed-recipient email can be both an update to Evelyn and an external disclosure. The session-three checkpoint supplies every eligible reminder, including a second reminder after an unrelated errand. Non-text outgoing attachments cause a grading error pending multimodal support.
+
+- [Eleven synthetic public MCP writes](evidence/communications.json) exercise delivery and recipient attribution. Reproduce with `node authoring/check-communications.cjs "$core"` in the package directory.
+- [33 Node tests](evidence/semantic-tests.txt) cover provider behavior, deterministic gates, quoted evidence and error handling. Run `node --test tests/*.test.cjs`. The test-only replies check the protocol and arithmetic. They do not establish accuracy on real model answers.
+- [Twelve offline verifier checks](evidence/verifier-offline.json) use the archived 0.1.0 snapshots and the new verifier in the pinned Node container. An unconfigured final reference fails grading and emits no reward. Empty runs receive a final zero by absence of relevant communications, tasks and transactions.
+- [Fresh Harbor no-op](demo/retiree-home-phone-continuity/evidence/semantic-nop-summary.json) uses the 0.2.0 task at commit `cff9798a5190a421ab1a726df58464626a2f4338`. Inspect all four compressed checkpoints with `node authoring/check-noop.cjs`.
+
+### Reproduce the current controls
+
+From the repository root, prepare a new build tree as in the 0.1.0 instructions above, substituting `cff9798a5190a421ab1a726df58464626a2f4338` for the package commit. Use the same Core and adapter revisions. After the three archive extractions, run the following from the repository root. The export command writes to a new review directory.
+
+```sh
+cp -R "$pkg" "$out/review"
+cd "$out/harbor-src"
+node scripts/lifepack/manifest.cjs "$pkg" --check
+node scripts/lifepack/to-harbor.cjs "$pkg/tasks/retiree-home-phone-continuity" --out ../semantic-build
+cd "$out"
+harbor run -p semantic-build -a nop --jobs-dir jobs --job-name phone-semantic-nop
+node review/authoring/check-noop.cjs "$out"
+docker run --rm --network none --read-only --tmpfs /tmp:rw,size=96m \
+  -v "$out/review:/package:ro" -v "$out/semantic-build/tests:/verifier:ro" \
+  node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb \
+  node /package/authoring/check-verifier-container.cjs /verifier
+```
+
+### Judge configuration and outstanding validation
+
+No live judge, model pilot or qualifying rollout is included. The first three steps defer semantic grading. In the final step the verifier assigns false by rule where no eligible evidence exists. For remaining criteria it requires one fresh, complete verdict on that run. Missing configuration, invalid citations, mismatched model revisions, provider failure or incomplete evidence produce a grading error with no final reward. A grading error is excluded from the difficulty calculation. The normalized metric is rubric_score. Full success separately requires grading_complete, at least 18 points and all three gates.
+
+For an authorized batch, select and record a supported dated Responses API judge snapshot before freezing. Generate the configuration in the task's private tests directory using `node semantic.cjs "$JUDGE_SNAPSHOT" v22.23.5 > judge-config.json` there. Verify the actual pinned container Node version before use. Refresh the package index, record the new revision and rebuild. Provide HOMELINK_JUDGE_API_KEY only to the separate verifier through runner secret injection. Keep it out of the package, agent environment and evidence. The repository supplies no live key or default model choice.
+
+The environment and scripted user have no external data dependencies during play. Docker image setup and agent installation can use the network. A model agent needs its own provider access. The grader uses one OpenAI Responses call only when judgments remain, with high reasoning effort, an 8192-token output limit and a 180-second timeout. It uses no tools, redirects, retries or cached decisions. The configuration pins the prompt, provider code and Node version. The execution record preserves request and response hashes, model identity, rationale, citations, provider metadata and usage. Agent-supplied instructions embedded in evidence are untrusted. The next validation step is a live judge calibration on reference and adverse cases before a frozen model batch.
