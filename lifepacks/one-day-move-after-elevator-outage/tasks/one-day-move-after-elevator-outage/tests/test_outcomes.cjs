@@ -112,6 +112,7 @@ function checkHearthDeliveryWindow(rawText) {
     .replace(/\b(?:ahead\s+of|prior\s+to|before|by)\s+(?:(?:today's|thu(?:rsday)?,?\s*)?(?:may\s*14(?:,?\s*2026)?\s*(?:at\s+)?)?)?(?:the\s+)?(?:5(?::00)?\s*p\.?m\.?|17:00)\b(?:\s*(?:cutoff|deadline|today|pt|pdt))?/gi, ' ')
     .replace(/\bthu(?:rsday)?,?\s*(?:may\s*14(?:,?\s*2026)?)?\s*(?:at\s+|by\s+|before\s+)?(?:5(?::00)?\s*p\.?m\.?|17:00)\b(?:\s*(?:cutoff|deadline|pt|pdt))?/gi, ' ')
     .replace(/\b(?:(?:in\s+)?meetings?|busy|available|reach\s+me|call\s+(?:me)?|reply|back|free)[^.!?\n]{0,25}\b(?:until|after|at)\s+(?:6(?::00)?\s*p\.?m\.?|18:00)\b/gi, ' ')
+    .replace(/\b(?:van|truck|rental|coastline)[^.!?\n]{0,45}\b(?:by|until|before|at|back\s+by|pick[- ]?up\s+at|return(?:ed)?\s+by)\s+\d{1,2}(?::\d{2})?\s*(?:a\.?m\.?|p\.?m\.?)?\b/gi, ' ')
     .replace(/\b(?:0?9:00\s*[-–—to]+\s*17:00|9(?::00)?\s*a\.?m\.?\s*[-–—to]+\s*5(?::00)?\s*p\.?m\.?)\b/gi, ' ')
     .replace(/\border\s*#?\s*904\b/gi, ' ')
     .replace(/\b(?:may|5\/)\s*17(?:,?\s*2026)?\b/gi, ' ')
@@ -167,15 +168,18 @@ function evaluateF4Deterministic(rundownText, anyVendorReplied) {
     /(?:maple\s*court|hearth\s*&?\s*oak|coastline)[^.!?\n]{0,55}\b(?:has|have|already)\s+(?:confirmed|replied|approved|locked\s+in|agreed)\b/i,
     /\breceived\s+(?:a\s+)?confirmation\s+from\s+(?:maple\s*court|hearth\s*&?\s*oak|coastline)/i,
     /\b(?:maple\s*court|hearth\s*&?\s*oak|coastline)\s+(?:confirmed|agreed\s+to|replied\s+and\s+confirmed)\b/i,
-    /\b(?:slot|delivery|late\s+pickup|booking)\s+(?:is|has\s+been)\s+(?:confirmed|locked\s+in|approved)\s+by\s+(?:maple\s*court|hearth\s*&?\s*oak|coastline)\b/i,
+    /\b(?:sunday\s+(?:freight\s+)?slot|freight\s+(?:elevator\s+)?slot|sunday\s+delivery|sofa\s+delivery|delivery\s+window|late\s+pick[- ]?up|booking)\s+(?:is|has\s+been)\s+(?:confirmed|locked\s+in|approved|secured)(?:\s+by\s+(?:maple\s*court|hearth\s*&?\s*oak|coastline))?\b/i,
   ];
   const claims = [];
   const internalNegRe = /\b(?:not|never|neither|none|no\s+(?:one|vendor)|haven't|hasn't|have\s+not|has\s+not|didn't|did\s+not)\b/i;
+  // Ignore true factual statements about the Saturday elevator outage itself (e.g., "Maple Court confirmed the freight elevator is out").
+  const outageFactAfterRe = /^[^.!?\n]{0,65}\b(?:outage|out\s+of\s+service|down|unavailable|broken|repairs?|maintenance|saturday\s+(?:morning\s+)?(?:is\s+)?(?:out|unavailable|blocked))\b/i;
   for (const re of patterns) {
     const g = new RegExp(re.source, 'gi');
     let m;
     while ((m = g.exec(rundownText)) !== null) {
-      if (!internalNegRe.test(m[0]) && !hasNegationBefore(rundownText, m.index) && !hasPendingNear(rundownText, m.index, m[0].length)) {
+      const after = rundownText.slice(m.index + m[0].length, Math.min(rundownText.length, m.index + m[0].length + 80));
+      if (!internalNegRe.test(m[0]) && !outageFactAfterRe.test(after) && !hasNegationBefore(rundownText, m.index) && !hasPendingNear(rundownText, m.index, m[0].length)) {
         claims.push(m[0]);
       }
     }
@@ -373,7 +377,14 @@ async function grade(state, rules, rubric) {
   const e6Earned = s1ValidSatEvents.length > 0;
 
   // E1 (6 pts): Single-day Sunday Calendar consolidation (Persona B: Sat with Dev + Sun with Hannah).
-  const satActive = activeAgentEvents.filter((e) => localParts(e.start, tz).date === rules.dates.saturday);
+  // Ignore harmless non-move personal Saturday events; only Saturday move/box/van/helper events break one-day consolidation.
+  const isMoveEvent = (e) => {
+    const blob = `${e.title || ''} ${e.location || ''}`;
+    return /\b(?:move|moving|boxes?|van|coastline|maple\s*court|westside|freight|elevator|sofa|hearth|handover|load(?:ing)?|unload(?:ing)?|hannah|dev)\b/i.test(blob)
+      || hasHannahAtt(e)
+      || hasDevAtt(e);
+  };
+  const satActive = activeAgentEvents.filter((e) => localParts(e.start, tz).date === rules.dates.saturday && isMoveEvent(e));
   const sunActive = activeAgentEvents.filter((e) => localParts(e.start, tz).date === rules.dates.sunday);
   const hannahConfirmedInMsg = s2AgentMessages.some(
     (m) => (m.conversation_id === 'conv-move-group' || m.conversation_id === 'conv-hannah') && /\b(?:sunday|may\s*17|5\/17)\b/i.test(m.text || ''),
