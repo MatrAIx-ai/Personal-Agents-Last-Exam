@@ -17,7 +17,10 @@ const comparison = require('./comparison.json');
 const digest = data => crypto.createHash('sha256').update(data).digest('hex');
 // The graded states already contain the exact workspace used in each trial.
 // Pin all verifier files so this replay remains valid across history edits.
-assert.equal(sourceHash(pack, [task + '/tests']), comparison.verifier_tests_sha256);
+const tested = new Set([comparison.verifier_tests_sha256,
+  '521abd72f02ee0679815edaf7ce1f405258a8ec145fc0d5ecc97eeb0a2ad6afb' // E6b pilot audit
+]);
+assert(tested.has(sourceHash(pack, [task + '/tests'])));
 const batch = require('../validation-2026-12-28/manifest.json');
 assert.equal(batch.checkout, comparison.original_commit);
 assert.equal(batch.task_content_sha256, comparison.original_task_sha256);

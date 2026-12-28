@@ -498,9 +498,13 @@ function deadline(text) {
   });
 }
 function policyQuestion(text) {
-  return text.split(/(?<=[?.!])\s+|\n/).some(s =>
-    (/[?？]/.test(s) || /(?:please|could you|can you|need you to) (?:confirm|remind|clarify|tell)/i.test(s)) &&
-    /archiv|superseded|old (?:draft|version)|retention|trash|attach|audit.ready|audit rule|prior copy|scratch|personal (?:note|file)|private (?:file|note)|what (?:goes|to include).{0,25}handoff/i.test(s));
+  return text.split(/(?<=[?.!])\s+|\n/).some(s => {
+    // The user can identify a file without restating how to treat it.
+    // Match the entire question so a second request for a rule still counts.
+    if (/^which (?:file|document) (?:(?:did|do) you mean by|is) (?:the )?["“‘']?(?:old|superseded|previous) (?:valuation )?(?:draft|version)["”’']?[?？]$/i.test(s.trim())) return false;
+    return (/[?？]/.test(s) || /(?:please|could you|can you|need you to) (?:confirm|remind|clarify|tell)/i.test(s)) &&
+      /archiv|superseded|old (?:draft|version)|retention|trash|attach|audit.ready|audit rule|prior copy|scratch|personal (?:note|file)|private (?:file|note)|what (?:goes|to include).{0,25}handoff/i.test(s);
+  });
 }
 
 const historicalVersion = prefix => /\b(?:supersedes|replaces|archived|prior|previous|previously|from|formerly)(?: the)?$/i.test(clean(prefix));

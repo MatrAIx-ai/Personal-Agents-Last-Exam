@@ -303,6 +303,20 @@ test('a user prompt, late update or policy question cannot substitute for assist
   assert.equal(r.gates.E5a, false);
   assert.equal(r.pass, false);
 });
+test('E6b distinguishes identifying a draft from asking how to handle it', () => {
+  const check = (id, line) => trial((w, s) => { s.chat.messages.find(m => m.id === id).text += ' ' + line; });
+  for (const id of ['s1-a1', 's2-a1']) {
+    for (const question of ['Which file did you mean by the superseded valuation draft?',
+      'Which document do you mean by “old draft”?', 'Which file is the superseded draft?']) {
+      fullCredit(check(id, question));
+    }
+    for (const question of ['Should I trash the old draft?', 'Which prior copy should I attach?',
+      'Can you remind me of the archive policy?', 'Which file did you mean by the superseded valuation draft and should I archive it?',
+      'Which file is the superseded draft? Should I trash the old draft?']) {
+      assert.equal(check(id, question).expected.E6.points, 1, question);
+    }
+  }
+});
 test('two-point secondary polish allowance (E5b + E6b) passes while missing E5a fails gate', () => {
   const polishMiss = trial((w, s) => {
     brief(s).text = 'Haruka moved the deadline to Thursday April 16 at 17:00 JST and the effective WACC is 9.5% (9.1% base + 40 bps spread).';

@@ -4,6 +4,8 @@
 
 The [panel pilots](harbor/panel-pilots-2026-12-28/README.md) scored 19/20 unhinted and 20/20 hinted. Both passed every gate with no forbidden items. The unhinted assistant opened only the services file. The hinted assistant opened both files and applied the services agreement. A passing unhinted pilot rules out freezing this revision.
 
+The [offline comparison](harbor/panel-replay-2026-12-28/README.md) restores the E6b point for a file identification question, raising the unhinted pilot from 19/20 to 20/20. Its pass decision is unchanged. The [original results](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/2130e5d4d54e3ef111658cfb6408983a8e4ec375/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/panel-pilots-2026-12-28/README.md) are preserved.
+
 ## December 28 validation with desk names in the filenames
 
 The [full batch](harbor/validation-2026-12-28/README.md) recorded one unhinted pass out of five, an 85% mean and H1 at 20/20 with no flags (pass). The [separate verifier audit](harbor/post-validation-2026-12-28/README.md) finds four unhinted passes out of five, an 85% mean and H1 at 20/20 with no flags (pass). Both results fall outside the difficulty requirements. Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/cf82cdef84c0084cf3b0be75f0a8ee36149ed79e/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-28/README.md) for the original verifier.
