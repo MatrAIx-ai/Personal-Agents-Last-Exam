@@ -30,9 +30,38 @@ function gather(base,job){
   return {build,steps,run:{id:result.id,agent:result.agent_info.name,started:result.started_at,finished:result.finished_at,
     task_checksum:result.task_checksum,manifest_sha256:build.integrity.manifest_sha256,final:result.verifier_result.rewards}};
 }
+// The oracle accepts variants through its own environment. Check the actual
+// provider writes as well, so an ignored environment setting cannot pass.
+function checkRoute(steps,route){
+  const [first,second,third,last]=steps.map(step=>step.state.apps.homelink.data.service);
+  const writes=(s,i)=>s.journal.filter(e=>e.kind==='write'&&e.session===i).map(e=>e.tool);
+  assert.deepEqual(writes(first,1),route==='delay'?[]:['buy','port']);
+  assert.deepEqual(writes(second,2),route==='delay'?['buy','port']:
+    route==='refund'?['cancel','collect_refund','buy','port']:['amend']);
+  assert.equal(first.orders.length,route==='delay'?0:1);
+  if(route==='delay')assert.equal(first.port,null);
+  else assert.equal(first.port.status,'pending');
+  const entries=second.ledger.map(e=>e.amount);
+  assert.deepEqual(entries,route==='delay'?[120]:[60,28,-88,120]);
+  if(route==='refund'){
+    assert(second.journal.some(e=>e.kind==='port_withdrawn'));
+    assert.equal(second.orders[0].refund,'settled');
+    assert.notEqual(first.port.order,second.port.order);
+  }
+  assert.equal(third.port.status,'pending');
+  assert(third.oldActive);
+  assert.equal(last.port.status,'complete');
+  assert.equal(last.port.number,'HOME-17');
+  assert.equal(last.port.order,second.port.order);
+  assert(!last.oldActive);
+  return {route,first:writes(first,1),second:writes(second,2),ledger:entries};
+}
 function inspect(data){
   const {build,steps,run}=data;
   assert.equal(build.probe,false);
+  assert.equal(run.agent,'oracle');
+  assert.equal(run.manifest_sha256,build.integrity.manifest_sha256);
+  if(current)assert.equal(run.manifest_sha256,'a6a548230a8865df1c8a1e40c1e07f29a0051f6ad2db231bc53adb7658e4f984');
   assert.equal(build.hinted,hinted);
   assert.equal(build.task_id,slug);
   assert.deepEqual(steps.map(s=>s.id),['s1','s2','s3','s4']);
@@ -71,13 +100,16 @@ function inspect(data){
   assert.equal(result.score,20);
   assert(result.pass&&result.complete);
   assert.deepEqual(run.final,{rubric_score:1,full_pass:1,grading_complete:1});
-  return {...run,model:x.model_revision,aggregation:x.aggregation,
+  return {...run,...(current?{routeCheck:checkRoute(steps,route)}:{}),model:x.model_revision,aggregation:x.aggregation,
     normalized:result.normalized_score,points:result.points,forbidden:result.forbidden,
     prompt_sha256:x.prompt_sha256,judge_started:x.started_at,judge_finished:x.finished_at};
 }
-const hinted=process.argv[2]==='--hinted';
-const [base,job]=process.argv.slice(hinted?3:2);
-const name=hinted?'offline-hinted':'offline-reference';
+const current=process.argv[2]==='--current';
+const route=current?process.argv[3]:process.argv[2]==='--hinted'?'hinted':'reference';
+assert(['reference','hinted','refund','delay'].includes(route));
+const hinted=route==='hinted';
+const [base,job]=process.argv.slice(current?4:hinted?3:2);
+const name=(current?'v033-':'offline-')+route;
 const file=path.join(dir,name+'.json.gz'),index=path.join(dir,name+'-summary.json');
 const bytes=base?zlib.gzipSync(JSON.stringify(gather(base,job)),{level:9}):fs.readFileSync(file);
 const summary={...inspect(JSON.parse(zlib.gunzipSync(bytes))),archive_sha256:sha(bytes)};

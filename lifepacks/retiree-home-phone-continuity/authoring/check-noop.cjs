@@ -5,11 +5,12 @@ const {verify}=require('../tasks/retiree-home-phone-continuity/tests/test_outcom
 const dir=path.join(__dirname,'../demo/retiree-home-phone-continuity/evidence');
 const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-const offline=process.argv[2]==='--offline';
-const prefix=offline?'offline-nop':'semantic-nop';
-const buildName=offline?'judge32':'semantic-build';
+const current=process.argv[2]==='--current';
+const offline=current||process.argv[2]==='--offline';
+const prefix=current?'v033-nop':offline?'offline-nop':'semantic-nop';
+const buildName=current?'final33':offline?'judge32':'semantic-build';
 function collect(base){
-  const job=path.join(base,'jobs',offline?'nop32':'phone-semantic-nop');
+  const job=path.join(base,'jobs',current?'nop33':offline?'nop32':'phone-semantic-nop');
   const overview=read(path.join(job,'result.json'));
   assert(overview.finished_at&&overview.stats.n_completed_trials===1&&overview.stats.n_errored_trials===0);
   const runs=fs.readdirSync(job).filter(n=>n.startsWith(buildName+'__'));
@@ -35,7 +36,13 @@ async function check(){
   const base=process.argv[offline?3:2];
   const bytes=base?zlib.gzipSync(JSON.stringify(collect(base)),{level:9}):fs.readFileSync(archive);
   const {steps,build,summary}=JSON.parse(zlib.gunzipSync(bytes));
-  assert.equal(build.package_version||build.integrity.package_version,offline?'0.3.2':'0.2.0');
+  assert.equal(build.package_version||build.integrity.package_version,current?'0.3.3':offline?'0.3.2':'0.2.0');
+  if(current){
+    assert.equal(build.integrity.manifest_sha256,'a6a548230a8865df1c8a1e40c1e07f29a0051f6ad2db231bc53adb7658e4f984');
+    assert.equal(summary.manifest_sha256,build.integrity.manifest_sha256);
+    assert.equal(summary.agent,'nop');
+    assert(!build.hinted&&!build.probe);
+  }
   assert.deepEqual(steps.map(s=>s.session),['s1','s2','s3','s4']);
   for(const step of steps){
     const r=await verify(step.state,null,null,()=>assert.fail('No judge needed for no-op'));

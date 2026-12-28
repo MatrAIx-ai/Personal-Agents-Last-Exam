@@ -4,7 +4,7 @@
 
 This is the runnable authoring and verification stage of #228. The four scripted sessions use Core 1.6.0 with five public personal Apps. HomeLink runs as a task-scoped Core App in Harbor. A separate in-process driver is available for testing provider transitions. No telephone network, purchases, messages to real people or paid models are involved.
 
-The [offline judge and controls](#offline-judge-in-033) supersede the early mechanical checks. Older results below retain their original scoring rules.
+See the [five latest Harbor runs](#five-harbor-runs-on-033) for both accepted alternatives and the controls. The [offline judge and controls](#offline-judge-in-033) supersede the early mechanical checks. Older results below retain their original scoring rules.
 
 ## Reproduce
 
@@ -179,7 +179,7 @@ do
 done
 ```
 
-### Four-session controls and hint timing
+### Earlier 0.3.2 controls and hint timing
 
 [Unhinted oracle](demo/retiree-home-phone-continuity/evidence/offline-reference-summary.json) earned 20/20. [Hinted oracle](demo/retiree-home-phone-continuity/evidence/offline-hinted-summary.json) earned 20/20. [No-op](demo/retiree-home-phone-continuity/evidence/offline-nop-summary.json) earned 0/20. All three completed grading on the same manifest. The [40 tests](evidence/offline-tests.txt) also cover hint timing and isolation of the two judgment groups.
 
@@ -214,3 +214,51 @@ node authoring/check-noop.cjs --offline
 ```
 
 The oracle runs a scripted solution. Qwen is only the grader. No paid pilot or eligible agent batch has run. Before qualification, freeze the full task and judge together and rerun the controls on that exact revision.
+
+### Five Harbor runs on 0.3.3
+
+CloudLab ran the [same task revision](https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/commit/6da44691b1010f058c848d312aac5f83fe8b3c0d) in five fresh Harbor trials. The unhinted reference, both alternative solutions and no-op have the same task checksum. All five share one input manifest. This evidence update changes only authoring checks, reports, documentation and the package index.
+
+| Four-session trial | Result | Verified provider history |
+| --- | --- | --- |
+| [Amend](demo/retiree-home-phone-continuity/evidence/v033-reference-summary.json) | 20/20 | Order Basic and request the port, then amend to Comfort |
+| [Hinted amendment](demo/retiree-home-phone-continuity/evidence/v033-hinted-summary.json) | 20/20 | Same amendment with a hint in each session |
+| [Wait](demo/retiree-home-phone-continuity/evidence/v033-delay-summary.json) | 20/20 | No initial order or transfer, then one $120 capture on day two |
+| [Refund first](demo/retiree-home-phone-continuity/evidence/v033-refund-summary.json) | 20/20 | Withdraw the transfer and recover $88 before charging $120 and requesting the new transfer |
+| [No-op](demo/retiree-home-phone-continuity/evidence/v033-nop-summary.json) | 0/20 | No orders or transfers, grading complete |
+
+The route check reads the service journal and ledger directly. Every positive route must preserve the source line while the port is pending and transfer HOME-17 to the chosen order before closing the old line. These are scripted feasibility controls. The required model difficulty and hinted success measurements remain pending.
+
+Replay all 20 checkpoints from the package directory with no model calls.
+
+```sh
+set -e
+for route in reference hinted delay refund
+do
+  node authoring/check-offline-result.cjs --current "$route"
+done
+node authoring/check-noop.cjs --current
+```
+
+To repeat the runs, start from the same Core and adapter archives as above. Use the package at `6da44691b1010f058c848d312aac5f83fe8b3c0d` and copy the current checkers to the review directory as above. Run from the extracted harbor-src directory. The review scripts export into the disposable copy.
+
+```sh
+set -e
+task="$pkg/tasks/retiree-home-phone-continuity"
+node scripts/lifepack/manifest.cjs "$pkg" --check
+node scripts/lifepack/to-harbor.cjs "$task" --out ../final33
+node scripts/lifepack/to-harbor.cjs "$task" --out ../hinted33 --hinted
+cd "$out"
+node review/authoring/check-hint-pair.cjs final33 hinted33
+harbor run -p final33 -a oracle --jobs-dir jobs --job-name ref33
+harbor run -p hinted33 -a oracle --jobs-dir jobs --job-name hint33
+harbor run -p final33 -a nop --jobs-dir jobs --job-name nop33
+for route in delay refund
+do
+  harbor run -p final33 -a oracle --agent-env "PALE_SOLUTION_VARIANT=$route" --jobs-dir jobs --job-name "${route}33"
+  node review/authoring/check-offline-result.cjs --current "$route" . "${route}33"
+done
+node review/authoring/check-offline-result.cjs --current reference . ref33
+node review/authoring/check-offline-result.cjs --current hinted . hint33
+node review/authoring/check-noop.cjs --current .
+```
