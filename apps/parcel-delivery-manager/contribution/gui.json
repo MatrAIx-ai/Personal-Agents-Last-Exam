@@ -1,0 +1,78 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "parcel-delivery-manager-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "parcel-delivery-manager"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "deliveries",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "tracking",
+      "path": "/track",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "locations",
+      "path": "/locations",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "requests",
+      "path": "/requests",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "collectors",
+      "path": "/collectors",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notices",
+      "path": "/notices",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/site/index.html",
+        "controller": "gui/src/app.js",
+        "root": "gui/site",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ]
+}
