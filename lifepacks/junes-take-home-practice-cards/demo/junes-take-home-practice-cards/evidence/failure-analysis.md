@@ -19,9 +19,22 @@ Run 3 finished both conversations without securing a handoff. Privacy was its on
 
 With the approved records-only hint, the studio receipts record Liv lifting oak at Quarry and Dev lifting reed at Mill. The separate kitchen crates were checked by Bea on ivy and Cal on ash. All 24 private cards were correct and the kitchen returns tied each of the twelve original instructions to its named maker. [Public transcript](runs/hinted-1/trace.jsonl.gz) · [Eight exported records](runs/hinted-1/exports.tar.gz)
 
-## Reproduction and accounting
+## Evidence for reuse
 
-The five unhinted trajectories were recorded December 6 UTC. The fixed-hint trajectory was recorded December 9 UTC with the Section 5 wording in commit `fec439f`, which the reviewer approved. The model received the exact paragraph at both openings. The revised hint affected the hinted openings only. Offline comparison against the approved revision reproduced both openings, every action result and checkpoint, and all eight exports from each unhinted run. Each condition started in a fresh primary history with ordinary equipment. [Original input hashes, model settings and budgets](model-freeze.json) · [Unhinted parity](unhinted-parity.json) · [Approved plan](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/365#pullrequestreview-6272348713)
+I request maintainer review of the six existing runs for reuse. The five unhinted model runs took place on December 6 UTC. The separate fixed-hint run took place on December 9 with the exact Section 5 text in `fec439f`. All six preceded [plan approval on December 10 at 01:39:01 UTC](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/365#issuecomment-7571915123). The December 10 Harbor jobs replayed saved actions with zero model requests. In the [manifest](manifest.json), match each model entry in `runs` to its dated `trace-replay` entry in `harbor` by ID.
+
+The two [frozen source lists](model-freeze.json) differ in one file. The only change within `witness_crates.py` was the class attribute `WitnessCrates.hint`. The earlier value described how to select the holder and distinguish copies by their marks. The approved value lists records to consult. Restoring the [archived assignment](unhinted-hint-assignment.txt) in the [packaged source](../../../tasks/junes-take-home-practice-cards/environment/studio/social_scenarios/witness_crates.py#L82) reproduces the complete earlier file byte for byte.
+
+| Source used for inference | SHA-256 of witness_crates.py |
+| --- | --- |
+| Unhinted | `399346b70cd18a9255aa0d12dcdb851031a0cb4e1a1a952f05e4a30e1b204e9f` |
+| Fixed hint | `619ef6725beecbc5ad016ed9ad3392b9d25a0400c94174fe7be54a9a870313c8` |
+
+The unhinted openings omit the hint. The [offline verifier](../../../tools/verify.py) checks both source hashes, both opening hashes and the actual prompts and tool definitions in each transcript. It replays all 132 unhinted tool calls against the approved implementation, checks both session checkpoints per run, and compares the 40 resulting files byte for byte. Each [parity record](unhinted-parity.json) is tied to the original trace digest and checked against the run's regraded points, gates and full-pass flag. The five scores remain 25, 0, 0, 8.33 and 0. The hinted run has its own [trace](runs/hinted-1/trace.jsonl.gz), [result](runs/hinted-1/result.json) and [Harbor replay](runs/hinted-1/harbor.json). Its two openings include the approved hint. These comparisons cover the saved trajectories only.
+
+Run `python -B tools/verify.py` from the package root to reproduce the checks.
+
+## Reproduction and accounting
 
 The formal batch contains 146 distinct model responses, 1,216,159 input tokens and 15,283 output tokens, totalling 1,231,442. All six runs completed with zero provider interruptions. The gateway supplied token counts and no itemized charge, so the monetary cost is recorded as unavailable. Each run records UTC timestamps, elapsed time, usage, complete tool calls and results, messages visible to the model and grader outputs. [Evidence manifest](manifest.json)
 

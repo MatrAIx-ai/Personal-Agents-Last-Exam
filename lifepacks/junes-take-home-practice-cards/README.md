@@ -10,6 +10,8 @@ The worked example follows Liv’s signed classroom envelope, named card and thr
 
 ## Verify the delivery
 
+The December 6 and 9 model runs preceded plan approval. The December 10 Harbor jobs verified the saved actions. The [reuse request and source comparison](demo/junes-take-home-practice-cards/evidence/failure-analysis.md#evidence-for-reuse) explain the change to the hint and link both versions to the recorded outcomes.
+
 From this package directory, use Python 3.11 or newer to verify the file index, public model transcripts, scoring and all recorded Harbor exports. This command requires only the Python standard library.
 
 ```sh
