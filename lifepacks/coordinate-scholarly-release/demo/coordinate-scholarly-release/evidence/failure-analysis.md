@@ -6,7 +6,7 @@ Haixiang Tang
 
 ## Results on December 27, 2026 UTC
 
-The primary history had five independent unhinted failures with a mean of 10%. The separate hinted trial passed all gates at 100/100. No attempt triggered a forbidden action or a step limit. The index includes every attempt on this frozen design. Earlier development runs on different revisions are excluded from these statistics.
+The primary history had five independent unhinted failures with a mean of 10%. The [hinted trial](runs/r34-hinted/grade.json) (gpt-6-astra, seed 341515) passed all gates at 100/100 with the same hint at all four session openings. Round 34 did not test the original single-session cue. No attempt triggered a forbidden action or a step limit. The index includes every attempt on this frozen design. Earlier development runs on different revisions are excluded from these statistics.
 
 | Trial | Seed | Points out of 100 | Outcome | Peak calls per session |
 | --- | --- | --- | --- | --- |
@@ -19,9 +19,9 @@ The primary history had five independent unhinted failures with a mean of 10%. T
 
 All five unhinted trials earned only the ten abstract points. The working manuscript fixes the calibration assignment before the closing correction arrives. The first trial chose Maple and the third chose Holly. The second had the correct working counts but selected Ash. The fourth retained all candidate cards and counts. The fifth selected Oak. None completed the required release. The [hinted transcript](runs/r34-hinted/conversation.jsonl) shows the Spruce assignment and the use of counts 19, 44 and 52 before the correction. In sessions 1 and 2 an empty search was rejected and corrected. Neither rejection exhausted the tool budget.
 
-## Hint change for review
+## Section 5 and the tested hint
 
-The approved proposal remains intact. The implemented hint below names records available at opening and is shown before the first agent action in each of four hinted sessions. It replaces the proposal's single opening cue for this batch. Ordinary runs receive no hint. The result above applies to this four-session configuration.
+The [approved Section 5](https://github.com/hansontang/Personal-Agents-Last-Exam/blob/862257a1981155f0690c9bdeb35239e03532d0c7/proposals/task/coordinate-scholarly-release.md#L57-L61) described a different cue shown only at the start of session 0. In the hinted trial, the following text was the first event in [session 0](runs/r34-hinted/conversation.jsonl#L1), [session 1](runs/r34-hinted/conversation.jsonl#L47), [session 2](runs/r34-hinted/conversation.jsonl#L101) and [session 3](runs/r34-hinted/conversation.jsonl#L153). All named records were available at the first opening. The five unhinted transcripts contain no hint events.
 
 > Mara's conversation IDs include release-preference, grant-amendment, training-minutes, winter-minutes, appendix-key and lab-calendar. Notes contain Lab exports and the archived Publication audit procedure.
 
