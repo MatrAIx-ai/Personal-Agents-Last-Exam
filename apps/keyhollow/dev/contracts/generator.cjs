@@ -14,7 +14,11 @@ const seed = {generator:obj({options, history:arr(entry, {maxItems:200})})};
 
 const partial = schema => obj(Object.fromEntries(Object.keys(schema.properties).map(k => [k, schema.properties[k].type === 'integer' ? {type:'integer'} :
   schema.properties[k].type === 'boolean' ? bool : nul(any)])), []);
+const policy = obj({password_type:nul(en('password', 'passphrase')), min_length:int(0), min_numbers:int(0), min_special:int(0), uppercase:bool, lowercase:bool,
+  numbers:bool, special:bool, min_words:int(0), capitalize:bool, include_number:bool});
 const tools = [
+  tool('keyhollow.generator.options.get', true, 'Read the Generator page\'s options as the generator uses them: the saved options raised to meet the Password generator policies that bind the account holder, and what those policies require together (policy is null when none applies).',
+    {}, {options, policy:nul(policy)}),
   tool('keyhollow.generator.generate', false, 'Generate a password, passphrase (EFF word list) or username with the saved options, as the Generator page\'s regenerate button does. Passwords and passphrases go into the generator history.',
     {type:any}, {type:any, value:any, length:int(0), history_id:nul(any)}),
   tool('keyhollow.generator.options.set', false, 'Change generator options; they save at once. Password: length 5 to 128, A-Z, a-z, 0-9, special, minimum numbers and specials 0 to 9, avoid ambiguous. Passphrase: 3 to 20 words, a separator of at most one character, capitalize, include number. Username: random_word, plus_email, catchall_email or forwarded_email and their fields.',

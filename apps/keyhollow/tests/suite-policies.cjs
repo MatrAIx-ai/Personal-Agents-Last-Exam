@@ -35,6 +35,8 @@ test('policies.list shows the 22 policies in page order, with their status, opti
   assert.deepEqual([byType[2].enabled, byType[2].data.min_length, byType[9].requires, byType[9].data, byType[22].data, byType[22].revision_date],
     [false, 16, 'Single organization membership', {type:'custom', minutes:240, action:'lock'}, {rules_url:'https://fillassist.bitwarden.com'}, null]);
   assert.equal(byType[21].data.who_can_access, 'password');
+  // Each row also gives the options a new policy starts with, which the drawer's defaults use.
+  assert.deepEqual([byType[9].default_data, byType[22].default_data], [{type:null, minutes:null, action:null}, {rules_url:'https://fillassist.bitwarden.com'}]);
   rejects(f, () => f.call('keyhollow.policies.list', {organization_id:HOME}), 'plan_required', /Enterprise/);
   const teams = onPlan('teams');
   rejects(teams, () => teams.call('keyhollow.policies.list', {organization_id:HOME}), 'plan_required');
@@ -136,9 +138,14 @@ test('the password generator policy raises the generator\'s options and can fix 
     assert.ok(value.length === 16 && /[A-Z]/.test(value) && /[a-z]/.test(value) && (value.match(/[0-9]/g) || []).length >= 2 && /[!@#$%^&*]/.test(value), value);
   }
   assert.equal(f.data.generator.options.password.length, 14, 'the saved options stay as the user set them');
+  // The Generator page reads the raised options and what the policy fixes.
+  const shown = f.call('keyhollow.generator.options.get');
+  assert.deepEqual([shown.options.password.length, shown.options.password.special, shown.policy.min_length, shown.policy.special, shown.policy.password_type],
+    [16, true, 16, true, null]);
   const g = office(withPolicy(2, true, {override_password_type:'passphrase', min_number_words:8, capitalize:true}));
   const phrase = g.call('keyhollow.generator.generate', {type:'password'});
   assert.equal(phrase.type, 'passphrase');
+  assert.equal(g.call('keyhollow.generator.options.get').policy.password_type, 'passphrase');
   assert.ok(phrase.value.split('-').length === 8 && phrase.value.split('-').every(w => /^[A-Z]/.test(w)), phrase.value);
   assert.equal(g.call('keyhollow.generator.generate', {type:'username'}).type, 'username');
 });

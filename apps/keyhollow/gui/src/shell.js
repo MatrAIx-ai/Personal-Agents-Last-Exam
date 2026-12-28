@@ -18,11 +18,12 @@
  *       fill(true) lets the body fill the height, so a table scrolls inside it.
  *   orgVault(org)  the tile descriptor of an organization, for vaultTile().
  */
-import {h, clear} from './core/dom.js';
+import {h, clear, withReason} from './core/dom.js';
 import {icon} from './core/icons.js';
 import {read, write} from './core/api.js';
 import {go, href} from './core/router.js';
 import {setTimeZone} from './core/format.js';
+import {applyTheme} from './core/theme.js';
 import {avatar, vaultTile, upgradeChip, iconButton} from './components/controls.js';
 import {openMenu, closeMenu} from './components/menu.js';
 import {confirm} from './components/dialog.js';
@@ -37,6 +38,7 @@ export const orgVault = org => ({kind:'organization', plan:org.plan});
 export async function loadShellData() {
   const [{account}, {preferences}] = await Promise.all([read('keyhollow.account.get'), read('keyhollow.preferences.get')]);
   setTimeZone(account.time_zone);
+  applyTheme(preferences.theme);
   const organizations = account.organizations.filter(o => o.status === 'confirmed').sort(byName);
   // Owners and admins reach the Admin Console; a custom member does when organization.get lets them in.
   const adminOrganizations = [];
@@ -160,12 +162,19 @@ function adminEntries(org, path) {
   const row = (label, iconName, route, prefix = route) => navRow({label, iconName, path:base + '/' + route, active:path === base + '/' + prefix || path.startsWith(base + '/' + prefix + '/')});
   const child = (label, route) => navRow({label, path:base + '/' + route, active:path === base + '/' + route});
   const rows = [];
+  // Entries whose pages cannot work in Keyhollow stay in place, disabled, with the reason.
+  const unavailable = (label, iconName, reason) => h('div', {class:'nav-row nav-unavailable'}, withReason(h('button', {type:'button', class:'nav-link'},
+    h('span', {class:'nav-icon'}, icon(iconName)), h('span', {class:'nav-text'}, label)), reason, {block:true}));
+  if (org.plan === 'enterprise' && area('reports') === 'allowed') {
+    rows.push(unavailable('Access Intelligence', 'dashboard', 'Access Intelligence needs an ability that Bitwarden\'s server turns on for each organization, and its new version sits behind a feature flag that is off by default; Keyhollow\'s organizations do not have it.'));
+    rows.push(unavailable('Privileged Controls', 'lock', 'Privileged Controls appear only while the feature flag pm-37044-pam-v-0 is on, and it is off by default.'));
+  }
   if (can('shared_folders')) rows.push(row('Shared folders', 'shared-folder', 'vault'));
   if (can('members')) rows.push(row('Members', 'user', 'members'));
   if (can('groups') && org.abilities.groups) rows.push(row('Groups', 'users', 'groups'));
   if (can('reports') || can('event_logs')) {
     rows.push(navGroup({key:'admin-reporting', label:org.abilities.event_logs ? 'Reporting' : 'Reports', iconName:'sliders', active:path.startsWith(base + '/reporting'),
-      children:[can('event_logs') && child('Event logs', 'reporting/events'), can('reports') && child('Reports', 'reporting/reports')].filter(Boolean)}));
+      children:[(area('event_logs') === 'allowed' || org.me.role === 'owner') && child('Event logs', 'reporting/events'), can('reports') && child('Reports', 'reporting/reports')].filter(Boolean)}));
   }
   if (can('billing')) {
     rows.push(navGroup({key:'admin-billing', label:'Billing', iconName:'billing', active:path.startsWith(base + '/billing'),
@@ -176,7 +185,7 @@ function adminEntries(org, path) {
     org.me.role === 'owner' && (org.plan === 'teams' || org.plan === 'enterprise') && child('Two-step login', 'settings/two-factor'),
     can('import_export') && child('Import', 'settings/tools/import'), can('import_export') && child('Export', 'settings/tools/export'),
     org.plan === 'enterprise' && child('Claimed domains', 'settings/domain-verification'), org.plan === 'enterprise' && child('Single sign-on', 'settings/sso'),
-    org.plan === 'enterprise' && child('Device approvals', 'settings/device-approvals'), org.plan === 'enterprise' && child('SCIM provisioning', 'settings/scim')].filter(Boolean);
+    org.plan === 'enterprise' && child('Device approvals', 'settings/device-approvals'), (org.plan === 'teams' || org.plan === 'enterprise') && ['owner', 'admin'].includes(org.me.role) && child('SCIM provisioning', 'settings/scim')].filter(Boolean);
   if (settings.length) rows.push(navGroup({key:'admin-settings', label:'Settings', iconName:'cog', active:path.startsWith(base + '/settings'), children:settings}));
   return rows;
 }

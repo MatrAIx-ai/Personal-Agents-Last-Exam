@@ -92,6 +92,10 @@ test('members.list follows the status toggle, search, badges, the confirm banner
   const recovery = officeAs('custom', ['manage_reset_password']), reduced = recovery.call('keyhollow.members.list', {organization_id:OFFICE, status:'revoked'});
   assert.deepEqual([reduced.status_filter, reduced.user_management, reduced.members.every(m => !m.actions.length)], ['all', false, true]);
   rejects(f, () => list({status:'staged'}), 'invalid_value');
+  // Only a member waiting for confirmation carries the fingerprint phrase the "Confirm user" dialog shows.
+  assert.match(all.members[0].fingerprint_phrase, /^[a-z]+(-[a-z]+){4}$/);
+  assert.ok(all.members.slice(1).every(m => m.fingerprint_phrase === null));
+  assert.equal(list({search:'member-3'}).members[0].fingerprint_phrase, all.members[0].fingerprint_phrase);
   const user = officeAs('user');
   rejects(user, () => user.call('keyhollow.members.list', {organization_id:OFFICE}), 'organization_access_denied', /Access denied/);
 });

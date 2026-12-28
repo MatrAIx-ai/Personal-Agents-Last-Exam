@@ -15801,6 +15801,299 @@
     }
   },
   {
+    "name": "keyhollow.generator.options.get",
+    "description": "Read the Generator page's options as the generator uses them: the saved options raised to meet the Password generator policies that bind the account holder, and what those policies require together (policy is null when none applies).",
+    "read_only": true,
+    "scope": "keyhollow.generator.options.get",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "options": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": [
+                "password",
+                "passphrase",
+                "username"
+              ]
+            },
+            "password": {
+              "type": "object",
+              "properties": {
+                "length": {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 128
+                },
+                "uppercase": {
+                  "type": "boolean"
+                },
+                "lowercase": {
+                  "type": "boolean"
+                },
+                "numbers": {
+                  "type": "boolean"
+                },
+                "special": {
+                  "type": "boolean"
+                },
+                "min_numbers": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9
+                },
+                "min_special": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9
+                },
+                "avoid_ambiguous": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "length",
+                "uppercase",
+                "lowercase",
+                "numbers",
+                "special",
+                "min_numbers",
+                "min_special",
+                "avoid_ambiguous"
+              ],
+              "additionalProperties": false
+            },
+            "passphrase": {
+              "type": "object",
+              "properties": {
+                "num_words": {
+                  "type": "integer",
+                  "minimum": 3,
+                  "maximum": 20
+                },
+                "word_separator": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 1
+                },
+                "capitalize": {
+                  "type": "boolean"
+                },
+                "include_number": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "num_words",
+                "word_separator",
+                "capitalize",
+                "include_number"
+              ],
+              "additionalProperties": false
+            },
+            "username": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "enum": [
+                    "random_word",
+                    "plus_email",
+                    "catchall_email",
+                    "forwarded_email"
+                  ]
+                },
+                "capitalize": {
+                  "type": "boolean"
+                },
+                "include_number": {
+                  "type": "boolean"
+                },
+                "email": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 3,
+                      "maxLength": 256,
+                      "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "catchall_type": {
+                  "enum": [
+                    "random",
+                    "website"
+                  ]
+                },
+                "domain": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 253
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "service": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "addy_io",
+                        "duckduckgo",
+                        "fastmail",
+                        "forward_email",
+                        "firefox_relay",
+                        "simplelogin"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "capitalize",
+                "include_number",
+                "email",
+                "catchall_type",
+                "domain",
+                "service"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "type",
+            "password",
+            "passphrase",
+            "username"
+          ],
+          "additionalProperties": false
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "password_type": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "password",
+                        "passphrase"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "min_length": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "min_numbers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "min_special": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "uppercase": {
+                  "type": "boolean"
+                },
+                "lowercase": {
+                  "type": "boolean"
+                },
+                "numbers": {
+                  "type": "boolean"
+                },
+                "special": {
+                  "type": "boolean"
+                },
+                "min_words": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "capitalize": {
+                  "type": "boolean"
+                },
+                "include_number": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "password_type",
+                "min_length",
+                "min_numbers",
+                "min_special",
+                "uppercase",
+                "lowercase",
+                "numbers",
+                "special",
+                "min_words",
+                "capitalize",
+                "include_number"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "options",
+        "policy"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "keyhollow.generator.generate",
     "description": "Generate a password, passphrase (EFF word list) or username with the saved options, as the Generator page's regenerate button does. Passwords and passphrases go into the generator history.",
     "read_only": false,
@@ -22176,6 +22469,16 @@
                     "remove"
                   ]
                 }
+              },
+              "fingerprint_phrase": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -22196,7 +22499,8 @@
               "confirmed_at",
               "revoked_at",
               "me",
-              "actions"
+              "actions",
+              "fingerprint_phrase"
             ],
             "additionalProperties": false
           }
@@ -22569,6 +22873,16 @@
                     "remove"
                   ]
                 }
+              },
+              "fingerprint_phrase": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -22589,7 +22903,8 @@
               "confirmed_at",
               "revoked_at",
               "me",
-              "actions"
+              "actions",
+              "fingerprint_phrase"
             ],
             "additionalProperties": false
           }
@@ -22875,6 +23190,16 @@
                   "remove"
                 ]
               }
+            },
+            "fingerprint_phrase": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -22895,7 +23220,8 @@
             "confirmed_at",
             "revoked_at",
             "me",
-            "actions"
+            "actions",
+            "fingerprint_phrase"
           ],
           "additionalProperties": false
         },
@@ -23173,6 +23499,16 @@
                   "remove"
                 ]
               }
+            },
+            "fingerprint_phrase": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -23193,7 +23529,8 @@
             "confirmed_at",
             "revoked_at",
             "me",
-            "actions"
+            "actions",
+            "fingerprint_phrase"
           ],
           "additionalProperties": false
         },
@@ -23508,6 +23845,16 @@
                   "remove"
                 ]
               }
+            },
+            "fingerprint_phrase": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -23528,7 +23875,8 @@
             "confirmed_at",
             "revoked_at",
             "me",
-            "actions"
+            "actions",
+            "fingerprint_phrase"
           ],
           "additionalProperties": false
         },
@@ -23806,6 +24154,16 @@
                   "remove"
                 ]
               }
+            },
+            "fingerprint_phrase": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -23826,7 +24184,8 @@
             "confirmed_at",
             "revoked_at",
             "me",
-            "actions"
+            "actions",
+            "fingerprint_phrase"
           ],
           "additionalProperties": false
         },
@@ -24104,6 +24463,16 @@
                   "remove"
                 ]
               }
+            },
+            "fingerprint_phrase": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -24124,7 +24493,8 @@
             "confirmed_at",
             "revoked_at",
             "me",
-            "actions"
+            "actions",
+            "fingerprint_phrase"
           ],
           "additionalProperties": false
         },
@@ -26193,6 +26563,9 @@
               "data": {
                 "type": "object"
               },
+              "default_data": {
+                "type": "object"
+              },
               "requires": {
                 "anyOf": [
                   {
@@ -26225,6 +26598,7 @@
               "status",
               "enabled",
               "data",
+              "default_data",
               "requires",
               "revision_date"
             ],
@@ -26364,6 +26738,9 @@
             "data": {
               "type": "object"
             },
+            "default_data": {
+              "type": "object"
+            },
             "requires": {
               "anyOf": [
                 {
@@ -26396,6 +26773,7 @@
             "status",
             "enabled",
             "data",
+            "default_data",
             "requires",
             "revision_date"
           ],

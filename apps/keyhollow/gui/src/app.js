@@ -33,6 +33,11 @@ import {errorToast} from '/src/components/toast.js';
 import {emptyState} from '/src/components/empty.js';
 import {AUTH_ROUTES, returnAfterUnlock} from '/src/pages/auth.js';
 import {VAULT_ROUTES} from '/src/pages/vault.js';
+import {SEND_ROUTES} from '/src/pages/send.js';
+import {TOOLS_ROUTES} from '/src/pages/tools.js';
+import {REPORTS_ROUTES} from '/src/pages/reports.js';
+import {ADMIN_ROUTES} from '/src/pages/admin.js';
+import {SETTINGS_ROUTES} from '/src/pages/settings.js';
 import {LATER_ROUTES} from '/src/pages/later.js';
 
 const root = document.getElementById('app');
@@ -40,7 +45,7 @@ let rendering = 0, inflight = 0, ticket = 0, active = null;
 const setBusy = () => root.setAttribute('aria-busy', String(rendering > 0 || inflight > 0));
 onActivity(count => { inflight = count; setBusy(); });
 
-addRoutes([...AUTH_ROUTES, ...VAULT_ROUTES, ...LATER_ROUTES]);
+addRoutes([...AUTH_ROUTES, ...VAULT_ROUTES, ...SEND_ROUTES, ...TOOLS_ROUTES, ...REPORTS_ROUTES, ...ADMIN_ROUTES, ...SETTINGS_ROUTES, ...LATER_ROUTES]);
 
 function gate(layout, session, location) {
   if (layout === 'public') return null;

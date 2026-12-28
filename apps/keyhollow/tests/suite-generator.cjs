@@ -86,3 +86,11 @@ test('generator.history.list keeps the newest 200, and generator.history.clear e
   assert.deepEqual(f.call('keyhollow.generator.history.clear'), {cleared:200});
   rejects(f, () => f.call('keyhollow.generator.history.clear'), 'not_allowed_for_status');
 });
+
+test('generator.options.get reads the saved options for the Generator page, with no policy in the fixture', () => {
+  const f = fixture();
+  assert.deepEqual(f.call('keyhollow.generator.options.get'), {options:f.data.generator.options, policy:null});
+  set(f, {type:'passphrase', passphrase:{num_words:4}});
+  const {options} = f.call('keyhollow.generator.options.get');
+  assert.deepEqual([options.type, options.passphrase.num_words], ['passphrase', 4]);
+});

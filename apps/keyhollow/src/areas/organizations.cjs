@@ -118,7 +118,9 @@ function memberRow(data, org, m) {
   return {id:m.id, name:m.name, email:m.email, status:m.status, status_label:STATUS_LABELS[m.status], role:m.role, role_label:ROLES[m.role],
     permissions:PERMISSIONS.filter(p => isCustom(m, p)), two_step_enabled:twoStepOf(data, org, m), groups, collections,
     revocation_reason:m.status === 'revoked' ? REVOCATION_REASONS[m.revocation_reason] : null, invited_at:m.invited_at, accepted_at:m.accepted_at,
-    confirmed_at:m.confirmed_at, revoked_at:m.revoked_at, me:m.id === org.my_member_id, actions:memberActions(org, myMember(org), m)};
+    confirmed_at:m.confirmed_at, revoked_at:m.revoked_at, me:m.id === org.my_member_id, actions:memberActions(org, myMember(org), m),
+    // The "Confirm user" dialog shows the member's fingerprint phrase; the App derives it from the member's address.
+    fingerprint_phrase:m.status === 'accepted' ? crypto.fingerprintPhrase('member:' + m.email.toLowerCase()) : null};
 }
 function groupRow(org, g) {
   const members = g.member_ids.map(id => org.members.find(m => m.id === id))
@@ -149,7 +151,8 @@ function policyView(org, info) {
   // "Manage Send and share" is always saved on; its badge shows whether Send is allowed.
   const on = info.type === 21 ? !!p && !p.data.disable_send : !!p?.enabled;
   return {type:info.type, name:info.name, category:info.category, description:info.description, shown:!info.hidden, hidden_reason:info.hidden ?? null,
-    status:on ? 'on' : 'off', enabled:p?.enabled ?? false, data:copy(p?.data ?? info.data),
+    // default_data lets the drawer return an option to its default, such as fill assist's Bitwarden rule set.
+    status:on ? 'on' : 'off', enabled:p?.enabled ?? false, data:copy(p?.data ?? info.data), default_data:copy(info.data),
     requires:info.requires === undefined ? null : policyInfo(info.requires).name, revision_date:p?.revision_date ?? null};
 }
 function eventRow(org, e) {

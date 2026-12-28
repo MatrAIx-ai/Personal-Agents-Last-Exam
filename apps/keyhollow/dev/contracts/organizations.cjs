@@ -42,7 +42,8 @@ const organizationView = obj({id:any, name:any, plan:any, plan_name:any, seats:i
 const access_row = obj({id:any, name:any, level, level_label:any});
 const memberRow = obj({id:any, name:nul(any), email:any, status, status_label:nul(any), role, role_label:any, permissions:arr(en(...PERMISSIONS)),
   two_step_enabled:bool, groups:arr(obj({id:any, name:any})), collections:arr(access_row), revocation_reason:nul(any), invited_at:dt, accepted_at:nul(dt),
-  confirmed_at:nul(dt), revoked_at:nul(dt), me:bool, actions:arr(en('reinvite', 'confirm', 'update', 'event_logs', 'restore', 'revoke', 'remove'))});
+  confirmed_at:nul(dt), revoked_at:nul(dt), me:bool, actions:arr(en('reinvite', 'confirm', 'update', 'event_logs', 'restore', 'revoke', 'remove')),
+  fingerprint_phrase:nul(any)});
 const groupRow = obj({id:any, name:any, external_id:nul(any), members:arr(obj({id:any, name:any, email:any, role, status})), collections:arr(access_row)});
 const collectionRow = obj({id:any, name:any, display_name:any, parent:nul(any), external_id:nul(any), items:int(0),
   my_access:nul(obj({read_only:bool, hide_passwords:bool, manage:bool})), permissions:obj({edit:bool, delete:bool, view_access:bool}),
@@ -51,7 +52,7 @@ const eventRow = obj({id:any, at:dt, type:int(1000, 2999), type_name:any, descri
   acting_member_id:nul(any), member_name:any, member_email:nul(any), member_id:nul(any), item_id:nul(any), collection_id:nul(any), group_id:nul(any),
   policy_type:nul(int(0, 99)), send_id:nul(any)});
 const policyView = obj({type:int(0, 99), name:any, category:any, description:any, shown:bool, hidden_reason:nul(any), status:en('on', 'off'), enabled:bool,
-  data:loose, requires:nul(any), revision_date:nul(dt)});
+  data:loose, default_data:loose, requires:nul(any), revision_date:nul(dt)});
 
 // Inputs.
 const folderAccess = arr(obj({member_id:nul(any), group_id:nul(any), level:any}, ['level']), {maxItems:2000});

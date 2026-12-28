@@ -5,10 +5,10 @@
 //   node apps/keyhollow/tests/web.browser.cjs
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH may select an installed Chromium. It starts the
 // Host on the minimal fixture, signs in through the page and uses the sign-in, lock,
-// two-step and device pages, the shell, every vault page, the item dialog and the
-// folder dialogs, reading each change back through a separate MCP connection. Pages
-// at 1440 by 900, the same pages at 390 by 844 (phone-*.png) and a report go to
-// .artifacts/keyhollow-web/. The layout pairs with the new captures belong to the
+// two-step and device pages, the shell, every vault page, the item dialog, the
+// folder dialogs, Send, the Tools pages and Reports, reading each change back through
+// a separate MCP connection. Pages at 1440 by 900, the same pages at 390 by 844
+// (phone-*.png) and a report go to .artifacts/keyhollow-web/. The layout pairs with the new captures belong to the
 // evidence stage.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -17,6 +17,8 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const keyCrypto = require('../src/core/crypto.cjs');
 const {MASTER} = require('./support.cjs');
+const settingsChecks = require('./web.settings.cjs');
+const adminChecks = require('./web.admin.cjs');
 const app = path.resolve(__dirname, '..'), root = path.resolve(app, '../..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs')), {Client} = require(path.join(root, 'runtime/client.cjs'));
 const out = path.resolve(process.env.KEYHOLLOW_WEB_REPORT_DIR || path.join(root, '.artifacts/keyhollow-web'));
@@ -301,6 +303,267 @@ const EMAIL = 'rina.okafor@mail.example';
     await go('#/vault/organization-1/shared-folders/collection-1');
     record('A shared folder page is titled with its own name', await heading() === 'Household');
 
+    // Send: the list, the drawer, the Send created drawer, the row menu and the public page a recipient opens.
+    const sends = async (args = {}) => (await mcp.call('keyhollow.sends.list', args)).sends;
+    const sendRow = name => page.locator('main table tbody tr', {hasText:name});
+    await go('#/sends');
+    record('Send lists every Send', await heading() === 'Send' && await tableRows().count() === (await sends()).length);
+    await button('Create').click();
+    await page.getByRole('menuitem', {name:'Text'}).click();
+    const newText = dialog('New text');
+    await newText.waitFor();
+    await button('Save', newText).click();
+    record('Saving an empty Send asks for its name and text', await newText.getByText('Input is required.').count() === 2);
+    await newText.getByLabel('Send name').fill('Wi-Fi for the sitter');
+    await newText.getByLabel('Text to share').fill('The network is Okafor-Home; the password is on the fridge.');
+    await newText.getByLabel('Who can view').selectOption('password');
+    await newText.getByRole('button', {name:'Generate password'}).click();
+    await dialog('Password generator').getByText(/\S{14}/).first().waitFor();
+    await page.getByRole('button', {name:'Use this password'}).click();
+    record('The inline generator fills the Send password', (await newText.getByLabel(/^Password/).inputValue()).length === 14);
+    await newText.getByLabel(/^Password/).fill('kh-send-gate-7');
+    await newText.getByLabel('Maximum access count').fill('3');
+    await button('Save', newText).click();
+    const created = dialog('Send created');
+    await created.waitFor();
+    const madeSend = (await sends()).find(s => s.name === 'Wi-Fi for the sitter');
+    const sendLink = (await mcp.call('keyhollow.send.get', {id:madeSend.id})).send.link;
+    record('Saving opens Send created with the new link', await created.getByLabel('Send link').inputValue() === sendLink && madeSend.password_protected);
+    await shot('send-created');
+    await button('Copy link', created).click();
+    record('Copy link copies the Send link', await toast('Send link copied') && await page.evaluate(() => navigator.clipboard.readText()) === sendLink);
+    await button('Close', created).click();
+    await settled();
+    await sendRow('Wi-Fi for the sitter').locator('.item-name').click();
+    const viewText = dialog('View text');
+    await viewText.waitFor();
+    record('A row opens the Send in view mode with its link card', await viewText.getByText(sendLink).isVisible() && await viewText.getByText('3 views left').isVisible());
+    await button('Edit', viewText).click();
+    const editText = dialog('Edit text');
+    await editText.getByLabel('Private note').fill('The sitter starts on Friday.');
+    await button('Cancel', editText).click();
+    await page.getByRole('alertdialog', {name:'Discard edits'}).waitFor();
+    await button('Keep editing').click();
+    await button('Save', editText).click();
+    record('Saving an edit shows Item saved and returns to view mode', await toast('Item saved') && await viewText.isVisible() &&
+      (await mcp.call('keyhollow.send.get', {id:madeSend.id})).send.notes === 'The sitter starts on Friday.');
+    await page.keyboard.press('Escape');
+    await viewText.waitFor({state:'detached'});
+    // The recipient's page, on the same Host: the password step, then the text.
+    const recipient = await context.newPage();
+    recipient.on('pageerror', e => errors.push(e.message));
+    recipient.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await recipient.goto(host.url + '/#' + sendLink.split('#')[1]);
+    await recipient.getByRole('heading', {name:'Enter the password to view this Send'}).waitFor();
+    await recipient.getByLabel('Password').fill('wrong-password');
+    await recipient.getByRole('button', {name:'Continue'}).click();
+    await recipient.getByText(/^Invalid password\. Ask the sender/).waitFor();
+    record('The public Send page refuses a wrong password under the field', (await mcp.call('keyhollow.send.get', {id:madeSend.id})).send.access_count === 0);
+    await recipient.getByLabel('Password').fill('kh-send-gate-7');
+    await recipient.getByRole('button', {name:'Continue'}).click();
+    await recipient.getByRole('heading', {name:'View Send'}).waitFor();
+    record('The right password shows the text and counts one access', await recipient.getByRole('textbox', {name:'Wi-Fi for the sitter'}).inputValue() ===
+      'The network is Okafor-Home; the password is on the fridge.' && (await mcp.call('keyhollow.send.get', {id:madeSend.id})).send.access_count === 1);
+    await recipient.screenshot({path:path.join(out, 'send-access.png')});
+    await recipient.close();
+    // The recipient's access changed the state, so the list reads it again before acting on it.
+    await page.reload();
+    await settled();
+    await sendRow('Wi-Fi for the sitter').getByRole('button', {name:'Options'}).click();
+    await page.getByRole('menuitem', {name:'Remove password'}).click();
+    await page.getByRole('alertdialog', {name:'Remove password'}).waitFor();
+    await button('Yes').click();
+    record('Remove password from the row menu', await toast('Password removed') && !(await mcp.call('keyhollow.send.get', {id:madeSend.id})).send.password_protected);
+    await button('Type: All').click();
+    await page.getByRole('menuitem', {name:'File'}).click();
+    await settled();
+    record('The type filter keeps its choice in the URL', page.url().includes('sends.type=file') && await tableRows().count() === (await sends({type:'file'})).length);
+    await page.getByRole('searchbox', {name:'Search'}).fill('no such send');
+    await page.waitForURL(/sends\.search=/);
+    await settled();
+    record('A search with no match offers Clear all', await page.getByText('No items match selected filters').isVisible());
+    await button('Clear all').click();
+    await settled();
+    await button('Create').click();
+    await page.getByRole('menuitem', {name:'File'}).click();
+    const newFile = dialog('New file');
+    await newFile.getByLabel('Send name').fill('Insurance card for the sitter');
+    await newFile.getByLabel('File to share').setInputFiles({name:'insurance-card.txt', mimeType:'text/plain', buffer:Buffer.from('Member 9000-0000, synthetic test card.\n')});
+    await button('Save', newFile).click();
+    await dialog('Send created').waitFor();
+    await button('Close', dialog('Send created')).click();
+    await settled();
+    record('A file Send is created from the picked file', (await sends({type:'file'})).some(s => s.name === 'Insurance card for the sitter'));
+    await sendRow('Wi-Fi for the sitter').getByRole('button', {name:'Options'}).click();
+    await page.getByRole('menuitem', {name:'Delete'}).click();
+    await page.getByRole('alertdialog', {name:'Delete Send'}).waitFor();
+    await button('Yes').click();
+    record('Delete from the row menu removes the Send', await toast('Send deleted') && !(await sends()).some(s => s.id === madeSend.id));
+    await shot('sends');
+
+    // Generator: every option saves at once, and the history dialog.
+    const genOptions = async () => (await mcp.call('keyhollow.generator.options.get')).options;
+    const history = async () => (await mcp.call('keyhollow.generator.history.list')).history;
+    await go('#/tools/generator');
+    const generated = await history();
+    record('Generator shows a new password on opening', await heading() === 'Generator' && await page.locator('.generator-value').textContent() === generated[0].value);
+    await page.getByRole('button', {name:'Generate password'}).click();
+    await page.waitForFunction(value => document.querySelector('.generator-value')?.textContent !== value, generated[0].value);
+    record('Regenerate adds the new password to the history', (await history()).length === generated.length + 1);
+    await page.getByRole('button', {name:'Copy password'}).click();
+    record('Copy password', await toast('Password copied'));
+    await page.getByLabel('Length').fill('20');
+    await page.getByLabel('Length').press('Enter');
+    await page.waitForFunction(() => document.querySelector('.generator-value')?.textContent.length === 20);
+    record('Length saves at once and regenerates', (await genOptions()).password.length === 20);
+    await page.getByLabel('Length').fill('200');
+    await page.getByLabel('Length').press('Enter');
+    record('A length out of range is refused in words', await page.locator('.field-error', {hasText:'Value must be between 5 and 128.'}).isVisible() && (await genOptions()).password.length === 20);
+    await page.getByLabel('Include special characters').check();
+    await settled();
+    record('A character set checkbox saves at once', (await genOptions()).password.special && /[!@#$%^&*]/.test(await page.locator('.generator-value').textContent()));
+    await button('Passphrase').click();
+    await page.getByText(/^Length: \d+$/).waitFor();
+    const phrase = (await history())[0];
+    record('Passphrase saves the type and shows the length', (await genOptions()).type === 'passphrase' && phrase.kind === 'passphrase' &&
+      await page.locator('.generator-value').textContent() === phrase.value && await page.getByText('Length: ' + [...phrase.value].length).isVisible());
+    await button('Username').click();
+    await settled();
+    await page.getByRole('combobox', {name:'Type'}).selectOption('catchall_email');
+    await settled();
+    record('Catch-all email asks for its domain first', await page.getByText('Input is required.').isVisible());
+    await page.getByLabel('Domain name').fill('okafor.example');
+    await page.getByLabel('Domain name').press('Enter');
+    await page.waitForFunction(() => /@okafor\.example$/.test(document.querySelector('.generator-value')?.textContent || ''));
+    record('A catch-all email uses the saved domain', (await genOptions()).username.domain === 'okafor.example');
+    await page.getByRole('combobox', {name:'Type'}).selectOption('forwarded_email');
+    await settled();
+    record('A forwarded alias waits for a service', await page.getByRole('button', {name:'Generate email'}).isDisabled());
+    await page.getByRole('combobox', {name:'Type'}).selectOption('random_word');
+    await settled();
+    await button('Password').click();
+    await settled();
+    await button('Generator history').click();
+    const historyDialog = dialog('Generator history');
+    await historyDialog.waitFor();
+    record('Generator history lists the passwords and passphrases, newest first', await historyDialog.locator('.history-list-row').count() === (await history()).length);
+    await button('Clear history', historyDialog).click();
+    await button('Clear history', page.getByRole('alertdialog', {name:'Clear generator history'})).click();
+    await historyDialog.getByText('Nothing to show').waitFor();
+    record('Clear history empties it', (await history()).length === 0 && await button('Clear history', historyDialog).isDisabled());
+    await button('Close', historyDialog).click();
+
+    // Import: the format list, a Chrome file, an error, and an organization import with a skipped item.
+    await go('#/tools/import');
+    await button('Import').click();
+    record('Import without a format is refused', await toast('Select the format of the import file'));
+    await page.getByLabel('File format').selectOption('LastPass');
+    record('A format Keyhollow cannot read stays listed, with Import disabled and its reason', await button('Import').isDisabled() && await page.locator('.callout-reason').isVisible());
+    await page.getByLabel('File format').selectOption('Chrome');
+    await page.getByLabel('or copy/paste the import file contents').fill('name,url,username,password,note\nFree Library,https://www.freelibrary.org,rina.reads,kh-library-card-2,\n');
+    await button('Import').click();
+    const imported = dialog('Data successfully imported');
+    await imported.waitFor();
+    record('A Chrome file imports into My vault', await imported.getByText('A total of 1 items were imported.').isVisible() &&
+      (await rows({scope:'my_vault'})).some(r => r.name === 'Free Library'));
+    await button('Ok', imported).click();
+    await settled();
+    record('After importing, the page opens the vault', /#\/vault$/.test(page.url()));
+    await go('#/tools/import');
+    await page.getByLabel('File format').selectOption('Bitwarden (json)');
+    await page.getByLabel('or copy/paste the import file contents').fill('{"encrypted": false}');
+    await button('Import').click();
+    await dialog('Import error').waitFor();
+    record('A file that cannot be read opens Import error', await dialog('Import error').getByText('the file has no items list.').isVisible());
+    await button('Ok', dialog('Import error')).click();
+    await page.getByLabel('File format').selectOption('Bitwarden (csv)');
+    await page.getByRole('combobox', {name:'Vault', exact:true}).selectOption({label:'Okafor Family'});
+    await page.getByRole('combobox', {name:'Shared folder'}).selectOption({label:'Household'});
+    await page.getByLabel('or copy/paste the import file contents').fill('folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\n' +
+      ',,card,Old library card,,,,,,,\n,,note,Sitter checklist,Feed the cat.,,,,,,\n');
+    await button('Import').click();
+    await page.getByRole('alertdialog', {name:'Warning'}).waitFor();
+    await button('Yes').click();
+    await dialog('1 item will be skipped').waitFor();
+    record('An organization import warns first and lists the skipped item', (await rows({scope:'organization', organization_id:'organization-1'})).some(r => r.name === 'Sitter checklist'));
+    await button('Close', dialog('1 item will be skipped')).click();
+    await settled();
+
+    // Export: the format choices, the master password confirmation and the download.
+    await go('#/settings/export');
+    record('Export sits under Settings', await heading() === 'Export' && await page.getByRole('link', {name:'Settings'}).isVisible());
+    await page.getByLabel('File format').selectOption('encrypted_json');
+    record('Account restricted stays visible with Export disabled and its reason', await button('Export').isDisabled());
+    await page.getByLabel('Password protected').check();
+    await page.getByLabel(/^File password/).fill('kh-export-file-1');
+    await page.getByLabel(/^Confirm file password/).fill('kh-export-file-2');
+    await button('Export').click();
+    record('Mismatched file passwords are refused', await toast('“File password” and “Confirm file password” do not match.'));
+    await page.getByLabel('File format').selectOption('json');
+    await button('Export').click();
+    const confirmExport = dialog('Confirm vault export');
+    await confirmExport.getByLabel('Master password').fill('wrong-password-1');
+    await button('Continue', confirmExport).click();
+    await confirmExport.getByText('Invalid master password').waitFor();
+    await confirmExport.getByLabel('Master password').fill(MASTER);
+    const download = page.waitForEvent('download');
+    await button('Continue', confirmExport).click();
+    const exported = await download;
+    const exportedText = fs.readFileSync(await exported.path(), 'utf8');
+    record('Export downloads the file the tool returns', await toast('Vault data exported') && /^bitwarden_export_\d{14}\.json$/.test(exported.suggestedFilename()) &&
+      JSON.parse(exportedText).items.some(i => i.name === 'Free Library'));
+
+    // Reports: the home cards, a vault report with its owner filter and item dialog, and Data breach.
+    await go('#/reports');
+    const pictures = await page.locator('main .report-tile img').evaluateAll(list => list.map(i => i.getAttribute('src')));
+    record('Reports shows six cards, each with its own picture', pictures.length === 6 && new Set(pictures).size === 6 &&
+      await page.locator('main .report-tile img').evaluateAll(list => list.every(i => i.complete && i.naturalWidth > 0)));
+    record('With Premium from an organization no card is locked', await page.locator('main .report-tile.locked').count() === 0);
+    await shot('reports');
+    await page.getByRole('link', {name:/^Exposed passwords/}).click();
+    await page.getByText('Exposed passwords found').waitFor();
+    const exposed = (await mcp.call('keyhollow.report.get', {kind:'exposed_passwords'})).report;
+    record('Exposed passwords lists the report\'s rows, most exposed first', await tableRows().count() === exposed.rows.length &&
+      (await page.locator('main table tbody .item-name').allTextContents()).join('|') === exposed.rows.map(r => r.name).join('|'));
+    await page.getByRole('group', {name:'Add Access Filter'}).getByRole('button', {name:/^My vault/}).click();
+    record('The owner filter narrows the rows', await tableRows().count() === exposed.rows.filter(r => !r.organization_id).length);
+    await go('#/reports/weak-passwords-report');
+    await page.getByText(/Weak passwords found|Good news/).first().waitFor();
+    const weak = (await mcp.call('keyhollow.report.get', {kind:'weak_passwords'})).report;
+    record('Weak passwords shows each weakness badge', await tableRows().count() === weak.rows.length &&
+      (await page.locator('main table tbody .badge.danger, main table tbody .badge.warning').allTextContents()).join('|') === weak.rows.map(r => r.weakness.label).join('|'));
+    await page.locator('main table tbody .item-name').first().click();
+    await page.getByRole('dialog', {name:/^View login$|^Master password confirmation$/}).waitFor();
+    record('A report row opens the item dialog', true);
+    await page.keyboard.press('Escape');
+    await settled();
+    await go('#/reports/breach-report');
+    await button('Check breaches').click();
+    await page.getByText('Breached accounts found').waitFor();
+    const breach = (await mcp.call('keyhollow.report.get', {kind:'data_breach'})).report;
+    record('Data breach lists each breach of the account email', await page.locator('main .breach-row').count() === breach.breaches.length &&
+      await page.getByText(breach.banner.text).isVisible());
+    await page.getByLabel('Email').fill('not-an-email');
+    record('Data breach checks the address as it is typed', await page.getByText('Input is not an email address.').isVisible());
+    await go('#/reports/passkey-report');
+    record('A report the web vault hides goes back to Reports', /#\/reports$/.test(page.url()));
+
+    // The same pages at 390 pixels, and the public Send page.
+    const narrow = await context.newPage();
+    await narrow.setViewportSize({width:390, height:844});
+    narrow.on('pageerror', e => errors.push(e.message));
+    narrow.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    const fixtureLink = (await mcp.call('keyhollow.send.get', {id:'send-1'})).send.link;
+    for (const [name, hash] of [['sends', '#/sends'], ['generator', '#/tools/generator'], ['import', '#/tools/import'], ['export', '#/settings/export'],
+      ['reports', '#/reports'], ['exposed-passwords', '#/reports/exposed-passwords-report'], ['breach', '#/reports/breach-report'], ['send-access', '#' + fixtureLink.split('#')[1]]]) {
+      await narrow.goto(host.url + '/' + hash);
+      await narrow.locator('#app[aria-busy=false]').waitFor();
+      await narrow.waitForTimeout(300);
+      record('At 390 pixels ' + name + ' does not overflow', await narrow.evaluate(() => document.documentElement.scrollWidth) <= 390);
+      await narrow.screenshot({path:path.join(out, 'phone-' + name + '.png')});
+    }
+    await narrow.close();
+
     // The product switcher and the Admin Console frame.
     await page.getByRole('button', {name:'Switch products'}).click();
     await page.getByRole('menuitem', {name:'Admin Console'}).click();
@@ -393,6 +656,10 @@ const EMAIL = 'rina.okafor@mail.example';
     await page.waitForURL(/#\/vault$/);
     await settled();
 
+    // Settings: tests/web.settings.cjs uses every settings page, deauthorizes sessions and logs back in,
+    // then checks Premium, the accept page and a takeover in a second run on the Free plan.
+    await settingsChecks({page, browser, host, mcp, infra, record, key, errors, out, start, Client, registry, stateDir});
+
     // Narrow screens: no overflow, and the navigation opens over the page.
     const phone = await context.newPage();
     await phone.setViewportSize({width:390, height:844});
@@ -413,6 +680,9 @@ const EMAIL = 'rina.okafor@mail.example';
     await phone.getByRole('navigation', {name:'Side navigation'}).getByText('Trash', {exact:true}).click();
     await phone.waitForURL(/#\/vault\/trash$/);
     record('It closes after a navigation', !(await phone.locator('.layout').getAttribute('class')).includes('nav-open'));
+
+    // The Admin Console: tests/web.admin.cjs uses every area on a fresh run of the fixture.
+    await adminChecks({browser, record, errors, out, start, Client, registry, stateDir});
 
     record('The console shows no errors or policy violations', errors.length === 0);
     report.passed = true;

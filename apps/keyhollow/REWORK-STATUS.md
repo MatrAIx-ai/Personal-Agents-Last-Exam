@@ -59,6 +59,60 @@ Each module starts with a comment block that documents its exports and options.
 - "Check if password has been exposed", "Resend code" on the email two-step page, "Get help", "Get the apps" and "Get Secrets Manager" stay disabled with their reasons.
 - Not built yet: the vault onboarding checklist, the welcome and "new look" dialogs and the guided tours, the side navigation's drag handle, the "Free trial" and "Verify email" banners, and the password risk badges in the item dialog (they need the report tools, which the Reports stage will show).
 
+## What stage 3b built: Send, Tools and Reports
+
+- `src/pages/send.js`: the Send list at `#/sends` (search, type filter, sortable columns, status icons and the row menu), the drawer that creates, shows and edits text and file Sends with every option and the inline password generator, the "Send created" drawer, and the public Send page at `#/send/:sendId/:key` with its password step.
+- `src/pages/tools.js`: the Generator page with its history dialog; Import with the file password, success, skipped items and error dialogs; and Export at `#/settings/export` with the "Confirm vault export" dialog and the download. `#/tools` and `#/tools/export` redirect, as in the web vault.
+- `src/pages/reports.js`: the reports home with its six cards, the five vault reports with their banners, owner filter, tables and the item dialog, and Data breach. `src/components/nudge.js` holds the Premium upgrade nudge that a file Send and the Premium reports open for a free user.
+- `gui/public/report-art/` holds Bitwarden's six report pictures, recoloured with the light theme values, with `SOURCE.md` and the GPL licence.
+- One model change, with tests: the read tool `keyhollow.generator.options.get`. The Generator page must show the saved options as a Password generator policy raises them, and lock what the policy fixes; no other read returned them.
+
+### Choices stage 3b made, to check against the captures
+
+- The reports home uses the classic card layout of the capture. A locked report opens the reports nudge ("Find and fix security risks with reports") with the Premium price from `keyhollow.subscription.get`, and the page stays on `#/reports`.
+- A breach row shows a placeholder in place of the Have I Been Pwned logo, because the page loads images from its own origin only and `gui/public/` holds no breach logos yet. The breach description shows as text, as the contribution's content policy shows untrusted HTML.
+- Import lists every format of the web vault. The App reads Bitwarden (json), Bitwarden (csv) and Chrome's CSV, which Arc, Brave, Edge, Opera and Vivaldi also write; any other format keeps Import disabled with that reason.
+- Export keeps ".zip (with attachments)" and "Account restricted" visible with Export disabled and the reason. The file password has no strength meter, because no tool rates a typed password.
+- The Send drawer offers "Specific people" disabled, with its reason. It cannot show the "Manage Send and share" policy's effects before saving (a fixed deletion date, a hidden "Hide my email" box), because `keyhollow.sends.list` reports only whether Send is removed and which types are offered; the tool's refusal gives the reason.
+- "Forwarded email alias" lists its services; their fields stay disabled with the reason that the App reaches no forwarding service.
+- Importing the same file twice at the same App time is refused by Core with "Asset bundle validation failed: duplicate_records", because `contribution/dataset.minimal.json` rejects duplicate record bodies. The page shows the refusal as an error toast.
+
+## What stage 3b built: Settings
+
+- `src/pages/settings.js` registers every Settings route of the inventory's route map and draws Appearance, Domain rules, Add plan (and `#/create-organization`), Free Bitwarden Families (and `#/setup/families-for-enterprise`), Troubleshooting and the Secrets Manager pages (`#/sm-landing`, `#/request-sm-access`). `#/settings` opens My account.
+- `src/pages/account.js` is My account: the profile, "Customize avatar", the two steps of "Change email" and the Danger zone. `src/pages/security.js` holds the six Security tabs, with the email and authenticator setup dialogs, the recovery code, the Devices table with its "Login request" dialog, the encryption key settings, "Rotate key" and the API key dialogs.
+- `src/pages/emergency.js` is Emergency access with every action of each status, the invite, edit, fingerprint and takeover dialogs, the grantor's vault at `#/settings/emergency-access/:id`, and the public page `#/accept-emergency?id=&name=&email=`. `src/pages/subscription.js` holds the Subscription tabs: Premium membership with cancellation, Go Premium with its checkout, Payment details and Billing history.
+- New shared pieces: `src/components/verify.js` (the user verification field and dialog), `src/components/callout.js` (callouts, badges and disabled outside links), `src/components/qr.js` (a QR encoder for the authenticator key, checked by decoding in Chromium) and `src/core/theme.js` (the Appearance theme, applied by the shell, with dark values in `style.css`). `src/pages/settings-common.js` holds the settings header and column.
+- `tests/web.settings.cjs` holds the settings checks that `tests/web.browser.cjs` calls. A second run with the household on the Free plan covers Go Premium, the Premium gate, the accept page and a takeover after the wait time.
+- No model change.
+
+### Choices the Settings pages made, to check against the captures
+
+- Keyhollow's invitation notice carries no link and says to accept from Emergency access, so an invited row in "Designated as emergency contact" also offers "Accept". The accept page does the same for an address built the web vault's way.
+- The Master password tab and the Takeover dialog have no strength meter and no weak or exposed password warning, because no tool rates a typed password. "Check known data breaches for this password" stays disabled with that reason. The App still applies the master password policy on save.
+- The organization requirements callout reads the Policies page of each organization the account holder manages; a plain member bound by the policy sees the App's refusal instead.
+- An authenticator turned on earlier shows no QR code or key, because `keyhollow.account.get` never returns keys. The email provider's address is not shown either.
+- The Subscription pages leave out the storage card, which needs storage data that the model does not keep. "Download license", "Change payment method", "Add credit", PayPal, "Account credit" and "Start free Families trial" stay disabled with their reasons. The checkout and Payment details say that no real payment is taken.
+- Add plan, Free Bitwarden Families and the Secrets Manager pages keep their forms visible with the action disabled, because no tool creates an organization, the model holds no sponsorship offers, and Secrets Manager is a separate product.
+- Troubleshooting's diagnostics are the reads that load each part of the account; a check passes when its read succeeds. The language preference is saved, but the pages stay in English.
+- The Devices table and the "Login request" dialog are built, but the fixture has no pending request from another device and no Infra event creates one, so the browser test does not reach the dialog.
+
+## What stage 3b built: the Admin Console
+
+- `src/pages/admin.js` gathers the Admin Console routes; the organization root opens the first area the account holder reaches. Each area has its own module: `admin-vault.js` (Shared folders: the filter panel, folder and item rows with the Permission and Groups columns, the folder and item menus, the bulk bar with "Assign access", the item dialog and the `viewEvents` link), `admin-members.js` (the status toggle, "Confirm user" with the fingerprint phrase, the invite and edit dialogs with custom permissions, groups and shared folders, the bulk dialogs, the seat limit check and the CSV export), `admin-groups.js`, `admin-reporting.js` (Event logs with its range, "Load more", export and the Families upgrade state; the reports home, the five reports and Member access with its export), `admin-billing.js` (Subscription with the seat form and the change plan dialog, Payment details with a test card, Billing history) and `admin-settings.js` (Organization info, Policies with every policy's drawer and the "Discard edits" check, Two-step login, Import, Export, and the pages that cannot work here). `admin-common.js` holds what they share, `admin.css` their styles, and `src/components/access-selector.js` the access selector of the member, group and "Assign access" dialogs.
+- The shell keeps "Access Intelligence" and "Privileged Controls" as disabled entries with their reasons, shows "Event logs" to admins only on plans with event logs, and lists "SCIM provisioning" on Teams as well as Enterprise.
+- `tests/web.admin.cjs` holds the Admin Console checks that `tests/web.browser.cjs` calls; they run on a fresh run of the fixture.
+- Two model changes, each with a test: member rows waiting for confirmation carry `fingerprint_phrase`, which "Confirm user" and the bulk "Confirm members" dialog show; and each `keyhollow.policies.list` row carries `default_data`, so the fill assist drawer can return to Bitwarden's rule set without the page naming an outside address.
+
+### Choices the Admin Console made, to check against the captures
+
+- Claimed domains, Single sign-on, Device approvals, SCIM provisioning, Integrations, Duo for the organization, the API key, "Delete organization", "Purge vault", storage, "Cancel subscription", "Download license", the billing address, credit and the invite link tab stay visible and disabled, each with its reason (an outside identity provider, DNS, an outside service, a self-hosted server, a payment processor, or no tool for the step).
+- "Unassigned" stays empty and the item permission reads from the account holder's own shared folders, because `keyhollow.items.list` returns the items the account holder reaches through shared folders. Folders stay before items whatever the sort direction, as the code's comments intend.
+- The organization item dialog is the Password Manager item dialog, so it still shows the favourite star and "My folders"; the web vault's Admin Console form leaves both out.
+- "Never prompt to verify fingerprint phrases" lasts for the page load. "Recover account", "Delete", Staged members and Secrets Manager never apply, because the model keeps no enrolment, claimed accounts, Staged status or Secrets Manager. Saving a dialog that changes nothing shows the tool's refusal, "The update changes nothing."
+- The change plan dialog offers annual billing only, with "Monthly" disabled and its reason; a test card's brand is not known, so its line shows only the last four digits and the expiry. The invite dialog's groups use the same table as its shared folders, where the web vault shows the chosen groups inside the field.
+- Policies on a plan without them and Event logs on Families show an upgrade state; Groups on Families is refused with the web vault's "Access denied" toast, as its entry is hidden. The upgrade state's example rows and default dates use the browser's clock, because the refused read gives no range.
+
 ## Tests kept until a later stage
 
 These files are kept, not deleted. They still call 1.0.0 tools or read 1.0.0 records, so they fail or cannot run until the stage named.

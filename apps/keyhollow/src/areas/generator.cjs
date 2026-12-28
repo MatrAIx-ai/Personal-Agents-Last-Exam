@@ -73,21 +73,33 @@ const historyView = data => [...data.generator.history].reverse().map(h => ({...
 // Password generator policies bind everyone, owners included. Several combine as the web
 // vault combines them: the largest minimums, every required character set, and the
 // first organization's password type. The saved options are raised to meet them.
-function policyOptions(data) {
-  const rules = binding(data, 2).map(p => p.data), options = copy(data.generator.options);
-  if (!rules.length) return {options, type:null};
+function generatorPolicy(data) {
+  const rules = binding(data, 2).map(p => p.data);
+  if (!rules.length) return null;
   const max = key => Math.max(0, ...rules.map(r => r[key] ?? 0)), any = key => rules.some(r => r[key]);
+  return {password_type:rules.find(r => r.override_password_type)?.override_password_type ?? null, min_length:max('min_length'),
+    min_numbers:max('min_numbers'), min_special:max('min_special'), uppercase:any('use_upper'), lowercase:any('use_lower'), numbers:any('use_numbers'),
+    special:any('use_special'), min_words:max('min_number_words'), capitalize:any('capitalize'), include_number:any('include_number')};
+}
+function policyOptions(data) {
+  const policy = generatorPolicy(data), options = copy(data.generator.options);
+  if (!policy) return {options, type:null, policy};
   const p = options.password, q = options.passphrase;
-  Object.assign(p, {uppercase:p.uppercase || any('use_upper'), lowercase:p.lowercase || any('use_lower'), min_numbers:Math.max(p.min_numbers, max('min_numbers')),
-    min_special:Math.max(p.min_special, max('min_special'))});
-  Object.assign(p, {numbers:p.numbers || any('use_numbers') || p.min_numbers > 0, special:p.special || any('use_special') || p.min_special > 0});
+  Object.assign(p, {uppercase:p.uppercase || policy.uppercase, lowercase:p.lowercase || policy.lowercase, min_numbers:Math.max(p.min_numbers, policy.min_numbers),
+    min_special:Math.max(p.min_special, policy.min_special)});
+  Object.assign(p, {numbers:p.numbers || policy.numbers || p.min_numbers > 0, special:p.special || policy.special || p.min_special > 0});
   const fit = (p.lowercase ? 1 : 0) + (p.uppercase ? 1 : 0) + (p.numbers ? p.min_numbers : 0) + (p.special ? p.min_special : 0);
-  p.length = Math.max(p.length, max('min_length'), fit);
-  Object.assign(q, {num_words:Math.max(q.num_words, max('min_number_words')), capitalize:q.capitalize || any('capitalize'), include_number:q.include_number || any('include_number')});
-  return {options, type:rules.find(r => r.override_password_type)?.override_password_type ?? null};
+  p.length = Math.max(p.length, policy.min_length, fit);
+  Object.assign(q, {num_words:Math.max(q.num_words, policy.min_words), capitalize:q.capitalize || policy.capitalize, include_number:q.include_number || policy.include_number});
+  return {options, type:policy.password_type, policy};
 }
 
 const READS = {
+  // The Generator page shows the options as the generator uses them, and locks what a policy fixes.
+  'keyhollow.generator.options.get'(ctx, data) {
+    const {options, policy} = policyOptions(data);
+    return {options, policy};
+  },
   'keyhollow.generator.history.list'(ctx, data) {
     return {history:historyView(data)};
   }
