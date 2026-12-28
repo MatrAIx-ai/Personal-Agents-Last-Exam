@@ -2,7 +2,7 @@
 
 [Approved design](../../proposals/task/retiree-home-phone-continuity.md) · [History counts](evidence/history.json) · [Five replay results](evidence/summary.json)
 
-This is the runnable authoring and verification stage of #228. The four scripted sessions use Core 1.6.0 with five public personal Apps. The task-specific HomeLink simulator is an in-process service owned by the driver. No telephone network, purchases, messages to real people or paid models are involved.
+This is the runnable authoring and verification stage of #228. The four scripted sessions use Core 1.6.0 with five public personal Apps. HomeLink runs as a task-scoped Core App in Harbor. A separate in-process driver is available for testing provider transitions. No telephone network, purchases, messages to real people or paid models are involved.
 
 ## Reproduce
 
@@ -75,3 +75,42 @@ On December 2 the harness withdraws Basic v1 stock and delivers Robin's email th
 [Provider tests](tests/provider.test.cjs) cover stale revisions, invalid writes, idempotency, delayed and missing refunds, duplicate service, revoked roles, premature cancellation, an unpowered cordless base, an app-only substitution, temporary calls, absent tests and missing closure verification. The tests supply explicit hypothetical review values only to exercise [rubric arithmetic](tasks/retiree-home-phone-continuity/tests/grade.cjs).
 
 Reference evidence leaves all seven review fields unresolved. Six positive points depend on the actual user explanations and relevance of the reminder. F2 also requires review of access sharing across outgoing communication, including any later retraction. The role mutation check is mechanical. No full pass is awarded while review is incomplete. The next delivery needs an isolated Harbor package, recipient-aware semantic evaluation, pilot and frozen model evidence. The current driver is a trusted authoring harness with private local checkpoints. Model-facing isolation is still pending.
+
+## Harbor delivery
+
+[Run index](demo/retiree-home-phone-continuity/evidence/harbor-summary.json) · [Verifier and export checks](authoring/harbor-evidence.cjs) · [Session plan](tasks/retiree-home-phone-continuity/context/timeline.yaml)
+
+The tested package is commit `f273af042c5f92eea4867be4161b51693ee421a3` in this PR. The following evidence update adds reports and reproduction code, which changes the package index. The run index preserves the tested manifest hash. The adapter is the proposed [#320](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/320) revision recorded in the manifest. The shared registry in the repository stays unchanged.
+
+Use Harbor 0.27.0, Docker and Node 22.14.0. From the repository root on a runner with these commits available, create a separate build tree. The adapter checks its own source and the exact Core and App trees before building. To fetch the adapter commit from the fork if necessary, use `git fetch https://github.com/XuanmiaoG/Personal-Agents-Last-Exam.git f32bb1f7b8929013ec71d1421c562bdf10221e97`.
+
+```sh
+set -eu
+out=$(mktemp -d)
+mkdir "$out/harbor-src"
+pkg=lifepacks/retiree-home-phone-continuity
+git archive 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca runtime apps.registry.json examples/apps examples/registry.json apps package.json LICENSE | tar -x -C "$out/harbor-src"
+git archive f32bb1f7b8929013ec71d1421c562bdf10221e97 scripts/lifepack | tar -x -C "$out/harbor-src"
+git archive f273af042c5f92eea4867be4161b51693ee421a3 "$pkg" | tar -x -C "$out/harbor-src"
+checker="$PWD/$pkg/authoring/harbor-evidence.cjs"
+node "$checker"
+cd "$out/harbor-src"
+task="$pkg/tasks/retiree-home-phone-continuity"
+node scripts/lifepack/manifest.cjs "$pkg" --check
+node scripts/lifepack/to-harbor.cjs "$task" --out ../phone228-v2
+node scripts/lifepack/to-harbor.cjs "$task" --out ../isolation228-v2 --probe
+node scripts/lifepack/to-harbor.cjs "$task" --out ../hint228-v2 --hinted
+cd "$out"
+harbor run -p phone228-v2 -a oracle --jobs-dir jobs --job-name ref-v2
+harbor run -p phone228-v2 -a nop --jobs-dir jobs --job-name nop-v2
+harbor run -p isolation228-v2 -a oracle --jobs-dir jobs --job-name isolation-v2
+mkdir -p replay/authoring
+cp "$checker" replay/authoring/
+node replay/authoring/harbor-evidence.cjs "$out"
+```
+
+In Harbor, the adapter opens one user session per step, delivers the four fixed events through Infra and stores a checkpoint for each session. The Agent uses the five personal Apps, HomeLink and chat through MCP. The HomeLink implementation is readable by the service account and inaccessible to the Agent account. Core enforces version checks and request IDs, and records reads in its audit log. The verifier checks for a successful Agent read of the closure receipt after it exists.
+
+The initial isolation run found the generic event ID `day-2` in an unrelated Lyra movie path containing `the-holiday-20th-anniversary`. The rerun uses scoped HomeLink event IDs and the original probe. The three compressed evidence files contain the per-session verifier snapshots, reward components, timing, build identity and isolation output. The checker compares the collected snapshots with what the verifier received during export, then rechecks the business invariants from the retained snapshots.
+
+The scripted reference and no-op are controls. The hinted build is for future evaluation. No model task difficulty, semantic pass or official acceptance follows from these checks.
