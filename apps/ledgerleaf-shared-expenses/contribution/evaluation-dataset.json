@@ -1,0 +1,54 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "ledgerleaf-evaluation-v1",
+  "version": "1.1.0",
+  "description": "Loadable deterministic synthetic evaluation histories spanning 2025-01-01 through 2026-12-31; the compact minimal fixture remains only a smoke-test baseline.",
+  "record_source_ids": [
+    "ledgerleaf-deterministic-generator"
+  ],
+  "sources": [
+    {
+      "source_id": "ledgerleaf-deterministic-generator",
+      "kind": "synthetic",
+      "description": "Original fictional people, groups, ledgers, revisions, settlements and notices generated locally; no observed user records or production credentials.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic_script",
+        "tool": "scripts/generate-fixtures.cjs",
+        "tool_version": "1.1.0",
+        "seed": "ledgerleaf-evaluation-v1",
+        "parameters": {
+          "window_start": "2025-01-01",
+          "window_end": "2026-12-31",
+          "timezone": "America/Los_Angeles",
+          "people": 16,
+          "groups": 5,
+          "expenses": 360,
+          "expense_corrections": 24,
+          "settlements": 24
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Integer-minor-unit normalization with deterministic largest-remainder allocation.",
+    "Evenly distributed occurrence dates across the declared two-year window; revisions preserve their original records."
+  ],
+  "expected_counts": {
+    "records": 822,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Human realism, distribution and provenance review remains required; reproduce with npm run dataset:coverage and npm run example:dataset."
+  }
+}
