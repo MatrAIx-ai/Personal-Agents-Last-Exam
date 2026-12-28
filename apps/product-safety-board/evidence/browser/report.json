@@ -1,0 +1,203 @@
+{
+  "app": "product-safety-board",
+  "passed": true,
+  "checks": [
+    "Home lists the latest visible recalls",
+    "The real agency name is not shown",
+    "Search by model from the filter form",
+    "Search by UPC",
+    "Malformed UPC shows an error beside the filters, not results",
+    "Recall detail shows hazard, remedy and the real photo",
+    "Save writes through MCP",
+    "Watch the firm writes a manufacturer watchlist entry",
+    "Reload restores the recall and its saved state",
+    "My Products shows each product with its recall check",
+    "Product page shows the exact match with field evidence",
+    "Registration card writes through MCP",
+    "Mark stop-use writes through MCP",
+    "Claim form route",
+    "Claim draft created through MCP",
+    "Submit moves the claim to submitted",
+    "Scenario event shows on reload and provide_info resubmits",
+    "Claim on a non-matching recall is refused and explained",
+    "Add a product writes through MCP and opens its page",
+    "The new product is matched by UPC",
+    "Stale write is refused and explained",
+    "After refresh the write goes through",
+    "Published recall creates a visible alert",
+    "Acknowledge writes through MCP",
+    "Watchlist add writes through MCP",
+    "Preferences write through MCP",
+    "Back returns to the previous page",
+    "Wrong model: 27-141 is not an exact match and offers no remedy request",
+    "Wrong model: a claim on 27-141 is refused",
+    "Recall page lists the model the record names",
+    "Double press: Save claim creates one draft",
+    "Double press: Submit claim submits once and never withdraws",
+    "Withdraw sits apart and asks to confirm",
+    "Double press: Save this recall saves and does not unsave",
+    "Double press: Remove on Saved removes one entry",
+    "Double press: watchlist Add adds one entry",
+    "Double press: Remove on Watchlist removes one entry",
+    "Double press: Add product creates one product",
+    "Double press: registration card is sent once, without an error",
+    "Double press: Mark as stopped using records once, without an error",
+    "Double press: Mark as read acknowledges one alert",
+    "News page says no releases are included yet, with no error",
+    "Warnings page says no warnings are included yet",
+    "Account shows the household people and the report and sign-up counts",
+    "Report form submits one report through MCP and opens its page",
+    "The report page says it is simulated",
+    "Add information writes through MCP",
+    "A review event shows on reload",
+    "Withdraw asks first, then withdraws",
+    "Email alert sign-up writes one subscription",
+    "Unsubscribe ends it and it stays listed as ended",
+    "Edit product page opens from the product page",
+    "Saving the edit writes only the changed fields and returns to the product",
+    "The product page names who uses it",
+    "A product can be changed to a gift, clearing who uses it",
+    "\"Add the missing details\" leads to a working edit form",
+    "My Products lists the full household (20 to 60 products)",
+    "#15 A recall opened from row 15 starts at the top with its title in view",
+    "#16 \"All recalls\" keeps the search, sort and page",
+    "#15 \"Next\" opens the next page at its top",
+    "#17 The registration message stays in view after the redraw",
+    "#17 A refused Add product is explained beside the form and at the top",
+    "#17 \"Product added.\" is not replaced by anything else",
+    "#18 The serial number stays after \"Mark as stopped using\"",
+    "#18 The watchlist text stays after another entry is removed",
+    "#18 The Add product form keeps its text after a link and Back",
+    "#18 The Add product form keeps its text after a conflict and Refresh",
+    "#19 UPC \"12\" is explained beside the filters and the text stays",
+    "#19 A from-date after the to-date keeps the page and says so",
+    "#19 A five-digit year is explained",
+    "#19 A 250-character brand is explained in words, not as a schema error",
+    "#19 Offline says the site could not be reached, not \"Failed to fetch\"; the retry adds it once",
+    "#20 \"Needs information\" offers the information form and no Withdraw",
+    "#21 Account shows no build note",
+    "#21 Claim pages name the product, not its ID",
+    "#21 \"Not confirmed\" uses words, not field keys",
+    "#21 Recall numbers read 27-112 style everywhere",
+    "#21 The recall page has no crawl note",
+    "#22 At 390 px no evidence label or status breaks inside a word",
+    "#24 25-326 explains the missing hazard statement",
+    "#24 26-010 explains the remedy option \"R\"",
+    "#24 A claim on a removed product names it without a dead link",
+    "Dec 2: only the alert history of the seed",
+    "Dec 5: the Harppa recall, public on Dec 3, shows as a new alert",
+    "The next update records the alert and queues its Mail copy once",
+    "Email status says queued, not delivered",
+    "A failed delivery is shown as failed",
+    "Gated recall 26-702 on Aug 14 opens with the not-yet-published note",
+    "Phone width has no horizontal scroll",
+    "No page errors",
+    "No request leaves the local Host",
+    "The favicon is served by the Host",
+    "The page never loads the dataset file"
+  ],
+  "sequences": [
+    {
+      "workflow": "search by model",
+      "start": "Recalls page",
+      "action": "Model number BHC001, Apply filters",
+      "result": "2 recalls"
+    },
+    {
+      "workflow": "search by UPC",
+      "start": "Recalls page",
+      "action": "UPC 698904871507",
+      "result": "1 recall"
+    },
+    {
+      "workflow": "search by UPC (error path)",
+      "start": "Recalls page",
+      "action": "UPC 12",
+      "result": "A UPC is the 6 to 20 digit number under the bar code. Check it and search again. Change the filter and apply it again."
+    },
+    {
+      "workflow": "save a recall",
+      "start": "Recall 27-112",
+      "action": "Save this recall",
+      "result": "saved list holds psb-rcl-27112"
+    },
+    {
+      "workflow": "recall check",
+      "start": "My Products",
+      "action": "Open Harppa high chair",
+      "result": "Exact match with recall 27-112 (brand, name, sold date)"
+    },
+    {
+      "workflow": "register and stop use",
+      "start": "Product page",
+      "action": "Send registration card; Mark as stopped using",
+      "result": "registration card and stop_use recorded"
+    },
+    {
+      "workflow": "create and submit a claim",
+      "start": "Exact match on product page",
+      "action": "Request a remedy, Save claim, Submit claim",
+      "result": "claim clm-0004 submitted; Mail copy queued"
+    },
+    {
+      "workflow": "claim with a non-matching recall (error path)",
+      "start": "Claim form for psb-rcl-26061",
+      "action": "Save claim",
+      "result": "Only an exact match can be claimed. prd-hh-01-01 against psb-rcl-26061 is a confirmed mismatch (disagrees: sold_date). Nothing was changed."
+    },
+    {
+      "workflow": "add a product",
+      "start": "Add a product form",
+      "action": "Name, brand, UPC, date; Add product",
+      "result": "product prd-0001 with recall check Possible match"
+    },
+    {
+      "workflow": "stale form conflict",
+      "start": "Product page loaded before another change",
+      "action": "Mark as stopped using",
+      "result": "This page changed since it was loaded. Refresh the page before trying again."
+    },
+    {
+      "workflow": "claim with a wrong model (error path)",
+      "start": "Product DEWALT DW3106, claim form for 27-141",
+      "action": "Save claim",
+      "result": "Only an exact match can be claimed. prd-0002 against psb-rcl-27141 is a confirmed mismatch (disagrees: model). Nothing was changed."
+    },
+    {
+      "workflow": "double press on Submit claim",
+      "start": "Draft claim page",
+      "action": "Submit claim pressed twice, 450 ms apart",
+      "result": "claim submitted once; history draft, submitted"
+    },
+    {
+      "workflow": "report an unsafe product",
+      "start": "Report a product form",
+      "action": "Product, date, text, person; Submit; Add information; review event; Withdraw",
+      "result": "report rep-0002 withdrawn after review started"
+    },
+    {
+      "workflow": "edit a product",
+      "start": "Product page, Edit product details",
+      "action": "Who uses it, order number; Save; then Gift for",
+      "result": "used_by, order_ref, then gift_recipient written; recall check re-run"
+    },
+    {
+      "workflow": "filter mistakes (error paths)",
+      "start": "Recalls page",
+      "action": "UPC 12; from after to; year 20255; 250-character brand; offline",
+      "result": "each explained beside the filters; the page and typed text stay"
+    },
+    {
+      "workflow": "source oddities and removed product",
+      "start": "Recalls 25-326 and 26-010; claim page",
+      "action": "Open; remove the claim's product",
+      "result": "neutral notes shown; product named, no dead link"
+    },
+    {
+      "workflow": "recall turns public as the clock moves",
+      "start": "hh-01 loaded at Dec 2, alerts page",
+      "action": "clock to Dec 5; Mark as read; delivery rejected",
+      "result": "alert for 27-112 recorded once; email status queued, then could not be delivered"
+    }
+  ]
+}

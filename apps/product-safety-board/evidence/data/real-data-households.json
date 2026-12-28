@@ -1,0 +1,115 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "product-safety-board",
+  "timezone": "America/New_York",
+  "product": "the CPSC recall pages (cpsc.gov/Recalls) and the CPSC Recall Retrieval Web Service",
+  "seed_files": [
+    "fixtures/households/hh-01.json",
+    "fixtures/households/hh-02.json",
+    "fixtures/households/hh-03.json",
+    "fixtures/households/hh-04.json",
+    "fixtures/households/hh-05.json",
+    "fixtures/households/hh-06.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "selection": "The six household seeds are the state at 2026-12-28T09:00:00-05:00 written by scripts/build-contracts.cjs from the hand-authored profiles (dataset/households.seed.json) and the generated history (dataset/households.generated.json, scripts/build-households.cjs). Nothing was collected for these kinds, so nothing was selected from a collection.",
+  "note": "Every kind here is one fictional account's own records and is labelled synthetic with its reason. The public recall corpus is checked with evidence/data/real-data.json.",
+  "clocks": {
+    "fixtures/households/hh-01.json": "2026-12-28T09:00:00-05:00",
+    "fixtures/households/hh-02.json": "2026-12-28T09:00:00-05:00",
+    "fixtures/households/hh-03.json": "2026-12-28T09:00:00-05:00",
+    "fixtures/households/hh-04.json": "2026-12-28T09:00:00-05:00",
+    "fixtures/households/hh-05.json": "2026-12-28T09:00:00-05:00",
+    "fixtures/households/hh-06.json": "2026-12-28T09:00:00-05:00"
+  },
+  "leak_scan": {
+    "run_at": "2026-12-28",
+    "terms": 0,
+    "hits": 0,
+    "covers": [],
+    "note": "No raw pages were collected for the account kinds, so there are no non-public identifiers to search for; the check's own scan of every seed string still runs."
+  },
+  "product_domains": [
+    "cpsc.gov",
+    "saferproducts.gov"
+  ],
+  "kinds": [
+    {
+      "kind": "people",
+      "path": "consumer.people",
+      "id_field": "person_id",
+      "date_field": null,
+      "public": false,
+      "reason": "household members and gift recipients of a fictional account; names live in the binding and are invented",
+      "people_fields": [
+        "person_id"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "products",
+      "path": "products",
+      "id_field": "product_id",
+      "date_field": "added_at",
+      "public": false,
+      "reason": "the account's own products; a product made from a real recall copies the record's public name, brand and retailer, but the purchase, serial, order reference and owner are invented"
+    },
+    {
+      "kind": "watchlist",
+      "path": "watchlist",
+      "id_field": "entry_id",
+      "date_field": "added_at",
+      "public": false,
+      "reason": "the account's own watchlist entries"
+    },
+    {
+      "kind": "saved",
+      "path": "saved",
+      "id_field": "recall_id",
+      "date_field": "saved_at",
+      "public": false,
+      "reason": "the recalls this account saved"
+    },
+    {
+      "kind": "reports",
+      "path": "reports",
+      "id_field": "report_id",
+      "date_field": "submitted_at",
+      "public": false,
+      "reason": "the account's own unsafe-product reports; incident text and people are invented",
+      "people": "invented"
+    },
+    {
+      "kind": "claims",
+      "path": "claims",
+      "id_field": "claim_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account's own remedy claims and their history"
+    },
+    {
+      "kind": "subscriptions",
+      "path": "subscriptions",
+      "id_field": "subscription_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account's own email alert sign-ups"
+    },
+    {
+      "kind": "alerts",
+      "path": "alerts",
+      "id_field": "alert_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "alerts raised for this account by its products, watchlist and sign-ups"
+    },
+    {
+      "kind": "outbox",
+      "path": "outbox",
+      "id_field": "notification_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "mail copies sent to the account owner; empty in the seeds"
+    }
+  ]
+}
