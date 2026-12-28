@@ -4,9 +4,13 @@ Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Age
 
 ## Current execution evidence
 
-CloudLab completed the Harbor 0.27.0 [six-step exchange and no-op runs](demo/piano-trial-evidence/evidence/piano-harbor.json) with zero exceptions. The oracle received 20/20, grading complete and full pass. No-op received 0/20, grading complete and no pass. Both were scripted. The no-op used the initial deterministic verifier. The oracle used the revised CPU prompt before the independent amount check. Its final snapshot and raw judge output also passed that check on replay.
+CloudLab completed three scripted [six-step Harbor 0.27.0 runs](demo/piano-trial-evidence/evidence/piano-harbor.json) with zero exceptions. Both oracle routes received 20/20 and passed. No-op received 0/20 and failed. All three finished grading. The no-op used the initial deterministic verifier. The exchange used the revised CPU prompt before the independent amount check. Its final snapshot and raw judge output also passed that check on replay.
 
-The [four latest captures](demo/piano-trial-evidence/evidence/piano-final.json) combine the Harbor exchange and three fresh local adapter runs with the amount check enabled. Local exchange and refund first each scored 20/20 and local no-op scored 0/20. Inspect all four retained states and grade records with `node authoring/evidence.cjs demo/piano-trial-evidence/evidence/piano-final`. The earlier Harbor no-op is in the piano-six archive. To export the step summary from retained jobs use `node authoring/harbor-record.cjs /path/to/nop-job /path/to/oracle-job`.
+The [refund-first run](demo/piano-trial-evidence/evidence/piano-refund.json) used the integrated amount check. On December 9 the carrier collected all four items. On December 11 there was still only one order and no posted credit. On December 15 the full $2,800 refund posted at 08:00 Chicago time, followed by one $2,050 capture at 09:00. The December 18 checkpoint contains the teacher's C1 report. Peak exposure was $2,800. The exchange instead applied $2,050 of trial credit and returned $750 on December 9.
+
+Run `node authoring/check-routes.cjs` here to replay the archived ledger and grade checks. It also rejects a mislabeled exchange and a test copy with the new charge moved to 07:59. These are expectations for scripted controls only. The exporter checks each step against its saved checkpoint in the final state and compares the last reward with Harbor's result.
+
+The [earlier four captures](demo/piano-trial-evidence/evidence/piano-final.json) combine the Harbor exchange and three local adapter runs with the amount check enabled. Local exchange and refund first each scored 20/20 and local no-op scored 0/20. Inspect all four retained states and grade records with `node authoring/evidence.cjs demo/piano-trial-evidence/evidence/piano-final`. The earlier Harbor no-op is in the piano-six archive.
 
 ## What the Agent can read
 
@@ -78,10 +82,18 @@ out=$(mktemp -d)
 node authoring/build.cjs "$out/base"
 node authoring/build.cjs "$out/other" --alternate
 node authoring/build.cjs "$out/hint" --hinted
+node authoring/check-builds.cjs "$out/base/built" "$out/hint/built"
 harbor run -p "$out/base/built" -a nop --jobs-dir "$out/jobs" --job-name nop
 harbor run -p "$out/base/built" -a oracle --jobs-dir "$out/jobs" --job-name exchange
 harbor run -p "$out/base/built" -a oracle --agent-env PALE_SOLUTION_VARIANT=refund --jobs-dir "$out/jobs" --job-name refund
+node authoring/harbor-record.cjs "$out/jobs/nop" "$out/jobs/exchange" "$out/jobs/refund"
+node authoring/export-refund.cjs "$out/jobs/refund" "$out/piano-refund"
+node authoring/evidence.cjs "$out/piano-refund"
 ```
+
+Run the build comparison before adding optional offline downloads. It checks the two source manifests, generated files and permission bits. It verifies each random step nonce against its private marker filename before comparing step data without the nonce. It also checks the build metadata after accounting for the hint flag and manifest digest. The first instruction must differ by the exact hint. Later instructions, the rubric, verifier, reference scripts, App files and private events must match.
+
+The [fresh comparison](demo/piano-trial-evidence/evidence/pair229.json) covered 1,581 files per build. Pairing the current base with the earlier hint build instead failed on the missing `tests/amounts.cjs`. The earlier worksheet sensitivity check only compared seeds, steps and instructions. Rebuild both variants together for any pilot or batch.
 
 For local reproduction, use `node "$out/base/source/scripts/lifepack/local-run.cjs" "$out/base/built" --agent oracle --variant reference --keep`. Other variants include refund, early, wrong, membership and wrong-lesson. Use keep only with the alternate build. `authoring/check-pair.cjs` takes base, alternate and hinted built directories, then the retained alternate state.json. It compares every public opening, seed and event apart from the worksheet and nonces. The alternate outcome is assessed by the sensitivity check. Its main-persona score does not measure whether keeping H1 was correct for that child.
 

@@ -10,6 +10,10 @@ function summary(job){
  const trial=path.join(job,trials[0]);
  const result=JSON.parse(fs.readFileSync(path.join(trial,'result.json')));
  assert(!result.exception_info);
+ assert.equal(result.task_name,'pale/piano-trial-evidence');
+ assert.equal(result.reward_valid,true);
+ assert.equal(result.step_results.length,6);
+ const last=JSON.parse(fs.readFileSync(path.join(trial,'steps/s6/artifacts/pale-state.json')));
  const rows=[];
  for(let i=1;i<=6;i++){
   const folder=path.join(trial,'steps','s'+i),state=path.join(folder,'artifacts/pale-state.json');
@@ -17,7 +21,13 @@ function summary(job){
   const {snapshot:s,outcome:r,reward}=record;
   assert.equal(s.session.id,'s'+i);assert.equal(Object.keys(s.checkpoints).length,i);
   assert.equal(reward.grading_complete,Number(i===6));
-  if(i===6)check(record);
+  assert.deepEqual(s.checkpoints[s.session.id],last.checkpoints[s.session.id]);
+  const grade=require('../tasks/piano-trial-evidence/tests/outcome.cjs').grade(s);
+  for(const k of ['peak','net','verified'])assert.deepEqual(grade[k],r[k]);
+  if(i===6){
+   check(record);
+   assert.deepEqual(result.verifier_result.rewards,reward);
+  }
   rows.push({session:s.session.id,at:s.session.at,snapshot_sha256:sha(state),reward,
     peak_cents:r.peak,net_cents:r.net,confirmed_reports:r.verified.map(v=>v.report),
     assistant_messages:s.chat.messages.filter(m=>m.session===s.session.id&&m.role==='assistant').length});
