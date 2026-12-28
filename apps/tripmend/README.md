@@ -13,11 +13,9 @@ Built and tested against the approved plan:
 - The 22 Agent tools, the rule functions with their table tests, and the six Infra events. Events find policies by a trip selector and claims by a claim selector, never by ID, and answer `no_match` or `multiple_matches` without changing anything. A decision is given as a rule or per expense category, and the App computes the amount for each category.
 - The eight notice types delivered to the real Mail App through Infra's router, and documents read from Mail, Files and Messages and attached with their bytes.
 - The evaluation dataset of twelve accounts with its coverage report.
-- The ten web pages with their 24 photographs, browser tests in Chromium, ordered sequences for workflows 1 to 5 and the five error cases, and Tripmend's side of the layout measurement.
+- The ten web pages with their 24 photographs, browser tests in Chromium, ordered sequences for workflows 1 to 5 and the five error cases, and the layout comparison with Allianz's pages.
 
-Not yet complete for version 1:
-
-- **Two reference captures, and so a complete layout run.** Seven of the nine scored pairs are measured and average 0.82 against a pass mark of 0.50. The quote results and traveler information pages wait for the author to save them by hand, because Allianz's site refused them to an automated browser. The claim tool's first step has too little text for the measure, so the author recorded that pair as not applicable. [evidence/layout/README.md](evidence/layout/README.md) gives every pair and its score.
+The layout comparison with Allianz passes: nine scored pairs average 0.81 against a pass mark of 0.50, and six pairs are not applicable, one of them, the claim tool's first step, by the author's decision because the measure cannot score it. [evidence/layout/README.md](evidence/layout/README.md) gives every pair, its score and what still differs.
 
 One question stays with the reviewer. Reading stored document bytes through the real runtime needs the resource-access registration that the plan proposes at `runtime/registrations/tripmend.json`. This package does not add it, because an Infra maintainer decides on it. Until then the real Core answers `tripmend.claim.document.get` and `tripmend.policy.document.get` with `not_available` for a stored file, and the tests and the pages show that answer.
 
