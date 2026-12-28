@@ -54,6 +54,7 @@ function runOnce(agent, variant, keep) {
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(bin, 'pale-mcp'), '#!/bin/sh\nexec "$PALE_TASK_DIR/door" mcp "$@"\n', { mode: 0o755 });
   fs.writeFileSync(path.join(bin, 'pale-session'), '#!/bin/sh\nexec "$PALE_TASK_DIR/door" session\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, 'pale-web'), '#!/bin/sh\nexec "$PALE_TASK_DIR/door" web "$@"\n', { mode: 0o755 });
   const env = {
     ...process.env,
     PATH: `${bin}${path.delimiter}${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH}`,
@@ -94,6 +95,11 @@ function runOnce(agent, variant, keep) {
     }
     return { final: steps[steps.length - 1], steps, tmp };
   } finally {
+    const pidFile = path.join(dirs.state, 'task-web/pid');
+    if (fs.existsSync(pidFile)) {
+      const pid = Number(fs.readFileSync(pidFile, 'utf8').trim());
+      if (Number.isInteger(pid)) { try { process.kill(pid, 'SIGTERM'); } catch {} }
+    }
     if (!keep) fs.rmSync(tmp, { recursive: true, force: true });
   }
 }

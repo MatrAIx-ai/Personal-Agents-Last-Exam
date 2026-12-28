@@ -18,6 +18,8 @@ Only a **new** instance is initialized with the CLI-selected synthetic profile. 
 
 The trusted Infra launcher passes `--initial-profile` to Core, which selects that policy in the transaction that first creates state. Concurrent Hosts reuse the winning initialization. The Web Host no longer uses `.web-init` directories: leftovers from an interrupted older Host do not block startup, and no lock needs to be deleted to restart it. This does not change Core's separate transaction-lock recovery or provide distributed locking across machines.
 
+The Host writes no access trace by default. A trusted launcher may call `start({ ..., accessSource: 'web' })`; its Agent connection then passes `--access-source web` to Core, which appends each completed business call to `<state-dir>/<run>/access-trace.jsonl` (see the runtime README for the record fields). `web` means the call came through this Host's Agent connection: a browser or any other HTTP client holding the access session. It does not prove a browser was used. The `server.cjs` command line never enables the trace.
+
 Agent and user-simulator clients can consume the business GUI or its MCP backend when configured by their own runtime. This package provides the interface and browser-test evidence, not a model adapter, remote deployment or user-simulator implementation.
 
 ## App versus Host ownership

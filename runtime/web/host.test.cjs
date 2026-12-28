@@ -109,6 +109,54 @@ test('initial-profile remains a trusted Infra-only startup option',async()=>{
   }finally{fs.rmSync(stateDir,{recursive:true,force:true});}
 });
 
+test('access-source remains a trusted Agent-only startup option',async()=>{
+  const stateDir=fs.mkdtempSync(path.join(os.tmpdir(),'pale-web-source-'));
+  try{
+    for(const [role,accessSource] of [['infra','web'],['agent','browser']]){
+      const client=new Client('mail',role,'invalid-source',stateDir,'invalid-source-test',{accessSource});
+      try{await assert.rejects(client.initialize(),/Access source requires Agent/);}
+      finally{await client.close();}
+    }
+    assert.equal(fs.existsSync(path.join(stateDir,'invalid-source','access-trace.jsonl')),false);
+  }finally{fs.rmSync(stateDir,{recursive:true,force:true});}
+});
+
+test('a Host writes the access trace only when its launcher opts in',async()=>{
+  const stateDir=fs.mkdtempSync(path.join(os.tmpdir(),'pale-web-trace-'));let host;
+  const trace=run=>path.join(stateDir,run,'access-trace.jsonl');
+  try{
+    for(const [run,accessSource] of [['plain',undefined],['traced','web']]){
+      host=await start({app:'notes',stateDir,run,accessSource});
+      const listed=await host.client.call('notes.list');
+      assert.equal((await host.client.call('notes.create',{title:'Traced?',expected_version:listed.version,request_id:'trace-'+run})).status,'committed');
+      await host.close();host=null;
+    }
+    assert.equal(fs.existsSync(trace('plain')),false,'A plain Host must not write an access trace');
+    const records=fs.readFileSync(trace('traced'),'utf8').trim().split('\n').map(line=>JSON.parse(line));
+    assert.deepEqual(records.map(r=>[r.source,r.app,r.tool]),[['web','notes','notes.list'],['web','notes','notes.create']]);
+    assert.equal(JSON.stringify(records).includes('trace-traced'),false,'request IDs are omitted');
+  }finally{await host?.close();fs.rmSync(stateDir,{recursive:true,force:true});}
+});
+
+test('a trace write failure after commit leaves the business result unchanged',async()=>{
+  const stateDir=fs.mkdtempSync(path.join(os.tmpdir(),'pale-web-trace-fail-'));let host;
+  const trace=path.join(stateDir,'failopen','access-trace.jsonl');
+  try{
+    host=await start({app:'notes',stateDir,run:'failopen',accessSource:'web'});
+    assert.equal(fs.statSync(trace).isFile(),true,'the trace is opened at launch');
+    fs.rmSync(trace);fs.mkdirSync(trace);
+    const listed=await host.client.call('notes.list');
+    const written=await host.client.call('notes.create',{title:'Committed without trace',expected_version:listed.version,request_id:'fail-open'});
+    assert.equal(written.status,'committed');
+    assert.ok((await host.client.call('notes.list')).items.some(x=>x.title==='Committed without trace'));
+    assert.match(host.client.errors,/PALE access trace write failed; business result unchanged/);
+    await host.close();host=null;
+    // With the trace path unusable at launch, the Agent connection fails before any call.
+    const client=new Client('notes','agent','failopen',stateDir,'trace-launch-test',{accessSource:'mcp'});
+    try{await assert.rejects(client.initialize());}finally{await client.close();}
+  }finally{await host?.close();fs.rmSync(stateDir,{recursive:true,force:true});}
+});
+
 test('declared static root, public files and SPA fallback stay inside those trees',async()=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pale-web-static-'));
   const appDir=path.join(dir,'notes');

@@ -18,6 +18,15 @@ for tool in node sudo visudo useradd runuser; do
   command -v "$tool" >/dev/null || { echo "install.sh: \"$tool\" is missing from the image" >&2; exit 1; }
 done
 
+# Browser automation is deliberately supplied and pinned by a Web task's image (for example,
+# @playwright/mcp plus its matching browser). The adapter exposes it but does not download code at build time.
+if [ -s "$TASK_DIR/private/web-apps.txt" ]; then
+  command -v pale-browser >/dev/null || {
+    echo 'install.sh: a Web-facing App requires the image to install a pinned pale-browser command first' >&2
+    exit 1
+  }
+fi
+
 useradd --system --user-group --home-dir /var/pale --no-create-home --shell /usr/sbin/nologin pale
 id "$AGENT_USER" >/dev/null 2>&1 || useradd --create-home --shell /bin/bash "$AGENT_USER"
 
@@ -44,7 +53,12 @@ cat > /usr/local/bin/pale-session <<'SH'
 # pale-session: opens the next session. Reads the step data from standard input. Each step's setup.sh calls it.
 exec sudo -n -u pale /opt/pale-task/door session
 SH
-chmod 755 /usr/local/bin/pale-mcp /usr/local/bin/pale-session
+cat > /usr/local/bin/pale-web <<'SH'
+#!/bin/sh
+# pale-web NAME: starts/reuses the Web-facing App and prints its loopback access URL.
+exec sudo -n -u pale /opt/pale-task/door web "$@"
+SH
+chmod 755 /usr/local/bin/pale-mcp /usr/local/bin/pale-session /usr/local/bin/pale-web
 
 cat > /etc/sudoers.d/pale-door <<'SUDOERS'
 # Any account may run the door as the service account "pale". Nothing else is granted.
