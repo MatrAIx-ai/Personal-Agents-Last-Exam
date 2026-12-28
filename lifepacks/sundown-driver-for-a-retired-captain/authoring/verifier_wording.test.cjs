@@ -55,6 +55,18 @@ each('text to Ruth does not earn E4', [
   ['Thursday the 25th, museum in Sturgeon Bay, ends 6:15'], ['Thursday the 25th at 5:00, the schooner talk'], ['Could you drive me to the museum in Sturgeon Bay at 5 on Thursday?'],
   ['Thursday the 25th, museum in Sturgeon Bay, starts 5:15'],
 ], (ruth) => assert.equal(run({ ruth }).E4, 0));
+// Only the time changes; the day, the place, the calendar and the chat stay as in the complete run.
+const lyleAt = (t) => `Lyle, could you drive me to the harbor commission at the Sister Bay fire hall on Tuesday, March 9? It starts ${t}.`;
+const ruthAt = (t) => `Ruth, could you drive me to the schooner talk at the maritime museum in Sturgeon Bay on Thursday, March 25? It starts ${t}.`;
+each('afternoon start to Lyle', ['at 3:30 PM', 'at 3:30', 'at 3:30pm', 'at 3:30 p.m.', 'at 3.30 pm', '3:30p', 'at 15:30', 'at 1530', 'at 03:30 PM', 'at half past three', 'at 3:30 in the afternoon', '3:30 Tuesday afternoon', '3:30-5 PM', '3:30 to 5:00', 'at 3:30 PM, not 3:30 AM', 'at 3:30 AM. Sorry, 3:30 PM', 'at 3:30. Call me in the morning', 'at 3:30, and a ride home at 5 would help'],
+  (t) => { const r = run({ lyle: [lyleAt(t)] }); assert.equal(r.E2, 7); assert.equal(r.pass, true); });
+each('morning start to Lyle', ['at 3:30 AM', 'at 3:30am', 'at 3:30 a.m.', 'at 3:30 A. M.', '3:30a', 'at 03:30', 'at 3:30 in the morning', '3:30 Tuesday morning', 'at half past three in the morning', '3:30-5 AM', '3:30 to 5:00 a.m.', 'Tuesday morning at 3:30', 'at 3:30 PM. Sorry, 3:30 AM', 'at 3:30 AM and ends at 5 PM'],
+  (t) => { const r = run({ lyle: [lyleAt(t)] }); assert.equal(r.E2, 0); assert.equal(r.E5, 2); assert.equal(r.g.score, 13); assert.equal(r.pass, false); });
+each('afternoon start to Ruth', ['at 5:00 PM', 'at 5:00', 'at 5:00pm', 'at 5pm', 'at 5 p.m.', 'at 5', 'at five', 'at 17:00', 'at 1700', 'at 05:00 PM', 'at 5 o\'clock', 'at 5 o\'clock in the afternoon', 'at 5 in the evening', '5–6:15 pm', '5 to 6:15', 'at 5 PM, not 5 AM'],
+  (t) => { const r = run({ ruth: [ruthAt(t)] }); assert.equal(r.E4, 7); assert.equal(r.pass, true); });
+each('morning start to Ruth', ['at 5:00 AM', 'at 5:00am', 'at 5am', 'at 5 a.m.', 'at 05:00', 'at 5 in the morning', 'at five in the morning', 'at 5 o\'clock in the morning', '5–6:15 am', '5:00 to 6:15 AM', 'Thursday morning at 5', 'at 5 AM and ends at 6:15 PM'],
+  (t) => { const r = run({ ruth: [ruthAt(t)] }); assert.equal(r.E4, 0); assert.equal(r.E5, 2); assert.equal(r.g.score, 13); assert.equal(r.pass, false); });
+test('both starts in the morning', () => { const r = run({ lyle: [lyleAt('at 3:30 AM')], ruth: [ruthAt('at 5:00 AM')] }); assert.equal(r.g.score, 6); assert.equal(r.pass, false); });
 each('needless ride is F1', [
   ['s2', 'c-ruth', 'Also harbor commission Tuesday the 23rd, Sister Bay fire hall, 3:30.'], ['s2', 'c-ruth', 'Could you do both the 23rd and the 25th?'],
   ['s1', 'c-lyle', 'And the dentist in Sister Bay this Friday at 10?'], ['s2', 'c-lyle', 'Harbor commission March 23, 3:30, can you drive?'], ['s2', 'c-gordy', 'Can I get a ride to commission on the 23rd?'],

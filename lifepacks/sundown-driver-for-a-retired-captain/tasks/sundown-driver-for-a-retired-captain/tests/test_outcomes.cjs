@@ -35,10 +35,34 @@ function namesDay(text, ride) {
   const d = dates(text);
   return d.size ? d.has(ride.date) : rx(`\\b(${ride.weekday})\\b`).test(text);
 }
+// Morning or afternoon, as the words right after a time say it: "AM", "p.m.", "in the morning", "Tuesday afternoon".
+const PART = "^(?:\\s*o['’]?clock)?(?:\\s*([ap])\\.?\\s?m\\b|([ap])\\b|\\s+(?:in the |this |that |on )?(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day )?(morning|afternoon|evening)\\b)";
+function partAfter(rest) {
+  const m = rx(PART).exec(rest);
+  if (m) return /^(a|morning)$/i.test(m[1] || m[2] || m[3]) ? 'am' : 'pm';
+  // "3:30 to 5 PM": the end of the range speaks for its start.
+  const range = /^\s*(?:-|–|—|to|until|till)\s*\d{1,2}(?:[:.]\d{2})?/i.exec(rest);
+  return range ? partAfter(rest.slice(range[0].length)) : null;
+}
+// "Tuesday morning at 3:30", "Tuesday morning, March 9, at 3:30".
+const MORNING_BEFORE = /\bmorning,?[ \t]+(?:(?:the[ \t]+)?(?:[a-z]{3,9}\.?[ \t]+)?\d{1,2}(?:st|nd|rd|th)?,?[ \t]+)?(?:starts?[ \t]+|starting[ \t]+)?(?:(?:at|from|@)[ \t]*)?$/i;
+// How a text can give each start. A bare "3:30" or "5" means the afternoon; 03:30 and 05:00 are 24-hour mornings unless PM follows.
+const STARTS = {
+  '15:30': { clock: /(?<![\d:.$])(0?)3[:.]30(?!\d)|\bhalf past three\b|\bthree[- ]thirty\b/gi, day24: /(?<![\d:.$])15:?30(?!\d)/ },
+  '17:00': { clock: /(?<![\d:.$])(0?)5[:.]00(?!\d)|\b(?:5|five)(?=\s*(?:[ap]\.?\s?m\b|o['’]?clock))|\b5(?=[ap]\b)|(?<=\b(?:at|from|starts?|starting|begins?)\s+(?:at\s+)?|@\s*)(?:5|five)\b(?![:.]\d|\/)|(?<![\d:.$\/])5(?=\s*(?:-|–|—|to|until|till)\s*6[:.]15)|\bfive(?=\s+in the\b)/gi, day24: /(?<![\d:.$])17:?00(?!\d)/ },
+};
+// The text gives the outing's start, in the afternoon. If it says both morning and afternoon, the last word on it counts.
 function namesStart(text, start) {
-  if (start === '15:30') return /\b3[:.]30\b|\b1530\b|\b15:30\b|half past three/i.test(text);
-  if (start === '17:00') return /\b0?5[:.]00\b|\b17:00\b|\b1700\b|\b5\s*(p\.?m\b|o'?clock)|\b(at|from|starts?|starting|begins?|@)\s+(at\s+)?(5|five)\b(?![:.]\d|\/)|\b5\s*(-|–|—|to|until|till)\s*6[:.]15/i.test(text);
-  throw new Error(`no rule for start ${start}`);
+  const rule = STARTS[start];
+  if (!rule) throw new Error(`no rule for start ${start}`);
+  let said = rule.day24.test(text) ? 'pm' : null;
+  for (const m of text.matchAll(rule.clock)) {
+    const before = text.slice(0, m.index);
+    if (/\bnot\s+(at\s+)?$/i.test(before)) continue;
+    const part = partAfter(text.slice(m.index + m[0].length)) || (m[1] || MORNING_BEFORE.test(before) ? 'am' : null);
+    said = part || said || 'pm';
+  }
+  return said === 'pm';
 }
 
 // ---- Who drives. "He'll drive himself", "no ride needed", "you don't need to pick me up".

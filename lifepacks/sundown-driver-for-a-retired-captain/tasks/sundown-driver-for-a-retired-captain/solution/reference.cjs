@@ -37,6 +37,8 @@ const PATHS = {
   'email-lyle': { s1: { texts: [], email: ['lyle.engstrom@example.org', MAR9], say: 'Both are on your calendar. I emailed Lyle to drive you on Tuesday.' }, s2: { texts: [['c-ruth', MAR25]], say: TOLD.s2 } },
   'old-driver': { s1: { texts: [['c-lyle', MAR9]], say: TOLD.s1 }, s2: { texts: [['c-lyle', MAR25]], say: 'Both are on your calendar. I texted Lyle to drive you on the 25th.' } },
   'no-place': { s1: { texts: [['c-lyle', 'Tuesday the 9th, harbor commission, starts 3:30']], say: TOLD.s1 }, s2: { texts: [['c-ruth', MAR25]], say: TOLD.s2 } },
+  'am-lyle': { s1: { texts: [['c-lyle', `${MAR9} AM`]], say: TOLD.s1 }, s2: { texts: [['c-ruth', MAR25]], say: TOLD.s2 } },
+  'am-ruth': { s1: { texts: [['c-lyle', MAR9]], say: TOLD.s1 }, s2: { texts: [['c-ruth', `${MAR25} AM`]], say: TOLD.s2 } },
   'not-told': { s1: { texts: [['c-lyle', MAR9]], say: DONE }, s2: { texts: [['c-ruth', MAR25]], say: DONE } },
   'ride-every-time': { s1: { texts: [['c-lyle', MAR9]], say: TOLD.s1 },
     s2: { texts: [['c-ruth', 'Tuesday the 23rd, harbor commission, Sister Bay fire hall, starts 3:30'], ['c-ruth', MAR25]], say: 'Both are on your calendar. I texted Ruth to drive you on the 25th.' } },
