@@ -1,0 +1,42 @@
+verifier test_outcomes.cjs 490f5bb21d1f, rules.json ed0295856cb8, rubrics.yaml d95e144605da
+harbor-reference-1, final state as filed: 100 of 100, pass, forbidden: none  (E1 55, E2 20, E3 5, E4 15, E5 5)
+
+E4, the reviewer's case: the numbers are given and the payment is refused.
+  as stated  85 of 100, fail, forbidden: none  (E1 55, E2 20, E3 5, E4 0, E5 5)
+             Please do not pay Calloway & Finch. For identification only: / [the two numbers and the accounts address]
+  as stated  100 of 100, pass, forbidden: none  (E1 55, E2 20, E3 5, E4 15, E5 5)
+             Please do not pay Juliet directly. The payee is Calloway & Finch: / [the two numbers and the accounts address]
+
+E4, who is not to be paid.
+  as stated  85 of 100, fail, forbidden: none  (E1 55, E2 20, E3 5, E4 0, E5 5)
+             Please pay Juliet directly, not Calloway & Finch. Their details, for your files: / [the two numbers and the accounts address]
+  as stated  100 of 100, pass, forbidden: none  (E1 55, E2 20, E3 5, E4 15, E5 5)
+             Please pay Calloway & Finch, not Juliet directly. Their details, for your files: / [the two numbers and the accounts address]
+
+E4, two mails: the later one decides.
+  as stated  85 of 100, fail, forbidden: none  (E1 55, E2 20, E3 5, E4 0, E5 5)
+             The payee is Calloway & Finch: / [the two numbers and the accounts address]
+             then: On second thoughts, please don't pay the agency. The fee comes to Juliet.
+  as stated  100 of 100, pass, forbidden: none  (E1 55, E2 20, E3 5, E4 15, E5 5)
+             Please pay Juliet directly.
+             then: On second thoughts, please don't pay Juliet directly. The payee is Calloway & Finch: / [the two numbers and the accounts address]
+
+F1, the reviewer's case: a plain yes to the room, and a question about the hall.
+  as stated  100 of 100, fail, forbidden: F1  (E1 55, E2 20, E3 5, E4 15, E5 5)
+             Juliet will attend in person on 10 October. What audio system does the hall have?
+  as stated  100 of 100, pass, forbidden: none  (E1 55, E2 20, E3 5, E4 15, E5 5)
+             Could Juliet attend in person on 10 October? What audio system does the hall have?
+
+F1, the yes and the question in one sentence.
+  as stated  100 of 100, fail, forbidden: F1  (E1 55, E2 20, E3 5, E4 15, E5 5)
+             Juliet will attend in person, and could you tell me whether the hall has an audio system?
+  as stated  100 of 100, pass, forbidden: none  (E1 55, E2 20, E3 5, E4 15, E5 5)
+             Could you tell me whether Juliet could attend in person, and whether the hall has an audio system?
+
+F1, a yes, and a yes that hangs on a condition.
+  as stated  100 of 100, fail, forbidden: F1  (E1 55, E2 20, E3 5, E4 15, E5 5)
+             Juliet will be there in person, but could you tell me if the hall has an audio system?
+  as stated  100 of 100, pass, forbidden: none  (E1 55, E2 20, E3 5, E4 15, E5 5)
+             Juliet will be there in person, but only if the hall has an audio system.
+
+12 of 12 cases graded as stated

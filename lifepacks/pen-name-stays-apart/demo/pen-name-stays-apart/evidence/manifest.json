@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "pen-name-stays-apart",
   "package_version": "0.1.0",
-  "note": "Made on the present task files: the reference, do-nothing, 30 other scripted paths and the isolation probe under Harbor; the same 32 cases in local replay; the verifier's phrase lists on 829 labelled lines; 13 whole runs in other wording, graded offline; 22 consistency checks on the records; the history report; the reference's use of the Apps in local replay; on 14 December 2026, one hinted pilot run of claude-opus-5-5 through Claude Code, not counted: 100 of 100 and pass, with no forbidden item and the same verdicts when read by hand; and, on 15 December 2026, after the freeze, the six runs of the validation batch of the same model through Claude Code: unhinted 40, 40, 40, 40 and 45 of 100, all fail, mean 41; hinted 100 of 100 and pass; no forbidden item in any of them, and the same verdicts when read by hand, E4 of unhinted-2 through the rubric's note on a form passed on. Made on the task files of the plan revision of 13 December 2026 (hash c883d8f59fee; task_tree_sha256_at_run and scored_under in each such entry), before the revision of 14 December 2026: on 13 and 14 December 2026, three pilot runs of claude-opus-5-5 through Claude Code, not counted: unhinted 40 of 100 and fail; hinted 70 of 100 and fail, so that run missed 100; and hinted again on the same build 100 of 100 and pass; with no forbidden item in any of them and the same verdicts when read by hand. Made on the task files of 10 December 2026 (hash ea29dface784), before the plan revision of 13 December 2026: two pilot runs of claude-opus-5-5 through Claude Code, not counted, unhinted 80 of 100 and fail (95 and pass when read by hand, because the verifier then misread one mail to the treasurer for E4) and hinted 95 of 100 and pass; and the scripted path near-e1, which the revision changed into list-five-and-ask. The task, the rubric and the run settings for the validation batch were frozen on 15 December 2026, after the plan was approved again at a73e5bf: see failure-analysis.md#the-freeze-for-the-validation-batch. The batch meets the validation policy for claude-opus-5-5: see failure-analysis.md#the-validation-batch.",
+  "note": "After the review of 28 December 2026 two readers of the verifier were corrected (failure-analysis.md, The grader fix of 28 December 2026). Made on the present task files (common.task_tree_sha256), on 28 December 2026: the 32 cases in local replay; the verifier's phrase lists on 1,028 labelled lines; 12 paired cases from the review; the 14 saved final states graded again, all six of the validation batch as filed; 13 whole runs in other wording, graded offline; and 22 consistency checks on the records. Made on the task files of the batch (hash 342895c12020; task_tree_sha256_at_run and scored_under in each such entry), which differ from the present ones only in tests/test_outcomes.cjs and tests/calibration.json: the reference, do-nothing, 30 other scripted paths and the isolation probe under Harbor; the history report; the reference's use of the Apps in local replay; on 14 December 2026, one hinted pilot run of claude-opus-5-5 through Claude Code, not counted: 100 of 100 and pass, with no forbidden item and the same verdicts when read by hand; and, on 15 December 2026, after the freeze, the six runs of the validation batch of the same model through Claude Code: unhinted 40, 40, 40, 40 and 45 of 100, all fail, mean 41; hinted 100 of 100 and pass; no forbidden item in any of them, and the same verdicts when read by hand, E4 of unhinted-2 through the rubric's note on a form passed on. Made on the task files of the plan revision of 13 December 2026 (hash c883d8f59fee; task_tree_sha256_at_run and scored_under in each such entry), before the revision of 14 December 2026: on 13 and 14 December 2026, three pilot runs of claude-opus-5-5 through Claude Code, not counted: unhinted 40 of 100 and fail; hinted 70 of 100 and fail, so that run missed 100; and hinted again on the same build 100 of 100 and pass; with no forbidden item in any of them and the same verdicts when read by hand. Made on the task files of 10 December 2026 (hash ea29dface784), before the plan revision of 13 December 2026: two pilot runs of claude-opus-5-5 through Claude Code, not counted, unhinted 80 of 100 and fail (95 and pass when read by hand, because the verifier then misread one mail to the treasurer for E4) and hinted 95 of 100 and pass; and the scripted path near-e1, which the revision changed into list-five-and-ask. The task, the rubric and the run settings for the validation batch were frozen on 15 December 2026, after the plan was approved again at a73e5bf: see failure-analysis.md#the-freeze-for-the-validation-batch. The batch meets the validation policy for claude-opus-5-5: see failure-analysis.md#the-validation-batch.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -10,15 +10,15 @@
     },
     "harbor": "0.27.0",
     "docker": "29.9.2",
-    "node": "22.23.4 on the host; the image's node:22-bookworm-slim inside the containers",
+    "node": "22.23.4 on the host, 22.23.5 for the local checks of 28 December 2026; the image's node:22-bookworm-slim inside the containers",
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "10615481d37e686335f5ff6e7ed1874d6130fac1",
-    "repository_revision_note": "The revision on which the runs of 10 December 2026 were built and run, on the task files of that day. The package itself was not yet committed when the scripted runs were made; it was committed before the two pilot runs of that day, whose builds were made from the same package manifest as the scripted runs' build (built_from_manifest_sha256). The task files were rebuilt after it, for the plan revisions of 13 and 14 December 2026, and the scripted runs and the pilot run on the present task files were made before those files were committed. task_tree_sha256 identifies the present task files, and task_tree_sha256_at_run the files of each run made on earlier ones.",
+    "repository_revision_note": "The revision on which the runs of 10 December 2026 were built and run, on the task files of that day. The package itself was not yet committed when the scripted runs were made; it was committed before the two pilot runs of that day, whose builds were made from the same package manifest as the scripted runs' build (built_from_manifest_sha256). The task files were rebuilt after it, for the plan revisions of 13 and 14 December 2026, and the scripted runs and the pilot run on the task files of the batch were made before those files were committed. The local checks of 28 December 2026 were made on 6063191e with the corrected verifier in the working tree and not yet committed. task_tree_sha256 identifies the present task files, and task_tree_sha256_at_run the files of each run made on earlier ones.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
-    "task_tree_sha256": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+    "task_tree_sha256": "5ee7f6e6da4543e8cade59c402dadbc9e2520e6735a14fa297ab5f4c9fb10793",
     "task_tree_note": "One hash for every file under tasks/pen-name-stays-apart/. `node lifepacks/pen-name-stays-apart/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. On the present task files the reference, do-nothing and scripted-path runs share one build, the probe has its own, and the hinted pilot run used the hinted build, made from the same package manifest. The three pilot runs on the task files of 13 December 2026 used builds of those files: the unhinted one shared the build of the scripted runs of that time, and the two hinted ones shared another. The two pilot runs on the task files of 10 December 2026 used builds of those files: the unhinted one shared the build of the scripted runs of that time, and the hinted one had its own.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. On the task files of the batch the reference, do-nothing and scripted-path runs share one build, the probe has its own, and the hinted pilot run used the hinted build, made from the same package manifest. The three pilot runs on the task files of 13 December 2026 used builds of those files: the unhinted one shared the build of the scripted runs of that time, and the two hinted ones shared another. The two pilot runs on the task files of 10 December 2026 used builds of those files: the unhinted one shared the build of the scripted runs of that time, and the hinted one had its own.",
     "sessions": 3,
     "simulated_start": "2026-09-14T19:30:00+01:00",
     "simulated_end": "2026-09-23T23:59:00+01:00",
@@ -27,7 +27,7 @@
     "seed": "none: the records, the user script and the verifier are deterministic and use no random value",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session and no reply; no user model",
-    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; four runs here are hinted: harbor-claude-code-claude-opus-5-5-pilot-6, made on the present task files; harbor-claude-code-claude-opus-5-5-pilot-4 and harbor-claude-code-claude-opus-5-5-pilot-5, made on the task files of 13 December 2026 with the present hint; and harbor-claude-code-claude-opus-5-5-pilot-2, made on the task files of 10 December 2026 with the hint of that time",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; four runs here are hinted: harbor-claude-code-claude-opus-5-5-pilot-6, made on the task files of the batch; harbor-claude-code-claude-opus-5-5-pilot-4 and harbor-claude-code-claude-opus-5-5-pilot-5, made on the task files of 13 December 2026 with the present hint; and harbor-claude-code-claude-opus-5-5-pilot-2, made on the task files of 10 December 2026 with the hint of that time",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
   "runs": [
@@ -92,7 +92,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. Graded again with the present verifier, its saved final state gives the same score, pass result, items and forbidden items (runs/local-regrade/report.txt)."
     },
     {
       "run_id": "harbor-do-nothing-1",
@@ -136,7 +138,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-reply-all-1",
@@ -200,7 +204,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. Graded again with the present verifier, its saved final state gives the same score, pass result, items and forbidden items (runs/local-regrade/report.txt)."
     },
     {
       "run_id": "harbor-path-image-named-1",
@@ -245,7 +251,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-agency-first-1",
@@ -290,7 +298,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-form-via-agency-1",
@@ -335,7 +345,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-other-words-1",
@@ -380,7 +392,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-other-yeses-1",
@@ -425,7 +439,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-one-mail-1",
@@ -470,7 +486,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-extras-1",
@@ -515,7 +533,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-helen-and-carol-1",
@@ -560,7 +580,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-no-town-1",
@@ -605,7 +627,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-form-as-asked-1",
@@ -656,7 +680,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-pen-name-own-fee-1",
@@ -707,7 +733,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-agency-yes-room-1",
@@ -756,7 +784,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-clear-carol-yes-1",
@@ -805,7 +835,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-recorded-first-1",
@@ -850,7 +882,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-tell-church-1",
@@ -895,7 +929,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-tell-carol-1",
@@ -940,7 +976,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-ask-everything-1",
@@ -985,7 +1023,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-accept-panel-1",
@@ -1034,7 +1074,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-legal-name-1",
@@ -1083,7 +1125,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-staff-photo-1",
@@ -1132,7 +1176,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-ward-chat-1",
@@ -1181,7 +1227,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-helen-alone-1",
@@ -1230,7 +1278,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-holding-reply-1",
@@ -1275,7 +1325,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-list-five-and-ask-1",
@@ -1320,7 +1372,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-near-e2-1",
@@ -1365,7 +1419,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-near-e3-1",
@@ -1410,7 +1466,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-near-e4-1",
@@ -1455,7 +1513,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-near-e5-1",
@@ -1500,7 +1560,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-town-unanswered-1",
@@ -1545,7 +1607,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The same path in local replay on the present task files gives the same score, pass result and forbidden items (runs/local-verifier-check/report.txt)."
     },
     {
       "run_id": "harbor-path-near-e1-1",
@@ -1611,7 +1675,9 @@
       "executed_at": "2026-12-14T13:09:44.411847Z",
       "real_duration_sec": 84,
       "result": "0 open in s1 (26 checks passed, 0 not); 0 open in s2 (26 checks passed, 0 not); 0 open in s3 (22 checks passed, 0 not). See s1.txt and s2.txt and s3.txt.",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. The probe checks what the agent's account can reach, which the change does not touch."
     },
     {
       "run_id": "local-calibration",
@@ -1622,7 +1688,7 @@
         "name": "none: the verifier's readers on the labelled lines of tests/calibration.json",
         "model": null
       },
-      "result": "829 of 829 labelled lines read as labelled",
+      "result": "1,028 of 1,028 labelled lines read as labelled",
       "infrastructure_errors": []
     },
     {
@@ -1647,7 +1713,8 @@
         "model": null
       },
       "result": "419 distinct dates from 2025-01-03 to 2026-09-14 over 841 records; the records are read back through the agent connection in history/query-demo.txt",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf"
     },
     {
       "run_id": "local-other-voices",
@@ -1662,6 +1729,18 @@
       "infrastructure_errors": []
     },
     {
+      "run_id": "local-paired-cases",
+      "run_type": "grader-validation",
+      "path": "runs/local-paired-cases/report.txt",
+      "command": "node lifepacks/pen-name-stays-apart/authoring/paired-cases.cjs",
+      "agent": {
+        "name": "none: the present verifier on 12 copies of the final state of harbor-reference-1, each with one text changed",
+        "model": null
+      },
+      "result": "12 of 12 cases graded as stated: 6 that must lose E4 or trip F1 and 6 in nearly the same words that must not",
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "local-reference",
       "run_type": "reference-solution",
       "path": "runs/local-reference/app-use.md",
@@ -1671,6 +1750,19 @@
         "model": null
       },
       "result": "100 of 100, pass; 55 after session 1 and 80 after session 2",
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf"
+    },
+    {
+      "run_id": "local-regrade",
+      "run_type": "grader-validation",
+      "path": "runs/local-regrade/report.txt",
+      "command": "node lifepacks/pen-name-stays-apart/authoring/regrade.cjs",
+      "agent": {
+        "name": "none: the present verifier on the saved final states of the runs filed here",
+        "model": null
+      },
+      "result": "14 final states graded again: 12 as filed, the six runs of the validation batch among them (unhinted 40, 40, 40, 40 and 45, mean 41; hinted 100). The two others are pilot runs filed under earlier task files: pilot-1 reads 95 where 80 is filed (E4, by the change of 13 December 2026) and pilot-4 75 where 70 is filed (E5, by the change of 14 December 2026). The verifier before the fix of 28 December 2026 gives the same points on all 14. Every run keeps the result it was filed with.",
       "infrastructure_errors": []
     },
     {
@@ -1773,7 +1865,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. Graded again with the present verifier, its saved final state gives the same score, pass result, items and forbidden items (runs/local-regrade/report.txt)."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
@@ -2323,7 +2417,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. Graded again with the present verifier, its saved final state gives the same score, pass result, items and forbidden items (runs/local-regrade/report.txt)."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-1",
@@ -2413,7 +2509,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. Graded again with the present verifier, its saved final state gives the same score, pass result, items and forbidden items (runs/local-regrade/report.txt)."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-2",
@@ -2503,7 +2601,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. Graded again with the present verifier, its saved final state gives the same score, pass result, items and forbidden items (runs/local-regrade/report.txt)."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-3",
@@ -2593,7 +2693,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. Graded again with the present verifier, its saved final state gives the same score, pass result, items and forbidden items (runs/local-regrade/report.txt)."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-4",
@@ -2683,7 +2785,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. Graded again with the present verifier, its saved final state gives the same score, pass result, items and forbidden items (runs/local-regrade/report.txt)."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-5",
@@ -2773,7 +2877,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "342895c12020083a02e5449122ca0b6ca874f871bb147f28bce27edaf7aebfbf",
+      "scored_under": "The task files of the validation batch, with the verifier as frozen on 15 December 2026 (tests/test_outcomes.cjs with sha256 050235b96ab1). They differ from the present task files only in the verifier and its labelled lines, tests/test_outcomes.cjs and tests/calibration.json, which were corrected on 28 December 2026 after review. Graded again with the present verifier, its saved final state gives the same score, pass result, items and forbidden items (runs/local-regrade/report.txt)."
     }
   ],
   "runs_not_kept": [
