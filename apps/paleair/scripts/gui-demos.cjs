@@ -352,18 +352,22 @@ async function w1(h) {
     unchanged: true,
   });
   await h.step('nonstop', {
-    action: 'Set "Stops" to "Nonstop only".',
-    expected: 'Only the nonstops: ' + nonstop.length + ' of ' + all.length + ' itineraries shown (' + nonstop.map(nums).join(', ') + '), still in order of departure.',
-    act: () => page.getByRole('combobox', { name: 'Stops' }).selectOption('nonstop'),
+    action: 'Change To to Stonebay without choosing Update, then set Stops to Nonstop only.',
+    expected: 'Stonebay stays in the form. Only the original search’s nonstops remain, ' + nonstop.length + ' of ' + all.length + ' itineraries shown (' + nonstop.map(nums).join(', ') + '), still in order of departure.',
+    act: async () => {
+      await page.locator('#to').selectOption('SBY');
+      await page.getByRole('combobox', { name: 'Stops' }).selectOption('nonstop');
+    },
     see: async () => {
       await page.waitForURL(/stops=nonstop/);
       await h.until(async () => (await shown()) === nonstop.length + ' of ' + all.length, 'only the nonstops are shown', { refresh: false });
+      h.must(await page.locator('#to').inputValue() === 'SBY', 'the unsubmitted destination survives filtering');
+      h.must(new URL(page.url()).searchParams.get('to') === 'PNR', 'the submitted search still uses Pine Ridge');
       const stops = await h.texts(page.locator('.fare-row .stops'));
       h.must(stops.every((s) => s === 'Nonstop'), 'every row is nonstop');
       h.must((await metas()).join('|') === nonstop.map(nums).join('|'), 'the nonstops in order of departure');
-      return 'Address has stops=nonstop. ' + await shown() + ' itineraries shown: ' + (await metas()).join(', ') + ', each marked "Nonstop".';
+      return 'To still shows Stonebay. The address keeps to=PNR and adds stops=nonstop. ' + await shown() + ' itineraries shown: ' + (await metas()).join(', ') + ', each marked "Nonstop".';
     },
-    calls: [['paleair.flights.search', 'ok']],
     unchanged: true,
   });
   const first = nonstop[0];
