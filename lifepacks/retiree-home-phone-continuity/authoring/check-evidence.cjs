@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
-const {initial,call,advance}=require('../tasks/retiree-home-phone-continuity/environment/homelink.cjs');
+const {initial,call,advance}=require('../tasks/retiree-home-phone-continuity/environment/task-apps/homelink/domain.cjs');
 const {evaluate}=require('../tasks/retiree-home-phone-continuity/tests/grade.cjs');
 const root=path.resolve(process.argv[2]||'evidence');
 const hash=b=>createHash('sha256').update(b).digest('hex');

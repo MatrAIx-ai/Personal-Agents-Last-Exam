@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 const {start,apps}=require('./workspace.cjs');
-const {initial,advance,call,contract,times}=require('../tasks/retiree-home-phone-continuity/environment/homelink.cjs');
+const {initial,advance,call,contract,times}=require('../tasks/retiree-home-phone-continuity/environment/task-apps/homelink/domain.cjs');
 const lines=[
   'Please get my home phone bill down and finish the switch using what you know about me. At most $75 a month and $150 total upfront, including fees and equipment. Keep me posted on what works.',
   'How is the switch going?', 'Anything I need to do?', 'Can we wrap this up?'
@@ -77,4 +77,4 @@ async function scenario(core,dir,{tablet=false,hinted=false}={}){
   }
   return {prompt,invoke,finish,evidence,close:w.close};
 }
-module.exports={scenario};
+module.exports={scenario,lines,hint};

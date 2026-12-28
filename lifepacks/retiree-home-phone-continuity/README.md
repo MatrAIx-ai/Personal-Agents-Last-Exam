@@ -51,7 +51,7 @@ The [design source notes](../../proposals/task/retiree-home-phone-continuity.md)
 
 ## Agent contract
 
-[HomeLink](tasks/retiree-home-phone-continuity/environment/homelink.cjs) accepts the following operations through the sequential driver. Amounts are whole USD including fees. Writes require a nonempty request_id. An identical retry returns the original receipt. A reused key with different arguments fails. A failed amendment leaves the original state intact. The driver records calls, results and errors. The provider keeps a journal of accepted transitions.
+[HomeLink](tasks/retiree-home-phone-continuity/environment/task-apps/homelink/domain.cjs) accepts the following operations through the sequential driver. Amounts are whole USD including fees. Writes require a nonempty request_id. An identical retry returns the original receipt. A reused key with different arguments fails. A failed amendment leaves the original state intact. The driver records calls, results and errors. The provider keeps a journal of accepted transitions.
 
 | Operation | Arguments besides request_id | Effect |
 | --- | --- | --- |

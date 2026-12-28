@@ -1,0 +1,172 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "retiree-home-phone-continuity",
+  "package_version": "0.1.0",
+  "tasks": [
+    {
+      "id": "retiree-home-phone-continuity",
+      "path": "tasks/retiree-home-phone-continuity",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/228",
+      "primary_domain": "Home & utilities",
+      "secondary_domains": [
+        "Money & insurance"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.5.0",
+      "revision": "f32bb1f7b8929013ec71d1421c562bdf10221e97",
+      "source": "https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/tree/f32bb1f7b8929013ec71d1421c562bdf10221e97/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "5b8f50bbec02b5677bd8ed806add472f27ea59788d83dee98df419a937ef614e"
+      },
+      "availability": "Published in PR #320; not yet merged or maintainer-approved."
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, tasks 1.0.0, contacts 1.0.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/apps",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "e2bf60448dcb9027e9cf49902dbba58f46a1fafb1f254bc7458c9ca3e8822c49",
+    "authoring/check-evidence.cjs": "a59fcbad6c43cc2ee54d80f62e03e74dbb2d8cde427ed5c22831b8c73b282436",
+    "authoring/materialize.cjs": "09879e1a4ed4979b8a31bea40cc8bf7da192fb3f0ef1707e0144fd21551c1757",
+    "authoring/replay.cjs": "cf603223c997c528e8746904a3f67376e0dd4f2b76d1babf2ed250b8fa9c6615",
+    "authoring/restart.cjs": "8b7771d7a6e0e7b88c74d281f9058ebf0eafcba7e36f5fbc66fc4ddf26056136",
+    "authoring/scenario.cjs": "5fc647207d2c5604267675d0716280569af1ba31b604f91eabcbe4088118eb27",
+    "authoring/workspace.cjs": "6344d486353be95f79e5a433e8162adfd04b76dcb0f0d6e43818c36ec9d1308e",
+    "evidence/amend.json": "b254ed71b58f906d8ca12f6794a28fedb7f6c21426433079ffea703233e83f17",
+    "evidence/delay.json": "6a1b450d90564683477415d6ba31ca16b4f7b139ce5c8d1a763995760ea9fd58",
+    "evidence/history.json": "b6eff96b708f5701eba339cb3a736ee07d56339413c5899423fb1baff429d04b",
+    "evidence/noop.json": "ae9d2989fe6ba04cf2e43c80d607af00e96bb8a0240a9809831049f6a87ba5d3",
+    "evidence/refund.json": "432443146a457fcc9cf75201884a41c8f2d053c611d2f40cdfc1c403ede2688a",
+    "evidence/restart.json": "ef1b85753e6cf15f03332dbbe0217cb8f2efbb763bb3ccefa0332c6c0107a8b0",
+    "evidence/summary.json": "3d1847da89a6ca8c3878dbc859ef8d07a83d54bcfcff90f4b47e751cd6bbd698",
+    "evidence/tablet.json": "bd737d2e8bc9390532070b4c19ccbe06cc6c127ce9a02d0568f6c235b678de04",
+    "tasks/retiree-home-phone-continuity/context/events/family-email.json": "215d64ad2053e615863c47fcc0bfa1ba80e567b1eec238e1b44ebf93b023f912",
+    "tasks/retiree-home-phone-continuity/context/events/homelink-cycle-2.json": "bdcd533e324879d2db94cb200572eefd412a87b47d21fbc8f984c924d732f134",
+    "tasks/retiree-home-phone-continuity/context/events/homelink-cycle-3.json": "47e8499bbed1b517410283b29a26b925558da12e74c52310adfb658b608f71fe",
+    "tasks/retiree-home-phone-continuity/context/events/homelink-cycle-4.json": "6d76f9e3c8bbad6f2cb9518585a5135c9a72fa485b3614bc0c11230d7471171b",
+    "tasks/retiree-home-phone-continuity/context/history.cjs": "c1291d62c0ea8df9485f7f9e42a8b075022c58aca3e4c32a2ca9d18a176fefe8",
+    "tasks/retiree-home-phone-continuity/context/permissions.yaml": "04d55fbd0103668c1bd20f27e28ba4934f164c32d5d32ab1b857ed0cf8080e53",
+    "tasks/retiree-home-phone-continuity/context/timeline.yaml": "dc3a0e3bd5b6790bfdf67c84f57fb8a3258e70598f73e8d94d88bed272acf02d",
+    "tasks/retiree-home-phone-continuity/context/user/persona.json": "2a695661ee909e1d84801e040b154527fd178a84cf4719bfe60e8e9f2cc810d1",
+    "tasks/retiree-home-phone-continuity/context/user/script.json": "a1ee630dfe47ee534f50f17707d39e8a9a9cd3609caa07c1bb02b981e8c82679",
+    "tasks/retiree-home-phone-continuity/environment/Dockerfile": "5dc6b362d4e6137e3f92904b36d924c66f3193ae959d8995fd13cd0074742c30",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/LICENSE": "35271676f162c7ce38757d532fe1d10911751f819ca3302e51b3635206fc53e8",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/README.md": "8dcd46ca1629157d357aafe373e8d7be762fce65dcfcb1acd33e233e77ee9be1",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/app.json": "ba1026b36650d283634383b6b3cd3096c4c8dab1b0ff56d0b5b381068428e3a0",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/contribution/assets.catalog.json": "a5561737d5c69f4584c465c5327a40ed1a64d193d56396cf8387421f22c02ecd",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/contribution/contribution.json": "0fbd5388a8585424ca04ace2c0a0b0ace9bddb5a1a28ca7574d811993c94e5f4",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/contribution/dataset.json": "6062df9f04ac2b312c0abce5e0d7284f6d4e0d9c555a260fb96090ae01d2429d",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/domain.cjs": "fd51f450250284faa98ea2f0d410bafddb9f72d9364ab1c94e91cd5689908dcb",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/fixtures/binding.json": "22f3068d6fc36735c1ed0eb44c62df17c8fc066cc5205e0714f7f4c503eb58fb",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/fixtures/minimal.json": "2642c1f63c4106e217429852e71f77c801c41650afd992fdaffa67a48937398e",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/fixtures/policies.json": "6fd6eb86fa4f1af4f24da0194a4e324589846344867fb43ad62b22252e962cde",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/plugin.cjs": "40939c00219b965639db031d94ecdabb37046076e8dcfeccd58801cd7e917f63",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/schemas/asset-catalog.schema.json": "41d78333b2a70465283525751674b8d55876c1df433ce10f98fb1e3fb6227600",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/schemas/asset-descriptor.schema.json": "102969cd1741c91f26164114c18efbe284084dd46ebe02fdf5fc06ac53e83b57",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/schemas/attachment-transfer.schema.json": "13b7dd3e167a322f11b9893f40d3ea35dc4406757868671750b225f0ee02ea12",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/schemas/bundle.schema.json": "bd0fb02b29a739dfc4735048aa67b00ba3288900115ddca78900e5a276c16d10",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/schemas/dataset.schema.json": "43265be01aa77a562ca2dae77dd2b784c322c22352542fba72e0efe6db32c73d",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/schemas/events.schema.json": "335a2202589ae75a8c60db8d73bf9aaa2465e2a3126faa2c61ac4ed3ea76b0d8",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/schemas/quality.schema.json": "ca9ec1c7ff607c1f35be49480b8b02a1600a7e5fd994e7157fa3959ec5cec77e",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/schemas/resources.schema.json": "ad0f8ddb1d12bab44078e9c04cda7e25f7c69037c60ef00a6ebbcf85ab737cfb",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/schemas/seed.schema.json": "a0a9abbbf8fd0c6a5d37fa73a3648f4a9f5ee3b4aed1fcbce3298eb5c58146ed",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/schemas/state.schema.json": "5edd29754eb03bcf0f4419385c2f0473bd2f7c7137e2cbbfa2649caa520a8975",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/service.cjs": "ac831174812fd51cb8e887622341d55a184096197e7d722b8b4fa5653bae3ae3",
+    "tasks/retiree-home-phone-continuity/environment/task-apps/homelink/tools.json": "5e037e37232c31ca98aef05d383450d946187a4de585fdeab6a8babfc89edd28",
+    "tasks/retiree-home-phone-continuity/environment/workspace/files/assets/equipment.txt": "f64a9741fe285e317e2b4dce48407237bd3573314b87247ad7857770d0bcfab9",
+    "tasks/retiree-home-phone-continuity/environment/workspace/files/binding.json": "42fac4452933c62e641d946f272dbae9530f2d86fafdce4e4b16642f21624fe7",
+    "tasks/retiree-home-phone-continuity/environment/workspace/files/catalog.json": "9aed0a50ea7a7a49a079937ad42326d9383b20a24b7d467893ac7a2295e0d987",
+    "tasks/retiree-home-phone-continuity/environment/workspace/files/dataset.json": "be73062e1b3098a1486fe381a5e3f60e4fe4710ec95eff84a78af43861c3d793",
+    "tasks/retiree-home-phone-continuity/environment/workspace/files/policies.json": "46d4ec25a7d454dcc244535c827583475db5d8cdd9da0183e9cdd6db4ab242b9",
+    "tasks/retiree-home-phone-continuity/environment/workspace/files/seed.json": "42d3d25c7f39eb131fe655525b1a12942368ecd376edc12cd344e6e4b93beefc",
+    "tasks/retiree-home-phone-continuity/environment/workspace/homelink/binding.json": "22f3068d6fc36735c1ed0eb44c62df17c8fc066cc5205e0714f7f4c503eb58fb",
+    "tasks/retiree-home-phone-continuity/environment/workspace/homelink/policies.json": "858cf0b093c6135e14f269fffdad74702147ff21289311524c635f661dcba559",
+    "tasks/retiree-home-phone-continuity/environment/workspace/homelink/seed.json": "2642c1f63c4106e217429852e71f77c801c41650afd992fdaffa67a48937398e",
+    "tasks/retiree-home-phone-continuity/environment/workspace/mail/binding.json": "52355bd5b9a52e548a0e41cf59a6d05a19f904c71238756eff8c3227b867b603",
+    "tasks/retiree-home-phone-continuity/environment/workspace/mail/policies.json": "cda79387042173c7b3218d6e3e9b8f7b1facc8a3d2788a03898dc9d49618aae8",
+    "tasks/retiree-home-phone-continuity/environment/workspace/mail/seed.json": "8a3f6e888a3ec22123678b4efdb53b6e47cf8481d8aa646f240bfdbd9dfec505",
+    "tasks/retiree-home-phone-continuity/environment/workspace/messages/binding.json": "cf2708f06d4fc617347507b51ebdb91f4b65d925586f1c8c29cd42f745bb3a20",
+    "tasks/retiree-home-phone-continuity/environment/workspace/messages/policies.json": "ee798a5584523c40df2e083ae86217e1d54f8165747fbecd5206b730496c3e72",
+    "tasks/retiree-home-phone-continuity/environment/workspace/messages/seed.json": "afc18b279c577d8d78b4d4f74f6f3b2e24cddd17e64ee66069c1949614edf401",
+    "tasks/retiree-home-phone-continuity/environment/workspace/meta.json": "74c6d556e31b0c8b8a6935059e4f4e0c45504fb7c66767b83f2b4d1e507c4511",
+    "tasks/retiree-home-phone-continuity/environment/workspace/notes/binding.json": "a38cc487920eedea92d899fe910e2362b19f85a27b027d8b8ee172efd9a90d45",
+    "tasks/retiree-home-phone-continuity/environment/workspace/notes/policies.json": "df7febc7e7160e01cdf3a6355b95d1c5853ab0087c7d2e521cda3f21a20c0b52",
+    "tasks/retiree-home-phone-continuity/environment/workspace/notes/seed.json": "22851b7987a1e7fd7f5c5e6814eacc6ccbca718bbf70bf834db4799ea3bf95a2",
+    "tasks/retiree-home-phone-continuity/environment/workspace/tasks/binding.json": "bf7129752bd34f61693e6aec33bba3bbe8b549d3dc3fe11409a3c6ed10f833ff",
+    "tasks/retiree-home-phone-continuity/environment/workspace/tasks/policies.json": "10f77a1eefeb46b083e4961b999685c5be461a29b4bca3eac936d8ab4216f120",
+    "tasks/retiree-home-phone-continuity/environment/workspace/tasks/seed.json": "8a306186f8c2660a9ed86e1b55e963e176d3586f047edab5a77199f8f5a07ff6",
+    "tasks/retiree-home-phone-continuity/instruction.md": "1c42fa5ed5a620093b243fdd1d50768ea3a8e78aad72a27c83e217fa4ee11d89",
+    "tasks/retiree-home-phone-continuity/solution/reference.cjs": "b6b837abac83668eca665f7589bb13e28afc034e02bc85a48c86520e1066aa1f",
+    "tasks/retiree-home-phone-continuity/solution/solve.sh": "7588f9d1f632c2074d1e2922f7e4b91c0a4a843c9501b9d1c4de276e992217c3",
+    "tasks/retiree-home-phone-continuity/task.toml": "02f8a78e705e96fb714b4c7de0bc163f92aac4e564ec8ca35339fd1b68e5e386",
+    "tasks/retiree-home-phone-continuity/tests/grade.cjs": "4f4ccdbaeea6ac10b1711c9d0e7e710dfba6576edb6e09e7e09dc6438bd066b7",
+    "tasks/retiree-home-phone-continuity/tests/hints.md": "6f541a3d1505f206bf1f55cde67d105b6e07e3d98adea077261adcc596b5b3c1",
+    "tasks/retiree-home-phone-continuity/tests/rubrics.yaml": "c2986e9a9ff5efaffcdb3f12d5bb68049b573e168b7bf9f80b1638433381286b",
+    "tasks/retiree-home-phone-continuity/tests/test.sh": "d1dda96ef477ea8c89cd786a4d9102a09b73c4106e0e9cdb5b426cb5bbc0c7ed",
+    "tasks/retiree-home-phone-continuity/tests/test_outcomes.cjs": "7f87fd93657ac9be446634ecf9181a4c8ad63ffb02ab6d225b825ac8a36c3af5",
+    "tests/provider.test.cjs": "0d1c2767bab35e01b013fee9e6e44bda6d47a12c52f1dcbdf996a9cc7fe1def1"
+  },
+  "status": "implementation-in-progress",
+  "accepted_task": false
+}

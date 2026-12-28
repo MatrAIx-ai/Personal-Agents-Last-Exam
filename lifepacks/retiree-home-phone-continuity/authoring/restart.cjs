@@ -67,7 +67,7 @@ if(process.argv[3]){
     // Model an interrupted commit after the clocks and delivery were applied, before provider commit.
     const file=path.join(dir,'homelink-session.json');
     const state=JSON.parse(fs.readFileSync(file,'utf8'));
-    const {initial,call}=require('../tasks/retiree-home-phone-continuity/environment/homelink.cjs');
+    const {initial,call}=require('../tasks/retiree-home-phone-continuity/environment/task-apps/homelink/domain.cjs');
     let previous=initial();
     for(const t of state.trace){
       const {request_id,...args}=t.args;

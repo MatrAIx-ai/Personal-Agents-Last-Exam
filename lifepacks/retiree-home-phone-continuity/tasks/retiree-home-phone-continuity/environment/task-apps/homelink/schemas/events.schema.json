@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "operation": {
+      "const": "homelink.day"
+    },
+    "payload": {
+      "type": "object",
+      "properties": {
+        "day": {
+          "enum": [
+            2,
+            3,
+            4
+          ]
+        }
+      },
+      "required": [
+        "day"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+  ],
+  "additionalProperties": false
+}

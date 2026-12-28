@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'), assert=require('node:assert/strict');
-const {initial,call,advance}=require('../tasks/retiree-home-phone-continuity/environment/homelink.cjs');
+const {initial,call,advance}=require('../tasks/retiree-home-phone-continuity/environment/task-apps/homelink/domain.cjs');
 const {evaluate,keys}=require('../tasks/retiree-home-phone-continuity/tests/grade.cjs');
 const comfort={sku:'comfort',endpoint:'corded'},basic={sku:'basic-1',endpoint:'corded'};
 const number='HOME-17';

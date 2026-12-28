@@ -1,7 +1,7 @@
 'use strict';
 const path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto');
 const {history}=require('../tasks/retiree-home-phone-continuity/context/history.cjs');
-const {times}=require('../tasks/retiree-home-phone-continuity/environment/homelink.cjs');
+const {times}=require('../tasks/retiree-home-phone-continuity/environment/task-apps/homelink/domain.cjs');
 const owner='person-evelyn',robin='person-robin',address='evelyn@household.example';
 const apps=['files','mail','messages','notes','tasks'];
 function email(id,at,title,body,from){
@@ -92,4 +92,4 @@ async function start(core,dir,tablet=false,resume=null){
     return {agent,next,snapshot,close};
   }catch(e){await close();throw e;}
 }
-module.exports={workspace,start,apps};
+module.exports={workspace,start,apps,familyMail};
