@@ -4,6 +4,15 @@
 
 PriceWatch 1.1.0 adds a web interface on the same four MCP tools, historical observations and locally licensed product photos. The [original proposal](../../../proposals/environment/pricewatch.md) and the watch identity rules remain unchanged.
 
+## Confirmation and navigation
+
+I reproduced the [December 28 issues](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-8143154214) on [51e0d29](https://github.com/WdouNU/Personal-Agents-Last-Exam/commit/51e0d29538c490b40fc97646e2b49adb1b8c5d7c). The [driver](../tests/browser.cjs) repeats them in the writable sandbox with fresh seed data. The [receipts](browser/report.json) include match counts, scroll positions and the saved amount.
+
+1. **Confirm once.** Open `#/watch/pw-watch-6`. Scroll 44 px at 1280 × 900 or 14 px at 390 × 844. Press near the left edge of Pause alert, then press the same point on the new page. Repeat for Resume alert. The old controls overlapped at that point. The [new confirmation](browser/23-repeat.png) places the final action on the right and ignores a repeated pointer press within 24 pixels of the opening point for 1.4 seconds. After 60, 180, 350 and 600 ms, all 16 repeats left the watch, history and matches unchanged. An intentional mouse click on desktop or Enter on mobile still commits once.
+2. **Return to a draft.** Enter 3.21, deselect Auchan, open My alerts and press Back. Both create and edit restore the fields after Back and Reload. The [edit example](browser/24-draft-back.png) restores Nutella 400 g in both the selector and the heading after switching away from Bonne Maman 360 g. Cancel clears the draft. A second client editing the watch while the user is away triggers conflict review. A new epoch discards the draft.
+3. **Return to a list.** Browse retained the measured scroll offsets of 348 px on desktop and 724 px on mobile. For Nutella, press Show more prices twice and open offer 18. Back, Reload and Refresh restore [24 rows and that offer](browser/26-restored.png) at the same scroll position. The screenshot shows the whole document. Changing a filter starts a fresh page, and Back restores the previous view. The page uses the offer ID to match open rows after a fresh read.
+4. **Input and recovery.** Search for [29 uninterrupted letters](browser/25-wrap.png) at mobile width or 70 at desktop width. The heading wraps without horizontal scroll. Submit `.5` with Enter and interrupt the outgoing write. The [expected network error](browser/27-offline.png) leaves the draft, keyboard focus and business data intact. Enter retries and creates [one €0.50 alert](browser/28-retry.png). The driver expects exactly one interrupted write and checks the error code. Out-of-range, over-precision and exponent inputs still fail.
+
 ## Alert drafts, price order and expanded rows
 
 The [December 27 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-8117971874) used the default seed. I reproduced the three failures on [e2a8392](https://github.com/WdouNU/Personal-Agents-Last-Exam/commit/e2a83920784532ca9610577207e19b0a83ae305a). The [browser driver](../tests/browser.cjs) checks the repaired interactions on the real Host with separate Agent and Infra clients.
@@ -55,7 +64,7 @@ The [report](browser/report.json) records the SHA-256 of the served bytes and th
 
 ## December 15 follow-up
 
-The [browser run](browser/report.json) records all 197 checks, 39 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
+The [browser run](browser/report.json) records all 251 checks, 45 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
 
 | Review request | How to verify |
 | --- | --- |
@@ -76,7 +85,7 @@ The [browser run](browser/report.json) records all 197 checks, 39 captures and i
 
 | Request | What to open | Result |
 | --- | --- | --- |
-| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 197 checks passed and 39 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
+| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 251 checks passed and 45 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
 | 2. Layout | [PriceSpy comparison with URLs and capture dates](layout/README.md), [scores](layout/layout-compare.txt), [offline report](layout/report/index.html) | Browse 0.96, offers 0.79, history 0.91. All three measured, mean 0.89, above 0.50. Private alert reference screens need sign-in. See [access evidence](layout/sign-in.jpg). The local controls are exercised below. |
 | 3. Majority real | [Extract and public source checks](../data/SOURCES.md), [counting rules](../fixtures/README.md), [source manifest](../contribution/dataset.json) | 236 of 382 default records have public sources. The 228 unmodified dated prices alone exceed half the seed. Private rules and operational records are counted as simulated. |
 | 4. History and gaps | [Month × kind and source](data/monthly.csv), [counts, dates, gaps and hashes](data/coverage.json) | 24 of 24 months contain a tag and an account replay event. 105 dates with prices, 38 dates with scenario records, 116 distinct dates combined. 14 undated catalogue and eligibility rows are counted separately. |
@@ -85,7 +94,7 @@ The [browser run](browser/report.json) records all 197 checks, 39 captures and i
 
 ## Browser walkthrough
 
-The browser driver ran on December 27, 2026 in America/Chicago. It used Chrome 159.0.8154.113, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `e062be0e337ad4bcf6f3b437fabc168a71b15638`. The controller SHA-256 is `3c6f2daf1def40f9e657beff27944875771c469e6643cd8d9cc663d934eced68`.
+The browser driver ran on December 28, 2026 in America/Chicago. It used Chrome 159.0.8154.113, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `94698d991068cf825a8c869579d0c87f179d7ef3`. The controller SHA-256 is `4b619aec4a10fd387903f478d1ad789691230fb36012d6ea7ec9df119da83c7f`.
 
 Start with the default seed in `browser-sandbox`, account `account-a` at 2026-12-12 12:00 UTC. Desktop is 1280 × 900, mobile 390 × 844. The read-only check uses a separate `browser-scenario` run. The [report](browser/report.json) includes both initial states, all routes, expectations, viewport sizes, screenshot hashes, tool results, revisions and access denials. Screenshots are full-document captures. The 1440 × 1000 layout captures are a separate measurement.
 

@@ -57,10 +57,16 @@ async function exercise(browser, prepared, profile) {
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on('pageerror', e => report.unexpected.push('Page error: ' + e.name));
+    let expectedDisconnect=false,disconnects=0;
     page.on('console', msg => {
+      if(expectedDisconnect&&urlPath(msg.location().url)==='/api/call'&&
+        msg.text().includes('net::ERR_INTERNET_DISCONNECTED'))return;
       if (msg.type() === 'error') report.unexpected.push('Console error in ' + urlPath(msg.location().url));
     });
     page.on('requestfailed', request => {
+      if(expectedDisconnect&&urlPath(request.url())==='/api/call'&&request.method()==='POST'&&
+        request.failure()?.errorText==='net::ERR_INTERNET_DISCONNECTED'&&
+        request.postDataJSON()?.name==='pricewatch.watch.upsert'){disconnects++;return;}
       report.unexpected.push('Request failed: ' + request.method() + ' ' + urlPath(request.url()));
     });
     page.on('response', r => {
@@ -1123,6 +1129,199 @@ async function exercise(browser, prepared, profile) {
         check('Lowest price sorts current and last seen groups on '+day,true);
         await shot(photo,'Sort by lowest price on '+day,'Each group follows the displayed amounts');
       }
+      // Replay the overlap on an actual seeded alert. An unnecessary write here
+      // withdraws its current match even if the user never intended to confirm.
+      await restore();
+      const verifyReadOnly=async baseline=>{
+        // Core appends an audit entry even for a successful read.
+        const now=await snapshot(),audit=now.snapshot.audit,previous=baseline.snapshot.audit;
+        assert.deepEqual(audit.slice(0,previous.length),previous);
+        assert.ok(audit.slice(previous.length).every(a=>!a.state_changed&&
+          ['pricewatch.offers.list','pricewatch.watch.list','pricewatch.watch.get'].includes(a.tool)));
+        assert.deepEqual({...now,snapshot:{...now.snapshot,audit:previous}},baseline);
+      };
+      const seeded='pw-watch-6',route='watch/'+seeded;
+      const readSeed=()=>agent.call('pricewatch.watch.get',{watch_id:seeded,limit:100});
+      let writes=0;
+      const track=request=>{
+        if(urlPath(request.url())==='/api/call'&&request.postDataJSON()?.name==='pricewatch.watch.upsert')writes++;
+      };
+      page.on('request',track);
+      for(const viewport of [desktop,mobile]){
+        const width=viewport.width;
+        await page.setViewportSize(viewport);
+        await page.goto(host.url+'/#/'+route);
+        await ready(route,'pause');
+        for(const mode of ['pause','resume']){
+          const initial=await readSeed(),start=writes;
+          const confirmation=mode+'/'+seeded;
+          for(const delay of [60,180,350,600]){
+            await page.evaluate(y=>scrollTo(0,y),width===1280?44:14);
+            const box=await by(mode).boundingBox();
+            const x=box.x+3,y=box.y+box.height/2+5;
+            await page.mouse.click(x,y);
+            await ready(confirmation,'confirm');
+            const hit=await by('confirm').evaluate((el,[x,y])=>document.elementFromPoint(x,y)===el,[x,y]);
+            assert.ok(!hit,'Confirmation must be clear of the old action at this width');
+            await page.waitForTimeout(delay);
+            await page.mouse.click(x,y);
+            await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+            check(width+'px '+mode+' ignores a second press after '+delay+' ms',
+              writes===start&&await by('confirm').isVisible()&&new URL(page.url()).hash==='#/'+confirmation);
+            assert.deepEqual(await readSeed(),initial);
+            if(delay<600){
+              await page.goBack();
+              await ready(route,mode);
+            }
+          }
+          if(width===390&&mode==='pause')await shot('23-repeat','Press the same spot twice on Pause alert',
+            'Confirmation is still open and the original match is intact');
+          if(width===390)await by('confirm').press('Enter');
+          else await by('confirm').click();
+          await ready(route,mode==='pause'?'resume':'pause');
+          const changed=await readSeed();
+          check(width+'px explicit '+mode+' changes state once and reconciles matches',
+            writes===start+1&&changed.watch.state===(mode==='pause'?'paused':'active')&&
+            (mode==='pause'?current(changed).length===0:current(changed).length>0));
+          report.receipts.push({profile,action:'repeat press',width,mode,watch_id:seeded,
+            delays_ms:[60,180,350,600],repeated_writes:0,explicit_writes:writes-start,
+            matches_before:current(initial).length,matches_after:current(changed).length});
+        }
+        const noWrite=await snapshot();
+        for(const form of ['alert/'+product,'edit/'+seeded]){
+          const editing=form.startsWith('edit');
+          await page.goto(host.url+'/#/'+form);
+          await ready(form,'ceiling');
+          await by('ceiling').fill('3.21');
+          await page.locator('input[value=auchan]').uncheck();
+          if(editing){
+            assert.notEqual(await page.locator('#variant').inputValue(),product);
+            await page.locator('#variant').selectOption(product);
+          }
+          await click('watches','watches');
+          await page.goBack();
+          await ready(form,'ceiling');
+          for(const action of ['Back','Reload']){
+            if(action==='Reload'){await page.reload();await ready(form,'ceiling');}
+            check(width+'px '+action+' keeps the unsaved fields on '+form,
+              await by('ceiling').inputValue()==='3.21'&&!await page.locator('input[value=auchan]').isChecked()&&
+              (!editing||await page.locator('#variant').inputValue()===product&&
+                (await page.locator('#itemHeading').innerText()).includes('400 g'))&&
+              !page.url().includes('3.21'));
+          }
+          if(width===1280&&editing)await shot('24-draft-back','Visit My alerts and return to the edited form',
+            'The unsaved target, product and two shops are still selected');
+          await page.getByText('Cancel',{exact:true}).click();
+          await ready(editing?route:productRoute);
+          await page.goBack();
+          await ready(form,'ceiling');
+          check('Explicit Cancel clears the '+width+'px draft on '+form,await by('ceiling').inputValue()!=='3.21');
+        }
+        const query='a'.repeat(width===390?29:70);
+        await by('search').fill(query);
+        await by('search').press('Enter');
+        await ready('browse/'+query);
+        check(width+'px long search wraps without clipping the query',await fits()&&
+          (await page.locator('main h1').innerText()).includes(query));
+        if(width===390)await shot('25-wrap','Search with one 29-letter word','The full search term fits the mobile page');
+        await page.goto(host.url+'/#/browse');
+        await ready('browse',card);
+        const scroll=()=>page.evaluate(()=>scrollY);
+        await page.evaluate(()=>scrollTo(0,724));
+        const y=await scroll();
+        assert.ok(y>0);
+        await click('watches','watches');
+        await page.goBack();
+        await ready('browse',card);
+        check(width+'px Back retains the actual catalogue position',await scroll()===y);
+        await page.goto(host.url+'/#/'+productRoute);
+        await ready(productRoute,'history');
+        await more.click();
+        await more.click();
+        await offers.nth(17).locator('summary').click();
+        await offers.nth(17).locator('.breakdown').waitFor();
+        const position=await scroll(),text=await offers.nth(17).innerText();
+        assert.ok(position>0);
+        await click('watches','watches');
+        await page.goBack();
+        for(const action of ['Back','Reload','Refresh']){
+          if(action==='Reload')await page.reload();
+          if(action==='Refresh'){
+            const prior=await more.elementHandle();
+            await by('refresh').click();
+            await page.waitForFunction(el=>!el.isConnected,prior);
+          }
+          await ready(productRoute,'history');
+          check(width+'px '+action+' restores 24 rows, the open offer and scroll position',
+            await offers.count()===24&&await offers.nth(17).locator('.breakdown').isVisible()&&
+            await offers.nth(17).innerText()===text&&await scroll()===position);
+        }
+        report.receipts.push({profile,action:'restored position',width,browse:y,product:position,rows:await offers.count()});
+        if(width===1280)await shot('26-restored','Return to the product and refresh after two batches',
+          'All 24 rows are present and offer 18 stays expanded');
+        await page.locator('#shop').selectOption('carrefour');
+        check('A new '+width+'px filter starts with a fresh page',await offers.count()===8&&!await page.locator('#offers [open]').count());
+        await page.goBack();
+        await ready(productRoute,'history');
+        check('Back from the '+width+'px filter restores the unfiltered page',await offers.count()===24&&
+          await offers.nth(17).locator('.breakdown').isVisible());
+        await verifyReadOnly(noWrite);
+      }
+      page.off('request',track);
+      await page.goto(host.url+'/#/edit/'+seeded);
+      await ready('edit/'+seeded,'ceiling');
+      await by('ceiling').fill('4.15');
+      await click('watches','watches');
+      await write(await get(seeded),417,'active','while-away');
+      await page.goBack();
+      await ready('edit/'+seeded,'ceiling');
+      check('Returning to an outdated edit requires review before saving',
+        await by('ceiling').inputValue()==='4.15'&&await by('save').isDisabled()&&
+        (await by('error').innerText()).includes('4.17')&&(await get(seeded)).criteria.ceiling_minor===417);
+      await restore();
+      await page.reload();
+      await ready('edit/'+seeded,'ceiling');
+      check('Reload after reset discards history from the previous epoch',
+        await by('ceiling').inputValue()==='4.90'&&await by('save').isEnabled());
+      await page.setViewportSize(desktop);
+      await page.goto(host.url+'/#/alert/'+product);
+      await ready('alert/'+product,'ceiling');
+      const unchanged=await snapshot();
+      for(const invalid of ['.005','0','1000000','5e-1']){
+        await by('ceiling').fill(invalid);
+        await by('save').click();
+        check('Reject '+invalid+' without a write',await by('error').isVisible());
+      }
+      await by('ceiling').fill('.5');
+      // Abort exactly one write after the button loses focus. Keep the
+      // expected network failure separate from every other request.
+      const failed=page.waitForEvent('requestfailed',r=>urlPath(r.url())==='/api/call');
+      await page.route('**/api/call',async route=>{
+        assert.equal(route.request().postDataJSON().name,'pricewatch.watch.upsert');
+        await page.waitForTimeout(150);
+        await route.abort('internetdisconnected');
+      },{times:1});
+      expectedDisconnect=true;
+      await by('save').press('Enter');
+      const failure=await failed;
+      await by('error').waitFor();
+      assert.equal(failure.failure().errorText,'net::ERR_INTERNET_DISCONNECTED');
+      check('Connection failure returns keyboard focus and keeps the amount',
+        await by('save').evaluate(el=>el===document.activeElement&&!el.disabled)&&
+        (await by('error').innerText()).includes('Could not confirm')&&await by('ceiling').inputValue()==='.5');
+      await verifyReadOnly(unchanged);
+      expectedDisconnect=false;
+      assert.equal(disconnects,1);
+      await shot('27-offline','Interrupt the keyboard save of .5 before delivery',
+        'The error is visible and the Save button has focus for another attempt');
+      await page.keyboard.press('Enter');
+      await ready(null,'target');
+      const decimalId=decodeURIComponent(new URL(page.url()).hash.split('/').pop());
+      check('Retrying .5 by keyboard creates just one 50-cent alert',
+        (await get(decimalId)).criteria.ceiling_minor===50&&await count()===unchanged.snapshot.data.watches.length+1);
+      await shot('28-retry','Retry with Enter after reconnecting','The saved target is €0.50');
+      report.receipts.push({profile,action:'offline retry',error:failure.failure().errorText,
+        watch_id:decimalId,ceiling_minor:(await get(decimalId)).criteria.ceiling_minor});
     }
     const reset=await infra.call('env.reset',{expected_version:(await snapshot()).version,profile});
     assert.equal(reset.status,'ready');

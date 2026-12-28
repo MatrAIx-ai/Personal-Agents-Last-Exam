@@ -26,6 +26,10 @@ Search for **Nutella**, open the 400 g jar and expand **Details** for the €4.0
 
 **Lowest price** compares the amounts shown on the cards, with current offers first and last-seen prices ordered within their group. **Show more prices** appends rows without closing open details. On the final batch, keyboard focus moves from the disappearing button to the first new row.
 
+Back and Reload restore the unsaved amount, product and shops on the same history entry. Cancel discards those edits. The URL only carries navigation choices. Returning to a draft rechecks the saved alert before allowing a write. A reset starts a fresh session. You can enter `.5` for €0.50. If the connection drops while saving by keyboard, the focused button lets you retry with Enter.
+
+Back, Reload and Refresh also restore the list position, the number of loaded prices and open offers. Pause and Resume open a separate confirmation screen. Its primary action is on the right, away from the link that opened it.
+
 The launcher uses a disposable registry and persistent `.state` under the package by default. Override `STATE_DIR` or use a fresh `RUN_ID` for an independent run. The default run is `pantry`, profile `sandbox`. Set `PROFILE=scenario` with a fresh run to try the read-only view. Use the printed URL once per browser context before following direct links such as `/#/history/3017620422003` or `/#/watches`. Stop the local Host with Ctrl+C.
 
 The address remembers the catalogue sort, product filters and order, the history shop and period, and the My alerts filter. Try `/#/product/3017620422003?shop=carrefour&scope=eligible&sort=lowest` after opening a session. It shows the €4.05 Carrefour City observation in Nancy. Back, reload and a direct visit restore both the choices and the matching rows. Use `/#/history/3017620422003?shop=carrefour&range=12` to see a year of Carrefour prices. The range is measured in months. Zero means all dates. The default view uses all shops and three months.

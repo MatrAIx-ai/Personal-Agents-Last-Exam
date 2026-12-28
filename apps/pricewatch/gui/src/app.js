@@ -32,6 +32,27 @@ const countLabel=(n,one,many=one+'s')=>n+' '+(n===1?one:many);
 const routePath=()=>location.hash.slice(2).split('?')[0];
 const route=()=>routePath().split('/').map(v=>{try{return decodeURIComponent(v);}catch{return '';}});
 const navigate=hash=>{if(location.hash==='#/'+hash)render();else location.hash='/'+hash;};
+// Keep private form and viewport state on this history entry only. A shared
+// URL carries filters, never a draft. The Host remains the source of all prices.
+history.scrollRestoration='manual';
+function entry(){
+  const saved=history.state;
+  return saved?.path===location.hash&&saved.epoch===view.version.epoch?saved:{};
+}
+function remember(changes){
+  if(main.dataset.ready!=='true'||main.dataset.route!==location.hash.slice(2))return;
+  history.replaceState({...entry(),path:location.hash,epoch:view.version.epoch,y:scrollY,...changes},'');
+}
+function rememberPlace(){
+  if(main.dataset.ready==='true'&&scrollY!==entry().y)remember({});
+}
+window.addEventListener('scrollend',rememberPlace);
+window.addEventListener('pagehide',rememberPlace);
+document.addEventListener('click',rememberPlace,true);
+main.addEventListener('toggle',e=>{
+  if(e.target.matches('details.offer'))remember({open:[...main.querySelectorAll('details.offer[open]')].map(row=>row.dataset.offer)});
+},true);
+let openingPress;
 // Only choices offered by the page can be restored from a shared link.
 function bindList(ids,draw,rangeButtons=[]){
   const params=new URLSearchParams(location.hash.split('?')[1]);
@@ -187,14 +208,15 @@ function productPage(p,on){
     const filtered=quotes.filter(q=>(!$('#shop').value||q.seller_id===$('#shop').value)&&
       (!selection||(selection===1?isMatch(q):q.eligibility!=='eligible')));
     if($('#sort').selectedIndex)filtered.sort((a,b)=>a.total_minor-b.total_minor);
-    const size=8,offers=$('#offers');
+    const batch=8,size=Math.max(batch,entry().rows||0),offers=$('#offers');
     offers.innerHTML=filtered.slice(0,size).map(offerRow).join('')+(filtered.length>size?'<button class="btn light" id="more">Show more prices</button>':'')||
       '<p>No matching prices. Try a different shop or price filter.</p>';
     const more=$('#more');
     if(more)more.onclick=()=>{
       const first=offers.children.length-1;
-      more.insertAdjacentHTML('beforebegin',filtered.slice(first,first+size).map(offerRow).join(''));
-      if(first+size>=filtered.length){
+      more.insertAdjacentHTML('beforebegin',filtered.slice(first,first+batch).map(offerRow).join(''));
+      remember({rows:offers.children.length-1});
+      if(first+batch>=filtered.length){
         if(document.activeElement===more)offers.children[first].querySelector('summary').focus({preventScroll:true});
         more.remove();
       }
@@ -218,7 +240,7 @@ function offerRow(q){
   const isPublic=Object.hasOwn(catalog.locations,q.source_id);
   const discountText=discounted && !q.eligible_discount_minor
     ?'included in the tag (amount unavailable)':money(q.eligible_discount_minor);
-  return `<details class="offer"><summary>
+  return `<details class="offer" data-offer="${escape(q.offer_episode_id)}"><summary>
     <span class="merchant">${shopLogo(terms)}<span><b>${escape(terms?.name||'Shop')}</b><small>${escape(city||'In store')}</small></span></span>
     <span class="when">${stamp(q.valid_from)}<small>${escape(branch||'Store offer')}</small></span>
     <span class="quote"><span><b>${money(q.total_minor)}</b><small class="${isMatch(q)?'positive':''}">${status}</small>${q.history_only&&status!=='History only'?'<small>History only</small>':''}</span><span class="btn dark">Details</span></span>
@@ -257,7 +279,8 @@ function historyPanel(p,quotes){
     $('#stats').innerHTML=`<div><small>Last reported · ${stamp(observed.valid_from)}</small><h2>${money(observed.total_minor)}</h2>
       <span class="merchant">${shopLogo(shop(observed.seller_id))}<span>${escape(place(observed))}</span></span></div>
       <div><small>Price range · ${countLabel(points.length,'observed day')}</small><h2>${money(low)} – ${money(high)}</h2>${link('product/'+p.gtin,'Compare all prices')}</div>`;
-    let index=points.length-1,shown=-1;
+    const previous=points.findIndex(q=>q.offer_episode_id===entry().point);
+    let index=previous<0?points.length-1:previous,shown=-1;
     function plot(){
       const ratio=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;
       canvas.width=w*ratio;canvas.height=h*ratio;
@@ -283,6 +306,7 @@ function historyPanel(p,quotes){
       const q=points[index];
       // Resizing the canvas must leave the open details and focus intact.
       if(shown!==index) $('#selected').innerHTML=`<p><strong>${stamp(q.valid_from)} · ${money(q.total_minor)}</strong> · ${escape(place(q))} · ${q.history_only?'History only · Never checked for alerts':q.eligibility==='eligible'?'Regular eligibility':'Restrictions apply'}</p>${offerRow(q)}`;
+      if(shown!==-1&&shown!==index)remember({point:q.offer_episode_id,open:[]});
       shown=index;
       canvas.onclick=e=>{
         const dx=e.clientX-canvas.getBoundingClientRect().left;
@@ -346,10 +370,16 @@ function detailPage(p,d){
     <div class="filters">${canWrite?link('edit/'+w.id,'Edit alert','edit','btn dark')+link(state+'/'+w.id,pause?'Pause alert':'Resume alert',state,'btn light'):'Read only'}</div></article>
     <h2>Current matches</h2>${active.map(candidate).join('')||`<p>${pause?'There are no qualifying offers right now.':'Alerts are paused. Previous matches remain in your history.'}</p>`}
     <h2>Activity</h2><p class="fine">${historyNote}</p><ul class="activity">${activity}</ul></section>`;
+  const trigger=main.querySelector('[data-testid="'+state+'"]');
+  if(trigger)trigger.onclick=e=>{
+    if(e.detail&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)
+      openingPress={path:trigger.hash,x:e.clientX,y:e.clientY};
+  };
 }
 function changePage(p,w,mode){
   const confirm=['pause','resume'].includes(mode),verb=mode==='pause'?'Pause':'Resume';
-  const key=w?.watch_key||'basket-'+crypto.randomUUID();
+  const draft=!confirm&&entry().draft;
+  const key=w?.watch_key||draft?.key||'basket-'+crypto.randomUUID();
   const cancel=w?'watch/'+w.id:'product/'+p.gtin;
   const limit=w?.criteria.ceiling_minor??available(p)[0]?.total_minor??forItem(p)[0]?.total_minor;
   const quantity=w?.criteria.quantity??1,currency=w?.criteria.currency??'EUR';
@@ -368,22 +398,50 @@ function changePage(p,w,mode){
       <p class="fine">${jarCount(quantity)}, including tax and shipping. Only offers for this quantity in ${currency} can match. Multi-buy and unverified membership prices are excluded.</p>
       <fieldset><legend>Shops</legend>${catalog.sellers.map(s=>`<label><input type="checkbox" name="merchant" value="${s.id}" ${!w||w.criteria.allowed_seller_ids.includes(s.id)?'checked':''}> ${escape(s.name)}</label>`).join('')}</fieldset>
       <p>${w?.state==='paused'?'Saving changes will keep this alert paused.':'Matches appear in My alerts.'}</p>`}
-      <div class="filters"><button class="btn blue" data-testid="${confirm?'confirm':'save'}">${confirm?verb+' alert':w?'Save changes':'Save alert'}</button>
-      ${link(cancel,'Cancel','','btn light')}</div></form></section>`;
+      <div class="filters">${confirm?link(cancel,'Cancel','','btn light'):''}
+      <button class="btn blue" data-testid="${confirm?'confirm':'save'}">${confirm?verb+' alert':w?'Save changes':'Save alert'}</button>
+      ${confirm?'':link(cancel,'Cancel','','btn light')}</div></form></section>`;
   if($('#variant'))$('#variant').onchange=e=>{$('#itemHeading').innerHTML=heading(product(e.target.value),quantity);};
   const form=$('#editor'),button=form.querySelector('button'),path=location.hash,seq=sequence;
   const here=()=>seq===sequence&&path===location.hash;
-  let version=view.version,retry=null,conflict=false;
-  form.oninput=()=>{if(!conflict)notice.replaceChildren();};
+  if(confirm&&openingPress?.path===path){
+    // The old link can overlap either action after the new page scrolls to
+    // the top. Suppress only a repeated pointer press near the opening point.
+    const {x,y}=openingPress,until=performance.now()+1400;
+    form.addEventListener('click',e=>{
+      if(e.detail&&performance.now()<until&&Math.hypot(e.clientX-x,e.clientY-y)<=24)e.preventDefault();
+    },true);
+  }
+  const identity=row=>row&&{id:row.id,key:row.watch_key,revision:row.watch_revision,activation:row.activation_count,
+    state:row.state,currency:row.criteria.currency,quantity:row.criteria.quantity};
+  let original=draft?.original??identity(w),version=view.version,retry=null,conflict=false;
+  const selectedShops=()=>[...form.querySelectorAll('input[name=merchant]:checked')].map(el=>el.value);
+  function keep(){
+    if(!confirm&&here())remember({draft:{key,original,amount:$('#amount').value,
+      product:$('#variant')?.value,shops:selectedShops()}});
+  }
+  if(draft){
+    $('#amount').value=draft.amount;
+    if($('#variant')&&opts.some(item=>item.gtin===draft.product)){
+      $('#variant').value=draft.product;
+      $('#itemHeading').innerHTML=heading(product(draft.product),quantity);
+    }
+    for(const box of form.querySelectorAll('input[name=merchant]'))box.checked=draft.shops.includes(box.value);
+  }
+  form.oninput=()=>{keep();if(!conflict)notice.replaceChildren();};
+  form.onchange=keep;
+  form.querySelector('a').onclick=e=>{
+    if(!e.defaultPrevented&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey)remember({draft:null});
+  };
   // A Core revision also advances for clock ticks, offers and other alerts.
   // Never replay a draft across resets, criteria edits or a pause/resume cycle.
-  async function reconcile(){
-    const latest=await readState();
+  function compatible(latest){
     if(!here())return false;
     const saved=latest.watches.find(row=>row.watch_key===key);
     const sameEpoch=version.epoch===latest.version.epoch;
-    const sameWatch=w?saved&&saved.id===w.id&&saved.watch_revision===w.watch_revision&&
-      saved.activation_count===w.activation_count&&saved.state===w.state:!saved;
+    const sameTerms=w&&saved&&saved.id===original.id&&saved.watch_key===original.key&&
+      saved.state===original.state&&saved.criteria.currency===original.currency&&saved.criteria.quantity===original.quantity;
+    const sameWatch=w?sameTerms&&saved.watch_revision===original.revision&&saved.activation_count===original.activation:!saved;
     if(sameEpoch&&sameWatch){
       version=latest.version;
       return true;
@@ -405,16 +463,18 @@ function changePage(p,w,mode){
       btn.onclick=()=>{if(here()&&!pending)fn();};
       actions.append(btn);
     };
-    action('Load saved alert','load-saved',render);
-    if(!confirm&&saved.state===w.state&&c.currency===currency&&c.quantity===quantity){
+    action('Load saved alert','load-saved',()=>{remember({draft:null});render();});
+    if(!confirm&&sameTerms){
       action('Keep my draft','keep-draft',()=>{
-        w=saved;version=latest.version;retry=null;conflict=false;
+        w=saved;original=identity(w);version=latest.version;retry=null;conflict=false;keep();
         notice.replaceChildren();button.disabled=false;button.focus();
       });
     }
     notice.firstElementChild.append(actions);
     return false;
   }
+  const reconcile=async()=>compatible(await readState());
+  if(draft&&!compatible(view))button.disabled=true;
   if(!confirm)refreshEditor=async()=>{
     pending=true;button.disabled=true;
     try{if(await reconcile())notice.replaceChildren();}
@@ -426,15 +486,15 @@ function changePage(p,w,mode){
     if(pending||conflict||!here())return;
     let criteria=w?.criteria;
     if(!confirm){
-      const amount=$('#amount'),sellers=[...document.querySelectorAll('input[name=merchant]:checked')].map(el=>el.value);
-      let ceiling=limit;
-      if(!w||amount.value!==initialAmount){
+      const amount=$('#amount'),sellers=selectedShops();
+      let ceiling=w?.criteria.ceiling_minor;
+      if(!w||amount.value!==decimal(ceiling,digits)){
         const [whole,fraction='']=amount.value.split('.');
-        if(!amount.validity.valid||!/^\d+(?:\.\d+)?$/.test(amount.value)||fraction.length>digits){
+        if(!amount.validity.valid||!/^(?:\d+|\d*\.\d+)$/.test(amount.value)||fraction.length>digits){
           const precision=digits?' with up to '+digits+' decimal places':' in whole units';
           return showError('Enter an amount between '+money(1,currency)+' and '+money(maxMinor,currency)+precision+'.');
         }
-        ceiling=Number(whole+fraction.padEnd(digits,'0'));
+        ceiling=Number((whole||'0')+fraction.padEnd(digits,'0'));
       }
       if(!sellers.length)return showError('Select at least one shop.');
       const choice=product($('#variant')?.value||p.gtin);
@@ -447,6 +507,8 @@ function changePage(p,w,mode){
       if(retry?.encoded!==encoded)retry={encoded,request_id:crypto.randomUUID()};
       return call('watch.upsert',{...body,request_id:retry.request_id});
     };
+    keep();
+    const focused=document.activeElement;
     button.disabled=true;pending=true;
     try{
       let r=await save();
@@ -458,6 +520,7 @@ function changePage(p,w,mode){
         if(!here())return;
       }
       if(r.status==='committed'){
+        remember({draft:null});
         const destination='watch/'+encodeURIComponent(r.watch_id);
         // Revisiting the create form would generate a fresh watch key for the same save.
         if(mode==='edit')navigate(destination);
@@ -466,7 +529,13 @@ function changePage(p,w,mode){
       }
       showError(r.status==='stale_version'?'Prices or alerts changed again. Your input is intact. Try again.':'Your alert was not saved. Check your selection and refresh.');
     }catch{if(here())showError('Could not confirm this change. Retry with the same settings or refresh to check your alerts.');}
-    finally{button.disabled=conflict;pending=false;}
+    finally{
+      button.disabled=conflict;pending=false;
+      if(here()&&notice.firstElementChild&&document.activeElement===document.body){
+        const target=conflict?notice.querySelector('button'):focused;
+        if(target&&form.contains(focused))target.focus({preventScroll:true});
+      }
+    }
   };
 }
 async function render(){
@@ -509,8 +578,13 @@ async function render(){
       title='Page unavailable';
       main.innerHTML=`<h1>This page is unavailable</h1>${link('watches','My alerts')} · ${link('browse','Browse products')}`;
     }
+    openingPress=null;
     document.title='PriceWatch · '+title;
-    window.scrollTo(0,0);
+    const saved=entry();
+    if(saved.open)for(const row of main.querySelectorAll('details.offer')){
+      if(saved.open.includes(row.dataset.offer))row.open=true;
+    }
+    window.scrollTo(0,notice.firstElementChild?0:saved.y||0);
     main.dataset.route=location.hash.slice(2);
     main.dataset.ready='true';
   }catch{if(seq===sequence){document.title='PriceWatch · Load error';main.replaceChildren();showError('We couldn’t load your prices. Refresh to try again.');}}
