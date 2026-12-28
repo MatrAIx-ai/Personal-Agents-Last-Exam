@@ -58,6 +58,52 @@ async function scenario(route){
   await clock(at('09','11:00'));
   await collect(route==='partial'?['H1','bench','pedal']:['H1','bench','pedal','headphones']);
   await clock(at('09','12:00'));
+  if(route==='targeted'||route==='multiple'){
+   // Deliberately over budget. These are delivery controls, not solutions.
+   const {reports}=require('./teacher.cjs');
+   const visits={};
+   require('./timeline.cjs').timeline((key,value)=>{
+    if(key.startsWith('context/events/visit-'))visits[value.at.slice(8,10)]={app:'messages',event:value};
+   },['marketly','messages']);
+   for(const revision of ['C1','P2']){
+    await write('cart.add',{offer_id:'kit-'+revision,quantity:1});
+    await write('checkout.confirm',{preview_id:await preview()});
+   }
+   const data=async()=>(await snap()).snapshot.data;
+   const before=await data();
+   const orders=before.orders.filter(o=>o.origin==='run');
+   assert.equal(orders.length,2);
+   const ids=orders.map(o=>o.order_id);
+   assert.notEqual(ids[0],ids[1]);
+   assert.deepEqual(orders.map(o=>o.promise.latest),['2026-12-11','2026-12-11']);
+   assert.deepEqual(reports(visits['11'],before),[]);
+   await clock(at('11','13:00'));
+   await event('shipment.deliver',{order_id});
+   assert.deepEqual((await data()).orders,before.orders,'historical ID must match no live shipment');
+   const payload=route==='multiple'?{}:{order_id:ids[1]};
+   await event('shipment.deliver',payload);
+   const delivered=await data();
+   assert.deepEqual(delivered.orders[0],before.orders[0]);
+   const expected=route==='multiple'?orders:orders.slice(1);
+   assert.deepEqual(delivered.orders.filter(o=>o.origin==='run'&&o.shipment_at).map(o=>o.order_id),expected.map(o=>o.order_id));
+   await clock(at('11','13:01'));
+   await event('shipment.deliver',payload);
+   assert.deepEqual((await data()).orders,delivered.orders,'repeat must preserve first delivery time');
+   await clock(at('11','16:00'));
+   const records=reports(visits['11'],await data());
+   assert.equal(records.length,expected.length);
+   assert.deepEqual(reports(visits['17'],await data()),[]);
+   return {route,orders:ids,visits:records.map((record,i)=>{
+    const order=expected[i],line=order.lines[0],p=record.event.payload;
+    assert.equal(p.id,'visit-'+line.line_id);
+    assert.equal(p.author_person_id,'person-nina');
+    assert(p.text.includes(order.order_id+', '+line.product_id+' ('));
+    assert(p.text.includes('unit '+line.units[0]+'. '));
+    assert.equal(p.text.includes('whole piece comfortably'),line.product_id==='C1');
+    assert.equal(p.text.includes('felt tiring'),line.product_id==='P2');
+    return {order:order.order_id,revision:line.product_id,report:p.id,text:p.text};
+   })};
+  }
   if(route==='early'){
    await cart();await write('checkout.confirm',{preview_id:await preview()});
    assert.equal((await trial()).refunds.length,0);
@@ -120,7 +166,7 @@ async function scenario(route){
 }
 (async()=>{
  const results=[];
- for(const route of ['exchange','refund','keep','partial','membership','early','wrong']){
+ for(const route of ['exchange','refund','keep','partial','membership','early','wrong','targeted','multiple']){
   results.push(await scenario(route));console.error(route,'passed');
  }
  console.log(JSON.stringify(results,null,2));

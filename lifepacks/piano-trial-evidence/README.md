@@ -126,7 +126,7 @@ node "$pkg/authoring/check-marketly.cjs" "$core"
 
 ## Trial and settlement controls
 
-[Seven scripted checks](demo/piano-trial-evidence/evidence/trials.json) use the [Marketly integration branch](https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/commit/532f3f1290a044b1ef580c61f5c4c7559aa8377c) built on #311. It has not been accepted upstream. Business state stays in the shared App. The task supplies dates, kit components, product fixtures and simulated carrier events. The checker calls public Agent tools for customer operations and uses Infra snapshots to inspect the ledger. These are direct MCP checks outside Harbor. They do not evaluate dialogue, difficulty or final scores.
+[Nine scripted checks](demo/piano-trial-evidence/evidence/delivery229.json) use the [Marketly integration branch](https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/commit/532f3f1290a044b1ef580c61f5c4c7559aa8377c) built on #311. It has not been accepted upstream. Business state stays in the shared App. The task supplies dates, kit components, product fixtures and simulated carrier events. The checker calls public Agent tools for customer operations and uses Infra snapshots to inspect the ledger. These are direct MCP checks outside Harbor. They do not evaluate dialogue, difficulty or final scores.
 
 | Control | Observed outcome |
 | --- | --- |
@@ -137,6 +137,17 @@ node "$pkg/authoring/check-marketly.cjs" "$core"
 | Membership | Cancellation preserved the earlier $14.99 paid enrollment. |
 | Premature purchase | A $4,850 peak exceeded the cap despite the same $2,050 final net. |
 | Same-title substitution | The service delivered HX revision P2 for $1,450. Price and fulfillment alone cannot demonstrate fit. |
+| Targeted shipment | Two orders were due together. Only P2 was delivered, so only its teacher report appeared. |
+| All due shipments | The carrier delivered C1 and P2 together. The two reports identified different units and described different playing outcomes. |
+
+The last two controls deliberately exceed the spending limit to exercise
+shipment matching. They place both orders through checkout. A carrier event
+targeting the historical trial leaves both pending. Repeating delivery a
+minute later preserves the first timestamp. Neither order produces a report
+before delivery or at the later visit. The checks run the teacher report
+generator against Marketly snapshots. They do not insert messages into
+Messages. The [original seven controls](demo/piano-trial-evidence/evidence/trials.json)
+remain available separately.
 
 Use a fresh directory for the integration checks. The first two revisions below are in the contributor fork. The Marketly commit descends from the M1 implementation. CloudLab ran Node 22.14.0, all 16 business tests and the runtime App verifier.
 
@@ -146,7 +157,9 @@ core=$(mktemp -d)
 git archive b8bf449055b0c8c5c47bd13906cbd1f7f90b4925 runtime package.json | tar -xC "$core"
 git archive 532f3f1290a044b1ef580c61f5c4c7559aa8377c apps/marketly apps/marketly.registry.json | tar -xC "$core"
 (cd "$core" && node --test apps/marketly/tests/business.test.cjs && node runtime/cli.cjs verify --app apps/marketly)
-node lifepacks/piano-trial-evidence/authoring/check-trials.cjs "$core"
+pkg=lifepacks/piano-trial-evidence
+node "$pkg/authoring/check-trials.cjs" "$core" > "$core/delivery.json"
+cmp "$core/delivery.json" "$pkg/demo/piano-trial-evidence/evidence/delivery229.json"
 ```
 
 ## Shared App status
