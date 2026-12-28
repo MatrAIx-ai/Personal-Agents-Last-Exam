@@ -31,7 +31,7 @@
       "synthetic"
     ],
     "resources": false,
-    "ui": "declared",
+    "ui": "web app on the shared Web Host (pale.web extension)",
     "real_delivery": false
   },
   "limitations": [
@@ -41,7 +41,8 @@
     "One Heronwing Miles account per App instance; the three seed users are three seed files loaded with env.load_seed and fixtures/binding.json.",
     "No photographs are included: the hero photograph carried over from the earlier mirror had no recorded open license, source or author and was removed. Pages that would show a photograph state \"Photo not included\".",
     "Events: heronwing.flight.schedule_changed, heronwing.flight.cancelled and heronwing.fare.changed are accepted from Infra and matched by flight number and service date. An event with no matching flight, several matching flights, a departed or already cancelled flight changes no business state; its refusal reason is kept in event_records. A schedule change of 3 hours or more or an airline cancellation allows a free change or a refund to the original form of payment (modeled rule citing 14 CFR part 260). No outgoing notifications.",
-    "Flight Status reports schedule facts only; terminal, gate and live position are always null."
+    "Flight Status reports schedule facts only; terminal, gate and live position are always null.",
+    "Web pages (gui/) run on the shared Web Host and use only the heronwing MCP tools; they show no data source label. No layout score is claimed: no reference page was opened for this build (the build environment cannot reach the reference site, and no further requests to it were made), so only the App side is measured (evidence/layout/README.md)."
   ],
   "dataset": "contribution/dataset.json",
   "contribution": "contribution/contribution.json"

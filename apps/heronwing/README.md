@@ -41,6 +41,16 @@ App id, package directory and tool prefix: `heronwing`.
 - **Account**: miles and travel credit balances, a wallet ledger of every
   miles and travel credit movement, card charge and card refund, saved
   traveler profiles, preferences and past bookings.
+- **Web pages** (`gui/`) on the shared PALE Web Host, reading and writing only
+  through the `heronwing.*` MCP tools, so the pages and an agent see one
+  state: book a trip (`#/`), results with the fare grid by cabin
+  (`#/results`), passengers and payment (`#/book`), confirmation, My Trips
+  with lookup by confirmation number and last name (`#/trips`), change
+  (`#/trips/change`), cancel with the refund preview (`#/trips/cancel`),
+  Flight Status (`#/status`) and the Heronwing Miles account (`#/account`).
+  See `gui/README.md`. No photographs are included: the home page says
+  "Photo not included" where the photograph would be; only the logo and icon
+  are self-made.
 
 ## Data
 
@@ -100,7 +110,21 @@ Run in this directory unless noted:
 - `npm test`: build the history, then the business tests.
 - `npm run example`: the history task on the credit user.
 - `npm run seeds:check`, `npm run contracts:check`: generated files are current.
-- From the repository root: `npm run app:verify -- --app apps/heronwing`.
+- `npm run coverage` (`coverage:check`): the monthly coverage report by route
+  and source, `evidence/coverage.json`.
+- `npm run test:browser`: the web pages in a real browser (needs Playwright
+  and the repository checkout).
+- From the repository root: `npm run app:verify -- --app apps/heronwing`, and
+  `node runtime/web/server.cjs --app heronwing --registry apps/heronwing/registry.json`
+  to open the web pages.
+
+## Not in this version
+
+- Layout scores: no reference page could be opened from the build
+  environment, so only the App pages are measured and no score is claimed
+  (`evidence/layout/README.md`).
+- Photographs: no photograph with a recorded open license is in the
+  package.
 
 ## License
 

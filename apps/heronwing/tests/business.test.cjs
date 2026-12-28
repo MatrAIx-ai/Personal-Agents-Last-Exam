@@ -476,20 +476,22 @@ test('optional diagnostics cannot change business results', () => {
   assert.equal(off.logs.length, 0);
 });
 
-test('brand check: reference brand names appear only in source records; no dash characters in package text', () => {
+test('brand check: reference brand names appear only in source records and evidence; no dash characters in any package text', () => {
   const brand = [new RegExp('\\bdel' + 'ta\\b', 'i'), new RegExp('sky' + 'miles', 'i'), new RegExp('com' + 'fort\\+|com' + 'fort plus', 'i'), new RegExp('e' + 'credit', 'i'), new RegExp('medal' + 'lion', 'i'), new RegExp('\\bD' + 'L ?\\d')];
   const allowedLine = /"source_page": ?"https:\/\/www\./;
   const hits = [];
   (function walk(dir) {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const p = path.join(dir, e.name), rel = path.relative(ROOT, p).split(path.sep).join('/');
-      if (e.isDirectory()) { if (e.name !== 'node_modules' && rel !== 'evidence') walk(p); continue; }
-      if (/\.(png|jpe?g)$/.test(e.name) || rel === 'dataset/history.json' || rel === 'contribution/dataset.json') continue;
+      if (e.isDirectory()) { if (e.name !== 'node_modules') walk(p); continue; }
+      if (/\.(png|jpe?g)$/.test(e.name) || rel === 'dataset/history.json') continue;
+      // Evidence may name the reference site it was compared with; contribution/dataset.json is checked below.
+      const brandFree = !rel.startsWith('evidence/') && rel !== 'contribution/dataset.json';
       const text = fs.readFileSync(p, 'utf8');
       // Per-record provenance names the source page; strip it before checking.
       const lines = text.replace(/"source_page": ?"[^"]*"/g, '"source_page":""').split('\n');
       lines.forEach((line, i) => {
-        if (brand.some(b => b.test(line)) && !allowedLine.test(line)) hits.push(rel + ':' + (i + 1));
+        if (brandFree && brand.some(b => b.test(line)) && !allowedLine.test(line)) hits.push(rel + ':' + (i + 1));
         if (/[\u2013\u2014]/.test(line)) hits.push(rel + ':' + (i + 1) + ' dash');
       });
     }
@@ -500,6 +502,34 @@ test('brand check: reference brand names appear only in source records; no dash 
   assert.match(dataset.transformations[0], /^Brand mapping/);
   const outside = JSON.stringify({ ...dataset, sources: [], transformations: dataset.transformations.slice(1) });
   assert.ok(!brand.some(b => b.test(outside)));
+});
+
+test('coverage report is current: 395 real flights in the window, derived history to 2026-12-02, and the planned gaps', () => {
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(ROOT, 'scripts/coverage.cjs'), '--check'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const report = JSON.parse(fs.readFileSync(path.join(ROOT, 'evidence/coverage.json'), 'utf8'));
+  assert.equal(report.window.time_zone, 'America/New_York');
+  assert.deepEqual([report.totals.real_flights, report.totals.real_flights_outside_window], [395, 36]);
+  const [atl, jfk] = report.routes;
+  assert.deepEqual([atl.totals.real.flights, atl.totals.synthetic.distinct_dates, jfk.totals.real.flights, jfk.totals.synthetic.distinct_dates], [353, 701, 42, 101]);
+  assert.equal(atl.totals.synthetic.flights + jfk.totals.synthetic.flights, HIST.length);
+  assert.deepEqual(report.gaps[0].dates, []);
+  assert.deepEqual(report.gaps[1].dates, ['2026-12-30']);
+  assert.ok(report.gaps[2].days_other_than_wednesday > 600);
+});
+
+test('web pages: declared on the shared Web Host and calling only the App MCP tools', () => {
+  const gui = require('../contribution/gui.json');
+  const web = gui.extensions.find(e => e.namespace === 'pale.web').data;
+  for (const f of [web.page, web.controller, web.style, web.icon, gui.renderer_ref]) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
+  const code = fs.readFileSync(path.join(ROOT, web.controller), 'utf8');
+  const used = [...new Set([...code.matchAll(/T\('([a-z_.]+)'\)/g)].map(m => 'heronwing.' + m[1]))];
+  const names = new Set(require('../tools.json').map(t => t.name));
+  assert.deepEqual(used.filter(n => !names.has(n)), []);
+  assert.equal(used.length, names.size, 'every tool has a page');
+  assert.ok(!/fetch\((?!url)/.test(code) && !/https?:\/\//.test(code), 'no request other than the Host API');
+  assert.ok(!/provenance|data_source|synthetic/.test(code.replace(/^\s*\/\/.*$/gm, '')), 'no data source label on pages');
+  for (const r of gui.routes) assert.ok(code.includes("'#/" + r.path.slice(3).split('/')[0]) || r.path === '/#/', r.path);
 });
 
 require('./writes.cases.cjs');
