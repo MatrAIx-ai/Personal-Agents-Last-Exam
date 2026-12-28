@@ -274,7 +274,7 @@ function vaultPage(kind) {
       if (chipsActive(filters)) return emptyState({illustration:'search', title:'No items match selected filters', actions:button('Clear all', {icon:'clear', onClick:() => setQuery(clearedFilters())})});
       const add = scope.canAdd ? button('Add', {variant:'primary', icon:'plus', onClick:event => newMenu(event.currentTarget, {withFolders:false})}) : null;
       const text = 'Add logins, IDs, cards, and other items to get started.';
-      if (scope.kind === 'trash') return emptyState({illustration:'trash', title:'No items in trash', text:'Items you delete will appear here. They stay in the trash until you delete them permanently.'});
+      if (scope.kind === 'trash') return emptyState({illustration:'trash', title:'No items in trash', text:'Items you delete will appear here and be permanently deleted after 30 days.'});
       if (scope.kind === 'archive') return emptyState({illustration:'archive', title:'No items in archive', text:'Archived items will appear here and will be excluded from general search results and autofill suggestions.'});
       if (scope.collection) return emptyState({illustration:'business', title:'No items in ' + scope.collection.display_name,
         text:`Add items to this shared folder, then give access to other ${scope.org.name} members.`, actions:add});
@@ -483,7 +483,7 @@ function vaultPage(kind) {
         if (action === 'archive' && !await confirm({title:n > 1 ? `Archive ${n} items` : 'Archive item', type:'info', accept:'Archive', cancel:'Cancel',
           text:n > 1 ? 'Once archived, these items will be excluded from search results and autofill suggestions.' : 'Once archived, this item will be excluded from search results and autofill suggestions.'})) return;
         if (action === 'delete' && !await confirm({title:n > 1 ? `Delete ${n} items` : 'Delete item', danger:true, accept:'Delete', cancel:'Cancel',
-          text:n > 1 ? 'These items will be sent to your trash.' : 'This item will be sent to your trash.'})) return;
+          text:n > 1 ? 'These items will be sent to your trash. After 30 days there, they will be permanently deleted.' : 'This item will be sent to your trash. After 30 days there, it will be permanently deleted.'})) return;
         if (action === 'delete_permanently' && !await confirm({title:n > 1 ? `Delete ${n} items permanently` : 'Delete item permanently', danger:true, accept:'Delete', cancel:'Cancel',
           text:n > 1 ? 'You will not be able to recover these items.' : 'You will not be able to recover this item.'})) return;
         const result = await write('keyhollow.items.bulk', {action, ids:chosen.map(r => r.id), ...(password !== undefined ? {master_password:password} : {})});

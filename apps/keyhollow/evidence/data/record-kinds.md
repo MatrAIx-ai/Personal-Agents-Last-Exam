@@ -10,9 +10,9 @@ Window: 2025-01-01 to 2026-12-31. Counting timezone: `America/New_York`. Every s
 | Two-step directory entries (`two_step_directory`) | yes | no | `2fa-directory`, https://api.2fa.directory/v3/totp.json | 1,295 | 59 distinct, 106 rows | 106 / 0 / 0 / 0 | |
 | Equivalent domain groups (`equivalent_domains`) | yes | no | `bitwarden-server`, `StaticStore.cs` in bitwarden/server at 5b1d1c0b | 22 | 22 in each seed | 66 / 0 / 0 / 0 | |
 | Plans (`plans`) | yes | yes | `bitwarden-pricing`, https://bitwarden.com/pricing/ | 5 | 5 in each seed | 15 / 0 / 0 / 0 | |
-| Vault items and their revisions (`items`) | no | no | | | 354 | 0 / 0 / 0 / 354 | a household's vault items and their secrets exist only inside its account |
+| Vault items and their revisions (`items`) | no | no | | | 350 | 0 / 0 / 0 / 350 | a household's vault items and their secrets exist only inside its account |
 | Folders (`folders`) | no | no | | | 20 | 0 / 0 / 0 / 20 | the account holder's own folders |
-| Sends (`sends`) | no | no | | | 16 | 0 / 0 / 0 / 16 | Sends the account holder created, with their own texts and files |
+| Sends (`sends`) | no | no | | | 7 | 0 / 0 / 0 / 7 | Sends the account holder created, with their own texts and files |
 | Emergency access, both sections (`trusted_contacts`, `granted_access`) | no | no | | | 12 | 0 / 0 / 0 / 12 | the account holder's emergency access exists only inside the account |
 | Organizations with members, shared folders, groups, policies, billing and event logs (`organizations`) | no | no | | | 3 | 0 / 0 / 0 / 3 | the household's organization and its history exist only inside the account |
 | Devices, generator history and notices (`devices`, `generator_history`, `notices`) | no | no | | | 13, 546, 78 | 0 / 0 / 0 / 637 | the account holder's own devices, generated values and messages |
@@ -35,6 +35,6 @@ Advisory notes and exceptions: every public kind is fully real in every month. T
 The check's two evidence errors at this commit come from the check itself, not from the records:
 
 - It compares the real rows of all seeds with the local collection, so a record that two or three seeds hold counts two or three times: 322 site rows against 300 collected sites, 66 group rows against 22 groups, and 15 plan rows against 5 plans. Counted once each, the seeds hold 223 sites, 22 groups and 5 plans.
-- Its scan cannot exempt a public value inside a list. Each login keeps its websites in `login.uris`, so the 1,288 saved websites it reports (in the items, their revisions and the vaults shown in an emergency) are each an exact copy of a seeded site's `login_url`. The manifest declares them in `public_references` with list paths (`login.uris[].uri`), which the check ignores today; `tests/suite-datasets.cjs` checks that every saved website is a seeded sign-in address or an address on the household's own computer (`http://localhost`). A copy of the check that reads list paths and counts each real record once passes on these seeds.
+- Its scan cannot exempt a public value inside a list. Each login keeps its websites in `login.uris`, so the 1,278 saved websites it reports (in the items, their revisions and the vaults shown in an emergency) are each an exact copy of a seeded site's `login_url`. The manifest declares them in `public_references` with list paths (`login.uris[].uri`), which the check ignores today; `tests/suite-datasets.cjs` checks that every saved website is a seeded sign-in address or an address on the household's own computer (`http://localhost`). A copy of the check that reads list paths and counts each real record once passes on these seeds.
 
 The full-window coverage is in `../../data/evaluation/coverage.md`, and the loading evidence is in `../dataset/readback.json`.

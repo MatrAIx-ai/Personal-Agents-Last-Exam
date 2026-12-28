@@ -316,7 +316,7 @@
   },
   {
    "id": "send",
-   "title": "Send a text, open it as the recipient, and open an expired Send",
+   "title": "Send a text, open it as the recipient, and open a Send past its deletion date",
    "about": "Send, its drawers and the public page a recipient opens.",
    "workflow": "Send",
    "run": "gui-send",
@@ -328,22 +328,22 @@
      "frame": "send-01",
      "file": "send-01.png",
      "action": "Log in and open Send in the side navigation.",
-     "expected": "Send lists each Send with its type, its deletion date and an icon for an expired one.",
+     "expected": "Send lists the household's three current Sends with their type and deletion date. Sends past their deletion date are already gone, as on Bitwarden.",
      "page": [
       "Heading: Send",
       "Name",
       "· Deletion date",
       "· Options",
-      "Camp medical form",
-      ", Password protected",
-      ", Expired",
-      ", Pending deletion",
-      "· Jul 9, 2025, 9:00:00 AM ·",
       "Door code for the dog sitter",
-      "· Jan 7, 2027, 10:00:00 AM ·"
+      "· Jan 7, 2027, 10:00:00 AM ·",
+      "Holiday dinner address",
+      "· Jan 3, 2027, 3:00:00 PM ·",
+      "Tax documents for the accountant",
+      ", Password protected",
+      "· Jan 6, 2027, 9:00:00 PM ·"
      ],
      "mcp": [
-      "Agent keyhollow.sends.list: Camp medical form (expired), Door code for the dog sitter, Holiday dinner address (expired), Netflix profile for Sofia's friend (expired), Tax documents for the accountant, Wi-Fi for the plumber (expired)"
+      "Agent keyhollow.sends.list: Door code for the dog sitter, Holiday dinner address, Tax documents for the accountant"
      ],
      "version": "epoch 1, revision 1",
      "clock": "2026-12-31T18:00:00-05:00"
@@ -391,8 +391,8 @@
     {
      "frame": "send-04",
      "file": "send-04.png",
-     "action": "Open the link of \"Camp medical form\", a file Send that expired on 9 July 2025.",
-     "expected": "The page says the Send does not exist or is no longer available, and offers nothing to open.",
+     "action": "Infra moves the App's clock to 15:10 on 3 January 2027, ten minutes after \"Holiday dinner address\" reached its deletion date. As the recipient, open its link.",
+     "expected": "Bitwarden's cleanup runs every five minutes and has deleted the Send, so the page says it does not exist or is no longer available, and offers nothing to open.",
      "page": [
       "Heading: View Send",
       "Keyhollow",
@@ -403,34 +403,34 @@
       "© 2026 Keyhollow, Version 2.0.0"
      ],
      "mcp": [
-      "Agent keyhollow.send.get send-2: expired true, available false, 2 accesses",
-      "Agent keyhollow.send.access with its link: send_closed: The Send you are trying to access does not exist or is no longer available."
+      "Agent keyhollow.send.get send-4: not_found: Send send-4 does not exist.",
+      "Agent keyhollow.send.access with its link: not_found: The Send you are trying to access does not exist or is no longer available."
      ],
-     "version": "epoch 1, revision 3",
-     "clock": "2026-12-31T18:00:00-05:00"
+     "version": "epoch 1, revision 4",
+     "clock": "2027-01-03T15:10:00-05:00"
     },
     {
      "frame": "send-05",
      "file": "send-05.png",
      "action": "Back as the sender, open the row menu of Guest Wi-Fi, choose Delete and confirm.",
-     "expected": "The Send is deleted and its link stops working.",
+     "expected": "The Send is deleted and its link stops working. Holiday dinner address is no longer listed either, because the cleanup deleted it.",
      "page": [
       "Heading: Send",
       "Message: Send deleted",
       "Name",
       "· Deletion date",
       "· Options",
-      "Camp medical form",
+      "Door code for the dog sitter",
+      "· Jan 7, 2027, 10:00:00 AM ·",
+      "Tax documents for the accountant",
       ", Password protected",
-      ", Expired",
-      ", Pending deletion",
-      "· Jul 9, 2025, 9:00:00 AM ·"
+      "· Jan 6, 2027, 9:00:00 PM ·"
      ],
      "mcp": [
-      "Agent keyhollow.sends.list: Guest Wi-Fi no longer listed"
+      "Agent keyhollow.sends.list: Door code for the dog sitter, Tax documents for the accountant"
      ],
-     "version": "epoch 1, revision 4",
-     "clock": "2026-12-31T18:00:00-05:00"
+     "version": "epoch 1, revision 5",
+     "clock": "2027-01-03T15:10:00-05:00"
     }
    ]
   },

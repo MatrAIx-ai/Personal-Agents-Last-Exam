@@ -52,7 +52,7 @@ Each module starts with a comment block that documents its exports and options.
 
 - Pinning shared folders to the side navigation keeps its "Pin to sidebar" entry disabled with its reason: the web vault keeps pins on the device, and the App keeps nothing in browser storage. The navigation therefore shows no "Pinned" section.
 - Customize keeps the hidden columns for the page load only, for the same reason.
-- The trash keeps items until they are deleted permanently, so the bulk delete confirmation and the empty Trash page leave out the web vault's "After 30 days" sentence.
+- The bulk delete confirmation and the empty Trash page say that items are deleted after 30 days in the trash, as the web vault does. The model deletes them at the first midnight (UTC) after 30 days, as Bitwarden's server does.
 - The one-time code and its seconds left are those at the App's clock, which stands still between Infra steps, so the ring does not count down.
 - Password history rows are masked, each with its own show and copy button, so each password is one `keyhollow.item.reveal`.
 - The clone form changes only the name and the folder (one `keyhollow.item.clone`); the other fields are copied as they are. The edit form shows the Vault and Shared folders of an existing item disabled, with the reason that "Add to shared folder" moves it.

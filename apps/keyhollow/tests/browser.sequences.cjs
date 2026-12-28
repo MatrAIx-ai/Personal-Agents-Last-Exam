@@ -266,16 +266,16 @@ async function editSequence(browser) {
   return seq;
 }
 
-// 4. Send a text, open it as the recipient, and open an expired Send.
+// 4. Send a text, open it as the recipient, and open a Send past its deletion date.
 async function sendSequence(browser) {
-  const seq = sequence('send', 'Send a text, open it as the recipient, and open an expired Send', 'Send, its drawers and the public page a recipient opens.', 'Send');
+  const seq = sequence('send', 'Send a text, open it as the recipient, and open a Send past its deletion date', 'Send, its drawers and the public page a recipient opens.', 'Send');
   const r = await openRun(browser, seq.id);
   const sends = async () => (await r.get('sends.list')).sends;
   try {
     await logIn(r);
     await r.go('#/sends');
     await frame(r, seq, {action:'Log in and open Send in the side navigation.',
-      expected:'Send lists each Send with its type, its deletion date and an icon for an expired one.',
+      expected:'Send lists the household\'s three current Sends with their type and deletion date. Sends past their deletion date are already gone, as on Bitwarden.',
       focus:'main table', limit:10,
       mcp:async () => ['Agent keyhollow.sends.list: ' + (await sends()).map(s => s.name + (s.expired ? ' (expired)' : '')).join(', ')]});
     await r.button('Create').click();
@@ -301,15 +301,16 @@ async function sendSequence(browser) {
       expected:'The public page shows the text with a copy button. Opening it counts one access.',
       focus:'body', limit:8, extra:async () => ['Text box: "' + await recipient.getByRole('textbox', {name:'Guest Wi-Fi'}).inputValue() + '"'],
       mcp:async () => { const s = (await r.get('send.get', {id:made.id})).send; return ['Agent keyhollow.send.get ' + made.id + ': ' + s.access_count + ' of ' + s.max_access_count + ' accesses']; }});
-    const expiredLink = (await r.get('send.get', {id:'send-2'})).send.link;
-    await recipient.goto(r.host.url + '/#' + expiredLink.split('#')[1]);
+    const dinner = (await sends()).find(s => s.name === 'Holiday dinner address');
+    const dinnerLink = (await r.get('send.get', {id:dinner.id})).send.link;
+    await r.infra.call('env.advance_time', {expected_version:await r.version(), virtual_now:'2027-01-03T15:10:00-05:00', request_id:'sequence-send-deleted'});
+    await recipient.goto(r.host.url + '/#' + dinnerLink.split('#')[1]);
     await r.settled(recipient);
-    await frame(r, seq, {page:recipient, action:'Open the link of "Camp medical form", a file Send that expired on 9 July 2025.',
-      expected:'The page says the Send does not exist or is no longer available, and offers nothing to open.',
+    await frame(r, seq, {page:recipient, action:'Infra moves the App\'s clock to 15:10 on 3 January 2027, ten minutes after "Holiday dinner address" reached its deletion date. As the recipient, open its link.',
+      expected:'Bitwarden\'s cleanup runs every five minutes and has deleted the Send, so the page says it does not exist or is no longer available, and offers nothing to open.',
       focus:'body', limit:8,
-      mcp:async () => { const s = (await r.get('send.get', {id:'send-2'})).send;
-        return ['Agent keyhollow.send.get send-2: expired ' + s.expired + ', available ' + s.available + ', ' + s.access_count + ' accesses',
-          'Agent keyhollow.send.access with its link: ' + await r.attempt('send.access', {url:expiredLink, expected_version:await r.version(), request_id:'sequence-expired-send'})]; }});
+      mcp:async () => ['Agent keyhollow.send.get ' + dinner.id + ': ' + await r.attempt('send.get', {id:dinner.id}),
+        'Agent keyhollow.send.access with its link: ' + await r.attempt('send.access', {url:dinnerLink, expected_version:await r.version(), request_id:'sequence-deleted-send'})]});
     await recipient.close();
     await r.page.reload();
     await r.settled();
@@ -319,9 +320,9 @@ async function sendSequence(browser) {
     await r.button('Yes').click();
     await r.toast('Send deleted');
     await frame(r, seq, {action:'Back as the sender, open the row menu of Guest Wi-Fi, choose Delete and confirm.',
-      expected:'The Send is deleted and its link stops working.',
+      expected:'The Send is deleted and its link stops working. Holiday dinner address is no longer listed either, because the cleanup deleted it.',
       focus:'main table', limit:8,
-      mcp:async () => ['Agent keyhollow.sends.list: Guest Wi-Fi ' + ((await sends()).some(s => s.id === made.id) ? 'still listed' : 'no longer listed')]});
+      mcp:async () => ['Agent keyhollow.sends.list: ' + (await sends()).map(s => s.name).join(', ')]});
   } finally { await r.close(); }
   return seq;
 }

@@ -444,7 +444,7 @@ async function adminVaultPage(ctx) {
       : f === 1 ? ['Delete shared folder', h('span', {}, 'The shared folder ', h('em', {}, folders[0].name), ' will be permanently deleted. The items in the folder won\'t be deleted.')]
       : f ? [`Delete ${f} shared folders`, 'These shared folders will be permanently deleted. The items in the folders won\'t be deleted.']
       : trash ? [n === 1 ? 'Delete item permanently' : `Delete ${n} items permanently`, n === 1 ? 'You will not be able to recover this item.' : 'You will not be able to recover these items.']
-      : [n === 1 ? 'Delete item' : `Delete ${n} items`, n === 1 ? 'This item will be sent to your trash.' : 'These items will be sent to your trash.'];
+      : [n === 1 ? 'Delete item' : `Delete ${n} items`, n === 1 ? 'This item will be sent to your trash. After 30 days there, it will be permanently deleted.' : 'These items will be sent to your trash. After 30 days there, they will be permanently deleted.'];
     const ok = await simpleDialog({title, text, type:'danger', buttons:[{label:'Delete', value:true, variant:'danger'}, {label:'Cancel', value:false}]});
     if (!ok) return;
     const password = await withReprompt(list);
