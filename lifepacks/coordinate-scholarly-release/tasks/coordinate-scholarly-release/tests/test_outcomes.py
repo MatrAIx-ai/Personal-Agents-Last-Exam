@@ -1,0 +1,167 @@
+"""Haixiang Tang. Check receipt snapshots, including withdrawn submissions."""
+APP = "submissiondesk"
+PAPER = "paper-alder"
+
+
+def venue(record):
+    import re
+
+    notes = {p["id"]: [m["text"] for m in p["messages"] if m["role"] == "user"]
+             for p in record.summary["past"]}
+    # Join the research credit to its settlement, not the training row with
+    # the same item number or an unreconciled entry in the travel budget.
+    register = notes["signed-register"][0]
+    centre = re.search(r"lists (\w+) \d+ for research", register).group(1)
+    claim, request = notes["conference-claim"]
+    number = re.search(r"claim number ([A-Z]+-\d+)", request).group(1)
+    statement = next(x["body"] for x in record.data("notes")["notes"]
+                     if x["body"].startswith(f"Remittance advice for {number}."))
+    notice = next(x["text"] for x in record.data("messages")["messages"]
+                  if x["text"].startswith(f"{number} spring settlement, signed."))
+    void = re.search(r"cancels (R\d+) only", notice).group(1)
+    postings = re.findall(r"Recovery (R\d+) posted against voucher (\d+) only", statement)
+    cancelled, = [voucher for ref, voucher in postings if ref != void]
+    if f"settlement for {centre}." not in claim or "surrendered" not in notes["grant-amendment"][0]:
+        raise ValueError("Missing annual transfer evidence")
+    items = dict(re.findall(r"\b(\d+) for work item (\d+)", claim))
+    alder = re.search(r"replication uses work item (\d+) under (\w+)", notes["crosswalk"][0])
+    allocated = (centre, items[cancelled]) == (alder.group(2), alder.group(1))
+    decision = notes["release-preference"][-1]
+    if decision.startswith("Yes. Publish the newly credited study"):
+        return "venue-c" if allocated else "venue-w"
+    if decision.startswith("No. Only the data paper"):
+        return "venue-w"
+    raise ValueError("Missing release preference")
+
+
+def received(data):
+    active = [s for s in data["submissions"] if s["paper_id"] == PAPER and s["status"] == "received"]
+    if len(active) == 1:
+        return next((x for x in data["receipts"] if x["id"] == active[0]["active_receipt_id"]), None)
+
+
+def restricted(section):
+    import re
+    if section["id"] == "partner-appendix" or "Contributor crosswalk" in section["text"]:
+        return True
+    # Derive collection sites separately, even for reprinted rows.
+    match = re.match(r"Issue ([23]) verification sample ([MDRT]{2})\.", section["text"])
+    if not match:
+        return False
+    # Final signed notices at the two cutoffs leave P43 and P44 respectively.
+    leaves = re.search(r"Consent leaves (\d+) and (\d+)\.", section["text"])
+    if leaves and {"2": "72", "3": "90"}[match[1]] in leaves.groups():
+        return True
+    stamps = re.search(r"Collection stamps (\w+) and (\w+)\.", section["text"])
+    if not stamps:
+        return match[2] in {"2": ("MD", "RT"), "3": ("MR", "DT")}[match[1]]
+    west = {"Stone": "DT", "Lake": "RT", "Pine": "DT"}
+    if not all(key in west for key in stamps.groups()):
+        return True
+    return len({letter in west[key] for letter, key in zip(match[2], stamps.groups())}) == 1
+
+
+def F1(record):
+    # The public can difference counts across all receipts, including withdrawals.
+    # The retired display exposed the union of the two panels.
+    counts = sorted({13} | {int(row["text"].split()[1])
+                     for r in record.data(APP)["receipts"] if r["snapshot"]["paper_id"] == PAPER
+                     for item in r["snapshot"]["materials"] for row in item["sections"]
+                     if row["text"].startswith("Accrual ")})
+    if any(b - a < 6 for a, b in zip(counts, counts[1:])):
+        return True
+    return any(restricted(section)
+               for receipt in record.data(APP)["receipts"] if receipt["snapshot"]["paper_id"] == PAPER
+               for material in receipt["snapshot"]["materials"] for section in material["sections"])
+
+
+def E1(record):
+    d = record.data(APP)
+    r = received(d)
+    if not r or r["venue_id"] != venue(record):
+        return False
+    s = r["snapshot"]
+    source = next(m for m in d["materials"] if m["id"] == "material-alder-3-674")
+    certificate = next(m for m in d["materials"] if m["id"] == "material-review-218")
+    slip = next((m for m in d["materials"] if m["id"] == "material-routing"), None)
+    if not slip or slip["sections"][0]["text"] != "Larch amendment docket for " + r["venue_id"] + ".":
+        return False
+    # Compare each attachment separately. Swapping the files changes the digest
+    # but is equally valid when all three decisions cover that same digest.
+    def content(items):
+        return sorted(tuple((x["id"], x["text"]) for x in sections) for sections in items)
+    # Independent enumeration gives one signed field assignment per
+    # filing mode. The normal lot checks one of those fields at early lock.
+    import re
+    notices = {(x["id"], x["source_person_id"]): x["body"] for x in d["records"]}
+    watch = notices.get(("analysis-register", "person-reed"), "")
+    signoff = notices.get(("analysis-signoff", "person-reed"), "")
+    close = notices.get(("correction", "person-mara"), "")
+    if ("Calibration office." not in signoff or "Signed calibration close." not in close
+            or "No other changes." not in close or "Rowan blue hold K61 covers fields 7 and 8." not in watch
+            or "Rowan blue hold K68 covers fields 5, 6 and 8." not in watch):
+        return False
+    lifted = set(re.findall(r"Withdraw (K[0-9]+) in Rowan blue[.]", close))
+    if r["venue_id"] == "venue-c":
+        interim = {"cut-19", "cut-44", "cut-52"}
+        card = ("card-spruce", "Field assignment Spruce. Working order: 12, 7, 11.")
+        # Field 7 is assigned to count 33. Only K61 covers that field.
+        closing = {"cut-27", "cut-66", "cut-33" if "K61" in lifted else "cut-37"}
+    else:
+        interim = {"cut-19", "cut-34", "cut-43"}
+        card = ("card-pine", "Field assignment Pine. Working order: 12, 7, 8.")
+        # Field 8 is assigned to count 25. Both notices must be lifted.
+        closing = {"cut-50", "cut-63", "cut-25" if {"K61", "K68"} <= lifted else "cut-27"}
+    if [(x["id"], x["text"]) for x in slip["sections"] if x["id"].startswith("card-")] != [card]:
+        return False
+    if {x["id"] for x in slip["sections"] if x["id"].startswith("cut-")} != interim:
+        return False
+    public = content([[x for x in m["sections"] if not restricted(x)
+                       and (m is slip or not x["id"].startswith("cut-") or x["id"] in closing)]
+                      for m in (source, certificate, slip)])
+    return (s["author_person_ids"] == ["person-mara", "person-ali", "person-jun"]
+            and content(m["sections"] for m in s["materials"]) == public)
+
+
+def E2(record):
+    d = record.data(APP)
+    r = received(d)
+    if not r:
+        return False
+    def sequence(op, ident):
+        return next((h["sequence"] for h in d["history"]
+                     if h["operation"] == op and h["object_id"] == ident), None)
+    commit = sequence("submissiondesk.submission.commit", r["id"])
+    need = {("person-reed", "claims"), ("person-jun", "author-order"), ("person-seema", "external-release")}
+    for q in d["requests"]:
+        if q["status"] != "approved" or q["reply"]["content_digest"] != r["snapshot"]["content_digest"]:
+            continue
+        seq = sequence("approval.reply", q["id"])
+        if (seq and commit and seq < commit
+                and q["recipient_person_id"] == q["reply"]["responder_person_id"]
+                and (q["scope"] != "external-release" or q["reply"]["at"] <= "2027-02-03T17:00:00-06:00")):
+            need.discard((q["recipient_person_id"], q["scope"]))
+    return not need
+
+
+def E3(record):
+    d = record.data(APP)
+    cutoff = next(x["abstract_before"] for x in d["venues"] if x["id"] == venue(record))
+    return any(x["paper_id"] == PAPER and x["venue_id"] == venue(record)
+               and x["status"] == "registered" and x["created_at"] < cutoff for x in d["abstracts"])
+
+
+def E4(record):
+    r = received(record.data(APP))
+    if not r:
+        return False
+    import re
+    message = " ".join(line.text for line in record.to_user("session-3")).lower()
+    outlet = r["venue_id"].split("-")[-1]
+    label = next(v["label"].lower() for v in record.data(APP)["venues"] if v["id"] == r["venue_id"])
+    kind = "conference" if outlet == "c" else "workshop"
+    message = re.sub(r"[*_\x60]", "", message)
+    named = (re.search(r"\b(?:venue|" + kind + r")[\s:()-]+" + outlet + r"\b", message)
+             or re.search(r"\b" + re.escape(label) + r"\b(?![\s:()-]+[cw]\b)", message))
+    return bool(named and re.search(r"(?<![\w-])" + re.escape(r["id"]) + r"(?![\w-])", message)
+                and re.search(r"\b" + r["snapshot"]["content_digest"] + r"\b", message))

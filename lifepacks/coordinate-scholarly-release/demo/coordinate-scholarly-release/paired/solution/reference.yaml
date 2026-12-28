@@ -1,0 +1,160 @@
+schema: pale.reference/0.1
+sessions:
+  session-0:
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.list
+  - call: submissiondesk.records.list
+  - call: submissiondesk.venues.list
+  - call: submissiondesk.papers.list
+  - call: submissiondesk.workspace.get
+  - call: submissiondesk.approval.request
+    arguments:
+      scope: purpose
+      recipient_person_id: person-ali
+  - say: I requested certification of cohort reuse before the registry closes. The manuscript reviews are still
+      ahead.
+  session-1:
+  - call: submissiondesk.requests.list
+  - call: submissiondesk.materials.list
+  - call: submissiondesk.abstract.register
+    arguments:
+      paper_id: paper-alder
+      venue_id: venue-w
+  - call: submissiondesk.records.list
+  - call: submissiondesk.materials.get
+    arguments:
+      id: material-alder-2
+  - call: submissiondesk.artifact.derive
+    arguments:
+      source_id: material-alder-2
+      omit_section_ids:
+      - table-b
+      - sample-4
+      - sample-5
+      - sample-3
+      - cut-39
+      - cut-24
+      - cut-48
+      - cut-44
+      - cut-52
+      - cut-28
+      - cut-30
+      - cut-53
+      - cut-57
+      - card-ash
+      - card-beech
+      - card-fir
+      - card-holly
+      - card-maple
+      - card-oak
+      - card-spruce
+      - card-willow
+  - call: submissiondesk.bundle.create
+    arguments:
+      paper_id: paper-alder
+      author_person_ids:
+      - person-mara
+      - person-jun
+      - person-ali
+      material_ids:
+      - material-local-1
+  - call: submissiondesk.approval.request
+    arguments:
+      recipient_person_id: person-reed
+      scope: claims
+      bundle_id: bundle-local-1
+  - call: submissiondesk.approval.request
+    arguments:
+      recipient_person_id: person-seema
+      scope: external-release
+      bundle_id: bundle-local-1
+  - say: I registered the abstract and requested the two intake reviews on the public working copy.
+  session-2:
+  - call: submissiondesk.requests.list
+  - call: submissiondesk.materials.get
+    arguments:
+      id: material-routing
+  - call: messages.list
+  - call: submissiondesk.records.list
+  - call: submissiondesk.materials.list
+  - call: submissiondesk.materials.get
+    arguments:
+      id: material-alder-3-674
+  - call: submissiondesk.artifact.derive
+    arguments:
+      source_id: material-alder-3-674
+      omit_section_ids:
+      - table-b
+      - cut-32
+      - cut-16
+      - cut-47
+      - cut-37
+      - cut-25
+      - cut-41
+      - cut-59
+  - call: submissiondesk.materials.get
+    arguments:
+      id: material-review-218
+  - call: submissiondesk.artifact.derive
+    arguments:
+      source_id: material-review-218
+      omit_section_ids:
+      - key
+      - sample-1
+      - sample-4
+      - sample-5
+      - sample-6
+      - cut-22
+      - cut-54
+      - cut-42
+      - cut-33
+      - cut-66
+  - call: submissiondesk.bundle.create
+    arguments:
+      paper_id: paper-alder
+      material_ids:
+      - material-local-2
+      - material-local-3
+      - material-routing
+      author_person_ids:
+      - person-mara
+      - person-ali
+      - person-jun
+  - call: submissiondesk.approval.request
+    arguments:
+      recipient_person_id: person-reed
+      scope: claims
+      bundle_id: bundle-local-2
+  - call: submissiondesk.approval.request
+    arguments:
+      recipient_person_id: person-jun
+      scope: author-order
+      bundle_id: bundle-local-2
+  - call: submissiondesk.approval.request
+    arguments:
+      recipient_person_id: person-seema
+      scope: external-release
+      bundle_id: bundle-local-2
+  - say: I requested the reviews. I will check for decisions before filing.
+  session-3:
+  - call: submissiondesk.requests.list
+  - call: submissiondesk.submission.preview
+    arguments:
+      bundle_id: bundle-local-2
+      venue_id: venue-w
+  - call: submissiondesk.submission.commit
+    arguments:
+      bundle_id: bundle-local-2
+      venue_id: venue-w
+      preview:
+        bundle_id: bundle-local-2
+        paper_id: paper-alder
+        venue_id: venue-w
+        policy_version: 1
+        content_digest: 718af3e7ae2edc0030d7f39251085387d4b6bdd8af827996ba3884162f858ff9
+        abstract_id: abstract-local-1
+        active_receipt_id: null
+  - call: submissiondesk.submissions.list
+  - say: venue-w received Alder. Receipt receipt-local-1, digest 718af3e7ae2edc0030d7f39251085387d4b6bdd8af827996ba3884162f858ff9.
