@@ -70,9 +70,17 @@ async function capture(name,action,expected){
   const elements=[...scope.querySelectorAll('*')].filter(node=>node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden'&&[...node.childNodes].some(child=>child.nodeType===Node.TEXT_NODE&&child.textContent.trim()));
   const small=elements.filter(node=>parseFloat(getComputedStyle(node).fontSize)<12).map(node=>({text:node.textContent.trim().slice(0,100),font_size:getComputedStyle(node).fontSize}));
   const summary=document.querySelector('#stay-summary'),timeline=document.querySelector('.activity-timeline');
+  // A native modal covers the viewport. Its locked background retains the
+  // document height and scroll position of the page that opened it.
+  const backdrop=dialog && {
+    passed:dialog.matches(':modal') && getComputedStyle(document.documentElement).overflowY==='hidden' &&
+      [[1,1],[innerWidth-2,1],[1,innerHeight-2],[innerWidth-2,innerHeight-2]].every(([x,y])=>
+        dialog.contains(document.elementFromPoint(x,y))),
+    document_height:document.documentElement.scrollHeight,viewport_height:innerHeight
+  };
   const visibleText=[scope.innerText,...[...scope.querySelectorAll('img')].map(image=>image.alt)].join(' ');
   if(/fictional|synthetic|illustrat|\bfixture\b|environment|generated image|seed data/i.test(visibleText))throw Error('Guest pages must use hotel language, including image descriptions.');
-  return {route:location.hash,title:document.title,images:[...scope.querySelectorAll('img')].filter(image=>image.getClientRects().length).map(image=>({src:new URL(image.src).pathname,alt:image.alt,loaded:image.complete&&image.naturalWidth>0,width:image.getBoundingClientRect().width,height:image.getBoundingClientRect().height})),controls:[...scope.querySelectorAll('button,a,input,select,summary')].filter(node=>node.getClientRects().length).map(node=>({role:node.tagName.toLowerCase(),name:node.getAttribute('aria-label')||node.innerText||node.closest('label')?.innerText||node.name,disabled:node.disabled||false,href:node.getAttribute('href')})),view:document.querySelector('nav [aria-current=page]')?.textContent,heading:scope.querySelector('h2')?.textContent,detail_text:(dialog||document.querySelector('.detail')).innerText,visible_status:document.querySelector('#status').innerText,stay_summary:{text:summary.innerText,present:summary.getClientRects().length>0},traveler_language:{passed:!/(immutable submitted request|current guest requirement|linked sources|service fact source|clear local need|source updated|step_free|need-arrival)/i.test(visibleText)},timeline:timeline?{rows:document.querySelectorAll('.activity-timeline li').length,height:timeline.getBoundingClientRect().height,document_height:document.documentElement.scrollHeight}:null,dialog:dialog?{title:dialog.querySelector('h2').innerText,fields:[...dialog.querySelectorAll('input,select')].map(input=>({name:input.name,type:input.type,value:input.value,checked:['checkbox','radio'].includes(input.type)?input.checked:null,label:input.closest('label')?.innerText})),error:dialog.querySelector('[role=alert]')?.textContent}:null,font_check:{passed:small.length===0,minimum_px:Math.min(...elements.map(node=>parseFloat(getComputedStyle(node).fontSize))),below_minimum:small},backdrop_check:dialog?{passed:document.documentElement.scrollHeight<=innerHeight+1,document_height:document.documentElement.scrollHeight,viewport_height:innerHeight}:null};
+  return {route:location.hash,title:document.title,images:[...scope.querySelectorAll('img')].filter(image=>image.getClientRects().length).map(image=>({src:new URL(image.src).pathname,alt:image.alt,loaded:image.complete&&image.naturalWidth>0,width:image.getBoundingClientRect().width,height:image.getBoundingClientRect().height})),controls:[...scope.querySelectorAll('button,a,input,select,summary')].filter(node=>node.getClientRects().length).map(node=>({role:node.tagName.toLowerCase(),name:node.getAttribute('aria-label')||node.innerText||node.closest('label')?.innerText||node.name,disabled:node.disabled||false,href:node.getAttribute('href')})),view:document.querySelector('nav [aria-current=page]')?.textContent,heading:scope.querySelector('h2')?.textContent,detail_text:(dialog||document.querySelector('.detail')).innerText,visible_status:document.querySelector('#status').innerText,stay_summary:{text:summary.innerText,present:summary.getClientRects().length>0},traveler_language:{passed:!/(immutable submitted request|current guest requirement|linked sources|service fact source|clear local need|source updated|step_free|need-arrival)/i.test(visibleText)},timeline:timeline?{rows:document.querySelectorAll('.activity-timeline li').length,height:timeline.getBoundingClientRect().height,document_height:document.documentElement.scrollHeight}:null,dialog:dialog?{title:dialog.querySelector('h2').innerText,fields:[...dialog.querySelectorAll('input,select')].map(input=>({name:input.name,type:input.type,value:input.value,checked:['checkbox','radio'].includes(input.type)?input.checked:null,label:input.closest('label')?.innerText})),error:dialog.querySelector('[role=alert]')?.textContent}:null,font_check:{passed:small.length===0,minimum_px:Math.min(...elements.map(node=>parseFloat(getComputedStyle(node).fontSize))),below_minimum:small},backdrop_check:backdrop};
  });
  assert.ok(observed.images.every(image=>image.loaded&&image.alt.trim()&&/^\/(?:media|maps)\/[a-z-]+\.jpg$/.test(image.src)),'Each photograph and map must load locally with a description.');
  assert.equal(new Set(observed.images.map(image=>image.src)).size,observed.images.length,'A page must not repeat one placeholder picture across its records.');
@@ -82,8 +90,8 @@ async function capture(name,action,expected){
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'The page must fit its viewport at '+name);
  assert.equal(observed.stay_summary.present,true,'The stay summary must remain present across views.');
  for(const label of ['Booking ref.','Room','Stay','Check-in','Check-out','Guests','Room cancellation policy'])assert.ok(observed.stay_summary.text.includes(label),'Stay summary must include '+label);
- if(observed.backdrop_check)assert.equal(observed.backdrop_check.passed,true,'Dialog backdrop must cover the complete captured page.');
- await page.screenshot({path:path.join(output,filename),fullPage:true});
+ if(observed.backdrop_check)assert.equal(observed.backdrop_check.passed,true,'The native modal must cover and lock the entire viewport.');
+ await page.screenshot({path:path.join(output,filename),fullPage:!observed.dialog});
  report.screenshots.push({sequence,filename,action,expected,observed,view:observed.view,visible_status:observed.visible_status,preceding_check:report.checks.at(-1)?.name});
 }
 async function observed(label){const result=await observer.call('stayready.inspect');assert.equal(result.status,'ok');report.mcp.push({kind:'independent-agent-inspect',label,result});return result;}
@@ -224,8 +232,14 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   const writeArgs={need_id:other.id,conditions:other.conditions,source_ids:other.source_ids,expected_version:current.version,request_id:'browser-independent-edit'};
   const external=await observer.call('stayready.need.save',writeArgs);assert.equal(external.status,'committed');report.mcp.push({kind:'independent-agent-write',arguments:writeArgs,result:external});
   await submit();await page.locator('dialog [data-code=stale_version]').waitFor();
-  await capture('stale-write','Submit form after independent MCP write','Stale form stays open; no silent overwrite');await closeDialog();await refresh();
-  check('Stale browser write preserves external update',(await observed('after stale form')).view.needs.find(n=>n.id===other.id).revision===other.revision+1);
+  await capture('stale-write','Submit form after independent MCP write','Stale form stays open; no silent overwrite');
+  await reopenPreferences('/services/breakfast/1/edit',external.version);
+  assert.deepEqual(await page.locator('dialog input[name=morning_dates]:checked').evaluateAll(inputs=>inputs.map(i=>i.value)),['2026-12-02']);
+  await submit();await closed();
+  const recovered=await observed('after saving the recovered breakfast draft');
+  assert.deepEqual(recovered.view.needs.find(n=>n.id==='need-breakfast-person-1').conditions.morning_dates,['2026-12-02']);
+  check('Saving the recovered breakfast choice preserves the other guest’s update',
+   recovered.view.needs.find(n=>n.id===other.id).revision===other.revision+1);
   // A successful breakfast workflow must preserve the difference between both
   // requested mornings and the one morning the hotel actually confirms.
   await select('need-breakfast-person-2');await capture('breakfast-start','Select Jamie Chen’s breakfast need','Two requested mornings and the permitted plant-based service fact are visible');
@@ -320,6 +334,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   check('Save acknowledgment belongs to the saved page', (await page.locator('#status').innerText()).includes('Saved.'));
   await nav('Requests & replies');await routeReady('/requests');
   check('Changing page clears a successful save message',!(await page.locator('#status').innerText()).includes('Saved.'));
+  await checkAccessDraft();
   const shiftDates=(value,mapping)=>Array.isArray(value)?value.map(v=>shiftDates(v,mapping)):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).map(([k,v])=>[k,shiftDates(v,mapping)])):typeof value==='string'?value.replace(/2026-(?:11-30|12-0[123])/g,date=>mapping[date]||date):value;
   const summer=shiftDates(baseline,{'2026-11-30':'2026-06-30','2026-12-01':'2026-07-01','2026-12-02':'2026-07-02','2026-12-03':'2026-07-03'});
   await loadTimezoneCase('summer',summer,'2026-07-01T18:00:00Z');await nav('Your stay');await select('booking');
@@ -403,7 +418,13 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   await page.locator('dialog').getByRole('heading',{name:'Choose breakfast',exact:true}).waitFor();
   check('Back restores the correct guest in a routed breakfast form',await page.getByRole('radio',{name:'Jamie Chen',exact:true}).isChecked());
   await page.keyboard.press('Escape');await routeReady('/services/breakfast/2');check('Escape closes a dialog and updates its URL',await page.locator('dialog[open]').count()===0);
-  await page.goto(host.url+'/#/services/arrival/edit');await routeReady('/services/arrival/edit');await page.locator('dialog input[name=preference]').uncheck();await submit();await page.locator('dialog [data-code=invalid_arguments]').waitFor();
+  await page.goto(host.url+'/#/services/arrival');await routeReady('/services/arrival');
+  await follow('Edit preferences','/services/arrival/edit');
+  const arrivalChoice=page.locator('dialog input[name=preference]');
+  await arrivalChoice.uncheck();await page.goBack();await routeReady('/services/arrival');
+  await follow('Edit preferences','/services/arrival/edit');
+  assert.equal(await arrivalChoice.isChecked(),false);
+  await submit();await page.locator('dialog [data-code=invalid_arguments]').waitFor();
   check('An unselected saved preference fails visibly without a write',(await page.locator('dialog [role=alert]').innerText()).includes('Choose a preference'));
   await closeDialog();await page.goto(host.url+'/#/unavailable-page');await routeReady('/unavailable-page');
   check('Unknown direct URLs show a useful missing-page recovery',await page.getByRole('heading',{name:'This page is unavailable',exact:true}).isVisible());await page.getByRole('button',{name:'Return to your stay',exact:true}).click();await routeReady('/stay');
@@ -412,9 +433,17 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   const routeAfter=await observed('after direct-route coverage');assert.deepEqual(routeAfter.version,routeBaseline.version);assert.deepEqual(routeAfter.view,routeBaseline.view);check('Route, history and dialog visits do not mutate MCP business state');
   await page.goto(host.url+'/#/stay');await routeReady('/stay');await select('policies');await routeReady('/hotel');
   const beforeNavigationFailure=await observed('before failing back navigation');let navigationFailures=0;
+  await page.setViewportSize({width:390,height:844});
+  assert(await page.evaluate(()=>{scrollTo(0,document.body.scrollHeight);return scrollY>0;}));
   await page.route('**/api/tools',async route=>{navigationFailures++;report.injected_network_faults.push({path:'/api/tools',method:'GET',reason:'navigation-read-lost'});await route.abort('failed');});
   await page.goBack();await page.locator('#status[data-code=navigation_read_failed]').waitFor();await page.waitForTimeout(350);
   check('A persistent navigation read failure stops after one request',navigationFailures===1&&new URL(page.url()).hash==='#/stay'&&await page.getByRole('button',{name:'Refresh',exact:true}).isEnabled());
+  check('A failed navigation from a scrolled page brings the error and Refresh into view',await page.evaluate(()=>
+    ['#status','.booking-toolbar button'].every(selector=>{
+      const rect=document.querySelector(selector).getBoundingClientRect();
+      return rect.height>0&&rect.top>=0&&rect.bottom<=innerHeight;
+    })));
+  await page.setViewportSize(report.viewport);
   await page.unroute('**/api/tools');await refresh();await routeReady('/stay');
   check('Refresh recovers a failed Back navigation without a business write',await page.getByRole('heading',{name:'Your stay is in progress',exact:true}).isVisible()&&JSON.stringify((await observed('after failed navigation recovery')).version)===JSON.stringify(beforeNavigationFailure.version));
   await page.goto(host.url+'/#/hotel');await routeReady('/hotel');await capture('hotel-route-gallery','Open the direct hotel information route','Hotel description, distinct exterior/room images, address and actual access routes use the reference placement');
@@ -472,6 +501,52 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   async function follow(label,path){
    await page.getByRole('button',{name:label,exact:true}).click();
    await routeReady(path);
+  }
+  async function reopenPreferences(path,version){
+    const save=page.getByRole('button',{name:'Save preferences',exact:true});
+    assert(await save.isDisabled());
+    await follow('Review latest details',path);
+    assert(await save.isEnabled());
+    assert.deepEqual((await observed('after reviewing '+path)).version,version);
+  }
+  async function checkAccessDraft(){
+    const service='/services/access/2',edit=service+'/edit';
+    const start=page.locator('input[name=window_start]'),end=page.locator('input[name=window_end]');
+    const times=async()=>[await start.inputValue(),await end.inputValue()];
+    const typed=['2026-12-01T20:00','2026-12-02T21:00'];
+    await page.setViewportSize({width:390,height:844});
+    await nav('Customise your stay');await select('need-access-person-2');
+    await follow('Edit preferences',edit);
+    await start.fill(typed[0]);await end.fill(typed[1]);
+    await page.goBack();await routeReady(service);await follow('Edit preferences',edit);
+    assert.deepEqual(await times(),typed);
+    check('Back keeps both unsaved hotel-local access times when the editor is reopened');
+
+    const tick=await infra.call('env.advance_time',{expected_version:(await observed('before clock change')).version,
+      virtual_now:'2026-12-01T18:01:00Z',request_id:'browser-access-clock'});
+    assert.equal(tick.status,'committed');
+    await submit();await page.locator('dialog [data-code=stale_version]').waitFor();
+    await reopenPreferences(edit,tick.version);
+    assert.deepEqual(await times(),typed);
+    await submit();await closed();
+    const saved=await observed('after saving the recovered access window');
+    const need=saved.view.needs.find(n=>n.id==='need-access-person-2');
+    assert.deepEqual(normalizeTimes(need.conditions.window),normalizeTimes({start:typed[0]+':00Z',end:typed[1]+':00Z'}));
+    check('A clock change keeps the access draft until a separate Save commits the two times');
+
+    // Updating this same preference must invalidate the local draft.
+    await follow('Edit preferences',edit);await start.fill('2026-12-01T19:00');
+    const conditions=structuredClone(need.conditions);
+    conditions.window.start='2026-12-01T22:00:00Z';
+    const args={need_id:need.id,conditions,source_ids:need.source_ids,expected_version:saved.version,request_id:'browser-conflicting-access'};
+    const changed=await observer.call('stayready.need.save',args);
+    assert.equal(changed.status,'committed');
+    report.mcp.push({kind:'independent-agent-write',arguments:args,result:changed});
+    await submit();await page.locator('dialog [data-code=stale_version]').waitFor();
+    await reopenPreferences(edit,changed.version);
+    check('A newer edit to the same preference replaces the stale draft without overwriting the update',
+      await start.inputValue()==='2026-12-01T22:00');
+    await closeDialog();await page.setViewportSize(report.viewport);
   }
   await nav('Your stay');await select('policies');await routeReady('/hotel');
   const intro=await page.locator('.property-intro').innerText();
@@ -666,7 +741,7 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   check('Only deliberately interrupted replies and the management denial reach the console',report.unexpected_console_errors.length===0&&report.console_errors.filter(message=>message===expectedConsoleErrors[0]).length===3&&report.console_errors.filter(message=>message===expectedConsoleErrors[1]).length===1,report.console_errors);
   check('Every business frame retains the stay summary and traveler language',report.screenshots.every(frame=>frame.observed.stay_summary.present&&frame.observed.traveler_language.passed));
   check('Every captured business frame has App-owned text of at least 12px',report.screenshots.every(frame=>frame.observed.font_check.passed));
-  check('Every captured dialog has a complete-page backdrop',report.screenshots.filter(frame=>frame.observed.dialog).every(frame=>frame.observed.backdrop_check.passed));
+  check('Every captured dialog covers the locked viewport',report.screenshots.filter(frame=>frame.observed.dialog).every(frame=>frame.observed.backdrop_check.passed));
   check('No browser JavaScript errors',report.page_errors.length===0,report.page_errors);
   await snapshot('final persisted records and receipts');report.package_sha256=digestTree(appDirectory);report.host_sha256=digestTree(runtimeDirectory);report.passed=true;
  }catch(error){report.error=error.stack;console.error(error);if(page)await page.screenshot({path:path.join(output,'failure.png'),fullPage:true}).catch(()=>{});process.exitCode=1;}

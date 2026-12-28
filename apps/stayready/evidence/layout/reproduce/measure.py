@@ -89,8 +89,9 @@ async def measure(browser, out, host, urls, facts):
     async def manual(name):
         await page.evaluate("document.fonts.ready")
         await page.evaluate("Promise.all([...document.images].map(img => img.decode()))")
+        modal = await page.locator("dialog[open]").count()
         await page.screenshot(path=str(out / "manual" / (name + "-stayready.jpg")),
-                              full_page=True, animations="disabled", type="jpeg", quality=92)
+                              full_page=not modal, animations="disabled", type="jpeg", quality=92)
 
     await page.goto(urls["url"] + "/#/services/arrival/change")
     await button("Send to hotel").wait_for()

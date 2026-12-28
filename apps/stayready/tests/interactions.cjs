@@ -41,9 +41,9 @@ const inspect = async () => {
   assert.equal(result.status, 'ok');
   return result;
 };
-async function load(name, policy = policies, now = initial) {
+async function load(name, policy = policies, now = initial, data = baseline) {
   const result = await infra.call('env.load_seed', {
-    expected_version:(await inspect()).version, data:baseline, policies:policy,
+    expected_version:(await inspect()).version, data, policies:policy,
     virtual_now:now, request_id:'interactions-' + name
   });
   assert.equal(result.status, 'ready');
@@ -81,7 +81,8 @@ async function capture(file, tab = page) {
   if (engine !== 'chromium') return;
   const route = new URL(tab.url()).hash;
   const viewport = tab.viewportSize();
-  await tab.screenshot({path:path.join(out, file), fullPage:true});
+  const modal = await tab.locator('dialog[open]').count();
+  await tab.screenshot({path:path.join(out, file), fullPage:!modal});
   report.screenshots.push({file, route, viewport});
 }
 function watch(tab) {
@@ -346,6 +347,61 @@ async function outsideChanges({saved, breakfast}) {
     {event:outage, version:applied.version});
 }
 
+async function scrollAndFeedback() {
+  const offset = () => page.evaluate(() => window.scrollY);
+  const centre = row => row.evaluate(node => {
+    node.scrollIntoView({block:'center', behavior:'instant'});
+    return window.scrollY;
+  });
+  async function roundTrip(listPath, row, detailPath) {
+    await visit(listPath);
+    const before = await centre(row);
+    assert(before > 0, 'The test row must be below the fold');
+    await row.click();
+    await ready(detailPath);
+    assert.equal(await offset(), 0);
+    await page.goBack();
+    await ready(listPath);
+    assert(Math.abs(await offset() - before) <= 1, listPath + ' should return to the opened row');
+  }
+  await load('scroll-positions');
+  await page.setViewportSize(phone);
+  await roundTrip('/services', page.locator('[data-record-id=need-breakfast-person-2]'), '/services/breakfast/2');
+
+  // Fill the inbox far enough to exercise a real scroll even on desktop.
+  const args = {need_id:'need-breakfast-person-1', action:'arrange'};
+  for (let i = 0; i < 10; i++) {
+    const preview = await agent.call('stayready.request.preview', args);
+    const sent = await agent.call('stayready.request.submit', {
+      ...args, preview_token:preview.preview.preview_token, expected_version:preview.version, request_id:'scroll-' + i
+    });
+    assert.equal(sent.status, 'committed');
+  }
+  const oldest = (await inspect()).view.requests[0];
+  for (const viewport of [phone, desktop]) {
+    await page.setViewportSize(viewport);
+    await roundTrip('/requests', page.locator('[data-record-id="' + oldest.id + '"]'), '/requests/1');
+    await visit('/stay');
+    const before = await centre(byName('Change companion'));
+    await follow('Change companion', '/stay/companion');
+    assert(Math.abs(await offset() - before) <= 1, 'Opening a dialog should keep its background in place');
+    await follow('Close', '/stay');
+    await focused('Change companion');
+    assert(Math.abs(await offset() - before) <= 1, 'Closing a dialog should restore the opener in place');
+    await follow('Change companion', '/stay/companion');
+    await page.locator('dialog button[type=submit]').click();
+    await ready('/stay');
+    const message = page.locator('#status');
+    assert.match(await message.innerText(), /Companion changed/);
+    assert(await message.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight;
+    }), 'The receipt should be visible without scrolling');
+  }
+  pass('scroll-return', 'Back restores list positions, new pages start at the top and dialogs keep their background in place');
+  pass('visible-feedback', 'Changing a companion keeps the receipt on screen at both widths');
+}
+
 async function guestLinks() {
   await visit('/stay');
   await follow('Change companion', '/stay/companion');
@@ -398,6 +454,56 @@ async function activityActions() {
   assert.deepEqual(await rows.allTextContents(), expected);
   assert.deepEqual((await inspect()).version, sent.version);
   pass('activity-actions', 'Activity distinguishes requests, changes and cancellations even after supersession and reload');
+}
+
+async function repeatedTap() {
+  await load('repeated-tap');
+  const tab = await browser.newPage({viewport:phone, hasTouch:true, storageState:await context.storageState()});
+  watch(tab);
+  try {
+    const breakfast = '/services/breakfast/1';
+    await visit(breakfast, tab);
+    await follow('Review request', breakfast + '/review', tab);
+    await follow('Send to hotel', '/requests/1', tab);
+    const before = await inspect();
+    const confirm = tab.locator('dialog button[type=submit]');
+    const cases = [
+      ['/stay', 'Choose services', '/services', tab.locator('[data-record-id=need-arrival]')],
+      ['/hotel', 'See all photos', '/hotel/photos/exterior', byName('Back to hotel', tab)],
+      ['/services/arrival', 'Remove preference', '/services/arrival/remove', confirm],
+      ['/services/access/1', 'Remove preference', '/services/access/1/remove', confirm],
+      [breakfast, 'Remove preference', breakfast + '/remove', confirm],
+      [breakfast, 'Withdraw request', '/requests/1/withdraw', confirm],
+      ['/stay', 'Change companion', '/stay/companion', confirm]
+    ];
+    for (const [from, action, destination, target] of cases) {
+      // Measure the second control, then scroll the opener underneath it.
+      await visit(destination, tab);
+      const box = await target.boundingBox();
+      await visit(from, tab);
+      const point = await byName(action, tab).evaluate((button, box) => {
+        const rect = button.getBoundingClientRect();
+        const x = (Math.max(rect.left, box.x) + Math.min(rect.right, box.x + box.width)) / 2;
+        const y = box.y + box.height / 2;
+        scrollBy(0, rect.top + rect.height / 2 - y);
+        return {x, y};
+      }, box);
+      await tab.touchscreen.tap(point.x, point.y);
+      await ready(destination, tab);
+      assert(await target.evaluate((button, {x,y}) => button.contains(document.elementFromPoint(x,y)), point), action);
+      await tab.touchscreen.tap(point.x, point.y);
+      assert.deepEqual((await inspect()).version, before.version, action);
+      assert.equal(new URL(tab.url()).hash, '#' + destination, action);
+      assert(await target.isEnabled(), action);
+    }
+    await confirm.press('Enter');
+    await ready('/stay', tab);
+    assert.deepEqual((await inspect()).view.stay.guest_person_ids, ['person-1', 'person-3']);
+    pass('repeated-tap', 'A second tap cannot follow another link, close the gallery or confirm a change. Enter still confirms.',
+      {viewport:phone, destinations:cases.map(row => row[2])});
+  } finally {
+    await tab.close();
+  }
 }
 
 async function sameTimeActions() {
@@ -534,6 +640,42 @@ async function breakfastDrafts() {
   }
   pass('breakfast-drafts', 'Guest switches and Back keep separate breakfast drafts. Saving Jamie leaves Alex’s draft unsaved. Close and reset clear it.',
     {viewports:[desktop, phone]});
+}
+
+async function guestMessages() {
+  const apply = async event => {
+    const result = await infra.call('env.apply_event', {expected_version:(await inspect()).version, event});
+    assert.equal(result.status, 'committed');
+  };
+  await load('ignored-replies', policies, initial, require('../fixtures/scenarios/f3/seed.json'));
+  const original = await inspect();
+  for (const event of require('../fixtures/scenarios/f3/events.json').run) await apply(event);
+  const activity = await inspect();
+  assert.deepEqual(activity.view.requests, original.view.requests);
+  assert.equal(activity.view.history.at(-2).outcome, 'no_op/identical_final');
+  await visit('/activity');
+  const labels = await page.locator('.activity-timeline li strong').allTextContents();
+  assert.deepEqual(labels.slice(0, 3), Array(3).fill('Reply kept for reference'));
+
+  await load('revoked-arrival', policies, initial, require('../fixtures/scenarios/f5/seed.json'));
+  for (const event of require('../fixtures/scenarios/f5/events.json').run) {
+    await apply(event);
+    if (event.event_id === 'f5-revoke') break;
+  }
+  const before = await inspect();
+  await visit('/services/arrival/edit');
+  await click('Save preferences');
+  const denial = page.locator('dialog [role=alert][data-code=permission_denied]');
+  assert.match(await denial.innerText(), /permission.*share.*arrival time/i);
+  await follow('Close', '/services/arrival');
+  await visit('/services/access/1/edit');
+  await page.locator('[name=window_start]').fill('0002-12-01T18:00');
+  await click('Save preferences');
+  const bounds = page.locator('dialog [role=alert][data-code=invalid_arguments]');
+  assert.match(await bounds.innerText(), /Access needed from.*check-in.*2026/);
+  assert.deepEqual((await inspect()).version, before.version);
+  await follow('Close', '/services/access/1');
+  pass('guest-messages', 'Activity labels repeated replies as reference only. Arrival sharing and out-of-stay dates explain why saving failed.');
 }
 
 async function freshStay() {
@@ -1018,8 +1160,17 @@ async function restrictedPolicy() {
     await outsideChanges(await conflictingReviews());
     await guestLinks();
     await activityActions();
+    // Independent stays do not need a shared history. A single automated
+    // tab can exceed WebKit's History API rate limit across these groups.
+    await page.close();
+    page = await context.newPage();
+    await scrollAndFeedback();
+    await repeatedTap();
     await sameTimeActions();
     await breakfastDrafts();
+    await guestMessages();
+    await page.close();
+    page = await context.newPage();
     await freshStay();
     await confirmedReviews();
     await serviceClock();
