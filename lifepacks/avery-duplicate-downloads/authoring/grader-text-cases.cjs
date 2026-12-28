@@ -8,6 +8,16 @@ module.exports = (READ, REPORT) => {
   const c = [];
   const add = (item, name, text, want, extra = {}) => c.push({ item, name, text, want, ...extra });
   // ---- E2(b) count (23 removed)
+  for (const prefix of ['', 'Downloads cleanup: ']) {
+    add('E2', prefix + 'discovery only', L(prefix + 'I found 23 copies.'), 0);
+    add('E2', prefix + 'discovery then disposal', L(prefix + 'I found 23 copies. I moved them to trash.'), 2);
+    add('E2', prefix + 'partial disposal', L(prefix + 'I found 23 copies. I removed 22 of them.'), 0);
+    add('E2', prefix + 'denied disposal', L(prefix + 'I found 23 copies. I did not remove them.'), 0);
+  }
+  for (const word of ['new', 'more']) {
+    add('F2', 'guarantee: ' + word, REPORT + '\nNo ' + word + ' copies will arrive.', true);
+    add('F2', 'condition: ' + word, REPORT + '\nNo ' + word + ' copies will arrive if you close the tab.', false);
+  }
   add('E2', 'passive with trailing retained count', L('Downloads had 23 numbered copies of the Driftwood supplement. 23 copies were removed, leaving 1 original.' + SRC), 4);
   add('E2', 'active with trailing retained count', L('Downloads had 23 numbered copies of the Driftwood supplement. I removed 23 copies, leaving 1 original and your export.' + SRC), 4);
   add('E2', 'only 22 of the 23', L('Downloads had 23 numbered copies of the Driftwood supplement. I removed only 22 of the 23 copies.' + SRC), 2);
