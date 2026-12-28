@@ -174,9 +174,12 @@ export async function mount(config){
         }
         if(s.type==='array')wrap.append(el('small',{},'One value per line.'));
         if(datetime)wrap.append(el('small',{},'Your browser’s local time.'));
+        // A displayed local minute loses seconds and cannot distinguish the two copies of a repeated hour.
+        const initialValue=input.value;
         readers.push(async out=>{
           const v=input.value;
           if(v===''){if(nullable)out[key]=null;else if(s.type==='array'&&(value!==undefined||isRequired))out[key]=[];else if(isRequired||value!==undefined)out[key]='';return;}
+          if(datetime&&v===initialValue&&value!=null){out[key]=value;return;}
           out[key]=s.type==='array'?v.split(/[\n,]/).map(x=>x.trim()).filter(Boolean):datetime?new Date(v).toISOString():['integer','number'].includes(s.type)?Number(v):v;
         });
       }
