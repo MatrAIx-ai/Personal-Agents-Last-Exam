@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Mira's note 'Runner info', the 'Team Northside 2027' group chat messages of February 3, 2027, Mira's message thread with Dana Whitfield (February 20-21, 2027), the emails from Lakeshore Marathon of January 3, 2028 and Dana Whitfield of January 5, 2028, and the email from the Halvorsen Fellowship office of August 16, 2027.
