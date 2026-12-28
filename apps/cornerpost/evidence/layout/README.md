@@ -12,11 +12,11 @@
 
 | Pair name | Cornerpost route | Reference `yelp.com` page | Candidate measured | Reference status |
 | --- | --- | --- | --- | --- |
-| `home` | `/` | `https://www.yelp.com/` | Yes (`candidate.json`) | Measured from a logged-out `yelp.com` MHTML capture (HTTP 200, `1280x900`); score **0.84** |
-| `search` | `/search?category=auto_transport_moving` | `https://www.yelp.com/search?find_desc=Movers&find_loc=Seattle%2C+WA` (map excluded per approved scope) | Yes (`candidate.json`) | Measured from a logged-out `yelp.com` MHTML capture (HTTP 200, `1280x900`); score **0.53** |
-| `place` | `/places/pl-01` | `https://www.yelp.com/biz/kangaroo-movers-seattle-2` (recommended reviews & Q&A) | Yes (`candidate.json`) | Measured from a logged-out `yelp.com` MHTML capture (HTTP 200, `1280x900`); score **0.58** |
-| `not_recommended` | `/places/pl-01/not-recommended` | `https://www.yelp.com/not_recommended_reviews/kangaroo-movers-seattle-2` ("not currently recommended" reviews) | Yes (`candidate.json`) | Measured from a logged-out `yelp.com` MHTML capture (HTTP 200, `1280x900`); score **0.69** |
-| `reviewer` | `/reviewers/u-001` | Public `yelp.com/user_details` reviewer profile page | Yes (`candidate.json`) | Measured from a logged-out `yelp.com` MHTML capture (HTTP 200, `1280x900`); score **0.66** |
+| `home` | `/` | `https://www.yelp.com/` | Yes (`candidate.json`) | Measured from a logged-out `yelp.com` MHTML capture (HTTP 200, `1280x900`); score **0.90** |
+| `search` | `/search?category=auto_transport_moving` | `https://www.yelp.com/search?find_desc=Movers&find_loc=Seattle%2C+WA` (map excluded per approved scope) | Yes (`candidate.json`) | Measured from a logged-out `yelp.com` MHTML capture (HTTP 200, `1280x900`); score **0.82** |
+| `place` | `/places/pl-01` | `https://www.yelp.com/biz/kangaroo-movers-seattle-2` (recommended reviews & Q&A) | Yes (`candidate.json`) | Measured from a logged-out `yelp.com` MHTML capture (HTTP 200, `1280x900`); score **0.88** |
+| `not_recommended` | `/places/pl-01/not-recommended` | `https://www.yelp.com/not_recommended_reviews/kangaroo-movers-seattle-2` ("not currently recommended" reviews) | Yes (`candidate.json`) | Measured from a logged-out `yelp.com` MHTML capture (HTTP 200, `1280x900`); score **0.76** |
+| `reviewer` | `/reviewers/u-001` | Public `yelp.com/user_details` reviewer profile page | Yes (`candidate.json`) | Measured from a logged-out `yelp.com` MHTML capture (HTTP 200, `1280x900`); score **0.77** |
 
 ## Documented N/A views (3 sign-in-only views, approved on PR #66)
 
@@ -34,18 +34,18 @@ Reference pages were captured on 2026-12-21 (UTC) from a logged-out Chrome sessi
 
 **Redaction.** The reference pages show real Yelp users' names, profile photos and review text. All five reference screenshots in [`shots-ref/`](shots-ref/) and in [`report/shots/`](report/shots/) are therefore Gaussian-blurred before commit, so only the page structure remains visible. The layout facts in `reference.json` were measured on the original, unblurred captures, and `reference.json` records no user content. Raw MHTML captures stay outside the repository.
 
-**Reviewer page caveat.** `reviewer` was captured while Yelp showed a "Sign in to Yelp" dialog over the profile (the dialog and the greyed backdrop are part of the measured page). Its score of 0.66 therefore compares Cornerpost's reviewer profile with a page that is partly covered; treat it as the weakest of the five references.
+**Reviewer page caveat.** `reviewer` was captured while Yelp showed a "Sign in to Yelp" dialog over the profile (the dialog and the greyed backdrop are part of the measured page). Its score of 0.77 therefore compares Cornerpost's reviewer profile with a page that is partly covered; treat it as the weakest of the five references.
 
 | Pair | Score |
 | --- | --- |
-| `home` | 0.84 |
-| `not_recommended` | 0.69 |
-| `reviewer` | 0.66 |
-| `place` | 0.58 |
-| `search` | 0.53 |
-| **Average (5 pages)** | **0.66** (pass mark 0.50: pass) |
+| `home` | 0.90 |
+| `not_recommended` | 0.76 |
+| `reviewer` | 0.77 |
+| `place` | 0.88 |
+| `search` | 0.82 |
+| **Average (5 pages)** | **0.83** (pass mark 0.50: pass) |
 
-`layout_compare.py` also notes that `place`, `reviewer` and `search` are each slightly more alike another reference page than their own. The pairs are the intended page types (see the table above); the cause is that all three are list-and-card pages with a similar column structure. The lowest pair is `search` (0.53): Yelp's result page carries a map and ad rows that are excluded from the approved scope.
+Search shows up to four businesses in the current sort order above the full results. Weekly hours expand in place. The reference includes a map and sponsored listings outside the approved scope, so Cornerpost's results are shorter. Business pages put contact details beside the listing and keep review actions with the author. The largest remaining gap is the other reviews page, where Cornerpost shows reviewer initials and moderation controls alongside the text.
 
 ## Re-run
 

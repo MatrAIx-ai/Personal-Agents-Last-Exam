@@ -361,6 +361,10 @@ test('Full 2025-2026 evaluation dataset (data/seed.json) loads and renders clean
     await page.route('**/photos/credits.json', route => route.fulfill({ json: { photos: [] } }));
     await page.goto(host.url + '/places/pl-01', { waitUntil: 'networkidle' });
     assert.equal(await page.locator('.cp-photo-strip img').count(), 0);
+    assert.equal(await page.locator('.cp-photo-strip button').count(), 0);
+    await page.goto(host.url + '/search', { waitUntil: 'networkidle' });
+    assert.equal(await page.locator('.cp-compare-card img').count(), 0);
+    assert.equal(await page.locator('.cp-compare-card').getByText('No photo available').count(), 4);
     assert.doesNotMatch(await page.innerText('body'), /\b(null|undefined|NaN)\b/);
     assert.equal(await page.title(), (await page.innerText('h1')).trim() + ' — Cornerpost');
   });
@@ -556,5 +560,103 @@ test('draft search text survives sorting and focus without changing the submitte
     await page.waitForURL(/rq=Enclosed/);
     await page.waitForLoadState('networkidle');
     assert.equal(await search.inputValue(), 'Enclosed');
+  });
+});
+
+test('Compare the current search order, jump to a listing and retain hours across refreshes', async () => {
+  await withSession(async ({ page, infra, agent }) => {
+    await require('./evaluation-seed.cjs')(infra);
+    await page.locator('.cp-categories a').first().click();
+    const cards = page.locator('.cp-compare-card');
+    await cards.first().waitFor();
+    const expected = (await agent.call('cornerpost.places.search', {
+      category: 'auto_transport_moving', sort: 'name', limit: 8, offset: 0,
+    })).places;
+    const before = await page.locator('h1').elementHandle();
+    await page.getByLabel('Sort results').selectOption('name');
+    await page.waitForFunction(h => !h.isConnected, before);
+    assert.deepEqual(await cards.locator('.cp-compare-name').allTextContents(), expected.slice(0, 4).map(p => p.name));
+    const place = expected[2];
+    const card = cards.nth(2);
+    assert.deepEqual(await card.locator('.cp-weekend span').allTextContents(), ['Sat', place.hours.sat, 'Sun', place.hours.sun]);
+    await card.getByRole('button').press('Enter');
+    const row = page.locator('.cp-result-row').nth(2);
+    assert.equal(await page.locator(':focus').innerText(), place.name);
+    assert.ok((await row.boundingBox()).y >= (await page.locator('header').boundingBox()).height);
+    await row.locator('summary').click();
+    assert.deepEqual(await row.locator('td').allTextContents(), ['mon','tue','wed','thu','fri','sat','sun'].map(d => place.hours[d]));
+    await page.locator('.cp-compare summary').click();
+    const old = await row.elementHandle();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(r => !r.isConnected, old);
+    assert.equal(await row.locator('table').isVisible(), true);
+    assert.equal(await cards.first().isVisible(), false);
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    const oldForPrice = await row.elementHandle();
+    await page.getByLabel('Filter by price').selectOption(place.price_tier);
+    await page.waitForFunction(r => !r.isConnected, oldForPrice);
+    const names = await page.locator('.cp-result-name').allTextContents();
+    assert.ok(names.includes(place.name));
+    assert.equal(await cards.first().isVisible(), false);
+    assert.ok(names.length >= 2);
+    await page.locator('.cp-compare summary').press('Enter');
+    assert.deepEqual(await cards.locator('.cp-compare-name').allTextContents(), names.slice(0, 4));
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.fill('input[name="q"]', 'No matching business anywhere');
+    await page.click('.cp-search-btn');
+    await page.getByText(/No businesses matched/).waitFor();
+    assert.equal(await page.locator('.cp-compare').count(), 0);
+  });
+});
+
+test('Keyboard photo preview and review shortcut work on a narrow business page', async () => {
+  await withSession(async ({ page, host, infra }) => {
+    await require('./evaluation-seed.cjs')(infra);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(host.url + '/places/pl-01', { waitUntil: 'networkidle' });
+    const thumb = page.locator('.cp-photo-strip button').nth(1);
+    await thumb.press('Enter');
+    const dialog = page.getByRole('dialog');
+    assert.equal(await dialog.locator('img').getAttribute('src'), await thumb.locator('img').getAttribute('src'));
+    assert.equal(await dialog.locator('p').first().innerText(), await thumb.locator('img').getAttribute('alt'));
+    assert.doesNotMatch(await dialog.innerText(), /\b(null|undefined)\b/);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'detached' });
+    assert.ok(await thumb.evaluate(node => node === document.activeElement));
+    await page.locator('.cp-review-jump').press('Enter');
+    assert.equal(await page.locator(':focus').innerText(), 'Recommended Reviews');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  });
+});
+
+test('Every page of other reviews and reviewer activity matches the evaluation seed in order', async () => {
+  await withSession(async ({ page, host, infra, agent }) => {
+    await require('./evaluation-seed.cjs')(infra);
+    const other = await agent.call('cornerpost.reviews.list', {
+      place_id: 'pl-01', section: 'not_recommended', sort: 'newest', limit: 50,
+    });
+    const profile = await agent.call('cornerpost.reviewers.get', { reviewer_id: 'u-001', limit: 50 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [route, reviews] of [
+      ['/places/pl-01/not-recommended?sort=newest', other.reviews],
+      ['/reviewers/u-001', profile.reviewer.reviews],
+    ]) {
+      await page.goto(host.url + route, { waitUntil: 'networkidle' });
+      const ids = () => page.locator('.cp-review-card').evaluateAll(nodes => nodes.map(n => n.dataset.reviewId));
+      const previous = page.getByRole('button', { name: 'Previous' });
+      const next = page.getByRole('button', { name: 'Next' });
+      assert.ok(await previous.isDisabled());
+      const first = await ids();
+      assert.equal(first.length, 10);
+      await next.click();
+      await page.getByText('Page 2 of 2').waitFor();
+      assert.ok(await next.isDisabled());
+      assert.deepEqual(first.concat(await ids()), reviews.map(r => r.review_id));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      await previous.click();
+      await page.getByText('Page 1 of 2').waitFor();
+      assert.deepEqual(await ids(), first);
+    }
   });
 });

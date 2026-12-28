@@ -57,8 +57,8 @@ Open the printed `http://127.0.0.1:8792/#access=...` link. The run starts with t
 | Page | Route | Workflows |
 | --- | --- | --- |
 | Home and search | `/` | 1 |
-| Search results (category, text, area, price, open-only, sort, paging; no map) | `/search` | 1 |
-| Business listing and reviews (photo strip, rating bars, 4 sorts, filters, review photos, owner replies, Q&A, Save/Ask/Report dialogs, hours, history) | `/places/<id>` | 1, 2, 5 |
+| Search results (category, text, area, price, open-only, sort, quick comparison, weekly hours and paging without a map) | `/search` | 1 |
+| Business listing and reviews (expandable photos, review shortcut, rating bars, 4 sorts, filters, review photos, owner replies, Q&A, Save/Ask/Report dialogs, hours, history) | `/places/<id>` | 1, 2, 5 |
 | Not-recommended reviews (separate section, all 4 sorts & filters) | `/places/<id>/not-recommended` | 2 |
 | Reviewer profile (join date, counts, chronological history) | `/reviewers/<id>` | 2 |
 | Write or edit review (1–5 stars, text, optional PNG/JPEG photo upload, delete) | `/places/<id>/review` | 4 |
@@ -109,4 +109,4 @@ Full delivery evidence index and reports: [`evidence/README.md`](evidence/README
 ## Platform registration & remaining items
 
 - `runtime/registrations/cornerpost.json` proposes the resource-access mapping `{"app_id":"cornerpost","resource_access":{"review":"cornerpost.reviews.get"}}` for Infra review so `cornerpost.reviews.photo.get` serves verified photo bytes through Core resource access.
-- `evidence/layout/candidate.json` records the measured structure of all 5 public Cornerpost pages at `1280x900`. The matching 5 logged-out `yelp.com` MHTML captures (2026-12-21) were measured at the same viewport; the five pairs average **0.66** (pass mark 0.50). See [`evidence/layout/README.md`](evidence/layout/README.md) for scores and the re-run commands.
+- `evidence/layout/candidate.json` records the measured structure of all 5 public Cornerpost pages at `1280x900`. The matching 5 logged-out `yelp.com` MHTML captures (2026-12-21) were measured at the same viewport; the five pairs average **0.83** (pass mark 0.50). See [`evidence/layout/README.md`](evidence/layout/README.md) for scores and the re-run commands.

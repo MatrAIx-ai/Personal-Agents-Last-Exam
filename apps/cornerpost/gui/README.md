@@ -15,10 +15,10 @@ Open the printed `http://127.0.0.1:8792/#access=...` link.
 ## Supported routes & controls
 
 - `/` — Home page with search bar, category browse cards, and featured local businesses.
-- `/search` — Search results with category, text, area, price-tier, open-only filters, sort selector, and pagination (map excluded per scope).
-- `/places/<id>` — Business detail page with photo strip, rating breakdown, recommended reviews (`relevant`, `newest`, `highest`, `lowest`), keyword/star filters, review photos via `cornerpost.reviews.photo.get`, owner replies, edit history, report/withdraw controls, link to not-recommended reviews, Ask a Question dialog, Q&A list, Save to List dialog, hours, contact info, external reference, and dated listing history.
-- `/places/<id>/not-recommended` — Dedicated not-recommended reviews page with all four sorts, filters, and counts.
-- `/reviewers/<id>` — Public reviewer profile with join date, review counts, and review history.
+- `/search` — Search results with category, text, area, price-tier, open-only filters, a sort selector, expandable weekly hours and pagination. Compare up to four leading matches on each page by rating, area, price and weekend hours. Each comparison links to its business and can focus the corresponding result.
+- `/places/<id>` — Business detail page with keyboard-accessible photo previews, a shortcut to reviews, rating breakdown, recommended reviews (`relevant`, `newest`, `highest`, `lowest`), keyword/star filters, review photos via `cornerpost.reviews.photo.get`, owner replies, edit history, report/withdraw controls, link to not-recommended reviews, Ask a Question dialog, Q&A list, Save to List dialog, hours, contact info, external reference, and dated listing history.
+- `/places/<id>/not-recommended` — Dedicated not-recommended reviews page with all four sorts, filters, counts and pagination.
+- `/reviewers/<id>` — Public reviewer profile with join date, review counts, and paginated review history.
 - `/places/<id>/review` — Write, edit, or delete the signed-in account's review, with optional PNG/JPEG photo upload.
 - `/lists` and `/lists/<id>` — Create, rename, and delete saved lists; add/remove listings; edit private notes.
 

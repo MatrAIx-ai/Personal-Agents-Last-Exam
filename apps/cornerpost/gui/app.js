@@ -479,7 +479,9 @@ function renderHeader(currentPath, initialQuery = '', initialArea = '') {
             )
           : null
       )
-    )
+    ),
+    el('nav', { class: 'cp-categories', 'aria-label': 'Browse by category' },
+      ...CATEGORY_CARDS.map(c => link('/search?category=' + c.id, {}, c.title)))
   );
 }
 
@@ -532,12 +534,12 @@ function loadReviewPhotoInto(imgEl, reviewId, photoId) {
     });
 }
 
-function openPhotoLightbox(src, caption, credit) {
+function openPhotoLightbox(src, caption, credit, title = 'Review Photo') {
   const dlg = el(
     'dialog',
-    { class: 'cp-dialog', 'aria-label': 'Review photo' },
+    { class: 'cp-dialog', 'aria-label': title },
     el('div', { class: 'cp-dialog-head' },
-      el('h2', {}, 'Review Photo'),
+      el('h2', {}, title),
       el('button', { type: 'button', class: 'cp-btn sm', onclick: () => dlg.close() }, 'Close')
     ),
     el('img', { src, alt: caption || 'Review photo', class: 'cp-lightbox-img' }),
@@ -645,40 +647,26 @@ function renderReviewCard(review, { showPlaceLink = false, onReport, onWithdrawR
     }
   }
 
+  const byline = showPlaceLink
+    ? el('div', { class: 'cp-review-rating-line' },
+        link('/places/' + encodeURIComponent(review.place_id), { class: 'cp-author-name' }, review.place_name),
+        el('span', {}, `· ${categoryLabel(review.place_category)} · ${review.place_area}`),
+        !review.recommended ? el('span', { class: 'cp-pill warn' }, 'Not recommended') : null)
+    : el('div', { class: 'cp-review-author' },
+        el('span', { class: 'cp-avatar', 'aria-hidden': 'true' }, initials(review.reviewer.display_name)),
+        el('div', {},
+          link('/reviewers/' + encodeURIComponent(review.reviewer.reviewer_id), { class: 'cp-author-name' }, review.reviewer.display_name),
+          el('div', { class: 'cp-author-meta' },
+            `${review.reviewer.area} · ${review.reviewer.review_count} review${review.reviewer.review_count === 1 ? '' : 's'} · Joined ${formatMonthYear(review.reviewer.joined_at)}`)));
+
   return el(
     'article',
     { class: 'cp-review-card', 'data-review-id': review.review_id },
-    el(
-      'div',
-      { class: 'cp-review-author-row' },
-      el(
-        'div',
-        { class: 'cp-review-author' },
-        el('span', { class: 'cp-avatar', 'aria-hidden': 'true' }, initials(review.reviewer.display_name)),
-        el(
-          'div',
-          {},
-          link('/reviewers/' + encodeURIComponent(review.reviewer.reviewer_id), { class: 'cp-author-name' }, review.reviewer.display_name),
-          el(
-            'div',
-            { class: 'cp-author-meta' },
-            `${review.reviewer.area} · ${review.reviewer.review_count} review${review.reviewer.review_count === 1 ? '' : 's'} · Joined ${formatMonthYear(review.reviewer.joined_at)}`
-          )
-        )
-      ),
+    el('div', { class: 'cp-review-author-row' },
+      byline,
       review.is_mine && onEditMine
         ? link('/places/' + encodeURIComponent(review.place_id) + '/review', { class: 'cp-btn sm' }, 'Edit / Delete your review')
-        : null
-    ),
-    showPlaceLink
-      ? el(
-          'div',
-          { class: 'cp-review-rating-line' },
-          link('/places/' + encodeURIComponent(review.place_id), { class: 'cp-author-name' }, review.place_name),
-          el('span', {}, `· ${categoryLabel(review.place_category)} · ${review.place_area}`),
-          !review.recommended ? el('span', { class: 'cp-pill warn' }, 'Not recommended') : null
-        )
-      : null,
+        : reportControl),
     el(
       'div',
       { class: 'cp-review-rating-line' },
@@ -690,8 +678,7 @@ function renderReviewCard(review, { showPlaceLink = false, onReport, onWithdrawR
     el('p', { class: 'cp-review-text' }, review.text),
     photosWrap,
     editDetails,
-    ownerReply,
-    reportControl ? el('div', { class: 'cp-review-foot' }, reportControl) : null
+    ownerReply
   );
 }
 
@@ -1010,6 +997,57 @@ async function renderHome() {
   return el('div', {}, hero, catGrid, featuredGrid);
 }
 
+function currentPage(params) {
+  const n = Number(params.get('page'));
+  return Number.isSafeInteger(n) && n > 0 ? n : 1;
+}
+
+function pagination({ page, limit, total, count, label, onPage }) {
+  const pages = Math.max(1, Math.ceil(total / limit));
+  const offset = (page - 1) * limit;
+  return el('nav', { class: 'cp-pager', 'aria-label': 'Pages of ' + label },
+    el('span', {}, count ? `Showing ${offset + 1}–${offset + count} of ${total} ${label}` : `No ${label} on this page`),
+    el('div', { class: 'cp-banner-actions' },
+      el('button', { type: 'button', class: 'cp-btn sm', disabled: page <= 1,
+        onclick: () => onPage(Math.min(page - 1, pages)) }, 'Previous'),
+      el('span', {}, `Page ${page} of ${pages}`),
+      el('button', { type: 'button', class: 'cp-btn sm', disabled: page >= pages,
+        onclick: () => onPage(page + 1) }, 'Next')));
+}
+
+function weeklyHours(place) {
+  return el('table', { class: 'cp-hours-table', 'aria-label': 'Hours for ' + place.name },
+    ...Object.entries(DAY_LABELS).map(([day, label]) =>
+      el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, place.hours[day] || 'Closed'))));
+}
+
+// Compare the leading matches in the current page's order, without additional tool calls.
+function compareMatches(places, rows) {
+  if (places.length < 2) return null;
+  const matches = places.slice(0, 4);
+  return el('details', { class: 'cp-compare', open: matchMedia('(min-width: 961px)').matches, 'data-panel': 'comparison' },
+    el('summary', {}, `Compare ${matches.length === places.length ? '' : 'the first '}${matches.length} businesses`),
+    el('div', { class: 'cp-compare-grid' }, ...matches.map((place, i) =>
+      el('article', { class: 'cp-compare-card' },
+        coverLink(place, 'cp-compare-photo'),
+        el('div', { class: 'cp-compare-body' },
+          link('/places/' + encodeURIComponent(place.place_id), { class: 'cp-compare-name' }, place.name),
+          starWidget(place.rating_average, { showNum: true, countText: `(${place.review_count})` }),
+          el('span', {}, `${place.price_tier} · ${place.area}`),
+          el('div', { class: 'cp-weekend' },
+            el('span', {}, 'Sat'), el('span', {}, place.hours.sat || 'Closed'),
+            el('span', {}, 'Sun'), el('span', {}, place.hours.sun || 'Closed')),
+          el('button', { type: 'button', class: 'cp-btn sm', 'aria-label': 'Show listing for ' + place.name,
+            onclick: () => {
+              rows[i].querySelector('.cp-result-name').focus({ preventScroll: true });
+              rows[i].scrollIntoView({ block: 'start' });
+            }
+          }, 'Show listing')
+        )
+      )
+    )));
+}
+
 // 2. SEARCH RESULTS (/search)
 async function renderSearch(params) {
   const category = params.get('category') || '';
@@ -1018,7 +1056,7 @@ async function renderSearch(params) {
   const price = params.get('price') || '';
   const openOnly = params.get('open') === '1';
   const sort = params.get('sort') || 'rating';
-  const page = Math.max(1, Number(params.get('page') || 1));
+  const page = currentPage(params);
   const limit = 8;
   const offset = (page - 1) * limit;
 
@@ -1069,7 +1107,6 @@ async function renderSearch(params) {
     el('h2', {}, 'Filters'),
     filterGroup('Category', catSel),
     filterGroup('Price', priceSel),
-    filterGroup('Sort By', sortSel),
     el('div', { class: 'cp-filter-group' }, el('label', { class: 'cp-check-row', for: 'cp-open-only' }, openChk, 'Open businesses only')),
     (category || query || area || price || openOnly)
       ? el('button', { type: 'button', class: 'cp-btn sm', onclick: () => navigate('/search') }, 'Clear all filters')
@@ -1115,6 +1152,8 @@ async function renderSearch(params) {
               p.claimed ? el('span', { class: 'cp-pill claimed' }, 'Claimed') : null
             ),
             el('p', { class: 'cp-result-desc' }, p.description),
+            el('details', { class: 'cp-result-hours', 'data-panel': 'hours-' + p.place_id },
+              el('summary', {}, 'Weekly hours'), weeklyHours(p)),
             el(
               'div',
               { class: 'cp-result-foot' },
@@ -1130,30 +1169,21 @@ async function renderSearch(params) {
       })
     : [el('div', { class: 'cp-boot' }, 'No businesses matched these filters. Try clearing a filter or searching another area.')];
 
-  const totalPages = Math.max(1, Math.ceil(res.total / limit));
-  const pager = el(
-    'div',
-    { class: 'cp-pager' },
-    el('span', {}, `Showing ${res.places.length ? offset + 1 : 0}–${offset + res.places.length} of ${res.total} businesses`),
-    el(
-      'div',
-      { class: 'cp-banner-actions' },
-      el('button', { type: 'button', class: 'cp-btn sm', disabled: page <= 1, onclick: () => { const n = new URLSearchParams(params); n.set('page', String(page - 1)); navigate('/search?' + n.toString()); } }, 'Previous'),
-      el('span', {}, `Page ${page} of ${totalPages}`),
-      el('button', { type: 'button', class: 'cp-btn sm', disabled: page >= totalPages, onclick: () => { const n = new URLSearchParams(params); n.set('page', String(page + 1)); navigate('/search?' + n.toString()); } }, 'Next')
-    )
-  );
-
   return el(
     'div',
     { class: 'cp-search-layout' },
+    el('div', { class: 'cp-results-head' },
+      el('h1', {}, headingParts.join(' ')),
+      el('span', { class: 'cp-author-meta' }, `${res.total} result${res.total === 1 ? '' : 's'}`),
+      el('label', {}, 'Sort by ', sortSel)),
     rail,
     el(
       'section',
-      { 'aria-label': 'Search results' },
-      el('div', { class: 'cp-results-head' }, el('h1', {}, headingParts.join(' ')), el('span', { class: 'cp-author-meta' }, `${res.total} result${res.total === 1 ? '' : 's'}`)),
+      { class: 'cp-results', 'aria-label': 'Search results' },
+      compareMatches(res.places, rows),
       el('div', { class: 'cp-results-list' }, ...rows),
-      pager
+      pagination({ page, limit, total: res.total, count: res.places.length, label: 'businesses',
+        onPage: page => pushFilters({ page }) })
     )
   );
 }
@@ -1163,7 +1193,7 @@ async function renderPlaceDetail(placeId, params) {
   const sort = params.get('sort') || 'relevant';
   const starsParam = params.get('stars') || '';
   const revQ = params.get('rq') || '';
-  const page = Math.max(1, Number(params.get('page') || 1));
+  const page = currentPage(params);
   const limit = 8;
   const offset = (page - 1) * limit;
 
@@ -1181,27 +1211,30 @@ async function renderPlaceDetail(placeId, params) {
   const st = formatStatus(place.status);
   const gallery = (place.gallery_photos || []).filter(hasPhoto).slice(0, 3);
   if (!gallery.length && hasPhoto(place.cover_photo)) gallery.push(place.cover_photo);
-  const stripCls = 'cp-photo-strip' + (gallery.length === 1 ? ' one' : gallery.length === 2 ? ' two' : '');
-
+  const reviewsHeading = el('h2', { class: 'cp-section-title', tabindex: -1 }, 'Recommended Reviews');
   const hero = el(
     'section',
     { class: 'cp-detail-hero' },
-    el('div', { class: stripCls }, ...gallery.map((src) => el('img', { src, alt: place.name }))),
-    el('div', { class: 'cp-detail-hero-scrim', 'aria-hidden': 'true' }),
-    el(
-      'div',
-      { class: 'cp-detail-hero-overlay' },
-      el('h1', {}, place.name),
-      el(
-        'div',
-        { class: 'cp-detail-hero-meta' },
-        starWidget(place.rating_average, { large: true, showNum: true, countText: `(${place.review_count} recommended reviews)` }),
-        place.claimed ? el('span', { class: 'cp-pill claimed' }, '✓ Claimed') : el('span', { class: 'cp-pill' }, 'Unclaimed'),
-        el('span', { class: 'cp-pill ' + st.cls }, st.text),
-        el('span', {}, `${place.price_tier} · ${place.subcategories.join(', ')} · ${place.area}`)
-      )
-    )
+    el('h1', {}, place.name),
+    el('div', { class: 'cp-detail-hero-meta' },
+      starWidget(place.rating_average, { large: true, showNum: true }),
+      el('button', { type: 'button', class: 'cp-review-jump', onclick: () => {
+        reviewsHeading.focus({ preventScroll: true });
+        reviewsHeading.scrollIntoView({ block: 'start' });
+      } }, `${place.review_count} recommended review${place.review_count === 1 ? '' : 's'}`),
+      place.claimed ? el('span', { class: 'cp-pill claimed' }, '✓ Claimed') : el('span', { class: 'cp-pill' }, 'Unclaimed')),
+    el('div', { class: 'cp-detail-hero-meta' },
+      el('span', { class: 'cp-pill ' + st.cls }, st.text),
+      el('span', {}, `${place.price_tier} · ${place.subcategories.join(', ')} · ${place.area}`))
   );
+
+  const photos = gallery.length ? el('div', { class: 'cp-photo-strip' },
+    ...gallery.map(src => {
+      const photo = state.photoCredits.photos.find(item => item.gui_url === src);
+      return el('button', { type: 'button', class: 'cp-photo-open', 'aria-label': 'Enlarge ' + photo.subject,
+        onclick: () => openPhotoLightbox(src, photo.subject, photo.author + ' · ' + photo.license, place.name)
+      }, el('img', { src, alt: photo.subject }));
+    })) : null;
 
   const actionBar = el(
     'div',
@@ -1328,20 +1361,6 @@ async function renderPlaceDetail(placeId, params) {
       )
     : [el('p', { class: 'cp-author-meta' }, 'No recommended reviews matched your filter.')];
 
-  const totalRevPages = Math.max(1, Math.ceil(revRes.total / limit));
-  const revPager = el(
-    'div',
-    { class: 'cp-pager' },
-    el('span', {}, `Showing ${revRes.reviews.length ? offset + 1 : 0}–${offset + revRes.reviews.length} of ${revRes.total} recommended reviews`),
-    el(
-      'div',
-      { class: 'cp-banner-actions' },
-      el('button', { type: 'button', class: 'cp-btn sm', disabled: page <= 1, onclick: () => { const n = new URLSearchParams(params); n.set('page', String(page - 1)); navigate('/places/' + encodeURIComponent(place.place_id) + '?' + n.toString()); } }, 'Previous'),
-      el('span', {}, `Page ${page} of ${totalRevPages}`),
-      el('button', { type: 'button', class: 'cp-btn sm', disabled: page >= totalRevPages, onclick: () => { const n = new URLSearchParams(params); n.set('page', String(page + 1)); navigate('/places/' + encodeURIComponent(place.place_id) + '?' + n.toString()); } }, 'Next')
-    )
-  );
-
   const notRecBanner = el(
     'div',
     { class: 'cp-not-rec-link' },
@@ -1413,14 +1432,6 @@ async function renderPlaceDetail(placeId, params) {
   );
 
   // Right Business Info Rail
-  const hoursTable = el(
-    'table',
-    { class: 'cp-hours-table' },
-    ...['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) =>
-      el('tr', {}, el('td', {}, DAY_LABELS[d]), el('td', {}, place.hours[d] || 'Closed'))
-    )
-  );
-
   const savedBox = place.saved_in_lists.length
     ? el(
         'div',
@@ -1457,46 +1468,40 @@ async function renderPlaceDetail(placeId, params) {
   const infoRail = el(
     'aside',
     { class: 'cp-info-rail', 'aria-label': 'Business information' },
-    el('div', { class: 'cp-info-row' }, el('div', { class: 'cp-info-label' }, 'About'), el('div', {}, place.description)),
-    el('div', { class: 'cp-info-row' }, el('div', { class: 'cp-info-label' }, 'Phone'), el('div', {}, place.phone)),
-    place.website
-      ? el('div', { class: 'cp-info-row' }, el('div', { class: 'cp-info-label' }, 'Website'), el('div', {}, place.website))
-      : null,
-    el('div', { class: 'cp-info-row' }, el('div', { class: 'cp-info-label' }, 'Address'), el('div', {}, place.address), el('div', { class: 'cp-author-meta' }, place.area)),
-    el('div', { class: 'cp-info-row' }, el('div', { class: 'cp-info-label' }, 'Hours'), hoursTable),
-    el('div', { class: 'cp-info-row' }, el('div', { class: 'cp-info-label' }, 'Listing Created'), el('div', {}, formatDate(place.created_at))),
-    place.external_ref
-      ? el(
-          'div',
-          { class: 'cp-info-row' },
-          el('div', { class: 'cp-info-label' }, 'Linked Record'),
-          el('div', { class: 'cp-author-meta', 'data-testid': 'external-ref' }, `Linked to a ${humanize(place.external_ref.object_type).toLowerCase()} record in ${humanize(place.external_ref.app_id)}`)
-        )
-      : null,
+    el('h2', {}, 'Location & Hours'),
+    el('dl', { class: 'cp-contact' },
+      el('dt', {}, 'Address'), el('dd', {}, place.address),
+      el('dt', {}, 'Phone'), el('dd', {}, place.phone),
+      place.website ? [el('dt', {}, 'Website'), el('dd', {}, place.website.replace(/^https?:\/\//i, ''))] : null),
+    weeklyHours(place),
+    el('section', { class: 'cp-about' },
+      el('h2', {}, 'About the Business'),
+      el('p', {}, place.description),
+      el('div', { class: 'cp-author-meta' }, 'Listed since ' + formatDate(place.created_at)),
+      place.external_ref
+        ? el('div', { class: 'cp-author-meta', 'data-testid': 'external-ref' },
+            `Linked to a ${humanize(place.external_ref.object_type).toLowerCase()} record in ${humanize(place.external_ref.app_id)}`)
+        : null),
     savedBox,
     historyBox
   );
 
   return el(
     'div',
-    {},
-    hero,
-    actionBar,
+    { class: 'cp-detail-layout' },
+    el('div', { class: 'cp-business' }, hero, actionBar, photos),
+    infoRail,
     el(
       'div',
-      { class: 'cp-detail-layout' },
-      el(
-        'div',
-        {},
-        el('h2', { class: 'cp-section-title' }, 'Recommended Reviews'),
-        distBox,
-        revSearchForm,
-        el('div', { class: 'cp-review-list', 'data-testid': 'recommended-reviews-list', 'data-sort': sort }, ...reviewCards),
-        revPager,
-        notRecBanner,
-        qaSection
-      ),
-      infoRail
+      { class: 'cp-business-reviews' },
+      reviewsHeading,
+      distBox,
+      revSearchForm,
+      el('div', { class: 'cp-review-list', 'data-testid': 'recommended-reviews-list', 'data-sort': sort }, ...reviewCards),
+      pagination({ page, limit, total: revRes.total, count: revRes.reviews.length, label: 'recommended reviews',
+        onPage: page => updateRevParams({ page }) }),
+      notRecBanner,
+      qaSection
     )
   );
 }
@@ -1506,7 +1511,7 @@ async function renderNotRecommended(placeId, params) {
   const sort = params.get('sort') || 'relevant';
   const starsParam = params.get('stars') || '';
   const revQ = params.get('rq') || '';
-  const page = Math.max(1, Number(params.get('page') || 1));
+  const page = currentPage(params);
   const limit = 10;
   const offset = (page - 1) * limit;
 
@@ -1579,20 +1584,25 @@ async function renderNotRecommended(placeId, params) {
   return el(
     'div',
     {},
-    el('p', {}, link('/places/' + encodeURIComponent(place.place_id), {}, `← Back to ${place.name}`)),
+    el('div', { class: 'cp-place-return' },
+      hasPhoto(place.cover_photo) ? coverLink(place, 'cp-return-photo') : null,
+      link('/places/' + encodeURIComponent(place.place_id), {}, `← Back to ${place.name}`)),
     el('h1', { class: 'cp-section-title' }, `${revRes.total} Other Reviews Not Currently Recommended for ${place.name}`),
     el('div', { class: 'cp-banner warn' },
       el('span', {}, `These reviews do not factor into ${place.name}'s overall ${place.rating_average ?? '—'} star rating or its ${place.review_count} recommended review count.`)
     ),
-    el('div', { class: 'cp-action-bar' }),
     toolbar,
-    el('div', { class: 'cp-review-list', 'data-testid': 'not-recommended-list' }, ...cards)
+    el('div', { class: 'cp-review-list cp-other-reviews', 'data-testid': 'not-recommended-list' }, ...cards),
+    pagination({ page, limit, total: revRes.total, count: revRes.reviews.length, label: 'other reviews',
+      onPage: page => updateParams({ page }) })
   );
 }
 
 // 5. REVIEWER PROFILE (/reviewers/:id)
-async function renderReviewerProfile(reviewerId) {
-  const res = await callTool('cornerpost.reviewers.get', { reviewer_id: reviewerId, limit: 50 });
+async function renderReviewerProfile(reviewerId, params) {
+  const page = currentPage(params);
+  const limit = 10;
+  const res = await callTool('cornerpost.reviewers.get', { reviewer_id: reviewerId, limit, offset: (page - 1) * limit });
   const u = res.reviewer;
 
   const card = el(
@@ -1618,7 +1628,9 @@ async function renderReviewerProfile(reviewerId) {
       'section',
       {},
       el('h2', { class: 'cp-section-title' }, `Reviews by ${u.display_name} (${u.total_reviews})`),
-      el('div', { class: 'cp-review-list', 'data-testid': 'reviewer-reviews-list' }, ...revList)
+      el('div', { class: 'cp-review-list', 'data-testid': 'reviewer-reviews-list' }, ...revList),
+      pagination({ page, limit, total: u.total_reviews, count: u.reviews.length, label: 'reviews',
+        onPage: page => navigate('/reviewers/' + encodeURIComponent(reviewerId) + '?page=' + page) })
     )
   );
 }
@@ -2061,7 +2073,7 @@ async function renderRoute({ silent = false } = {}) {
     } else if ((m = pathname.match(/^\/places\/([^/]+)$/))) {
       content = await renderPlaceDetail(decodeURIComponent(m[1]), params);
     } else if ((m = pathname.match(/^\/reviewers\/([^/]+)$/))) {
-      content = await renderReviewerProfile(decodeURIComponent(m[1]));
+      content = await renderReviewerProfile(decodeURIComponent(m[1]), params);
     } else if (pathname === '/lists') {
       content = await renderListsIndex();
     } else if ((m = pathname.match(/^\/lists\/([^/]+)$/))) {
@@ -2079,6 +2091,12 @@ async function renderRoute({ silent = false } = {}) {
     const main = el('main', { class: 'cp-main', id: 'main-content' }, content);
     const footer = renderFooter();
     if (root.dataset.path === pathname) carryDrafts(root, header, main);
+    if (silent && root.dataset.path === pathname) {
+      const panels = new Map([...root.querySelectorAll('details[data-panel]')].map(d => [d.dataset.panel, d.open]));
+      for (const panel of main.querySelectorAll('details[data-panel]')) {
+        if (panels.has(panel.dataset.panel)) panel.open = panels.get(panel.dataset.panel);
+      }
+    }
     const focus = document.activeElement;
     const restore = silent && focus?.dataset.draft && edited.has(focus)
       ? [focus.dataset.draft, focus.selectionStart, focus.selectionEnd] : null;
