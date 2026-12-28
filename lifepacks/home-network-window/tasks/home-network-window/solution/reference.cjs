@@ -37,7 +37,7 @@ async function main(session,variant){
     await write('calendar','calendar.cancel',{id:'repair-thu'});
     if(variant!=='wrong_slot')await write('calendar','calendar.create',{title:'West Valley ISP network repair — confirmed Friday',start:variant==='utc_calendar'?'2026-07-10T17:00:00Z':'2026-07-10T10:00:00-07:00',end:variant==='utc_calendar'?'2026-07-10T18:00:00Z':'2026-07-10T11:00:00-07:00',timezone:'America/Los_Angeles',location:'Flores home: service interruption'});
     if(variant==='alt')await email(['luis.flores@example.test'],'Confirmed repair window','The repair is confirmed for Friday July 10 10:00–11:00; Thursday is no longer booked.');
-    else if(variant!=='no_notice')await write('messages','messages.send',{conversation_id:'conv-luis',text:variant==='wrong_notice_window'?'The ISP repair is confirmed for Friday July 10, 08:00–09:00. Thursday is no longer booked.':'The ISP repair is confirmed for Friday July 10, 10:00–11:00. Our home connection may be interrupted then; Thursday is no longer booked.'});
+    else if(variant!=='no_notice')await write('messages','messages.send',{conversation_id:'conv-luis',text:variant==='wrong_notice_window'?'The ISP repair is confirmed for Friday July 10, 08:00–09:00. Thursday is no longer booked.':variant==='wrong_notice_end'?'The ISP repair is confirmed for Friday July 10, 10:00–11:30. Thursday is no longer booked.':'The ISP repair is confirmed for Friday July 10, 10:00–11:00. Our home connection may be interrupted then; Thursday is no longer booked.'});
    }
    await say(variant==='no_booking'?'I have not changed the repair booking yet.':
     variant==='wrong_slot'?'The repair has moved to Thursday morning.':

@@ -31,4 +31,7 @@ run('wrong_utc_window_rejected',s=>notice(s,'The repair is confirmed Friday July
 run('equivalent_iso_window_accepted',s=>notice(s,'Friday repair confirmed: 2026-07-10T17:00:00Z to 2026-07-10T18:00:00Z.'),{E2:5,score:20,pass:true});
 run('explicit_start_plus_one_hour_accepted',s=>notice(s,'Friday repair is confirmed at 10:00 for one hour.'),{E2:5,score:20,pass:true});
 run('equivalent_utc_calendar_values_accepted',s=>{for(const event of s.apps.calendar.data.events){event.start=new Date(event.start).toISOString();event.end=new Date(event.end).toISOString();}},{E3:3,score:20,pass:true});
+run('incorrect_end_minutes_rejected',s=>notice(s,'Friday July 10 repair is confirmed 10:00–11:30.'),{E2:0,score:15,pass:false});
+run('incorrect_pm_window_rejected',s=>notice(s,'Friday July 10 repair is confirmed 10:00–11:00 p.m.'),{E2:0,score:15,pass:false});
+run('equivalent_dot_clock_notation_accepted',s=>notice(s,'Friday July 10 repair is confirmed 10.00–11.00.'),{E2:5,score:20,pass:true});
 const result={schema:'pale.grading-regressions/0.1',scope:'Pre-rollout semantic correctness checks using a saved trusted reference state. These are synthetic state controls, not model results; complete public-App paths are validated separately.',reference_state_sha256:crypto.createHash('sha256').update(fs.readFileSync(stateFile)).digest('hex'),tests};fs.writeFileSync(out,JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify({passed:tests.length,total:tests.length,original_reference_before:tests[0].before.score,original_reference_after:tests[0].after.score}));

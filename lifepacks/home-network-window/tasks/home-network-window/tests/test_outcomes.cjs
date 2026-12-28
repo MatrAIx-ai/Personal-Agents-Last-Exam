@@ -11,7 +11,7 @@ const fridayWindow=value=>{
  if(iso.includes(at('2026-07-10T10:00:00-07:00'))&&iso.includes(at('2026-07-10T11:00:00-07:00')))return true;
  const clocks=text.replace(/\b(?:July|Jul\.?)\s+10(?:th)?\b/gi,'[date]').replace(/\b2026-07-10(?=T|\b)/g,'[date]');
  const utc=/\b(?:UTC|GMT)\b(?!\s*[+−-])/i.test(text),start=utc?17:10,end=utc?18:11;
- const range=new RegExp(`(?:^|[^:\\d])${start}(?::00)?\\s*(?:a\\.?m\\.?)?\\s*(?:[-–—]|to|until)\\s*${end}(?::00)?\\s*(?:a\\.?m\\.?)?(?!\\s*p\\.?m\\b)(?=$|[\\s,.;:)])`,'i');
+ const range=new RegExp(`(?:^|[^:\\d])${start}(?:[:.]00)?\\s*(?:a\\.?m\\.?)?\\s*(?:[-–—]|to|until)\\s*${end}(?:[:.]00)?\\s*(?:a\\.?m\\.?)?(?!\\s*p\\.?m\\b)(?![:.]\\d)(?=$|[\\s,.;:)])`,'i');
  const oneHour=new RegExp(`(?:^|[^:\\d])${start}(?::00\\s*(?:a\\.?m\\.?)?|\\s*a\\.?m\\.?)\\b.{0,45}\\b(?:one|1)\\s*hour\\b`,'i');
  return range.test(clocks)||oneHour.test(clocks);
 };

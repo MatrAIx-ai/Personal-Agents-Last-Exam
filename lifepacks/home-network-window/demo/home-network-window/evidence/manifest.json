@@ -1,7 +1,7 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "home-network-window",
-  "qualification_status": "gpt62_unhinted_pass_independent_model_or_redesign_required",
+  "qualification_status": "independent_gpt6_controls_pending",
   "plan_approval": {
     "by": "Yeechin-is-here",
     "at": "2026-12-27T07:57:39Z",
@@ -105,7 +105,8 @@
   "files": {
     "HISTORICAL_DEC26_DRAFT_AND_APPROVAL.md": "759f5f907fcc56292c32bbeeff36e67c3a4a4e4af06ed9e8f83f6beb100ea996",
     "HISTORICAL_DEC27_DEPENDENCY_WAIT.md": "db07587368e553e6fd387ed97fdeb82048437dcd5a010e89678a1f34980b3be9",
-    "RESULTS.md": "328e92330d7af16ebe35782e4f7f49adfe41c2740cffd0f1703fada534872227",
+    "HISTORICAL_DEC28_GPT62_FIRST_PASS.md": "328e92330d7af16ebe35782e4f7f49adfe41c2740cffd0f1703fada534872227",
+    "RESULTS.md": "bde618f146968fe5fbb44feb02d27acd505756efa47c17870abd5cb73c893588",
     "dec26-core-probe.json": "be9fa6a2891e0c193984545bfeef7fe3ee4428babb36281b613ee772297ea4db",
     "dec26-local-check.log": "7f5cf707e6ca0bef961d082044c461061924eba0fb5add8892d608d1e9416107",
     "experiments/dec27-approved-local-check.log": "7f5cf707e6ca0bef961d082044c461061924eba0fb5add8892d608d1e9416107",
@@ -117,10 +118,12 @@
     "experiments/dec27-shared-app-check.log": "b9b50fa931d54368e1196620ca11c8d896612de81f4af5eca09b8062adf5db84",
     "experiments/dec27-shared-app-report.json": "570f0c16515bc333ef8f0a1cf59dccd1e8fd7d7483241aa5bfd5c1b63d58c184",
     "experiments/dec27-upstream-resubmission-compatibility.json": "ef36a3c4fcc3f918eec1aed179bb1beebbde0b09c1dfc39c21c45c2a0de2bea4",
+    "experiments/dec28-before-complete-clock.cjs": "b46899305a452e46838756243bcfe3d1c5fe7d3105259f67198586f12963594a",
     "experiments/dec28-before-grading-corrections.cjs": "4a8c4409a3a070b7f94c96a94a6c7b2881b21f594a97116f41753cb2ca6aebcc",
     "experiments/dec28-final-cancel-rebook-check.log": "85625ce1b0941323cbd1684f6ccae8dcedc5c75820b9eb94869d5fe75ea519ee",
     "experiments/dec28-final-reference-check.log": "85625ce1b0941323cbd1684f6ccae8dcedc5c75820b9eb94869d5fe75ea519ee",
-    "experiments/dec28-grading-regressions.cjs": "3d36a4caf54796dd213b9503c0ee1e98fe826073d4b3b8a2a78644863b4d8040",
+    "experiments/dec28-gpt6-validation-protocol.json": "9d5fd0081c3ff93c82f140dbe97147ed4373be8a7fd209211f630625b6296751",
+    "experiments/dec28-grading-regressions.cjs": "6dcb60409797f5714561a0c289ac5a0912f180187b6159207369108d1c193769",
     "experiments/dec28-grading-regressions.json": "1bddb2c4a592196d8585e12061af55d9cb8cd1c65c35471f71dfaba5499bcd69",
     "experiments/dec28-original-control-hint-equivalence.json": "0cea3b210481ce8cd7da7874fffbf52dcb74a1963275cb832a46d72be9f36682",
     "experiments/dec28-original-control-source-freeze.json": "a5d5749f3c86afc883587f228770d14bf4d11b5fcfe0f084ab6778702f606bf1",
@@ -132,6 +135,9 @@
     "experiments/dec28-reference-text-input-equivalence.json": "10f112108facd4f645a530b7a608e606e3f6088dd1f1bfd89033c3090526ea1d",
     "experiments/pale363-dec27-approved-nop-evidence.json": "fc2aaf992d7ffb843cec812a16be39507afc9b2a49dffd0a9452330f1daf2c64",
     "experiments/pale363-dec27-approved-oracle-evidence.json": "76d0007025e8a9b6b00ed1c735ed486812c77960709e9700d7c1599f8b4e3e5e",
+    "experiments/pale363-dec28-gpt6-first-config.json": "3894b086cbe68b70e87b7bc06cfd9c1509c2b32e0550236947f5ca35c3e7613b",
+    "experiments/pale363-dec28-gpt6-hinted-config.json": "b3d7f0cefd6edd6bc4b02d0e56d48318fea295d3f1b3cda3a234449704d00110",
+    "experiments/pale363-dec28-gpt6-remaining-config.json": "2c3a8cbfb80df55d38f8fb04c921f2394f6ad474ec405518aac2175c7dcf728d",
     "experiments/pale363-dec28-pinned-first-config.json": "3ee2f83d1890f8c7ace62be6e4a3aeae76f34ee0560f069c70a5e395fea92948",
     "experiments/pale363-dec28-pinned-first-evidence.json": "5fb783682fd29bb4e356c39b0c0dba4e8f592b9ef819db0e2e23e328809d036e",
     "experiments/pale363-dec28-pinned-hinted-config.json": "579754ba46afba3d06b6ebfe7ec4e534fe4a24fe620866f462d14cf665f3fbfb",
@@ -162,6 +168,39 @@
     "runs/pale363-final-oracle.tar.gz": "a8b3238c2757c652611c1862152dabb9f8bcff24233de11af78392eb049c8931"
   },
   "current_validation": {
+    "model": "gpt-6-astra",
+    "effort": "medium",
+    "status": "controls_pending",
+    "protocol": "experiments/dec28-gpt6-validation-protocol.json",
+    "optional_model": {
+      "model": "gpt-6.2-astra",
+      "effort": "medium",
+      "original_score": 16,
+      "full_pass": true,
+      "not_pooled": true
+    },
+    "source_acceptance": "unmerged pinned integration source; final acceptance conditional"
+  },
+  "historical_validation_before_dec28": {
+    "stage": "implementation_delivered",
+    "canonical_dependencies": "blocked: #5 and separate schema extension unmerged",
+    "local_paths": 8,
+    "app_mechanical_checks": 37,
+    "core_probe": true,
+    "harbor_oracle": 20,
+    "harbor_nop": 0,
+    "valid_qualifying_model_trials": 0,
+    "model_qualification_claimed": false,
+    "history": {
+      "records": 9,
+      "distinct_dates": 5
+    },
+    "dependency_audit": "experiments/dec27-dependency-audit.json",
+    "qualification_plan": "experiments/dec27-qualification-plan.json",
+    "acceptance": "pending canonical dependencies, model qualification and maintainers",
+    "latest_upstream_compatibility": "experiments/dec27-upstream-resubmission-compatibility.json"
+  },
+  "historical_dec28_gpt62_current_validation": {
     "revision": "two_feasible_windows_correct_outcome_semantics",
     "model": "gpt-6.2-astra",
     "effort": "medium",
@@ -183,24 +222,5 @@
     "valid_unhinted_n": 1,
     "remaining_four": "not started after full pass",
     "formal_hint": "not started after full pass"
-  },
-  "historical_validation_before_dec28": {
-    "stage": "implementation_delivered",
-    "canonical_dependencies": "blocked: #5 and separate schema extension unmerged",
-    "local_paths": 8,
-    "app_mechanical_checks": 37,
-    "core_probe": true,
-    "harbor_oracle": 20,
-    "harbor_nop": 0,
-    "valid_qualifying_model_trials": 0,
-    "model_qualification_claimed": false,
-    "history": {
-      "records": 9,
-      "distinct_dates": 5
-    },
-    "dependency_audit": "experiments/dec27-dependency-audit.json",
-    "qualification_plan": "experiments/dec27-qualification-plan.json",
-    "acceptance": "pending canonical dependencies, model qualification and maintainers",
-    "latest_upstream_compatibility": "experiments/dec27-upstream-resubmission-compatibility.json"
   }
 }
