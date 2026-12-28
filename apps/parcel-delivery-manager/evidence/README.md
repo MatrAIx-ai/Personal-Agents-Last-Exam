@@ -11,12 +11,12 @@ Screenshots do not prove that controls work. The same flows are asserted, withou
 | Item | Value |
 | --- | --- |
 | App | `parcel-delivery-manager` 0.4.0 |
-| App code | commit `0b27bbfb5c3dd2b03e197d5410685b274da3091b`; the App's code, page and data are unchanged since |
+| App code | commit `698f3e2809c2d91e8f44eefd93242c6b5c9f7d64`; the App's code, page and data are unchanged since |
 | Host | runtime/web/server.cjs (shared Web Host), public runtime 1.6.0 |
 | Browser | Chromium 159.0.8154.112 (Playwright), Node.js v22.24.0 |
 | Viewport | 1280 x 800 CSS px, grown to the page height for each capture (at most 1500 px); device scale factor 1 |
 | Browser time zone | `Asia/Tokyo`, deliberately not the carrier's; every time shown comes from the App |
-| Captured on | 2026-12-27 |
+| Captured on | 2026-12-28 |
 | Browser errors | None. The capture stops on any script error or content-security violation, and this index is written only after every check passed |
 | Marks | The outlined area is the control used or the result to look at. The label in the corner is the step number. |
 | Reference screenshots, service pages | The author, by hand in an ordinary browser window, not signed in. Captured on 2026-11-29. 2000 px wide, as received from the author. Nothing is drawn on, cropped or removed. No account, address or tracking number is shown. |

@@ -23,7 +23,7 @@ The pair and its state are recorded in [../reference/references.json](../referen
 
 ## How it was measured
 
-The reference page was measured on 2026-12-03. This App's page was measured again on 2026-12-27, from App commit `0b27bbf`, after its map became a stored picture from the USGS National Map, its addresses and pickup points were placed on it, and its cards began to show distances in miles and opening hours on a twelve-hour clock. The GUI evidence was captured from the same commit ([../sequences.json](../sequences.json), `code_commit`). Every measured fact of the App's page is the same as on 2026-12-03, and so is the score.
+The reference page was measured on 2026-12-03. This App's page was measured again on 2026-12-27, from App commit `0b27bbf`, after its map became a stored picture from the USGS National Map, its addresses and pickup points were placed on it, and its cards began to show distances in miles and opening hours on a twelve-hour clock. The GUI evidence was captured from `698f3e2` ([../sequences.json](../sequences.json), `code_commit`), which differs from it in three words of the data that this page does not show. Every measured fact of the App's page is the same as on 2026-12-03, and so is the score.
 
 | | |
 | :--- | :--- |
