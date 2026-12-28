@@ -1,11 +1,15 @@
 // Billing summary, the billing account with its five tabs, charge pages, payments, statements, insurance and the
 // personal information page.
-import {T, fmt, tzOf, nowOf, icon, tileIcon, avatar, initialAvatar, notice, pageHead, backLink, btn, kv, qs, segmented, filterPanel, STATUS, REASON} from '/src/ui.js';
+import {T, fmt, tzOf, nowOf, icon, tileIcon, avatar, initialAvatar, notice, pageHead, backLink, btn, kv, qs, segmented, filterPanel, STATUS, plain, actionLabel, reasonLabel} from '/src/ui.js';
 import {download} from '/shared/client.js';
 const toBytes = f => Uint8Array.from(atob(f.base64), c => c.charCodeAt(0));
 const dollars = v => Math.round(Number(String(v).replace(/[^0-9.]/g, '')) * 100);
 const covered = c => c.status === 'in_adjudication' ? 0 : c.insurance_adjustment_cents + c.insurance_paid_cents;
 const isOpen = c => c.open_balance_cents > 0 || c.status === 'in_adjudication' || c.status === 'reprocessing';
+// A charge is named on a page by what it was and when, never by its record ID.
+const chargeName = c => c.description + (c.kind === 'fee' ? '' : ' (' + fmt.day(c.service_date) + ')');
+// How a payment was made, in words; the record keeps a code.
+const methodOf = p => ({portal_card_on_file:'card', portal_refund:'refund to your card'}[p.method] || plain(p.method).toLowerCase()) + (p.last4 ? ' ending ' + p.last4 : '');
 const pillOf = (el, c) => c.status === 'in_adjudication' ? el('span', {class:'pill soft'}, 'With your insurer') : c.status === 'reprocessing' ? el('span', {class:'pill soft'}, 'Being reprocessed') : c.open_balance_cents > 0 ? el('span', {class:'pill' + (c.flags.includes('past_due') ? ' warn' : '')}, c.flags.includes('past_due') ? 'Past due' : 'Outstanding') : el('span', {class:'pill ok'}, 'Paid off');
 async function providerNames(ctx) {const m = new Map(); for (const p of (await ctx.call(T + 'providers.search', {})).providers) m.set(p.id, p.name + ', ' + p.credentials); return m;}
 function amounts(el, c) {
@@ -20,7 +24,7 @@ function visitAccount(ctx, c, names, open = false) {
     el('h4', {}, 'Benefits Summary from Insurance'), el('p', {class:'muted', style:false}, a.patient.insurance.plan_name),
     el('div', {class:'lines'}, el('div', {}, el('span', {}, 'Billed to insurance'), el('span', {}, fmt.money(c.billed_cents))),
       c.status === 'in_adjudication' ? el('div', {}, el('span', {}, 'Insurance decision'), el('span', {}, 'pending')) : [el('div', {class:'green'}, el('span', {}, 'Insurance covered'), el('span', {}, fmt.money(-covered(c)))), el('div', {}, el('span', {}, 'Remaining responsibility'), el('span', {}, fmt.money(c.patient_responsibility_cents))), el('div', {class:'sub'}, el('span', {}, c.kind === 'fee' ? 'Fee' : 'Copay'), el('span', {}, fmt.money(c.patient_responsibility_cents)))],
-      c.reason_code ? el('div', {class:'sub'}, el('span', {}, 'Insurer reason'), el('span', {}, REASON[c.reason_code] || c.reason_code.replace(/_/g, ' '))) : null),
+      c.reason_code ? el('div', {class:'sub'}, el('span', {}, 'Insurer reason'), el('span', {}, reasonLabel(c.reason_code))) : null),
     el('div', {class:'sep'}), el('h4', {}, 'Detailed Account Information'),
     el('div', {class:'lines'}, el('div', {}, el('span', {}, c.description), el('span', {}, fmt.money(c.billed_cents)))),
     el('h4', {}, 'Payments and Adjustments'),
@@ -82,7 +86,7 @@ async function billingAccount(ctx) {
           el('div', {}, el('small', {}, 'With your insurer'), el('div', {class:'amt'}, fmt.money(s.pending_insurance_cents)), el('small', {}, fmt.plural(s.open_claims, 'open charge', 'open charges')))),
           el('div', {class:'charity'}, s.past_due_cents ? fmt.money(s.past_due_cents) + ' is more than ' + a.health_system.past_due_after_days + ' days past due. ' : 'Questions about a charge? ', el('a', {href:'/messages/new?category=billing_office'}, 'Contact the billing office'))),
         el('h2', {class:'section-title'}, 'Recent payments'),
-        ...(recent.length ? recent.map(p => el('div', {class:'pay-row', 'data-id':p.id}, el('div', {class:'date-block'}, ...Object.entries(fmt.parts(p.at, tz)).map(([k, v]) => el('span', {class:'db-' + k}, v))), el('div', {class:'what'}, p.kind === 'refund' ? 'Refund' : 'Online payment', el('small', {}, fmt.money(p.amount_cents) + ' ' + p.method.replace(/_/g, ' ') + (p.last4 ? ' ending ' + p.last4 : '') + ' · ' + p.confirmation_number)))) : [el('div', {class:'empty-box'}, 'No payments have been made yet.')]),
+        ...(recent.length ? recent.map(p => el('div', {class:'pay-row', 'data-id':p.id}, el('div', {class:'date-block'}, ...Object.entries(fmt.parts(p.at, tz)).map(([k, v]) => el('span', {class:'db-' + k}, v))), el('div', {class:'what'}, p.kind === 'refund' ? 'Refund' : 'Online payment', el('small', {}, fmt.money(p.amount_cents) + ' ' + methodOf(p) + ' · ' + p.confirmation_number)))) : [el('div', {class:'empty-box'}, 'No payments have been made yet.')]),
         el('p', {class:'center-link'}, el('a', {href:'/billing/account?tab=payments'}, 'All payments →'))),
       el('div', {}, el('h2', {class:'section-title', style:false}, 'Insurance benefits'),
         el('div', {class:'card benefit-card'}, el('div', {class:'plan'}, el('div', {}, el('h2', {}, a.patient.insurance.plan_name), el('p', {class:'muted'}, 'Benefits are shown for ' + fmt.first(a.patient.name) + ' (you) and may change when other claims are processed.')), icon(el, 'shield', 44)),
@@ -92,7 +96,7 @@ async function billingAccount(ctx) {
           meter('Covered by your plan this year', yr.plan, yr.billed, 'paid or adjusted by your plan', 'your share or still with your insurer'),
           el('p', {}, el('a', {href:'/insurance'}, icon(el, 'idcard', 22), ' View insurance summary'))),
         el('h2', {class:'section-title'}, 'Requests'),
-        el('div', {class:'card'}, requests.length ? el('ul', {class:'history', style:false}, ...requests.map(r => el('li', {}, el('a', {href:'/billing/claims/' + encodeURIComponent(r.claim_id)}, (r.kind === 'fee_waiver' ? 'Fee waiver' : 'Refund') + ' on ' + r.claim_id), ' · ' + (STATUS[r.status] || r.status) + (r.decision_note ? ' — ' + r.decision_note : '')))) : el('p', {}, 'No open refund or fee-waiver requests. Open a charge to request one.'),
+        el('div', {class:'card'}, requests.length ? el('ul', {class:'history', style:false}, ...requests.map(r => el('li', {}, el('a', {href:'/billing/claims/' + encodeURIComponent(r.claim_id)}, (r.kind === 'fee_waiver' ? 'Fee waiver' : 'Refund') + ' on ' + (b.claims.some(c => c.id === r.claim_id) ? chargeName(b.claims.find(c => c.id === r.claim_id)) : 'a charge')), ' · ' + (STATUS[r.status] || plain(r.status)) + (r.decision_note ? ' — ' + plain(r.decision_note) : '')))) : el('p', {}, 'No open refund or fee-waiver requests. Open a charge to request one.'),
           el('p', {}, el('a', {href:'/billing/account?tab=details'}, icon(el, 'request', 22), ' See your charges')))));
   } else if (tab === 'details') {
     const range = query.range || 'active', year = b.claims.map(c => c.service_date).sort().pop().slice(0, 4);
@@ -112,8 +116,8 @@ async function billingAccount(ctx) {
     if (range === 'statement' && last) pays = pays.filter(p => p.at >= last.generated_at); else if (range === 'ytd') pays = pays.filter(p => p.at.startsWith(year)); else if (range === 'last') pays = pays.filter(p => p.at.startsWith(String(Number(year) - 1)));
     body = el('div', {}, el('div', {class:'results-top'}, el('h2', {}, 'Past Payments'), icon(el, 'print', 22, 'Print')),
       filterPanel(el, {statement:'Payments since last statement', ytd:'Year to date', last:'Last year', all:'All payments'}[range], segmented(el, '/billing/account', {tab:'payments', ...query}, 'range', [['statement', 'Since last statement'], ['ytd', 'Year to date'], ['last', 'Last year'], ['all', 'All payments']])),
-      pays.length ? el('div', {}, ...pays.map(p => el('div', {class:'pay-row', 'data-id':p.id}, el('div', {class:'date-block'}, ...Object.entries(fmt.parts(p.at, tz)).map(([k, v]) => el('span', {class:'db-' + k}, v))), el('div', {class:'what'}, (p.kind === 'refund' ? 'Refund' : 'Online payment') + (p.note ? ' · ' + p.note : ''), el('small', {}, fmt.money(p.amount_cents) + ' ' + p.method.replace(/_/g, ' ') + (p.last4 ? ' ending ' + p.last4 : '') + ' · confirmation ' + p.confirmation_number)),
-        el('div', {class:'muted'}, 'Applied to ' + p.allocations.map(x => x.claim_id).join(', '))))) : [el('p', {}, 'No payments found'), el('div', {class:'empty-box'}, 'No payments have been made in this date range.')],
+      pays.length ? el('div', {}, ...pays.map(p => el('div', {class:'pay-row', 'data-id':p.id}, el('div', {class:'date-block'}, ...Object.entries(fmt.parts(p.at, tz)).map(([k, v]) => el('span', {class:'db-' + k}, v))), el('div', {class:'what'}, p.note ? plain(p.note) : p.kind === 'refund' ? 'Refund' : 'Online payment', el('small', {}, fmt.money(p.amount_cents) + ' ' + methodOf(p) + ' · confirmation ' + p.confirmation_number)),
+        el('div', {class:'muted'}, 'Applied to ' + p.allocations.map(x => b.claims.some(c => c.id === x.claim_id) ? chargeName(b.claims.find(c => c.id === x.claim_id)) : 'a charge').join('; '))))) : [el('p', {}, 'No payments found'), el('div', {class:'empty-box'}, 'No payments have been made in this date range.')],
       el('p', {class:'center-link'}, el('a', {href:'/billing/account?tab=payments&range=all'}, 'Don’t see the payment you are looking for? Show all payments.')));
   } else if (tab === 'documents') {
     const stmts = b.statements.slice().sort((x, y) => y.generated_at.localeCompare(x.generated_at)), shown = query.all ? stmts : stmts.slice(0, 3);
@@ -139,7 +143,9 @@ async function billingAccount(ctx) {
 // ---- one charge ----
 async function claim(ctx, id) {
   const {el, query} = ctx, a = ctx.account, tz = tzOf(ctx);
-  const [r, names, requests] = await Promise.all([ctx.call(T + 'billing.get_claim', {id}), providerNames(ctx), ctx.call(T + 'billing.requests.list', {}).then(x => x.requests.filter(q => q.claim_id === id))]);
+  const [r, names, requests, b] = await Promise.all([ctx.call(T + 'billing.get_claim', {id}), providerNames(ctx), ctx.call(T + 'billing.requests.list', {}).then(x => x.requests.filter(q => q.claim_id === id)), ctx.call(T + 'billing.list', {})]);
+  // A payment is named by its confirmation number and a statement by its closing day; neither by its record ID.
+  const confirmation = pid => (b.payments.find(p => p.id === pid) || {}).confirmation_number || null, onStatement = b.statements.find(st => st.id === (r.claim.statement_id || ''));
   // Conversations about the charge are named by their subject, never by their record ID.
   const subjects = await Promise.all(r.thread_ids.map(t => ctx.has(T + 'messages.get') ? ctx.call(T + 'messages.get', {id:t}).then(x => x.thread.subject, () => 'A conversation about this charge') : 'A conversation about this charge'));
   const c = r.claim, alert = el('p', {role:'alert', class:'form-error'}), panel = el('div', {});
@@ -168,11 +174,11 @@ async function claim(ctx, id) {
     actions.append(req);
   }
   return el('div', {class:'page claim-page'}, backLink(el, '/billing/account?tab=details', 'Billing account details'), banner,
-    pageHead(el, c.description, pillOf(el, c), fmt.longDay(c.service_date) + ' · ' + (c.provider_id ? names.get(c.provider_id) : a.health_system.name) + ' · Account #' + c.id.toUpperCase() + (c.statement_id ? ' · on statement ' : '') ),
+    pageHead(el, c.description, pillOf(el, c), fmt.longDay(c.service_date) + ' · ' + (c.provider_id ? names.get(c.provider_id) : a.health_system.name) + ' · Account #' + c.id.toUpperCase() + (onStatement ? ' · on the statement of ' + fmt.day(onStatement.period_end) : '')),
     visitAccount(ctx, c, names, true), actions.childElementCount ? actions : null, panel, alert,
-    requests.length ? el('div', {class:'card'}, el('h3', {}, 'Requests on this charge'), el('ul', {class:'history'}, ...requests.map(q => el('li', {}, (q.kind === 'fee_waiver' ? 'Fee waiver' : 'Refund') + ' · ' + (STATUS[q.status] || q.status) + (q.decision_note ? ' — ' + q.decision_note : '') + ' · ' + fmt.dateTime(q.updated_at || q.created_at, tz))))) : null,
-    el('h2', {class:'section-title'}, 'Claim history'), el('ol', {class:'history'}, ...c.history.map(h => el('li', {}, el('time', {}, fmt.dateTime(h.at, tz)), ' ', el('strong', {}, h.action.replace(/_/g, ' ')), h.status ? ' (' + (STATUS[h.status] || h.status) + ')' : '', h.detail ? ' — ' + h.detail : ''))),
-    r.allocations.length ? [el('h2', {class:'section-title'}, 'Payments applied'), el('ul', {class:'history'}, ...r.allocations.map(x => el('li', {}, (x.kind === 'refund' ? 'Refund ' : 'Payment ') + fmt.money(x.amount_cents) + ' · ' + fmt.date(x.at, tz) + ' · ' + x.payment_id)))] : null,
+    requests.length ? el('div', {class:'card'}, el('h3', {}, 'Requests on this charge'), el('ul', {class:'history'}, ...requests.map(q => el('li', {}, (q.kind === 'fee_waiver' ? 'Fee waiver' : 'Refund') + ' · ' + (STATUS[q.status] || plain(q.status)) + (q.decision_note ? ' — ' + plain(q.decision_note) : '') + ' · ' + fmt.dateTime(q.updated_at || q.created_at, tz))))) : null,
+    el('h2', {class:'section-title'}, 'Claim history'), el('ol', {class:'history'}, ...c.history.map(h => el('li', {}, el('time', {}, fmt.dateTime(h.at, tz)), ' ', el('strong', {}, actionLabel(h.action)), h.status ? ' (' + (STATUS[h.status] || plain(h.status)) + ')' : '', h.detail ? ' — ' + plain(h.detail) : ''))),
+    r.allocations.length ? [el('h2', {class:'section-title'}, 'Payments applied'), el('ul', {class:'history'}, ...r.allocations.map(x => el('li', {}, (x.kind === 'refund' ? 'Refund ' : 'Payment ') + fmt.money(x.amount_cents) + ' · ' + fmt.date(x.at, tz) + (confirmation(x.payment_id) ? ' · confirmation ' + confirmation(x.payment_id) : ''))))] : null,
     r.thread_ids.length ? [el('h2', {class:'section-title'}, 'Messages about this charge'), el('ul', {class:'history'}, ...r.thread_ids.map((t, i) => el('li', {}, el('a', {href:'/messages/' + encodeURIComponent(t)}, subjects[i]))))] : null);
 }
 // ---- pay ----

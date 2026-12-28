@@ -54,7 +54,18 @@ export const segmented = (el, base, query, key, options) => el('div', {class:'se
 export const filterPanel = (el, label, segs) => el('div', {class:'filter-panel'}, el('div', {class:'filter-head'}, 'Currently viewing: ' + label), segs);
 export const STATUS = {booked:'Scheduled', completed:'Completed', cancelled_by_patient:'Cancelled by you', cancelled_by_clinic:'Cancelled by the clinic', rescheduled:'Rescheduled', no_show:'No show',
   in_adjudication:'With your insurer', paid:'Processed', denied:'Denied', reprocessing:'Being reprocessed', waiting:'Waiting', offered:'Offer open', expired:'Expired', declined:'Declined', left:'Left', submitted:'Submitted', granted:'Granted'};
-export const REASON = {no_referral_on_file:'No referral on file', duplicate_claim:'Duplicate claim', not_covered:'Not covered', timely_filing:'Filed late'};
+export const REASON = {no_referral_on_file:'No referral on file', duplicate_claim:'Duplicate claim', duplicate_service:'Duplicate service', not_covered:'Not covered', not_medically_necessary:'Not medically necessary',
+  out_of_network_provider:'Out-of-network provider', timely_filing:'Filed late', provider_schedule_change:'The provider\u2019s schedule changed', clinic_closure:'The clinic is closed that day', resolved:'Resolved', no_reply:'No reply'};
+// What happened to a charge or a visit, in the words a patient reads. A record keeps the event as a code (`claim_posted`); a page never prints the code.
+export const ACTION = {claim_posted:'Billed to your insurance', adjudicated:'Insurance decision', resubmitted:'Sent back to your insurance', reprocessed:'Insurance decision after review', fee_posted:'Fee posted', fee_waived:'Fee waived',
+  payment_applied:'Payment applied', refund_posted:'Refund posted', booked:'Scheduled', booked_from_waitlist:'Scheduled from the wait list', moved_by_clinic:'Moved by the clinic', moved_from_waitlist:'Moved to an earlier time from the wait list', rescheduled_by_patient:'Moved by you', rescheduled:'Moved', cancelled_by_patient:'Cancelled by you', cancelled_by_clinic:'Cancelled by the clinic',
+  completed:'Completed', no_show:'Missed', reminder_sent:'Reminder sent'};
+const words = code => {const t = String(code).replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1);};
+export const actionLabel = code => ACTION[code] || words(code);
+export const reasonLabel = code => REASON[code] || words(code);
+// Free text that a record or an event supplied (a reason, a note, a history line) may carry a code such as `provider_schedule_change`.
+// The page prints the words: the known label, or the code with its underscores read as spaces.
+export const plain = text => {const t = String(text || '').replace(/\b[a-z]+(?:_[a-z0-9]+)+\b/g, m => (REASON[m] || m.replace(/_/g, ' ')).replace(/^./, c => c.toLowerCase())); return t.charAt(0).toUpperCase() + t.slice(1);};
 
 // The frame: top bar (logo, home, menu), page body, footer. The menu is a panel over the page, opened from the bar.
 export function shell(ctx, body) {

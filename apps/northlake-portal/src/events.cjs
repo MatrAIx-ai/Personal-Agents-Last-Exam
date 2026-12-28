@@ -13,7 +13,7 @@ function decided(ctx, data, cl, p, action) {
   if (c.paidByPatient(data, cl.claim_id) > amounts.resp) fail('invalid_event', 'Patient responsibility cannot fall below what the patient already paid on claim ' + cl.claim_id + '.');
   cl.status = p.result; cl.billed_cents = amounts.billed; cl.insurance_adjustment_cents = amounts.adj; cl.insurance_paid_cents = amounts.paid; cl.patient_responsibility_cents = amounts.resp;
   cl.reason_code = p.result === 'denied' ? p.reason_code : null;
-  c.stampClaim(ctx, cl, action, p.result === 'denied' ? 'Denied: ' + p.reason_code : 'Insurer paid ' + money(amounts.paid) + ', adjusted ' + money(amounts.adj) + '; you owe ' + money(amounts.resp));
+  c.stampClaim(ctx, cl, action, p.result === 'denied' ? 'Denied: ' + c.words(p.reason_code) : 'Insurer paid ' + money(amounts.paid) + ', adjusted ' + money(amounts.adj) + '; you owe ' + money(amounts.resp));
 }
 
 const HANDLERS = {
@@ -75,14 +75,14 @@ const HANDLERS = {
     if (p.decision !== 'granted') return;
     if (r.kind === 'fee_waiver') {
       cl.insurance_adjustment_cents += cl.patient_responsibility_cents; cl.patient_responsibility_cents = 0;
-      c.stampClaim(ctx, cl, 'fee_waived', 'Waiver ' + r.request_id + ' granted');
+      c.stampClaim(ctx, cl, 'fee_waived', 'Fee waiver granted by the billing office');
     } else {
       const amount = r.amount_cents ?? c.paidByPatient(data, cl.claim_id);
       if (amount <= 0 || amount > c.paidByPatient(data, cl.claim_id)) fail('invalid_event', 'Refund exceeds what was paid on claim ' + cl.claim_id + '.');
       data.payments.push({payment_id:c.nextId(data, 'rf'), at:ctx.virtual_now, kind:'refund', amount_cents:amount, method:'portal_refund', last4:data.patient.card_on_file ? data.patient.card_on_file.last4 : null,
-        allocations:[{claim_id:cl.claim_id, amount_cents:amount}], confirmation_number:'RF-' + c.short(r.request_id + '|' + ctx.virtual_now).toUpperCase().slice(0, 10), note:'Refund granted on request ' + r.request_id});
+        allocations:[{claim_id:cl.claim_id, amount_cents:amount}], confirmation_number:'RF-' + c.short(r.request_id + '|' + ctx.virtual_now).toUpperCase().slice(0, 10), note:'Refund granted by the billing office'});
       cl.patient_responsibility_cents -= amount; cl.insurance_adjustment_cents += amount;
-      c.stampClaim(ctx, cl, 'refund_posted', money(amount) + ' refunded on request ' + r.request_id);
+      c.stampClaim(ctx, cl, 'refund_posted', money(amount) + ' refunded');
     }
   },
   'portal.appointment.update'(ctx, data, p) {
@@ -91,7 +91,7 @@ const HANDLERS = {
     if (p.kind === 'cancelled') {
       a.status = 'cancelled_by_clinic'; a.cancellation_reason = p.reason;
       c.slot(data, a.slot_id).status = 'open';
-      c.stamp(ctx, a, 'appointment_id', 'cancelled_by_clinic', p.reason);
+      c.stamp(ctx, a, 'appointment_id', 'cancelled_by_clinic', c.words(p.reason));
       return;
     }
     if (!p.new_slot_id) fail('invalid_event', 'A moved appointment needs new_slot_id.');
@@ -100,7 +100,7 @@ const HANDLERS = {
     if (s.status !== 'open') fail('invalid_event', 'Slot ' + s.slot_id + ' is ' + s.status + '.');
     appointments.moveTo(ctx, data, a, s, 'moved_by_clinic');
     a.cancellation_reason = null;
-    a.history[a.history.length - 1].detail = p.reason + '; moved to ' + a.replaced_by;
+    a.history[a.history.length - 1].detail = c.words(p.reason) + '; moved to ' + c.formatter(data).said(parse(c.appointment(data, a.replaced_by).start));
   },
   'portal.appointment.reminder'(ctx, data, p) {
     const a = c.appointment(data, p.appointment_id);
@@ -115,7 +115,7 @@ const HANDLERS = {
     s.status = 'taken';
     for (const e of data.waitlist) if (e.status === 'offered' && e.offer.slot_id === s.slot_id) {
       e.status = 'waiting'; const offer = e.offer; e.offer = null;
-      c.stamp(ctx, e, 'waitlist_entry_id', 'offer_withdrawn', 'Slot ' + s.slot_id + ' was taken (offer ' + offer.offer_id + ')');
+      c.stamp(ctx, e, 'waitlist_entry_id', 'offer_withdrawn', 'The offered time, ' + c.formatter(data).saidAt(parse(s.start)) + ', was taken');
     }
     c.log(ctx, c.PREFIX + 'slot_taken', {slot_id:s.slot_id});
   },
@@ -126,7 +126,7 @@ const HANDLERS = {
     if (s.provider_id !== e.provider_id || s.status !== 'open') fail('invalid_event', 'Slot ' + s.slot_id + ' is not an open slot with this provider.');
     if (parse(p.offer_expires_at) <= c.now(ctx)) fail('invalid_event', 'The offer must expire after it is made.');
     e.status = 'offered'; e.offer = {offer_id:c.nextId(data, 'offer'), slot_id:s.slot_id, offered_at:ctx.virtual_now, offer_expires_at:p.offer_expires_at, approved:false, identity_verified:false};
-    c.stamp(ctx, e, 'waitlist_entry_id', 'offered', 'Slot ' + s.slot_id + ' until ' + p.offer_expires_at);
+    c.stamp(ctx, e, 'waitlist_entry_id', 'offered', 'Offered ' + c.formatter(data).saidAt(parse(s.start)) + '; answer by ' + c.formatter(data).saidAt(parse(p.offer_expires_at)));
   },
   'portal.page.interstitial'(ctx, data, p) {
     if (data.interstitial && data.interstitial.status === 'pending') fail('invalid_event', 'Interstitial ' + data.interstitial.interstitial_id + ' is already pending.');

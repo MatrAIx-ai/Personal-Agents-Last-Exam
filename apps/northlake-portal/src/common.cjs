@@ -30,6 +30,8 @@ function formatter(data) {
     dayLabel: day => new Intl.DateTimeFormat('en-US', {timeZone:'UTC', month:'long', day:'numeric', year:'numeric'}).format(Date.parse(day + 'T00:00:00Z')),
     // The short form the pages print ("Oct 21, 2026"); texts stored in records use it, never an ISO date.
     said: ms => new Intl.DateTimeFormat('en-US', {timeZone:tz, month:'short', day:'numeric', year:'numeric'}).format(ms),
+    // The same day with its time ("Nov 20, 2026, 3:00 PM PST"), for a history line that names a time.
+    saidAt: ms => new Intl.DateTimeFormat('en-US', {timeZone:tz, month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short'}).format(ms),
     saidDay: day => new Intl.DateTimeFormat('en-US', {timeZone:'UTC', month:'short', day:'numeric', year:'numeric'}).format(Date.parse(day + 'T12:00:00Z'))
   };
 }
@@ -86,6 +88,9 @@ function nextId(data, prefix) {
 }
 
 // ---- history ----------------------------------------------------------------
+// A history line is text a page prints as it is stored. It names a visit by its day and a payment by its confirmation number,
+// never by a record ID, and it spells a code out in words (`provider_schedule_change` becomes "provider schedule change").
+const words = code => String(code).replace(/_/g, ' ');
 function stamp(ctx, record, idKey, action, detail = null) {
   if (now(ctx) < parse(record.updated_at)) fail('invalid_time', 'The run clock must not precede the last record update.');
   record.updated_at = ctx.virtual_now;
@@ -176,6 +181,6 @@ function draftGate(data, id, label) {
 // ---- files ------------------------------------------------------------------
 const file = (filename, mime_type, buffer) => ({filename, mime_type, base64:buffer.toString('base64'), sha256:sha256(buffer)});
 
-module.exports = {APP, PREFIX, FINAL, fail, copy, references, log, parse, now, iso, minutes, hours, days, dayOf, formatter, sha256, short, cents, money,
+module.exports = {APP, PREFIX, FINAL, fail, copy, references, log, parse, now, iso, minutes, hours, days, dayOf, formatter, words, sha256, short, cents, money,
   byId, thread, claim, provider, clinic, slot, appointment, entry, statement, request, preview, message, allIds, nextId, stamp, stampClaim, guard,
   paidByPatient, openBalance, finalAt, isPastDue, claimView, summary, ledgerFingerprint, livePreview, dropPreview, gate, draftId, draftGate, file};

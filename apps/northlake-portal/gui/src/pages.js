@@ -137,7 +137,6 @@ async function newMessage(ctx) {
       tile(el, '/messages/new?category=clinic', 'Ask your clinic a question', CATEGORY_HELP.clinic, 'clinic'),
       tile(el, '/messages/new?category=nurse_line', 'Ask the nurse line', CATEGORY_HELP.nurse_line, 'nurse'),
       tile(el, '/messages/new?category=billing_office', 'Ask a Billing Question', CATEGORY_HELP.billing_office, 'question'),
-      tile(el, '/medications', 'Refill a medication', 'Request a refill for a prescription from your Medications list.', 'meds'),
       tile(el, '/schedule', 'Schedule an appointment', 'Request or schedule an appointment with a provider from the Scheduling activity.', 'schedule'))));
   if (!CATEGORY[category]) return PAGES.notFound(ctx);
   const subject = el('input', {type:'text', 'data-field':'subject', maxlength:'200', value:query.subject || '', 'aria-label':'Subject'}), body = el('textarea', {'data-field':'body', 'aria-label':'Message', placeholder:'Type your message'});

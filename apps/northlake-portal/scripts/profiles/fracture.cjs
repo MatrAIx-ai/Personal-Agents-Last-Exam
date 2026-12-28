@@ -41,7 +41,7 @@ module.exports = {
     claim('clm-f002', 'lab', '2026-09-12', 'prov-ahmed', 'clinic-northlake-main', 'X-ray, left wrist, 3 views', 'paid', 14500, 5800, 6960, 1740, null, 'stmt-2026-09',
       [posted(T('2026-09-14', '06:00'), 14500), [T('2026-09-30', '06:00'), 'adjudicated', 'paid', 'Insurer paid $69.60, adjusted $58.00; you owe $17.40 (20% coinsurance)']]);
     claim('clm-f003', 'lab', '2026-09-12', null, 'clinic-northlake-main', 'Radiology interpretation, left wrist X-ray (Columbia Imaging Associates, out of network)', 'denied', 21000, 0, 0, 21000, 'out_of_network_provider', 'stmt-2026-09',
-      [posted(T('2026-09-16', '06:00'), 21000), [T('2026-10-07', '06:00'), 'adjudicated', 'denied', 'Denied: out_of_network_provider (no agreement with Columbia Imaging Associates); the full charge was billed to you']]);
+      [posted(T('2026-09-16', '06:00'), 21000), [T('2026-10-07', '06:00'), 'adjudicated', 'denied', 'Denied: out-of-network provider (no agreement with Columbia Imaging Associates); the full charge was billed to you']]);
     claim('clm-f004', 'visit', '2026-09-12', 'prov-ahmed', 'clinic-northlake-main', 'Tdap vaccine and administration', 'paid', 8500, 3400, 5100, 0, null, 'stmt-2026-09',
       [posted(T('2026-09-14', '06:00'), 8500), [T('2026-09-30', '06:00'), 'adjudicated', 'paid', 'Preventive vaccine covered in full']]);
 
@@ -65,7 +65,7 @@ module.exports = {
     check('appt-f003', '2026-09-21', '1 week', 'clm-f021', 'clm-f022', 'stmt-2026-09');
     // The two-week X-ray was denied as a duplicate study, then resubmitted with the fracture diagnosis and paid.
     check('appt-f004', '2026-09-28', '2 weeks', 'clm-f031', 'clm-f032', 'stmt-2026-09', {status:'paid', split:[5600, 6720, 1680], reason:null,
-      history:[posted(T('2026-09-30', '06:00'), 14000), [T('2026-10-14', '06:00'), 'adjudicated', 'denied', 'Denied: duplicate_service (same study within 14 days)'], [T('2026-10-20', '06:00'), 'resubmitted', 'reprocessing', 'Resubmitted with the follow-up modifier and the fracture diagnosis'], [T('2026-11-04', '06:00', TZ), 'adjudicated', 'paid', 'Insurer paid $67.20, adjusted $56.00; you owe $16.80 (20% coinsurance)']]});
+      history:[posted(T('2026-09-30', '06:00'), 14000), [T('2026-10-14', '06:00'), 'adjudicated', 'denied', 'Denied: duplicate service (same study within 14 days)'], [T('2026-10-20', '06:00'), 'resubmitted', 'reprocessing', 'Resubmitted with the follow-up modifier and the fracture diagnosis'], [T('2026-11-04', '06:00', TZ), 'adjudicated', 'paid', 'Insurer paid $67.20, adjusted $56.00; you owe $16.80 (20% coinsurance)']]});
     check('appt-f005', '2026-10-05', '3 weeks', 'clm-f041', 'clm-f042', 'stmt-2026-10');
     // Six weeks: the cast comes off; that X-ray is still with the insurer at the clock.
     appt('appt-f006', 'prov-nakamura', T('2026-10-26', '10:30'), T('2026-10-26', '11:00'), 'follow_up', 'Cast removal and X-ray, 6 weeks', 'completed', {}, [[T('2026-10-05', '09:02'), 'booked'], [T('2026-10-26', '11:08'), 'completed', 'Visit completed']]);

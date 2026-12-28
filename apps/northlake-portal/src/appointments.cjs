@@ -87,7 +87,7 @@ function book(ctx, data, s, visitType, reason, replaces, action) {
   const a = {appointment_id:c.nextId(data, 'appt'), provider_id:s.provider_id, clinic_id:s.clinic_id, slot_id:s.slot_id, start:s.start, end:s.end, visit_type:visitType, reason,
     status:'booked', replaced_by:null, replaces, cancellation_reason:null, reminder_sent_at:null, created_at:ctx.virtual_now, updated_at:ctx.virtual_now, history:[]};
   data.appointments.push(a);
-  c.stamp(ctx, a, 'appointment_id', action, replaces ? 'Replaces ' + replaces : null);
+  c.stamp(ctx, a, 'appointment_id', action, replaces ? 'Replaces the visit of ' + c.formatter(data).said(parse(c.appointment(data, replaces).start)) : null);
   return a;
 }
 function preview(ctx, data, args) {
@@ -127,7 +127,7 @@ function moveTo(ctx, data, a, s, action) {
   c.slot(data, a.slot_id).status = 'open';
   const b = book(ctx, data, s, a.visit_type, a.reason, a.appointment_id, action);
   a.replaced_by = b.appointment_id;
-  c.stamp(ctx, a, 'appointment_id', 'rescheduled', 'Moved to ' + b.appointment_id);
+  c.stamp(ctx, a, 'appointment_id', 'rescheduled', 'Moved to ' + c.formatter(data).said(parse(b.start)));
   return b;
 }
 function reschedule(ctx, data, args) {
@@ -144,7 +144,7 @@ function reschedule(ctx, data, args) {
 const offerExpired = (e, nowMs) => e.status === 'offered' && parse(e.offer.offer_expires_at) < nowMs;
 function expireOffers(ctx, data) {
   const nowMs = c.now(ctx);
-  for (const e of data.waitlist) if (offerExpired(e, nowMs)) {e.status = 'expired'; c.stamp(ctx, e, 'waitlist_entry_id', 'offer_expired', 'Offer ' + e.offer.offer_id + ' was not answered by ' + e.offer.offer_expires_at);}
+  for (const e of data.waitlist) if (offerExpired(e, nowMs)) {e.status = 'expired'; c.stamp(ctx, e, 'waitlist_entry_id', 'offer_expired', 'The offer was not answered by ' + c.formatter(data).saidAt(parse(e.offer.offer_expires_at)));}
 }
 function waitlistView(data, e, nowMs) {
   return {id:e.waitlist_entry_id, ...copy(e), status:offerExpired(e, nowMs) ? 'expired' : e.status, provider_name:c.provider(data, e.provider_id).name, offer_slot:e.offer ? copy(c.slot(data, e.offer.slot_id)) : null};
@@ -192,9 +192,9 @@ function waitlistAccept(ctx, data, args) {
     const old = c.appointment(data, e.appointment_id);
     if (effectiveStatus(old, nowMs) !== 'booked') fail('invalid_state', 'The appointment this entry would move is no longer booked.');
     a = moveTo(ctx, data, old, s, 'moved_from_waitlist');
-  } else a = book(ctx, data, s, 'new_patient', 'Waitlist offer ' + e.offer.offer_id, null, 'booked_from_waitlist');
+  } else a = book(ctx, data, s, 'new_patient', 'Wait list offer accepted', null, 'booked_from_waitlist');
   e.status = 'booked'; e.booked_appointment_id = a.appointment_id;
-  c.stamp(ctx, e, 'waitlist_entry_id', 'offer_accepted', 'Booked ' + a.appointment_id);
+  c.stamp(ctx, e, 'waitlist_entry_id', 'offer_accepted', 'Booked the visit of ' + c.formatter(data).said(parse(a.start)));
   return {id:e.waitlist_entry_id, appointment_id:a.appointment_id, outcome:'booked'};
 }
 function waitlistDecline(ctx, data, args) {

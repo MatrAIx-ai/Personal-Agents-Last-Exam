@@ -29,9 +29,16 @@ for (const seed of seeds) for (const k of kinds) for (const r of dig(seed, k.pat
   else if (k.kind === 'providers') labels[id] = {label:'synthetic', reason:'written for the patient\'s story: this provider appears in the chart\'s visits, messages, claims or prescriptions, so the record is authored with them'};
   else labels[id] = {label:'synthetic', reason:k.reason};
 }
+// The selection sentence is counted from the directory that ships, so it cannot describe another seed: every specialty holds the
+// same number of directory providers, and every seed holds all of them.
+const NUMBER = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const perGroup = {}; for (const p of dir.providers) perGroup[p.specialty] = (perGroup[p.specialty] || 0) + 1;
+const perSpecialty = Object.values(perGroup)[0];
+if (!NUMBER[perSpecialty] || Object.values(perGroup).some(n => n !== perSpecialty)) throw new Error('The directory does not hold the same number of providers per specialty: ' + JSON.stringify(perGroup));
+for (const seed of seeds) if (seed.providers.filter(p => fromDirectory.has(p.provider_id)).length !== dir.providers.length) throw new Error('A seed does not hold every directory provider.');
 const counts = dir.product_counts, manifest = {
   schema:'pale.real-data.v1', app:'northlake-portal', timezone:'America/Los_Angeles', product:'MyChart (patient portal of one health system)', seed_files:SEEDS, labels:'evidence/data/labels.json', kinds,
-  local_collection:[], selection:'Eight clinicians per specialty, 40 in all. Internal Medicine, Orthopedics and Cardiology are drawn from the ' + dir.hospital_affiliated_clinicians + ' clinicians CMS lists as affiliated with one hospital; Dermatology and Physical Therapy, where that list has one and none, from every clinician the same file lists in the four towns around it. Within a specialty the clinicians with a published credential and graduation year are ordered by a salted SHA-256 of their identifier and the first eight are taken, so the pick follows no field. scripts/build-directory.cjs does all of it.',
+  local_collection:[], selection:NUMBER[perSpecialty].replace(/^./, c => c.toUpperCase()) + ' clinicians per specialty, ' + dir.providers.length + ' in all. Internal Medicine, Orthopedics and Cardiology are drawn from the ' + dir.hospital_affiliated_clinicians + ' clinicians CMS lists as affiliated with one hospital; Dermatology and Physical Therapy, where that list has one and none, from every clinician the same file lists in the four towns around it. Within a specialty the clinicians with a published credential and graduation year are ordered by a salted SHA-256 of their identifier and the first ' + NUMBER[perSpecialty] + ' are taken, so the pick follows no field. scripts/build-directory.cjs does all of it.',
   product_counts:Object.entries(counts).map(([s, c]) => ({kind:'providers', query:s + ' (' + (c.group === 'hospital' ? 'clinicians affiliated with the hospital' : 'clinicians in the four towns around the hospital') + ', CMS release of ' + dir.source_file.release + ')', count:c.clinicians, captured:dir.collected_at})),
   note:'Sources are declared once, in contribution/dataset.json. local_collection, local_distributions and leak_scan are written by the skill\'s collect_stats.py from the raw folder, which stays on the contributor\'s machine.',
   clocks:Object.fromEntries(SEEDS.map(f => [f, '2026-11-18T09:00:00-08:00'])), product_domains:[],

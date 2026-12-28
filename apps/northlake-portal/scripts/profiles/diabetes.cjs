@@ -50,7 +50,7 @@ module.exports = {
     claim('clm-d103', 'lab', '2026-01-13', null, 'clinic-eastbank', 'Comprehensive metabolic panel and lipid panel', 'paid', 18600, 11160, 7440, 0, null, 'stmt-2026-02',
       [posted(T('2026-01-15', '06:00'), 18600), [T('2026-02-03', '06:00'), 'adjudicated', 'paid', 'Covered in full']]);
     claim('clm-d104', 'lab', '2026-01-13', null, 'clinic-eastbank', 'Urine albumin-to-creatinine ratio', 'paid', 4800, 1920, 2880, 0, null, 'stmt-2026-02',
-      [posted(T('2026-01-16', '06:00'), 4800), [T('2026-02-03', '06:00'), 'adjudicated', 'denied', 'Denied: duplicate_claim (the laboratory submitted the test twice)'], [T('2026-02-12', '06:00'), 'resubmitted', 'reprocessing', 'Duplicate withdrawn; corrected claim resubmitted to Evergreen Health'], [T('2026-03-02', '06:00'), 'adjudicated', 'paid', 'Covered in full']]);
+      [posted(T('2026-01-16', '06:00'), 4800), [T('2026-02-03', '06:00'), 'adjudicated', 'denied', 'Denied: duplicate claim (the laboratory submitted the test twice)'], [T('2026-02-12', '06:00'), 'resubmitted', 'reprocessing', 'Duplicate withdrawn; corrected claim resubmitted to Evergreen Health'], [T('2026-03-02', '06:00'), 'adjudicated', 'paid', 'Covered in full']]);
     stmt('stmt-2026-02', '2026-02-01', '2026-02-28', T('2026-03-01', '06:00'), false, ['clm-d101', 'clm-d102', 'clm-d103', 'clm-d104'], [], 0, 0);
     thread('thr-d-clinic-0127', 'What the urine albumin result means', 'clinic', 'Northlake Eastbank Clinic', 'closed', null, 'resolved', {claim_id:null, appointment_id:'appt-d101'}, [
       msg(T('2026-01-27', '20:15'), ...DANIEL, 'My urine albumin-to-creatinine result says 38 mg/g and is flagged high. The other results look fine. What does this mean for my kidneys?'),
@@ -92,7 +92,7 @@ module.exports = {
     claim('clm-d203', 'lab', '2026-10-13', null, 'clinic-eastbank', 'Lipid panel and urine albumin-to-creatinine ratio', 'paid', 14600, 5840, 8760, 0, null, 'stmt-2026-10',
       [posted(T('2026-10-15', '06:00'), 14600), [T('2026-10-28', '06:00'), 'adjudicated', 'paid', 'Covered in full']]);
     claim('clm-d204', 'lab', '2026-10-20', null, 'clinic-northlake-main', 'Continuous glucose monitor sensors, 14-day, two (durable medical equipment, Northlake Pharmacy)', 'denied', 29800, 0, 0, 29800, 'not_medically_necessary', 'stmt-2026-10',
-      [posted(T('2026-10-22', '06:00'), 29800), [T('2026-10-29', '06:00'), 'adjudicated', 'denied', 'Denied: not_medically_necessary (continuous glucose monitoring is covered for members who use insulin)']]);
+      [posted(T('2026-10-22', '06:00'), 29800), [T('2026-10-29', '06:00'), 'adjudicated', 'denied', 'Denied: not medically necessary (continuous glucose monitoring is covered for members who use insulin)']]);
     stmt('stmt-2026-10', '2026-10-01', '2026-10-31', T('2026-11-01', '06:00'), false, ['clm-d201', 'clm-d202', 'clm-d203', 'clm-d204'], [], 32300, 0);
 
     // ---- what is open at the clock: an endocrinology consultation booked for December with a waitlist for an earlier time ----
@@ -117,7 +117,7 @@ module.exports = {
       msg(T('2026-11-06', '14:20', TZ), 'clinic', 'Northlake Eastbank Clinic', 'Hello Daniel, yes, he would like Dr. Park to review the two weeks of sensor readings (the after-dinner rises) and to advise on the monitor long term. The referral is in and we booked December 2 at 10:30 with Dr. Park at the Main Campus; you are on the waitlist for anything earlier.'),
       msg(T('2026-11-09', '09:05', TZ), 'clinic', 'Northlake Eastbank Clinic', 'One more thing: Evergreen has denied the sensor claim from October. The billing office can walk you through an appeal; Dr. Lindqvist will write the letter of medical necessity if you decide to appeal.', false)
     ], [[T('2026-11-05', '07:55', TZ), 'thread_opened'], [T('2026-11-06', '14:20', TZ), 'staff_replied', 'Northlake Eastbank Clinic'], [T('2026-11-09', '09:05', TZ), 'staff_replied', 'Northlake Eastbank Clinic']]);
-    thread('thr-d-billing-1110', 'Denied glucose monitor sensors (claim clm-d204)', 'billing_office', 'Northlake Billing Office', 'open', 'patient', null, {claim_id:'clm-d204', appointment_id:null}, [
+    thread('thr-d-billing-1110', 'Denied glucose monitor sensors', 'billing_office', 'Northlake Billing Office', 'open', 'patient', null, {claim_id:'clm-d204', appointment_id:null}, [
       msg(T('2026-11-10', '21:30', TZ), ...DANIEL, 'My October statement shows $298.00 for the glucose monitor sensors, denied as not medically necessary. My doctor ordered them for a two-week trial. What are my options?'),
       msg(T('2026-11-12', '10:15', TZ), 'billing_office', 'Northlake Billing Office', 'Hi Daniel, Evergreen covers continuous glucose monitoring only for members who use insulin, which is why the sensors were denied. You can appeal within 60 days of the October 29 decision with a letter of medical necessity from Dr. Lindqvist, or pay the $298.00 (we can split it over three statements). The $25.00 visit copay on the same statement is separate.'),
       msg(T('2026-11-17', '08:50', TZ), 'billing_office', 'Northlake Billing Office', 'Dr. Lindqvist\'s office sent the letter and we filed the appeal with Evergreen on November 16. Please allow 30 days. The sensor line stays on your statement until Evergreen decides; nothing goes to collections while an appeal is open.', false)

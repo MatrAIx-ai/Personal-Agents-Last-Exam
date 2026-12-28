@@ -305,6 +305,84 @@ test('events: reminders, clinic cancellations and moves, and rejected clock move
   unchanged(f, () => f.event(ev('evt-3075', '2026-11-24T09:00:00-08:00', 'portal.slot.taken', {slot_id:'slot-okafor-2026-11-25T1400', extra:true})), /Event schema/);
 });
 
+// Text a page prints as it is stored: a history line, a payment note, a thread subject, a message, a charge description and a
+// decision note. None of it may name a record by its ID or carry a code name (`no_referral_on_file`); docs/gui-standard.md, Data.
+const SHOWN = new Set(['detail', 'note', 'subject', 'body', 'description', 'decision_note']);
+const ID_KEY = /(^|_)ids?$|^(replaces|replaced_by|attachments)$/;
+function rawText(data) {
+  const ids = new Set(), texts = [];
+  (function walk(v, key) {
+    if (Array.isArray(v)) {for (const x of v) walk(x, key); return;}
+    if (v && typeof v === 'object') {for (const [k, x] of Object.entries(v)) walk(x, k); return;}
+    if (typeof v !== 'string') return;
+    if (ID_KEY.test(key)) ids.add(v); else if (SHOWN.has(key)) texts.push([key, v]);
+  })(data, '');
+  const found = [];
+  for (const [key, text] of texts) {
+    if (/\b[a-z]+(?:_[a-z0-9]+)+\b/.test(text)) found.push('code name in ' + key + ': ' + text);
+    for (const token of text.match(/[A-Za-z]+(?:-[A-Za-z0-9]+)+/g) || []) if (ids.has(token)) found.push('record ID ' + token + ' in ' + key + ': ' + text);
+  }
+  return {found, texts:texts.length, ids:ids.size};
+}
+test('text a page prints as stored names no record ID and no code: the three seeds and the lines the App writes', () => {
+  for (const [seed, binding, clock] of [['fixtures/minimal.json', 'fixtures/binding.json', 'fixtures/clock.json'], ['fixtures/profiles/diabetes.json', 'fixtures/profiles/diabetes.binding.json', 'fixtures/profiles/diabetes.clock.json'],
+    ['fixtures/profiles/fracture.json', 'fixtures/profiles/fracture.binding.json', 'fixtures/profiles/fracture.clock.json']]) {
+    const scan = rawText(fixture({logging:false, seed, binding, clock}).data);
+    assert.ok(scan.texts > 100 && scan.ids > 100, seed + ' was scanned');
+    assert.deepEqual(scan.found, [], seed);
+  }
+  // The lines the App writes at run time: a payment, a waiver and a refund decided, a denial posted with a reason code, a visit
+  // moved by the clinic with a coded reason, moved again by the patient, cancelled late, and a visit cancelled by the clinic.
+  const f = fixture();
+  const pv = f.call(T + 'billing.pay.preview', {amount_cents:4000, claim_ids:['clm-0814']}), paid = f.call(T + 'billing.pay.confirm', {id:pv.id});
+  const applied = f.call(T + 'billing.get_claim', {id:'clm-0814'}).claim.history.at(-1);
+  assert.equal(applied.detail, '$40.00 paid online, confirmation ' + paid.confirmation_number);
+  assert.equal(f.call(T + 'billing.list', {}).payments.find(x => x.id === paid.id).note, 'Online payment');
+  const w = f.call(T + 'billing.requests.create', {id:'clm-0820', kind:'fee_waiver', reason:'I cancelled the evening before.'});
+  f.event(ev('evt-3101', '2026-11-20T10:15:00-08:00', 'portal.billing.request_decided', {request_id:w.id, decision:'granted', note:'Cancellation message found.'}));
+  assert.equal(f.call(T + 'billing.get_claim', {id:'clm-0820'}).claim.history.at(-1).detail, 'Fee waiver granted by the billing office');
+  const r = f.call(T + 'billing.requests.create', {id:'clm-0801', kind:'refund', amount_cents:3000, reason:'Charged twice.'});
+  f.event(ev('evt-3102', '2026-11-21T10:15:00-08:00', 'portal.billing.request_decided', {request_id:r.id, decision:'granted', note:'Duplicate copay confirmed.'}));
+  assert.equal(f.call(T + 'billing.get_claim', {id:'clm-0801'}).claim.history.at(-1).detail, '$30.00 refunded');
+  assert.equal(f.call(T + 'billing.list', {}).payments.find(x => x.kind === 'refund').note, 'Refund granted by the billing office');
+  f.event(ev('evt-3103', '2026-11-21T11:00:00-08:00', 'portal.billing.post', {kind:'claim_posted', claim_id:'clm-0830', claim_kind:'lab', service_date:'2026-11-19', provider_id:null, clinic_id:'clinic-northlake-main', description:'Vitamin D level', billed:96.5}));
+  f.event(ev('evt-3104', '2026-11-21T12:00:00-08:00', 'portal.billing.post', {kind:'adjudicated', claim_id:'clm-0830', result:'denied', billed:96.5, insurance_adjustment:0, insurance_paid:0, patient_responsibility:96.5, reason_code:'duplicate_claim'}));
+  const denied = f.call(T + 'billing.get_claim', {id:'clm-0830'}).claim;
+  assert.equal(denied.history.at(-1).detail, 'Denied: duplicate claim'); assert.equal(denied.reason_code, 'duplicate_claim');   // the code stays in its own field
+  f.event(ev('evt-3105', '2026-11-22T10:30:00-08:00', 'portal.appointment.update', {appointment_id:'appt-5102', kind:'moved', new_slot_id:'slot-okafor-2026-11-25T1400', reason:'provider_schedule_change'}));
+  const first = f.call(T + 'appointments.get', {id:'appt-5102'}).appointment, second = f.call(T + 'appointments.get', {id:first.replaced_by}).appointment;
+  assert.equal(first.history.at(-1).detail, 'provider schedule change; moved to Nov 25, 2026');
+  assert.equal(second.history[0].detail, 'Replaces the visit of Nov 24, 2026');
+  const third = f.call(T + 'appointments.reschedule', {id:second.id, slot_id:'slot-okafor-2026-11-24T0900'});
+  assert.equal(f.call(T + 'appointments.get', {id:second.id}).appointment.history.at(-1).detail, 'Moved to Nov 24, 2026');
+  f.ctx.virtual_now = '2026-11-23T20:00:00-08:00';
+  const late = f.call(T + 'appointments.cancel', {id:third.id, reason:'Fever'});
+  assert.ok(late.fee_claim_id);
+  const again = f.call(T + 'appointments.preview', {provider_id:'prov-okafor', slot_id:'slot-okafor-2026-11-25T1400', visit_type:'follow_up'});
+  f.event(ev('evt-3106', '2026-11-23T20:05:00-08:00', 'user.identity_verified', {preview_id:again.id}));
+  const booked = f.call(T + 'appointments.confirm', {id:again.id});
+  f.event(ev('evt-3107', '2026-11-24T08:00:00-08:00', 'portal.appointment.update', {appointment_id:booked.id, kind:'cancelled', new_slot_id:null, reason:'clinic_closure'}));
+  assert.equal(f.call(T + 'appointments.get', {id:booked.id}).appointment.history.at(-1).detail, 'clinic closure');
+  const after = rawText(f.data);
+  assert.deepEqual(after.found, []);
+  // The wait list: an offer accepted (the visit moves), an offer left unanswered, and an offer whose time went to someone else.
+  const wl = fixture();
+  wl.event(ev('evt-3110', '2026-11-18T10:00:00-08:00', 'portal.waitlist.offer', {waitlist_entry_id:'wl-77', slot_id:'slot-okafor-2026-11-20T1500', offer_expires_at:'2026-11-18T22:00:00-08:00'}));
+  assert.equal(wl.data.waitlist[0].history.at(-1).detail, 'Offered Nov 20, 2026, 3:00 PM PST; answer by Nov 18, 2026, 10:00 PM PST');
+  const taken = wl.call(T + 'waitlist.accept', {id:'wl-77'});
+  assert.equal(wl.data.waitlist[0].history.at(-1).detail, 'Booked the visit of Nov 20, 2026');
+  assert.equal(wl.call(T + 'appointments.get', {id:taken.appointment_id}).appointment.history[0].detail, 'Replaces the visit of Nov 24, 2026');
+  const firstEntry = wl.call(T + 'waitlist.join', {provider_id:'prov-nakamura', earliest:'2026-11-19T08:00:00-08:00', latest:'2026-12-10T18:00:00-08:00'});
+  wl.event(ev('evt-3111', '2026-11-18T11:00:00-08:00', 'portal.waitlist.offer', {waitlist_entry_id:firstEntry.id, slot_id:'slot-nakamura-2026-12-03T1030', offer_expires_at:'2026-11-18T12:00:00-08:00'}));
+  wl.ctx.virtual_now = '2026-11-18T12:30:00-08:00';
+  const nextEntry = wl.call(T + 'waitlist.join', {provider_id:'prov-nakamura', earliest:'2026-11-19T08:00:00-08:00', latest:'2026-12-10T18:00:00-08:00'});
+  assert.equal(wl.data.waitlist.find(e => e.waitlist_entry_id === firstEntry.id).history.at(-1).detail, 'The offer was not answered by Nov 18, 2026, 12:00 PM PST');
+  wl.event(ev('evt-3112', '2026-11-18T13:00:00-08:00', 'portal.waitlist.offer', {waitlist_entry_id:nextEntry.id, slot_id:'slot-nakamura-2026-12-03T1030', offer_expires_at:'2026-11-19T13:00:00-08:00'}));
+  wl.event(ev('evt-3113', '2026-11-18T14:00:00-08:00', 'portal.slot.taken', {slot_id:'slot-nakamura-2026-12-03T1030'}));
+  assert.equal(wl.data.waitlist.find(e => e.waitlist_entry_id === nextEntry.id).history.at(-1).detail, 'The offered time, Dec 3, 2026, 10:30 AM PST, was taken');
+  assert.deepEqual(rawText(wl.data).found, []);
+});
+
 test('optional diagnostics cannot change business results', () => {
   const on = fixture(), off = fixture({logging:false});
   const scenario = require('../examples/scenario.json');

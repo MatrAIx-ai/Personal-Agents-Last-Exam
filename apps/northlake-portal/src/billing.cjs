@@ -56,9 +56,9 @@ function payConfirm(ctx, data, args) {
   c.gate(data, p, p.preview_id, 'Paying ' + money(p.payload.amount_cents));
   const card = data.patient.card_on_file;
   const payment = {payment_id:c.nextId(data, 'pay'), at:ctx.virtual_now, kind:'payment', amount_cents:p.payload.amount_cents, method:'portal_card_on_file', last4:card ? card.last4 : null,
-    allocations:copy(p.payload.allocations), confirmation_number:'NLH-' + c.short(p.preview_id + '|' + ctx.virtual_now).toUpperCase().slice(0, 10), note:'Online payment from preview ' + p.preview_id};
+    allocations:copy(p.payload.allocations), confirmation_number:'NLH-' + c.short(p.preview_id + '|' + ctx.virtual_now).toUpperCase().slice(0, 10), note:'Online payment'};
   data.payments.push(payment);
-  for (const a of payment.allocations) c.stampClaim(ctx, c.claim(data, a.claim_id), 'payment_applied', money(a.amount_cents) + ' from ' + payment.payment_id);
+  for (const a of payment.allocations) c.stampClaim(ctx, c.claim(data, a.claim_id), 'payment_applied', money(a.amount_cents) + ' paid online, confirmation ' + payment.confirmation_number);
   c.dropPreview(data, p.preview_id);
   c.log(ctx, c.PREFIX + 'payment_posted', {payment_id:payment.payment_id});
   return {id:payment.payment_id, preview_id:p.preview_id, confirmation_number:payment.confirmation_number, amount_cents:payment.amount_cents, balance_cents:c.summary(data, nowMs).balance_due_cents, paid_at:ctx.virtual_now};

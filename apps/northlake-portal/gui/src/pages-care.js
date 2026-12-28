@@ -1,6 +1,14 @@
 // Visits, scheduling, the provider finder, the wait list and the care team.
-import {T, fmt, tzOf, icon, avatar, notice, emptyState, pageHead, backLink, btn, tile, kv, qs, STATUS} from '/src/ui.js';
+import {T, fmt, tzOf, icon, avatar, notice, emptyState, pageHead, backLink, btn, tile, kv, qs, STATUS, plain, actionLabel} from '/src/ui.js';
 const VISIT = {follow_up:'Office Visit', new_patient:'New Patient Visit'};
+// The two kinds of visit a patient can schedule, as the scheduling pages name them, and the article each takes in a sentence.
+const VISIT_KIND = [['follow_up', 'Follow-up visit'], ['new_patient', 'New patient visit']];
+const withArticle = phrase => (/^[aeiou]/i.test(phrase) ? 'an ' : 'a ') + phrase;
+// The orders the provider results can be put in. Best match is the order the search itself returns: in network first, then by rating.
+const lastName = n => String(n).replace(/^Dr\.\s+/, '').split(' ').pop();
+const SORTS = [['best', 'Best match', null], ['name', 'Name (A to Z)', (a, b) => lastName(a.name).localeCompare(lastName(b.name)) || a.name.localeCompare(b.name)],
+  ['rating', 'Highest rated', (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || b.review_count - a.review_count || a.name.localeCompare(b.name)],
+  ['soonest', 'Soonest available', (a, b) => (a.next_available ? Date.parse(a.next_available.start) : Infinity) - (b.next_available ? Date.parse(b.next_available.start) : Infinity) || a.name.localeCompare(b.name)]];
 const monthsBetween = (a, b) => (new Date(b).getTime() - new Date(a).getTime()) / (30.44 * 86400000);
 const dayOf = (v, tz) => {const p = new Intl.DateTimeFormat('en-CA', {timeZone:tz, year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(new Date(v)); const g = t => p.find(x => x.type === t).value; return g('year') + '-' + g('month') + '-' + g('day');};
 const addDays = (day, n) => new Date(Date.parse(day + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
@@ -11,7 +19,7 @@ function visitCard(ctx, x, tz) {
   const {el} = ctx, href = '/visits/' + encodeURIComponent(x.id);
   return el('article', {class:'visit-card', 'data-id':x.id},
     el('div', {class:'vc-top'}, el('div', {class:'date-block'}, ...Object.entries(fmt.parts(x.start, tz)).map(([k, v]) => el('span', {class:'db-' + k}, v))),
-      el('div', {class:'vc-main'}, el('strong', {}, VISIT[x.visit_type] || x.visit_type), el('span', {}, x.provider_name), el('span', {}, x.clinic_name), x.status !== 'completed' && x.status !== 'booked' ? el('span', {class:'pill soft', style:false}, STATUS[x.status] || x.status) : null)),
+      el('div', {class:'vc-main'}, el('strong', {}, VISIT[x.visit_type] || x.visit_type), el('span', {}, x.provider_name), el('span', {}, x.clinic_name), x.status !== 'completed' && x.status !== 'booked' ? el('span', {class:'pill soft', style:false}, STATUS[x.status] || plain(x.status)) : null)),
     el('div', {class:'vc-actions'}, el('a', {href}, icon(el, 'visit-details', 22), 'View visit details'),
       x.status === 'booked' ? el('a', {href:href + '#manage'}, icon(el, 'calendar', 22), 'Cancel or reschedule') : null,
       x.status === 'completed' && x.visit_type ? el('a', {href:'/messages/new?category=clinic&subject=' + encodeURIComponent('Question about my ' + fmt.date(x.start, tz) + ' visit')}, icon(el, 'inbox', 22), 'Ask about this visit') : null));
@@ -46,7 +54,7 @@ async function visit(ctx, id) {
   const alert = el('p', {role:'alert', class:'form-error'}), panel = el('div', {});
   const banner = query.booked ? notice(el, 'ok', 'Your visit is scheduled.', 'A confirmation notice has been sent. Cancel or reschedule at least ' + a.health_system.cancellation_notice_hours + ' hours ahead to avoid the late cancellation fee.')
     : query.rescheduled ? notice(el, 'ok', 'Your visit was moved.', 'The earlier time was released.') : query.cancelled ? notice(el, 'ok', 'Your visit was cancelled.', query.fee ? 'A late cancellation fee of ' + fmt.money(a.health_system.late_cancellation_fee_cents) + ' was posted to your billing account.' : 'No fee was charged.') : null;
-  const manage = el('div', {class:'claim-actions', id:'manage'});
+  const manage = el('div', {class:'claim-actions visit-manage', id:'manage'});
   if (x.status === 'booked') {
     if (ctx.has(T + 'appointments.reschedule')) manage.append(btn(el, 'Reschedule', '/providers/' + encodeURIComponent(x.provider_id) + '?reschedule=' + encodeURIComponent(id), 'btn btn-outline', {'data-action':'reschedule'}));
     if (ctx.has(T + 'appointments.cancel')) {
@@ -71,20 +79,25 @@ async function visit(ctx, id) {
       manage.append(join);
     }
   }
+  // What changed after the visit was scheduled (a move, a cancellation, a reminder), one plain line each. The card holds no History list.
+  const changes = x.history.filter(h => h.action !== 'booked' && h.action !== 'completed');
+  // The card is the product's: the visit's facts on the left, directions and how to get ready on the right, one centred button
+  // under it. A scheduled visit adds its controls under the facts; the form a control opens appears under the card.
   return el('div', {class:'page'}, backLink(el, '/visits', 'Appointments and Visits'), banner,
     pageHead(el, 'Visit Details', icon(el, 'print', 28, 'Print')),
     el('div', {class:'detail-card'},
       el('div', {class:'dc-left'}, el('h2', {}, VISIT[x.visit_type] || 'Appointment'),
-        el('div', {class:'fact'}, icon(el, 'clock', 24), el('div', {}, fmt.longDate(x.start, tz), el('small', {}, fmt.time(x.start, tz) + ' – ' + fmt.time(x.end, tz) + ' · ' + (STATUS[x.status] || x.status)))),
+        el('div', {class:'fact'}, icon(el, 'clock', 24), el('div', {}, fmt.longDate(x.start, tz), el('small', {}, fmt.time(x.start, tz) + ' – ' + fmt.time(x.end, tz) + ' · ' + (STATUS[x.status] || plain(x.status))))),
         el('div', {class:'fact'}, avatar(el, x.provider_id, 24, x.provider_name), el('div', {}, x.provider_name, el('small', {}, x.specialty + ' · ' + network(p.network_status)))),
         el('div', {class:'fact'}, icon(el, 'pin', 24), el('div', {}, clinic.name, el('small', {}, clinic.address.line1 + (clinic.address.line2 ? ', ' + clinic.address.line2 : '')), el('small', {}, clinic.address.city + ' ' + clinic.address.state + ' ' + clinic.address.postal_code), el('a', {href:'/messages/new?category=clinic'}, clinic.phone))),
-        x.reason ? el('div', {class:'fact'}, icon(el, 'note', 24), el('div', {}, 'Reason for visit', el('small', {}, x.reason))) : null),
+        x.reason ? el('div', {class:'fact'}, icon(el, 'note', 24), el('div', {}, 'Reason for visit', el('small', {}, x.reason))) : null,
+        changes.length ? el('div', {class:'fact visit-changes'}, icon(el, 'calendar', 24), el('div', {}, 'Changes to this visit', ...changes.map(h => el('small', {}, fmt.date(h.at, tz) + ' · ' + actionLabel(h.action) + (h.detail ? ': ' + plain(h.detail) : ''))))) : null,
+        manage.childElementCount ? manage : null),
       el('div', {class:'dc-right'}, el('h2', {}, 'Directions for ' + clinic.name), el('p', {}, clinic.parking_note || 'Check in at the front desk on arrival.'), el('p', {}, 'Hours: ' + clinic.hours),
         el('h2', {}, 'Get ready'), el('p', {}, 'Bring your insurance card (' + a.patient.insurance.plan_name + ') and a photo ID. ' + a.health_system.cancellation_policy),
         x.replaced_by ? el('p', {}, el('a', {href:'/visits/' + encodeURIComponent(x.replaced_by)}, 'This visit was moved; see the new time →')) : null,
-        x.replaces ? el('p', {}, el('a', {href:'/visits/' + encodeURIComponent(x.replaces)}, 'Replaces an earlier time')) : null,
-        manage.childElementCount ? [el('h3', {}, 'Manage this visit'), manage] : null, panel, alert,
-        el('h3', {}, 'History'), el('ol', {class:'history'}, ...x.history.map(h => el('li', {}, el('time', {}, fmt.dateTime(h.at, tz)), ' ', el('strong', {}, h.action.replace(/_/g, ' ')), h.detail ? ' — ' + h.detail : ''))))),
+        x.replaces ? el('p', {}, el('a', {href:'/visits/' + encodeURIComponent(x.replaces)}, 'Replaces an earlier time')) : null)),
+    panel, alert,
     el('div', {class:'center-actions'}, btn(el, 'Back to Appointments and Visits', '/visits', 'btn btn-outline')));
 }
 // UTC offset of the clinic's time zone on a given day, for the wait-list window the tool expects as date-times.
@@ -115,7 +128,11 @@ async function providers(ctx) {
         el('div', {class:'form-field'}, el('label', {}, 'Specialty, condition, or provider'), el('input', {type:'search', name:'q', placeholder:'Knee pain, Okafor, dermatology…'})),
         el('div', {class:'form-field'}, el('label', {}, 'Clinic (optional)'), el('select', {name:'clinic'}, el('option', {value:''}, 'Any clinic'), ...[...new Set(all.map(p => p.clinic.name))].map(n => el('option', {value:n}, n)))),
         el('button', {type:'submit', class:'btn btn-grey'}, 'Search'))),
-    el('div', {class:'common'}, el('h2', {}, 'Common searches'), ...chunk([...new Set(all.map(p => p.specialty))], 2).map(pair => el('div', {class:'tile-row'}, ...pair.map(s => tile(el, '/providers?specialty=' + encodeURIComponent(s), s, null, 'spec-' + s.toLowerCase().replace(/[^a-z]+/g, '-')))))));
+    // Eight common searches, as the product's page holds: one per specialty the directory covers, then saved searches until there are
+    // eight. Every tile opens a search that returns providers.
+    el('div', {class:'common'}, el('h2', {}, 'Common searches'), ...chunk([...[...new Set(all.map(p => p.specialty))].map(s => ['/providers?specialty=' + encodeURIComponent(s), s, 'spec-' + s.toLowerCase().replace(/[^a-z]+/g, '-')]),
+      ['/providers?accepting=1', 'Accepting new patients', 'clinic'], ['/providers?network=1', 'In network with your plan', 'idcard'], ['/providers?seen=1', 'Providers you have seen', 'careteam']].slice(0, 8), 2)
+      .map(pair => el('div', {class:'tile-row'}, ...pair.map(([href, label, ico]) => tile(el, href, label, null, ico))))));
   if (query.clinic) list = list.filter(p => p.clinic.name === query.clinic);
   const count = (f) => all.filter(f).length;
   const check = (label, key, n) => el('a', {class:'check-row' + (query[key] ? ' on' : ''), href:'/providers' + qs(query, {[key]:query[key] ? '' : '1'})}, el('span', {class:'box', 'aria-hidden':'true'}, query[key] ? '✓' : ''), label, el('span', {class:'count'}, String(n)));
@@ -129,6 +146,8 @@ async function providers(ctx) {
       el('div', {class:'line'}, el('span', {class:'badge' + (p.network_status === 'in_network' ? '' : ' neutral')}, network(p.network_status)))),
     el('div', {class:'side'}, p.next_available ? [el('em', {}, 'Next available: ' + fmt.dateTime(p.next_available.start, tz)), btn(el, 'Schedule with this provider →', '/providers/' + encodeURIComponent(p.id) + '?day=' + dayOf(p.next_available.start, tz), 'btn btn-outline')] : [el('em', {}, 'No open times in the next four weeks'), btn(el, 'Join the wait list', '/providers/' + encodeURIComponent(p.id), 'btn btn-outline')],
       el('a', {href:'/providers/' + encodeURIComponent(p.id)}, 'Languages: ' + p.languages.join(', '))));
+  const sort = SORTS.find(([id]) => id === query.sort) || SORTS[0];
+  if (sort[2]) list = list.slice().sort(sort[2]);
   const title = query.specialty ? [el('strong', {}, query.specialty), ' providers'] : query.seen ? ['Providers you have seen'] : query.q ? ['Results for ', el('strong', {}, '“' + query.q + '”')] : ['All providers'];
   return el('div', {class:'page'},
     el('div', {class:'results-head'}, backLink(el, '/providers', 'More options'), el('h1', {}, ...title),
@@ -136,9 +155,10 @@ async function providers(ctx) {
     el('div', {class:'finder-layout'},
       el('aside', {class:'filters'}, el('h2', {}, 'Filters', el('a', {href:'/providers?q=' + encodeURIComponent(query.q || '') + (query.q ? '' : '&specialty=')}, 'Clear')),
         el('div', {class:'group'}, 'Appointment scheduling:'), check('Accepting new patients', 'accepting', count(p => p.accepting_new_patients)), check('In network with your plan', 'network', count(p => p.network_status === 'in_network')),
-        el('div', {class:'group'}, 'Visit type:'), ...[['follow_up', 'Follow-up visit'], ['new_patient', 'New patient visit']].map(([v, l]) => el('a', {class:'check-row' + (query.type === v ? ' on' : ''), href:'/providers' + qs(query, {type:query.type === v ? '' : v})}, el('span', {class:'box', 'aria-hidden':'true'}, query.type === v ? '✓' : ''), l)),
+        el('div', {class:'group'}, 'Visit type:'), ...VISIT_KIND.map(([v, l]) => el('a', {class:'check-row' + (query.type === v ? ' on' : ''), href:'/providers' + qs(query, {type:query.type === v ? '' : v})}, el('span', {class:'box', 'aria-hidden':'true'}, query.type === v ? '✓' : ''), l)),
         el('div', {class:'group'}, 'Specialty:'), ...[...new Set(all.map(p => p.specialty))].sort().map(specRow)),
-      el('section', {}, el('div', {class:'results-top'}, el('h2', {}, 'Showing ' + list.length + ' of ' + all.length + ' results'), el('span', {class:'muted'}, 'Sort by: Best match')),
+      el('section', {}, el('div', {class:'results-top'}, el('h2', {}, 'Showing ' + list.length + ' of ' + all.length + ' results'), el('form', {class:'sort-form', action:'/providers', 'data-navigate':'1', 'data-auto':'1'}, ...Object.entries(query).filter(([k, v]) => k !== 'sort' && v).map(([k, v]) => el('input', {type:'hidden', name:k, value:v})),
+          el('label', {}, 'Sort by', el('select', {name:'sort', 'data-field':'sort'}, ...SORTS.map(([id, label]) => el('option', {value:id === 'best' ? '' : id, selected:sort[0] === id ? 'selected' : false}, label)))))),
         ...(list.length ? list.map(card) : [el('div', {class:'empty-box'}, 'No provider matches these filters.')]))));
 }
 async function provider(ctx, id) {
@@ -189,8 +209,8 @@ async function provider(ctx, id) {
     rescheduling ? notice(el, '', 'Rescheduling your ' + fmt.dateTime(rescheduling.start, tz) + ' visit.', 'Pick a new time with ' + p.name + '.') : null,
     el('div', {class:'provider-head'}, avatar(el, p.id, 120, p.name), el('div', {}, el('h1', {}, p.name + ', ' + p.credentials), el('p', {}, p.specialty + ' · ' + p.clinic.name), el('p', {}, p.rating == null ? 'No ratings yet' : fmt.stars(p.rating) + ' ' + p.rating.toFixed(1) + ' (' + fmt.num(p.review_count) + ' ratings)'),
       el('p', {}, el('span', {class:'badge' + (p.network_status === 'in_network' ? '' : ' neutral')}, network(p.network_status)), ' ', p.accepting_new_patients ? el('span', {class:'badge'}, 'Accepting new patients') : null), el('p', {}, p.bio), el('p', {class:'muted'}, 'Languages: ' + p.languages.join(', ') + ' · ' + p.clinic.hours))),
-    el('h2', {class:'section-title'}, rescheduling ? 'Open times' : 'Schedule an ' + (VISIT[visitType] || visitType).toLowerCase()),
-    rescheduling ? null : el('div', {class:'toggle-pair small'}, ...[['follow_up', 'Follow-up visit'], ['new_patient', 'New patient visit']].map(([v, l]) => el('a', {href:'/providers/' + encodeURIComponent(id) + qs(query, {type:v, day:''}), 'aria-current':visitType === v ? 'true' : false}, l))),
+    el('h2', {class:'section-title'}, rescheduling ? 'Open times' : 'Schedule ' + withArticle(((VISIT_KIND.find(([v]) => v === visitType) || [])[1] || plain(visitType) + ' visit').toLowerCase())),
+    rescheduling ? null : el('div', {class:'toggle-pair small'}, ...VISIT_KIND.map(([v, l]) => el('a', {href:'/providers/' + encodeURIComponent(id) + qs(query, {type:v, day:''}), 'aria-current':visitType === v ? 'true' : false}, l))),
     days.length ? el('div', {class:'slots-days'}, ...days.slice(0, 14).map(d => el('a', {href:base + (base.includes('?') ? '&' : '?') + 'day=' + d, 'aria-current':d === day ? 'date' : false}, el('span', {}, fmt.dayParts(d).month), el('strong', {}, fmt.dayParts(d).day)))) : el('div', {class:'empty-box'}, 'No open times in the next four weeks. Join the wait list from a scheduled visit, or message the clinic.'),
     el('div', {class:'slot-grid', 'data-day':day || ''}, ...slotButtons), panel, alert,
     el('p', {class:'muted'}, a.health_system.cancellation_policy));
