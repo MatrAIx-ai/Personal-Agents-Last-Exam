@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "app_id": "national-airspace-monitor",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:national-airspace-monitor (PR #421)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/seed.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "web app on the shared Web Host (pale.web extension)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment with no live connection and no real delivery. The status content itself is real: 1,331 ATCSCC advisories collected from the advisories database for 2026-11-21 to 2026-12-06 and the airport status feed capture of 2026-12-06 17:21 UTC, trimmed into dataset/corpus.json by scripts/import-corpus.cjs. Only the traveler accounts and a small labelled generated set are not real.",
+    "Generated records: 131 advisories (ground delay programs, their cancellations and airport arrival delays) on the 40 days of 2026-11-01 to 2026-12-26 without collected advisories, each labelled provenance generated with generator nam-backfill, version and seed. No ground stop, closure, deicing or zero-capacity state is generated. 2026-12-27 to 2026-12-31 are not collected yet; the final collection replaces the corpus through the same importer.",
+    "The dataset window is 2026-11-01 to 2026-12-31. The proposal's 2025-01-01 to 2026-10-31 history is not covered: nothing was collected for it and, by review decision, the generated set stays small rather than filling 22 months.",
+    "Airport coordinates exist only for the 11 airports in the collected status capture (DEN, DFW, EWR, HNL, IAH, LAS, LAX, OPF, SAN, TEB, YVR). No FAA airport table is available locally, so the other 39 airports have no coordinates or official name and are not placed on the map; none is guessed.",
+    "No deicing entry, en route constraint or airspace flow program appears in the collected status capture, so deicing is never shown from the corpus.",
+    "Implemented in this build: all 15 read tools, follows.add, follows.remove and preferences.update. Saved trip writes, trip matching, alerts, events and Mail notifications are declared and return not_implemented until the next stages.",
+    "The winter traveler flies through DEN, LAS and PHX instead of SLC, which is not in the airport catalog."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

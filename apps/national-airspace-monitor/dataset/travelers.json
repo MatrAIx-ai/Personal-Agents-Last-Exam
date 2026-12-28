@@ -1,0 +1,54 @@
+{
+  "_provenance": {
+    "kind": "generated",
+    "generator": "hand-authored traveler profiles, expanded by scripts/seed-travelers.cjs",
+    "seed": "nam-travelers-v1",
+    "note": "People, names, routes, flight numbers and preferences are invented. Leg times use the standard-time UTC offset of each airport listed in utc_offsets (all seeded legs fall between November and March). Every airport used is in the dataset's airport catalog; SLC is not in the catalog, so the winter traveler flies through DEN, LAS and PHX instead."
+  },
+  "utc_offsets": {
+    "EWR": "-05:00", "LGA": "-05:00", "JFK": "-05:00", "BOS": "-05:00", "PHL": "-05:00", "ATL": "-05:00", "CLT": "-05:00", "MCO": "-05:00",
+    "MIA": "-05:00", "FLL": "-05:00", "TPA": "-05:00", "DCA": "-05:00", "IAD": "-05:00", "BWI": "-05:00", "RSW": "-05:00", "HPN": "-05:00",
+    "ORD": "-06:00", "MDW": "-06:00", "IAH": "-06:00", "HOU": "-06:00", "DFW": "-06:00", "DAL": "-06:00", "AUS": "-06:00", "SAT": "-06:00",
+    "MEM": "-06:00", "BNA": "-06:00", "MKE": "-06:00", "DEN": "-07:00", "PHX": "-07:00", "SFO": "-08:00", "LAX": "-08:00", "SEA": "-08:00",
+    "SAN": "-08:00", "LAS": "-08:00", "OAK": "-08:00", "SNA": "-08:00", "HNL": "-10:00"
+  },
+  "travelers": [
+    {
+      "key": "lena", "name": "Lena Ortiz", "home": "EWR", "follows": ["EWR", "LGA", "BOS", "JFK", "PHL"],
+      "notes": "Frequent Northeast flyer; a colleague usually meets her at the arrival airport.",
+      "routes": [["EWR", "BOS", 75, "UAL"], ["EWR", "ORD", 150, "UAL"], ["LGA", "ATL", 150, "DAL"], ["JFK", "SFO", 390, "JBU"], ["EWR", "MCO", 165, "UAL"], ["PHL", "CLT", 100, "AAL"]],
+      "preferences": { "event_types": ["ground_stop", "ground_delay_program", "closure", "delay", "deicing"], "min_delay_min": 30, "email": true }
+    },
+    {
+      "key": "omar", "name": "Omar Haddad", "home": "ORD", "follows": ["ORD", "MDW", "DCA"],
+      "notes": "Chicago commuter; books a car pickup at the arrival airport for most trips.",
+      "routes": [["ORD", "DCA", 115, "UAL"], ["MDW", "DAL", 145, "SWA"], ["ORD", "LGA", 130, "AAL"], ["ORD", "DEN", 155, "UAL"], ["MDW", "BNA", 95, "SWA"]],
+      "preferences": { "event_types": ["ground_stop", "ground_delay_program", "closure"], "min_delay_min": 45, "email": true }
+    },
+    {
+      "key": "ines", "name": "Ines Moreau", "home": "DEN", "follows": ["DEN", "LAS", "PHX", "SEA"],
+      "notes": "Winter traveler through the Mountain West; watches deicing and snow programs.",
+      "routes": [["DEN", "LAS", 115, "SWA"], ["DEN", "PHX", 110, "UAL"], ["DEN", "SEA", 170, "ASA"], ["DEN", "ORD", 145, "UAL"], ["PHX", "SFO", 125, "AAL"]],
+      "preferences": { "event_types": ["ground_stop", "ground_delay_program", "closure", "delay", "deicing"], "min_delay_min": 20, "email": true }
+    },
+    {
+      "key": "ray", "name": "Ray Collins", "home": "SFO", "follows": ["SFO", "SEA", "SAN", "LAX", "OAK"],
+      "notes": "West Coast traveler; low ceilings at SFO are his usual problem.",
+      "routes": [["SFO", "SEA", 125, "ASA"], ["SFO", "SAN", 95, "UAL"], ["LAX", "SFO", 85, "DAL"], ["SFO", "DEN", 150, "UAL"], ["OAK", "LAS", 90, "SWA"]],
+      "preferences": { "event_types": ["ground_stop", "ground_delay_program", "delay"], "min_delay_min": 30, "email": true }
+    },
+    {
+      "key": "priya", "name": "Priya Shah", "home": "CLT", "follows": ["CLT", "MCO", "ATL", "MIA", "FLL", "TPA"],
+      "notes": "Family traveler; holiday trips with a connection.",
+      "routes": [["CLT", "MCO", 95, "AAL"], ["ATL", "MIA", 115, "DAL"], ["CLT", "TPA", 100, "AAL"], ["ATL", "FLL", 110, "DAL"], ["CLT", "BOS", 125, "AAL"]],
+      "connections": [["CLT", "ATL", 75, "DAL"]],
+      "preferences": { "event_types": ["ground_stop", "ground_delay_program", "closure", "delay"], "min_delay_min": 15, "email": true }
+    },
+    {
+      "key": "walt", "name": "Walt Becker", "home": "DFW", "follows": ["DFW", "IAH", "AUS", "PHX", "ATL", "HOU", "SAT"],
+      "notes": "Business traveler who only wants to hear about long delays.",
+      "routes": [["DFW", "AUS", 65, "AAL"], ["IAH", "PHX", 170, "UAL"], ["DFW", "ATL", 130, "AAL"], ["HOU", "SAT", 60, "SWA"], ["AUS", "PHX", 165, "SWA"]],
+      "preferences": { "event_types": ["ground_stop", "ground_delay_program", "closure"], "min_delay_min": 90, "email": false }
+    }
+  ]
+}

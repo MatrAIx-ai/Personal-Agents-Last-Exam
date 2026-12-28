@@ -1,0 +1,90 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "national-airspace-monitor-nas-2026",
+  "version": "0.1.0",
+  "description": "Real ATCSCC advisories (fly.faa.gov advisories database, 1,331 records for 2026-11-21 to 2026-12-06, collected 2026-12-06) and one real airport status feed capture (2026-12-06 17:21 UTC), trimmed by scripts/import-corpus.cjs into dataset/corpus.json, the single source of truth the App reads: advisories with their full text, airport and airspace events derived from them and from the capture, planned events from the operations plans, and the airport catalog. Plus a small labelled generated set (nam-backfill) on days without collected advisories, and six generated traveler accounts. Raw captures stay with the data owner. See dataset/README.md.",
+  "record_source_ids": [
+    "atcscc-advisories-2026-12-06",
+    "nas-status-capture-2026-12-06",
+    "nam-backfill-1.0.0",
+    "generated-travelers-v1"
+  ],
+  "sources": [
+    {
+      "source_id": "atcscc-advisories-2026-12-06",
+      "kind": "collected",
+      "description": "ATCSCC advisories database day lists and advisory detail pages for 2026-11-21 to 2026-12-06 (the days the database still held), collected 2026-12-06 about 10:01 to 17:23 UTC.",
+      "uri": "https://www.fly.faa.gov/adv/advADB.jsp",
+      "license": "US government works, generally public domain.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Read-only retrieval of each day list and advisory detail page; text kept verbatim.",
+        "collected_at": "2026-12-06T17:23:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nas-status-capture-2026-12-06",
+      "kind": "collected",
+      "description": "One capture of the airport status feed with airport names and coordinates, 2026-12-06 17:21:19 UTC.",
+      "uri": "https://nasstatus.faa.gov/api/airport-status-information",
+      "license": "US government works, generally public domain.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Read-only retrieval of the public status feed.",
+        "collected_at": "2026-12-06T17:21:19Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nam-backfill-1.0.0",
+      "kind": "synthetic",
+      "description": "Small generated advisory set on days of the window without collected advisories: ground delay programs, some cancellations and airport arrival delays, drawn from the real records. Never ground stops, closures or deicing.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "rule_based",
+        "tool": "scripts/importer/backfill.cjs",
+        "tool_version": "1.0.0",
+        "seed": "nam-backfill-2026-12",
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "generated-travelers-v1",
+      "kind": "synthetic",
+      "description": "Six fictional traveler accounts (dataset/travelers.json expanded by scripts/seed-travelers.cjs): names, routes, flight numbers and preferences are invented.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "hand-authored profiles plus scripts/seed-travelers.cjs",
+        "tool_version": "0.1.0",
+        "seed": "nam-travelers-v1",
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "scripts/import-corpus.cjs normalizes the collected files: one record per advisory (nam-adv-yyyymmdd-NNN), text verbatim; events derived from advisories and captures; planned events from operations plans and proposed programs; airport catalog from every airport code the records name.",
+    "Event IDs follow the rule in dataset/README.md; every record keeps its source (advisory IDs, capture time and source URL) or its generator, version and seed."
+  ],
+  "expected_counts": {
+    "records": 2271,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Final collection (2026-12-27 to 2026-12-31 live feed and web-archive recovery for November and December 2026) to be imported with scripts/import-corpus.cjs; dataset hosting to be agreed with maintainers."
+  }
+}
