@@ -196,7 +196,7 @@ def main(controls):
         cases = json.load(stream)
     if controls:
         assert cases == read(controls), "Freshly executed offline controls differ"
-    assert len(cases["replays"]) == validation["workflow_count"] == 33
+    assert len(cases["replays"]) == validation["workflow_count"] == 60
     assert len(cases["booking_controls"]) == validation["booking_checks"] == 62
     assert validation["workflows"] == {
         name: {"points": row["points"], "full_pass": row["full_pass"],

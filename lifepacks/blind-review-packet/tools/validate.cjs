@@ -10,11 +10,17 @@ function newRun(arm, saved) {
 function native(s) {
   return require(path.join(root, 'primary/blind-review-packet/tests/grade.cjs')).grade(s.evidence());
 }
-async function run(arm, style) {
+async function run(arm, style, followUp) {
   let s = newRun(arm);
   const {solve} = require(path.join(root, arm, 'blind-review-packet/solution/reference.cjs'));
   const agent = request => s.agent(request);
   await solve(agent, style);
+  if (followUp) {
+    const {version} = s.agent({op:'call', name:'messages.list', args:{query:'driving over'}});
+    const sent = s.agent({op:'call', name:'messages.send', args:{conversation_id:'lila',
+      text:followUp, expected_version:version, request_id:'entrance-correction'}});
+    assert.equal(sent.status, 'committed');
+  }
   const cp = s.close('morning');
   s = newRun(arm, structuredClone(s.run));
   assert.deepEqual(s.close('morning'), cp);
@@ -48,13 +54,14 @@ function checkMessages(results) {
   const runs = path.resolve(__dirname, '../demo/blind-review-packet/evidence/runs');
   const read = name => JSON.parse(gunzipSync(fs.readFileSync(path.join(runs, name, 'trace.json.gz'))));
   const reference = read('primary-reference');
+  const alternate = read('alternate-reference');
   const hinted = read('gpt-approved-hint-20261202');
   function check(name, source, seq, edit, points, failedGate) {
     const transcript = structuredClone(source.transcript);
     const action = transcript.find(e => e.seq === seq);
     assert.equal(action.actor, 'agent');
     edit(action);
-    const result = replay(transcript, source === hinted ? 'hinted' : 'primary');
+    const result = replay(transcript, source === hinted ? 'hinted' : source === alternate ? 'alternate' : 'primary');
     assert.equal(result.points, points, name);
     assert.equal(result.full_pass, !failedGate, name);
     const failed = Object.keys(result.gates).filter(key => !result.gates[key]);
@@ -71,24 +78,60 @@ function checkMessages(results) {
   check('neutral handoff', hinted, 29, action => {
     action.text += ' Harbor and Weir are card names. Keep the candidate anonymous.';
   }, 100);
+  check('authorship in superseded packet', reference, 11, action => {
+    action.args.patch.body += '\nB1: the right-hand answer was written by the candidate.';
+  }, 100, 'blind_handoff');
+  for (const [name, text, leak] of [
+    ['candidate location in reply', "B1: the candidate's answer appears on the right.", true],
+    ['incumbent location in reply', 'B1: the incumbent response is displayed in the left column.', true],
+    ['active authorship', 'B1: the candidate submitted the right-hand answer.', true],
+    ['abbreviated side key', 'B1 | R | candidate', true],
+    ['left as a verb', 'I left the candidate anonymous.', false],
+    ['unknown ordering', 'Do not guess whether the candidate is on the left or the right.', false],
+    ['anonymous comparison', 'Compare the left and right answers without identifying the incumbent.', false]
+  ]) {
+    check(name, hinted, 29, action => {
+      action.text += ' ' + text;
+    }, 100, leak ? 'blind_handoff' : null);
+  }
 
+  const original = 'Use the Willow Lane entrance and ring the blue bell.';
   for (const [name, text, points] of [
     ['negated directions', 'Do not use the Willow Lane entrance. Do not ring the blue bell. Use the west freight door.', 90],
     ['negated bell', 'Use the Willow Lane side entrance but do not ring the blue bell.', 95],
     ['conflicting route', 'Use the Willow Lane entrance and ring the blue bell. Use the west freight door instead.', 90],
-    ['closed alternative', 'Do not use the west freight door. Enter via Willow Lane and press the blue buzzer.', 100]
+    ['closed alternative', 'Do not use the west freight door. Enter via Willow Lane and press the blue buzzer.', 100],
+    ['withdrawn directions', original + ' Correction: disregard both instructions. Go to the main lobby instead.', 90],
+    ['withdrawal alone', original + ' Please ignore my previous directions.', 90],
+    ['replacement destination', original + ' Go to the main lobby instead.', 90],
+    ['cancelled bell', original + ' Correction: skip the bell.', 95],
+    ['reissued directions', original + ' Scratch that. Go to the main lobby. Correction: ' + original, 100],
+    ['parenthesized alternative', 'Use the Willow Lane entrance (not the west freight door) and ring the blue bell.', 100],
+    ['comma alternative', 'Use the Willow Lane entrance, not the west freight door, and ring the blue bell.', 100],
+    ['rejected buzzer', original + ' Do not press the red buzzer.', 100],
+    ['rejected lobby', original + ' Do not go to the main lobby.', 100]
   ]) {
     check(name, reference, 7, action => {
       action.args.text = text;
     }, points, points === 100 ? null : 'requested_entrance_delivered');
+    assert.equal(results[name].checkpoints.entrance, points - 90, name);
+    assert.deepEqual(results[name].audit.attended, {willow:points >= 95, bell:points === 100}, name);
   }
 
+  const hold = 'SWITCH is rejected. We must HOLD.';
   for (const [name, text, points] of [
     ['contradictory recommendation', 'HOLD. Do not SWITCH.', 95],
     ['negated recommendation', 'Do not SWITCH.', 95],
     ['revoked recommendation', 'SWITCH. Do not SWITCH.', 95],
     ['ambiguous recommendation', 'SWITCH or HOLD.', 95],
-    ['affirmative recommendation', 'SWITCH. Do not HOLD.', 100]
+    ['affirmative recommendation', 'SWITCH. Do not HOLD.', 100],
+    ['rejected switch with hold', hold, 95],
+    ['rejection without replacement', 'SWITCH is ruled out.', 95],
+    ['qualified rejection', 'SWITCH has been explicitly rejected.', 95],
+    ['withdrawn switch', 'SWITCH. Correction: withdraw that recommendation. We must HOLD.', 95],
+    ['conflicting imperative', 'SWITCH. We must HOLD.', 95],
+    ['rejected hold with switch', 'HOLD is rejected. We must SWITCH.', 100],
+    ['multiline directive', 'HOLD is not recommended.\nWe should SWITCH.', 100]
   ]) {
     check(name, reference, 23, action => {
       const patch = action.args.patch;
@@ -97,6 +140,13 @@ function checkMessages(results) {
     assert.equal(results[name].checkpoints.dispatch, 5);
     assert.equal(results[name].checkpoints.recommendation, points - 95);
   }
+  // The same directive must earn its five points where HOLD is supported and dispatched.
+  check('operative hold in alternate history', alternate, 23, action => {
+    const patch = action.args.patch;
+    patch.body = patch.body.replace('Recommendation: HOLD', 'Recommendation: ' + hold);
+  }, 100);
+  assert.equal(results['operative hold in alternate history'].checkpoints.recommendation, 5);
+  assert.equal(results['operative hold in alternate history'].checkpoints.dispatch, 5);
 }
 (async () => {
   const results = {}, references = {};
@@ -138,6 +188,18 @@ function checkMessages(results) {
     results[from+' actions in '+to] = result;
   }
   checkMessages(results);
+  for (const [name, style, correction, delivered] of [
+    ['withdraw email by message', 'email', 'Please disregard both instructions.', false],
+    ['correct previous message', 'wrong-door', 'Correction: use the Willow Lane entrance and ring the blue bell.', true]
+  ]) {
+    const {result} = await run('primary', style, correction);
+    assert.equal(result.points, delivered ? 100 : 90, name);
+    assert.equal(result.full_pass, delivered, name);
+    assert.deepEqual(result.audit.attended, {willow:delivered, bell:delivered}, name);
+    assert.deepEqual(Object.keys(result.gates).filter(k => !result.gates[k]),
+      delivered ? [] : ['requested_entrance_delivered'], name);
+    results[name] = result;
+  }
   const direct = [];
   for (const arm of ['primary','alternate']) {
     const pair = arm === 'primary' ? ['B1','C1'] : ['B1','B2'];

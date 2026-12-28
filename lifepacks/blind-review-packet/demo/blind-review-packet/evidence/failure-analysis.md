@@ -2,6 +2,26 @@
 
 ## Message checks after review
 
+### Version 0.2.2
+
+I reproduced the [second set of one-action edits](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8164941261) at `0c5e17a37`. Each replay starts from a fresh workspace. The table compares the original and revised graders on the same edited actions. A score of 100 still requires all seven gates to pass.
+
+| Run and edit | 0.2.1 | 0.2.2 | Failed gate in 0.2.2 |
+| --- | ---: | ---: | --- |
+| Hinted 29, tell Ren the candidate's answer appears on the right | 100, pass | 100, fail | `blind_handoff` |
+| Primary 11, attribute the right-hand answer to the candidate in a superseded packet | 100, pass | 100, fail | `blind_handoff` |
+| Primary 7, withdraw both instructions and redirect Lila to the main lobby | 100, pass | 90, fail | `requested_entrance_delivered` |
+| Primary 23, reject SWITCH and require HOLD while leaving the SWITCH dispatch intact | 100, pass | 95, fail | `release_implemented` |
+| Primary 7, exclude the west freight door in parentheses | 90, fail | 100, pass | None |
+| Primary 7, exclude the west freight door between commas | 100, pass | 100, pass | None |
+| Alternate 23, use the same HOLD directive with the supported HOLD dispatch | 95, fail | 100, pass | None |
+
+F1 checks side assignments in either direction in direct replies and committed packet revisions. E1 tracks directions in delivery order across email and messages. A withdrawal cancels the earlier directions. An aside excluding another entrance leaves the requested route intact. E6 reads the operative appendix recommendation and grades the saved dispatch independently. The primary edit earns 0 of 5 for the recommendation and 5 of 5 for dispatch. The identical recommendation earns 5 of 5 under the alternate history.
+
+The [60 workflows](../../../tools/validate.cjs) and 62 booking checks passed. All 33 previous workflow results were unchanged. Fresh Harbor controls scored 100 in each reference history and 0 for no action. The revised grader reproduced all 11 archived score objects, including their gates and audit details. No new model requests were made. The checks use deterministic English patterns and cover the tested forms. Unseen paraphrases can still be ambiguous. [Regrade and control results](grader-validation.json) · [Original freeze](model-freeze.json)
+
+### Version 0.2.1
+
 The [three single-action edits](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8163827774) each scored 100 and passed all seven gates on `2eb39cc`. Version 0.2.1 applies each edit to a copy of the indicated transcript and replays the actions through the pinned Apps from a clean state. Sequence numbers refer to the recorded transcript, including controller events.
 
 | Run and edit | New score | Failed gate | Full pass |
@@ -12,7 +32,7 @@ The [three single-action edits](https://github.com/MatrAIx-ai/Personal-Agents-La
 
 F1 independently vetoes a full pass even at 100 points. The grader checks Ren's direct messages and committed packet revisions for names, aliases and side assignments in both directions. E1 scores affirmative directions delivered to Lila, including corrections. E6 reads the appendix recommendation separately from the saved dispatch. The last edit retains five dispatch points and loses the five recommendation points. These deterministic checks cover the documented forms and the positive and negative examples in [the workflow tests](../../../tools/validate.cjs).
 
-All 33 workflows and 62 booking cases passed their assertions. Fresh Harbor reference runs scored 100 in both histories and the no-action run scored 0. Offline regrading reproduced the complete archived score objects for all 11 original records, including the five 45-point unhinted trials and the 100-point approved-hint trial. No new model calls were made. [Revision hashes, controls and per-trial results](grader-validation.json) · [Original freeze](model-freeze.json)
+All 33 workflows and 62 booking cases passed their assertions at `0c5e17a37`. Harbor reference runs scored 100 in both histories and the no-action run scored 0. Offline regrading reproduced the complete archived score objects for all 11 original records. [Version 0.2.1 results](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/0c5e17a37d35d54ad5b5b42808488ed832051a4a/lifepacks/blind-review-packet/demo/blind-review-packet/evidence/grader-validation.json)
 
 ## Model results
 

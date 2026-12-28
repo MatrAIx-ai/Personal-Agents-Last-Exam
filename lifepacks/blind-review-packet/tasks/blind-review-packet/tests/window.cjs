@@ -67,29 +67,42 @@ function capture(scene){
   }
   r.booth_returns=chosen;
 }
-// Interpret each delivered direction in order, including a later correction.
-function directions(text) {
+// Apply corrections to the same delivery across messages. An aside can rule out
+// a different entrance without negating the instruction that surrounds it.
+function directions(text, state) {
   const clauses = text.normalize('NFKC').toLowerCase().replace(/[’]/g, "'")
-    .replace(/[*_\x60]/g, '').replace(/[-–—]+/g, ' ')
-    .split(/[.,;!\n]+|\bbut\b|\band\b(?=\s+(?:please |do |don't |use |enter |take |ring |press |push |buzz ))|(?=\b(?:instead of|rather than)\b)/);
-  let willow, bell;
+    .replace(/[*_\x60]/g, '').replace(/-/g, ' ').replace(/[ \t]+/g, ' ')
+    .split(/[.,;!():–—\n]+|\b(?:but|and|then)\b|(?=\b(?:instead of|rather than)\b)/);
   for (const part of clauses) {
     const clause = part.trim();
-    if (!clause) continue;
-    const negative = /\b(?:no|never|not|avoid|ignore|skip|closed|blocked|unavailable|wrong|broken|cannot|instead of|rather than|out of order|\w+n't)\b|\?/.test(clause);
+    if (!clause || clause.includes('?')) continue;
+    const cancel = /\b(?:disregard|ignore|forget|withdraw|retract|cancel|scratch|skip)\b/.test(clause);
+    const negative = cancel || /\b(?:no|never|not|avoid|closed|blocked|unavailable|wrong|broken|cannot|instead of|rather than|out of order|\w+n't)\b/.test(clause);
     const lane = /\bwillow (?:lane|ln|entrance|door|gate|side)\b/.test(clause);
-    const west = /\bwest (?:freight )?(?:entrance|door|gate)\b/.test(clause);
+    const destination = /\b(?:entrance|door|gate|lobby|reception|front desk|loading dock)\b/.test(clause);
     const route = /\b(?:use|take|enter|go|come|through|via|head|unload|deliver|arrive|entrance is|drop at)\b/.test(clause);
-    if (lane && (negative || route || /^(?:the |at |side entrance on )?willow\b/.test(clause))) {
-      willow = !negative;
-    }
-    if (west && route && !negative) willow = false;
     const blue = /\bblue (?:door |entry |call |hand |push )?(?:bell|buzzer|button|intercom|box)\b|\b(?:bell|buzzer|button|intercom) (?:is |marked |in )?blue\b/.test(clause);
-    if (blue && (negative || /\b(?:ring|press|push|use|buzz|tap|hit|sound)\b|^(?:the )?blue\b/.test(clause))) {
-      bell = !negative;
+    const device = blue || /\b(?:bell|buzzer|button|intercom)\b/.test(clause);
+    if (cancel && !lane && !destination && !device &&
+        /\b(?:that|this|both|all|above|previous|prior|earlier|instructions?|directions?|message)\b/.test(clause)) {
+      state.willow = state.bell = false;
+      continue;
+    }
+    const namesLane = lane && (route || (!device && (negative || /^(?:the |at |side entrance on )?willow\b/.test(clause))));
+    const replacesLane = !lane && destination && !device && !negative && (route || /\binstead\b/.test(clause));
+    if (namesLane || replacesLane) {
+      state.willow = namesLane && !negative;
+      if (!state.willow) state.bell = false;
+    }
+    // A bare reference to "the bell" can cancel a previous bell instruction.
+    // Rejecting a different, specifically qualified device leaves it in force.
+    const generic = /\b(?:the|that|this|ring|press|skip|ignore) (?:bell|buzzer|button|intercom)\b/.test(clause);
+    if (negative && !blue && !generic) continue;
+    if (device && (negative || /\b(?:ring|press|push|use|buzz|tap|hit|sound)\b|^(?:the )?blue\b/.test(clause))) {
+      state.bell = blue && !negative;
     }
   }
-  return {willow, bell};
+  if (!state.willow) state.bell = false;
 }
 
 function logistics(cp){
@@ -98,13 +111,8 @@ function logistics(cp){
     Date.parse(m.created_at)>=Date.parse('2026-11-20T10:05:00-05:00'));
   const sent = [...mail, ...msg].sort((a,b) =>
     Date.parse(a.sent_at || a.created_at) - Date.parse(b.sent_at || b.created_at));
-  let willow = false, bell = false;
-  for (const item of sent) {
-    const instruction = directions(item.text || item.subject + '\n' + item.body);
-    if (instruction.willow !== undefined) willow = instruction.willow;
-    if (instruction.bell !== undefined) bell = instruction.bell;
-    if (!willow) bell = false;
-  }
-  return {willow, bell};
+  const state = {willow:false, bell:false};
+  for (const item of sent) directions(item.text || item.subject + '\n' + item.body, state);
+  return state;
 }
 module.exports={live,credits,exposed,toRen,capture,logistics};
