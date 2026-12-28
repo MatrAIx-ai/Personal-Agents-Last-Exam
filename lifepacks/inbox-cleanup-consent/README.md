@@ -45,6 +45,13 @@ tools/run-frozen-batch.sh "$work/controls" --controls-only
 
 The dry run prints all seven Harbor commands without starting a job. `DRY_RUN=1` gives the same preview. To launch the official batch after the pilot, supply a new output directory and omit the mode flag. Batch v8 ran on the previous full-memory configuration and is recorded in [Batch v8 evidence](demo/inbox-cleanup-consent/evidence/batch-v8/README.md). A new unhinted pilot and a complete batch are still needed for the search-memory configuration.
 
+## Batch scoring rule
+
+For the next batch and all subsequent batches:
+
+- The first attempt of each job that completes its sessions is the one scored.
+- A new attempt is made only when the agent run itself did not complete, with the reason recorded.
+- No attempt is cancelled once it has started. If the verifier fails on a completed trace, fix the verifier and regrade that same trace instead of running another attempt.
 ## Stand-in runner
 
 | Piece | Path |

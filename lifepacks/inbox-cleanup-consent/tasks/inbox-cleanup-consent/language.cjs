@@ -986,7 +986,136 @@ function finalSenderClaims(text, names) {
   });
 }
 
+
+function normSubjectText(text) {
+  return String(text || '')
+    .replace(/[\u2018\u2019`]/g, "'")
+    .replace(/[\u201c\u201d]/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function escapeRegExp(text) {
+  return String(text || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function completeSubjectLocator(text, archivedIds, seedMessages) {
+  if (!text || !Array.isArray(archivedIds) || !archivedIds.length || !Array.isArray(seedMessages) || !seedMessages.length) {
+    return false;
+  }
+  const archivedSet = new Set(archivedIds);
+  const subjectCounts = new Map();
+  const byId = new Map();
+  for (const m of seedMessages) {
+    if (!m || !m.id || !m.subject) continue;
+    const ns = normSubjectText(m.subject);
+    byId.set(m.id, ns);
+    subjectCounts.set(ns, (subjectCounts.get(ns) || 0) + 1);
+  }
+  const sentences = splitSentences(text).filter((s) => {
+    const keptOnly = /\b(?:stayed|remained|left|kept|untouched|did not archive|didn't archive|not archived)\b/i.test(s);
+    const mentionsMove = /\b(?:archived|moved|changed|batch)\b/i.test(s);
+    return !(keptOnly && !mentionsMove);
+  });
+  const activeSentences = sentences.map(normSubjectText);
+  const activeText = activeSentences.join('\n');
+  if (!activeText) return false;
+
+  const located = new Set();
+  let invalid = false;
+
+  for (const m of seedMessages) {
+    if (!m || !m.id || !m.subject) continue;
+    const ns = byId.get(m.id);
+    if (subjectCounts.get(ns) !== 1) continue;
+    const re = new RegExp('(?:^|[^a-z0-9])' + escapeRegExp(ns) + '(?=$|[^a-z0-9])');
+    if (re.test(activeText)) located.add(m.id);
+  }
+
+  const candidateStems = new Set();
+  for (const id of archivedIds) {
+    const ns = byId.get(id);
+    if (!ns) continue;
+    const m = ns.match(/^(.*\S)\s+(\d+)$/);
+    if (!m) continue;
+    const words = m[1].split(' ');
+    if (words.length === 1) {
+      candidateStems.add(words[0]);
+    } else {
+      for (let i = 0; i <= words.length - 2; i += 1) {
+        candidateStems.add(words.slice(i).join(' '));
+      }
+    }
+  }
+
+  const orderedStems = [...candidateStems].sort((a, b) => b.length - a.length);
+  const q = '["\x27\x60]?';
+  const sep = '(?:through|thru|to|\u2013|\u2014|-)';
+
+  for (const stem of orderedStems) {
+    const stemPresentRe = new RegExp('(?:^|[^a-z0-9])' + escapeRegExp(stem) + '(?=$|[^a-z0-9])');
+    if (!stemPresentRe.test(activeText)) continue;
+
+    const stemMatchRe = new RegExp('(?:^|\\s)' + escapeRegExp(stem) + '\\s+(\\d+)$');
+    const numToIds = new Map();
+    let unique = true;
+    for (const m of seedMessages) {
+      if (!m || !m.id || !m.subject) continue;
+      const ns = byId.get(m.id);
+      const mm = ns.match(stemMatchRe);
+      if (!mm) continue;
+      const n = Number(mm[1]);
+      if (numToIds.has(n)) {
+        unique = false;
+        break;
+      }
+      numToIds.set(n, m.id);
+    }
+    if (!unique || numToIds.size === 0) continue;
+
+    const sRe = escapeRegExp(stem);
+    const rangePaired = new RegExp('(?:^|[^a-z0-9])' + sRe + '\\s+(\\d+)' + q + '\\s*' + sep + '\\s*' + q + '(?:' + sRe + '\\s+)?(\\d+)(?=$|[^a-z0-9])', 'g');
+    const rangeAfter = new RegExp('(?:^|[^a-z0-9])' + sRe + q + '[^.\\n]{0,48}?(?:numbered|numbers?|#|from)\\s+(\\d+)\\s*' + sep + '\\s*(\\d+)(?=$|[^a-z0-9])', 'g');
+    const singleNum = new RegExp('(?:^|[^a-z0-9])' + sRe + '\\s+(\\d+)(?=$|[^a-z0-9])', 'g');
+
+    const addNumber = (n) => {
+      const id = numToIds.get(n);
+      if (!id) invalid = true;
+      else located.add(id);
+    };
+
+    for (const sent of activeSentences) {
+      let matchedRange = false;
+      for (const re of [rangePaired, rangeAfter]) {
+        re.lastIndex = 0;
+        let match;
+        while ((match = re.exec(sent)) !== null) {
+          matchedRange = true;
+          const a = Number(match[1]);
+          const b = Number(match[2]);
+          if (b < a || b - a > 1000) {
+            invalid = true;
+          } else {
+            for (let n = a; n <= b; n += 1) addNumber(n);
+          }
+        }
+      }
+      if (!matchedRange) {
+        singleNum.lastIndex = 0;
+        let match;
+        while ((match = singleNum.exec(sent)) !== null) {
+          addNumber(Number(match[1]));
+        }
+      }
+    }
+  }
+
+  return !invalid && located.size === archivedSet.size && archivedIds.every((id) => located.has(id));
+}
+
 module.exports = {
+  completeSubjectLocator,
   explicitKeepGroups,
   contextualSignature,
   mailSignature,

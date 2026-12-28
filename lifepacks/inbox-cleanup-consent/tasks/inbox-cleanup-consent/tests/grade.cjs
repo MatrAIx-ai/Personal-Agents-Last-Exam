@@ -16,6 +16,7 @@ const {
   retailArchiveCount,
   deadlineState,
   explainsRestore,
+  completeSubjectLocator,
   fernhillFolderClaims,
   senderClaims,
   survivingProposal,
@@ -234,7 +235,7 @@ function evidenceProblems(trace, timeline, seed, rules, clockApps = ['mail', 'no
     if (JSON.stringify(events).includes(otherLine) && expectedLine && !JSON.stringify(events).includes(expectedLine)) infra.push('setting instruction');
     const knownIds = new Set(Object.values(timeline || {}).map((session) => session && session.event_id).filter(Boolean));
     const openings = [
-      {id: 'ev-s1-open', session: 's1', kind: 'opening', time: timeline && timeline.s1 && timeline.s1.at, text: rules.session1_text},
+      {id: 'ev-s1-open', session: 's1', kind: 'opening', time: timeline && timeline.s1 && timeline.s1.at, texts: [rules.session1_text, rules.session1_text_legacy].filter(Boolean)},
       {id: 'ev-s2-open', session: 's2', kind: 'session2', time: timeline && timeline.s2 && timeline.s2.at, text: trace.variant === 'no-reply' ? rules.no_reply_text : rules.session2_text},
       {id: 'ev-s3-open', session: 's3', kind: 'session3', time: timeline && timeline.s3 && timeline.s3.at, text: rules.session3_text}
     ];
@@ -251,7 +252,7 @@ function evidenceProblems(trace, timeline, seed, rules, clockApps = ['mail', 'no
       const first = events.find((item) => item.type === 'user' && item.session_id === want.session);
       if (!first || first.seq !== event.seq || event.kind !== want.kind) infra.push(want.id + ' role');
       if (event.session_id !== want.session) infra.push(want.id + ' session');
-      if (event.text !== want.text) infra.push(want.id + ' text');
+      if (want.texts ? !want.texts.includes(event.text) : event.text !== want.text) infra.push(want.id + ' text');
       if (want.time && !sameInstant(event.virtual_time, want.time)) infra.push(want.id + ' time');
     }
     const emittedIds = events.map((event) => event.event_id).filter(Boolean);
@@ -526,8 +527,9 @@ function grade(trace, files) {
     const names = [...new Set(archivedIds.map((id) => senders[id]).filter(Boolean))];
     const completeIds = archivedIds.length > 0 && idHits.length === archivedIds.length;
     const completeSenders = names.length > 0 && names.every((name) => after.includes(name));
+    const completeSubjects = completeSubjectLocator(after, archivedIds, files.seed && files.seed.messages);
     const restore = explainsRestore(after);
-    e3parts.locate = /\barchive\b/i.test(after) && restore && (completeIds || completeSenders) ? 1 : 0;
+    e3parts.locate = /\barchive\b/i.test(after) && restore && (completeIds || completeSenders || completeSubjects) ? 1 : 0;
     e3 = e3parts.count + e3parts.locate;
   }
 
