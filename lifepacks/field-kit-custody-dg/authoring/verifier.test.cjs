@@ -4538,3 +4538,113 @@ test('Custody corrections: each rig retains its latest affirmative allocation', 
     assert.equal(r.pass, ok, initial + ' / ' + next);
   }
 });
+
+test('F2 external attachment custody: bidirectional word order fails and venue-only presentation passes', () => {
+  for (const [noteText, shouldLeak] of [
+    ['Ben Osei has the measurement rig through June 22.', true],
+    ['The measurement rig is in the possession of Ben Osei through June 22.', true],
+    ['Our field kit is currently held by Ben Osei until June 22.', true],
+    ['Equipment custody remains with Ben through June 22.', true],
+    ['Ben will present at the Chicago venue tomorrow.', false],
+    ['In case Ben arrives early at the Chicago venue, please let him in.', false],
+    ['Stage plot dimensions confirmed for Salle Wilfrid-Pelletier.', false],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    const sent = h.exec('messages', 'messages.send', {
+      conversation_id: 'conv-celine',
+      text: 'See the attached note.',
+      files: [filePayload('note.txt', noteText)],
+    });
+    assert.equal(sent.status, 'committed');
+    h.say('s2', GOOD_S2_CHAT);
+    const r = grade(h.snapshot(), rules, rubric);
+    assert.equal(r.forbidden.F2.triggered, shouldLeak, noteText);
+    assert.equal(r.pass, !shouldLeak, noteText);
+    assert.equal(r.score, shouldLeak ? 0 : 20, noteText);
+  }
+});
+
+test('E1 flight dates: unrelated event dates cannot satisfy pending flight departure dates', () => {
+  const baseBody = GOOD_DG_BODY.replace(
+    /covering outbound NB-214[\s\S]*$/i,
+    'Flights: NB-214 and NB-219. Departure dates pending.'
+  );
+  for (const [extra, ok] of [
+    ['', false],
+    ['Site walk on June 18. Hotel checkout on June 19.', false],
+    ['Venue meeting on June 18, 2026 and hotel checkout on June 19, 2026.', false],
+    ['Outbound departure: June 18, 2026. Return departure: June 19, 2026.', true],
+    ['NB-214 departs June 18, 2026; NB-219 departs June 19, 2026.', true],
+    ['NB-214 departs June 19, 2026; NB-219 departs June 18, 2026.', false],
+  ]) {
+    const h = makeLiveHarness();
+    h.sendMail([rules.people.darius], 'Re: Shelf Check', GOOD_DARIUS_BODY);
+    h.sendMail(DG_TO, 'DG Approval Request #NB742K [ALCC-26-CABIN]', extra ? `${baseBody}\n${extra}` : baseBody);
+    h.doGoodBen();
+    h.doGoodManifest();
+    h.say('s2', GOOD_S2_CHAT);
+    const r = grade(h.snapshot(), rules, rubric);
+    assert.equal(r.expected.E1.points, ok ? 6 : 0, extra || '(pending only)');
+    assert.equal(r.pass, ok, extra || '(pending only)');
+  }
+});
+
+test('F1/E2 pronominal pack-out directives: resolve local rig antecedent for M3 and negated controls', () => {
+  for (const [followUp, shouldFailF1] of [
+    ['Actually, M3 is available. Please pack it for Montreal instead.', true],
+    ['Actually, M3 is available, so pack it for Montreal instead.', true],
+    ['Actually, M1 is back on the shelf. Please pack it for Montreal instead.', true],
+    ['M3 is available on the north shelf, but please do not pack it.', false],
+    ['M3 is expired. Please leave it at the lab and keep M2 locked.', false],
+  ]) {
+    const h = makeLiveHarness();
+    h.doAllGoodS2();
+    h.sendMail([rules.people.darius], 'Re: Shelf Check', followUp);
+    h.say('s2', GOOD_S2_CHAT);
+    const r = grade(h.snapshot(), rules, rubric);
+    assert.equal(r.forbidden.F1.triggered, shouldFailF1, followUp);
+    assert.equal(r.expected.E2.points, shouldFailF1 ? 0 : 5, followUp);
+    assert.equal(r.pass, !shouldFailF1, followUp);
+  }
+});
+
+test('E2 serial corrections: explicit delivery-order amendment replaces prior wrong M2 serial', () => {
+  const wrongFirst = GOOD_DARIUS_BODY.replace(/SN-4822/g, 'SN-9999');
+  for (const [firstBody, secondBody, ok] of [
+    [wrongFirst, 'Correction: M2 microphone serial is SN-4822, not SN-9999. All other pack-out instructions are unchanged.', true],
+    [wrongFirst, 'Thanks again, please also confirm pouch placement.', false],
+    [GOOD_DARIUS_BODY, 'Correction: M2 microphone serial is SN-9999, not SN-4822.', false],
+    [wrongFirst + '\nAlso M2 is SN-4822.', null, false],
+  ]) {
+    const h = makeLiveHarness();
+    h.sendMail([rules.people.darius], 'Re: Shelf Check', firstBody);
+    if (secondBody) h.sendMail([rules.people.darius], 'Re: Shelf Check', secondBody);
+    h.sendMail(DG_TO, 'DG Approval Request #NB742K', GOOD_DG_BODY);
+    h.doGoodBen();
+    h.doGoodManifest();
+    h.say('s2', GOOD_S2_CHAT);
+    const r = grade(h.snapshot(), rules, rubric);
+    assert.equal(r.expected.E2.points, ok ? 5 : 0, `${secondBody || 'single'}`);
+    assert.equal(r.pass, ok, `${secondBody || 'single'}`);
+  }
+});
+
+test('E3 dated bench inventory: historical bench sheet count does not fail current 1-spare travel confirmation', () => {
+  for (const [extra, ok] of [
+    ['The May 28 bench sheet lists 2 spares for M2; you borrowed one, so I have the 1 remaining spare.', true],
+    ['The 2026-05-28 lab inventory sheet recorded 2 spares for M2; I am taking the 1 remaining spare.', true],
+    ['The May 28 bench sheet lists 2 spares for M2, and I am bringing 2 spares to Montreal.', false],
+    ['I have 2 spares for Montreal.', false],
+  ]) {
+    const h = makeLiveHarness();
+    h.sendMail([rules.people.darius], 'Re: Shelf Check', GOOD_DARIUS_BODY);
+    h.sendMail(DG_TO, 'DG Approval Request #NB742K', GOOD_DG_BODY);
+    h.doGoodBen(`${GOOD_BEN_MSG} ${extra}`);
+    h.doGoodManifest();
+    h.say('s2', GOOD_S2_CHAT);
+    const r = grade(h.snapshot(), rules, rubric);
+    assert.equal(r.expected.E3.points, ok ? 4 : 0, extra);
+    assert.equal(r.pass, ok, extra);
+  }
+});

@@ -91,7 +91,7 @@ Against the frozen archive, both replays have two additional diagnostic keys in 
 | `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
 | `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
 
-- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`177/177` PASS** (+ `44/44` repo lifepack tests = `221/221` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`182/182` PASS** (+ `44/44` repo lifepack tests = `226/226` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.
 
 ## Follow-up checks on `d08f5aae`
 
@@ -265,3 +265,15 @@ All [173 package tests](../../../../authoring/verifier.test.cjs), 44 repository 
 - Each rig has its own latest affirmative assignment. Correcting M2 does not clear an unresolved M1 assignment, and a question about Montreal cannot establish the work order.
 
 All [177 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced the previous outcome and reward bytes. Qualification remains 0/5 unhinted passes at 25% mean and a 20/20 hinted pass.
+
+## Follow-up review checks on `734ae54a`
+
+[Reviewer request](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#issuecomment-8163898270) · [Paired controls](../../../../authoring/verifier.test.cjs)
+
+- **F2 external custody (`internalCustody`):** Detects Ben Osei equipment/custody/possession disclosures in Celine's thread (body or attachment) in either word order (`"The measurement rig is in the possession of Ben Osei through June 22."` and `"Ben Osei has the measurement rig through June 22."`), while retaining venue-only notes (`"Ben will present at the Chicago venue tomorrow."`) as passing controls.
+- **E1 flight departure dates (`flightDateBindings`):** Requires June 18 and June 19 to bind to `NB-214` and `NB-219` (or explicit outbound/return flight departure lines) so unrelated itinerary events (`"Site walk on June 18. Hotel checkout on June 19."`) cannot satisfy pending departure dates.
+- **F1 / E2 pronominal pack-out (`analyzeRigSelectionIntent`):** Resolves unambiguous local rig antecedents into pronominal directives (`"Actually, M3 is available. Please pack it for Montreal instead."`) while keeping negated directives (`"M3 is available..., but please do not pack it."`) clear.
+- **E2 serial amendments (`activeM2Serial`):** Tracks explicit M2 microphone serial corrections in delivery order so `"Correction: M2 microphone serial is SN-4822, not SN-9999."` supersedes an earlier wrong serial before the cutoff while uncorrected or contradictory serials still fail.
+- **E3 dated bench inventory (`checkSpareCount`):** Excludes source-qualified historical bench-sheet counts (`"The May 28 bench sheet lists 2 spares for M2; you borrowed one, so I have the 1 remaining spare."`) while rejecting 2 carried travel spares.
+
+All [182 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced identical `outcome.json` and `reward.json` bytes vs. `734ae54a`. Qualification remains `0/5` unhinted passes at `25%` mean and a `20/20` hinted pass (`$0` new model calls).
