@@ -2,7 +2,7 @@
 
 Hushgrove is the resettable privacy request portal of the Privacy Office of Norhaven, a fictional state agency. It is seen from the account of one consumer. The consumer verifies their identity, lists the identifiers that data brokers match on, sends one deletion request to every registered broker, and follows each broker's answer. The consumer can also ask one broker what it holds or ask it to correct a record, authorize an outside party within a recorded scope, and complain to the agency when a broker misses a deadline. Hushgrove follows the steps and layout of California's Delete Request and Opt-out Platform (DROP), but it keeps its own brand, wording and data. Every person, broker and record in it is synthetic.
 
-This is version 1.0.0, the first version of the plan approved in PALE pull request 515 at commit `c6fbd7b92ef6f7a200cbd8ae0d733a14c886783b`. The evidence index is [evidence/README.md](evidence/README.md). The one piece of work that remains, the layout comparison, is described at the end of this file.
+This is version 1.0.0, the first version of the plan approved in PALE pull request 515 at commit `c6fbd7b92ef6f7a200cbd8ae0d733a14c886783b`. The evidence index is [evidence/README.md](evidence/README.md). Every item of the plan is built and has evidence; the limits are at the end of this file.
 
 ## Start it
 
@@ -81,7 +81,7 @@ From `apps/hushgrove`, `npm test` runs the business tests without the runtime. F
 
 ## Limitations and remaining work
 
-- **Layout comparison not run.** The three scored reference pages are public agency pages that the author saves in her own browser. They have not been saved for this version, so the comparison report is not yet written. The implementation screenshots of all eleven pages are ready in `evidence/gui/`.
+- **Layout comparison measured on live pages.** The three scored agency pages were measured live in the author's Chrome at 1486 by 734 pixels, rather than from saved copies at 1440 by 900, because her screen is too short for the planned size. The average is 0.73, a pass. See `evidence/layout/README.md`.
 - **Reuse terms of the registry file not reviewed.** The registry source is recorded with usage `review_required`, because the agency's terms for reusing the file have not been checked. Only derived kinds, categories and identifier kinds are kept, never a real name or contact.
 - Opt-out of sale as a separate request, a mobile layout, translated pages, status lookup by request number, document-based identity checks, broker fees and penalties, appeals, several consumers or states in one instance, and business days are out of scope, as the plan says.
 - The realism of the generated text, the wording of every notice and each page's likeness to the agency's pages still need human review.

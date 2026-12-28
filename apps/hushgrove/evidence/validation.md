@@ -67,6 +67,6 @@ node <base folder>/runtime/ci/verify-submissions.cjs . <report folder> 40393ae0b
 
 It selected `hushgrove` only and reported `hushgrove: PASS`. The runtime folder has no difference between the branch's base, `40393ae0`, and that upstream commit.
 
-## Not run
+## Layout comparison
 
-- The layout comparison, because the three scored reference pages have not yet been saved by the author. See [layout/README.md](layout/README.md).
+The three scored agency pages were measured live in the author's Chrome on 28 December 2026 with the skill's unchanged `FACTS` function, and the three Hushgrove pages with `layout_facts.py` in headless Google Chrome through Playwright 1.60.0 for Python, both at 1486 by 734. `layout_compare.py` scored registry 0.79, broker 0.70 and complaint 0.69: average 0.73, pass, with all three pairs scored. See [layout/README.md](layout/README.md).
