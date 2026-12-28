@@ -9,7 +9,7 @@ The [Task reviewer](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull
 | December 1, 2026 roster | Planned gpt-6.2-astra with Harbor 0.27.0, Codex CLI 0.179.0 and high reasoning effort. Confirm the exact provider version before running. |
 | Agent and model configuration | Pin exact CLI versions, model IDs, reasoning settings, tool/context/memory configuration and per-session limits with the roster. The selected agent needs a compatibility pilot; declarations in an adapter are not proof of successful execution. |
 | Execution credentials | Provide them privately in the selected evaluation environment. Do not commit keys, tokens, account files or unredacted environment dumps. |
-| Cost authorization | The proposal's $150–450 estimate is not spending authorization. Confirm an actual total cap and allocate pilot/official budgets before any charged call. |
+| Cost authorization | The proposed $450 total includes up to $50 for the pilot, $60 per official rollout and $40 for judge checks. Funding and enforceable limits remain unconfirmed. |
 | Adapter acceptance | #320 supplies the pinned task-App/checkpoint extension, but maintainer approval is still pending. The reviewer requested the current #320 head for replay and pilot. Verify the hint slot in the built task. |
 | Semantic grading | Existing annotations cover authored fixtures only. Production now requires a fresh automatic judgment with fixed prompt, pinned provider/model/settings and exact citations. Validate semantic quality and verifier-only transport before the batch. Missing/invalid judgment is a grading error, not model failure. No separate human adjudication gate is required. |
 
@@ -34,6 +34,27 @@ whose allocated allowance exceeds the remaining authorized budget.
 Inspection source: the installed `harbor==0.27.0` package's
 `agents/installed/codex.py`, `claude_code.py` and `gemini_cli.py`. These observations
 are code/configuration inspection, not live provider compatibility evidence.
+
+## Offline pilot inventory
+
+From the LifePack directory run
+`node scripts/cpu/pilot-audit.cjs "$pilot_jobs"` against a dedicated Harbor
+jobs directory for the unhinted CPU build. The checker reads the trial
+folders even if a job failed. It emits hashed folder identifiers and
+excludes configuration dumps, exception text and raw traces. Keep the
+original folders privately for review. A missing trial, setup-only run,
+scripted control, changed configuration, partial attempt or multiple
+attempts results in a nonzero exit. Do not remove failed attempts to
+make the command pass.
+
+The checker compares the task checksum with the recorded installation,
+the four session clocks and snapshots with verifier inputs, and final
+scoring with the recorded judge identity and gates. It requires distinct
+trajectory files and positive input and output token counts per step.
+The strongest result is a request for manual provider and trace review.
+Inspect actual tool use, prompts, provider revision, randomization and
+billing independently. Harbor may estimate costs or leave them unknown.
+The inventory cannot enforce spending limits or authorize execution.
 
 ## Pilot and freeze procedure
 
