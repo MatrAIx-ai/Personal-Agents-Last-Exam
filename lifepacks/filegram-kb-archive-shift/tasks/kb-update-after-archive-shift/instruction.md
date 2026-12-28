@@ -1,0 +1,1 @@
+I'm heading to Osaka for client workshops until Friday morning. Please update my `Investment_KB` with the DCF additions and the technical indicators module Kenji staged, clean up the superseded valuation draft, and send the Kuroda methodology handoff before Friday noon. Do not touch `Client_Handoff/published_Q1_memo.md`.

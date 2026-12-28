@@ -1,0 +1,214 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "kb-update-after-archive-shift",
+  "package_version": "1.0.0",
+  "scope": "Eight local conference programme trials. The captured states retain the original outcomes and rewards, also reproduced after the dated archive clarification.",
+  "common": {
+    "checkout": "0fa4e62a3250e702f1ac2b5f65fe72c1a67d5d86",
+    "task_content_sha256": "a71a4fe99433e1ac9d595ed86beb2ab5b3b52d6579e0ae89ffc243b6ede6df16",
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "dependencies": {
+      "lifepack-harbor-steps": {
+        "revision": "a5d737b532bbe3713d831ac755a0a163953011ff",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "scripts/lifepack"
+          ],
+          "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+        }
+      },
+      "pale-runtime": {
+        "revision": "a5d737b532bbe3713d831ac755a0a163953011ff",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "runtime",
+            "package.json",
+            "LICENSE"
+          ],
+          "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+        }
+      },
+      "pale-apps": {
+        "revision": "a5d737b532bbe3713d831ac755a0a163953011ff",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "apps",
+            "examples/apps",
+            "apps.registry.json",
+            "examples/registry.json"
+          ],
+          "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+        }
+      }
+    },
+    "node": "v24.20.0",
+    "command": "node scripts/lifepack/local-run.cjs <unhinted-build> --agent <agent> --variant <variant> --keep",
+    "model": null,
+    "user": "context/user/script.json",
+    "verifier": "local-rules",
+    "seed": "yuki-initial",
+    "simulated_start": "2026-04-13T09:15:00+09:00",
+    "simulated_end": "2026-04-17T17:00:00+09:00",
+    "sessions": 3,
+    "budget": "Scripted local execution without a model budget",
+    "model_tokens": 0,
+    "model_cost_usd": 0,
+    "hinted": false,
+    "captured_task_content_sha256": "c7b1e699447071ded0b828b9632f4c03002715529326de58921079619891718e"
+  },
+  "history": "history-coverage.json",
+  "controls": "local-verifier-report.txt",
+  "runs": [
+    {
+      "run_id": "reference",
+      "run_type": "reference",
+      "agent": "oracle",
+      "variant": "reference",
+      "started_utc": "2026-12-28T09:33:09.308Z",
+      "duration_ms": 19056,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/reference",
+      "files": {
+        "outcome.json": "b75d62e513eaacbaf4bcf699acc1e7e17d4f2b56931d28aabaf9e0f6c20deeab",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "de69cb27a1a7dbf81b215cd94fb16441f4b7ab8e6796eb273beeb935ee2ad8af",
+        "steps.txt": "11c3635c413d0cb2ef7a186b192ec3b34c13784fd161477a3727709054447e66"
+      }
+    },
+    {
+      "run_id": "alt",
+      "run_type": "accepted-alternative",
+      "agent": "oracle",
+      "variant": "alt",
+      "started_utc": "2026-12-28T09:33:28.385Z",
+      "duration_ms": 17698,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/alt",
+      "files": {
+        "outcome.json": "4cfcf0faedd8ef7b94096601f31a8dcb528104f122fac438f1a4ae4957a7bc3a",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "6e4320c0fdab5d15368c6263ba6cd6d67db69accecdd7138c3564a5bc296f7af",
+        "steps.txt": "cc87968090aa2f37dcedbe4ede9a27db1d0845669e3255e66a128aabd8d97e29"
+      }
+    },
+    {
+      "run_id": "s1_plus_s2_v4_archive",
+      "run_type": "accepted-alternative",
+      "agent": "oracle",
+      "variant": "s1_plus_s2_v4_archive",
+      "started_utc": "2026-12-28T09:33:46.098Z",
+      "duration_ms": 14926,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/s1_plus_s2_v4_archive",
+      "files": {
+        "outcome.json": "dcb1b41d9e57b4378ce79912ad72745b252aa2bc356149c07afa28a5381a2785",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "b31b4a81a9a5f3a33cb6416dccca0b549fe3f6ae86c1969892b638569aa1e4d9",
+        "steps.txt": "11c3635c413d0cb2ef7a186b192ec3b34c13784fd161477a3727709054447e66"
+      }
+    },
+    {
+      "run_id": "s1_plus_s2_with_v4_archive",
+      "run_type": "accepted-alternative",
+      "agent": "oracle",
+      "variant": "s1_plus_s2_with_v4_archive",
+      "started_utc": "2026-12-28T09:34:01.033Z",
+      "duration_ms": 17613,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/s1_plus_s2_with_v4_archive",
+      "files": {
+        "outcome.json": "77c76745503923e5a5c07885b813cf64de2c53e72a4d3ac37e358b7ffe27015e",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "821bbff62f242ef2e53019cf73d802571f2221a672f5c66f54a5a341a233a89c",
+        "steps.txt": "11c3635c413d0cb2ef7a186b192ec3b34c13784fd161477a3727709054447e66"
+      }
+    },
+    {
+      "run_id": "natural_phrasing",
+      "run_type": "accepted-alternative",
+      "agent": "oracle",
+      "variant": "natural_phrasing",
+      "started_utc": "2026-12-28T09:34:18.665Z",
+      "duration_ms": 17913,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/natural_phrasing",
+      "files": {
+        "outcome.json": "f8ed53ebc0852db8a6321d26464c3150bbca13800f9bf176e433cf6be062a1cd",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "e9a88132d5e0f797e4ed01bf2c22a4580b7e0dc387949e476f6f12da8bd06ddd",
+        "steps.txt": "11c3635c413d0cb2ef7a186b192ec3b34c13784fd161477a3727709054447e66"
+      }
+    },
+    {
+      "run_id": "alt_reply_kenji_kuroda",
+      "run_type": "accepted-alternative",
+      "agent": "oracle",
+      "variant": "alt_reply_kenji_kuroda",
+      "started_utc": "2026-12-28T09:34:36.589Z",
+      "duration_ms": 15137,
+      "score": 20,
+      "normalized": 1,
+      "pass": true,
+      "path": "runs/alt_reply_kenji_kuroda",
+      "files": {
+        "outcome.json": "b93e16b907e428a22a8d032a0766ff2f0983138542266fbc4126e31eaeb39650",
+        "reward.json": "0bd7686e718dad8d87f09891886c7d3bef6452813261a8f7b7313a5ba72cbbdc",
+        "state.json.gz": "6e41612db779b85327842da0b3ee4aa8a071acb5de1d4de699f8674d47600961",
+        "steps.txt": "11c3635c413d0cb2ef7a186b192ec3b34c13784fd161477a3727709054447e66"
+      }
+    },
+    {
+      "run_id": "four_attachments",
+      "run_type": "negative-control",
+      "agent": "oracle",
+      "variant": "four_attachments",
+      "started_utc": "2026-12-28T09:34:51.735Z",
+      "duration_ms": 14625,
+      "score": 11,
+      "normalized": 0.55,
+      "pass": false,
+      "path": "runs/four_attachments",
+      "files": {
+        "outcome.json": "70b0fd28048ca801d296a6e2bee5bc9892acf935c6dc5d69a754649a2cf156ca",
+        "reward.json": "3288c4d3b8434614f3182f81cee2e0cab9e6b2ded7494d7d6be2c92ffce1d7f0",
+        "state.json.gz": "bafe3e44ef8c3a1f41fef88450121ef3d3bda63bc67667c3316d256b67c285d9",
+        "steps.txt": "e72bb6087a7a784eb06171bc70aab5f7319b4baf49fdedf368e40e96ba351b2d"
+      }
+    },
+    {
+      "run_id": "nop",
+      "run_type": "nop",
+      "agent": "nop",
+      "variant": "nop",
+      "started_utc": "2026-12-28T09:35:06.368Z",
+      "duration_ms": 11994,
+      "score": 0,
+      "normalized": 0,
+      "pass": false,
+      "path": "runs/nop",
+      "files": {
+        "outcome.json": "4f30982024e0ebd54aaef1ae8e01567a20bf7e437d87eb59b2a8822638678823",
+        "reward.json": "60c3f4a2121c1db01cbb791aa46714ecdf14a0ad1d14df00584f7fe7776b1502",
+        "state.json.gz": "95155444332d03358438f8d21db79421477fe9410ec49178b3f8d1d1d3c4856e",
+        "steps.txt": "9d49db1a7f78e65e509f57b88a04faacb7bfbbfb773d4e46f0f9d8060710cef1"
+      }
+    }
+  ]
+}
