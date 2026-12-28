@@ -12,6 +12,17 @@ Run `node authoring/check-routes.cjs` here to replay the archived ledger and gra
 
 The [earlier four captures](demo/piano-trial-evidence/evidence/piano-final.json) combine the Harbor exchange and three local adapter runs with the amount check enabled. Local exchange and refund first each scored 20/20 and local no-op scored 0/20. Inspect all four retained states and grade records with `node authoring/evidence.cjs demo/piano-trial-evidence/evidence/piano-final`. The earlier Harbor no-op is in the piano-six archive.
 
+### Codex installation
+
+The [installation record](demo/piano-trial-evidence/evidence/codex-install.json) shows Codex CLI 0.179.0 installed in the same unhinted Harbor task as the refund control. Both trial checksums match. The model name and high reasoning effort were configuration inputs only. No Agent step, model call or grading ran in this installation trial. Model access, funding, pilot performance and qualification remain open.
+
+Run `node authoring/check-install.cjs` to compare the archived record with the task sources, build scripts, pinned dependencies and refund trial. For a fresh installation check use the base directory and refund job from the reproduction below. Reuse the same build for both jobs because fresh builds generate new step markers.
+
+```sh
+harbor run -p "$out/base/built" -a codex -m openai/gpt-6.2-astra --agent-kwarg version=0.179.0 --agent-kwarg reasoning_effort=high --install-only --jobs-dir "$out/jobs" --job-name install
+node authoring/check-install.cjs "$out/base" "$out/jobs/install" "$out/jobs/refund" > "$out/install.json"
+```
+
 ## What the Agent can read
 
 The practice record spans a Chicago school year. Sam alternates homes on Sundays. Friday receipts and Calendar locations track who hosted. Tuition, the aunt's gift receipt and the original trial capture refer to different purchases. The teacher's revision key arrives separately from the worksheet. The latter must be opened with Files. Its two versions change only Sam's playing feedback. Neither the room, the payer nor the teacher changes.
