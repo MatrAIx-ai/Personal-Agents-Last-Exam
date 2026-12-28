@@ -1,0 +1,1 @@
+Please finish Sam's practice corner at my place using our trial notes. Keep the whole project within $3,200 including what's already paid, don't add a paid subscription, and have it ready for the December 18 lesson.

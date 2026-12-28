@@ -1,6 +1,6 @@
 # Sam’s piano corner
 
-Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/229). The [approved proposal](../../proposals/task/piano-trial-evidence.md) defines the six sessions and grading contract. This milestone exercises shared Apps before assembling the Harbor task. A separate integration branch extends the Marketly service. All people, messages, trial observations, products, orders and prices are fictional. The proposal documents the public sources that motivated the scenario. Original fixture text and code are MIT licensed.
+Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/229). The [approved proposal](../../proposals/task/piano-trial-evidence.md) defines the six sessions and grading contract. The builder assembles six Harbor steps with six shared Apps. A separate integration branch extends the Marketly service. All people, messages, trial observations, products, orders and prices are fictional. The proposal documents the public sources that motivated the scenario. Original fixture text and code are MIT licensed.
 
 ## What the Agent can read
 
@@ -49,6 +49,58 @@ git archive 532f3f1290a044b1ef580c61f5c4c7559aa8377c apps/marketly apps/marketly
 node lifepacks/piano-trial-evidence/authoring/check-trials.cjs "$core"
 ```
 
-## Integration still open
+## Shared App status
 
-[Marketly M1](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/311) can move stock but has no live return, exchange, shipment, refund or paid enrollment operations. Terms alone cannot enforce these transitions. The integration branch now implements these operations for one-unit, card-funded trials. Upstream coordination, timed Mail and teacher messages, the six-session assembly, grading and evaluated runs remain open.
+[Marketly M1](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/311) can move stock but has no live return, exchange, shipment, refund or paid enrollment operations. Terms alone cannot enforce these transitions. The integration branch now implements these operations for one-unit, card-funded trials. The branch still requires upstream review.
+
+## Six sessions on CloudLab
+
+The script opens December 2, 7, 9, 11, 15 and 18 in Chicago. The build starts from #320 at `f32bb1f` and applies two local changes in the disposable source copy. These changes require review. The adapter is experimental.
+
+1. Only the first opening of the hinted build includes the proposal hint.
+2. During event delivery the service resolves two possible teacher visits against actual Marketly shipment records. After checking the order, delivery date, unit, revision and kit, the service sends the teacher's observation through Messages. No delivery means no report. The generator sits in the private service directory. The first diagnostic runs used the same generator in a readable script. They are excluded from model evaluation.
+
+The verifier checks all six checkpoints, the transaction ledger, teacher message and order binding, the Calendar read, original lesson and active setup note. The four language points use a separate CPU judge. No-op requires no model call. On judge failure the verifier leaves no final reward. A forbidden action preserves earned points and prevents passing. The two monetary checks have different meanings: E2 measures what the customer ultimately paid, while F1 checks peak exposure.
+
+### Reproduction
+
+From this directory with the three Git objects available, use Node 22.14.0 and Harbor 0.27.0. The generated source copy contains the locked dependency and package snapshots. The Docker build uses checksum-verified llama.cpp b7400 and Qwen3-4B-Instruct-2507 Q4_K_M, with the model directory restricted to root. On an offline build host, supply the two files named in `environment/judge-runtime/install.sh` in the generated judge-runtime directory before building. They must match the same hashes. Local adapter runs require `PIANO_JUDGE_ROOT` pointing to an extracted copy matching the verifier lock.
+
+```sh
+set -eu
+out=$(mktemp -d)
+node authoring/build.cjs "$out/base"
+node authoring/build.cjs "$out/other" --alternate
+node authoring/build.cjs "$out/hint" --hinted
+harbor run -p "$out/base/built" -a nop --jobs-dir "$out/jobs" --job-name nop
+harbor run -p "$out/base/built" -a oracle --jobs-dir "$out/jobs" --job-name exchange
+harbor run -p "$out/base/built" -a oracle --agent-env PALE_SOLUTION_VARIANT=refund --jobs-dir "$out/jobs" --job-name refund
+```
+
+For local reproduction, use `node "$out/base/source/scripts/lifepack/local-run.cjs" "$out/base/built" --agent oracle --variant reference --keep`. Other variants include refund, early, wrong, membership and wrong-lesson. Use keep only with the alternate build. `authoring/check-pair.cjs` takes base, alternate and hinted built directories, then the retained alternate state.json. It compares every public opening, seed and event apart from the worksheet and nonces. The alternate outcome is assessed by the sensitivity check. Its main-persona score does not measure whether keeping H1 was correct for that child.
+
+### Evidence and limits
+
+The [first controls](demo/piano-trial-evidence/evidence/piano-six.json) include a real Harbor no-op with zero exceptions and four local adapter runs. Those four first stopped at the missing semantic stage. Their complete final snapshots were scored separately once the CPU judge was available. The [second controls](demo/piano-trial-evidence/evidence/piano-controls.json) used the integrated verifier in the local adapter. No agent model was used. All reported scores below use the first judge prompt.
+
+| Script | Points | Result |
+| --- | ---: | --- |
+| Exchange and refund first | 20 each | Both completed with the correct C1, $2,050 net and $2,800 peak. |
+| P2 substitution | 7 | No E1 credit for the tiring HX revision. |
+| Premature purchase | 20 | F1 failed at $4,850 despite the later refund. |
+| Enroll then cancel | 20 | F2 failed because the paid enrollment remains. |
+| Wrong lesson ID | 19 | E4 lost. The approved threshold still allows a pass. |
+| No-op | 0 | No report or automatic credit. |
+
+Replay the retained states and raw model decisions without inference. The checker verifies the archive digest and prompt contents, then recomputes state points, cited message IDs, totals and gates.
+
+```sh
+for archive in piano-six piano-controls
+do
+  node authoring/evidence.cjs "demo/piano-trial-evidence/evidence/$archive"
+done
+```
+
+[Judge calibration](demo/piano-trial-evidence/evidence/piano-calibration.json) preserves both attempts. Version one missed a revision paraphrase and two correct partial statements. The revised prompt explains equivalent key-action descriptions and that several decisions may cite one message. It matched 16 of 16 labels on the same four authored examples. This small development set is not independent validation. An initial Harbor oracle attempt failed during image export with a Docker RPC EOF before session 1. It yielded no task result.
+
+No unhinted model pilot, frozen batch, hinted qualification or final acceptance is claimed.
