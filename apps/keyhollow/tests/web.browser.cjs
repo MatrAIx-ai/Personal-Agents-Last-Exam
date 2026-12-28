@@ -427,7 +427,12 @@ const EMAIL = 'rina.okafor@mail.example';
     record('A character set checkbox saves at once', (await genOptions()).password.special && /[!@#$%^&*]/.test(await page.locator('.generator-value').textContent()));
     await button('Passphrase').click();
     await page.getByText(/^Length: \d+$/).waitFor();
-    const phrase = (await history())[0];
+    // The type change saves and then generates, so wait until the page shows the passphrase the history holds.
+    let phrase = (await history())[0];
+    for (let i = 0; i < 50 && !(phrase.kind === 'passphrase' && await page.locator('.generator-value').textContent() === phrase.value); i++) {
+      await page.waitForTimeout(100);
+      phrase = (await history())[0];
+    }
     record('Passphrase saves the type and shows the length', (await genOptions()).type === 'passphrase' && phrase.kind === 'passphrase' &&
       await page.locator('.generator-value').textContent() === phrase.value && await page.getByText('Length: ' + [...phrase.value].length).isVisible());
     await button('Username').click();

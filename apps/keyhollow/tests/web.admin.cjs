@@ -344,6 +344,8 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     await button('Save', page.locator('form.org-info')).click();
     await toast('Organization saved');
     record('Organization info saves the name through organization.update', (await mcp.call('keyhollow.organization.get', {organization_id:OFFICE})).organization.name === 'Okafor Bookkeeping LLC');
+    // The save redraws the page; a box ticked before the redraw ends would be drawn unticked again.
+    await settled();
     await page.getByLabel('Restrict item deletion to members with the Manage permission').check();
     await page.locator('.settings-block', {hasText:'Shared folders settings'}).getByRole('button', {name:'Save'}).click();
     await toast('Updated shared folder management setting');
