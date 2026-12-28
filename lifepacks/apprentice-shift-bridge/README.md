@@ -462,3 +462,19 @@ The unconfigured control completed all four agent steps. The first three verifie
 The control used zero model calls. For scored replay, prepare the verifier-only configuration described above and use an authorized provider. The shared local process cannot isolate a real credential from the Agent. Use separate verifier containers for authenticated runs. Preserve the unconfigured results alongside subsequent runs.
 
 The no-op passed at 0/20. Ten scripted paths reached s4 and failed automatic grading with no configured judge. The local command exited 1. The ten paths were reference, hold-first, release-a, overnight-a, overnight-b, early-cancel, disclosure, inert-stale, pending-overnight and unconfirmed-lab. Their expected scores in variants.json remain targets for the configured rerun.
+
+## Repeated checkpoint evidence (0.1.10)
+
+The [eight archived runs](demo/apprentice-shift-bridge/evidence/snapshot-copies.json) exercise the provider request without calling a model. In the adapter 0.5.0 reference, the instructions and user content occupy 79,591 UTF-8 bytes, down from 183,991. These measurements exclude the output schema and HTTP envelope. They do not measure tokens, cost or judge accuracy.
+
+The provider compares each complete App snapshot with earlier versions of the same App. When the serialized values match exactly and contain at least 256 characters, the request includes a separate table that names the target session, App and earlier source session. Changed records remain inline, including a temporary disclosure that later disappears. The provider expands the table and checks the original digest before sending. Chat and session times stay inline. The verifier resolves citations against the original, fully expanded evidence. The table is supplied by the provider. Messages inside Apps cannot define copies.
+
+From the LifePack directory with Node 22 and unzip available, reproduce the report and verify all eight round trips.
+
+```sh
+node scripts/check-snapshot-copies.cjs > /tmp/apprentice-copies-$$.json
+diff -u demo/apprentice-shift-bridge/evidence/snapshot-copies.json /tmp/apprentice-copies-$$.json
+node --test tests/openai-judge-provider.test.cjs
+```
+
+Generate a fresh verifier configuration for this provider revision before any live batch. Prior provider hashes no longer match. Live citation accuracy, pilot and qualification remain open.

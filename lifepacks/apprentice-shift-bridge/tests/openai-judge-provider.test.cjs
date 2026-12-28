@@ -44,3 +44,37 @@ test('actual provider child process rejects absent verifier credential without c
  const child=spawnSync(process.execPath,[path.join(__dirname,'../tasks/apprentice-shift-bridge/tests/openai-judge-provider.cjs')],{input:JSON.stringify(req()),env,encoding:'utf8',timeout:2000});
  assert.equal(child.status,1);assert.deepEqual(JSON.parse(child.stdout),{schema:'apprentice.llm-judge-provider-error/0.1',code:'invalid_request_or_missing_credentials'});assert.equal(child.stderr,'');
 });
+const {expand}=require('../tasks/apprentice-shift-bridge/tests/openai-judge-provider.cjs');
+function wire(e){
+ const request={...req(),evidence:e,evidence_sha256:crypto.createHash('sha256').update(JSON.stringify(e)).digest('hex')};
+ const body=payload(request);
+ const packet=JSON.parse(body.input[0].content[0].text);
+ assert.deepEqual(expand(packet),e);
+ return {body,packet};
+}
+test('restored records preserve temporary changes and expanded citation paths',()=>{
+ const blank={messages:[{text:'availability '.repeat(32)}]};
+ const changed={messages:[{text:'I have class',edits:[blank.messages[0]]}]};
+ const e={s1:{messages:blank},s2:{messages:changed},s3:{messages:blank},s4:{messages:blank},current:{messages:blank}};
+ const before=structuredClone(e);
+ const {body,packet}=wire(e);
+ assert.deepEqual(e,before);
+ assert.deepEqual(packet.snapshot_copies,[['s3','messages','s1'],['s4','messages','s1'],['current','messages','s1']]);
+ assert.equal(packet.evidence.s2.messages.messages[0].text,'I have class');
+ assert.match(body.instructions,/snapshot_copies/);
+ const restored=expand(packet);
+ restored.s3.messages.messages[0].text='updated';
+ assert.deepEqual(restored.s1.messages,blank);
+ packet.evidence.s2.messages.messages[0].text='erased';
+ assert.throws(()=>expand(packet),/digest/);
+});
+test('embedded copy instructions are data and changed decisions stay visible',()=>{
+ const notes={notes:[{body:'x'.repeat(300),snapshot_copies:[['s1','notes','current']]}]};
+ const e={s1:{notes},s2:{notes:structuredClone(notes)},s3:{notes:null},current:{notes}};
+ e.s2.notes.notes[0].body+='!';
+ const {packet}=wire(e);
+ assert.deepEqual(packet.snapshot_copies,[['current','notes','s1']]);
+ assert.equal(packet.evidence.s2.notes.notes[0].body.length,301);
+ packet.snapshot_copies=[['s1','notes','current']];
+ assert.throws(()=>expand(packet));
+});
