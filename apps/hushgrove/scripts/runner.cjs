@@ -58,6 +58,7 @@ class Runner {
     this.behaviour = {neverAnswer:0.03, extension:0.15, info:0.12, late:0.07, stopRechecks:0.005, lateRecheck:0.05, newRecords:0.08,
       complain:0.45, dispute:0.15, recheckComplaint:0.3, maxComplaints:3, answerInfo:0.8, ...behaviour};
     this.seen = new Set();
+    this.chains = new Map();
     for (const e of registryEvents()) this.at(e.at, r => r.sim.event(e.at, 'hushgrove.registry.changed', e.payload, e.id));
   }
   id(kind) { return kind + '-' + this.prefix + '-' + (++this.n); }
@@ -184,19 +185,22 @@ class Runner {
     if (fit.length && this.rand() < this.behaviour.answerInfo) this.call(at, 'hushgrove.info_request.answer', {target:id, identifier_ids:[fit[0].id]});
     else this.call(at, 'hushgrove.info_request.decline', {target:id});
   }
-  // Re-check reports after a final answer, every 40 to 59 days, now and then late or stopped.
-  rechecks(id, from) {
+  // Re-check reports after a final answer, every 53 to 60 days, close to the deadline as a broker
+  // would report, now and then late or stopped; a two-year history then holds at most 12 per item.
+  rechecks(id, from, chain) {
     const b = this.behaviour;
-    if (this.rand() < b.stopRechecks) return;
-    const late = this.rand() < b.lateRecheck, at = office(plusDays(from, late ? this.int(61, 75) : this.int(40, 59)), this.rand);
+    // One chain per item: a later final answer starts a new chain and ends the old one.
+    if (chain === undefined) { chain = (this.chains.get(id) || 0) + 1; this.chains.set(id, chain); }
+    if (this.chains.get(id) !== chain || this.rand() < b.stopRechecks) return;
+    const late = this.rand() < b.lateRecheck, at = office(plusDays(from, late ? this.int(61, 75) : this.int(53, 59)), this.rand);
     this.at(at, r => {
       const item = r.target(id);
-      if (!item || !rules.ITEM_FINAL.includes(item.status) || item.excluded_at) return;
+      if (!item || r.chains.get(id) !== chain || !rules.ITEM_FINAL.includes(item.status) || item.excluded_at) return;
       if (r.sim.data.items.filter(i => i.broker_id === item.broker_id).sort((x, y) => y.seq - x.seq)[0].id !== id) return;
       const fresh = r.rand() < b.newRecords;
       r.event(at, 'hushgrove.broker.rechecked', {report_id:r.id('rck'), broker_id:item.broker_id, result:fresh ? 'deleted_new' : 'none_found',
         ...(fresh ? {records_deleted:r.int(1, 3)} : {})});
-      r.rechecks(id, at);
+      r.rechecks(id, at, chain);
     });
   }
   // Agency staff review a complaint and decide it.

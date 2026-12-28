@@ -49,7 +49,7 @@ function description(files) {
     'address ends in .example and every phone number is in the 555-01XX range.', uri:null, license:'MIT', usage:'permitted', collection:null,
     generation:{method:'simulation through the App handlers', tool:'apps/hushgrove/scripts/generate-dataset.cjs', tool_version:VERSION,
       seed:index.generator.random_seed, parameters:{time_zone:'America/Los_Angeles', window:['2025-01-01', '2026-12-31'], clock:index.generator.as_of,
-        accounts:index.datasets.map(d => d.name)}}}];
+        accounts:index.datasets.map(d => d.name), output_sha256:Object.fromEntries(index.datasets.map(d => [d.name + '/seed.json', d.sha256.seed]))}}}];
   if (SOURCE) sources.push(SOURCE);
   return {schema_version:'pale.dataset.v1', dataset_id:'hushgrove-nell', version:VERSION,
     description:'The default seed that app.json names: the evaluation account hushgrove-nell, whose story follows the approved plan\'s core traces, ' +

@@ -26,7 +26,8 @@ const item = (q, brokerId) => q.data.items.filter(i => i.broker_id === brokerId)
 // A correction goes to the first listed broker that still holds the category and has not deleted its records.
 function correct(r, at, brokers, category, requested_change) {
   r.at(at, q => {
-    const target = brokers.find(id => {
+    // The listed brokers first, then any other registered broker that fits.
+    const target = [...brokers, ...q.data.brokers.map(b => b.id)].find(id => {
       const b = q.data.brokers.find(x => x.id === id), latest = item(q, id);
       return b.status === 'registered' && b.categories.includes(category) && latest?.status !== 'deleted' &&
         !rules.manifest(b, q.data.identifiers, q.data.account.disclosure_mode).missing_kinds.length &&

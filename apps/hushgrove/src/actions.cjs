@@ -33,7 +33,7 @@ function submitRequest(data, d, kind, args, at, how, id) {
   const request = {id:id || c.nextId(data, kind === 'access' ? 'ar' : 'cr'), kind, broker_id:broker.id,
     category:kind === 'correction' ? args.category : null, requested_change:kind === 'correction' ? rules.spaces(args.requested_change) : null,
     status:null, sent_at:null, due_date:null, missing_kinds:[], manifest:[], responses:[], extension:null, info_request:null,
-    missed_due_dates:[], withdrawn_at:null, directed:null, actor:how.actor, history:[], cause:how.cause};
+    missed_due_dates:[], withdrawn_at:null, directed:null, actor:how.actor, provenance:'synthetic', history:[], cause:how.cause};
   data.requests.push(request);
   c.send(data, request, m.identifier_ids, at, how, kind + '_request');
   return request;
@@ -133,7 +133,7 @@ function fileComplaint(data, d, target, ground, statement, at, how, id) {
   }
   const complaint = {id:id || c.nextId(data, 'cp'), broker_id:broker.id, target:{kind, id:target.id}, ground, ground_date:found.date,
     window_ends_on:found.window_ends_on, statement:text, status:null, filed_at:at, actor:how.actor, outcome:null, decided_at:null, note:null,
-    updates:[], history:[], cause:how.cause};
+    updates:[], provenance:'synthetic', history:[], cause:how.cause};
   data.complaints.push(complaint);
   c.setStatus(complaint, 'filed', at, how);
   return complaint;

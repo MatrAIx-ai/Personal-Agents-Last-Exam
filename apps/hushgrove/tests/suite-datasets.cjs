@@ -47,6 +47,27 @@ test('eight evaluation seeds load and obey every rule', () => {
   for (const o of ['broker_directed_to_comply', 'exemption_upheld', 'no_violation']) assert.ok(outcomes.has(o), 'some complaint is resolved with ' + o);
 });
 
+test('each account stays within the ranges the approved plan states', () => {
+  for (const entry of index.datasets) {
+    const data = JSON.parse(fs.readFileSync(path.join(folder, entry.name, 'seed.json'), 'utf8')), n = entry.name;
+    const within = (what, value, min, max) => assert.ok(value >= min && value <= max, `${n}: ${what} is ${value}, expected ${min} to ${max}`);
+    within('failed verification attempts', data.verification_attempts.filter(a => a.result === 'not_matched').length, 0, 4);
+    within('identifiers', data.identifiers.length, 4, 20);
+    within('items', data.items.length, 36, 45);
+    within('access requests', data.requests.filter(r => r.kind === 'access').length, 2, 8);
+    within('correction requests', data.requests.filter(r => r.kind === 'correction').length, 1, 4);
+    within('complaints', data.complaints.length, 0, 4);
+    within('authorizations', data.authorizations.length, 0, 3);
+    for (const item of data.items) within('re-check reports on ' + item.id, item.rechecks.length, 0, 12);
+    assert.ok([data.account, ...data.identifiers, ...data.items, ...data.requests, ...data.complaints, ...data.authorizations, ...data.agent_requests,
+      ...data.disclosures, ...data.notices, ...data.verification_attempts].every(r => r.provenance === 'synthetic'), n + ': every consumer record is synthetic');
+  }
+  const brokers = JSON.parse(fs.readFileSync(path.join(folder, 'nell/seed.json'), 'utf8')).brokers;
+  assert.equal(brokers.length, 44);
+  assert.equal(brokers.filter(b => b.registration_history[0].at < '2025-02').length, 36, '36 brokers register in January 2025');
+  assert.equal(brokers.filter(b => b.status === 'deregistered').length, 4);
+});
+
 test('the coverage report matches a recount and covers every month of 2025 and 2026', () => {
   const recount = coverage.report();
   const stored = JSON.parse(fs.readFileSync(path.join(folder, 'coverage.json'), 'utf8'));

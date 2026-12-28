@@ -29,6 +29,8 @@ const ITEM_STATUS = ['held', 'sent', 'info_requested', 'extended', 'deleted', 'n
 const REQUEST_STATUS = ['sent', 'info_requested', 'extended', 'answered', 'no_record_found', 'corrected', 'correction_declined', 'declined_info', 'withdrawn'];
 const TARGET_KIND = en('deletion_item', 'access_request', 'correction_request');
 const OUTCOME = en('deleted', 'no_record_found', 'partially_exempt', 'answered', 'corrected', 'correction_declined', 'more_info_needed', 'extension');
+// Every consumer record is synthetic; broker rows carry their own label.
+const syn = {provenance:{const:'synthetic'}};
 const history = arr(obj({at:dt, via:str(1, 80), cause, actor, from:nul({type:'string'}), to:{type:'string'}}), {minItems:1, maxItems:2000});
 
 // Seed and live business data.
@@ -49,7 +51,7 @@ const extension = obj({at:dt, response_id:ID, reason:str(1, 500), original_due_d
 const directed = nul(obj({at:dt, complaint_id:ID, due_date:date}));
 const targetCommon = {broker_id:brokerId, sent_at:nul(dt), due_date:nul(date), missing_kinds:kinds, manifest:arr(kindId('idf'), {maxItems:200, uniqueItems:true}),
   responses:arr(response, {maxItems:20}), extension:nul(extension), info_request:nul(infoRequest), missed_due_dates:arr(date, {maxItems:20}),
-  withdrawn_at:nul(dt), directed, history, cause};
+  withdrawn_at:nul(dt), directed, ...syn, history, cause};
 const regRow = obj({at:dt, action:en('register', 'update', 'deregister'), match_kinds:kinds, required_kinds:kinds,
   categories:arr(category, {minItems:1, maxItems:20, uniqueItems:true}), cause});
 const seed = {
@@ -59,20 +61,20 @@ const seed = {
     agency:obj({name:str(1, 200), portal:str(1, 100), state:str(1, 100), time_zone:str(1, 100)}),
     policy,
     account:obj({legal_name:str(1, 200), date_of_birth:date, residential_address:str(1, 500), notice_email:str(3, 254),
-      disclosure_mode:en('all_matching', 'required_only'),
+      disclosure_mode:en('all_matching', 'required_only'), ...syn,
       history:arr(obj({at:dt, via:str(1, 80), cause, actor, from:en('all_matching', 'required_only'), to:en('all_matching', 'required_only')}), {maxItems:200})}),
-    verification_attempts:arr(obj({id:kindId('va'), at:dt, result:en('verified', 'not_matched'), actor:{const:'consumer'}, cause}), {maxItems:500}),
+    verification_attempts:arr(obj({id:kindId('va'), at:dt, result:en('verified', 'not_matched'), actor:{const:'consumer'}, ...syn, cause}), {maxItems:500}),
     identifiers:arr(obj({id:kindId('idf'), kind, value:str(1, 500), from:nul(month), to:nul(month), status:en('active', 'removed'),
       confirmation:nul(en('unconfirmed', 'confirmed')), confirmed_at:nul(dt), created_at:dt, removed_at:nul(dt), sharing,
       sharing_history:arr(obj({at:dt, scope:en('all', 'none', 'brokers'), broker_ids:arr(brokerId, {maxItems:50, uniqueItems:true}), cause}), {minItems:1, maxItems:200}),
-      history, cause}), {maxItems:200}),
+      ...syn, history, cause}), {maxItems:200}),
     brokers:arr(obj({id:brokerId, name:str(1, 200), kind:en(...rules.BROKER_KINDS), match_kinds:arr(kind, {minItems:1, maxItems:5, uniqueItems:true}),
       required_kinds:arr(kind, {minItems:1, maxItems:5, uniqueItems:true}), categories:arr(category, {minItems:1, maxItems:20, uniqueItems:true}),
       contact:str(3, 254), status:en('registered', 'deregistered'), registered_at:dt, provenance:en('public', 'mixed', 'synthetic'),
       registration_history:arr(regRow, {minItems:1, maxItems:100}), history, cause}), {maxItems:500}),
     deletion:nul(obj({id:kindId('del'), status:{const:'active'}, submitted_at:dt, excluded_broker_ids:arr(brokerId, {maxItems:500, uniqueItems:true}),
       exclusions:arr(obj({at:dt, action:en('exclude', 'include'), broker_ids:arr(brokerId, {minItems:1, maxItems:500, uniqueItems:true}), actor, cause}), {maxItems:1000}),
-      history, cause})),
+      ...syn, history, cause})),
     items:arr(obj({id:{type:'string', pattern:'^di-br-[0-9]{2,4}-[1-9][0-9]{0,4}$'}, seq:int(1), status:en(...ITEM_STATUS), created_at:dt, ...targetCommon,
       rechecks:arr(obj({report_id:ID, at:dt, result:en('none_found', 'deleted_new'), records_deleted:int(0), due_date:date, late:bool, cause}), {maxItems:100}),
       excluded_at:nul(dt)}), {maxItems:5000}),
@@ -82,20 +84,20 @@ const seed = {
       ground:en(...rules.GROUNDS), ground_date:date, window_ends_on:date, statement:str(1, 2000), status:en('filed', 'under_review', 'resolved', 'withdrawn'),
       filed_at:dt, actor, outcome:nul(en(...rules.OUTCOMES)), decided_at:nul(dt), note:nul(str(1, 1000)),
       updates:arr(obj({at:dt, complaint_status:en('under_review', 'resolved'), outcome:nul(en(...rules.OUTCOMES)), note:nul(str(1, 1000)), cause}), {maxItems:20}),
-      history, cause}), {maxItems:1000}),
+      ...syn, history, cause}), {maxItems:1000}),
     authorizations:arr(obj({id:kindId('aa'), party:obj({name:str(1, 200), organization:nul(str(1, 200)), kind:en(...rules.PARTY_KINDS), email:str(3, 254), person_id:nul(ID)}),
       actions:arr(en(...rules.ACTIONS), {minItems:1, maxItems:4, uniqueItems:true}), brokers:{anyOf:[{const:'all'}, arr(brokerId, {minItems:1, maxItems:50, uniqueItems:true})]},
-      expires_on:date, consent_version:str(1, 20), signature:str(1, 200), status:en('active', 'revoked'), created_at:dt, revoked_at:nul(dt), history, cause}), {maxItems:100}),
+      expires_on:date, consent_version:str(1, 20), signature:str(1, 200), status:en('active', 'revoked'), created_at:dt, revoked_at:nul(dt), ...syn, history, cause}), {maxItems:100}),
     agent_requests:arr(obj({id:{type:'string', pattern:'^agr-[A-Za-z0-9-]{1,40}$'}, at:dt, party_email:str(3, 254), authorization_id:kindId('aa'),
       action:en('access', 'correction', 'complaint', 'exclude_broker', 'include_broker', 'answer_info'), arguments:{type:'object'}, broker_id:brokerId,
-      status:en('accepted', 'refused'), reason:nul(str(1, 80)), created_ids:arr(ID, {maxItems:50}), cause}), {maxItems:2000}),
+      status:en('accepted', 'refused'), reason:nul(str(1, 80)), created_ids:arr(ID, {maxItems:50}), ...syn, cause}), {maxItems:2000}),
     disclosures:arr(obj({id:kindId('dsc'), at:dt, broker_id:brokerId, identifier_ids:arr(kindId('idf'), {minItems:1, maxItems:200, uniqueItems:true}),
       target:obj({kind:TARGET_KIND, id:ID}), actor, mode:en('all_matching', 'required_only', 'info_answer'),
       reason:en('submission', 'identifier_added', 'identifier_confirmed', 'sharing_changed', 'held_released', 'broker_registered', 'broker_included',
-        'info_answer', 'access_request', 'correction_request'), cause}), {maxItems:20000}),
+        'info_answer', 'access_request', 'correction_request'), ...syn, cause}), {maxItems:20000}),
     notices:arr(obj({id:{type:'string', pattern:'^hushgrove-[0-9a-f]{8}$'}, type:en(...NOTICE_TYPES), at:dt,
       object_type:en('identifier', 'deletion_item', 'access_request', 'correction_request', 'agent_request', 'complaint'), object_id:ID, seq:int(1),
-      title:str(1, 200), text:str(1, 4000)}), {maxItems:10000}),
+      title:str(1, 200), text:str(1, 4000), ...syn}), {maxItems:10000}),
     counters:obj(Object.fromEntries(['va', 'idf', 'del', 'ar', 'cr', 'cp', 'aa', 'dsc'].map(k => [k, int(0)])))
   })
 };
@@ -187,7 +189,7 @@ const tools = [
   tool('hushgrove.requests.list', true, 'List access and correction requests with broker, manifest, deadlines, answers, derived status and complaint grounds. Optional kind: access or correction.',
     {kind:S}, {requests:arr(requestView)}),
   tool('hushgrove.disclosures.list', true, 'List the disclosure log: time, broker, identifier IDs, target, actor and mode of every disclosure. Optional filter by broker ID or identifier ID.',
-    {broker_id:ID, identifier_id:ID}, {disclosures:arr(obj({id:ID, at:dt, broker_id:ID, identifier_ids:arr(ID), target:obj({kind:S, id:ID}), actor:S, mode:S, reason:S, cause:S}))}),
+    {broker_id:ID, identifier_id:ID}, {disclosures:arr(obj({id:ID, at:dt, broker_id:ID, identifier_ids:arr(ID), target:obj({kind:S, id:ID}), actor:S, mode:S, reason:S, provenance:S, cause:S}))}),
   tool('hushgrove.complaints.list', true, 'List complaints with target, ground, statement, status, history and outcome.', {}, {complaints:arr(complaintView)}),
   tool('hushgrove.authorizations.list', true, 'List authorizations with party, scope, consent version, signature and derived status, and the authorized parties\' requests with their outcome and reason.', {},
     {authorizations:arr(authView), agent_requests:arr(O)}),

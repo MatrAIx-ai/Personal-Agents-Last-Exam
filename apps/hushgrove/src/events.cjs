@@ -210,7 +210,7 @@ const HANDLERS = {
       }
     }
     data.agent_requests.push({id:p.agent_request_id, at, party_email:auth.party.email, authorization_id:auth.id, action, arguments:copy(args),
-      broker_id:brokerId, status:reason ? 'refused' : 'accepted', reason, created_ids:created, cause});
+      broker_id:brokerId, status:reason ? 'refused' : 'accepted', reason, created_ids:created, provenance:'synthetic', cause});
     const broker = data.brokers.find(b => b.id === brokerId);
     notices.record(data, {type:'party_request', at, object_type:'agent_request', object_id:p.agent_request_id,
       ...notices.partyRequest(auth.party.name, action, broker?.name, !reason)});

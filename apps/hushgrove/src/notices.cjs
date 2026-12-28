@@ -10,7 +10,7 @@ const noticeId = n => 'hushgrove-' + crypto.createHash('sha256')
 
 function record(data, {type, at, object_type, object_id, title, text}) {
   const seq = data.notices.filter(n => n.object_id === object_id && n.type === type).length + 1;
-  const notice = {id:'', type, at, object_type, object_id, seq, title, text:text + FOOTER};
+  const notice = {id:'', type, at, object_type, object_id, seq, title, text:text + FOOTER, provenance:'synthetic'};
   notice.id = noticeId(notice);
   data.notices.push(notice);
   return notice;

@@ -39,7 +39,9 @@ function report() {
     const months = Object.fromEntries(MONTHS.map(m => [m, inside.filter(r => r.date.startsWith(m)).length]));
     accounts.push({name:entry.name, account_id:data.account_id, seed_sha256:crypto.createHash('sha256').update(text).digest('hex'), records:inside.length,
       distinct_dates:dates.size, earliest:[...dates].sort()[0] || null, latest:[...dates].sort().at(-1) || null, months,
-      provenance:{consumer_records:'synthetic', brokers:[...new Set(data.brokers.map(b => b.provenance))].sort()}});
+      provenance:{consumer_records:[...new Set([data.account, ...data.identifiers, ...data.items, ...data.requests, ...data.complaints, ...data.notices].map(r => r.provenance))].join(),
+        brokers:[...new Set(data.brokers.map(b => b.provenance))].sort()},
+      rows:inside.map(r => [r.date, r.type, r.id])});
   }
   const gaps = MONTHS.filter(m => !byMonth[m]);
   const sorted = [...all].sort();

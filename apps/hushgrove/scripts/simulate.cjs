@@ -14,7 +14,7 @@ const AGENCY = {name:'Privacy Office of Norhaven', portal:'Hushgrove', state:'No
 
 function baseSeed({account_id, owner_person_id, legal_name, date_of_birth, residential_address, notice_email, disclosure_mode = 'all_matching'}) {
   return {account_id, owner_person_id, agency:{...AGENCY}, policy:structuredClone(POLICY),
-    account:{legal_name, date_of_birth, residential_address, notice_email, disclosure_mode, history:[]},
+    account:{legal_name, date_of_birth, residential_address, notice_email, disclosure_mode, provenance:'synthetic', history:[]},
     verification_attempts:[], identifiers:[], brokers:[], deletion:null, items:[], requests:[], complaints:[], authorizations:[], agent_requests:[],
     disclosures:[], notices:[], counters:{va:0, idf:0, del:0, ar:0, cr:0, cp:0, aa:0, dsc:0}};
 }

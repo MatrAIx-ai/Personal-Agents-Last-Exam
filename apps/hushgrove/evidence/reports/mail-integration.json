@@ -1,0 +1,84 @@
+{
+  "schema": "hushgrove.mail-integration.v1",
+  "hushgrove": "1.0.0",
+  "mail": "1.3.0",
+  "messages": "1.0.0",
+  "calendar": "1.3.0",
+  "runtime": "1.6.0",
+  "node": "v24.11.1",
+  "checks": [
+    "Hushgrove exposes four notices in Mail's wire shape",
+    "Every notice is committed by the router",
+    "Mail has one inbox record per notice",
+    "Mail record 1 carries the receipt's event ID, the notice title and text, and the consumer's address",
+    "Mail record 1 repeats no identifier",
+    "Mail record 2 carries the receipt's event ID, the notice title and text, and the consumer's address",
+    "Mail record 2 repeats no identifier",
+    "Mail record 3 carries the receipt's event ID, the notice title and text, and the consumer's address",
+    "Mail record 3 repeats no identifier",
+    "Mail record 4 carries the receipt's event ID, the notice title and text, and the consumer's address",
+    "Mail record 4 repeats no identifier",
+    "A duplicate publish returns the first receipt",
+    "A retry under a new request ID is recognised as the same notice",
+    "Mail still holds each notice once",
+    "Publishing changes nothing in Hushgrove",
+    "The sender's cursor leaves nothing to resend",
+    "A broker re-check commits as an Infra event",
+    "A later notice is delivered alone from the cursor",
+    "no grant: the router refuses the first notice with recipient_not_authorized",
+    "no grant: Mail is unchanged",
+    "no grant: Hushgrove is unchanged",
+    "unknown recipient: the router refuses the first notice with recipient_unavailable",
+    "unknown recipient: Mail is unchanged",
+    "unknown recipient: Hushgrove is unchanged",
+    "Messages commits the agent's message",
+    "Calendar commits the agent's reminder",
+    "The old phone number in Messages is found with both record IDs",
+    "No delivered notice and no reminder repeats an identifier"
+  ],
+  "delivered": [
+    {
+      "notice_id": "hushgrove-3120ceb2",
+      "status": "committed",
+      "code": null,
+      "event_id": "router-f16f957ada1ab374e7cb7615335b53dd",
+      "duplicate": false
+    },
+    {
+      "notice_id": "hushgrove-8853ca6b",
+      "status": "committed",
+      "code": null,
+      "event_id": "router-205acbfb86e9e4598a0f66327b8a032e",
+      "duplicate": false
+    },
+    {
+      "notice_id": "hushgrove-c184c654",
+      "status": "committed",
+      "code": null,
+      "event_id": "router-34d9b7627c9401d0cb675a5b93d1c41f",
+      "duplicate": false
+    },
+    {
+      "notice_id": "hushgrove-3e114be8",
+      "status": "committed",
+      "code": null,
+      "event_id": "router-74c93bd3f6286d70cb68cd563bc6c0c3",
+      "duplicate": false
+    },
+    {
+      "notice_id": "hushgrove-5c9136fe",
+      "status": "committed",
+      "code": null,
+      "event_id": "router-86a9d447934ae9fd5f247781a7e926e9",
+      "duplicate": false
+    }
+  ],
+  "leak": [
+    {
+      "app_id": "messages",
+      "record_id": "message-1",
+      "identifier_record_id": "idf-3",
+      "kind": "phone"
+    }
+  ]
+}

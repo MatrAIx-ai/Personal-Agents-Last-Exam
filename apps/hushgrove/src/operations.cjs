@@ -90,7 +90,7 @@ const WRITES = {
     const acct = data.account, same = (x, y) => rules.compareKey(x) === rules.compareKey(y);
     const matched = same(args.legal_name, acct.legal_name) && args.date_of_birth === acct.date_of_birth && same(args.address, acct.residential_address);
     const id = c.nextId(data, 'va');
-    data.verification_attempts.push({id, at:ctx.virtual_now, result:matched ? 'verified' : 'not_matched', actor:how.actor, cause:how.cause});
+    data.verification_attempts.push({id, at:ctx.virtual_now, result:matched ? 'verified' : 'not_matched', actor:how.actor, provenance:'synthetic', cause:how.cause});
     const after = rules.verificationState(data.verification_attempts, ctx.virtual_now, data.policy, d.zone);
     return {attempt_id:id, result:matched ? 'verified' : 'not_matched', verified_until:matched ? after.expires_at : null,
       attempts_left:after.attempts_left, locked_until:after.locked_until};
@@ -114,7 +114,7 @@ const WRITES = {
     const confirmable = rules.CONFIRMABLE.includes(args.kind), scope = args.kind === 'date_of_birth' ? 'none' : 'all', at = ctx.virtual_now;
     const identifier = {id:c.nextId(data, 'idf'), kind:args.kind, value:n.value, from:address ? args.from : null, to:address ? args.to ?? null : null,
       status:null, confirmation:confirmable ? 'unconfirmed' : null, confirmed_at:null, created_at:at, removed_at:null,
-      sharing:{scope, broker_ids:[]}, sharing_history:[{at, scope, broker_ids:[], cause:how.cause}], history:[], cause:how.cause};
+      sharing:{scope, broker_ids:[]}, sharing_history:[{at, scope, broker_ids:[], cause:how.cause}], provenance:'synthetic', history:[], cause:how.cause};
     data.identifiers.push(identifier);
     c.setStatus(identifier, 'active', at, how);
     let sent = {broker_ids:[], released_item_ids:[]};
@@ -164,7 +164,7 @@ const WRITES = {
     }
     const at = ctx.virtual_now;
     data.deletion = {id:c.nextId(data, 'del'), status:null, submitted_at:at, excluded_broker_ids:data.brokers.map(b => b.id).filter(id => excluded.includes(id)),
-      exclusions:excluded.length ? [{at, action:'exclude', broker_ids:[...excluded], actor:how.actor, cause:how.cause}] : [], history:[], cause:how.cause};
+      exclusions:excluded.length ? [{at, action:'exclude', broker_ids:[...excluded], actor:how.actor, cause:how.cause}] : [], provenance:'synthetic', history:[], cause:how.cause};
     c.setStatus(data.deletion, 'active', at, how);
     const items = targets.map(b => c.startItem(data, b.id, at, how, 'submission'));
     const held = items.filter(i => i.status === 'held');
@@ -236,7 +236,7 @@ const WRITES = {
     const auth = {id:c.nextId(data, 'aa'), party:{name:rules.spaces(args.party_name), organization:args.organization ? rules.spaces(args.organization) : null,
       kind:args.party_kind, email, person_id:args.person_id ?? null}, actions:[...args.actions], brokers:brokers === 'all' ? 'all' : [...brokers],
       expires_on:args.expires_on, consent_version:args.consent_version, signature:rules.spaces(args.signature), status:null, created_at:at,
-      revoked_at:null, history:[], cause:how.cause};
+      revoked_at:null, provenance:'synthetic', history:[], cause:how.cause};
     data.authorizations.push(auth);
     c.setStatus(auth, 'active', at, how);
     return {id:auth.id, authorization_status:'active', expires_on:auth.expires_on};

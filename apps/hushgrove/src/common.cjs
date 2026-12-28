@@ -30,7 +30,7 @@ const mode = data => data.account.disclosure_mode;
 function disclose(data, {at, target, identifier_ids, actor, mode:how, reason, cause}) {
   const id = nextId(data, 'dsc');
   data.disclosures.push({id, at, broker_id:target.broker_id, identifier_ids:[...identifier_ids], target:{kind:targetKind(target), id:target.id},
-    actor, mode:how, reason, cause});
+    actor, mode:how, reason, provenance:'synthetic', cause});
   for (const i of identifier_ids) if (!target.manifest.includes(i)) target.manifest.push(i);
   return id;
 }
@@ -47,7 +47,7 @@ function startItem(data, brokerId, at, how, reason) {
   const b = broker(data, brokerId), seq = data.items.filter(i => i.broker_id === brokerId).length + 1;
   const item = {id:'di-' + brokerId + '-' + seq, broker_id:brokerId, seq, status:null, created_at:at, sent_at:null, due_date:null,
     missing_kinds:[], manifest:[], responses:[], extension:null, info_request:null, missed_due_dates:[], rechecks:[], excluded_at:null,
-    withdrawn_at:null, directed:null, history:[], cause:how.cause};
+    withdrawn_at:null, directed:null, provenance:'synthetic', history:[], cause:how.cause};
   data.items.push(item);
   const m = rules.manifest(b, data.identifiers, mode(data));
   if (m.missing_kinds.length) {

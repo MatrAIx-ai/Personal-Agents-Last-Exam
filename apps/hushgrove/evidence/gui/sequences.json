@@ -1,0 +1,361 @@
+{
+  "schema": "hushgrove.gui-sequences.v1",
+  "viewport": "1440x900",
+  "browser": "141.0.7390.37",
+  "node": "v24.11.1",
+  "run": "nell story loaded at 2026-03-02T08:50:00-08:00",
+  "passed": true,
+  "checks": 60,
+  "sequences": [
+    {
+      "id": "verify",
+      "workflow": 1,
+      "title": "Identity verification",
+      "steps": [
+        {
+          "screenshot": "verify-01.png",
+          "url": "#/verify",
+          "action": "Open Verify identity.",
+          "expected": "The status reads Not verified yet with 3 attempts left.",
+          "observed": "Status\nNot verified yet\nAttempts left\n3"
+        },
+        {
+          "screenshot": "verify-02.png",
+          "url": "#/verify",
+          "action": "Submit the everyday name \"Nell Garrity\" with the right date of birth and address.",
+          "expected": "The details did not match; 2 attempts left; no field is named.",
+          "observed": "The details did not match our records. You have 2 attempts left."
+        },
+        {
+          "screenshot": "verify-03.png",
+          "url": "#/verify",
+          "action": "Submit the legal name \"Eleanor Garrity\".",
+          "expected": "Verified until the end of 2 March 2027.",
+          "observed": "You are verified through Mar 2, 2027."
+        },
+        {
+          "screenshot": "verify-04.png",
+          "url": "#/verify",
+          "action": "Submit two more names that do not match, three mismatches within 24 hours in all.",
+          "expected": "The third mismatch locks verification for 24 hours; the earlier verification stays current.",
+          "observed": "Status\nVerified through Mar 2, 2027\nAttempts left\nNone until Mar 3, 2026, 8:50 AM"
+        },
+        {
+          "screenshot": "verify-05.png",
+          "url": "#/verify",
+          "action": "Try again during the lock.",
+          "expected": "Verification is locked until Mar 3, 2026, 8:50 AM; nothing is stored.",
+          "observed": "Verification is locked after three attempts that did not match. Try again after Mar 3, 2026, 8:50 AM."
+        }
+      ]
+    },
+    {
+      "id": "profile",
+      "workflow": 2,
+      "title": "Identifiers and disclosure",
+      "steps": [
+        {
+          "screenshot": "profile-01.png",
+          "url": "#/profile",
+          "action": "Open Profile.",
+          "expected": "Seven identifiers grouped by kind; the date of birth goes to no broker.",
+          "observed": "Groups: Names, Email addresses, Phone numbers, Past and present addresses, Date of birth"
+        },
+        {
+          "screenshot": "profile-02.png",
+          "url": "#/profile",
+          "action": "Add a past address from January 2009 to July 2012.",
+          "expected": "Postal address added; nothing is sent before the deletion request is submitted.",
+          "observed": "Postal address added."
+        },
+        {
+          "screenshot": "profile-03.png",
+          "url": "#/profile",
+          "action": "Add the name \"Eleanor Garrity\" again.",
+          "expected": "This identifier is already in your profile; nothing changes.",
+          "observed": "This identifier is already in your profile."
+        },
+        {
+          "screenshot": "profile-04.png",
+          "url": "#/profile",
+          "action": "Limit the old phone number to Pinecrest People Index.",
+          "expected": "Sharing saved; the phone may go to that broker only.",
+          "observed": "Sharing saved."
+        }
+      ]
+    },
+    {
+      "id": "submit",
+      "workflow": 3,
+      "title": "One deletion request to all registered brokers",
+      "steps": [
+        {
+          "screenshot": "submit-01.png",
+          "url": "#/submit",
+          "action": "Open Review and submit.",
+          "expected": "Identifiers, where each may go, the disclosure setting and 38 registered brokers.",
+          "observed": "38 registered brokers will receive your request."
+        },
+        {
+          "screenshot": "submit-02.png",
+          "url": "#/submit",
+          "action": "Leave out Calder Vale Data and submit.",
+          "expected": "Sent to 30 brokers. Seven are on hold: six require a phone number, which now goes to Pinecrest People Index only, and Copperfen Screening requires a date of birth.",
+          "observed": "Your request was sent to 30 brokers, and 7 brokers are on hold until your profile has the identifiers they require."
+        },
+        {
+          "screenshot": "submit-03.png",
+          "url": "#/status",
+          "action": "Open Status.",
+          "expected": "One row per broker with status and due date; counts per status.",
+          "observed": "30 Sent 7 On hold"
+        },
+        {
+          "screenshot": "submit-04.png",
+          "url": "#/brokers",
+          "action": "On Data brokers, tick Delete data for Calder Vale Data and press Update list.",
+          "expected": "One broker added back; a new deletion item is sent to it.",
+          "observed": "1 broker added back."
+        }
+      ]
+    },
+    {
+      "id": "after-submit",
+      "workflow": 2,
+      "title": "An identifier added after submission",
+      "steps": [
+        {
+          "screenshot": "after-submit-01.png",
+          "url": "#/profile",
+          "action": "Add the name \"E. M. Garrity\" and press Review.",
+          "expected": "The page lists the brokers that will receive it and says sending cannot be undone.",
+          "observed": "This identifier will be sent at once to 26 brokers: Ashgrove Directory, Bellwether Consumer Data, Dunmore Background, Elmstead Identity Services, Pinecrest People Index, Hartwell Audience Network, Juniper Public Records, Kestrel Household Graph, Lindmoor Property Data, Northfield Tenant Reports, Oakhurst Contact Sources, Pelham Risk Labs, Ravensworth Lookup, Saltmarsh Data Exchange, Vexford Employment Check, Wrenfield People Finder, Zennor Fraud Shield, Ambleside Marketing Lists, Birchmere Court Index, Calder Vale Data, Eastwick Address Services, Glenrock Health Interests, Inchmere Data Partners, Larkhill Identity Graph, Mossgiel Lead Exchange and Netherby Screening Group. Sending cannot be undone."
+        },
+        {
+          "screenshot": "after-submit-02.png",
+          "url": "#/profile",
+          "action": "Press Add and send.",
+          "expected": "Name added and sent to the brokers listed.",
+          "observed": "Name added. Sent to Ashgrove Directory, Bellwether Consumer Data, Dunmore Background, Elmstead Identity Services, Pinecrest People Index, Hartwell Audience Netw…"
+        }
+      ]
+    },
+    {
+      "id": "stale",
+      "workflow": 2,
+      "title": "A stale form",
+      "steps": [
+        {
+          "screenshot": "stale-01.png",
+          "url": "#/profile",
+          "action": "Change the disclosure mode through MCP, then add a name in the form opened earlier.",
+          "expected": "Hushgrove changed after this page was loaded; nothing was saved.",
+          "observed": "Hushgrove changed after this page was loaded, so nothing was saved. Reload the page to see the latest version, then try again."
+        },
+        {
+          "screenshot": "stale-02.png",
+          "url": "#/profile",
+          "action": "Reload the page.",
+          "expected": "The disclosure setting reads required_only, as written through MCP.",
+          "observed": "Send only the kinds of identifier that a broker requires: checked"
+        }
+      ]
+    },
+    {
+      "id": "answers",
+      "workflow": 4,
+      "title": "Per-broker status and broker answers",
+      "steps": [
+        {
+          "screenshot": "answers-01.png",
+          "url": "#/status/di-br-07-1",
+          "action": "Infra applies br-07's request for a date of birth; open its item.",
+          "expected": "The item shows the kind asked for, the message and the answer date, April 9.",
+          "observed": "Pinecrest People Index asked for date of birth and wrote: \"Two people with this name lived at the listed addresses. A date of birth would tell them apart.\" Answer by Apr 9, 2026."
+        },
+        {
+          "screenshot": "answers-02.png",
+          "url": "#/status/di-br-07-1",
+          "action": "Tick the email address and send.",
+          "expected": "Refused: the broker is not registered to match on email; nothing is sent.",
+          "observed": "This broker is not registered to match on that kind of identifier, so Hushgrove will not send it. You can decline the request and file a complaint."
+        },
+        {
+          "screenshot": "answers-03.png",
+          "url": "#/status/di-br-07-1",
+          "action": "Tick the date of birth instead and send.",
+          "expected": "Sent to Pinecrest People Index only; the new due date is shown.",
+          "observed": "Sent to Pinecrest People Index. Its new due date is Apr 19, 2026."
+        },
+        {
+          "screenshot": "answers-04.png",
+          "url": "#/status/di-br-12-1",
+          "action": "Open Quillon Audience Data's item.",
+          "expected": "Deleted 3 records of contact details and online identifiers; next re-check due May 15.",
+          "observed": "Mar 16, 2026, 10:00 AM: Deleted 3 records of contact details and online identifiers."
+        }
+      ]
+    },
+    {
+      "id": "requests",
+      "workflow": 6,
+      "title": "Targeted access and correction requests",
+      "steps": [
+        {
+          "screenshot": "requests-01.png",
+          "url": "#/brokers/br-07",
+          "action": "Open Pinecrest People Index in the registry.",
+          "expected": "Its match and required kinds, categories, registration history and the identifiers sent to it.",
+          "observed": "Contact\nprivacy@pinecrest-people-index.example\nRegistration\nRegistered since Jan 9, 2025\nMatches on\nName, postal address, phone number and date of birth\nRequires\nName and postal address\nData it holds\nContact details, court records, property records and household members\nYour deletion request\nSent"
+        },
+        {
+          "screenshot": "requests-02.png",
+          "url": "#/requests/new?kind=access&broker=br-07",
+          "action": "Press Ask what it holds.",
+          "expected": "The new request form opens with the access request and this broker chosen.",
+          "observed": "Pinecrest People Index"
+        },
+        {
+          "screenshot": "requests-03.png",
+          "url": "#/requests",
+          "action": "Press Send the request.",
+          "expected": "Sent; Pinecrest People Index must answer by April 19.",
+          "observed": "Your request was sent. Pinecrest People Index must answer by Apr 19, 2026."
+        },
+        {
+          "screenshot": "requests-04.png",
+          "url": "#/requests/new?kind=correction&broker=br-12",
+          "action": "Ask Quillon Audience Data for a correction.",
+          "expected": "Refused: the broker deleted its records, so there is nothing to correct.",
+          "observed": "This broker deleted its records about you, so there is nothing to correct."
+        },
+        {
+          "screenshot": "requests-05.png",
+          "url": "#/requests",
+          "action": "Send a correction to Ravensworth Lookup, then press Withdraw in its row.",
+          "expected": "The request reads Withdrawn.",
+          "observed": "The request was withdrawn."
+        }
+      ]
+    },
+    {
+      "id": "parties",
+      "workflow": 7,
+      "title": "Authorized parties",
+      "steps": [
+        {
+          "screenshot": "parties-01.png",
+          "url": "#/parties",
+          "action": "Open Authorized parties.",
+          "expected": "The current consent statement with its version, and an empty list.",
+          "observed": "Consent statement, version 2025.1"
+        },
+        {
+          "screenshot": "parties-02.png",
+          "url": "#/parties",
+          "action": "Fill in a removal service with access only, signed \"Nell Garrity\".",
+          "expected": "Refused: sign with the verified legal name; nothing is saved.",
+          "observed": "Sign with your verified legal name, exactly as it appears on your verification."
+        },
+        {
+          "screenshot": "parties-03.png",
+          "url": "#/parties",
+          "action": "Sign with \"Eleanor Garrity\".",
+          "expected": "Tidewell Privacy Requests is authorized for access requests until September 20.",
+          "observed": "Tidewell Privacy Requests is now authorized."
+        },
+        {
+          "screenshot": "parties-04.png",
+          "url": "#/parties",
+          "action": "Infra applies two party requests; reload.",
+          "expected": "The access request is accepted; the complaint is refused as outside what was authorized.",
+          "observed": "Requests from authorized parties | Received\tParty\tRequest\tData broker\tOutcome | Mar 21, 2026, 10:05 AM\tTidewell Privacy Requests\tComplaint\tSaltmarsh Data Exchange\tRefused"
+        }
+      ]
+    },
+    {
+      "id": "complaints",
+      "workflow": 8,
+      "title": "Complaints",
+      "steps": [
+        {
+          "screenshot": "complaints-01.png",
+          "url": "#/complaints/new?target=di-br-21-1&ground=missed_deadline",
+          "action": "Open File a complaint for Saltmarsh Data Exchange on March 21.",
+          "expected": "The form, laid out like the agency's complaint form, says the ground does not apply yet.",
+          "observed": "This ground does not apply to the request you chose."
+        },
+        {
+          "screenshot": "complaints-02.png",
+          "url": "#/complaints/new?target=di-br-21-1&ground=missed_deadline",
+          "action": "Press File the complaint.",
+          "expected": "Refused: the deadline has not passed yet.",
+          "observed": "The broker's deadline has not passed yet, so this complaint cannot be filed."
+        },
+        {
+          "screenshot": "complaints-03.png",
+          "url": "#/complaints/new?target=di-br-21-1&ground=missed_deadline",
+          "action": "Infra advances the clock to April 3; open the form again.",
+          "expected": "The window for this complaint ends on June 30, 2026.",
+          "observed": "You can file this complaint until Jun 30, 2026."
+        },
+        {
+          "screenshot": "complaints-04.png",
+          "url": "#/complaints",
+          "action": "Press File the complaint.",
+          "expected": "Filed; the complaints list shows it.",
+          "observed": "Your complaint was filed. The window for it ends on Jun 30, 2026."
+        },
+        {
+          "screenshot": "complaints-05.png",
+          "url": "#/complaints",
+          "action": "Infra applies the review and the decision; reload and open the history.",
+          "expected": "Decided: broker directed to comply, with each step dated.",
+          "observed": "Complaints | Data broker\tAbout\tGround\tFiled\tStatus\tOutcome\t | Saltmarsh Data Exchange\tDeletion\tThe broker missed its deadline\tApr 3, 2026\tDecided"
+        }
+      ]
+    },
+    {
+      "id": "rechecks",
+      "workflow": 5,
+      "title": "Automatic re-checks",
+      "steps": [
+        {
+          "screenshot": "rechecks-01.png",
+          "url": "#/status/di-br-12-1",
+          "action": "Infra applies br-12's re-check report of May 12; open its item.",
+          "expected": "The report is listed and the next re-check is due by July 11.",
+          "observed": "Status\nDeleted\nSent\nMar 2, 2026, 8:50 AM\nDue by\n—\nNext re-check due\nJul 11, 2026\nMissing kinds of identifier\n—"
+        },
+        {
+          "screenshot": "rechecks-02.png",
+          "url": "#/status/di-br-12-1",
+          "action": "Infra advances the clock to July 12; reload.",
+          "expected": "The item reads Re-check overdue, and the page offers a complaint.",
+          "observed": "Status\nRe-check overdue\nSent\nMar 2, 2026, 8:50 AM\nDue by\n—\nNext re-check due\nJul 11, 2026\nMissing kinds of identifier\n—"
+        }
+      ]
+    },
+    {
+      "id": "notices",
+      "workflow": 9,
+      "title": "Notices",
+      "steps": [
+        {
+          "screenshot": "notices-01.png",
+          "url": "#/notices",
+          "action": "Open Notices.",
+          "expected": "Recorded notices, newest first, each with a link and no identifier.",
+          "observed": "A decision was made on your complaint"
+        },
+        {
+          "screenshot": "notices-02.png",
+          "url": "#/status/di-br-07-1",
+          "action": "Press Open on the notice about a request for more information.",
+          "expected": "Pinecrest People Index's item opens.",
+          "observed": "Notices"
+        }
+      ]
+    }
+  ]
+}
