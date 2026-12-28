@@ -83,6 +83,8 @@ function check(report,verifyArchive){
   }
   assert.deepEqual(o.rewards,{rubric_score:1,grading_complete:1,full_pass:1});
 }
+module.exports={check};
+if(require.main===module){
 const args=process.argv.slice(2);
 if(args.length){
   assert.equal(args.length,3);
@@ -92,4 +94,5 @@ if(args.length){
 }else{
   check(read(path.join(dir,'codex-install.json')),true);
   console.log('Installation and refund checksums match. No agent model result.');
+}
 }

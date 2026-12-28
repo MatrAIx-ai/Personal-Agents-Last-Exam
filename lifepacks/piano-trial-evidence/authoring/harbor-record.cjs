@@ -34,4 +34,5 @@ function summary(job){
  }
  return {trial:trials[0],started_at:result.started_at,finished_at:result.finished_at,rows};
 }
+module.exports={summary};
 if(require.main===module)console.log(JSON.stringify(process.argv.slice(2).map(summary),null,2));

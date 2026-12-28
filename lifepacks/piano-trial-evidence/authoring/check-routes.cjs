@@ -58,6 +58,8 @@ function read(name) {
   replay(file);
   return JSON.parse(zlib.gunzipSync(fs.readFileSync(file + '.json.gz')));
 }
+module.exports={route};
+if(require.main===module){
 const controls = read('piano-final');
 for (const name of ['harborExchange','adapterExchange']) route(controls[name].snapshot, 'exchanged');
 route(controls.adapterRefund.snapshot, 'refunded');
@@ -67,3 +69,4 @@ const reversed = structuredClone(controls.adapterRefund.snapshot);
 reversed.checkpoints.s5.apps.marketly.data.orders[1].charges[0].at = '2026-12-15T07:59:00-06:00';
 assert.throws(() => route(reversed, 'refunded'), /refund must precede new capture/);
 console.log('Ledger routes verified. Reversed timing and mislabeled exchange rejected.');
+}

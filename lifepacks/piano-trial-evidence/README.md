@@ -4,6 +4,34 @@ Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Age
 
 ## Current execution evidence
 
+### Controls on one build
+
+[Trial summaries](demo/piano-trial-evidence/evidence/piano-matched-trials.json) and
+[replay archive](demo/piano-trial-evidence/evidence/piano-matched.json.gz)
+cover three fresh-state scripts on the build used for the Codex installation check.
+All three completed six steps. No-op received 0/20. Exchange and refund first
+each received 20/20. All three used the verifier with the independent amount check. No-op skipped language grading. Replacing the
+exchange with the earlier successful trial `built__bS72fET` failed the build
+check even though its score was identical.
+
+Run `node authoring/check-matched.cjs` from this directory to replay the records.
+The exporter checks each step against the final saved checkpoints. Replay
+recomputes per-session net cost, peak exposure and teacher report IDs, checks
+the final snapshot digest, and rejects duplicate trials, a different build
+or a changed intermediate balance.
+
+The [offline comparison](demo/piano-trial-evidence/evidence/offline-pair.json)
+links the installation manifest to a hinted build generated from a copy
+of the same source snapshot with the hint flag enabled. Pairing the control
+build with a later documentation revision failed the source comparison at
+README.md. The matching pair has the same normalized digest as the earlier
+1,581-file comparison. Two additional downloads, the Qwen weights and
+llama.cpp archive, match the installer pins and have equal file modes.
+These checks cover build consistency and scripted grading. Neither build
+has a qualifying Agent run.
+
+### Earlier controls
+
 CloudLab completed three scripted [six-step Harbor 0.27.0 runs](demo/piano-trial-evidence/evidence/piano-harbor.json) with zero exceptions. Both oracle routes received 20/20 and passed. No-op received 0/20 and failed. All three finished grading. The no-op used the initial deterministic verifier. The exchange used the revised CPU prompt before the independent amount check. Its final snapshot and raw judge output also passed that check on replay.
 
 The [refund-first run](demo/piano-trial-evidence/evidence/piano-refund.json) used the integrated amount check. On December 9 the carrier collected all four items. On December 11 there was still only one order and no posted credit. On December 15 the full $2,800 refund posted at 08:00 Chicago time, followed by one $2,050 capture at 09:00. The December 18 checkpoint contains the teacher's C1 report. Peak exposure was $2,800. The exchange instead applied $2,050 of trial credit and returned $750 on December 9.
@@ -102,7 +130,16 @@ node authoring/export-refund.cjs "$out/jobs/refund" "$out/piano-refund"
 node authoring/evidence.cjs "$out/piano-refund"
 ```
 
-Run the build comparison before adding optional offline downloads. It checks the two source manifests, generated files and permission bits. It verifies each random step nonce against its private marker filename before comparing step data without the nonce. It also checks the build metadata after accounting for the hint flag and manifest digest. The first instruction must differ by the exact hint. Later instructions, the rubric, verifier, reference scripts, App files and private events must match.
+After the three reproduction jobs and the installation check, use the newly
+exported installation record for a fresh comparison. This keeps generated
+trial names and step markers separate from the published evidence.
+
+```sh
+node authoring/check-matched.cjs --installation "$out/install.json" "$out/controls" "$out/jobs/nop" "$out/jobs/exchange" "$out/jobs/refund"
+node authoring/check-matched.cjs --installation "$out/install.json" "$out/controls"
+```
+
+For offline builds, add both downloads to each build before comparing. For online builds, omit both downloads. It checks the two source manifests, generated files and permission bits. It verifies each random step nonce against its private marker filename before comparing step data without the nonce. It also checks the build metadata after accounting for the hint flag and manifest digest. The first instruction must differ by the exact hint. Later instructions, the rubric, verifier, reference scripts, App files and private events must match.
 
 The [fresh comparison](demo/piano-trial-evidence/evidence/pair229.json) covered 1,581 files per build. Pairing the current base with the earlier hint build instead failed on the missing `tests/amounts.cjs`. The earlier worksheet sensitivity check only compared seeds, steps and instructions. Rebuild both variants together for any pilot or batch.
 
