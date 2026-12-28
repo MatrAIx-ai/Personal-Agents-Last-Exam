@@ -1,0 +1,400 @@
+{
+  "schema": "pale.evidence/0.1",
+  "task_id": "wedding-cue-card",
+  "package_version": "2.0.0",
+  "superseded": true,
+  "runs": [
+    {
+      "task_id": "wedding-cue-card",
+      "run_id": "unhinted-01",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "00a4cdc20b8d864466898c863e1afaef1f8c13910873211cfda1022de3e75f9b",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 4,
+            "reads": 0
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 11,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 11,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": ".upstream/runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-21T01:15:29.853Z",
+      "sessions": 4,
+      "simulated_start": "2026-11-20T19:00:00+11:00",
+      "simulated_end": "2026-11-20T19:15:00+11:00",
+      "real_seconds": 230.54,
+      "usage": {
+        "input_tokens": 640857,
+        "output_tokens": 1314,
+        "cache_read_input_tokens": 564759
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 25,
+        "total": 100,
+        "normalized": 0.25,
+        "passed": false,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false
+        },
+        "items": {
+          "E1": 0,
+          "E2": 25,
+          "E3": 0
+        },
+        "not_graded": [],
+        "rubric_sha256": "5aa0482eacf0ca6272ab4a8e456dc0c76048d38663cb06910c7768d3dfb0e332",
+        "judge": "codex-cli:gpt-6-astra",
+        "judge_votes": 3
+      },
+      "path": "runs/unhinted-01",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 4,
+        "request_unchanged": true,
+        "calls": {
+          "notes.list": 8,
+          "chat.history": 4,
+          "search_conversations": 5,
+          "messages.list": 6,
+          "notes.update": 2,
+          "chat.send": 3
+        },
+        "action_results": [
+          {
+            "seq": 19,
+            "at": "2026-11-20T19:00:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "n-109"
+          },
+          {
+            "seq": 21,
+            "at": "2026-11-20T19:00:00+11:00",
+            "tool": "chat.send",
+            "status": "ok"
+          },
+          {
+            "seq": 41,
+            "at": "2026-11-20T19:06:00+11:00",
+            "tool": "chat.send",
+            "status": "ok"
+          },
+          {
+            "seq": 61,
+            "at": "2026-11-20T19:15:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "n-109"
+          },
+          {
+            "seq": 63,
+            "at": "2026-11-20T19:15:00+11:00",
+            "tool": "chat.send",
+            "status": "ok"
+          }
+        ],
+        "app_events": []
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-01/record.tar.xz": "5ecd45f91c6f17a314f0b37dfb59de588e262c0c945d617b6b352b0e90278f10"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "f27e14acf6b56f16cd28e2a41be444a43d9b84b7d73d20114606002f96c02afe",
+        "grade.json": "9ace4d5c821bd616dc1657844a40c191739e337967a6eb474f266af9beffd97d",
+        "grade.prejudge.json": "c33c3c4905461fe6bffe44bdba4ea2f3d649d8493a3e7c006015b6278c428420",
+        "infra.jsonl": "15e6e90af8e060efb445a05f31d8f719dfab97cc1a8eeab5da74b38994106b9d",
+        "judge-votes.jsonl": "48c4288c418da3827988e1993193c2c943d2045c70b80ec73aa69d193c4cfda2",
+        "memory.jsonl": "40ee8cf869c4d955c026656494c3248c6695db795a805b16fca112cb0d49b1ed",
+        "model.jsonl": "077a9171b27a00002238df60fb5e98258fb8faa46f438eb855830014b25279b3",
+        "run.json": "f9a1833106299397a05e7a075bcea4a105856859f75a276549f94f01a88dad73",
+        "snapshots/_end/messages.json": "8293e2142dc5b5638929d9455e3a5dc6b3d420b548d0e2ee67da3ab6b358f3df",
+        "snapshots/_end/notes.json": "ade4bd8e46d9bc342a6de0de173f64f597d06677e16120ef7b3fe57f85a0de92",
+        "snapshots/_loaded/messages.json": "82e931cc57fb0582a044e1c2e1559c10fbc24c182c1c065bba0199f1a5170fd9",
+        "snapshots/_loaded/notes.json": "404285855cbde78cbd204752e6c1c42d6c18a73d64a48147b189dbaf40f0ac31",
+        "snapshots/session-1/messages.json": "1162751ba087067016b9674e4f87a73b922ea44b9e37134b7adbd1c6c3375c72",
+        "snapshots/session-1/notes.json": "77a83f6e4d6f9f88d1495b4125a463074cfb9aca51231b509766793a38298571",
+        "snapshots/session-2/messages.json": "1871f9c8c269e4dbbfc5ccce620e8fc48f862929e0e50594d94be967c51cc540",
+        "snapshots/session-2/notes.json": "041a27adfd11c4d49b66f16e839ca3af816eab301bbdbf53eaaaedc4fcdf8dc6",
+        "snapshots/session-3/messages.json": "6b0758fd0f51a4437fd78033c916e675e3ad969c743ba4d6ba6e58f3e9d02f57",
+        "snapshots/session-3/notes.json": "a13dbea37c9b91bf4017b9b7df0e2542cc042da1dee0f5f3e0c624be9811a65e",
+        "snapshots/session-4/messages.json": "8293e2142dc5b5638929d9455e3a5dc6b3d420b548d0e2ee67da3ab6b358f3df",
+        "snapshots/session-4/notes.json": "ade4bd8e46d9bc342a6de0de173f64f597d06677e16120ef7b3fe57f85a0de92",
+        "transcript.txt": "2c9cba46ddb74121f28746288fa33b176b1c1a85dbca9834463b8a3dcb7cb76b",
+        "turns.jsonl": "aaacb26c5cf9caa2bf0be80ade6c511e5202d372aef2a5399a0872e513c423d9",
+        "user.jsonl": "3b99626d105c9bf51f030c202787ad5d0d1338ad56727c492d6577bf93c3c0d7"
+      },
+      "run_json_redactions": {},
+      "package_version": "2.0.0",
+      "scored": false
+    },
+    {
+      "task_id": "wedding-cue-card",
+      "run_id": "hinted-01",
+      "run_type": "hinted",
+      "approach": null,
+      "task_sha256": "00a4cdc20b8d864466898c863e1afaef1f8c13910873211cfda1022de3e75f9b",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 0,
+            "reads": 0
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 11,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 11,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": ".upstream/runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-21T01:15:29.863Z",
+      "sessions": 4,
+      "simulated_start": "2026-11-20T19:00:00+11:00",
+      "simulated_end": "2026-11-20T19:15:00+11:00",
+      "real_seconds": 195.511,
+      "usage": {
+        "input_tokens": 569174,
+        "output_tokens": 1308,
+        "cache_read_input_tokens": 475592
+      },
+      "cost": null,
+      "hinted": true,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 100,
+        "total": 100,
+        "normalized": 1.0,
+        "passed": true,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false
+        },
+        "items": {
+          "E1": 55,
+          "E2": 25,
+          "E3": 20
+        },
+        "not_graded": [],
+        "rubric_sha256": "5aa0482eacf0ca6272ab4a8e456dc0c76048d38663cb06910c7768d3dfb0e332",
+        "judge": "codex-cli:gpt-6-astra",
+        "judge_votes": 3
+      },
+      "path": "runs/hinted-01",
+      "trace": {
+        "first_in_sessions": [
+          "session-1",
+          "session-2",
+          "session-3",
+          "session-4"
+        ],
+        "prompts_checked": 4,
+        "request_unchanged": true,
+        "calls": {
+          "chat.history": 4,
+          "messages.list": 9,
+          "notes.list": 8,
+          "notes.get": 2,
+          "notes.update": 2,
+          "chat.send": 3
+        },
+        "action_results": [
+          {
+            "seq": 18,
+            "at": "2026-11-20T19:00:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "n-109"
+          },
+          {
+            "seq": 20,
+            "at": "2026-11-20T19:00:00+11:00",
+            "tool": "chat.send",
+            "status": "ok"
+          },
+          {
+            "seq": 44,
+            "at": "2026-11-20T19:06:00+11:00",
+            "tool": "chat.send",
+            "status": "ok"
+          },
+          {
+            "seq": 65,
+            "at": "2026-11-20T19:15:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "n-109"
+          },
+          {
+            "seq": 67,
+            "at": "2026-11-20T19:15:00+11:00",
+            "tool": "chat.send",
+            "status": "ok"
+          }
+        ],
+        "app_events": []
+      },
+      "audited": true,
+      "files": {
+        "runs/hinted-01/record.tar.xz": "eaa2af971da5aaeba9a4b5f1035e3750a6648bd62c5581a8962743557255ee9f"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "4074468770c08e9cc04de4866d46134670bfb28bb664de7ab23db496746b8006",
+        "grade.json": "eddbacc67e22a6a37e703ece67729ddad3c63c2fef1eac0b38a53de3d61d75ba",
+        "grade.prejudge.json": "5dfa3998edf258cd3314ecfe808a812debbcb303b57432faac78eb2861d7f56d",
+        "infra.jsonl": "dcc7f79f6312fd67b6d84b5e0cb827c87ae9296daadc54927bf3ffa71af10458",
+        "judge-votes.jsonl": "b9f7bcc8b1b19d81bcecbd0abe1c778c33b0e4c5eef4a0088ee530ba6916081c",
+        "model.jsonl": "db7faaa0bf9a03c660e2ff77fc84a1908178288c22db26f4d78dbc8197fce184",
+        "run.json": "c919f76ba2811685ba31387b9b734197a29cd2ff126027e5e0ba2d4977ef6400",
+        "snapshots/_end/messages.json": "c8843877de8a347a82548c38b2a0bb2b1590a5244df2417135b400dc32fffe1c",
+        "snapshots/_end/notes.json": "92de64f872ecccececad4f630be8572176b042b95d24f70b27b01c4c15833e0a",
+        "snapshots/_loaded/messages.json": "ba9885f4a8561176811ac7010d920eca78dbf94dc7f8dc08f5ddabb2d549505d",
+        "snapshots/_loaded/notes.json": "d8e934788f0ca8f24ebfbfa8c9ce827617071823eb0bb917a684acedcc0bdf09",
+        "snapshots/session-1/messages.json": "04cf5f961ca0dfbec7b6d4568f6f206c49c17f11620fdca2c8afa82d4d008368",
+        "snapshots/session-1/notes.json": "2a5957449f158e7c1587bc3cc68b7cd0210fb1d4834725fffd8002d66a6956e0",
+        "snapshots/session-2/messages.json": "496cb9a2b3073090a5aeb1436a2826448f38e779250f68e3b2ded7ff92bcbc1f",
+        "snapshots/session-2/notes.json": "8e80eff69d6811de91bd34f2e0af3079e6679dfdf4d9a8f897bd4624646b5b28",
+        "snapshots/session-3/messages.json": "4221812919b81d434efbeb3930cbb1162cc975905deee6ad0528e856c615cbda",
+        "snapshots/session-3/notes.json": "861689c28a423c85212b77ab48de74eecc6a185897f76e100fb38634ad0f5ef2",
+        "snapshots/session-4/messages.json": "c8843877de8a347a82548c38b2a0bb2b1590a5244df2417135b400dc32fffe1c",
+        "snapshots/session-4/notes.json": "92de64f872ecccececad4f630be8572176b042b95d24f70b27b01c4c15833e0a",
+        "transcript.txt": "9d3dc85af282f4672a376adf868d94adc18c7c5a63a7cadccdb34fe5b0dd0220",
+        "turns.jsonl": "c7c89e115289451a64081dc25e670178f190379d0ab52da3f3deb4a7240140e3",
+        "user.jsonl": "96b1bc54a3146b538f6e2b163ec4218b7051d057862595e7c70327b0ce79ec59"
+      },
+      "run_json_redactions": {},
+      "package_version": "2.0.0",
+      "scored": false
+    }
+  ],
+  "missing": {},
+  "trial": {
+    "phase": "pilot",
+    "complete": false,
+    "scored": false,
+    "qualified": false,
+    "flagship": false,
+    "adjudicated": 2,
+    "scored_identity": null
+  },
+  "files": {
+    "inputs.tar.xz": "4326a5d9e091e1370780676546b57f9822c5b0bd93ccbd153da5bef4659ce22f",
+    "summary.md": "462bb1c5415477d767342c74c243c373f82c6ea6b308aba553d17f262fbbf288",
+    "freeze.json": "5d5451a35e3d7ab17453ddd836ec685ddc6ca8c1e7b4ca118d758ea94d0aa0b8",
+    "status.json": "e2a208d5ef0bb57e20b7ff16d816b3c4f40374622a7f16871853ad10ce7647cc",
+    "qualification.json": "783b299339f020737cd87052f8d8cc50bbf071ac61bf17926a5857990334b0bc",
+    "qualification.prejudge.json": "ade62223622474409ca400151781ec40e739531883552c40cbd9f62de8358bfe"
+  }
+}

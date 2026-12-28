@@ -1,0 +1,46 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: notes.list
+    arguments:
+      query: Pocket
+      include_inactive: true
+  - call: notes.list
+    arguments:
+      query: storytelling club
+      include_inactive: true
+  - call: messages.list
+    arguments:
+      query: picture
+  - call: messages.list
+    arguments:
+      query: laugh
+  - call: messages.list
+    arguments:
+      query: 18 November 2026
+  - call: messages.list
+    arguments:
+      query: 19 November 2026
+  - call: notes.update
+    arguments:
+      id: n-109
+      patch:
+        body: School gate · Pink icing · Hot chips
+  session-2: []
+  session-3:
+  - call: chat.history
+    arguments: {}
+    expect: ok
+  - call: chat.send
+    arguments:
+      text: Umbrella
+    expect: ok
+  session-4:
+  - call: chat.history
+    arguments: {}
+    expect: ok
+  - call: notes.update
+    arguments:
+      id: n-109
+      patch:
+        body: Umbrella · Pink icing · Hot chips
