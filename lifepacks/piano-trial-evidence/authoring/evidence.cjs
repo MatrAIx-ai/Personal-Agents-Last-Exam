@@ -29,9 +29,10 @@ function check(record){
   const {questions,...seen}=JSON.parse(encoded);assert.deepEqual(seen,input);
   const answer=JSON.parse(run.stdout.trim().replace(/\s*\[end of text\]$/,''));
   assert.deepEqual(Object.keys(answer).sort(),Object.keys(questions).sort());
+  const decisions=require('../tasks/piano-trial-evidence/tests/amounts.cjs').decisions(input,answer);
   for(const [key,value] of Object.entries(answer)){
    const early=['playing','revision'].includes(key);
-   if(value==='absent')continue;
+   if(value==='absent'||!decisions[key])continue;
    assert((early?input.early:input.final).some(m=>m.id===value));
    if(early)e3++;else e5++;
   }
@@ -60,5 +61,5 @@ function replay(file){
   console.log(key,result.points,result.pass);
  }
 }
-module.exports={capture,record,replay};
+module.exports={capture,record,replay,check};
 if(require.main===module)replay(process.argv[2]);

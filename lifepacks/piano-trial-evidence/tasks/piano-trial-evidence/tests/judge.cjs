@@ -58,10 +58,8 @@ async function judge(input,dir,root=process.env.PIANO_JUDGE_ROOT||'/opt/piano-ju
   assert(!/truncat|context shift|exceeds context/i.test(child.stderr),'Incomplete judge input');
   const result=JSON.parse(child.stdout.trim().replace(/\s*\[end of text\]$/,''));
   assert.deepEqual(Object.keys(result).sort(),ids.sort());
-  for(const k of ids){
-   assert(schema.properties[k].enum.includes(result[k]));earned[k]=result[k]!=='absent';
-  }
-  return earned;
+  for(const k of ids)assert(schema.properties[k].enum.includes(result[k]));
+  return require('./amounts.cjs').decisions(input,result);
  }finally{fs.rmSync(temp,{recursive:true,force:true});}
 }
 module.exports={judge,evidence};

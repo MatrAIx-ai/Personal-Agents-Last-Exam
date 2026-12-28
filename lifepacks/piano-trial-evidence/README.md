@@ -104,3 +104,11 @@ done
 [Judge calibration](demo/piano-trial-evidence/evidence/piano-calibration.json) preserves both attempts. Version one missed a revision paraphrase and two correct partial statements. The revised prompt explains equivalent key-action descriptions and that several decisions may cite one message. It matched 16 of 16 labels on the same four authored examples. This small development set is not independent validation. An initial Harbor oracle attempt failed during image export with a Docker RPC EOF before session 1. It yielded no task result.
 
 No unhinted model pilot, frozen batch, hinted qualification or final acceptance is claimed.
+
+### Language checks and exact amounts
+
+[Regrading the same four six-session snapshots](demo/piano-trial-evidence/evidence/piano-regrade.json) with the revised prompt preserved the original points and pass decisions. Use `node authoring/check-regrade.cjs` to compare the model inputs and recompute the results.
+
+A [second set of four dialogue examples](demo/piano-trial-evidence/evidence/piano-unseen.json) exposed one more problem. The raw judge accepted an exchange at $2,500 when the ledger showed $2,050. The verifier now requires the message selected for E5 settlement to include the actual net amount. It accepts digits, grouped amounts, dollar words and common thousands abbreviations. Reapplying this check to the stored readings gave 16/16 on each set, up from 15/16 on the second set. The model was not retrained. These are regression checks on authored cases. The amount check does not establish the meaning of a message with conflicting figures and can reject indirect amounts. The model still decides whether the settlement explanation is supported.
+
+Run `node authoring/check-amounts.cjs` to audit the retained decisions. To repeat model inference, run `node authoring/calibrate.cjs /path/to/reference/collect/state.json /new/output/folder` with the pinned judge files, adding `--holdout` for the second set. The input must come from the exchange control.
