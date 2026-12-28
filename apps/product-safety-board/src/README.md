@@ -2,11 +2,15 @@
 
 - `corpus.cjs`: loads `../dataset/recalls.json` once (the single source of truth) and serves time-gated
   recall search, detail and categories; applies the run content overlay (held-back recalls, event revisions).
-- `operations.cjs`: the 39 tools; `NOT_IMPLEMENTED` lists the 19 that return `not_implemented` in this stage.
-- `model.cjs`: seed validation (binding, corpus pin, UPC check digits, dates not after virtual now) and the
-  record and object lists Core counts.
-- `events.cjs`: the six proposal events, declared; none implemented yet.
+- `matching.cjs`: product to recall matching with per-field evidence; exact / possible / unknown / mismatch /
+  no_match; sold-date windows derived from the real sold-at text.
+- `operations.cjs`: the 39 tools, product writes, the claim lifecycle; `NOT_IMPLEMENTED` lists the 9 tools that
+  return `not_implemented`.
+- `notify.cjs`: alerts (recall match, watchlist, claim status) and the Mail copies queued in the outbox.
+- `publisher.cjs`: publishes pending copies through Messaging (Mail's `channel.email` contract) and records each
+  outcome with `psb.notification.delivery_recorded`.
+- `events.cjs`: implemented `psb.recall.publish` and `psb.notification.delivery_recorded`; the other proposal
+  events are declared and return `not_implemented`.
+- `model.cjs`: seed validation (binding, corpus pin, UPC check digits, dates not after virtual now, references)
+  and the record and object lists Core counts.
 - `util.cjs`: errors, IDs, US Eastern date helpers.
-
-Still to build: matching (exact / possible / unknown / confirmed mismatch, claims on exact only), claims,
-the Mail publisher and the event handlers.

@@ -51,6 +51,13 @@ function validateSeed(ctx, data) {
   unique(data.alerts, 'alert_id', 'alert');
   for (const a of data.alerts) { if (a.recall_id) known(a.recall_id); notLater(a.at, `Alert ${a.alert_id}`); }
   unique(data.claims, 'claim_id', 'claim');
+  for (const c of data.claims) {
+    known(c.recall_id);
+    if (c.status !== 'withdrawn' && c.status !== 'closed' && c.status !== 'rejected' && !data.products.some(p => p.product_id === c.product_id)) fail('invalid_seed', `Claim ${c.claim_id} names an unknown product.`);
+    notLater(c.created_at, `Claim ${c.claim_id}`);
+  }
+  unique(data.match_log.map(m => ({ k: m.product_id + '|' + m.recall_id })), 'k', 'match log entry');
+  for (const m of data.match_log) { known(m.recall_id); if (!data.alerts.some(a => a.alert_id === m.alert_id)) fail('invalid_seed', 'A match log entry names an unknown alert.'); }
   unique(data.reports, 'report_id', 'report');
   unique(data.subscriptions, 'subscription_id', 'subscription');
   unique(data.outbox, 'notification_id', 'notification');

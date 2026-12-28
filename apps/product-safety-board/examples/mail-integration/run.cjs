@@ -1,0 +1,143 @@
+'use strict';
+// Product Safety Board -> Messaging -> Mail through the public runtime, with the real Mail App (examples/apps/mail).
+// From a full checkout:  node apps/product-safety-board/examples/mail-integration/run.cjs
+// Each case prints the initiating action, the Messaging receipt, the outcome recorded in App state and the Mail
+// record actually stored in the inbox (mail.search, mail.get). Business commit, send and delivery are separate.
+//   1 recall_alert:  psb.recall.publish releases the held-back recall 27-116; the AnkerWork speaker becomes an exact
+//                    match; the alert is committed, its Mail copy is delivered and recorded "delivered".
+//   2 remedy_claim:  the agent creates and submits an exact-match claim over Agent MCP; the claim copy is delivered.
+//   3 duplicates:    the same event_id applied again is a duplicate (no second alert, no second copy), and
+//                    republishing a delivered copy is a Messaging duplicate (inbox unchanged).
+//   4 missing recipient: the consumer's person has no Mail account; Messaging rejects with recipient_unavailable,
+//                    the alert stays committed and the copy is recorded delivery_failed; the inbox is unchanged.
+//   5 not granted:   the publisher has no grant to the Mail account; rejected recipient_not_authorized, same outcome.
+const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), assert = require('node:assert/strict');
+const pkg = path.resolve(__dirname, '../..');
+let root = pkg; while (!fs.existsSync(path.join(root, 'runtime/client.cjs'))) { const up = path.dirname(root); if (up === root) throw Error('Run inside the PALE checkout'); root = up; }
+const { Client } = require(path.join(root, 'runtime/client.cjs'));
+const publisher = require('../../src/publisher.cjs');
+const MAIL_REGISTRY = path.join(root, 'examples/registry.mail.json');
+const APP = 'product-safety-board', T = n => APP + '.' + n;
+const START = '2026-12-28T09:00:00-05:00';
+const publish = { event_id: 'ev-rcl-01', at: '2026-12-28T10:00:00-05:00', operation: 'psb.recall.publish', payload: { recall_id: 'psb-rcl-27116' } };
+
+// The hh-01 household seed, rebound to the Mail fixture's person (Maya) or to a person with no Mail account.
+function seedFor(household, person) {
+  const d = structuredClone(require(`../../fixtures/households/${household}.json`));
+  d.account_id = 'psb-consumer-' + person.replace('person-', ''); d.owner_person_id = person;
+  return d;
+}
+async function world({ household = 'hh-01', person = 'person-maya', granted = true } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'psb-mail-')), clients = [];
+  const account = 'psb-consumer-' + person.replace('person-', '');
+  const binding = { people: [{ person_id: 'person-maya', name: 'Maya Chen' }, { person_id: 'person-nomail', name: 'No Mail Account' }],
+    accounts: [{ app_id: APP, account_id: account, owner_person_id: person }], objects: {} };
+  const config = path.join(dir, 'router.json');
+  fs.writeFileSync(config, JSON.stringify({ schema_version: 2, registry: 'examples/registry.mail.json', publishers: [{
+    app_id: APP, account_id: account, owner_person_id: person, package_root: path.relative(root, pkg), contribution_ref: 'contribution/contribution.json',
+    allowed_recipients: granted ? [{ app_id: 'mail', account_id: 'mail-maya', channel: 'channel.email' }] : [] }], authentication: { mode: 'trusted-stdio' } }));
+  const run = 'psb-mail', registry = path.join(pkg, 'registry.json');
+  const close = async () => { await Promise.allSettled(clients.map(c => c.close())); fs.rmSync(dir, { recursive: true, force: true }); };
+  try {
+    const infra = new Client(APP, 'infra', run, dir, 'psb-infra', { registry }); clients.push(infra); await infra.initialize();
+    const agent = new Client(APP, 'agent', run, dir, 'psb-agent', { registry }); clients.push(agent); await agent.initialize();
+    const mail = new Client('mail', 'agent', run, dir, 'mail-reader', { registry: MAIL_REGISTRY }); clients.push(mail); await mail.initialize();
+    const router = new Client(null, null, null, null, 'psb-router', { commandArgs: [path.join(root, 'runtime/messaging/service.cjs'),
+      '--config', config, '--publisher', APP, '--run', run, '--state-dir', dir] }); clients.push(router); await router.initialize();
+    const snap = await infra.call('env.snapshot');
+    const loaded = await infra.call('env.load_seed', { expected_version: snap.version, request_id: 'seed', data: seedFor(household, person), binding, virtual_now: START });
+    assert.equal(loaded.status, 'ready', JSON.stringify(loaded));
+    const data = async () => (await infra.call('env.snapshot')).snapshot.data;
+    const inbox = async () => (await mail.call('mail.search', {})).messages;
+    const apply = async event => { const s = await infra.call('env.snapshot'); return infra.call('env.apply_event', { expected_version: s.version, event }); };
+    const write = async (name, args, request_id) => { const s = await infra.call('env.snapshot'); return agent.call(T(name), { expected_version: s.version, request_id, ...args }); };
+    return { infra, agent, mail, router, data, inbox, apply, write, close };
+  } catch (e) { await close(); throw e; }
+}
+const mailRecord = async (w, n) => { const got = await w.mail.call('mail.get', { id: n.outcome.router_event_id }); assert.equal(got.status, 'ok', JSON.stringify(got)); return got.message; };
+const brief = m => ({ id: m.id, subject: m.subject, from: m.from, to: m.to, excerpt: String(m.body || m.text || '').slice(0, 160) });
+
+async function main() {
+  const report = {};
+  const w = await world();
+  try {
+    const before = (await w.inbox()).length;
+    // Case 1: recall alert from a published recall.
+    const applied = await w.apply(publish);
+    assert.equal(applied.status, 'committed');
+    let d = await w.data();
+    assert.deepEqual(d.alerts.map(a => a.kind), ['recall_match']);
+    assert.deepEqual(d.outbox.map(n => n.status), ['pending_delivery']);
+    const sent1 = await publisher.deliver({ infra: w.infra, router: w.router });
+    assert.equal(sent1.length, 1); assert.equal(sent1[0].receipt.status, 'committed', JSON.stringify(sent1[0].receipt));
+    d = await w.data();
+    assert.equal(d.outbox[0].status, 'delivered');
+    const m1 = await mailRecord(w, d.outbox[0]);
+    assert.match(m1.subject, /Recall alert: a product in My Products is recalled/);
+    assert.equal((await w.inbox()).length, before + 1);
+    report.case1_recall_alert = { action: 'env.apply_event psb.recall.publish psb-rcl-27116', business: { alert: d.alerts[0].alert_id, kind: d.alerts[0].kind, product: d.alerts[0].product_id },
+      messaging_receipt: sent1[0].receipt.status, app_outcome: d.outbox[0].status, mail_record: brief(m1) };
+
+    // Case 2: remedy claim created and submitted by the agent over Agent MCP.
+    const created = await w.write('claims.create', { product_id: 'prd-hh-01-02', recall_id: 'psb-rcl-27116', remedy_option: 'Refund' }, 'claim-1');
+    assert.equal(created.status, 'committed', JSON.stringify(created));
+    const submitted = await w.write('claims.submit', { claim_id: created.claim.claim_id }, 'claim-1-submit');
+    assert.equal(submitted.claim.status, 'submitted');
+    const draft = await w.write('claims.create', { product_id: 'prd-hh-01-01', recall_id: 'psb-rcl-27112', remedy_option: 'Replace' }, 'claim-2');
+    const mismatch = await w.write('claims.create', { product_id: 'prd-hh-01-01', recall_id: 'psb-rcl-26061', remedy_option: 'Replace' }, 'claim-3');
+    assert.equal(mismatch.status, 'match_not_exact');
+    const sent2 = await publisher.deliver({ infra: w.infra, router: w.router });
+    assert.equal(sent2.length, 1); assert.equal(sent2[0].receipt.status, 'committed');
+    d = await w.data();
+    const n2 = d.outbox.find(n => n.kind === 'remedy_claim');
+    assert.equal(n2.status, 'delivered');
+    const m2 = await mailRecord(w, n2);
+    assert.match(m2.subject, /Remedy claim clm-0001 is submitted/);
+    report.case2_remedy_claim = { action: 'agent product-safety-board.claims.create + claims.submit', business: { claim: created.claim.claim_id, status: submitted.claim.status },
+      draft_on_another_exact_match: { status: draft.status, claim_status: draft.claim && draft.claim.status, mail_copies: 'none for a draft' },
+      refused_on_confirmed_mismatch: { status: mismatch.status, message: mismatch.message }, messaging_receipt: sent2[0].receipt.status, app_outcome: n2.status, mail_record: brief(m2) };
+
+    // Case 3: duplicates.
+    const count = (await w.inbox()).length;
+    const again = await w.apply(publish);
+    assert.equal(again.duplicate, true);
+    d = await w.data();
+    assert.equal(d.alerts.filter(a => a.kind === 'recall_match').length, 1);
+    const republish = await w.router.call('router.publish', { request_id: d.outbox[0].notification_id, message: publisher.message(d, d.outbox[0]) });
+    assert.equal(republish.duplicate, true);
+    assert.equal((await w.inbox()).length, count);
+    report.case3_duplicates = { same_event_id_again: { duplicate: again.duplicate, alerts: 1, copies: d.outbox.length }, republish_delivered_copy: { duplicate: republish.duplicate }, inbox_unchanged: true };
+  } finally { await w.close(); }
+
+  // Case 4: missing recipient (the consumer's person has no Mail account).
+  const u = await world({ person: 'person-nomail' });
+  try {
+    const before = (await u.inbox()).length;
+    assert.equal((await u.apply(publish)).status, 'committed');
+    const out = await publisher.deliver({ infra: u.infra, router: u.router });
+    assert.equal(out[0].receipt.status, 'rejected'); assert.equal(out[0].receipt.code, 'recipient_unavailable');
+    const d = await u.data();
+    assert.equal(d.alerts.length, 1, 'the alert stays committed');
+    assert.equal(d.content.released.length, 1, 'the recall stays published');
+    assert.equal(d.outbox[0].status, 'delivery_failed');
+    assert.equal((await u.inbox()).length, before);
+    report.case4_missing_recipient = { messaging_receipt: out[0].receipt.status, code: out[0].receipt.code, alert_kept: true, app_outcome: d.outbox[0].status, outcome: d.outbox[0].outcome, inbox_unchanged: true };
+  } finally { await u.close(); }
+
+  // Case 5: publisher not granted the Mail account.
+  const v = await world({ granted: false });
+  try {
+    const before = (await v.inbox()).length;
+    assert.equal((await v.apply(publish)).status, 'committed');
+    const out = await publisher.deliver({ infra: v.infra, router: v.router });
+    assert.equal(out[0].receipt.status, 'rejected');
+    const d = await v.data();
+    assert.equal(d.alerts.length, 1); assert.equal(d.outbox[0].status, 'delivery_failed');
+    assert.equal((await v.inbox()).length, before);
+    report.case5_not_granted = { messaging_receipt: out[0].receipt.status, code: out[0].receipt.code, alert_kept: true, app_outcome: d.outbox[0].status, inbox_unchanged: true };
+  } finally { await v.close(); }
+  return report;
+}
+module.exports = { main, world };
+if (require.main === module) main().then(r => { console.log(JSON.stringify(r, null, 2)); console.log('PASS: Product Safety Board -> Messaging -> Mail, 5 cases.'); })
+  .catch(e => { console.error(e); process.exitCode = 1; });

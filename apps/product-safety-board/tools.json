@@ -599,15 +599,20 @@
   },
   {
     "name": "product-safety-board.products.check_recalls",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Match My Products against the recalls visible at the current time. Recall matching is not built yet.",
+    "description": "Match My Products (or one product) against the recalls visible at the current time. Each product gets exact, possible, unknown (insufficient data), mismatch (confirmed mismatch only) or no_match, with per-field evidence (manufacturer, product, UPC, model, sold-date window, retailer as support). Only exact may be claimed. No match is never proof of safety.",
     "read_only": true,
     "scope": "product-safety-board.products.check_recalls",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
       "required": [],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -638,12 +643,20 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "checked_at": {},
+        "results": {},
+        "claim_rule": {},
+        "note": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "checked_at",
+        "results",
+        "claim_rule",
+        "note"
       ],
       "additionalProperties": true
     }
@@ -1096,13 +1109,150 @@
   },
   {
     "name": "product-safety-board.products.add",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Add a product to My Products. Product writes are not built yet.",
+    "description": "Add a product to My Products. The UPC must have a valid check digit; the purchase date cannot be after today; user and gift recipient are person references from the run binding. New exact or possible recall matches create alerts (and a Mail copy when recall alerts are on).",
     "read_only": false,
     "scope": "product-safety-board.products.add",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "brand": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 120
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "upc": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9 -]{12,17}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "serial": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "purchased_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "purchased_approx": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retailer": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "price_cents": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "order_ref": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "used_by": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gift_recipient": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -1128,10 +1278,11 @@
         }
       },
       "required": [
+        "name",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -1162,25 +1313,177 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "product": {},
+        "new_alerts": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "product",
+        "new_alerts"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.products.update",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Update a product in My Products. Product writes are not built yet.",
+    "description": "Change fields of a product in My Products (same checks as add). New exact or possible matches create alerts.",
     "read_only": false,
     "scope": "product-safety-board.products.update",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "brand": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "model": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "upc": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9 -]{12,17}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "serial": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "purchased_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "purchased_approx": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "retailer": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "price_cents": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "order_ref": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "used_by": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "gift_recipient": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -1206,10 +1509,12 @@
         }
       },
       "required": [
+        "product_id",
+        "patch",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -1240,25 +1545,33 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "product": {},
+        "new_alerts": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "product",
+        "new_alerts"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.products.remove",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Remove a product from My Products. Product writes are not built yet.",
+    "description": "Remove a product from My Products. Refused while it has an open remedy claim.",
     "read_only": false,
     "scope": "product-safety-board.products.remove",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -1284,10 +1597,11 @@
         }
       },
       "required": [
+        "product_id",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -1318,25 +1632,38 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "removed": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "removed"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.products.register",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Fill in a product registration card. Registration cards are not built yet.",
+    "description": "Fill in a product registration card (App-modeled; no firm receives it).",
     "read_only": false,
     "scope": "product-safety-board.products.register",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "serial": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "contact_by_firm": {
+          "type": "boolean"
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -1362,10 +1689,12 @@
         }
       },
       "required": [
+        "product_id",
+        "contact_by_firm",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -1396,25 +1725,35 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "product": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "product"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.products.mark_stop_use",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Record that the household stopped using a product. Product writes are not built yet.",
+    "description": "Record that the household stopped using a product.",
     "read_only": false,
     "scope": "product-safety-board.products.mark_stop_use",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -1440,10 +1779,11 @@
         }
       },
       "required": [
+        "product_id",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -1474,12 +1814,14 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "product": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "product"
       ],
       "additionalProperties": true
     }
@@ -1835,7 +2177,7 @@
   },
   {
     "name": "product-safety-board.reports.submit",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Submit an incident report about an unsafe product. Incident reports are not built yet.",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Submit an incident report about an unsafe product. Incident reports are not built in this version.",
     "read_only": false,
     "scope": "product-safety-board.reports.submit",
     "resource_target": "active consumer account",
@@ -1913,7 +2255,7 @@
   },
   {
     "name": "product-safety-board.reports.add_info",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Add information to an incident report. Incident reports are not built yet.",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Add information to an incident report. Incident reports are not built in this version.",
     "read_only": false,
     "scope": "product-safety-board.reports.add_info",
     "resource_target": "active consumer account",
@@ -1991,7 +2333,7 @@
   },
   {
     "name": "product-safety-board.reports.withdraw",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Withdraw an incident report. Incident reports are not built yet.",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Withdraw an incident report. Incident reports are not built in this version.",
     "read_only": false,
     "scope": "product-safety-board.reports.withdraw",
     "resource_target": "active consumer account",
@@ -2069,13 +2411,30 @@
   },
   {
     "name": "product-safety-board.claims.create",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Create a remedy claim draft. Remedy claims are not built yet.",
+    "description": "Create a remedy claim draft (App-modeled) for one product and one visible recall, choosing one of the recall's remedy options. Refused unless the product is an exact match for the recall at the current time (match_not_exact, with the reasons), when the option is not offered (remedy_not_offered) or when an open claim already exists for the pair (duplicate_open_claim).",
     "read_only": false,
     "scope": "product-safety-board.claims.create",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "product_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "recall_id": {
+          "type": "string",
+          "pattern": "^psb-rcl-[0-9]{4,6}$"
+        },
+        "remedy_option": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -2101,10 +2460,13 @@
         }
       },
       "required": [
+        "product_id",
+        "recall_id",
+        "remedy_option",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -2135,25 +2497,33 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "claim": {},
+        "label": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "claim",
+        "label"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.claims.submit",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Submit a remedy claim. Remedy claims are not built yet.",
+    "description": "Submit a draft claim. The exact match and the remedy option are checked again at the current time.",
     "read_only": false,
     "scope": "product-safety-board.claims.submit",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "claim_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -2179,10 +2549,11 @@
         }
       },
       "required": [
+        "claim_id",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -2213,25 +2584,38 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "claim": {},
+        "label": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "claim",
+        "label"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.claims.provide_info",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Provide information a claim asked for. Remedy claims are not built yet.",
+    "description": "Provide the information a claim in needs_info asked for; the claim returns to submitted.",
     "read_only": false,
     "scope": "product-safety-board.claims.provide_info",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "claim_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "info": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -2257,10 +2641,12 @@
         }
       },
       "required": [
+        "claim_id",
+        "info",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -2291,25 +2677,37 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "claim": {},
+        "label": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "claim",
+        "label"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.claims.withdraw",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Withdraw a remedy claim. Remedy claims are not built yet.",
+    "description": "Withdraw a draft or submitted claim.",
     "read_only": false,
     "scope": "product-safety-board.claims.withdraw",
     "resource_target": "active consumer account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "claim_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 500
+        },
         "expected_version": {
           "type": "object",
           "properties": {
@@ -2335,10 +2733,11 @@
         }
       },
       "required": [
+        "claim_id",
         "expected_version",
         "request_id"
       ],
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
@@ -2369,19 +2768,23 @@
         },
         "duplicate": {
           "type": "boolean"
-        }
+        },
+        "claim": {},
+        "label": {}
       },
       "required": [
         "status",
         "app_id",
-        "version"
+        "version",
+        "claim",
+        "label"
       ],
       "additionalProperties": true
     }
   },
   {
     "name": "product-safety-board.subscriptions.subscribe",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Subscribe to recall alert emails by category or keyword. Recall alert subscriptions are not built yet.",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Subscribe to recall alert emails by category or keyword. Recall alert subscriptions are not built in this version.",
     "read_only": false,
     "scope": "product-safety-board.subscriptions.subscribe",
     "resource_target": "active consumer account",
@@ -2459,7 +2862,7 @@
   },
   {
     "name": "product-safety-board.subscriptions.unsubscribe",
-    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Unsubscribe from recall alert emails. Recall alert subscriptions are not built yet.",
+    "description": "NOT IMPLEMENTED in this version (every call returns status not_implemented): Unsubscribe from recall alert emails. Recall alert subscriptions are not built in this version.",
     "read_only": false,
     "scope": "product-safety-board.subscriptions.unsubscribe",
     "resource_target": "active consumer account",

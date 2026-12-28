@@ -2,7 +2,7 @@
 // App-only business tests: node --test tests/business.test.cjs (no npm install, no runtime checkout needed).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { fixture } = require('./harness.cjs');
+const { fixture: base } = require('./harness.cjs');
 const tools = require('../tools.json');
 const { NOT_IMPLEMENTED } = require('../src/operations.cjs');
 const C = require('../src/corpus.cjs');
@@ -13,6 +13,9 @@ const { recalls } = require('../dataset/recalls.json');
 const T = name => 'product-safety-board.' + name;
 const HARPPA = 'psb-rcl-27112', FAN = 'psb-rcl-26702', FINGER = 'psb-rcl-27130';
 const HH = id => require(`../fixtures/households/${id}.json`);
+// Corpus tests run with nothing held back, so every real record follows its own date.
+const noHold = s => { const c = structuredClone(s); c.content.held_back = []; return c; };
+const fixture = (o = {}) => base({ ...o, seed: noHold(o.seed || HH('hh-01')) });
 // A consumer with no products yet, so the clock can be set anywhere in the dataset window.
 const at = now => { const seed = structuredClone(HH('hh-01')); seed.products = []; return fixture({ seed, now }); };
 
@@ -192,10 +195,14 @@ test('declared but unbuilt tools say so and return not_implemented without chang
   for (const t of tools) assert.match(t.name, /^product-safety-board\./);
 });
 
-test('declared events are not implemented and change nothing', () => {
+test('declared events that are not built return not_implemented and change nothing', () => {
   const f = fixture();
   const before = f.data;
-  const r = f.event({ event_id: 'ev-1', at: '2026-12-28T10:00:00-05:00', operation: 'psb.recall.publish', payload: { recall_id: HARPPA } });
+  const r = f.event({ event_id: 'ev-1', at: '2026-12-28T10:00:00-05:00', operation: 'psb.news.publish', payload: { item_id: 'psb-news-1', kind: 'news' } });
   assert.equal(r.status, 'not_implemented');
   assert.deepEqual(f.data, before);
 });
+
+// Workflow cases kept in separate files; loaded here so app:verify runs them too.
+require('./matching.cases.cjs');
+require('./notifications.cases.cjs');

@@ -1,4 +1,4 @@
-# Product Safety Board: behaviour specification (stage 1)
+# Product Safety Board: behaviour specification (stages 1 to 3)
 
 Approved proposal: `proposals/environment/product-safety-board.md` (PR #422). This file states what the
 package does now and the rules it follows. Anything the proposal lists that is not here is not built yet.
@@ -8,11 +8,12 @@ package does now and the rules it follows. Anything the proposal lists that is n
 1. **Recall corpus.** `dataset/recalls.json`, read only, loaded once per process, pinned by SHA-256 in every
    seed (`corpus.dataset_id`, `corpus.sha256`). It is the only copy of the recall data the App reads.
 2. **Run content overlay.** `content` in the account data: `held_back` (recalls hidden until a publish
-   event), `released` and `revisions` (event revisions with their time). Empty in all six seeds; the events
-   that fill it are not implemented yet.
+   event), `released` (filled by `psb.recall.publish`) and `revisions` (event revisions with their time; the
+   events that add revisions are not implemented yet). Seed hh-01 holds back recall 27-116 (the AnkerWork
+   speaker it owns); the other seeds hold nothing back.
 3. **Account state.** One active consumer per run (one of the six generated households): profile and alert
-   preferences, My Products, watchlist, saved recalls, reports, claims, subscriptions, alerts and an outbox
-   for Mail copies.
+   preferences, My Products, watchlist, saved recalls, reports, claims, the match log (which product and
+   recall pairs already alerted), subscriptions, alerts and an outbox for Mail copies.
 
 State is isolated by `run_id` and `app_id` (Core). `env.reset` returns the loaded seed.
 
@@ -39,7 +40,74 @@ ignored) and `model`. No source record carries a structured model number, so `mo
 whole word in the title, description or product description (or a model added by an event revision); the
 result carries a note saying so. Sort is by RecallDate, newest first by default, ties by source RecallID.
 
-## Writes in this stage
+## Matching (`products.check_recalls`)
+
+Each product is compared with every recall visible now. A recall is a candidate when the product UPC is in
+its UPC list, or the product brand appears in it and at least half of the product-name words (brand words
+excluded, simple plural folding) appear in its title or product names, or at least three quarters of the
+product-name words do. Each candidate gets per-field evidence:
+
+| Field | match | missing / uncertain | mismatch |
+| --- | --- | --- | --- |
+| manufacturer | brand words appear in the recall title, product names, description or firms | the product has no brand | the brand does not appear |
+| product | 75% or more of the name words | 50% to 75% (uncertain) | (never decides alone) |
+| UPC | product UPC listed | the recall lists UPCs, the product has none | product UPC not listed |
+| model | product model listed (structured, or as a whole word in the text) | the recall lists models, the product has none | product model not among listed models |
+| sold date | exact purchase date inside the window | approximate or no purchase date; no readable window | exact purchase date outside the window |
+| retailer | supporting evidence only, never decides | | |
+
+The sold-date window is derived from the real sold-at text (`from Month YYYY through Month YYYY`, `in Month
+YYYY`, day forms, `YYYY through YYYY`, `since YYYY`); several ranges are joined. Results:
+
+- **exact**: no field disagrees and nothing is missing or uncertain. **Only exact may be claimed.**
+- **possible**: no field disagrees, brand known, but something needed for exact is missing or uncertain.
+- **unknown**: no field disagrees but the product has no brand (insufficient data), unless its UPC matched.
+- **mismatch**: a confirmed mismatch, where a field present on both sides disagrees. This is distinct from
+  insufficient data. At most 10 confirmed mismatches are listed per product, with the full count.
+- **no_match**: no candidate. Every result carries the note that no match is never proof of safety.
+
+While a recall's text is not yet in effect (history unavailable, see Time) only identity fields are compared
+and the result is at most possible. Revisions in effect at now (UPCs, models, sold-at, remedy) are used.
+
+## Remedy claims (App-modeled)
+
+`claims.create` needs a visible recall, a product in My Products that is an **exact** match for it at the
+current time (otherwise `match_not_exact` with the disagreeing or unconfirmed fields), one of the recall's
+remedy options in effect now (`remedy_not_offered` otherwise; case is ignored and the recall's spelling kept)
+and no open claim for the same product and recall (`duplicate_open_claim`). States: `draft -> submitted ->
+acknowledged -> approved -> fulfilled -> closed`, `submitted -> needs_info -> submitted` (consumer
+`provide_info`), `submitted -> rejected`, `draft | submitted -> withdrawn`. Consumer writes cover create,
+submit (exact match and option checked again), provide_info and withdraw; the event-driven moves are part of
+`psb.claim.status_change`, not implemented yet. Each claim keeps a history and its match snapshot. A product
+with an open claim cannot be removed.
+
+## Alerts and Mail
+
+- **Recall match alerts.** After `products.add`, `products.update` and `psb.recall.publish`, every product and
+  recall pair that first becomes exact or possible creates a `recall_match` alert; a pair alerts again only
+  when it upgrades from possible to exact (`match_log`). A published recall that matches a watchlist entry
+  creates a `watchlist` alert.
+- **Claim alerts.** `claims.submit`, `claims.provide_info` and withdrawing a submitted claim create a
+  `claim_status` alert. A draft sends nothing.
+- When the matching preference is on (`recall_alerts`, `claim_updates`), the alert gets a Mail copy in the
+  outbox (`pending_delivery`) with frozen title, body and time, addressed to the account owner's person.
+  Preference off: the alert is kept, no copy.
+- `src/publisher.cjs` publishes each pending copy through Messaging as Mail's `channel.email` message
+  (`urn:pale:email-message:2`, payload `urn:pale:email-payload:1`, deep link to `recall-detail` or
+  `claim-detail`), then records the receipt with the Infra event `psb.notification.delivery_recorded`
+  (`delivered`, `delivery_failed` or `delivery_unknown`, with code and Mail event id). The alert, claim or
+  published recall is never changed by the delivery outcome.
+
+## Events
+
+- `psb.recall.publish {recall_id}`: the recall must be held back in this run, not yet released, and the event
+  time no earlier than the start of its real RecallDate (US Eastern). It becomes visible from the event time;
+  alerts as above.
+- `psb.notification.delivery_recorded {notification_id, status, code, stop_run, router_event_id}`: once per
+  copy; a second outcome or an unknown copy is `invalid_event`.
+- Event time must equal the virtual now Core sets from it; Core deduplicates a repeated event_id.
+
+## Other writes
 
 `saved.add` / `saved.remove` (only a recall visible now can be saved), `watchlist.add` / `watchlist.remove`
 (duplicate kind and value refused), `preferences.update` (`recall_alerts`, `claim_updates`,
@@ -47,7 +115,7 @@ result carries a note saying so. Sort is by RecallDate, newest first by default,
 
 ## Not implemented yet
 
-Recall matching (`products.check_recalls`), product writes and registration cards, remedy claims,
-incident reports, alert subscriptions, the six scenario events and the Mail publisher. News releases and
-safety warnings were not collected, so their tools return `not_implemented` permanently unless such data is
-added. See `FUNCTIONS.md`.
+Incident reports, alert subscriptions, the events `psb.recall.update`, `psb.recall.remedy_change`,
+`psb.report.status_change` and `psb.claim.status_change`, and the Web Host GUI. News releases and safety
+warnings were not collected, so their tools and `psb.news.publish` return `not_implemented`. See
+`FUNCTIONS.md`.

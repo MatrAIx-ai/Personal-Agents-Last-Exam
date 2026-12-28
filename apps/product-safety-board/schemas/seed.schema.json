@@ -247,7 +247,42 @@
           "registration": {
             "anyOf": [
               {
-                "type": "object"
+                "type": "object",
+                "properties": {
+                  "card_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "registered_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "serial": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "contact_by_firm": {
+                    "type": "boolean"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "card_id",
+                  "registered_at",
+                  "serial",
+                  "contact_by_firm",
+                  "label"
+                ],
+                "additionalProperties": false
               },
               {
                 "type": "null"
@@ -385,7 +420,334 @@
     "claims": {
       "type": "array",
       "items": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "product_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "recall_id": {
+            "type": "string",
+            "pattern": "^psb-rcl-[0-9]{4,6}$"
+          },
+          "remedy_option": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "submitted",
+              "needs_info",
+              "acknowledged",
+              "approved",
+              "fulfilled",
+              "closed",
+              "rejected",
+              "withdrawn"
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "info": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "at",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "fulfillment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "refund",
+                      "replacement",
+                      "repair",
+                      "other"
+                    ]
+                  },
+                  "tracking_ref": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "tracking_ref",
+                  "at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remedy_changed": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "revision_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "remedy_options": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 200
+                    }
+                  },
+                  "option_still_offered": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "at",
+                  "revision_id",
+                  "remedy_options",
+                  "option_still_offered"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match": {
+            "type": "object",
+            "properties": {
+              "result": {
+                "const": "exact"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "result",
+              "at",
+              "evidence"
+            ],
+            "additionalProperties": false
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "draft",
+                        "submitted",
+                        "needs_info",
+                        "acknowledged",
+                        "approved",
+                        "fulfilled",
+                        "closed",
+                        "rejected",
+                        "withdrawn"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "enum": [
+                    "draft",
+                    "submitted",
+                    "needs_info",
+                    "acknowledged",
+                    "approved",
+                    "fulfilled",
+                    "closed",
+                    "rejected",
+                    "withdrawn"
+                  ]
+                },
+                "by": {
+                  "enum": [
+                    "consumer",
+                    "event"
+                  ]
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "from",
+                "to",
+                "by",
+                "note"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "label": {
+            "const": "App-modeled remedy claim"
+          }
+        },
+        "required": [
+          "claim_id",
+          "product_id",
+          "recall_id",
+          "remedy_option",
+          "status",
+          "note",
+          "created_at",
+          "updated_at",
+          "submitted_at",
+          "info",
+          "fulfillment",
+          "remedy_changed",
+          "match",
+          "history",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "match_log": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "recall_id": {
+            "type": "string",
+            "pattern": "^psb-rcl-[0-9]{4,6}$"
+          },
+          "result": {
+            "enum": [
+              "exact",
+              "possible"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "alert_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          }
+        },
+        "required": [
+          "product_id",
+          "recall_id",
+          "result",
+          "at",
+          "alert_id"
+        ],
+        "additionalProperties": false
       }
     },
     "subscriptions": {
@@ -806,6 +1168,7 @@
     "saved",
     "reports",
     "claims",
+    "match_log",
     "subscriptions",
     "alerts",
     "outbox",

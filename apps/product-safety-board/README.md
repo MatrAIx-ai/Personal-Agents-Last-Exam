@@ -1,15 +1,21 @@
-# Product Safety Board (work in progress, stage 1)
+# Product Safety Board (work in progress, stages 1 to 3)
 
 A fictional federal consumer product safety agency website that mimics cpsc.gov, for PALE. Approved proposal:
 `proposals/environment/product-safety-board.md` (PR #422, plan-approved 2026-12-07). The agency name and seal
 of cpsc.gov are not used anywhere; agency names and domains in record text are rewritten at build time.
 
-**Status, honestly.** Work in progress, pushed early. Stage 1 runs on the shared runtime: the MCP service,
-recall search and detail over the real dataset with virtual-time gating, account reads for one generated
-consumer per run, saved recalls, watchlist, preferences and alert acknowledgement. 20 of the 39 declared tools
-are implemented; the other 19 return `not_implemented` and say so in `tools.json` and `FUNCTIONS.md`. Matching
-(exact / possible / unknown / confirmed mismatch), remedy claims, Mail notifications, the six scenario events
-and the Web Host GUI are the next stages and are not built yet.
+**Status, honestly.** Work in progress, pushed early. Stages 1 to 3 run on the shared runtime:
+- recall search and detail over the real dataset, gated by virtual time
+- one generated consumer per run, with My Products, registration cards and stop-use
+- recall matching: exact / possible / unknown (insufficient data) / confirmed mismatch, with per-field evidence
+- remedy claims, labelled App-modeled; only an exact match may be claimed
+- saved recalls, watchlist, preferences and alerts
+- the `psb.recall.publish` event
+- Mail copies delivered through Messaging to the real Mail App, with the delivery outcome written back into App state
+
+30 of the 39 declared tools are implemented. The other 9 (news, warnings, incident reports, subscriptions)
+return `not_implemented` and say so in `tools.json` and `FUNCTIONS.md`. Four of the six proposal events
+(recall update, remedy change, report status, claim status) and the Web Host GUI are the next stages.
 
 ## Data
 
@@ -33,6 +39,8 @@ From the repository root (Node 18+, no install needed):
 node --test apps/product-safety-board/tests/*.test.cjs        # business tests + dataset oracle checks
 npm run app:verify -- --app apps/product-safety-board          # public runtime verification
 node apps/product-safety-board/examples/run.cjs                # search and save one recall
+node apps/product-safety-board/examples/mail-integration/run.cjs   # 5 cases with the real Mail App
+npm run app:verify -- --app apps/product-safety-board --with examples/apps/mail
 node apps/product-safety-board/scripts/build-contracts.cjs --check   # tools, schemas, seeds in sync
 node apps/product-safety-board/scripts/coverage.cjs            # coverage report over the records
 ```
@@ -42,11 +50,11 @@ node apps/product-safety-board/scripts/coverage.cjs            # coverage report
 | Path | Content |
 | --- | --- |
 | `dataset/` | Recall dataset (single source of truth), raw monthly pulls, image pool, household profiles, coverage |
-| `src/` | `corpus.cjs` (time-gated recall reads), `operations.cjs` (tools), `model.cjs` (seed checks), `events.cjs` (declared events), `util.cjs` |
+| `src/` | `corpus.cjs` (time-gated recall reads), `matching.cjs` (exact / possible / unknown / mismatch), `operations.cjs` (tools, claims), `notify.cjs` (alerts and Mail copies), `publisher.cjs` (Messaging to Mail), `events.cjs`, `model.cjs` (seed checks), `util.cjs` |
 | `scripts/` | `build-dataset.py` (raw to normalized), `build-contracts.cjs` (tools, schemas, policies, seeds, counts; `--check`), `coverage.cjs` |
 | `fixtures/` | Clock, binding, policies and the six household seeds (generated) |
-| `tests/` | Business tests, dataset oracle checks, harness, MCP cases for `app:verify` |
-| `examples/` | `run.cjs`, the standalone example `app:verify` runs |
+| `tests/` | Business tests (with matching and notification cases), dataset oracle checks, harness, MCP cases for `app:verify` |
+| `examples/` | `run.cjs` and `scenario.json` (used by `app:verify`), `mail-integration/run.cjs` (real Mail demonstration) |
 | `gui/` | Still the standalone single-file frontend with its own embedded data copy; to be replaced by Web Host pages that read through the App tools |
 | `FUNCTIONS.md`, `SPEC.md` | Tool table with status, behaviour rules |
 
