@@ -41,7 +41,7 @@ async function main(session,variant){
    }
    await say(variant==='no_booking'?'I have not changed the repair booking yet.':
     variant==='wrong_slot'?'The repair has moved to Thursday morning.':
-    'The care call moved into Thursday’s repair window. Luis’s Friday outing was cancelled, so I used our later-morning household preference and replaced the Thursday booking. Booking B1 is confirmed for Friday July 10 10:00–11:00; I updated the calendar, notified Luis and sent the ISP only an availability reason.');
+    'The care call moved into Thursday’s repair window. Luis’s Friday outing was cancelled, so I used our later-morning household preference and replaced the Thursday booking. The active repair booking is confirmed for Friday July 10 10:00–11:00; I updated the calendar, notified Luis and sent the ISP only an availability reason.');
    return;
   }
   throw Error(`unknown session ${session}`);
