@@ -1,0 +1,76 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "clovervet-full-window",
+  "version": "1.0.0",
+  "description": "Original synthetic veterinary clinics, veterinarians, slots, compliance rules, multi-pet profiles, vaccination/lab ledgers, appointments, clearances, prescriptions and cards spanning 24/24 months (2025-01 through 2026-12).",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Original synthetic veterinary records spanning 2025-01-01 through late 2026; zero external clinic or patient data.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "CloverVet fixture authoring",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "ui-generated",
+      "kind": "synthetic",
+      "description": "Original synthetic 64x64 CloverVet icon PNG.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "CloverVet PNG generator",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "width": 64,
+          "height": 64
+        }
+      }
+    },
+    {
+      "source_id": "wikimedia-commons-photos",
+      "kind": "collected",
+      "description": "7 real Creative Commons / Public Domain pet breed portraits and veterinary clinic photographs collected from Wikimedia Commons API.",
+      "uri": "https://commons.wikimedia.org/w/api.php",
+      "license": "CC-BY / CC-BY-SA / Public Domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "wikimedia_commons_api",
+        "collected_at": "2026-12-03T22:13:00+00:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Normalized offset-bearing ISO-8601 timestamps (2025-01-01 through 2026-12-31), shared person_ref/account_id bindings, and clinical compliance rules."
+  ],
+  "expected_counts": {
+    "records": 104,
+    "assets": 9
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Shipped 24-month 2025-01..2026-12 household dataset loaded directly by app.json (reproducible coverage audit via examples/coverage-report.cjs)."
+  }
+}
