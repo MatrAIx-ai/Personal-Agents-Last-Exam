@@ -67,6 +67,13 @@ function write() {
   const L = [];
   const table = (head, rows) => { L.push('| ' + head.join(' | ') + ' |', '| ' + head.map(() => '---').join(' | ') + ' |', ...rows.map(r => '| ' + r.join(' | ') + ' |'), ''); };
   const core = record.workflows.filter(w => /^W/.test(w.id)), data = record.workflows.filter(w => /^D/.test(w.id)), review = record.workflows.filter(w => /^R/.test(w.id));
+  // What each follow-up sequence answers and which checks hold it.
+  const FOLLOW_UP = {
+    R1: {scope: 'Follow-up to a review: the pages it named, on the catalog seeds it named',
+      tests: '`' + TESTS + '` (the checks under "The review of 27 December 2026"), `tests/w1-home-delivery.test.cjs`, `tests/w3-delegation.test.cjs`, `tests/business.test.cjs`'},
+    R2: {scope: 'Found by the author\'s own testing after that review: states in which a deadline, an estimate or a requested day is behind the clock and the carrier has not acted',
+      tests: '`' + TESTS + '` (the checks under "A date that passes before the carrier acts"), `tests/w1-home-delivery.test.cjs`, `tests/fuzz.test.cjs`'}
+  };
   const link = (w, n) => { const s = w.steps.find(x => x.n === n); return '[' + w.id + '.' + n + '](' + s.screenshot + ')'; };
   const stepOf = ([id, n]) => { const w = record.workflows.find(x => x.id === id); assert(w && w.steps.some(x => x.n === n), 'no step ' + id + '.' + n); return {w, s: w.steps.find(x => x.n === n)}; };
 
@@ -110,8 +117,7 @@ function write() {
         (naFor(w.id).length ? ' Behind a sign-in, ' + naFor(w.id).length + ' screen' + (naFor(w.id).length > 1 ? 's are' : ' is') + ' N/A, with an alternative proposed for the reviewer to agree: see "Screens recorded as N/A".' : '')]),
     ...data.map(w => ['**' + w.id + '** ' + w.title, 'Added delivery work; dataset in `fixtures/history`', 'N/A', link(w, 1) + ' to ' + link(w, w.steps.length), '`tests/history.test.cjs`, `tests/mcp/workflows.cjs`', 'N/A',
       '[docs/data-coverage.md](../docs/data-coverage.md)', 'Passed']),
-    ...review.map(w => ['**' + w.id + '** ' + w.title, 'Follow-up to a review: the pages it named, on the catalog seeds it named', 'N/A', link(w, 1) + ' to ' + link(w, w.steps.length) + ', ' + w.steps.length + ' steps',
-      '`' + TESTS + '` (the checks under "The review of 27 December 2026"), `tests/w1-home-delivery.test.cjs`, `tests/w3-delegation.test.cjs`, `tests/business.test.cjs`', 'N/A', 'N/A', 'Passed'])]);
+    ...review.map(w => ['**' + w.id + '** ' + w.title, FOLLOW_UP[w.id].scope, 'N/A', link(w, 1) + ' to ' + link(w, w.steps.length) + ', ' + w.steps.length + ' steps', FOLLOW_UP[w.id].tests, 'N/A', 'N/A', 'Passed'])]);
 
   L.push('## Reference comparison', '',
     'The approved proposal cites ' + (refs.manual.pages.length + refs.not_captured.length) + ' public UPS and FedEx pages as its workflow references. ' + refs.manual.pages.length +

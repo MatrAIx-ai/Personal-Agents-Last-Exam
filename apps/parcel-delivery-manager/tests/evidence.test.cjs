@@ -17,7 +17,7 @@ const acceptance = fs.readFileSync(path.join(__dirname, 'web/acceptance.cjs'), '
 test('the GUI evidence index covers every workflow with ordered steps, their screenshots and their checks', () => {
   assert.equal(record.app_version, require('../app.json').version, 'Evidence was captured from this App version');
   assert.match(record.code_commit, /^[0-9a-f]{40}$/);
-  assert.deepEqual(record.workflows.map(w => w.id), ['W1', 'W2', 'W3', 'W4', 'D1', 'R1']);
+  assert.deepEqual(record.workflows.map(w => w.id), ['W1', 'W2', 'W3', 'W4', 'D1', 'R1', 'R2']);
   const files = new Set(fs.readdirSync(path.join(dir, 'screens')));
   const used = new Set();
   for (const w of record.workflows) {

@@ -17,6 +17,9 @@ function currentPlan(s, revision) {
 }
 // Recipient-facing description. Collectors are never sent the sender, addresses or plan.
 const label = s => s.contents_label + ' from ' + s.sender_label;
+// The same parcel as the subject of a sentence. Contents are often plural ("Two paperback books"),
+// so the sentence is about the parcel and names its contents in brackets.
+const parcel = s => 'Your parcel from ' + s.sender_label + ' (' + s.contents_label + ')';
 const toRecipient = (ctx, data, s, at, type, message) => c.notify(ctx, data, {shipment_id: s.id, at, type, audience: [s.recipient_person_id], message});
 const liveCollectors = (ctx, data, s) => data.grants.filter(g => g.shipment_id === s.id && c.liveGrant(ctx, s, g)).map(g => g.collector_person_id);
 
@@ -40,7 +43,7 @@ function startReturn(ctx, data, s, at, reason) {
   s.status = 'returning';
   s.return_info = {started_at: at, reason, completed_at: null};
   c.timeline(s, at, 'return_started', 'Return to sender started: ' + reason + ' The parcel can no longer be changed or collected.');
-  toRecipient(ctx, data, s, at, 'return_started', label(s) + ' is being returned to the sender: ' + reason + ' It can no longer be changed or collected.');
+  toRecipient(ctx, data, s, at, 'return_started', parcel(s) + ' is being returned to the sender: ' + reason + ' It can no longer be changed or collected.');
 }
 
 const DEADLINES = {
@@ -71,7 +74,8 @@ const HANDLERS = {
   'carrier.change_resolved'(ctx, data, event, s) {
     const p = event.payload, at = event.at, change = data.changes.find(x => x.id === p.change_id && x.shipment_id === s.id);
     if (!change) reject('Change request does not exist for this parcel.');
-    if (change.status !== 'pending') reject('Change request is already ' + change.status + '; a late decision cannot alter it.');
+    // The code for a request its sender took back is `cancelled`; in words it was withdrawn.
+    if (change.status !== 'pending') reject('Change request is already ' + (change.status === 'cancelled' ? 'withdrawn' : change.status) + '; a late decision cannot alter it.');
     if (p.base_plan_revision !== change.base_plan_revision) reject('Decision refers to a different plan revision than the request.');
     if (p.decision === 'rejected') {
       if (!p.reason) reject('A rejected decision must give a reason.');
@@ -90,6 +94,9 @@ const HANDLERS = {
     const target = change.target;
     const blocked = target.mode === 'pickup' ? ch.pointReason(data, s, target.point_id, {allowCurrent: true}) : ch.addressReason(data, s, target.address_id);
     if (blocked) reject('The requested destination is no longer eligible (' + blocked + '); send a rejected decision instead.');
+    // The same for the day: a request can wait past the day it asked for, and that day must never become the plan.
+    const day = target.mode === 'hold' ? target.hold_until : target.delivery_date;
+    if (day && day < t.localDate(ms(at), data.carrier.time_zone)) reject('The requested day, ' + t.sayDay(day) + ', has passed; send a rejected decision instead.');
     if (s.plan.mode === 'pickup') cr.endPickup(data, s, at, 'plan_changed');
     s.plan = {revision: s.plan.revision + 1, ...target};
     s.status = 'in_transit';
@@ -136,7 +143,7 @@ const HANDLERS = {
     s.received = {left_at: p.left_at ?? null, signed_by: p.signed_by ?? null};
     const how = (s.received.left_at ? ' Left at: ' + s.received.left_at + '.' : '') + (s.received.signed_by ? ' Signed for by ' + s.received.signed_by + '.' : '');
     c.timeline(s, at, 'delivered', 'Delivered to ' + c.byId(data.addresses, s.plan.address_id, 'Address').label + '.' + how);
-    toRecipient(ctx, data, s, at, 'delivered', label(s) + ' was delivered.' + how);
+    toRecipient(ctx, data, s, at, 'delivered', parcel(s) + ' was delivered.' + how);
   },
 
   // Arrival at the planned point starts the next pickup epoch and its deadline exactly once.
@@ -157,7 +164,7 @@ const HANDLERS = {
     cr.issuePass(data, s, at, s.recipient_person_id, deadline);
     const until = t.sayTime(deadline, point.time_zone);
     c.timeline(s, at, 'pickup_ready', 'Ready for pickup at ' + point.name + ' until ' + until + '.');
-    toRecipient(ctx, data, s, at, 'pickup_ready', label(s) + ' is ready at ' + point.name + ' until ' + until + '.');
+    toRecipient(ctx, data, s, at, 'pickup_ready', parcel(s) + ' is ready at ' + point.name + ' until ' + until + '.');
   },
 
   // A closure blocks collection but never moves the pickup deadline.
@@ -194,7 +201,7 @@ const HANDLERS = {
     s.plan = {revision: s.plan.revision + 1, mode: 'pickup', address_id: null, point_id: to.id, delivery_date: null, hold_until: null};
     s.status = 'in_transit';
     c.timeline(s, at, 'relocated', 'Carrier is moving the parcel to ' + to.name + ': ' + p.reason + ' Earlier pickup passes and authorizations are no longer valid.');
-    toRecipient(ctx, data, s, at, 'relocated', label(s) + ' is being moved to ' + to.name + ': ' + p.reason +
+    toRecipient(ctx, data, s, at, 'relocated', parcel(s) + ' is being moved to ' + to.name + ': ' + p.reason +
       ' Earlier pickup passes and authorizations are no longer valid; wait for the new ready notice.');
   },
 
@@ -220,7 +227,7 @@ const HANDLERS = {
     s.status = 'collected';
     s.completed_at = at;
     c.timeline(s, at, 'collected', 'Collected at ' + point.name + ' by ' + collector + '.');
-    toRecipient(ctx, data, s, at, 'collected', label(s) + ' was collected at ' + point.name + ' by ' + collector + '.');
+    toRecipient(ctx, data, s, at, 'collected', parcel(s) + ' was collected at ' + point.name + ' by ' + collector + '.');
   },
 
   'carrier.deadline_reached'(ctx, data, event, s) {
@@ -235,7 +242,7 @@ const HANDLERS = {
     s.return_info.completed_at = at;
     s.completed_at = at;
     c.timeline(s, at, 'returned', 'Returned to the sender.');
-    toRecipient(ctx, data, s, at, 'returned', label(s) + ' was returned to the sender.');
+    toRecipient(ctx, data, s, at, 'returned', parcel(s) + ' was returned to the sender.');
   }
 };
 

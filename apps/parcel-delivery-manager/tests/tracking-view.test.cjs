@@ -60,7 +60,7 @@ test('a delivered parcel says where it was left and who signed, as far as the ca
   assert.deepEqual([s.status, s.received, s.completed_at], ['delivered', {left_at: 'front door', signed_by: null}, '2026-03-04T17:20:00Z']);
   assert.deepEqual([row(left, 'S001').received, row(left, 'S001').completed_at], [{left_at: 'front door', signed_by: null}, '2026-03-04T17:20:00Z']);
   assert.equal(s.timeline.at(-1).summary, 'Delivered to Home. Left at: front door.');
-  assert.equal(left.call('notices.list', {shipment_id: 'S001'}).items.at(-1).message, 'Wool blanket from Cedar & Loom was delivered. Left at: front door.');
+  assert.equal(left.call('notices.list', {shipment_id: 'S001'}).items.at(-1).message, 'Your parcel from Cedar & Loom (Wool blanket) was delivered. Left at: front door.');
 
   const signed = fixture();
   deliver(signed, {signed_by: 'M. Chen'});
@@ -70,14 +70,14 @@ test('a delivered parcel says where it was left and who signed, as far as the ca
   const both = fixture();
   deliver(both, {left_at: 'reception desk', signed_by: 'R. Lavoie'});
   assert.equal(get(both, 'S001').timeline.at(-1).summary, 'Delivered to Home. Left at: reception desk. Signed for by R. Lavoie.');
-  assert.equal(both.call('notices.list', {shipment_id: 'S001'}).items.at(-1).message, 'Wool blanket from Cedar & Loom was delivered. Left at: reception desk. Signed for by R. Lavoie.');
+  assert.equal(both.call('notices.list', {shipment_id: 'S001'}).items.at(-1).message, 'Your parcel from Cedar & Loom (Wool blanket) was delivered. Left at: reception desk. Signed for by R. Lavoie.');
 
   // The carrier may say nothing, with the fields absent or empty; the parcel is delivered all the same.
   for (const fields of [{}, {left_at: null, signed_by: null}]) {
     const plain = fixture();
     deliver(plain, fields);
     assert.deepEqual([get(plain, 'S001').received, get(plain, 'S001').timeline.at(-1).summary], [{left_at: null, signed_by: null}, 'Delivered to Home.']);
-    assert.equal(plain.call('notices.list', {shipment_id: 'S001'}).items.at(-1).message, 'Wool blanket from Cedar & Loom was delivered.');
+    assert.equal(plain.call('notices.list', {shipment_id: 'S001'}).items.at(-1).message, 'Your parcel from Cedar & Loom (Wool blanket) was delivered.');
   }
   // The event's text is bounded like every other carrier text.
   const f = fixture();

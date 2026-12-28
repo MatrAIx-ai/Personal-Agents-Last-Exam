@@ -198,12 +198,22 @@ function keyDate(s) {
   if (s.status === 'collected') return {label: 'Collected', day: localDay(s.completed_at, s.time_zone)};
   if (s.status === 'returned') return {label: 'Returned to sender', day: localDay(s.completed_at, s.time_zone)};
   if (s.status === 'returning') return {label: 'Returning to sender', day: null, none: 'On its way back'};
-  if (s.status === 'at_pickup') return {label: pointShut(s) ? 'Pickup point closed — the deadline has not moved' : 'Collect by', day: localDay(due('pickup').at, zone), at: due('pickup').at, zone, passed: due('pickup').passed};
-  if (s.status === 'attempt_failed') return {label: 'Choose a new option by', day: localDay(due('failure_action').at, s.time_zone), at: due('failure_action').at, zone: s.time_zone, passed: due('failure_action').passed};
-  if (due('hold_end')) return {label: 'On hold until', day: localDay(due('hold_end').at, s.time_zone)};
-  if (s.estimated_delivery) return {label: s.status === 'out_for_delivery' ? 'Arriving' : 'Estimated delivery', day: s.estimated_delivery};
+  // A deadline can pass before the carrier acts on it. Until it does the parcel keeps its status, and the page
+  // says the date is behind: it never asks for something that can no longer be done.
+  if (s.status === 'at_pickup') return {label: due('pickup').passed ? 'Pickup deadline passed' : pointShut(s) ? 'Pickup point closed — the deadline has not moved' : 'Collect by',
+    day: localDay(due('pickup').at, zone), at: due('pickup').at, zone, passed: due('pickup').passed};
+  if (s.status === 'attempt_failed') return {label: due('failure_action').passed ? 'Time to choose a new option ended' : 'Choose a new option by',
+    day: localDay(due('failure_action').at, s.time_zone), at: due('failure_action').at, zone: s.time_zone, passed: due('failure_action').passed};
+  // A hold lasts until its day begins; from then on it has ended, which is not a deadline the recipient missed.
+  if (due('hold_end')) return {label: due('hold_end').passed ? 'Hold ended' : 'On hold until', day: localDay(due('hold_end').at, s.time_zone), hold: true, over: due('hold_end').passed};
+  // An estimate from an earlier day is late, not "arriving yesterday".
+  if (s.estimated_delivery) return s.estimated_delivery < today(s) ? {label: 'Late — was expected', day: s.estimated_delivery, late: true}
+    : {label: s.status === 'out_for_delivery' ? 'Arriving' : 'Estimated delivery', day: s.estimated_delivery};
+  if (s.status === 'out_for_delivery') return {label: 'Out for delivery', day: null, none: 'Arrival time not announced'};
   return s.point_id ? {label: 'Going to a pickup point', day: null, none: 'Arrival not yet announced'} : {label: 'Estimated delivery', day: null, none: 'To be scheduled'};
 }
+// A deadline the recipient or a collector can miss. The end of a hold is not one.
+const missed = s => s.deadlines.some(d => d.passed && d.kind !== 'hold_end');
 // A calendar tile: month, day of the month, weekday. Empty when no date is known yet.
 function tile(value, large = false) {
   const d = value ? new Date(value + 'T00:00:00Z') : null;
@@ -223,9 +233,11 @@ function rowLine(s) {
     return pointShut(s) ? ended(pointName(s.point_id) + ' is closed') + ' It cannot be collected there now. The deadline has not moved: ' + when(k.at, k.zone)
       : 'Collect by ' + when(k.at, k.zone) + ' at ' + pointName(s.point_id);
   }
-  if (s.status === 'attempt_failed') return (k.passed ? 'Deadline passed: ' : 'Choose a new delivery option by ') + when(k.at, k.zone);
-  if (k.label === 'On hold until') return 'On hold until ' + dayAnd(k.day, s);
+  if (s.status === 'attempt_failed') return (k.passed ? 'The time to choose a new delivery option ended ' : 'Choose a new delivery option by ') + when(k.at, k.zone);
+  if (k.hold) return k.over ? 'Hold ended ' + dayAnd(k.day, s) + '; delivery to be scheduled' : 'On hold until ' + dayAnd(k.day, s);
+  if (k.late) return (s.status === 'out_for_delivery' ? 'Out for delivery; was expected ' : 'Late; was expected ') + (near(k.day, s) || day(k.day));
   if (k.day) return (s.status === 'out_for_delivery' ? 'Out for delivery, arriving ' : 'Arriving ') + (near(k.day, s) || day(k.day));
+  if (s.status === 'out_for_delivery') return 'Out for delivery';
   return s.point_id ? 'On its way to ' + pointName(s.point_id) + (pointShut(s) ? ', which is closed now' : '') : 'Delivery date to be scheduled';
 }
 const tone = s => (['attempt_failed', 'returning', 'returned'].includes(s.status) ? 'bad' : ['delivered', 'collected'].includes(s.status) ? 'good' : null);
@@ -361,7 +373,7 @@ function parcelRow(s) {
       el('p', {class: 'line', 'data-row-line': 'true'}, rowLine(s))),
     el('div', {class: 'side'}, tag(STATUS[s.status], tone(s)),
       el('span', {class: 'dots', 'data-tone': tone(s), role: 'img', 'aria-label': 'Stage ' + segments(s) + ' of 4'}, [1, 2, 3, 4].map(i => el('i', {'data-on': String(i <= segments(s))}))),
-      shutTag(s), s.has_pending_change ? tag('Change pending', 'warn') : null, s.deadline_passed ? tag('Deadline passed', 'bad') : null));
+      shutTag(s), s.has_pending_change ? tag('Change pending', 'warn') : null, missed(s) ? tag('Deadline passed', 'bad') : null));
 }
 let typing = null;
 async function deliveries(r) {
@@ -407,14 +419,18 @@ function hero(s) {
   const point = s.point ? s.point.name + ' — ' + s.point.address_text : null, shut = pointShut(s);
   // A closed point blocks collection and never moves the deadline; what else can be done is under "Manage delivery".
   const closure = shut ? ended(s.point.name + ' is closed' + (s.point.status_note ? ': ' + s.point.status_note : '')) : '';
+  // Said when the carrier's estimate is from an earlier day and it has given no new one.
+  const late = k.late ? ' It has not arrived on the day the carrier estimated, and the carrier has not given a new one.' : '';
   const line = {
-    in_transit: s.plan?.mode === 'hold' ? 'The carrier is holding the parcel. Delivery to ' + where + ' resumes after the hold.'
-      : point ? 'On its way to ' + point + '. ' + (shut ? closure + ' The parcel cannot be received there while the point is closed.' : 'It can be collected once it is ready there.') : 'In transit to ' + where + '.',
-    out_for_delivery: 'Out for delivery to ' + where + '.',
-    attempt_failed: 'Delivery failed: ' + s.attempt?.reason + ' Choose a new delivery option, or the parcel will be returned.',
-    at_pickup: shut ? 'Waiting at ' + point + '. ' + closure + ' It cannot be collected there while the point is closed. ' +
-      (k.passed ? 'The pickup deadline has passed.' : 'The pickup deadline has not moved' + (recipient ? '; "Manage delivery" shows where else the parcel can go.' : '.'))
-      : 'Ready at ' + point + '. Bring the pass shown on this page.' + (k.passed ? ' The pickup deadline has passed.' : ''),
+    in_transit: s.plan?.mode === 'hold' ? (k.over ? 'The hold has ended. The carrier will schedule delivery to ' + where + '.' : 'The carrier is holding the parcel. Delivery to ' + where + ' resumes after the hold.')
+      : point ? 'On its way to ' + point + '. ' + (shut ? closure + ' The parcel cannot be received there while the point is closed.' : 'It can be collected once it is ready there.') : 'In transit to ' + where + '.' + late,
+    out_for_delivery: 'Out for delivery to ' + where + '.' + late,
+    attempt_failed: 'Delivery failed: ' + s.attempt?.reason + (k.passed ? ' The time to choose a new delivery option has ended, so the parcel can no longer be changed here. It is due to go back to the sender.'
+      : ' Choose a new delivery option, or the parcel will be returned.'),
+    // Past its deadline a parcel cannot be handed over, whatever pass is shown, so the page no longer says to bring one.
+    at_pickup: k.passed ? 'Waiting at ' + point + '. ' + (shut ? closure + ' ' : '') + 'The pickup deadline has passed, so the parcel can no longer be collected. It is due to go back to the sender.'
+      : shut ? 'Waiting at ' + point + '. ' + closure + ' It cannot be collected there while the point is closed. The pickup deadline has not moved' + (recipient ? '; "Manage delivery" shows where else the parcel can go.' : '.')
+      : 'Ready at ' + point + '. Bring the pass shown on this page.',
     delivered: 'Delivered to ' + where + '.' + (receivedText(s.received) ? ' ' + receivedText(s.received) + '.' : ''),
     collected: 'Collected at ' + (point || 'the pickup point') + '.',
     returning: 'The parcel is on its way back to the sender and can no longer be changed or collected.',
@@ -467,7 +483,10 @@ function optionsPanel(s, options) {
   // When one condition blocks every change (a pending request, a passed deadline, a return), say it once.
   const reasons = new Set(Object.keys(KIND).map(kind => options[kind].reason));
   const blocked = reasons.size === 1 && !reasons.has(null) ? [...reasons][0] : null;
-  if (blocked) rows.push(el('div', {class: 'off', 'data-blocked': blocked}, el('strong', {}, 'No changes available'), el('small', {}, WHY[blocked] || UNAVAILABLE)));
+  // After a hold's last day nothing can be changed until the carrier resumes delivery; that is not a deadline the person missed.
+  const holdOver = blocked === 'deadline_passed' && s.deadlines.some(d => d.kind === 'hold_end' && d.passed);
+  if (blocked) rows.push(el('div', {class: 'off', 'data-blocked': blocked}, el('strong', {}, 'No changes available'),
+    el('small', {}, holdOver ? 'The hold has ended. Changes can be made again once the carrier resumes delivery.' : WHY[blocked] || UNAVAILABLE)));
   for (const kind of blocked ? [] : Object.keys(KIND)) {
     const o = options[kind];
     if (o.reason === 'not_applicable') continue;
@@ -476,7 +495,8 @@ function optionsPanel(s, options) {
       ? link(trackUrl(s.id) + '/change/' + SLUG[kind], {class: 'button', 'data-change': kind, 'data-option': kind, 'data-allowed': 'true'}, KIND[kind])
       : el('div', {class: 'off', 'data-option': kind, 'data-allowed': String(o.allowed)}, el('strong', {}, KIND[kind]), el('small', {}, o.allowed ? 'Read-only access.' : WHY[o.reason] || UNAVAILABLE)));
   }
-  return panel('options', 'Manage delivery', options.cutoff_at ? el('p', {class: 'muted small', 'data-cutoff': 'true'}, 'Changes close ' + when(options.cutoff_at, options.time_zone) + '.') : null, el('div', {class: 'actions'}, rows));
+  return panel('options', 'Manage delivery', options.cutoff_at ? el('p', {class: 'muted small', 'data-cutoff': Date.parse(options.cutoff_at) <= Date.parse(s.as_of) ? 'passed' : 'true'},
+    (Date.parse(options.cutoff_at) <= Date.parse(s.as_of) ? 'Changes closed ' : 'Changes close ') + when(options.cutoff_at, options.time_zone) + '.') : null, el('div', {class: 'actions'}, rows));
 }
 function pendingPanel(s, readAt) {
   const change = s.pending_change;
@@ -532,7 +552,8 @@ async function tracking(r) {
     s.point ? fact('Pickup point', s.point.name + ' — ' + s.point.address_text) : null,
     s.point ? fact('Point status', (s.point.status === 'closed' ? 'Closed' : s.point.open_now ? 'Open now' : 'Closed at this hour') + (s.point.status_note ? ' — ' + s.point.status_note : '')) : null,
     s.point ? fact('Opening hours', hoursText(s.point)) : null,
-    s.deadlines.map(d => fact(DEADLINE[d.kind], when(d.at, d.kind === 'pickup' && s.point ? s.point.time_zone : s.time_zone) + (d.passed ? ' — passed' : ''))),
+    s.deadlines.map(d => (d.kind === 'hold_end' ? fact(d.passed ? 'Hold ended' : 'Hold ends', dayAnd(localDay(d.at, s.time_zone), s))
+      : fact(DEADLINE[d.kind], when(d.at, d.kind === 'pickup' && s.point ? s.point.time_zone : s.time_zone) + (d.passed ? ' — passed' : '')))),
     s.attempt ? fact('Failed attempt', s.attempt.reason) : null,
     s.return_info ? fact('Return', s.return_info.reason + (s.return_info.completed_at ? ' Completed ' + when(s.return_info.completed_at, s.time_zone) + '.' : '')) : null,
     s.received && receivedText(s.received) ? fact('Received', receivedText(s.received)) : null,
@@ -555,7 +576,7 @@ async function tracking(r) {
   return el('article', {'data-title': s.contents_label, 'data-parcel': s.id, 'data-status': s.status},
     el('p', {class: 'crumbs'}, link('/', {}, 'My deliveries'), ' › ', s.contents_label),
     el('div', {class: 'page-head'}, el('h1', {}, s.contents_label), el('p', {'data-tracking': 'true'}, recipient ? 'Tracking number ' + s.tracking_number : 'Authorized pickup'),
-      tag(STATUS[s.status], tone(s)), shutTag(s), s.pending_change ? tag('Change pending', 'warn') : null, s.deadlines.some(d => d.passed) ? tag('Deadline passed', 'bad') : null),
+      tag(STATUS[s.status], tone(s)), shutTag(s), s.pending_change ? tag('Change pending', 'warn') : null, missed(s) ? tag('Deadline passed', 'bad') : null),
     el('section', {class: 'card'}, hero(s), tracker(s)),
     el('div', {class: 'columns'}, el('div', {}, el('section', {class: 'card', 'data-panel': 'details', 'data-ready': 'true'}, el('h2', {}, 'Delivery details'), details), history),
       side.length ? el('aside', {'aria-label': 'What you can do'}, side) : null));
@@ -809,7 +830,7 @@ const listPage = (name, title, intro, groups, none) => el('div', {'data-title': 
     : el('div', {class: 'card empty'}, el('h2', {}, none[0]), el('p', {}, none[1])));
 const requests = () => listPage('changes', 'Change requests', 'A request changes nothing until the carrier applies it. Choose a request to open its parcel.',
   [[null, [...state.changes].reverse().map(c => about(c.shipment_id, {'data-change-id': c.id}, el('h3', {}, planText(c.target)),
-    tag(c.status[0].toUpperCase() + c.status.slice(1), {applied: 'good', rejected: 'bad', pending: 'warn'}[c.status]),
+    tag({pending: 'Pending', applied: 'Applied', rejected: 'Rejected', cancelled: 'Withdrawn'}[c.status], {applied: 'good', rejected: 'bad', pending: 'warn'}[c.status]),
     el('p', {}, parcelName(c.shipment_id) + ' · requested ' + when(c.created_at, carrierZone()) + (c.reason ? ' · ' + c.reason : ''))))]],
   ['No change requests', 'Requests you send to the carrier appear here with their decisions.']);
 const collectors = () => listPage('collectors', 'Collectors', 'A collector can collect one parcel at its pickup point with their own pass, until the authorization ends.',

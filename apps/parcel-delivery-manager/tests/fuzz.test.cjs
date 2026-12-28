@@ -6,6 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {fixture} = require('./harness.cjs');
+const {localDate} = require('../src/time.cjs');
 
 const index = require('../fixtures/seeds/index.json');
 const binding = require('../fixtures/binding.json');
@@ -57,6 +58,11 @@ function invariants(prev, next, {event, label}) {
     const after = next.changes.find(c => c.id === before.id);
     if (before.status !== 'pending') assert.ok(same(after, before), where('a decided request changed'));
     else if (!event) assert.ok(['pending', 'cancelled'].includes(after.status), where('an Agent operation decided a request'));
+    // A request can wait past the day it asked for; applying it then must be refused.
+    if (before.status === 'pending' && after.status === 'applied') {
+      const day = after.target.mode === 'hold' ? after.target.hold_until : after.target.delivery_date;
+      assert.ok(!day || day >= localDate(Date.parse(after.decided_at), next.carrier.time_zone), where('a request was applied after the day it asked for'));
+    }
   }
   for (const before of prev.passes) {
     const after = next.passes.find(p => p.id === before.id);

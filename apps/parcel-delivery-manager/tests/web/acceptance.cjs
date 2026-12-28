@@ -455,7 +455,7 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     // ---- Requests, collectors and notices ----
     await w.nav('requests');
     record('Change history lists every request with its decision', w.where() === '/requests' && await page.locator('[data-change-id]').count() === (await w.snapshot()).changes.length &&
-      /Applied/.test(await page.locator('[data-change-id="' + firstChange + '"]').innerText()) && /Cancelled/.test(await page.locator('[data-change-id="' + s2.change_id + '"]').innerText()));
+      /Applied/.test(await page.locator('[data-change-id="' + firstChange + '"]').innerText()) && /Withdrawn/.test(await page.locator('[data-change-id="' + s2.change_id + '"]').innerText()) && !/Cancelled/.test(await w.detail()));
     await w.shot('8-change-history');
     await page.locator('[data-change-id="' + firstChange + '"]').click(); await page.locator('[data-parcel=S001]').waitFor(); await w.settle();
     record('A request in the history opens its parcel', /Wool blanket/.test(await w.detail()) && w.where() === '/track/S001');
@@ -971,6 +971,97 @@ const CONTROLS = '#app a[href], #app button:not([type=submit]), #app select, #ap
     await n.visit('/collectors');
     record('Seed 05 at 390px: on Collectors every tag keeps its height and nothing runs off the side', fitsAll(collectorPages) && await n.page.locator('#view .tag').count() >= 5);
     await n.shot('8-narrow-collectors');
+
+    // ================= A date that passes before the carrier acts =================
+    // The clock can pass a deadline, an estimate or the end of a hold while the parcel still has its old status.
+    // The page then says the date is behind, and never asks for something that can no longer be done.
+    const tags = x => x.page.locator('.page-head .tag').allInnerTexts();
+    const top = async x => [await x.page.locator('[data-hero-label]').innerText(), await x.page.locator('[data-hero-headline]').innerText(), await x.page.locator('[data-hero-line]').innerText()];
+
+    // -- The pickup deadline passed --
+    const pastPickup = await seeded('passed-pickup', '08-expiry-return', 'person-maya');
+    rowText = await pastPickup.page.locator('[data-record-id=S122] [data-row-line]').innerText();
+    await pastPickup.select('S122');
+    let [heroLabel, heroHeadline, heroLine] = await top(pastPickup);
+    record('Past its pickup deadline a parcel says the deadline passed and that it can no longer be collected, and no longer says to bring the pass',
+      rowText === 'Pickup deadline passed: Tue, Mar 3, 2026, 11:00 AM Detroit time at Larchmere Pharmacy counter' && heroLabel === 'Pickup deadline passed' && heroHeadline === 'Tue, Mar 3, 2026, 11:00 AM Detroit time — yesterday' &&
+      /^Waiting at Larchmere Pharmacy counter — .+\. The pickup deadline has passed, so the parcel can no longer be collected\. It is due to go back to the sender\.$/.test(heroLine) &&
+      !/Ready at|Bring the pass|Collect by/.test(heroLabel + heroLine) && /Expired/.test(await pastPickup.page.locator('[data-pass]').innerText()) && (await tags(pastPickup)).includes('Deadline passed'));
+    await pastPickup.shot('passed-pickup-deadline');
+
+    // -- The time to choose after a failed delivery ended --
+    const pastChoice = await seeded('passed-choice', '06-failed-delivery', 'person-idris');
+    await moveClock(pastChoice, '2026-03-04T20:00:00Z'); await pastChoice.refresh();
+    rowText = await pastChoice.page.locator('[data-record-id=S116] [data-row-line]').innerText();
+    await pastChoice.select('S116', 'action');
+    [heroLabel, heroHeadline, heroLine] = await top(pastChoice);
+    record('After a failed delivery, once the time to choose has ended the page says so and no longer asks for a choice',
+      rowText === 'The time to choose a new delivery option ended Wed, Mar 4, 2026, 2:30 PM Detroit time' && heroLabel === 'Time to choose a new option ended' && heroHeadline === 'Wed, Mar 4, 2026, 2:30 PM Detroit time — today' &&
+      /The time to choose a new delivery option has ended, so the parcel can no longer be changed here\. It is due to go back to the sender\.$/.test(heroLine) && !/Choose a new delivery option, or/.test(heroLine) &&
+      await pastChoice.page.locator('[data-blocked=deadline_passed]').count() === 1 && await pastChoice.page.locator('[data-change]').count() === 0 && (await tags(pastChoice)).includes('Deadline passed'));
+    await pastChoice.shot('passed-time-to-choose');
+
+    // -- The estimate is from an earlier day; changes closed --
+    const late = await seeded('late', '01-normal-delivery', 'person-maya');
+    await moveClock(late, '2026-03-05T15:00:00Z'); await late.refresh();
+    rowText = await late.page.locator('[data-record-id=S101] [data-row-line]').innerText();
+    await late.select('S101');
+    [heroLabel, heroHeadline, heroLine] = await top(late);
+    record('A parcel whose estimated day has passed is late, never "arriving yesterday"', rowText === 'Late; was expected yesterday' && heroLabel === 'Late — was expected' && heroHeadline === 'Wed, Mar 4, 2026 — yesterday' &&
+      /It has not arrived on the day the carrier estimated, and the carrier has not given a new one\.$/.test(heroLine) && !/Arriving|Estimated delivery/.test(heroLabel + rowText) && !(await tags(late)).includes('Deadline passed'));
+    record('A cutoff that is behind is said in the past', await late.page.locator('[data-cutoff]').getAttribute('data-cutoff') === 'passed' &&
+      await late.page.locator('[data-cutoff]').innerText() === 'Changes closed Tue, Mar 3, 2026, 12:00 PM Detroit time.' && await late.page.locator('[data-blocked=cutoff_passed]').count() === 1);
+    await late.shot('late-estimate');
+    await late.applyEvent(carrier('transit_update', '2026-03-05T15:30:00Z', {shipment_id: 'S101', plan_revision: 1, status: 'out_for_delivery', estimated_delivery: null}));
+    await late.refresh();
+    [heroLabel, heroHeadline] = await top(late);
+    await late.list();
+    record('Out for delivery with no day announced says that, not "to be scheduled"', heroLabel === 'Out for delivery' && heroHeadline === 'Arrival time not announced' &&
+      await late.page.locator('[data-record-id=S101] [data-row-line]').innerText() === 'Out for delivery');
+
+    // -- A hold that has ended is not a missed deadline --
+    const held = await seeded('hold-ended', '01-normal-delivery', 'person-maya');
+    const quote = await held.agent.call(T('change.preview'), {id: 'S101', kind: 'hold', hold_until: '2026-03-06'});
+    const sentHold = await held.agent.call(T('change.submit'), {id: 'S101', kind: 'hold', hold_until: '2026-03-06', confirmation: quote.preview.confirmation, expected_version: quote.version, request_id: 'web-hold-ended'});
+    await held.applyEvent(carrier('change_resolved', '2026-03-02T15:00:00Z', {shipment_id: 'S101', change_id: sentHold.change_id, base_plan_revision: 1, decision: 'applied', reason: null}));
+    await held.refresh(); await held.select('S101');
+    const during = await top(held);
+    await moveClock(held, '2026-03-06T15:00:00Z'); await held.refresh();
+    [heroLabel, heroHeadline, heroLine] = await top(held);
+    text = await held.detail();
+    await held.list();
+    rowText = await held.page.locator('[data-record-id=S101]').innerText();
+    record('While a hold lasts the page says until when; from its last day on it says the hold ended, with no "Deadline passed"',
+      same(during.slice(0, 2), ['On hold until', 'Fri, Mar 6, 2026']) && heroLabel === 'Hold ended' && heroHeadline === 'Fri, Mar 6, 2026 — today' &&
+      heroLine === 'The hold has ended. The carrier will schedule delivery to Home — 418 Larchmere Row, Harlow Bay.' && /Hold ended\s+Fri, Mar 6, 2026 — today/.test(text) && !/Deadline passed|— passed|The deadline has passed/.test(text) &&
+      /No changes available\s+The hold has ended\. Changes can be made again once the carrier resumes delivery\./.test(text) &&
+      /Hold ended Fri, Mar 6, 2026 — today; delivery to be scheduled/.test(rowText) && !/Deadline passed/.test(rowText));
+    await held.select('S101'); await held.shot('hold-ended');
+
+    // -- The carrier cannot make a day that has passed the plan --
+    const overdue = await seeded('late-decision', '02-pending-changes', 'person-idris');
+    await moveClock(overdue, '2026-03-08T15:00:00Z');
+    const tooLate = await overdue.applyEvent(carrier('change_resolved', '2026-03-08T15:00:00Z', {shipment_id: 'S104', change_id: 'C004', base_plan_revision: 1, decision: 'applied', reason: null}));
+    const planAfter = (await overdue.snapshot()).shipments.find(s => s.id === 'S104').plan;
+    await overdue.applyEvent(carrier('change_resolved', '2026-03-08T15:05:00Z', {shipment_id: 'S104', change_id: 'C004', base_plan_revision: 1, decision: 'rejected', reason: 'The requested day has passed.'}));
+    await overdue.refresh(); await overdue.nav('requests');
+    record('A request still waiting after the day it asked for cannot be applied; the carrier declines it and the plan stays as it was',
+      tooLate.status === 'invalid_event' && /The requested day, Sat, Mar 7, 2026, has passed; send a rejected decision instead\./.test(tooLate.message || JSON.stringify(tooLate)) &&
+      planAfter.revision === 1 && planAfter.delivery_date === '2026-03-05' && /Rejected/.test(await overdue.page.locator('[data-change-id=C004]').innerText()) &&
+      (await overdue.page.locator('[data-change-id=C004]').innerText()).includes(' · The requested day has passed.'));
+
+    // -- A name written as one very long word wraps instead of pushing the page sideways --
+    const wordy = structuredClone(await late.snapshot()), long = 'Supercalifragilisticexpialidocious'.repeat(3);
+    Object.assign(wordy.shipments.find(s => s.id === 'S101'), {contents_label: long, sender_label: long});
+    Object.assign(wordy.pickup_points[0], {name: long.slice(0, 68), address_text: long});
+    record('Infra loads names written as one very long word', (await late.infra.call('env.load_seed', {expected_version: (await late.infra.call('env.snapshot')).version, data: wordy})).status === 'ready');
+    const widths = [];
+    for (const width of [1360, 390]) {
+      await late.page.setViewportSize({width, height: 900});
+      for (const address of ['/', '/track/S101', '/locations', '/notices']) { await late.visit(address); widths.push(await late.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)); }
+    }
+    record('A very long word breaks onto the next line: no page scrolls sideways at 1360 px or at 390 px', widths.length === 8 && widths.every(over => over <= 0));
+    await late.visit('/track/S101'); await late.shot('long-word-narrow');
 
     record('No script error or content-security violation in any run', problems.length === 0);
     record('Package files are unchanged by the run', digestTree(appDir) === packageHash);

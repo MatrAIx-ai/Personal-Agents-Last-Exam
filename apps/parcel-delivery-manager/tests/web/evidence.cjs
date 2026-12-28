@@ -873,6 +873,99 @@ const git = (...args) => { try { return execFileSync('git', ['-C', appDir, ...ar
         read((await n.state()).data.grants.length === 3, 'Infra snapshot: 3 authorizations in the ledger, each a row on the page');
       });
     }
+    // ================= R2: a date that passes before the carrier acts (found by the author's own testing after the review) =================
+    {
+      const {loadSeed} = require('../../scripts/load-seed.cjs');
+      const step = workflow('R2', 'A date that passes before the carrier acts', {account: 'the recipient of each seed: pdm-maya, pdm-idris', seed: 'fixtures/seeds (01, 02, 06, 08), each loaded with scripts/load-seed.cjs', clock: 'each seed\'s own, then moved by Infra with env.advance_time'});
+      const seeded = (name, seed, actor) => open('evidence-dates-' + name, {prepare: () => loadSeed({seed, actor, run: 'evidence-dates-' + name, stateDir, registry})});
+      const reload = async w => { await w.page.locator('[data-refresh]').click(); await w.settle(); };
+      const top = async w => [await w.page.locator('[data-hero-label]').innerText(), await w.page.locator('[data-hero-headline]').innerText(), await w.page.locator('[data-hero-line]').innerText()];
+
+      // 1. The pickup deadline passed and the carrier has not started the return.
+      const p = await seeded('pickup', '08-expiry-return', 'person-maya');
+      await p.select('S122');
+      await step(p, {title: 'Past the pickup deadline', action: 'Seed 08 (expiry and return), as Maya. The clock is past the pickup deadline of "Seed packets" and the carrier has not yet started its return. Open the parcel.',
+        expected: 'The page leads with the deadline as passed and says the parcel can no longer be collected. It no longer says "Collect by" or to bring the pass; the pass reads as expired.',
+        highlight: [p.page.locator('[data-hero]'), p.page.locator('[data-pass]')], tests: ['Past its pickup deadline a parcel says the deadline passed and that it can no longer be collected, and no longer says to bring the pass']}, async ({see, read}) => {
+        const [label, headline, line] = await top(p);
+        see(label === 'Pickup deadline passed' && headline === 'Tue, Mar 3, 2026, 11:00 AM Detroit time — yesterday', 'Top of the page: "Pickup deadline passed", "Tue, Mar 3, 2026, 11:00 AM Detroit time — yesterday"');
+        see(/The pickup deadline has passed, so the parcel can no longer be collected\. It is due to go back to the sender\.$/.test(line) && !/Ready at|Bring the pass/.test(line), 'Under it: "… The pickup deadline has passed, so the parcel can no longer be collected. It is due to go back to the sender." Nothing says to bring the pass');
+        see(/Expired/.test(await p.page.locator('[data-pass]').innerText()), 'The pass: "Expired. It was valid at Larchmere Pharmacy counter until Tue, Mar 3, 2026, 11:00 AM Detroit time."');
+        const s = (await p.agent.call(T('shipments.get'), {id: 'S122'})).shipment;
+        read(s.status === 'at_pickup' && s.deadlines.find(d => d.kind === 'pickup').passed === true, 'Agent MCP shipments.get S122: status still at_pickup; its pickup deadline has passed true');
+        read((await p.agent.call(T('pass.get'), {id: 'S122'})).pass.valid_now === false, 'Agent MCP pass.get S122: valid_now false');
+      });
+
+      // 2. The time to choose after a failed delivery ended.
+      const c = await seeded('choice', '06-failed-delivery', 'person-idris');
+      await c.advance('2026-03-04T20:00:00Z');
+      await reload(c); await c.select('S116', 'action');
+      await step(c, {title: 'Past the time to choose', action: 'Seed 06 (failed delivery), as Idris. Infra moves the clock past the time by which a new option had to be chosen for the Cast-iron pan, with env.advance_time; no event is applied. Open the parcel.',
+        expected: 'The page says the time to choose has ended and that the parcel can no longer be changed. It no longer asks for a choice, and no change is offered.',
+        highlight: [c.page.locator('[data-hero]'), c.page.locator('[data-panel=options]')], tests: ['After a failed delivery, once the time to choose has ended the page says so and no longer asks for a choice']}, async ({see, read}) => {
+        const [label, headline, line] = await top(c);
+        see(label === 'Time to choose a new option ended' && headline === 'Wed, Mar 4, 2026, 2:30 PM Detroit time — today', 'Top of the page: "Time to choose a new option ended", "Wed, Mar 4, 2026, 2:30 PM Detroit time — today"');
+        see(/The time to choose a new delivery option has ended, so the parcel can no longer be changed here\. It is due to go back to the sender\.$/.test(line) && !/Choose a new delivery option, or/.test(line), 'Under it: "… The time to choose a new delivery option has ended, so the parcel can no longer be changed here. It is due to go back to the sender."');
+        see(await c.page.locator('[data-blocked=deadline_passed]').count() === 1 && await c.page.locator('[data-cutoff]').innerText() === 'Changes closed Wed, Mar 4, 2026, 2:30 PM Detroit time.', '"Changes closed Wed, Mar 4, 2026, 2:30 PM Detroit time." and "No changes available — The deadline has passed."');
+        read((await c.state()).data.shipments.find(s => s.id === 'S116').status === 'attempt_failed', 'Infra snapshot: S116 is still attempt_failed; the return has not started');
+        read((await c.agent.call(T('options.get'), {id: 'S116'})).options.reschedule.reason === 'deadline_passed', 'Agent MCP options.get S116: every change refused with deadline_passed');
+      });
+
+      // 3. The estimated day is behind.
+      const l = await seeded('late', '01-normal-delivery', 'person-maya');
+      await l.advance('2026-03-05T15:00:00Z');
+      await reload(l);
+      const row = await l.page.locator('[data-record-id=S101] [data-row-line]').innerText();
+      await l.select('S101');
+      await step(l, {title: 'Past the estimated day', action: 'Seed 01 (normal delivery), as Maya. Infra moves the clock to March 5, the day after the Wool blanket\'s estimated delivery, with env.advance_time; the carrier has sent nothing new. Open the parcel.',
+        expected: 'The parcel reads as late, with the day it was expected. It is never "arriving yesterday". The cutoff for changes is said in the past.',
+        highlight: [l.page.locator('[data-hero]'), l.page.locator('[data-cutoff]')], tests: ['A parcel whose estimated day has passed is late, never "arriving yesterday"', 'A cutoff that is behind is said in the past']}, async ({see, read}) => {
+        const [label, headline, line] = await top(l);
+        see(row === 'Late; was expected yesterday', 'Its row on "My deliveries": "Late; was expected yesterday"');
+        see(label === 'Late — was expected' && headline === 'Wed, Mar 4, 2026 — yesterday' && /It has not arrived on the day the carrier estimated, and the carrier has not given a new one\.$/.test(line),
+          'Top of the page: "Late — was expected", "Wed, Mar 4, 2026 — yesterday", "… It has not arrived on the day the carrier estimated, and the carrier has not given a new one."');
+        see(await l.page.locator('[data-cutoff]').innerText() === 'Changes closed Tue, Mar 3, 2026, 12:00 PM Detroit time.', '"Changes closed Tue, Mar 3, 2026, 12:00 PM Detroit time."');
+        const s = (await l.agent.call(T('shipments.get'), {id: 'S101'})).shipment;
+        read(s.status === 'in_transit' && s.estimated_delivery === '2026-03-04' && s.as_of === '2026-03-05T15:00:00Z', 'Agent MCP shipments.get S101: in_transit, estimated_delivery 2026-03-04, as_of 2026-03-05T15:00:00Z');
+      });
+
+      // 4. A hold whose last day has come.
+      const h = await seeded('hold', '01-normal-delivery', 'person-maya');
+      const quote = await h.agent.call(T('change.preview'), {id: 'S101', kind: 'hold', hold_until: '2026-03-06'});
+      const sent = await h.agent.call(T('change.submit'), {id: 'S101', kind: 'hold', hold_until: '2026-03-06', confirmation: quote.preview.confirmation, expected_version: quote.version, request_id: 'evidence-dates-hold'});
+      await h.apply(event('change_resolved', '2026-03-02T15:00:00Z', {shipment_id: 'S101', change_id: sent.change_id, base_plan_revision: 1, decision: 'applied', reason: null}));
+      await h.advance('2026-03-06T15:00:00Z');
+      await reload(h); await h.select('S101');
+      await step(h, {title: 'A hold that has ended', action: 'Seed 01 again, in a fresh run. The Wool blanket is put on hold until March 6 and the carrier applies it. Infra moves the clock to March 6 with env.advance_time; the carrier has not yet resumed delivery. Open the parcel.',
+        expected: 'The page says the hold ended and that delivery will be scheduled. It shows no "Deadline passed": the end of a hold is not a deadline the recipient missed.',
+        highlight: [h.page.locator('[data-hero]'), h.page.locator('.page-head'), h.page.locator('[data-panel=options]')], tests: ['While a hold lasts the page says until when; from its last day on it says the hold ended, with no "Deadline passed"']}, async ({see, read}) => {
+        const [label, headline, line] = await top(h), text = await h.detail();
+        see(label === 'Hold ended' && headline === 'Fri, Mar 6, 2026 — today' && /^The hold has ended\. The carrier will schedule delivery to Home/.test(line), 'Top of the page: "Hold ended", "Fri, Mar 6, 2026 — today", "The hold has ended. The carrier will schedule delivery to Home — 418 Larchmere Row, Harlow Bay."');
+        see(!/Deadline passed|— passed|The deadline has passed/.test(text) && /The hold has ended\. Changes can be made again once the carrier resumes delivery\./.test(text),
+          'No "Deadline passed" tag anywhere; under "Manage delivery": "The hold has ended. Changes can be made again once the carrier resumes delivery."');
+        const s = (await h.agent.call(T('shipments.get'), {id: 'S101'})).shipment;
+        read(s.plan.mode === 'hold' && s.plan.hold_until === '2026-03-06' && s.deadlines.find(d => d.kind === 'hold_end').passed === true, 'Agent MCP shipments.get S101: plan still hold until 2026-03-06; the hold_end entry has passed true');
+      });
+
+      // 5. The carrier cannot apply a request after the day it asked for.
+      const o = await seeded('decision', '02-pending-changes', 'person-idris');
+      await o.advance('2026-03-08T15:00:00Z');
+      const decision = (at, decision, reason) => event('change_resolved', at, {shipment_id: 'S104', change_id: 'C004', base_plan_revision: 1, decision, reason});
+      const refused = await o.infra.call('env.apply_event', {expected_version: (await o.state()).version, event: decision('2026-03-08T15:00:00Z', 'applied', null)});
+      const planAfter = (await o.state()).data.shipments.find(s => s.id === 'S104').plan;
+      await o.apply(decision('2026-03-08T15:05:00Z', 'rejected', 'The requested day has passed.'));
+      await reload(o); await o.nav('requests');
+      await o.page.locator('[data-change-id=C004]', {hasText: 'Rejected'}).waitFor(); await o.settle();
+      await step(o, {title: 'A decision after the requested day', action: 'Seed 02 (pending changes), as Idris. The Bicycle pedals have a request to deliver on March 7 that the carrier has not decided. Infra moves the clock to March 8, then sends carrier.change_resolved with "applied", then with "rejected". Go to "Change requests".',
+        expected: 'The App refuses to apply the request, because the day it asked for has passed, and the plan stays as it was. The carrier\'s rejection is accepted and shown with its reason.',
+        highlight: o.page.locator('[data-change-id=C004]'), tests: ['A request still waiting after the day it asked for cannot be applied; the carrier declines it and the plan stays as it was']}, async ({see, read}) => {
+        const line = await o.page.locator('[data-change-id=C004]').innerText();
+        see(/Rejected/.test(line) && line.includes(' · The requested day has passed.'), 'Row for the Bicycle pedals: tagged "Rejected", with the reason "The requested day has passed."');
+        read(refused.status === 'invalid_event' && /The requested day, Sat, Mar 7, 2026, has passed; send a rejected decision instead\./.test(refused.message || ''),
+          'Infra env.apply_event with decision "applied": refused, invalid_event, "The requested day, Sat, Mar 7, 2026, has passed; send a rejected decision instead."');
+        read(planAfter.revision === 1 && planAfter.delivery_date === '2026-03-05', 'Infra snapshot after the refusal: plan revision 1, delivery_date 2026-03-05, unchanged');
+      });
+    }
     assert.deepEqual(problems, [], 'No script error or content-security violation');
   } catch (e) {
     failure = e;

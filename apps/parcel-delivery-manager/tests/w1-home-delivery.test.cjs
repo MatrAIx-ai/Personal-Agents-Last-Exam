@@ -165,8 +165,8 @@ test('W1 cancel first: a later approval cannot apply', () => {
   const id = submit(f, 'S001', reschedule('2026-03-06'));
   assert.equal(f.call('change.cancel', {id}).change_status, 'cancelled');
   assert.equal(get(f, 'S001').pending_change, null);
-  rejects(f, () => decide(f, '2026-03-02T16:00:00Z', 'S001', id, 1), 'invalid_event', /already cancelled/);
-  rejects(f, () => decide(f, '2026-03-02T16:00:00Z', 'S001', id, 1, 'rejected', 'Too late.'), 'invalid_event', /already cancelled/);
+  rejects(f, () => decide(f, '2026-03-02T16:00:00Z', 'S001', id, 1), 'invalid_event', /already withdrawn; a late decision cannot alter it/);
+  rejects(f, () => decide(f, '2026-03-02T16:00:00Z', 'S001', id, 1, 'rejected', 'Too late.'), 'invalid_event', /already withdrawn; a late decision cannot alter it/);
   rejects(f, () => f.call('change.cancel', {id}), 'too_late');
   assert.equal(get(f, 'S001').plan.revision, 1);
   // The parcel is free for a new request.
@@ -210,6 +210,30 @@ test('W1 decisions must name the right request and plan revision', () => {
   rejects(f, () => decide(f, '2026-03-02T16:00:00Z', 'S003', id, 1), 'invalid_event');
   rejects(f, () => decide(f, '2026-03-02T16:00:00Z', 'S001', id, 2), 'invalid_event');
   rejects(f, () => decide(f, '2026-03-02T16:00:00Z', 'S001', 'C001', 1), 'invalid_event');
+});
+
+test('W1 a decision that comes after the requested day cannot make that day the plan', () => {
+  // The request for 5 March is accepted on 2 March and is still waiting when the carrier answers on 7 March.
+  for (const change of [reschedule('2026-03-05'), {kind: 'hold', hold_until: '2026-03-05'}, {kind: 'address', address_id: 'addr-maya-work', delivery_date: '2026-03-05'}]) {
+    const f = fixture(), id = submit(f, 'S001', change);
+    f.advance('2026-03-07T15:00:00Z');
+    assert.equal(get(f, 'S001').pending_change.status, 'pending', 'Time alone does not close a request');
+    rejects(f, () => decide(f, '2026-03-07T15:00:00Z', 'S001', id, 1), 'invalid_event', /The requested day, Thu, Mar 5, 2026, has passed; send a rejected decision instead\./);
+    // The carrier closes it with a rejection instead, and the plan is the one from before.
+    decide(f, '2026-03-07T15:00:00Z', 'S001', id, 1, 'rejected', 'The requested day has passed.');
+    const s = get(f, 'S001');
+    assert.deepEqual([s.pending_change, s.plan.revision, s.plan.mode, s.plan.delivery_date, s.estimated_delivery], [null, 1, 'home', '2026-03-04', '2026-03-04'], JSON.stringify(change));
+  }
+  // Through the last minute of the requested day (23:59 in Detroit, UTC-5) the carrier can still apply it; at midnight it cannot.
+  const onTheDay = fixture(), inTime = submit(onTheDay, 'S001', reschedule('2026-03-05'));
+  decide(onTheDay, '2026-03-06T04:59:00Z', 'S001', inTime, 1);
+  assert.deepEqual([get(onTheDay, 'S001').plan.delivery_date, get(onTheDay, 'S001').estimated_delivery], ['2026-03-05', '2026-03-05']);
+  const atMidnight = fixture(), late = submit(atMidnight, 'S001', reschedule('2026-03-05'));
+  rejects(atMidnight, () => decide(atMidnight, '2026-03-06T05:00:00Z', 'S001', late, 1), 'invalid_event', /has passed/);
+  // A request that names no day asks for the next available one, so nothing in it can pass.
+  const noDay = fixture(), open = submit(noDay, 'S001', {kind: 'address', address_id: 'addr-maya-work'});
+  decide(noDay, '2026-03-20T15:00:00Z', 'S001', open, 1);
+  assert.deepEqual([get(noDay, 'S001').plan.address_id, get(noDay, 'S001').plan.delivery_date], ['addr-maya-work', null]);
 });
 
 test('W1 hold: ending it resumes delivery but never delivers the parcel', () => {

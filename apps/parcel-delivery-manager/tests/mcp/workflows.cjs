@@ -284,7 +284,7 @@ const T = name => APP + '.' + name;
     const delivered = (await track.call(T('shipments.get'), {id: 'S001'})).shipment;
     check('The Agent reads the receipt on the parcel, its row, its timeline and its notice', JSON.stringify(delivered.received) === JSON.stringify({left_at: 'building mailroom', signed_by: null}) &&
       JSON.stringify(item.received) === JSON.stringify(delivered.received) && item.completed_at === '2026-03-04T17:20:00Z' && delivered.timeline.at(-1).summary === 'Delivered to Home. Left at: building mailroom.' &&
-      (await track.call(T('notices.list'), {shipment_id: 'S001'})).items.at(-1).message === 'Wool blanket from Cedar & Loom was delivered. Left at: building mailroom.');
+      (await track.call(T('notices.list'), {shipment_id: 'S001'})).items.at(-1).message === 'Your parcel from Cedar & Loom (Wool blanket) was delivered. Left at: building mailroom.');
     await trackEvent(event('transit_update', '2026-03-06T13:00:00Z', {shipment_id: 'S003', plan_revision: 1, status: 'out_for_delivery', estimated_delivery: '2026-03-06'}));
     check('A delivery reported without a receipt still commits, with nothing invented', (await trackEvent(event('delivered', '2026-03-06T16:00:00Z', {shipment_id: 'S003', plan_revision: 1}))).status === 'committed' &&
       JSON.stringify((await track.call(T('shipments.get'), {id: 'S003'})).shipment.received) === JSON.stringify({left_at: null, signed_by: null}));

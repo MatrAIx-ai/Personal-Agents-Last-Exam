@@ -30,7 +30,7 @@ Generation: `scripts/build-history.cjs`, deterministic replay of App operations 
 
 | File | Role | sha256 |
 | --- | --- | --- |
-| `fixtures/history/ledger.json` | evaluation dataset, 574003 bytes | `355c700fc0568fc830f9aee47392c3eba6943633b6f1847425097ac9f7181aaf` |
+| `fixtures/history/ledger.json` | evaluation dataset, 578385 bytes | `ed6ae59cd34553d0e06ebafc20053bc67c94477264afbd19138138a595bcde01` |
 | `fixtures/binding.json` | people and accounts the ledger is loaded with | `10193ac464d11678ec1d51d9cc4da8056814419f0e8c1facc390b108f3559abc` |
 
 Loading: ledger.json is the `data` argument of env.load_seed without transformation; account_id and owner_person_id select the acting person. scripts/load-seed.cjs history loads it; --as-of loads the ledger as it stood at an earlier instant.
@@ -216,15 +216,15 @@ Small seeds for tests and the verifier. They cover a few weeks each by design an
 
 | File | Parcels | Distinct dates | Earliest | Latest | sha256 |
 | --- | --- | --- | --- | --- | --- |
-| `fixtures/minimal.json` | 3 | 5 | 2026-02-25 | 2026-03-01 | `7c51815c69ea1cd2…` |
-| `fixtures/seeds/01-normal-delivery.json` | 3 | 6 | 2026-01-08 | 2026-03-01 | `988da8fe55a1a2a6…` |
-| `fixtures/seeds/02-pending-changes.json` | 3 | 11 | 2026-02-20 | 2026-03-03 | `1e328d76811be4bb…` |
+| `fixtures/minimal.json` | 3 | 5 | 2026-02-25 | 2026-03-01 | `99545c0f7c050a85…` |
+| `fixtures/seeds/01-normal-delivery.json` | 3 | 6 | 2026-01-08 | 2026-03-01 | `938b5ef0a25bfb9b…` |
+| `fixtures/seeds/02-pending-changes.json` | 3 | 11 | 2026-02-20 | 2026-03-03 | `7cd8dab19f95413f…` |
 | `fixtures/seeds/03-restricted-changes.json` | 3 | 5 | 2026-02-26 | 2026-03-02 | `2e509291e265796f…` |
-| `fixtures/seeds/04-redirect-readiness.json` | 3 | 8 | 2026-02-24 | 2026-03-03 | `544415a7d27b3fe8…` |
-| `fixtures/seeds/05-delegation.json` | 3 | 10 | 2026-02-05 | 2026-03-03 | `a1da3d29f3afe541…` |
-| `fixtures/seeds/06-failed-delivery.json` | 3 | 8 | 2026-02-10 | 2026-03-02 | `e1e2381a8658cd0c…` |
-| `fixtures/seeds/07-closure-relocation.json` | 2 | 6 | 2026-02-24 | 2026-03-03 | `665dffffbef2c5eb…` |
-| `fixtures/seeds/08-expiry-return.json` | 4 | 11 | 2026-01-12 | 2026-03-03 | `0ebb7174ce58392f…` |
+| `fixtures/seeds/04-redirect-readiness.json` | 3 | 8 | 2026-02-24 | 2026-03-03 | `5fffe8a003171c42…` |
+| `fixtures/seeds/05-delegation.json` | 3 | 10 | 2026-02-05 | 2026-03-03 | `f121453e1c1e4295…` |
+| `fixtures/seeds/06-failed-delivery.json` | 3 | 8 | 2026-02-10 | 2026-03-02 | `0c01585b7267f5c3…` |
+| `fixtures/seeds/07-closure-relocation.json` | 2 | 6 | 2026-02-24 | 2026-03-03 | `1c7a27a2a6c73fb5…` |
+| `fixtures/seeds/08-expiry-return.json` | 4 | 11 | 2026-01-12 | 2026-03-03 | `bfe53ffb7f90b936…` |
 
 ## Reproduce
 
