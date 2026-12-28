@@ -1,0 +1,111 @@
+{
+  "schema": "pale.brightpath-web-acceptance.v2",
+  "app": "brightpath-student-loans",
+  "implementation_revision": "714bf07c958e07b060c52aa03de4d7537627afb6",
+  "host_runtime": "1.6.0",
+  "node": "v23.7.0",
+  "browser": "141.0.7390.37",
+  "viewport": {
+    "desktop": "1440x1000",
+    "mobile": "390x844"
+  },
+  "synthetic_run": "brightpath-browser",
+  "synthetic_account": "brightpath-maya",
+  "passed": true,
+  "checks": [
+    "Dashboard loads App-owned portfolio controls",
+    "Dashboard uses user-facing loan names",
+    "Loan detail shows plan and servicer names instead of internal IDs",
+    "Plan comparison renders all six fictional policies",
+    "Comparison is read-only",
+    "Compare form uses named loan choices and dollar income",
+    "Save estimate commits through Agent MCP",
+    "Application form presents plan names and USD values",
+    "Browser creates a real application draft",
+    "Browser explicitly confirms and submits the selected plan",
+    "Reload retains the submitted application",
+    "Independent Infra event commits (committed: ok)",
+    "Stale GUI write reports conflict without false success",
+    "Event result appears after explicit refresh",
+    "Untrusted notice text is literal, never executable",
+    "Notice acknowledgement changes shared backend state",
+    "Cards do not inherit Notes 620px min-height",
+    "Direct browser management request is denied",
+    "No browser JavaScript errors",
+    "Narrow viewport has no horizontal overflow"
+  ],
+  "ordered_workflow_steps": [
+    {
+      "order": 1,
+      "screenshot": "implementation/01-dashboard.png",
+      "view": "Dashboard",
+      "start": "Synthetic borrower portfolio baseline",
+      "action": "Open Brightpath",
+      "expected": "Named loans, balances, status and a prominent comparison action",
+      "observed": "Eight named loan records and portfolio totals loaded from Agent MCP."
+    },
+    {
+      "order": 2,
+      "screenshot": "implementation/02-loan-detail.png",
+      "view": "Loan detail",
+      "start": "Dashboard loan list",
+      "action": "Select Direct Subsidized Loan ending 4101",
+      "expected": "Readable balance, plan, payment, servicer and history",
+      "observed": "Plan and loan names, USD values and preserved history are visible."
+    },
+    {
+      "order": 3,
+      "screenshot": "implementation/03-compare-results.png",
+      "view": "Compare plans",
+      "start": "Two named loans selected with $51,000 annual income",
+      "action": "Compare repayment options",
+      "expected": "Eligible and ineligible fictional plans with monthly and total USD estimates",
+      "observed": "Six plans show eligibility, tradeoffs, monthly payment, total, interest and end date; no state changed."
+    },
+    {
+      "order": 4,
+      "screenshot": "implementation/04-application-draft.png",
+      "view": "Applications",
+      "start": "Saved Horizon Income 20 estimate",
+      "action": "Create application draft",
+      "expected": "A draft with named loans and plan, ready for explicit review",
+      "observed": "Draft application-2ef1fefbdd6d47ae persisted at record version 1."
+    },
+    {
+      "order": 5,
+      "screenshot": "implementation/05-application-submitted-reload.png",
+      "view": "Applications",
+      "start": "Persisted draft",
+      "action": "Review and submit, then reload the page",
+      "expected": "Submitted status and selected plan survive reload",
+      "observed": "Submitted application and named plan reloaded from the shared backend state."
+    },
+    {
+      "order": 6,
+      "screenshot": "implementation/06-stale-conflict.png",
+      "view": "Applications",
+      "start": "Page holds the prior Core version while Infra commits an event",
+      "action": "Attempt to withdraw a processing application",
+      "expected": "Visible stale-version error and no false success",
+      "observed": "The conflict is visible and the application remains processing."
+    },
+    {
+      "order": 7,
+      "screenshot": "implementation/07-status-notices.png",
+      "view": "Status & notices",
+      "start": "Committed payment-failure event",
+      "action": "Open status and notices",
+      "expected": "Readable named-loan notice with next action",
+      "observed": "The event-created notice is visible and untrusted HTML remains literal text."
+    },
+    {
+      "order": 8,
+      "screenshot": "implementation/08-mobile-notices.png",
+      "view": "Status & notices · mobile",
+      "start": "Same persisted notice state",
+      "action": "Resize to 390 × 844",
+      "expected": "Readable single-column layout without horizontal scrolling",
+      "observed": "Navigation, cards and actions remain readable with no horizontal overflow."
+    }
+  ]
+}
