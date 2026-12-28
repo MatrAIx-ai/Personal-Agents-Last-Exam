@@ -11,20 +11,251 @@
   "labels": "evidence/data/labels.json",
   "kinds": [
     {
-      "kind": "breaches",
-      "path": "breaches",
+      "kind": "sites",
+      "path": "reference.sites",
       "id_field": "id",
-      "date_field": "reported_at",
+      "date_field": null,
       "public": true,
-      "identifying_fields": [
+      "catalogue": true,
+      "filters": [
+        "category"
+      ],
+      "distribution_fields": [
+        "category"
+      ],
+      "public_fields": [
+        "name",
+        "category",
+        "domain",
+        "login_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "breaches",
+      "path": "reference.breaches",
+      "id_field": "id",
+      "date_field": "added_date",
+      "public": true,
+      "catalogue": true,
+      "distribution_fields": [
+        "is_verified",
+        "is_sensitive",
+        "is_spam_list"
+      ],
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "licensed",
+      "picture_fields": [
+        "logo_path"
+      ],
+      "public_fields": [
         "name",
         "title",
-        "domain"
-      ]
+        "domain",
+        "description",
+        "logo_path",
+        "attribution",
+        "disclosure_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "two_step_directory",
+      "path": "reference.two_factor_directory",
+      "id_field": "domain",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "distribution_fields": [
+        "keywords"
+      ],
+      "text_fields": [
+        "notes"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "name",
+        "domain",
+        "url",
+        "documentation",
+        "recovery",
+        "notes",
+        "img"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "equivalent_domains",
+      "path": "reference.equivalent_domains",
+      "id_field": "type",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "public_fields": [
+        "id"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "plans",
+      "path": "reference.plans",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "time_sensitive": true,
+      "text_fields": [
+        "features"
+      ],
+      "text_policy": "facts-only",
+      "public_fields": [
+        "name"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "items",
+      "path": "items",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "a household's vault items and their secrets exist only inside its account",
+      "people": "invented",
+      "public_references": {
+        "login.uris[].uri": "sites.login_url",
+        "revisions[].content.login.uris[].uri": "sites.login_url"
+      }
+    },
+    {
+      "kind": "folders",
+      "path": "folders",
+      "id_field": "id",
+      "date_field": "revision_date",
+      "public": false,
+      "reason": "the account holder's own folders",
+      "people": "invented"
+    },
+    {
+      "kind": "sends",
+      "path": "sends",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Sends the account holder created, with their own texts and files",
+      "people": "invented"
+    },
+    {
+      "kind": "trusted_contacts",
+      "path": "emergency.trusted",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account holder's emergency access, as grantor or as someone's contact, exists only inside the account",
+      "people": "invented"
+    },
+    {
+      "kind": "granted_access",
+      "path": "emergency.granted",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account holder's emergency access, as grantor or as someone's contact, exists only inside the account",
+      "people": "invented",
+      "public_references": {
+        "vault_snapshot.items[].login.uris[].uri": "sites.login_url"
+      }
+    },
+    {
+      "kind": "organizations",
+      "path": "organizations",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the household's organization with its members, shared folders, groups, policies, billing and event logs",
+      "people": "invented"
+    },
+    {
+      "kind": "devices",
+      "path": "account.devices",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the account holder's own devices",
+      "people": "invented"
+    },
+    {
+      "kind": "generator_history",
+      "path": "generator.history",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "reason": "values the account holder generated",
+      "people": "invented"
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "reason": "messages to the account holder about the records above",
+      "people": "invented"
+    },
+    {
+      "kind": "breached_accounts",
+      "path": "exposure.breached_accounts",
+      "id_field": "account",
+      "date_field": null,
+      "public": false,
+      "reason": "which of the household's invented addresses are in which real breach",
+      "people": "invented"
+    },
+    {
+      "kind": "password_exposures",
+      "path": "exposure.password_exposures",
+      "id_field": "sha1",
+      "date_field": null,
+      "public": false,
+      "reason": "how often the household's invented passwords appear in Have I Been Pwned's password list",
+      "people": "invented"
     }
   ],
-  "selection": "Breach reports only; every other record kind is private and synthetic (record-kinds.md). The local collection is Have I Been Pwned's whole public list of breaches, saved once on 2026-12-14, and the saved page of each breach drawn into a dataset. The candidates in scripts/breach-candidates.json are the breaches that occurred on or after 2025-01-01 and were added to the list by the dataset clock, with a breach date no later than the local date they were added. Entries flagged fabricated, spam list, malware or stealer log are left out, as the plan says, and so are entries flagged sensitive or retired, which the list's owner keeps out of public searches or has withdrawn. Each household story has six or seven breach slots, each with a report month and whether it exposes passwords. scripts/generate-dataset.cjs fills each slot with the unused candidate nearest to that month that matches on passwords, with at most one breach per month in a dataset, no breach in two datasets and ties broken by the fixed seed. The seeds hold 19 breaches, 13 of them with passwords exposed. That is a larger share than among the candidates (23 of 139), because each story needs logins that a breach exposes.",
-  "note": "Sources (URL, licence, collection.collected_at) are declared once in contribution/dataset.json; this file refers to them by source_id. local_collection and leak_scan are written by collect_stats.py from the author's raw folder, which keeps the real site names and stays on her machine.",
+  "selection": "Each household's seed holds the real records that matter to it, chosen by scripts/dataset-sources.cjs from the raw folder and listed per household in scripts/dataset-sources.json. Sites: the ones its logins, its people's other accounts and the vaults it may view in an emergency belong to, 223 of the 300 collected (322 rows across the three seeds), with at least five rows per category across the seeds. Breaches: every Have I Been Pwned breach whose domain is one of those sites' domains or shares a Bitwarden global equivalent domain group with one, and the breaches of other services that the households' invented addresses are linked to, 53 of the 1062 listed (99 rows); an address is linked only when an account behind it is older than the breach. Breaches of the households' own sites are mostly verified and include the large, well-known breaches of popular services, so the seeds hold a larger share of verified breaches than the whole list. Two-step directory entries: the ones the Inactive two-step login report finds for the households' logins, so banking, retail, health, entertainment and government services are over-represented and cryptocurrency, hosting and domain services, which no household uses, are absent; 59 of the 1295 (106 rows). Every seed holds all 22 equivalent domain groups and all 5 plans. Every record keeps its fields as published.",
+  "product_counts": [
+    {
+      "kind": "sites",
+      "query": "Bitwarden publishes no list of sites; the count is the collected list of sites a Philadelphia household signs in to, each checked at its sign-in address",
+      "count": 300,
+      "captured": "2026-12-27"
+    },
+    {
+      "kind": "breaches",
+      "query": "Have I Been Pwned's public list of breaches, which the web vault's Data breach report reads",
+      "count": 1062,
+      "captured": "2026-12-14"
+    },
+    {
+      "kind": "two_step_directory",
+      "query": "2fa.directory's list of services with authenticator codes, which the web vault's Inactive two-step login report reads",
+      "count": 1295,
+      "captured": "2026-12-27"
+    },
+    {
+      "kind": "equivalent_domains",
+      "query": "Bitwarden's global equivalent domain groups, which Settings, Domain rules lists (bitwarden/server at 5b1d1c0b)",
+      "count": 22,
+      "captured": "2026-12-27"
+    },
+    {
+      "kind": "plans",
+      "query": "Bitwarden's plans on its personal and business pricing pages",
+      "count": 5,
+      "captured": "2026-12-27"
+    }
+  ],
+  "note": "Sources (URL, licence, collection.collected_at) are declared once in contribution/dataset.json; this file refers to them by source_id. local_collection, local_distributions and leak_scan are written by collect_stats.py from the author's raw folder and the parsed file scripts/dataset-sources.cjs writes there. The raw folder stays on the author's machine.",
   "clocks": {
     "data/evaluation/family/seed.json": "2026-12-31T18:00:00-05:00",
     "data/evaluation/roommates/seed.json": "2026-12-31T18:00:00-05:00",
@@ -32,17 +263,37 @@
   },
   "product_domains": [
     "bitwarden.com",
-    "bitwarden.eu",
-    "haveibeenpwned.com"
+    "bitwarden.eu"
   ],
+  "pictures": {
+    "policy": "The pages show each site's icon as Bitwarden's icon service serves it and each breach's logo as Have I Been Pwned publishes it, as the web vault and Have I Been Pwned show them; each picture is its owner's mark, and gui/public/site-icons/manifest.json records its source address and hash. No picture is part of a seed record; logo_path keeps the published address.",
+    "licence": "Owners' marks shown as published, not relicensed"
+  },
   "local_collection": [
+    {
+      "kind": "sites",
+      "records": 300,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 114850,
+      "raw_list_sha256": "61d36d93fdb945bdc4df0d670ca80490b2f268d2ab8d4b890e4c2505ad0fc66b",
+      "by_source": {
+        "sites-philadelphia": 300
+      },
+      "by_month": {
+        "2026-12": 300
+      },
+      "dates": [
+        "2026-12-27"
+      ]
+    },
     {
       "kind": "breaches",
       "records": 1062,
-      "pages": 20,
-      "raw_files": 20,
-      "raw_bytes": 24117199,
-      "raw_list_sha256": "3e1edee40702ae450bbfc2b810f9a5665129c5d99a25dedb8a5a9c7a8af10c74",
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 1146449,
+      "raw_list_sha256": "872688c4781f07796047442cdd7ca6c12cf681ac84a24118a3eb47d3c8910b9d",
       "by_source": {
         "hibp-breaches": 1062
       },
@@ -204,19 +455,181 @@
         "2026-12": 6
       },
       "dates": [
-        "2026-12-14",
-        "2026-12-16"
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "two_step_directory",
+      "records": 1295,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 263507,
+      "raw_list_sha256": "fcbd63a48808466901e13ce27c89e0c0cdb3519ec4f1b3a9ff29933b01f78d76",
+      "by_source": {
+        "2fa-directory": 1295
+      },
+      "by_month": {
+        "2026-12": 1295
+      },
+      "dates": [
+        "2026-12-27"
+      ]
+    },
+    {
+      "kind": "equivalent_domains",
+      "records": 22,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 5104,
+      "raw_list_sha256": "042de786c7f07e20cc4a2ce161e5e23832d418202ef02aa9249f47726afb6437",
+      "by_source": {
+        "bitwarden-server": 22
+      },
+      "by_month": {
+        "2026-12": 22
+      },
+      "dates": [
+        "2026-12-27"
+      ]
+    },
+    {
+      "kind": "plans",
+      "records": 5,
+      "pages": 2,
+      "raw_files": 2,
+      "raw_bytes": 1377471,
+      "raw_list_sha256": "463b2ed332912f3af80e16d6df9474c1538f2b74fbc6c2edaa21f0a4c8a06f9e",
+      "by_source": {
+        "bitwarden-pricing": 5
+      },
+      "by_month": {
+        "2026-12": 5
+      },
+      "dates": [
+        "2026-12-27"
       ]
     }
   ],
+  "local_distributions": {
+    "breaches": {
+      "is_verified": {
+        "True": 1020,
+        "False": 42
+      },
+      "is_sensitive": {
+        "False": 965,
+        "True": 97
+      },
+      "is_spam_list": {
+        "False": 1046,
+        "True": 16
+      }
+    },
+    "two_step_directory": {
+      "keywords": {
+        "['domains']": 53,
+        "['developer']": 111,
+        "['communication']": 43,
+        "['identity']": 16,
+        "['domains', 'hosting']": 9,
+        "['health']": 19,
+        "['other']": 93,
+        "['cryptocurrencies']": 119,
+        "['social']": 34,
+        "['iot']": 17,
+        "['finance']": 53,
+        "['hosting']": 74,
+        "['marketing']": 58,
+        "['legal']": 9,
+        "['gaming']": 59,
+        "['retail']": 29,
+        "['banking']": 23,
+        "['security']": 44,
+        "['payments']": 24,
+        "['backup']": 37,
+        "['creativity']": 15,
+        "['task']": 21,
+        "['cloud']": 35,
+        "['investing']": 23,
+        "['cloud', 'domains', 'hosting']": 2,
+        "['remote']": 17,
+        "['email']": 33,
+        "['cloud', 'developer', 'identity']": 1,
+        "['insurance']": 2,
+        "['betting']": 8,
+        "['investing', 'banking']": 3,
+        "['gaming', 'cryptocurrencies']": 1,
+        "['cryptocurrencies', 'investing']": 1,
+        "['travel']": 8,
+        "['universities']": 40,
+        "['crowdfunding']": 7,
+        "['government']": 20,
+        "['education']": 15,
+        "['social', 'marketing']": 1,
+        "['security', 'developer', 'domains']": 1,
+        "['cryptocurrencies', 'marketing']": 1,
+        "['payments', 'cryptocurrencies']": 1,
+        "['utilities']": 15,
+        "['crowdfunding', 'retail']": 2,
+        "['remote', 'iot', 'backup']": 1,
+        "['transport']": 5,
+        "['postal']": 7,
+        "['social', 'creativity']": 2,
+        "['hosting', 'domains']": 2,
+        "['entertainment']": 15,
+        "['entertainment', 'gaming', 'retail']": 1,
+        "['education', 'developer']": 1,
+        "['identity', 'security', 'vpn']": 1,
+        "['cloud', 'security']": 1,
+        "['marketing', 'legal']": 1,
+        "['backup', 'task']": 1,
+        "['marketing', 'communication']": 1,
+        "['communication', 'remote']": 1,
+        "['cloud', 'hosting']": 4,
+        "['vpn']": 10,
+        "['developer', 'marketing']": 1,
+        "['finance', 'insurance']": 3,
+        "['domains', 'cloud', 'hosting']": 1,
+        "['creativity', 'gaming']": 1,
+        "['tickets']": 4,
+        "['entertainment', 'social']": 1,
+        "['finance', 'investing']": 1,
+        "['communication', 'developer']": 2,
+        "['task', 'other']": 1,
+        "['social', 'gaming']": 1,
+        "['backup', 'security']": 1,
+        "['domains', 'cryptocurrencies']": 1,
+        "['developer', 'remote']": 1,
+        "['cloud', 'backup']": 1,
+        "['banking', 'finance', 'payments']": 1,
+        "['cryptocurrencies', 'banking']": 1,
+        "['hosting', 'cloud']": 2,
+        "['email', 'backup', 'vpn', 'identity']": 1,
+        "['cloud', 'developer']": 1,
+        "['developer', 'security']": 2,
+        "['crowdfunding', 'investing']": 1,
+        "['iot', 'retail']": 1,
+        "['developer', 'gaming']": 1,
+        "['developer', 'remote', 'security']": 1,
+        "['hosting', 'payments']": 1,
+        "['developer', 'identity']": 1,
+        "['marketing', 'tickets']": 1,
+        "['hosting', 'security', 'vpn']": 1,
+        "['security', 'education']": 1,
+        "['food']": 1,
+        "['cryptocurrencies', 'domains']": 1,
+        "['finance', 'payments']": 1,
+        "['government', 'transport']": 1,
+        "['banking', 'finance', 'investing']": 1,
+        "['backup', 'creativity']": 1,
+        "['communication', 'email', 'marketing', 'remote']": 1
+      }
+    }
+  },
   "leak_scan": {
-    "run_at": "2026-12-16",
-    "terms": 2440,
+    "run_at": "2026-12-27",
+    "terms": 0,
     "hits": 0,
-    "covers": [
-      "domain",
-      "name",
-      "title"
-    ]
+    "covers": []
   }
 }

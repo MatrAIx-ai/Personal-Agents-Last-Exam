@@ -4,9 +4,9 @@ These are the three evaluation datasets. Each is a seed with its binding, clock 
 
 | Dataset | Household | Account holder | Organization | Items | Real sites | Real breaches | Distinct dates |
 | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: |
-| `family/` | A family of four in South Philadelphia with a 16-year-old | Lauren Castillo | Castillo Family, Families plan | 131 | 120 | 34 | 332 |
-| `roommates/` | Three roommates in West Philadelphia; Noah moves out in August 2026 and Leah moves in | Jordan Ellis | Example Avenue House, Families plan | 103 | 99 | 35 | 316 |
-| `alone/` | Daniel Reyes lives alone in Fishtown with one trusted emergency contact and runs a design studio | Daniel Reyes | Reyes Design Studio, Enterprise plan | 109 | 92 | 30 | 552 |
+| `family/` | A family of four in South Philadelphia with a 16-year-old | Lauren Castillo | Castillo Family, Families plan | 137 | 126 | 34 | 324 |
+| `roommates/` | Three roommates in West Philadelphia; Noah moves out in August 2026 and Leah moves in | Jordan Ellis | Example Avenue House, Families plan | 104 | 100 | 35 | 318 |
+| `alone/` | Daniel Reyes lives alone in Fishtown with one trusted emergency contact and runs a design studio | Daniel Reyes | Reyes Design Studio, Enterprise plan | 113 | 96 | 30 | 544 |
 
 `index.json` holds the exact counts, sizes and hashes, the real records each seed carries, and every emergency access request with when it started, opened and closed.
 

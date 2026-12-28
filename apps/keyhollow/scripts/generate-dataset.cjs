@@ -132,6 +132,13 @@ function build(spec) {
         if (!groups.has(raw.pw)) groups.set(raw.pw, r.pick(SHORT_WORDS)[0].toUpperCase() + r.chars(CODE.toLowerCase().replace(/[^a-z]/g, ''), 3) + r.chars('23456789', 2) + r.pick(['!', '#', '$']) + r.chars(CODE, 4));
         p.password = groups.get(raw.pw);
       } else p.password = strong();
+      // A hash whose digits read as a ten-digit telephone number would trip the real-data
+      // check's contact scan, so such a password is drawn again.
+      while (raw.exposed && /(^|\D)1?\d{10}(\D|$)/.test(kc.sha1Hex(p.password))) {
+        const old = p.password;
+        p.password = raw.pw === 'weak' ? weak() : raw.pw?.startsWith('reuse:') ? old.slice(0, -4) + r.chars(CODE, 4) : strong();
+        if (raw.pw?.startsWith('reuse:')) groups.set(raw.pw, p.password);
+      }
       if (raw.exposed) exposures.set(p.password, raw.exposed);
       p.totp = raw.totp ? totpKey() : null;
     }
