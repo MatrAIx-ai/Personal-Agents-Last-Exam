@@ -1,12 +1,12 @@
 {
   "schema": "parcel-delivery-manager.web-acceptance.v2",
-  "checked_at": "2026-12-28T08:39:17.044Z",
+  "checked_at": "2026-12-28T21:40:38.289Z",
   "app_id": "parcel-delivery-manager",
   "app_version": "0.4.0",
   "runtime_version": "1.6.0",
   "node": "v22.24.0",
   "browser": "chromium 159.0.8154.112",
-  "package_sha256": "4f0a7a72d4982cbc04b4e5762001e93612b480f4bbf6644db8531876013e1901",
+  "package_sha256": "9f81e6392c3695734a60962bc4df1e63a542ab3a33e061b9354c35c86a9a0c1a",
   "checks": [
     "Shared Web Host serves the App-owned page from the package registry",
     "The page is the App's own document: its stylesheet, controller and pictures come from the package, nothing from the Host's shared shell or another origin",
@@ -163,6 +163,15 @@
     "Seed 08 at 390px: the \"Deadline passed\" tag stays inside its card and no page scrolls sideways",
     "Seed 02 at 390px: on Change requests a tag keeps its height beside a title that wraps",
     "Seed 05 at 390px: on Collectors every tag keeps its height and nothing runs off the side",
+    "Past its pickup deadline a parcel says the deadline passed and that it can no longer be collected, and no longer says to bring the pass",
+    "After a failed delivery, once the time to choose has ended the page says so and no longer asks for a choice",
+    "A parcel whose estimated day has passed is late, never \"arriving yesterday\"",
+    "A cutoff that is behind is said in the past",
+    "Out for delivery with no day announced says that, not \"to be scheduled\"",
+    "While a hold lasts the page says until when; from its last day on it says the hold ended, with no \"Deadline passed\"",
+    "A request still waiting after the day it asked for cannot be applied; the carrier declines it and the plan stays as it was",
+    "Infra loads names written as one very long word",
+    "A very long word breaks onto the next line: no page scrolls sideways at 1360 px or at 390 px",
     "No script error or content-security violation in any run",
     "Package files are unchanged by the run"
   ],
@@ -1342,7 +1351,7 @@
     {
       "run": "recipient",
       "address": "/requests",
-      "control": "a \"Pickup at Quay Street depot counter Cancelled Prescription g\"",
+      "control": "a \"Pickup at Quay Street depot counter Withdrawn Prescription g\"",
       "effect": "opens /track/S003"
     },
     {
@@ -1468,7 +1477,7 @@
     {
       "run": "recipient",
       "address": "/notices",
-      "control": "a \"Ready for pickup Mar 1, 2026, 10:00 AM Two paperback books f\"",
+      "control": "a \"Ready for pickup Mar 1, 2026, 10:00 AM Your parcel from Brig\"",
       "effect": "opens /track/S002"
     },
     {
@@ -2031,7 +2040,12 @@
     "review-replace-7-replacement-names-the-person.png",
     "review-narrow-expiry-8-narrow-deadline-passed.png",
     "review-narrow-requests-8-narrow-change-requests.png",
-    "review-replace-8-narrow-collectors.png"
+    "review-replace-8-narrow-collectors.png",
+    "passed-pickup-passed-pickup-deadline.png",
+    "passed-choice-passed-time-to-choose.png",
+    "late-late-estimate.png",
+    "hold-ended-hold-ended.png",
+    "late-long-word-narrow.png"
   ],
   "passed": true
 }
