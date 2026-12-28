@@ -1510,7 +1510,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       await page.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
       check('G3 a Save refused as stale because its alert was deleted elsewhere reads again and shows Not found; the status line says nothing was saved only after the redraw',
         r.status === 'committed' && x.nf === 1 && x.title === 'Not found · Tallyhorn' && x.code === 'gone' && x.status === GONE_NOT_SAVED
-        && seen.includes('notfound|' + GONE_NOT_SAVED) && !seen.includes('page|' + GONE_NOT_SAVED) && !seen.some(t => /now shows the current state/.test(t)));
+        && seen.includes('notfound|' + GONE_NOT_SAVED) && !seen.includes('page|' + GONE_NOT_SAVED) && !seen.some(t => /shows the current state/.test(t)));
       return seen.join(' → ');
     });
     // A refused write, or a write made, whose re-read then fails: the status line shows only what is true, never "The
@@ -1538,7 +1538,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       const after2 = {mia: await count(page, '[data-alert="Miami Heat game_final"]'), status: await text(page, '#status')};
       await page.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
       check('G3 a write refused as stale whose re-read fails shows only the read\'s failure, never "The page now shows the current state", and the page was not redrawn',
-        r.status === 'committed' && x.code === 'http_500' && x.status === 'Tallyhorn could not answer that request just now. Try again.' && !seen.some(t => /now shows the current state|Something changed since/.test(t))
+        r.status === 'committed' && x.code === 'http_500' && x.status === 'Tallyhorn could not answer that request just now. Try again.' && !seen.some(t => /shows the current state|Something changed since/.test(t))
         && x.mia === 0 && x.chi === 1 && after2.mia === 1 && after2.status === 'Up to date.');
       return seen.join(' → ') + '; after Refresh: the Miami Heat alert shows';
     });
@@ -2713,6 +2713,663 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         chosen === '' && JSON.stringify(w7After) === JSON.stringify(w7Before) && w8.bench.includes('Dario Venn') && w8.slots.G1 === null);
       return 'Week 7 opened with Gunnar Ilves\'s Move "' + chosen + '"; week 7 ' + (JSON.stringify(w7After) === JSON.stringify(w7Before) ? 'unchanged' : 'changed') + '; week 8 G1 ' + (w8.slots.G1 || 'empty') + ', Dario Venn ' + (w8.bench.includes('Dario Venn') ? 'on the bench' : 'not on the bench') + '.';
     });
+    // Where to watch lists live broadcasts only. The Utah game is postponed only between its postponement (Tuesday
+    // 2:15 pm Pacific) and its move to Friday (6:40 pm), so this runs at 3:00 pm on Tuesday 1 December.
+    await step(rp, 'Infra resets the run and applies the week\'s events up to 3:00 pm Pacific on Tuesday 1 December, after the Utah game is postponed and before it is moved. Open Where to watch for Sunday 29 November and for Thursday 3 December, and the game pages.',
+      'Every game of Sunday 29 November says "This game has ended. Where to watch lists live broadcasts only." and the postponed Jazz–Trail Blazers game says "This game is postponed; it has no broadcasts until it is rescheduled.", word for word as on their game pages; the other games of Thursday say whether Ines\'s services can show them.', async () => {
+      await reset();
+      await rr.until('2026-12-01T15:00:00-08:00');
+      const verdicts = () => rp.locator('[data-watch-game]').evaluateAll(xs => xs.map(x => [x.dataset.watchGame, x.querySelector('[data-watch-verdict]')?.textContent ?? null]));
+      const {games: sundayGames} = await rr.read('tallyhorn.games.list', {date: '2026-11-29', limit: 100}), {games: thursdayGames} = await rr.read('tallyhorn.games.list', {date: '2026-12-03', limit: 100});
+      const u = (await rr.read('tallyhorn.watch.options', {game_id: UTAH})).games[0];
+      await go(rp, '#/watch/2026-11-29');
+      const sunday = await verdicts();
+      await go(rp, '#/game/' + LAST_SUNDAY);
+      const sundayPage = await text(rp, '[data-watch-verdict]');
+      await go(rp, '#/watch/2026-12-03');
+      const thursday = await verdicts(), utah = thursday.find(([n]) => n === 'Utah Jazz at Portland Trail Blazers');
+      await go(rp, '#/game/' + UTAH);
+      const utahPage = await text(rp, '[data-watch-verdict]');
+      check('Where to watch gives the game page\'s reason for an ended and a postponed game: ' + JSON.stringify({sunday: [...new Set(sunday.map(([, v]) => v))], sundayPage, utah: utah && utah[1], utahPage}),
+        sundayGames.length > 0 && sundayGames.every(g => g.status === 'final') && sunday.length === sundayGames.length && sundayPage === 'This game has ended. Where to watch lists live broadcasts only.'
+        && sunday.every(([, v]) => v === sundayPage) && u.options === 'postponed' && thursdayGames.some(g => g.game_id === UTAH && g.status === 'postponed') && thursday.length === thursdayGames.length
+        && utahPage === 'This game is postponed; it has no broadcasts until it is rescheduled.' && utah && utah[1] === utahPage
+        && thursday.length > 1 && thursday.filter(x => x !== utah).every(([, v]) => v === 'Your services can show it.' || v === 'None of your services can show it.'));
+      return 'Sunday 29 November, ' + sunday.length + ' games: "' + [...new Set(sunday.map(([, v]) => v))].join('" / "') + '"; game page: "' + sundayPage + '". Thursday 3 December, ' + thursday.length + ' games; Utah Jazz at Portland Trail Blazers: "' + (utah && utah[1]) + '"; game page: "' + utahPage + '".';
+    });
+    // Enter on a choice in a dialog runs the dialog's check and leaves it open; only the dialog's buttons answer it.
+    await step(rp, 'Infra resets the run and moves the clock to 7:30 pm Pacific on 30 November; Glass Cleaners offers two players for one bench player (1 drop needed). Click Accept on it and press Enter on the first drop choice with nothing ticked; then tick it with the Space key and press Enter; then click Accept offer.',
+      'With nothing ticked, Enter keeps the dialog open with "Choose 1 player to drop."; with one ticked, Enter keeps it open with "Nothing has been sent yet. Choose Accept offer to go ahead."; neither sends anything, and the offer stays pending. Accept offer then accepts it with that drop.', async () => {
+      await reset();
+      await rr.advance('2026-12-01T03:30:00Z');
+      const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players, theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players.filter(p => !(p.slot && p.locked));
+      await rr.apply({event_id: 'enter-accept-offer', at: '2026-12-01T03:31:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-enter', proposer_team_id: 'ft-glass-cleaners',
+        recipient_team_id: 'ft-alder-street', proposer_player_ids: theirs.slice(1, 3).map(p => p.player_id), recipient_player_ids: [mine.find(p => !p.slot).player_id], expires_at: '2026-12-03T03:30:00Z'}});
+      let sent = 0;
+      const responds = q => { if (new URL(q.url()).pathname === '/api/call' && q.postDataJSON().name === 'tallyhorn.fantasy.trades.respond') sent++; };
+      rp.on('request', responds);
+      await go(rp, '#/trades');
+      await rp.click('[data-key="to-glass-enter"] [data-action=accept]');
+      await rp.waitForSelector('dialog[open]');
+      const first = rp.locator('dialog [data-drop-pick=accept-drop] input').first(), dropped = await first.getAttribute('value');
+      await first.focus(); await rp.keyboard.press('Enter'); await rp.waitForTimeout(300);
+      const dialogNow = () => rp.evaluate(() => ({open: document.querySelector('dialog').open, why: document.querySelector('dialog [data-dialog-error]')?.textContent || ''}));
+      const offerNow = async () => (await rr.read('tallyhorn.fantasy.trades.list', {})).offers.find(o => o.offer_id === 'to-glass-enter');
+      const none = await dialogNow(), sentNone = sent;
+      await soft(first.press('Space', {timeout: 3000})); await soft(first.press('Enter', {timeout: 3000})); await rp.waitForTimeout(300);
+      const one = await dialogNow(), sentOne = sent, before = await offerNow();
+      await soft(rp.click('dialog [data-action=dialog-ok]', {timeout: 3000}));
+      if (one.open) await soft(statusIs(rp, 'Offer accepted.'));
+      rp.off('request', responds);
+      const said = await text(rp, '#status'), done = await offerNow();
+      check('Enter on a drop choice in the Accept dialog runs its check, and never closes the dialog or accepts the offer: with none ticked ' + JSON.stringify(none) + ', with one ticked ' + JSON.stringify(one) + ' (' + sentOne + ' sent, the offer ' + before?.status + '); Accept offer then says "' + said + '"',
+        none.open && none.why === 'Choose 1 player to drop.' && sentNone === 0 && one.open && one.why === 'Nothing has been sent yet. Choose Accept offer to go ahead.' && sentOne === 0 && before?.status === 'pending'
+        && sent === 1 && said === 'Offer accepted. The players have changed teams.' && done?.status === 'completed' && done.recipient_drops.map(p => p.player_id).join() === dropped);
+      return 'Enter with none ticked: the dialog ' + (none.open ? 'stays open' : 'closed') + ', "' + none.why + '", ' + sentNone + ' sent; Enter with one ticked: the dialog ' + (one.open ? 'stays open' : 'closed') + ', "' + one.why + '", ' + sentOne + ' sent, the offer ' + before?.status
+        + '; Accept offer: ' + said + ' Over MCP the offer is ' + (done ? done.status : 'missing') + ', dropping ' + (done ? done.recipient_drops.map(p => p.name).join(', ') : 'nobody') + '.';
+    });
+    // A save refused because something changed keeps each choice whose saved value is unchanged; a field changed elsewhere
+    // shows the new value and is named; the status line says which.
+    await step(rp, 'Infra resets the run. On Settings, choose the Denver time zone and tick a service; the assistant sets the time zone to Chicago; click Save settings, then again. On an alert\'s edit panel choose Close game, the Boston Celtics and 9 points; the assistant changes that alert\'s team to the Denver Nuggets; click Save, then again. On My Team choose UTIL1 for Dario Venn; the assistant adds an alert; click Move; then the assistant moves him to UTIL1 itself; click Move.',
+      'Settings: the first Save is refused, the time zone shows Chicago and is named, the service stays ticked, and the second Save saves the service with Chicago. The alert: the team shows the Denver Nuggets and is named, Close game and 9 stay, and the second Save saves them. My Team: the first Move is refused and UTIL1 stays chosen, with a sentence that says so; the second is refused and names the choice as no longer offered, as he is in UTIL1 already. Nothing is saved by a refused Save.', async () => {
+      await reset();
+      const START = 'Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved.', OTHERS = ' Your other choices are kept, and the rest of the page shows the current state; try again.';
+      const value = sel => rp.evaluate(s => { const f = document.querySelector(s); return f ? (f.type === 'checkbox' ? f.checked : f.value) : null; }, sel);
+      let n = 0;
+      const assistant = async (name, args) => { const r = await rr.agent.call(name, {...args, expected_version: await rr.version(), request_id: 'field-by-field-' + (++n)}); assert.equal(r.status, 'committed', JSON.stringify(r)); };
+      const saveRefused = async sel => { const before = await renders(rp); await rp.click(sel); await after(rp, before); await refused(rp, 'stale_version'); return text(rp, '#status'); };
+      // Settings.
+      await go(rp, '#/settings');
+      const was = (await rr.read('tallyhorn.account.get')).account, service = await rp.$eval('[data-services] input[name=service]:not(:checked)', i => i.value), box = '[data-services] input[name=service][value="' + service + '"]';
+      await rp.selectOption('select[name=time_zone]', 'America/Denver'); await rp.check(box);
+      await assistant('tallyhorn.account.update', {id: was.account_id, patch: {time_zone: 'America/Chicago'}});
+      const settings = {said: await saveRefused('[data-action=save-settings]'), zone: await value('select[name=time_zone]'), service: await value(box)};
+      const held = (await rr.read('tallyhorn.account.get')).account.services.some(x => x.service_id === service);
+      await rp.click('[data-action=save-settings]'); await soft(statusIs(rp, 'Settings saved.'));
+      const saved = (await rr.read('tallyhorn.account.get')).account;
+      check('A refused Save on Settings shows the time zone changed elsewhere, names it, and keeps the service ticked: ' + JSON.stringify(settings),
+        was.time_zone === 'America/Los_Angeles' && settings.said === START + ' “Time zone” was changed elsewhere and now shows the saved value, not your choice.' + OTHERS && settings.zone === 'America/Chicago' && settings.service === true && !held
+        && saved.time_zone === 'America/Chicago' && saved.services.some(x => x.service_id === service));
+      // An alert's edit panel.
+      const alert = (await rr.read('tallyhorn.alerts.list')).alerts.find(x => x.kind !== 'close_game' && !['tm-bos', 'tm-den'].includes(x.team.team_id)), form = '#alert-edit-form ';
+      const alertNow = async () => { const x = (await rr.read('tallyhorn.alerts.list')).alerts.find(y => y.alert_id === alert.alert_id); return [x.kind, x.team.team_id, x.margin].join('/'); };
+      await go(rp, '#/alerts/' + alert.alert_id);
+      await rp.selectOption(form + 'select[name=kind]', 'close_game'); await rp.selectOption(form + 'select[name=team_id]', 'tm-bos'); await rp.fill(form + 'input[name=margin]', '9');
+      await assistant('tallyhorn.alerts.update', {id: alert.alert_id, patch: {team_id: 'tm-den'}});
+      const panel = {said: await saveRefused(form + '[data-action=save-alert]'), shown: [await value(form + 'select[name=kind]'), await value(form + 'select[name=team_id]'), await value(form + 'input[name=margin]')].join('/'), stored: await alertNow()};
+      await rp.click(form + '[data-action=save-alert]'); await soft(statusIs(rp, 'Alert updated.'));
+      const stored = await alertNow();
+      check('A refused Save on an alert\'s panel shows the team changed elsewhere, names it, and keeps the kind and the margin: ' + JSON.stringify(panel) + ', then saved ' + stored,
+        panel.said === START + ' “Team” was changed elsewhere and now shows the saved value, not your choice.' + OTHERS && panel.shown === 'close_game/tm-den/9' && panel.stored === alert.kind + '/tm-den/' + (alert.margin ?? '') && stored === 'close_game/tm-den/9');
+      // My Team, where a choice is an action and has no saved value.
+      const row = 'tr[data-player="Dario Venn"] ';
+      await go(rp, '#/team');
+      await rp.selectOption(row + 'select[name=move]', 'UTIL1');
+      await assistant('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-uta'});
+      const unrelated = {said: await saveRefused(row + '[data-action=move]'), chosen: await value(row + 'select[name=move]')};
+      const {lineup} = await rr.read('tallyhorn.fantasy.lineup.get');
+      const from = lineup.slots.find(x => x.player?.name === 'Dario Venn');
+      await assistant('tallyhorn.fantasy.lineup.set', {id: lineup.lineup_id, patch: {[from.slot]: null, UTIL1: from.player.player_id}});
+      const moved = {said: await saveRefused(row + '[data-action=move]'), chosen: await value(row + 'select[name=move]')};
+      check('A refused Move says that the choice is kept when it is, and names it when the page no longer offers it: ' + JSON.stringify({unrelated, moved}),
+        unrelated.said === START + ' What you have chosen here is kept, and the rest of the page shows the current state; try again.' && unrelated.chosen === 'UTIL1'
+        && moved.said === START + ' “Move Dario Venn to UTIL1” is no longer offered and was not kept. The page now shows the current state; try again.' && moved.chosen === '');
+      return 'Settings: ' + settings.said + ' Shown: ' + settings.zone + ', the service ' + (settings.service ? 'ticked' : 'not ticked') + '; after the second Save: ' + saved.time_zone + ', the service ' + (saved.services.some(x => x.service_id === service) ? 'held' : 'missing')
+        + '. Alert: ' + panel.said + ' Shown: ' + panel.shown + '; after the second Save: ' + stored + '. My Team: ' + unrelated.said + ' Chosen: ' + unrelated.chosen + '. Then: ' + moved.said + ' Chosen: "' + moved.chosen + '".';
+    });
+    // Choices survive any number of refusals in a row, and one that is no longer offered is named.
+    await step(rp, 'Infra resets the run; Glass Cleaners offers three players for one bench player (2 drops needed). On Settings, the new alert form, an alert\'s edit panel, My Team, the trade form and the Accept dialog in turn: make choices, and save three times, the assistant adding an alert before the first and the second. Then Infra resets the run, the same offer comes again, and the assistant drops a player who is chosen: as a drop on Players, as a drop in the Accept dialog, and as a player to give in the trade form; save each once.',
+      'On each of the six, both refused saves keep every choice, say so and save nothing, and the third save goes through with those choices. A chosen player who has gone is named on the status line ("“Drop <player>” is no longer offered and was not kept."), and the other choices stay.', async () => {
+      const START = 'Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved.', KEPT = START + ' What you have chosen here is kept, and the rest of the page shows the current state; try again.';
+      const OTHERS = ' Your other choices are kept, and the rest of the page shows the current state; try again.', CURRENT = ' The page now shows the current state; try again.';
+      let n = 0, offer = null;
+      const others = ['tm-uta', 'tm-sas', 'tm-orl', 'tm-was', 'tm-cha', 'tm-det', 'tm-ind', 'tm-mil', 'tm-okc', 'tm-hou', 'tm-dal', 'tm-mem'];
+      const assistant = async (name, args) => { const r = await rr.agent.call(name, {...args, expected_version: await rr.version(), request_id: 'refused-twice-' + (++n)}); assert.equal(r.status, 'committed', JSON.stringify(r)); };
+      const unrelated = () => assistant('tallyhorn.alerts.create', {kind: 'game_start', team_id: others.shift()});
+      const start = async id => {
+        await reset();
+        const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players, theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players;
+        await rr.advance('2026-11-30T20:05:00Z');
+        offer = {id, gives: mine.find(p => !p.slot), gets: theirs.slice(0, 3), theirs, mine};
+        await rr.apply({event_id: id + '-event', at: '2026-11-30T20:06:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: id, proposer_team_id: 'ft-glass-cleaners', recipient_team_id: 'ft-alder-street',
+          proposer_player_ids: offer.gets.map(p => p.player_id), recipient_player_ids: [offer.gives.player_id], expires_at: '2026-12-02T20:00:00Z'}});
+      };
+      const chosenIn = scope => rp.evaluate(s => [...document.querySelectorAll(s + ' input, ' + s + ' select')].filter(f => (f.type === 'checkbox' ? f.checked : f.value)).map(f => (f.type === 'checkbox' ? f.getAttribute('aria-label') : f.name + '=' + f.value)).join(', '), scope);
+      const refusedSave = async save => { const before = await renders(rp); await save(); await soft(after(rp, before)); await soft(refused(rp, 'stale_version')); return text(rp, '#status'); };
+      const faults = [], notes = [];
+      // choose, save (a click, or the dialog), what is chosen, the words of the save that goes through, and its record.
+      const twice = async (where, {choose, save, chosen, done, record}) => {
+        await choose();
+        const picked = await chosen(), was = await record();
+        for (const k of [1, 2]) {
+          await unrelated();
+          const said = await refusedSave(save), now = await chosen();
+          if (said !== KEPT) faults.push(where + ', refusal ' + k + ' says "' + said + '"');
+          if (now !== picked) faults.push(where + ', refusal ' + k + ' shows "' + now + '" for "' + picked + '"');
+          if ((await record()) !== was) faults.push(where + ', refusal ' + k + ' saved something');
+        }
+        await save(); await soft(rp.waitForFunction(t => document.querySelector('#status').textContent.startsWith(t) && document.querySelector('#app').getAttribute('aria-busy') === 'false', done, {timeout: 15000}));
+        const said = await text(rp, '#status'), end = await record();
+        if (!said.startsWith(done) || end === was) faults.push(where + ', third save: "' + said + '", ' + end);
+        notes.push(where + ' [' + picked + ']: ' + said + ' ' + end);
+      };
+      const alertsNow = async kind => (await rr.read('tallyhorn.alerts.list')).alerts.filter(x => x.kind === kind).map(x => x.team.name + ' ' + x.margin).sort().join(', ');
+      const openDialog = async id => { await rp.click('[data-key="' + id + '"] [data-action=accept]'); await rp.waitForSelector('dialog[open]'); };
+      await start('to-glass-twice');
+      await go(rp, '#/settings');
+      const service = await rp.$eval('[data-services] input[name=service]:not(:checked)', i => i.value);
+      await twice('Settings', {choose: async () => { await rp.selectOption('select[name=time_zone]', 'America/Denver'); await rp.check('[data-services] input[value="' + service + '"]'); }, save: () => rp.click('[data-action=save-settings]'),
+        chosen: () => chosenIn('[data-settings]'), done: 'Settings saved.', record: async () => { const x = (await rr.read('tallyhorn.account.get')).account; return x.time_zone + ', ' + x.services.length + ' services'; }});
+      await go(rp, '#/alerts');
+      const add = '[data-alert-form=new] ';
+      await twice('New alert', {choose: async () => { await rp.selectOption(add + 'select[name=kind]', 'close_game'); await rp.selectOption(add + 'select[name=team_id]', 'tm-bos'); await rp.fill(add + 'input[name=margin]', '7'); }, save: () => rp.click('[data-action=add-alert]'),
+        chosen: () => chosenIn(add), done: 'Alert added.', record: () => alertsNow('close_game')});
+      const alert = (await rr.read('tallyhorn.alerts.list')).alerts.find(x => x.kind === 'game_final'), edit = '#alert-edit-form ';
+      await go(rp, '#/alerts/' + alert.alert_id);
+      await twice('Edit panel', {choose: async () => { await rp.selectOption(edit + 'select[name=kind]', 'close_game'); await rp.selectOption(edit + 'select[name=team_id]', 'tm-den'); await rp.fill(edit + 'input[name=margin]', '9'); }, save: () => rp.click('[data-action=save-alert]'),
+        chosen: () => chosenIn(edit), done: 'Alert updated.', record: () => alertsNow('close_game')});
+      await go(rp, '#/team');
+      await twice('My Team', {choose: () => rp.selectOption('tr[data-player="Dario Venn"] select[name=move]', 'UTIL1'), save: () => rp.click('tr[data-player="Dario Venn"] [data-action=move]'),
+        chosen: () => chosenIn('[data-lineup]'), done: 'Lineup saved.', record: async () => 'UTIL1 ' + (await lineupOf(rr)).slots.UTIL1});
+      const starters = offer.mine.filter(p => p.slot && p.name !== 'Dario Venn');
+      await go(rp, '#/trades/ft-glass-cleaners');
+      await twice('Trade offer', {choose: async () => { await rp.check('input[aria-label="Give ' + starters[0].name + '"]'); for (const p of offer.theirs.slice(3, 5)) await rp.check('input[aria-label="Get ' + p.name + '"]'); await rp.check('[data-propose-drops] input[aria-label="Drop ' + starters[1].name + '"]'); },
+        save: () => rp.click('[data-action=propose]'), chosen: () => chosenIn('[data-propose]'), done: 'Offer sent.',
+        record: async () => (await rr.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers.map(o => o.proposer_gives.length + ' for ' + o.recipient_gives.length + ', dropping ' + o.proposer_drops.map(p => p.name).join()).join('; ') || 'no offer'});
+      // The dialog closes with each save, so what it shows is read by opening it again.
+      await go(rp, '#/trades');
+      const inDialog = async () => { if (!(await rp.evaluate(() => document.querySelector('dialog').open))) await openDialog(offer.id); return chosenIn('dialog'); };
+      await twice('Accept dialog', {choose: async () => { await openDialog(offer.id); for (const p of [starters[2], starters[3]]) await rp.check('dialog input[aria-label="Drop ' + p.name + '"]'); }, save: () => rp.click('dialog [data-action=dialog-ok]'),
+        chosen: inDialog, done: 'Offer accepted.', record: async () => { const o = (await rr.read('tallyhorn.fantasy.trades.list', {})).offers.find(x => x.offer_id === offer.id); return o.status + ', dropping ' + o.recipient_drops.map(p => p.name).sort().join(' and '); }});
+      if (await rp.evaluate(() => document.querySelector('dialog').open)) await rp.keyboard.press('Escape');
+      // A chosen player who has gone is named.
+      await start('to-glass-gone');
+      const [first, second, third] = starters, drop = p => assistant('tallyhorn.fantasy.roster.drop', {id: p.player_id});
+      const named = async (where, wanted, save, others) => { const said = await refusedSave(save); if (said !== START + wanted + (others ? OTHERS : CURRENT)) faults.push(where + ': "' + said + '"'); notes.push(where + ': ' + said); };
+      await go(rp, '#/players');
+      const free = await rp.getAttribute('[data-available] tr[data-fantasy-status=free_agent]', 'data-player'), row = 'tr[data-player="' + free + '"] ';
+      await rp.selectOption(row + 'select[name=drop]', first.player_id);
+      await drop(first);
+      await named('Players', ' “Drop ' + first.name + ' for ' + free + '” is no longer offered and was not kept.', () => rp.click(row + '[data-action=add]'), false);
+      await start('to-glass-gone-2');
+      await go(rp, '#/trades');
+      await openDialog(offer.id);
+      for (const p of [first, second]) await rp.check('dialog input[aria-label="Drop ' + p.name + '"]');
+      await drop(first);
+      await named('Accept dialog', ' “Drop ' + first.name + '” is no longer offered and was not kept.', () => rp.click('dialog [data-action=dialog-ok]'), true);
+      const reopened = await inDialog();
+      if (reopened !== 'Drop ' + second.name) faults.push('Accept dialog opened again shows "' + reopened + '"');
+      await rp.click('dialog [data-action=dialog-cancel]');
+      const cancelled = await inDialog();
+      if (cancelled !== '') faults.push('Accept dialog after Cancel shows "' + cancelled + '"');
+      await rp.click('dialog [data-action=dialog-cancel]');
+      await go(rp, '#/trades/ft-glass-cleaners');
+      await rp.check('input[aria-label="Give ' + third.name + '"]'); await rp.check('input[aria-label="Get ' + offer.theirs[3].name + '"]');
+      await drop(third);
+      await named('Trade offer', ' “Give ' + third.name + '” is no longer offered and was not kept.', () => rp.click('[data-action=propose]'), true);
+      check('Two refused saves in a row keep every choice on Settings, a new alert, an alert\'s panel, My Team, a trade offer and the Accept dialog, and the third save goes through; a chosen player who has gone is named; wrong: ' + (faults.slice(0, 4).join(' / ') || 'none'), faults.length === 0);
+      return notes.join(' | ');
+    });
+    // Words typed in the Players search box and not searched yet wait in the box while its lists and pages are followed.
+    await step(rp, 'Infra resets the run. On Players › All players type "venn" without searching; click Next, then On waivers, then On waivers again, then All players; then click Search. Type "dar" without searching, open Scores and come back to Players.',
+      'After Next, On waivers and On waivers again the box still says "venn" and the list is not searched (page 2 of all players, then the whole waivers list). Search then lists Dario Venn, with "venn" in the address. After Scores the box is empty.', async () => {
+      await reset();
+      const now = async () => ({hash: await rp.evaluate(() => location.hash), box: await rp.inputValue('input[name=query]'), showing: await rp.locator('.showing').allInnerTexts().then(x => x.join())});
+      await go(rp, '#/players/waivers');
+      const plain = await now();
+      await go(rp, '#/players/all');
+      await rp.fill('input[name=query]', 'venn');
+      await click(rp, '[data-action=next-page]');
+      const next = await now();
+      await click(rp, '#page .tabs a:has-text("On waivers")');
+      const waivers = await now();
+      await click(rp, '#page .tabs a:has-text("On waivers")');
+      const again = await now();
+      await click(rp, '#page .tabs a:has-text("All players")');
+      await rp.click('form[role=search] button[type=submit]');
+      await soft(rp.waitForFunction(() => document.querySelector('#app').dataset.rendered === '#/players/all/1/venn' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 15000}));
+      const searched = await now(), found = await rp.locator('[data-available] tr[data-player]').evaluateAll(xs => xs.map(x => x.dataset.player));
+      await rp.fill('input[name=query]', 'dar');
+      await click(rp, '.th-nav a[href="#/scores"]');
+      await click(rp, '.th-nav a[href="#/players"]');
+      const back = await now();
+      check('Words typed on Players and not searched stay in the box, not applied, over Next and a list tab; Search applies them, and leaving the page empties the box: ' + JSON.stringify({next, waivers, again, searched, back}),
+        next.hash === '#/players/all/2' && next.box === 'venn' && /^Showing 51–100 of /.test(next.showing) && waivers.hash === '#/players/waivers/1' && waivers.box === 'venn' && waivers.showing === plain.showing && plain.box === ''
+        && again.hash === waivers.hash && again.box === 'venn' && again.showing === plain.showing && searched.hash === '#/players/all/1/venn' && searched.box === 'venn' && found.includes('Dario Venn') && found.length < 50 && back.hash === '#/players' && back.box === '');
+      return 'Next: ' + next.hash + ', box "' + next.box + '", ' + next.showing + '; On waivers: ' + waivers.hash + ', box "' + waivers.box + '", ' + waivers.showing + '; again: box "' + again.box + '"; Search: ' + searched.hash + ', ' + found.join(', ') + '; back from Scores: box "' + back.box + '".';
+    });
+    // A decided offer's card gives each player's season average and injury status as they are now, and says so.
+    await step(rp, 'Infra resets the run; Glass Cleaners offers a player for a bench player. Open Trades and Past offers at 1360 and 390 px.',
+      'On every past offer each player\'s line says "season average now <average> FPTS", and an injured player\'s badge ends in "now", with the values trades.list gives; the pending offers say neither. The page does not scroll sideways at either width.', async () => {
+      await reset();
+      const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players.filter(p => !p.slot), theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players;
+      await rr.advance('2026-11-30T20:05:00Z');
+      await rr.apply({event_id: 'decided-labels-incoming', at: '2026-11-30T20:06:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-labels', proposer_team_id: 'ft-glass-cleaners',
+        recipient_team_id: 'ft-alder-street', proposer_player_ids: [theirs[0].player_id], recipient_player_ids: [mine[0].player_id], expires_at: '2026-12-02T20:00:00Z'}});
+      const {offers} = await rr.read('tallyhorn.fantasy.trades.list'), one = x => (Math.round(x * 10) / 10).toFixed(1), word = x => x.charAt(0).toUpperCase() + x.slice(1);
+      const expected = o => { const past = o.status !== 'pending'; return [...o.proposer_gives, ...o.recipient_gives, ...o.proposer_drops, ...o.recipient_drops]
+        .map(p => p.name + '|' + (past ? 'season average now ' : '') + (p.season.fantasy_points == null ? '–' : one(p.season.fantasy_points)) + ' FPTS|' + (p.injury_status === 'active' ? '' : word(p.injury_status) + (past ? ' now' : ''))).sort().join('; '); };
+      const seen = {};
+      for (const [w, viewport] of [[1360, DESKTOP], [390, PHONE]]) {
+        await rp.setViewportSize(viewport);
+        await go(rp, '#/trades');
+        await rp.locator('details > summary', {hasText: 'Past offers'}).click();
+        seen[w] = await rp.evaluate(() => ({wide: document.documentElement.scrollWidth > window.innerWidth + 1, cards: Object.fromEntries([...document.querySelectorAll('[data-offer]')].map(c => [c.dataset.key,
+          [...c.querySelectorAll('.sides .row')].map(x => x.querySelector('.plink').textContent + '|' + x.querySelector('.muted').textContent.split(' · ').pop() + '|' + (x.querySelector('.badge')?.textContent || '')).sort().join('; ')]))}));
+      }
+      await rp.locator('details [data-offer]').first().evaluate(n => n.scrollIntoView({block: 'center'}));
+      const past = offers.filter(o => o.status !== 'pending'), injured = past.filter(o => expected(o).includes(' now;') || / now$/.test(expected(o)));
+      const wrong = [1360, 390].flatMap(w => offers.filter(o => seen[w].cards[o.offer_id] !== expected(o)).map(o => w + ' px ' + o.status + ': "' + seen[w].cards[o.offer_id] + '" for "' + expected(o) + '"'));
+      await rp.setViewportSize(DESKTOP);
+      check('Every past offer labels its players\' season averages and injuries as current, and a pending one does not (' + past.length + ' past, ' + (offers.length - past.length) + ' pending, ' + injured.length + ' past with an injured player); wrong: ' + (wrong.slice(0, 3).join(' / ') || 'none'),
+        past.length > 0 && past.length < offers.length && injured.length > 0 && wrong.length === 0 && !seen[1360].wide && !seen[390].wide);
+      return past.length + ' past offers and ' + (offers.length - past.length) + ' pending at 1360 and 390 px; for example ' + expected(injured[0] || past[0]) + '; a pending one: ' + expected(offers.find(o => o.status === 'pending')) + '.';
+    });
+    // What the page says and keeps after a refusal, each step at 1360 and 390 px.
+    const REFUSED = 'Something changed since this page was loaded (a game update, the assistant, another window or time passing), so nothing was saved.', KEPT_ALL = ' What you have chosen here is kept, and the rest of the page shows the current state; try again.';
+    const KEPT_OTHERS = ' Your other choices are kept, and the rest of the page shows the current state; try again.', NONE_KEPT = ' The page now shows the current state; try again.';
+    let byAssistant = 0;
+    const assistantDoes = async (name, args) => { const r = await rr.agent.call(name, {...args, expected_version: await rr.version(), request_id: 'after-refusal-' + (++byAssistant)}); assert.equal(r.status, 'committed', JSON.stringify(r)); return r.receipt.object_id; };
+    const saveIsRefused = async sel => { const n = await renders(rp); await rp.click(sel); await soft(after(rp, n)); await soft(refused(rp, 'stale_version')); return text(rp, '#status'); };
+    const fieldNow = sel => rp.evaluate(s => { const f = document.querySelector(s); return f ? (f.type === 'checkbox' ? f.checked : f.value) : null; }, sel);
+    const accountNow = async () => (await rr.read('tallyhorn.account.get')).account;
+    // Glass Cleaners offers players for one bench player: with three, 2 drops are needed.
+    const glassOffer = async (id, from = 0, n = 3, expires = '2026-12-02T20:00:00Z') => {
+      const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players, theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players;
+      await rr.advance('2026-11-30T20:05:00Z');
+      await rr.apply({event_id: id + '-' + from + '-event', at: '2026-11-30T20:06:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: id, proposer_team_id: 'ft-glass-cleaners', recipient_team_id: 'ft-alder-street',
+        proposer_player_ids: theirs.slice(from, from + n).map(p => p.player_id), recipient_player_ids: [mine.find(p => !p.slot).player_id], expires_at: expires}});
+      return mine.filter(p => p.slot && p.name !== 'Dario Venn');
+    };
+    const openAccept = async id => { await rp.click('[data-key="' + id + '"] [data-action=accept]'); await rp.waitForSelector('dialog[open]'); };
+    const tickDrops = async ps => { for (const p of ps) await rp.check('dialog input[aria-label="Drop ' + p.name + '"]'); };
+    const ticksNow = () => rp.evaluate(() => [...document.querySelectorAll('dialog input:checked')].map(i => i.getAttribute('aria-label')).join(', '));
+    const DIALOG_OK = 'dialog [data-action=dialog-ok]', DIALOG_CANCEL = 'dialog [data-action=dialog-cancel]', SAVE_ALERT = '#alert-edit-form [data-action=save-alert]';
+    // Whether a sentence and the control used are inside the window, with nothing over them.
+    const look = (line, control) => rp.evaluate(([line, control]) => {
+      const at = n => { const r = n.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, x: r.left + r.width / 2, y: r.top + r.height / 2}; }, inside = r => r.top >= -0.5 && r.bottom <= innerHeight + 0.5;
+      const uncovered = n => { const r = at(n), hit = document.elementFromPoint(r.x, r.y); return !!hit && (n === hit || n.contains(hit)); };
+      const s = [...document.querySelectorAll(line)].find(n => n.textContent), c = document.querySelector(control);
+      return !s ? 'no sentence' : !inside(at(s)) ? 'the sentence is off screen (' + Math.round(at(s).top) + ')' : !uncovered(s) ? 'the sentence is covered' : !c ? 'no control' : !inside(at(c)) ? 'the control is off screen' : !uncovered(c) ? 'the control is covered' : 'in view';
+    }, [line, control]);
+    // Runs a step's body at both widths, and names what was wrong at each.
+    const atBoth = async (name, body) => {
+      const wrong = [], seen = [];
+      for (const [w, viewport] of [[1360, DESKTOP], [390, PHONE]]) {
+        await rp.setViewportSize(viewport); await reset(); await go(rp, '#/scores');
+        const expect = (what, got, want) => { if (got !== want) wrong.push(w + ' px, ' + what + ': ' + JSON.stringify(got) + ' for ' + JSON.stringify(want)); };
+        seen.push(w + ' px: ' + await body(expect, w));
+        expect('sideways scroll', await rp.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false);
+      }
+      await rp.setViewportSize(DESKTOP);
+      check(name + '; wrong: ' + (wrong.slice(0, 5).join(' / ') || 'none'), wrong.length === 0);
+      return seen.join(' ');
+    };
+    await step(rp, 'At 1360 and 390 px: type 8 in the margin of a close-game alert\'s panel; the assistant makes it a Final score alert; click Save twice. Do it for an alert with a margin of 5 and for one with 12.',
+      'The first Save is refused and says that the margin was not kept, as the alert is no longer a close-game alert; the panel shows Final score and no margin. The second Save leaves it a Final score alert.', () =>
+      atBoth('A margin typed for an alert that is no longer a close-game alert is said not to be kept, whatever the margin was', async expect => {
+        let said = '';
+        for (const [team, margin] of [['tm-uta', 5], ['tm-sas', 12]]) {
+          const id = await assistantDoes('tallyhorn.alerts.create', {kind: 'close_game', team_id: team, margin});
+          await go(rp, '#/alerts/' + id);
+          await rp.fill('#alert-edit-form input[name=margin]', '8');
+          await assistantDoes('tallyhorn.alerts.update', {id, patch: {kind: 'game_final', margin: null}});
+          said = await saveIsRefused(SAVE_ALERT);
+          expect('margin ' + margin + ', the line', said, REFUSED + ' “Margin” was not kept: the alert is no longer a close-game alert.' + NONE_KEPT);
+          expect('margin ' + margin + ', the panel', await fieldNow('#alert-edit-form select[name=kind]') + ', margin ' + (await rp.isVisible('#alert-edit-form input[name=margin]') ? 'shown' : 'not shown'), 'game_final, margin not shown');
+          await rp.click(SAVE_ALERT); await soft(statusIs(rp, 'Alert updated.'));
+          const x = (await rr.read('tallyhorn.alerts.list')).alerts.find(y => y.alert_id === id);
+          expect('margin ' + margin + ', stored', x.kind + ' ' + x.margin, 'game_final null');
+        }
+        return said;
+      }));
+    await step(rp, 'At 1360 and 390 px, with the background check running: a Save on Settings is refused with Tokyo chosen, which the assistant had saved too; the assistant then saves Kolkata; wait 7 s and Save. Then tick two drops in the Accept dialog; it is refused; the assistant drops one of the two; wait 7 s, open the dialog and accept.',
+      'In both waits nothing on the page changes. The next Save then names what was lost: the time zone, and the player who has gone; the other drop stays ticked.', () =>
+      atBoth('A choice said to be kept stays while the page waits, and is named by the next refusal when it was lost', async expect => {
+        const {account_id: id} = await accountNow();
+        await go(rp, '#/settings');
+        await rp.selectOption('select[name=time_zone]', 'Asia/Tokyo');
+        await assistantDoes('tallyhorn.account.update', {id, patch: {time_zone: 'Asia/Tokyo'}});
+        expect('Settings, first refusal', await saveIsRefused('[data-action=save-settings]'), REFUSED + KEPT_ALL);
+        await assistantDoes('tallyhorn.account.update', {id, patch: {time_zone: 'Asia/Kolkata'}});
+        await rp.waitForTimeout(7000);
+        expect('Settings, after 7 s', await fieldNow('select[name=time_zone]') + ' ' + await text(rp, '#status'), 'Asia/Tokyo ' + REFUSED + KEPT_ALL);
+        const zone = await saveIsRefused('[data-action=save-settings]');
+        expect('Settings, second refusal', zone + ' ' + await fieldNow('select[name=time_zone]'), REFUSED + ' “Time zone” was changed elsewhere and now shows the saved value, not your choice.' + NONE_KEPT + ' Asia/Kolkata');
+        const [x, y] = await glassOffer('to-glass-wait');
+        await go(rp, '#/trades');
+        await openAccept('to-glass-wait'); await tickDrops([x, y]);
+        await assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-uta'});
+        expect('Accept, first refusal', await saveIsRefused(DIALOG_OK), REFUSED + KEPT_ALL);
+        await assistantDoes('tallyhorn.fantasy.roster.drop', {id: x.player_id});
+        await rp.waitForTimeout(7000);
+        expect('Accept, the line after 7 s', await text(rp, '#status'), REFUSED + KEPT_ALL);
+        await openAccept('to-glass-wait');
+        expect('Accept, the ticks after 7 s', await ticksNow(), 'Drop ' + x.name + ', Drop ' + y.name);
+        const drop = await saveIsRefused(DIALOG_OK);
+        expect('Accept, second refusal', drop, REFUSED + ' “Drop ' + x.name + '” is no longer offered and was not kept.' + KEPT_OTHERS);
+        await openAccept('to-glass-wait');
+        expect('Accept, the ticks after it', await ticksNow(), 'Drop ' + y.name);
+        await rp.click(DIALOG_CANCEL);
+        return zone + ' ' + drop;
+      }));
+    await step(rp, 'At 1360 and 390 px: open Players searched for "venn", empty the box and click All players, then Free agents; type "dar" and click All players.',
+      'The emptied box shows "venn" again, as the list is still searched for it, and the page says "Players matching “venn”."; "dar" stays in the box, with the same sentence.', () =>
+      atBoth('An emptied search box never hides the words that filter the list', async expect => {
+        const now = async () => await rp.evaluate(() => location.hash) + ', box "' + await rp.inputValue('input[name=query]') + '", ' + (await rp.locator('[data-searched]').allInnerTexts()).join();
+        const tab = name => click(rp, '#page .tabs a:has-text("' + name + '")');
+        await go(rp, '#/players/all/1/venn');
+        await rp.fill('input[name=query]', ''); await tab('All players');
+        expect('the current tab', await now(), '#/players/all/1/venn, box "venn", Players matching “venn”.');
+        await rp.fill('input[name=query]', ''); await tab('Free agents');
+        expect('another tab', await now(), '#/players/free_agent/1/venn, box "venn", Players matching “venn”.');
+        await rp.fill('input[name=query]', 'dar'); await tab('All players');
+        const end = await now();
+        expect('unsent words', end, '#/players/all/1/venn, box "dar", Players matching “venn”.');
+        return end;
+      }));
+    await step(rp, 'At 1360 and 390 px: in the Accept dialog, press Enter with too few drops ticked, then tick one. Accept is refused with two ticked; Infra resets the run and an offer with the same name but other players comes; Accept is refused again. Accept an offer that has expired meanwhile. On Settings, Save is refused while the list of teams cannot be read.',
+      'The dialog\'s sentence goes when a tick changes. The ticks never appear on the other offer: the line says the offer was made again. For the expired one it says that the offer has expired. A favourite team that could not be read "could not be shown just now", never "no longer offered".', () =>
+      atBoth('Drops ticked for one offer stay with that offer, an offer that has gone is said to have gone, and an unread list is not called no longer offered', async expect => {
+        let [x, y] = await glassOffer('to-glass-same');
+        await go(rp, '#/trades');
+        await openAccept('to-glass-same');
+        await rp.locator('dialog input').first().press('Enter');
+        const why = () => rp.evaluate(() => document.querySelector('dialog [data-dialog-error]').textContent);
+        expect('after Enter', await why(), 'Choose 2 players to drop.');
+        await tickDrops([x, y]);
+        expect('after a tick', await why(), '');
+        await assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-uta'});
+        await saveIsRefused(DIALOG_OK);
+        await reset(); await glassOffer('to-glass-same', 3);
+        await openAccept('to-glass-same');
+        const other = await saveIsRefused(DIALOG_OK);
+        expect('another offer with that name', other, REFUSED + ' The offer from Glass Cleaners was made again, so the players ticked to drop were not kept.' + NONE_KEPT);
+        await openAccept('to-glass-same');
+        expect('its ticks', await ticksNow(), '');
+        await rp.click(DIALOG_CANCEL);
+        await reset(); [x, y] = await glassOffer('to-glass-late', 0, 3, '2026-11-30T21:00:00Z');
+        await go(rp, '#/trades');
+        await openAccept('to-glass-late'); await tickDrops([x, y]);
+        await rr.advance('2026-11-30T21:05:00Z');
+        const late = await saveIsRefused(DIALOG_OK);
+        expect('an expired offer', late, REFUSED + ' The offer from Glass Cleaners has expired, so the players ticked to drop were not kept.' + NONE_KEPT);
+        await go(rp, '#/settings');
+        const team = await rp.$eval('[data-favorites] input:not(:checked)', i => i.getAttribute('aria-label'));
+        await rp.check('[data-favorites] input[aria-label="' + team + '"]');
+        await assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-sas'});
+        rp.expected.push(/status of 500/);
+        const plant = async route => { if (route.request().postDataJSON().name !== 'tallyhorn.league.get') return route.continue(); planted.set(route.request(), 'an HTTP 500 planted by the test'); return route.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'planted'})}); };
+        await rp.route('**/api/call', plant);
+        const unread = await saveIsRefused('[data-action=save-settings]');
+        await rp.unroute('**/api/call', plant);
+        expect('an unread list', unread, REFUSED + ' “' + team + '” could not be shown just now and was not kept.' + NONE_KEPT);
+        return other + ' ' + late + ' ' + unread;
+      }));
+    await step(rp, 'At 1360 and 390 px, scrolled down to the control each time: a Save on Settings, Add alert, a Move on My Team, Send offer and Accept offer are each refused; Send offer is also clicked with nobody ticked.',
+      'After each click the sentence is on screen, not covered by anything, with the control used in view below it; it is announced once.', () =>
+      atBoth('A refusal is on screen after the click, uncovered, with its control in view, and is announced once', async expect => {
+        const stay = [];
+        // Every live region's text, as it changes: the refusal must come once.
+        const listen = () => rp.evaluate(start => { const said = window.__said = []; window.__saidWatch?.disconnect();
+          window.__saidWatch = new MutationObserver(ms => { for (const n of new Set(ms.map(m => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('[role=status], [role=alert]')).filter(Boolean))) if (n.isConnected && n.getAttribute('aria-live') !== 'off' && n.textContent.startsWith(start)) said.push(n.textContent); });
+          window.__saidWatch.observe(document.querySelector('#app'), {childList: true, characterData: true, subtree: true}); }, REFUSED);
+        const teams = ['tm-uta', 'tm-sas', 'tm-orl', 'tm-was', 'tm-cha'];
+        const one = async (where, hash, prepare, control, press = control) => {
+          await go(rp, hash); await prepare();
+          await assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: teams.shift()});
+          await rp.evaluate(s => document.querySelector(s).scrollIntoView({block: 'end'}), control);
+          if (press !== control) { await openAccept('to-glass-view'); await tickDrops(drops.slice(0, 2)); }
+          await listen();
+          await saveIsRefused(press);
+          const seen = await look('#status', control), times = await rp.evaluate(() => window.__said.length);
+          expect(where, seen, 'in view'); expect(where + ', announced', times, 1);
+          stay.push(where + ' ' + seen);
+        };
+        const drops = await glassOffer('to-glass-view');
+        await one('Settings', '#/settings', () => rp.selectOption('select[name=time_zone]', 'America/Denver'), '[data-action=save-settings]');
+        await one('Add alert', '#/alerts', () => rp.selectOption('[data-alert-form=new] select[name=team_id]', 'tm-bos'), '[data-action=add-alert]');
+        const bench = (await lineupOf(rr)).bench, last = bench[bench.length - 1], row = 'tr[data-player="' + last + '"] ';
+        await one('My Team', '#/team', async () => { const to = await rp.$$eval(row + 'select[name=move] option', os => os.map(o => o.value).find(Boolean)); await rp.selectOption(row + 'select[name=move]', to); }, row + '[data-action=move]');
+        await one('Send offer', '#/trades/ft-glass-cleaners', async () => { await rp.locator('[data-propose] input[name=give]').first().check(); await rp.locator('[data-propose] input[name=get]').last().check(); }, '[data-action=propose]');
+        await one('Accept offer', '#/trades', async () => {}, '[data-key="to-glass-view"] [data-action=accept]', DIALOG_OK);
+        await go(rp, '#/scores'); await go(rp, '#/trades');
+        await rp.evaluate(() => document.querySelector('[data-action=propose]').scrollIntoView({block: 'end'}));
+        await rp.click('[data-action=propose]');
+        const local = await look('#status', '[data-action=propose]') + (await rp.getAttribute('#status', 'data-code') === 'choose_players' ? '' : ', not its own words');
+        expect('Send offer with nobody ticked', local, 'in view');
+        return stay.join(', ') + ', Send offer with nobody ticked ' + local + '.';
+      }));
+    await step(rp, 'At 1360 and 390 px, each button scrolled to the bottom or the top of the window first: Add and Claim on Players, Drop on My Team, Move up and Cancel claim on Claims, Reject and Cancel offer on Trades, Turn off on Settings, Delete on Alerts and, on Wednesday, Show result on Tuesday\'s game are each refused, as something changed; Add is also refused for a full roster, and Reject then goes through.',
+      'After each refusal the sentence is on screen, not covered by anything, with the button in view, until the next action. "Offer rejected." is not pinned to the window.', () =>
+      atBoth('A refused button outside a form shows its sentence on screen, uncovered, with the button in view, and a success is not pinned', async expect => {
+        const seen = [], pinned = () => rp.evaluate(() => getComputedStyle(document.querySelector('#status')).position === 'sticky');
+        let n = 0;
+        const press = async (sel, confirm) => { await rp.evaluate(([s, block]) => document.querySelector(s).scrollIntoView({block}), [sel, n % 2 ? 'start' : 'end']); await rp.click(sel); if (confirm) await rp.click(DIALOG_OK); };
+        const one = async (where, hash, sel, {confirm = false, prepare = null} = {}) => {
+          // The background check is paused, so that it does not draw the change before the click.
+          await go(rp, hash); await rp.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; }); if (prepare) await prepare();
+          n++; await rr.advance(new Date(Date.parse(await rr.now()) + 1000).toISOString());
+          const before = await renders(rp);
+          await press(sel, confirm); await soft(after(rp, before)); await soft(refused(rp, 'stale_version'));
+          const got = await look('#status', sel) + (await rp.getAttribute('#status', 'data-code') === 'stale_version' ? '' : ', not refused');
+          expect(where, got, 'in view'); expect(where + ', pinned', await pinned(), true);
+          seen.push(where + ' ' + got);
+        };
+        const bench = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players.filter(p => !p.slot), theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players;
+        await glassOffer('to-glass-button', 0, 1);
+        const own = await assistantDoes('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: [bench[1].player_id], get_player_ids: [theirs[1].player_id]});
+        const free = (await rr.read('tallyhorn.players.search', {fantasy_status: 'free_agent', limit: 50})).players.at(-1).player_id, add = '[data-key="' + free + '"] [data-action=add]';
+        const wanted = (await rr.read('tallyhorn.players.search', {fantasy_status: 'waivers', limit: 50})).players.map(p => p.player_id);
+        const pickDrop = id => () => rp.selectOption('[data-key="' + id + '"] select[name=drop]', {index: 1});
+        await one('Add', '#/players', add, {prepare: pickDrop(free), confirm: false});
+        await one('Claim', '#/players/waivers', '[data-key="' + wanted[0] + '"] [data-action=claim]', {prepare: pickDrop(wanted[0])});
+        const pendingClaims = async () => (await rr.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims;
+        for (const [i, id] of wanted.entries()) if (!(await pendingClaims()).some(c => c.add_player.player_id === id)) await assistantDoes('tallyhorn.fantasy.claims.create', {player_id: id, drop_player_id: bench[i].player_id});
+        const second = (await pendingClaims()).find(c => c.rank === 2).claim_id;
+        await one('Move up', '#/claims', '[data-key="' + second + '"] [data-action=claim-up]');
+        await one('Cancel claim', '#/claims', '[data-key="' + second + '"] [data-action=cancel-claim]', {confirm: true});
+        const lineup = (await rr.read('tallyhorn.fantasy.lineup.get')).lineup;
+        await one('Drop', '#/team', '[data-key="' + lineup.lineup_id + ':' + lineup.bench.at(-1).player_id + '"] [data-action=drop]', {confirm: true});
+        await one('Cancel offer', '#/trades', '[data-key="' + own + '"] [data-action=cancel-offer]', {confirm: true});
+        await one('Turn off', '#/settings', '[data-action=toggle-spoiler]');
+        const alert = (await rr.read('tallyhorn.alerts.list')).alerts.at(-1);
+        await one('Delete', '#/alerts', '[data-key="' + alert.alert_id + '"] [data-action=delete-alert]', {confirm: true});
+        // Refused for its own reason: the page is not read again.
+        await go(rp, '#/players');
+        await press(add); await soft(refused(rp, 'roster_full'));
+        const full = await look('#status', add) + ', ' + await rp.getAttribute('#status', 'data-code');
+        expect('Add with a full roster', full, 'in view, roster_full');
+        await one('Reject', '#/trades', '[data-key="to-glass-button"] [data-action=reject]');
+        await rp.click('[data-key="to-glass-button"] [data-action=reject]'); await soft(statusIs(rp, 'Offer rejected.'));
+        const said = await text(rp, '#status');
+        await rp.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+        expect('Reject again', said + (await pinned() ? ' pinned' : ''), 'Offer rejected.');
+        // Tuesday's Trail Blazers game, final and hidden by spoiler mode.
+        await rr.until('2026-12-02T08:00:00-08:00');
+        await one('Show result', '#/game/' + HIDDEN, '[data-action=show-result]');
+        return seen.join(', ') + '; Add with a full roster ' + full + '; then "' + said + '".';
+      }));
+    await step(rp, 'At 1360 and 390 px, each after a refused save on the same page: Move with no slot chosen; Send offer with nobody ticked, 7 players to give, a drop missing and 2 drops for 1; a margin of 0; search words with no letter, and 201 characters; Accept with too few drops ticked. On Alerts, Add alert gets no proper answer and Delete is opened. On Scores, after a Refresh that fails, a day out of range. Then a Move goes through; Search for nothing after a refused search.',
+      'Each time the new sentence is on screen, uncovered, with its control in view, and the earlier one is gone. "Lineup saved." takes the place of a refusal and is not pinned. The last Search clears its message. The failure with no proper answer stays while the dialog is open.', () =>
+      atBoth('What the page\'s own checks say, and a success, take the place of an earlier refusal', async expect => {
+        const seen = [], teams = ['tm-uta', 'tm-sas', 'tm-orl', 'tm-was', 'tm-cha', 'tm-bos', 'tm-bkn', 'tm-chi', 'tm-den', 'tm-det'];
+        const refuse = async sel => { await assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: teams.shift()}); return saveIsRefused(sel); };
+        const says = async (what, control, want, line = '#status') => {
+          const got = await look(line, control) + ': ' + await text(rp, line), old = await rp.evaluate(s => [...document.querySelectorAll('#status, .inline-error')].some(n => n.textContent.startsWith(s)), REFUSED);
+          expect(what, got + (old ? ' (the refusal still shows)' : ''), 'in view: ' + want); seen.push(what);
+        };
+        const bench = (await lineupOf(rr)).bench, row = 'tr[data-player="' + bench[bench.length - 1] + '"] ', slot = row + 'select[name=move]', MOVE = row + '[data-action=move]', SEND = '[data-action=propose]';
+        await go(rp, '#/team');
+        const to = await rp.$$eval(slot + ' option', os => os.map(o => o.value).find(Boolean));
+        await rp.selectOption(slot, to); await refuse(MOVE);
+        await rp.selectOption(slot, ''); await rp.click(MOVE);
+        await says('Move', MOVE, 'Choose where to move ' + bench[bench.length - 1] + ' first.');
+        await rp.selectOption(slot, to); await refuse(MOVE);
+        await rp.click(MOVE); await soft(rp.waitForFunction(() => document.querySelector('#status').textContent.startsWith('Lineup saved.')));
+        const saved = await rp.evaluate(() => ({pinned: getComputedStyle(document.querySelector('#status')).position === 'sticky', boxes: [...document.querySelectorAll('#page .inline-error')].map(n => n.textContent).join('')}));
+        expect('a success after a refusal', (await text(rp, '#status')).slice(0, 13) + ' ' + JSON.stringify(saved), 'Lineup saved. {"pinned":false,"boxes":""}');
+        const tick = async (name, k) => { for (const i of await rp.$$('[data-propose] input[name=' + name + ']')) if (await i.isChecked() !== (k-- > 0)) await i.click(); };
+        await go(rp, '#/trades/ft-glass-cleaners');
+        await tick('give', 1); await tick('get', 1); await refuse(SEND);
+        await tick('give', 0); await tick('get', 0); await rp.click(SEND);
+        await says('nobody ticked', SEND, 'Tick at least one player to give or to get first.');
+        await tick('give', 1); await tick('get', 1); await refuse(SEND);
+        await tick('give', 7); await rp.click(SEND);
+        await says('7 to give', SEND, 'An offer can move at most 6 players each way. Untick 1 player to give first.');
+        await tick('give', 1); await refuse(SEND);
+        await tick('get', 2); await rp.click(SEND);
+        await says('a drop missing', SEND, 'With this trade your roster would have 13 players, and the most is 12. Tick 1 player to drop first.');
+        await tick('get', 1); await refuse(SEND);
+        await tick('get', 2); await tick('propose-drop', 2); await rp.click(SEND);
+        await says('2 drops for 1', SEND, 'This trade needs 1 player dropped. Untick 1 player first.');
+        const ADD = '[data-action=add-alert]', add = '[data-alert-form=new] ';
+        await go(rp, '#/alerts');
+        await rp.selectOption(add + 'select[name=kind]', 'close_game'); await refuse(ADD);
+        await rp.fill(add + 'input[name=margin]', '0'); await rp.click(ADD);
+        await says('a margin of 0', ADD, 'The margin must be a whole number of points from 1 to 30.');
+        const free = (await rr.read('tallyhorn.players.search', {fantasy_status: 'free_agent', limit: 1})).players[0].player_id, FREE = '[data-key="' + free + '"] ', BOX = 'input[name=query]';
+        for (const [what, words, want] of [['bare search words', '?!', 'Search words need a letter or a digit.'], ['201 characters', 'a'.repeat(201), 'Search words can be at most 200 characters.']]) {
+          await go(rp, '#/scores'); await go(rp, '#/players');
+          await rp.selectOption(FREE + 'select[name=drop]', {index: 1}); await refuse(FREE + '[data-action=add]');
+          await rp.$eval(BOX, (q, v) => { q.removeAttribute('maxlength'); q.value = v; }, words); await rp.locator(BOX).press('Enter');
+          await says(what, BOX, want);
+        }
+        await rp.fill(BOX, ''); await rp.locator(BOX).press('Enter'); await soft(statusIs(rp, 'Up to date.'));
+        expect('Search for nothing', await text(rp, '#status') + (await rp.locator('#page .inline-error').allInnerTexts()).join(''), 'Up to date.');
+        const [x, y] = await glassOffer('to-glass-newest');
+        await go(rp, '#/trades');
+        await openAccept('to-glass-newest'); await tickDrops([x, y]); await refuse(DIALOG_OK);
+        await openAccept('to-glass-newest'); await rp.uncheck('dialog input[aria-label="Drop ' + x.name + '"]'); await rp.click(DIALOG_OK);
+        await says('the Accept dialog', DIALOG_OK, 'Choose 1 player more to drop.', 'dialog [data-dialog-error]');
+        await rp.click(DIALOG_CANCEL);
+        rp.expected.push(/status of 500/);
+        const plant = route => { planted.set(route.request(), 'an HTTP 500 planted by the test'); return route.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'planted'})}); };
+        await go(rp, '#/alerts');
+        await rp.route('**/api/call', plant); await rp.click(ADD); await soft(refused(rp, 'http_500')); await rp.unroute('**/api/call', plant);
+        const unanswered = await text(rp, '#status');
+        await rp.locator('[data-action=delete-alert]').first().click(); await rp.waitForSelector('dialog[open]');
+        expect('a dialog after a write with no answer', await text(rp, '#status'), unanswered);
+        await rp.click(DIALOG_CANCEL);
+        await go(rp, '#/scores');
+        await rp.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+        await rp.route('**/api/call', plant); await rp.click('[data-action=refresh]'); await soft(refused(rp, 'http_500')); await rp.unroute('**/api/call', plant);
+        const failed = await text(rp, '#status');
+        expect('the failed Refresh', failed !== 'Up to date.', true);
+        await rp.$eval('input[name=date]', i => { i.type = 'text'; i.value = '0000-06-01'; i.dispatchEvent(new Event('change', {bubbles: true})); });
+        await says('a day out of range', 'input[name=date]', 'Choose a day from Jan 1, 0001 to Dec 31, 9999.');
+        await rp.evaluate(() => { delete document.querySelector('#app').dataset.autoRefresh; });
+        return 'In view, alone: ' + seen.join(', ') + '.';
+      }));
+    await step(rp, 'At 1360 and 390 px, with Trades open: Accept is refused with two drops ticked; Infra resets the run and the very same offer comes again; open Accept and accept; open it again, tick two other players and accept.',
+      'The first Accept is refused and says that the offer was made again. Then the dialog opens with nobody ticked, and the offer is accepted with the two drops chosen now.', () =>
+      atBoth('After a reset with Trades open, an offer can be accepted and no earlier tick comes back', async expect => {
+        const [x, y] = await glassOffer('to-glass-reset');
+        await go(rp, '#/trades');
+        await openAccept('to-glass-reset'); await tickDrops([x, y]);
+        await assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-uta'});
+        await saveIsRefused(DIALOG_OK);
+        await reset(); const [, , z, w] = await glassOffer('to-glass-reset');
+        await openAccept('to-glass-reset');
+        const again = await saveIsRefused(DIALOG_OK);
+        expect('the first Accept after the reset', again, REFUSED + ' The offer from Glass Cleaners was made again, so the players ticked to drop were not kept.' + NONE_KEPT);
+        await openAccept('to-glass-reset');
+        expect('the ticks after the reset', await ticksNow(), '');
+        await tickDrops([z, w]);
+        await rp.click(DIALOG_OK); await soft(statusIs(rp, 'Offer accepted. The players have changed teams.'));
+        const now = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players.map(p => p.player_id);
+        const end = await text(rp, '#status') + ' ' + [x, y, z, w].map(p => now.includes(p.player_id) ? 'kept' : 'dropped').join(' ');
+        expect('accepted', end, 'Offer accepted. The players have changed teams. kept kept dropped dropped');
+        return end;
+      }));
+    await step(rp, 'At 1360 and 390 px: on Settings untick a service, tick another and choose Denver; Save is refused. Tick the first again, untick the second, choose the time zone it had; tick a favourite; Save is refused; untick the first again; Save. On an alert\'s panel choose Game start, its first option; Save is refused twice, then goes through.',
+      'Every tick, untick and return to an earlier value is as the person left it after each refusal, and the last Save stores exactly that.', () =>
+      atBoth('Ticks, unticks and returns to an earlier value survive a refusal and are stored by the next save', async expect => {
+        await go(rp, '#/settings');
+        const was = await accountNow(), box = id => '[data-services] input[value="' + id + '"]', held = was.services[0].service_id, free = await rp.$eval('[data-services] input:not(:checked)', i => i.value);
+        const team = await rp.$eval('[data-favorites] input:not(:checked)', i => i.value), fav = '[data-favorites] input[value="' + team + '"]', teams = ['tm-uta', 'tm-sas', 'tm-orl', 'tm-was'];
+        const unrelated = () => assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: teams.shift()});
+        const shown = async () => [await fieldNow('select[name=time_zone]'), await fieldNow(box(held)), await fieldNow(box(free)), await fieldNow(fav)].join(' ');
+        await rp.uncheck(box(held)); await rp.check(box(free)); await rp.selectOption('select[name=time_zone]', 'America/Denver');
+        await unrelated(); await saveIsRefused('[data-action=save-settings]');
+        expect('Settings, first refusal', await shown(), 'America/Denver false true false');
+        await rp.check(box(held)); await rp.uncheck(box(free)); await rp.selectOption('select[name=time_zone]', was.time_zone); await rp.check(fav);
+        await unrelated(); await saveIsRefused('[data-action=save-settings]');
+        expect('Settings, second refusal', await shown(), was.time_zone + ' true false true');
+        await rp.uncheck(box(held));
+        await rp.click('[data-action=save-settings]'); await soft(statusIs(rp, 'Settings saved.'));
+        const now = await accountNow(), has = id => now.services.some(s => s.service_id === id);
+        const stored = [now.time_zone, has(held), has(free), now.favorite_teams.some(t => t.team_id === team)].join(' ');
+        expect('Settings, stored', stored, was.time_zone + ' false false true');
+        const own = await assistantDoes('tallyhorn.alerts.create', {kind: 'game_final', team_id: 'tm-bos'}), kind = '#alert-edit-form select[name=kind]';
+        await go(rp, '#/alerts/' + own);
+        await rp.selectOption(kind, 'close_game'); await rp.selectOption(kind, 'game_start');
+        for (const k of [1, 2]) { await unrelated(); await saveIsRefused(SAVE_ALERT); expect('the alert, refusal ' + k, await fieldNow(kind), 'game_start'); }
+        await rp.click(SAVE_ALERT); await soft(statusIs(rp, 'Alert updated.'));
+        const end = (await rr.read('tallyhorn.alerts.list')).alerts.find(a => a.alert_id === own).kind;
+        expect('the alert, stored', end, 'game_start');
+        return 'Settings stored ' + stored + '; the alert stored ' + end + '.';
+      }));
+    await step(rp, 'At 1360 and 390 px: on Settings tick a service; the assistant changes the time zone; Save is refused and the page\'s next read fails; click Save, and Save again. On an alert\'s panel choose another team and Save.',
+      'Each Save sends only the field that was changed. The Save after the failed read is refused, as the page still shows the earlier state; the last one stores the service and leaves the assistant\'s time zone.', () =>
+      atBoth('A save sends only what the person changed, and never stores an old value after a failed read', async expect => {
+        const {account_id: id} = await accountNow(), sent = [];
+        const watch = q => { if (new URL(q.url()).pathname !== '/api/call') return; const x = q.postDataJSON(); if (/account\.update|alerts\.update/.test(x.name)) sent.push(Object.keys(x.arguments.patch).join('+')); };
+        rp.on('request', watch);
+        await go(rp, '#/settings');
+        const service = await rp.$eval('[data-services] input:not(:checked)', i => i.value);
+        await rp.check('[data-services] input[value="' + service + '"]');
+        await assistantDoes('tallyhorn.account.update', {id, patch: {time_zone: 'America/Chicago'}});
+        rp.expected.push(/status of 500/);
+        const plant = async route => { if (route.request().postDataJSON().name !== 'tallyhorn.services.list') return route.continue(); planted.set(route.request(), 'an HTTP 500 planted by the test'); return route.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'planted'})}); };
+        await rp.route('**/api/call', plant);
+        await rp.click('[data-action=save-settings]'); await soft(refused(rp, 'http_500'));
+        await rp.unroute('**/api/call', plant);
+        const second = await saveIsRefused('[data-action=save-settings]');
+        expect('the Save after the failed read', second, REFUSED + KEPT_ALL);
+        await rp.click('[data-action=save-settings]'); await soft(statusIs(rp, 'Settings saved.'));
+        const now = await accountNow(), stored = now.time_zone + ' ' + now.services.some(s => s.service_id === service);
+        expect('stored', stored, 'America/Chicago true');
+        const alert = (await rr.read('tallyhorn.alerts.list')).alerts.find(a => a.kind === 'game_final');
+        await go(rp, '#/alerts/' + alert.alert_id);
+        await rp.selectOption('#alert-edit-form select[name=team_id]', 'tm-bos');
+        await rp.click(SAVE_ALERT); await soft(statusIs(rp, 'Alert updated.'));
+        rp.off('request', watch);
+        expect('sent', sent.join(', '), 'service_ids, service_ids, service_ids, team_id');
+        return 'Sent: ' + sent.join(', ') + '. Stored: ' + stored + '.';
+      }));
+    await step(rp, 'At 1360 and 390 px, with each read of the players slowed by 2 s: on Players click Refresh and type "da" in the search box while the page is read, then "r" once it is drawn. Empty the box and leave it; the assistant adds an alert; while the background check reads the players, type "ven", then "n".',
+      'Every letter stays in the box, in order, and the box keeps the focus through both.', () =>
+      atBoth('Words typed in the search box while the page is being read stay, with the focus', async expect => {
+        await go(rp, '#/players/all');
+        let reading = null;
+        const slow = async route => { if (route.request().postDataJSON().name === 'tallyhorn.players.search') { reading?.(); await new Promise(z => setTimeout(z, 2000)); } return route.continue(); };
+        const started = () => Promise.race([new Promise(z => { reading = z; }), new Promise(z => setTimeout(z, 15000))]);
+        const boxNow = () => rp.evaluate(() => { const q = document.querySelector('input[name=query]'); return q.value + (document.activeElement === q ? ', focused' : ', not focused'); });
+        // The players are read again only when the state has moved.
+        await rp.evaluate(() => { document.querySelector('#app').dataset.autoRefresh = 'off'; });
+        await assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-uta'});
+        await rp.route('**/api/call', slow);
+        let n = await renders(rp), begun = started();
+        await rp.click('[data-action=refresh]'); await begun;
+        await rp.click('input[name=query]'); await rp.keyboard.type('da');
+        await soft(after(rp, n)); await rp.keyboard.type('r');
+        const refreshed = await boxNow();
+        expect('during Refresh', refreshed, 'dar, focused');
+        await rp.unroute('**/api/call', slow);
+        await go(rp, '#/scores'); await go(rp, '#/players/all');
+        await rp.evaluate(() => { document.activeElement?.blur(); delete document.querySelector('#app').dataset.autoRefresh; });
+        await rp.route('**/api/call', slow);
+        begun = started();
+        await assistantDoes('tallyhorn.alerts.create', {kind: 'game_start', team_id: 'tm-sas'});
+        await begun;
+        await rp.click('input[name=query]'); await rp.keyboard.type('ven');
+        await soft(settled(rp)); await rp.waitForTimeout(500); await rp.keyboard.type('n');
+        const background = await boxNow();
+        expect('during the background check', background, 'venn, focused');
+        await rp.unroute('**/api/call', slow);
+        return 'After Refresh "' + refreshed + '", after the background check "' + background + '".';
+      }));
     await rp.close();
 
     // M. Small screen.
@@ -2762,6 +3419,21 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       });
     }
     await phone.setViewportSize(PHONE);
+    await step(phone, 'At 390×844, open Dario Venn\'s page and the box score of the Timberwolves at the Magic on Friday 23 October.',
+      'Every shooting figure in the game log and the box score, such as 17-41, and every date in the game log stays on one line; the tables scroll inside their cards and the page does not scroll sideways.', async () => {
+      const lines = () => phone.evaluate(() => {
+        const cells = [...document.querySelectorAll('[data-game-log] td.num, [data-game-log] tbody td:first-child, [data-box-score] td.num, [data-box-score] th.num')];
+        const broken = cells.filter(c => { const r = document.createRange(); r.selectNodeContents(c); return new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1; });
+        return {figures: cells.filter(c => /^\d+-\d+$/.test(c.textContent)).length, broken: broken.map(c => c.textContent), width: document.documentElement.scrollWidth};
+      });
+      await go(phone, '#/player/pl-dario-venn');
+      const log = await lines();
+      await go(phone, '#/game/g-20261023-min-orl');
+      const box = await lines();
+      check('M at 390 px every shooting figure in a game log and a box score, and every game log date, stays on one line, and the page does not scroll sideways: broken in the game log ' + JSON.stringify(log.broken.slice(0, 5)) + ', in the box score ' + JSON.stringify(box.broken.slice(0, 5)),
+        log.figures > 0 && box.figures > 0 && log.broken.length === 0 && box.broken.length === 0 && log.width <= PHONE.width && box.width <= PHONE.width);
+      return 'Game log: ' + log.figures + ' figures, ' + log.broken.length + ' on two lines; box score: ' + box.figures + ' figures, ' + box.broken.length + ' on two lines; document width ' + Math.max(log.width, box.width) + ' px.';
+    });
 
     // ================= Run B: Noa Petrakis, international, no fantasy team =================
     sequence('n1', 'Second account: Noa, an international Timberwolves fan with no fantasy team', REF.watch);
@@ -2811,6 +3483,39 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       check('N Save settings stores the new favourite and keeps the rest', now.favorite_teams.some(t => t.name === 'LA Clippers') && now.region.region_id === before_.region.region_id
         && now.time_zone === before_.time_zone && JSON.stringify(now.services) === JSON.stringify(before_.services));
       return await text(pageB, '#status') + ' Favourites: ' + now.favorite_teams.map(t => t.name).join(', ');
+    });
+    // Noa's account is in no fantasy league, so players.get gives each player's fantasy status as null.
+    const minRoster = (await b.read('tallyhorn.teams.get', {team_id: 'tm-min'})).team.players;
+    let minPlayer = null;
+    for (const p of minRoster) { const x = (await b.read('tallyhorn.players.get', {player_id: p.player_id})).player; if (x.game_log.length) { minPlayer = x; break; } }
+    await step(pageB, 'Open the Minnesota Timberwolves\' page and click ' + minPlayer.name + ' in the roster.',
+      'His page opens with the season averages, the game log and the injury report that players.get gives; as the account is in no fantasy league, there is no fantasy line and no FPTS column.', async () => {
+      await go(pageB, '#/club/tm-min');
+      await click(pageB, '[data-roster-player="' + minPlayer.name + '"] a.plink');
+      const p = (await b.read('tallyhorn.players.get', {player_id: minPlayer.player_id})).player, s = p.season, newest = p.game_log.at(-1);
+      const heads = await pageB.locator('[data-season] th').allTextContents(), cells = await pageB.locator('[data-season] td').allTextContents();
+      const logHeads = await pageB.locator('[data-game-log] thead th').allTextContents(), first = await pageB.locator('[data-game-log] tbody tr').first().locator('td').allTextContents();
+      const one = x => (Math.round(x * 10) / 10).toFixed(1);
+      check('N a player page opens on an account with no fantasy team: season averages, game log and injury report as players.get gives them, with no fantasy line or FPTS column',
+        p.fantasy === null && s.fantasy_points === null && (await pageB.evaluate(() => location.hash)) === '#/player/' + p.player_id && (await count(pageB, '[data-load-failed]')) === 0 && (await text(pageB, 'h2.title')) === p.name
+        && heads.join() === 'GP,MIN,PTS,REB,AST,STL,BLK,TO,3PM' && cells.join() === [s.games_played, ...['minutes', 'points', 'rebounds', 'assists', 'steals', 'blocks', 'turnovers', 'three_made'].map(k => one(s[k]))].join()
+        && logHeads.join() === 'Date,Opp,MIN,FG,3PT,FT,REB,AST,BLK,STL,TO,PTS' && (await count(pageB, '[data-game-log] tbody tr')) === p.game_log.length && !newest.hidden
+        && first.slice(2).join() === [newest.line.minutes, newest.line.fg_made + '-' + newest.line.fg_attempted, newest.line.three_made + '-' + newest.line.three_attempted,
+          newest.line.ft_made + '-' + newest.line.ft_attempted, newest.line.rebounds, newest.line.assists, newest.line.blocks, newest.line.steals, newest.line.turnovers, newest.line.points].join()
+        && (await count(pageB, '[data-injury]')) === 1 && (await count(pageB, '[data-player-fantasy]')) === 0 && !/Free agent|On waivers|FPTS/.test(await text(pageB, '#page')));
+      return await text(pageB, '[data-player-header]') + ' | ' + heads.join(' ') + ': ' + cells.join(' ') + ' | ' + p.game_log.length + ' games in the log; newest: ' + first.join(' ');
+    });
+    await step(pageB, 'Open each section of the header, a game, a team and a player in turn.', 'Every page opens; the six fantasy sections say the account has no fantasy team; none says it could not be loaded.', async () => {
+      const routes = ['#/scores', '#/watch', '#/standings', '#/injuries', '#/calendar', '#/alerts', '#/notices', '#/settings', '#/credits', '#/team', '#/matchup', '#/players', '#/claims', '#/trades', '#/league',
+        '#/game/g-20261202-min-lac', '#/club/tm-min', '#/player/' + minPlayer.player_id];
+      const failed = [], noTeam = [];
+      for (const r of routes) {
+        await go(pageB, r);
+        if ((await count(pageB, '[data-load-failed], [data-not-found]')) || (await pageB.evaluate(() => location.hash)) !== r) failed.push(r);
+        if (await count(pageB, '[data-no-fantasy]')) noTeam.push(r);
+      }
+      check('N every page of an account with no fantasy team opens, and the six fantasy sections show the no-fantasy state', failed.length === 0 && noTeam.join() === '#/team,#/matchup,#/players,#/claims,#/trades,#/league');
+      return routes.length + ' pages opened; not opened: ' + (failed.join(', ') || 'none') + '; the no-fantasy state on ' + noTeam.join(', ');
     });
 
     // ================= Run C: read-only (the dataset's scenario profile: the 18 read tools) =================
