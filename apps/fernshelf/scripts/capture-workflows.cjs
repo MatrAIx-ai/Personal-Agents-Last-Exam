@@ -153,7 +153,7 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
       mcp: {call: 'fernshelf.items.search {"place":"Kenmore, Washington","archived":false}', result: r.total + ' rows', version: ver(r)}, test: 'web-browser.cjs "Filters: Place shows exactly the items items.search returns for that place, with a removable chip"'});
     await page.locator('.fs-chips').getByRole('button', {name: 'Clear all'}).click(); await idle();
 
-    // W2: edit an item (save, cancel, invalid), new album, add items, rename, a stale rename, remove from album.
+    // W2: edit an item (save, cancel, invalid), new album, add items, rename, a rename refused after a rename elsewhere, remove from album.
     await nav('Photos'); await select('it-2611-0943');
     await barButton('Edit details').click();
     await dialog.locator('[data-field="patch.caption"]').fill('Mum and me outside the stadium');
@@ -229,11 +229,11 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     const elsewhere = await mcp.call('fernshelf.albums.update', {id: coast, title: 'Gig Harbor (renamed elsewhere)', expected_version: r.version, request_id: 'capture-elsewhere-1'});
     assert.equal(elsewhere.status, 'committed');
     await dialog.locator('[data-field=title]').fill('Gig Harbor trip');
-    await submit(); await dialog.locator('[data-code=stale_version]').first().waitFor();
+    await submit(); await dialog.locator('[data-code=changed]').first().waitFor();
     r = await album(coast);
-    await frame('W2', 'rename-stale', {region: 'dialog', stage: 'outcome', action: 'Open Rename; meanwhile a separate MCP connection renames the album; type "Gig Harbor trip" and save.', expected: 'Refused as stale_version; the form says the library changed; the other rename stays.',
-      observed: JSON.stringify(await dialog.locator('[data-code=stale_version]').first().innerText()) + '.', mcp: {call: 'fernshelf.albums.update (separate connection), then fernshelf.albums.get', result: 'title ' + JSON.stringify(r.album.title), version: ver(r)},
-      test: 'web-browser.cjs "A form opened before a change elsewhere shows the conflict, and the change elsewhere stays"'});
+    await frame('W2', 'rename-stale', {region: 'dialog', stage: 'outcome', action: 'Open Rename; meanwhile a separate MCP connection renames the album; type "Gig Harbor trip" and save.', expected: 'Not saved: the form says the album was renamed elsewhere and names the new title, and keeps the typed title; the other rename stays.',
+      observed: JSON.stringify(await dialog.locator('[data-code=changed]').first().innerText()) + '; field ' + JSON.stringify(await dialog.locator('[data-field=title]').inputValue()) + '.', mcp: {call: 'fernshelf.albums.update (separate connection), then fernshelf.albums.get', result: 'title ' + JSON.stringify(r.album.title), version: ver(r)},
+      test: 'web-browser.cjs "A form opened before a change elsewhere to what it edits shows the conflict, and the change elsewhere stays"'});
     await dialog.getByRole('button', {name: 'Cancel'}).click(); await dialog.waitFor({state: 'hidden'});
     await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();
     await page.locator('.fs-album-meta[data-album-title="Gig Harbor (renamed elsewhere)"]').waitFor();
@@ -302,11 +302,11 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     await closeShare();
     const saved = (await mcp.call('fernshelf.items.search', {source: 'saved_from_share'})), savedBefore = saved.total, savedIds = new Set(saved.rows.map(x => x.id));
     // A photo a member added that has a caption. Members' photos carry no image file in this library, so
-    // the dialog and the saved copy show the placeholder.
+    // the dialog and the saved copy show the contribution's preview.
     const shared = (await album('al-reunion-2026')).album.contributions.find(c => c.caption);
     await page.locator('[data-contribution-id="' + shared.id + '"]').click();
     await until('who can see the contribution', async () => !/Checking who can see it/.test(await dialog.innerText()));
-    await frame('W3', 'contribution-dialog', {region: 'dialog', stage: 'intermediate', action: 'Click the photo ' + JSON.stringify(shared.caption) + ' that a member added.', expected: 'Its details, who added it, and Save to my library; members\' photos have no image file here, so the placeholder is shown.',
+    await frame('W3', 'contribution-dialog', {region: 'dialog', stage: 'intermediate', action: 'Click the photo ' + JSON.stringify(shared.caption) + ' that a member added.', expected: 'Its details, who added it, and Save to my library; the photo shows its preview (members\' photos have no image file).',
       observed: 'Dialog for ' + JSON.stringify(shared.caption) + ', ' + JSON.stringify((await dialog.innerText()).match(/Shared by [^\n]*/)?.[0] || 'shared photo') + '.',
       mcp: {call: 'fernshelf.items.search {"source":"saved_from_share"}', result: savedBefore + ' saved copies', version: ver(r)}, test: 'web-browser.cjs "Save to my library: albums.save_item"'});
     await dialog.getByRole('button', {name: 'Save to my library'}).click(); await dialog.waitFor({state: 'hidden'});
@@ -449,19 +449,20 @@ const MAX_HEIGHT = 2400, QUALITY = 70;
     const restoredElsewhere = await mcp.call('fernshelf.items.restore', {ids: [last], expected_version: (await item(last)).version, request_id: 'capture-restore-elsewhere'});
     assert.equal(restoredElsewhere.status, 'committed');
     await dialog.getByRole('button', {name: 'Delete forever'}).click();
-    await dialog.locator('[data-code=stale_version]').first().waitFor();
+    await dialog.locator('[data-code=changed]').first().waitFor();
     r = await item(last);
-    await frame('W5', 'delete-forever-stale', {region: 'dialog', stage: 'outcome', action: 'Open Delete forever on another trashed item; meanwhile a separate MCP connection restores it; confirm.', expected: 'Refused as stale_version; the item is not deleted.',
-      observed: JSON.stringify(await dialog.locator('[data-code=stale_version]').first().innerText()) + '.', mcp: {call: 'fernshelf.items.restore (separate connection), then fernshelf.items.get', result: 'state ' + r.item.state, version: ver(r)},
+    await frame('W5', 'delete-forever-stale', {region: 'dialog', stage: 'outcome', action: 'Open Delete forever on another trashed item; meanwhile a separate MCP connection restores it; confirm.', expected: 'Not deleted: the dialog says the item left the trash elsewhere.',
+      observed: JSON.stringify(await dialog.locator('[data-code=changed]').first().innerText()) + '.', mcp: {call: 'fernshelf.items.restore (separate connection), then fernshelf.items.get', result: 'state ' + r.item.state, version: ver(r)},
       test: 'web-browser.cjs "Delete forever drawn before the item was restored elsewhere: confirming shows the conflict and nothing is written"'});
     await dialog.getByRole('button', {name: /^(Cancel|Close)$/}).click(); await dialog.waitFor({state: 'hidden'}); await idle();
     // The page reads the view again (it would on its next read anyway, since the item was restored elsewhere).
     await closeViewer(); await page.getByRole('button', {name: 'Refresh', exact: true}).click(); await idle();
     await nav('Storage');
-    const dup = page.locator('#records .fs-day-tiles').last().locator('.fs-tile').first(), dupId = await dup.getAttribute('data-record-id');
+    // An exact copy (a group of items with the same content; the near-duplicate stacks are groups too).
+    const dup = page.locator('#records .fs-day-tiles').last().locator('.fs-tile:not(:has(.fs-badge.stack))').first(), dupId = await dup.getAttribute('data-record-id');
     await dup.click(); await idle(); await page.locator('#records .fs-compare-copy').nth(1).waitFor();
     r = await item(dupId);
-    await frame('W5', 'compare-copies', {stage: 'intermediate', action: 'In Storage, click a photo under Duplicate copies.', expected: 'The Duplicates page shows that group: the items with the same content side by side with time, size, pixel size, source and state, each with Move to trash, and previous and next through the groups.', observed: (await page.locator('#records .fs-compare-copy').count()) + ' copies compared; ' + JSON.stringify(await page.locator('.fs-pager span').innerText()) + ' groups.',
+    await frame('W5', 'compare-copies', {stage: 'intermediate', action: 'In Storage, click an exact copy under Duplicates.', expected: 'The Duplicates page shows that group, one of every group the storage total counts (exact copies and near-duplicate stacks): the items with the same content side by side with time, size, pixel size, source and state, each with Move to trash, and previous and next through the groups.', observed: (await page.locator('#records .fs-compare-copy').count()) + ' copies compared; ' + JSON.stringify(await page.locator('.fs-pager span').innerText()) + ' groups.',
       mcp: {call: 'fernshelf.items.get', result: 'content_hash shared by the copies; source ' + r.item.source, version: ver(r)}, test: 'web-browser.cjs "Compare copies: Move to trash on one copy trashes it (items.trash)"'});
     await nav('Storage');
     r = await mcp.call('fernshelf.storage.summary', {});

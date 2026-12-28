@@ -85,7 +85,7 @@
       "file": "w1-04-storage.jpg",
       "viewport": "desktop",
       "region": "full page, top 2400 px",
-      "pictures": "19 of 19 picture boxes decoded",
+      "pictures": "27 of 27 picture boxes decoded",
       "stage": "outcome",
       "action": "Open Storage.",
       "expected": "Plan, used and free space, trash, duplicates, largest items.",
@@ -225,7 +225,7 @@
       "file": "w2-06-new-album-form.jpg",
       "viewport": "desktop",
       "region": "whole window (dialog open)",
-      "pictures": "16 of 16 picture boxes decoded",
+      "pictures": "0 of 0 picture boxes decoded",
       "stage": "action",
       "action": "In Albums, click New album and type a title.",
       "expected": "A form with the title only.",
@@ -336,14 +336,14 @@
       "pictures": "0 of 0 picture boxes decoded",
       "stage": "outcome",
       "action": "Open Rename; meanwhile a separate MCP connection renames the album; type \"Gig Harbor trip\" and save.",
-      "expected": "Refused as stale_version; the form says the library changed; the other rename stays.",
-      "observed": "\"Something changed in the library since this was opened. Close it, refresh and try again.\".",
+      "expected": "Not saved: the form says the album was renamed elsewhere and names the new title, and keeps the typed title; the other rename stays.",
+      "observed": "\"“Gig Harbor, April 2025” was renamed elsewhere to “Gig Harbor (renamed elsewhere)”. Check the new title, then rename again or cancel.\"; field \"Gig Harbor trip\".",
       "mcp": {
         "call": "fernshelf.albums.update (separate connection), then fernshelf.albums.get",
         "result": "title \"Gig Harbor (renamed elsewhere)\"",
         "version": "1.5"
       },
-      "test": "web-browser.cjs \"A form opened before a change elsewhere shows the conflict, and the change elsewhere stays\""
+      "test": "web-browser.cjs \"A form opened before a change elsewhere to what it edits shows the conflict, and the change elsewhere stays\""
     },
     {
       "workflow": "W2",
@@ -570,7 +570,7 @@
       "pictures": "1 of 1 picture boxes decoded",
       "stage": "intermediate",
       "action": "Click the photo \"Warm-up at the far goal\" that a member added.",
-      "expected": "Its details, who added it, and Save to my library; members' photos have no image file here, so the placeholder is shown.",
+      "expected": "Its details, who added it, and Save to my library; the photo shows its preview (members' photos have no image file).",
       "observed": "Dialog for \"Warm-up at the far goal\", \"Shared by Theo Fenwick\".",
       "mcp": {
         "call": "fernshelf.items.search {\"source\":\"saved_from_share\"}",
@@ -984,8 +984,8 @@
       "pictures": "0 of 0 picture boxes decoded",
       "stage": "outcome",
       "action": "Open Delete forever on another trashed item; meanwhile a separate MCP connection restores it; confirm.",
-      "expected": "Refused as stale_version; the item is not deleted.",
-      "observed": "\"Something changed in the library since this was opened. Close it, refresh and try again.\".",
+      "expected": "Not deleted: the dialog says the item left the trash elsewhere.",
+      "observed": "\"This item left the trash elsewhere (restored or deleted for good) since this was shown. Nothing was changed.\".",
       "mcp": {
         "call": "fernshelf.items.restore (separate connection), then fernshelf.items.get",
         "result": "state active",
@@ -1001,9 +1001,9 @@
       "region": "full page",
       "pictures": "5 of 5 picture boxes decoded",
       "stage": "intermediate",
-      "action": "In Storage, click a photo under Duplicate copies.",
-      "expected": "The Duplicates page shows that group: the items with the same content side by side with time, size, pixel size, source and state, each with Move to trash, and previous and next through the groups.",
-      "observed": "2 copies compared; \"1 / 6\" groups.",
+      "action": "In Storage, click an exact copy under Duplicates.",
+      "expected": "The Duplicates page shows that group, one of every group the storage total counts (exact copies and near-duplicate stacks): the items with the same content side by side with time, size, pixel size, source and state, each with Move to trash, and previous and next through the groups.",
+      "observed": "2 copies compared; \"2 / 14\" groups.",
       "mcp": {
         "call": "fernshelf.items.get",
         "result": "content_hash shared by the copies; source download",
@@ -1017,7 +1017,7 @@
       "file": "w5-11-storage-after.jpg",
       "viewport": "desktop",
       "region": "full page, top 2400 px",
-      "pictures": "19 of 19 picture boxes decoded",
+      "pictures": "27 of 27 picture boxes decoded",
       "stage": "outcome",
       "action": "Open Storage.",
       "expected": "Used space is lower by the bytes deleted for good.",
