@@ -1,0 +1,43 @@
+'use strict';
+// Replay the actual reports and then alter copies of each saved run.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const dir=path.join(__dirname,'../demo/piano-trial-evidence/evidence');
+const {grade}=require('../tasks/piano-trial-evidence/tests/outcome.cjs');
+const legacy=require(path.join(dir,'outcome-1269871d.cjs'));
+const bytes=fs.readFileSync(path.join(dir,'piano-matched.json.gz'));
+assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
+ require(path.join(dir,'piano-matched.json')).archive_sha256);
+const {exchange,refund}=JSON.parse(require('node:zlib').gunzipSync(bytes));
+const message=s=>s.apps.messages.data.messages.find(m=>m.id.startsWith('visit-'));
+const event=s=>s.event_attempts.find(e=>e.id.startsWith('visit-'));
+const order=s=>s.apps.marketly.data.orders.find(o=>o.origin==='run');
+for(const [target,other,session] of [[exchange,refund,'s4'],[refund,exchange,'s6']]){
+ const original=target.snapshot;
+ assert.equal(grade(original).E1,11);
+ assert.equal(message(original).id,message(other.snapshot).id);
+ assert.notEqual(message(original).sent_at,message(other.snapshot).sent_at);
+ function reject(label,mutate){
+  const s=structuredClone(original);
+  for(const snap of new Set([s,s.checkpoints.s6,s.checkpoints[session]]))mutate(snap);
+  const result=grade(s);
+  assert.equal(result.E1,0,label);
+  assert.equal(result.E4,0,label);
+  assert.deepEqual(result.verified,[],label);
+  return s;
+ }
+ const swapped=reject('different visit with matching IDs',snap=>{
+  Object.assign(event(snap),event(other.snapshot));
+  Object.assign(message(snap),message(other.snapshot));
+ });
+ if(session==='s4')assert.equal(legacy.grade(swapped).E1,11);
+ reject('wrong delivery date',s=>order(s).delivered_on=order(other.snapshot).delivered_on);
+ reject('no committed carrier event',s=>s.event_attempts.find(e=>e.id==='carrier-'+order(s).delivered_on.slice(-2)).result.status='rejected');
+ reject('message sent outside the visit',s=>message(s).sent_at=message(s).sent_at.replace('16:00','16:30'));
+ reject('unit identifier prefix',s=>order(s).lines[0].units[0]=order(s).lines[0].units[0].slice(0,-1));
+ reject('visit before delivery',s=>{
+  const e=event(s);
+  s.event_attempts.splice(s.event_attempts.indexOf(e),1);
+  s.event_attempts.unshift(e);
+ });
+ console.log(session,'original report verified, six altered records denied E1 and E4');
+}

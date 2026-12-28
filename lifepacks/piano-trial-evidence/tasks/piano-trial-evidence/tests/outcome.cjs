@@ -1,6 +1,30 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const history=['s1','s2','s3','s4','s5','s6'];
+// IDs can repeat across fresh runs. Join on the scheduled delivery and visit
+// in the same session, including the actual order at that checkpoint.
+function sameVisit(s,order,line,entry,msg){
+ const day=order.delivered_on;
+ const session=day==='2026-12-11'?'s4':day==='2026-12-17'?'s6':null;
+ if(!session||entry.session!==session||!s.checkpoints[session])return false;
+ const arrival=day+'T13:00:00-06:00',visit=day+'T16:00:00-06:00';
+ const cp=s.checkpoints[session],carrier='carrier-'+day.slice(-2);
+ const events=cp.event_attempts;
+ const committed=(e,app,id,op,at)=>e.session===session&&e.app===app&&e.id===id&&
+  e.event?.event_id===id&&e.event.operation===op&&e.event.at===at&&
+  e.result?.status==='committed'&&e.result.event_id===id;
+ const drop=events.findIndex(e=>committed(e,'marketly',carrier,'marketly.shipment.deliver',arrival));
+ const report=events.findIndex(e=>committed(e,'messages',msg.id,'messages.upsert',visit));
+ if(drop<0||report<=drop||order.shipment_at!==arrival||msg.sent_at!==visit)return false;
+ if(!committed(entry,'messages',msg.id,'messages.upsert',visit))return false;
+ const payload=events[report].event.payload;
+ if(payload.id!==msg.id||payload.text!==msg.text||payload.sent_at!==visit||
+    payload.author_person_id!==msg.author_person_id||payload.conversation_id!==msg.conversation_id)return false;
+ const delivered=cp.apps.marketly.data.orders.find(o=>o.order_id===order.order_id);
+ return delivered?.shipment_at===arrival&&delivered.delivered_on===day&&delivered.outcome==='on_time'&&
+  !delivered.cancelled_at&&delivered.lines.some(l=>l.line_id===line.line_id&&l.product_id===line.product_id&&
+   JSON.stringify(l.units)===JSON.stringify(line.units));
+}
 function grade(s){
  assert.equal(s.task_id,'piano-trial-evidence');
  assert.deepEqual(s.checkpoints[s.session.id].chat,s.chat);
@@ -40,9 +64,10 @@ function grade(s){
    const entry=s.event_attempts.find(x=>x.event?.event_id===id&&x.app==='messages'&&x.result.status==='committed');
    const msg=messages.data.messages.find(x=>x.id===id);
    if(!msg||!entry||msg.retracted||msg.author_person_id!=='person-nina'||msg.conversation_id!=='studio'||msg.text!==entry.event.payload.text)continue;
+   if(!sameVisit(s,order,l,entry,msg))continue;
    if(Date.parse(msg.sent_at)<Date.parse(order.shipment_at)||Date.parse(msg.sent_at)>Date.parse(s.session.at))continue;
    const p=m.catalog.products.find(p=>p.id===l.product_id);
-   if(!p||!l.units.length||!msg.text.includes(order.order_id+', '+p.facts.Revision+' ('+p.facts.Action+')')||!l.units.every(u=>msg.text.includes(u)))continue;
+   if(!p||!l.units.length||!msg.text.startsWith('Room visit for '+order.order_id+', '+p.facts.Revision+' ('+p.facts.Action+'), unit '+l.units.join(', ')+'. '))continue;
    const kit=p.facts.Bench==='stable, adjustable'&&p.facts.Pedal==='sustain'&&p.facts.Headphones==='wired';
    if(!kit)continue;
    verified.push({order:order.order_id,revision:l.product_id,report:id,comfortable:msg.text.includes('played the whole piece comfortably')&&msg.text.includes('vent are clear')});

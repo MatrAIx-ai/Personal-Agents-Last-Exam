@@ -4,6 +4,24 @@ Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Age
 
 ## Current execution evidence
 
+### Delivery and teacher report binding
+
+Run `node authoring/check-visits.cjs` here to reproduce the cross-date test.
+Fresh Marketly runs can issue the same order, line and unit IDs. Substituting
+the December 17 report into a copy of the December 11 exchange record earned
+11 setup points under the [previous verifier](demo/piano-trial-evidence/evidence/outcome-1269871d.cjs).
+The original trials contained the correct reports.
+
+The current verifier checks that the 13:00 carrier event committed before
+the 16:00 visit, that the order and exact units were delivered at that
+checkpoint, and that the teacher's report belongs to that date and session.
+On replay both original reports earned 11 setup points. In each route,
+swapping visits, changing the date, rejecting the carrier event, shifting
+the message time, shortening a unit ID or reversing event order removed
+both setup and linked-note credit. These 12 mutations are offline checks.
+The installation and controls below describe the earlier build. Fresh
+Harbor controls are required before evaluating this revision.
+
 ### Controls on one build
 
 [Trial summaries](demo/piano-trial-evidence/evidence/piano-matched-trials.json) and

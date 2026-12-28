@@ -64,7 +64,14 @@ function extract(base,installJob,oracleJob){
 }
 function check(report,verifyArchive){
   assert.equal(report.task,name);
-  assert.deepEqual(report.source_files,sources());
+  const expected=sources();
+  // Only the historical installation used the pre-binding verifier.
+  if(report.install.checksum==='cccf36e821af38c4271df4e8ebdb3673ee4697b7bf828ed0c00674df2c48e5fe'){
+    const legacy=hash(fs.readFileSync(path.join(dir,'outcome-1269871d.cjs')));
+    assert.equal(legacy,'045eebc9b97f7d573dc23cadd53c30f850fb7dfcde3bf07bb37ecc8fe8e1dc77');
+    expected['tasks/'+slug+'/tests/outcome.cjs']=legacy;
+  }
+  assert.deepEqual(report.source_files,expected);
   assert.deepEqual(report.dependencies,pair.dependencies);
   assert.equal(report.requested_model,model);
   assert.deepEqual(report.settings,settings);
