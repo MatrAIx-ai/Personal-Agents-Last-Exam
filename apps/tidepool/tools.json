@@ -142,6 +142,12 @@
                       "removed"
                     ]
                   },
+                  "album_availability": {
+                    "enum": [
+                      "available",
+                      "removed"
+                    ]
+                  },
                   "bytes": {
                     "type": "integer",
                     "minimum": 1
@@ -161,6 +167,7 @@
                   "clean_version_id",
                   "filtered",
                   "availability",
+                  "album_availability",
                   "bytes"
                 ],
                 "additionalProperties": false
@@ -580,6 +587,12 @@
                     "removed"
                   ]
                 },
+                "album_availability": {
+                  "enum": [
+                    "available",
+                    "removed"
+                  ]
+                },
                 "bytes": {
                   "type": "integer",
                   "minimum": 1
@@ -603,6 +616,7 @@
                 "clean_version_id",
                 "filtered",
                 "availability",
+                "album_availability",
                 "bytes",
                 "plays"
               ],
@@ -736,6 +750,12 @@
                           "removed"
                         ]
                       },
+                      "album_availability": {
+                        "enum": [
+                          "available",
+                          "removed"
+                        ]
+                      },
                       "bytes": {
                         "type": "integer",
                         "minimum": 1
@@ -755,6 +775,7 @@
                       "clean_version_id",
                       "filtered",
                       "availability",
+                      "album_availability",
                       "bytes"
                     ],
                     "additionalProperties": false
@@ -958,6 +979,12 @@
                           "removed"
                         ]
                       },
+                      "album_availability": {
+                        "enum": [
+                          "available",
+                          "removed"
+                        ]
+                      },
                       "bytes": {
                         "type": "integer",
                         "minimum": 1
@@ -981,6 +1008,7 @@
                       "clean_version_id",
                       "filtered",
                       "availability",
+                      "album_availability",
                       "bytes",
                       "plays"
                     ],
@@ -2579,6 +2607,19 @@
                 "minLength": 1,
                 "maxLength": 200
               },
+              "availability": {
+                "enum": [
+                  "available",
+                  "removed"
+                ]
+              },
+              "context_availability": {
+                "enum": [
+                  "available",
+                  "removed"
+                ],
+                "description": "The availability of the item's show (an episode) or album (a song; an album's own); availability is the item's own."
+              },
               "started_at": {
                 "type": "string",
                 "format": "date-time"
@@ -2641,6 +2682,8 @@
               "title",
               "context_id",
               "context_title",
+              "availability",
+              "context_availability",
               "started_at",
               "ended_at",
               "start_reason",
@@ -2750,6 +2793,18 @@
                 "minLength": 1,
                 "maxLength": 200
               },
+              "availability": {
+                "enum": [
+                  "available",
+                  "removed"
+                ]
+              },
+              "show_availability": {
+                "enum": [
+                  "available",
+                  "removed"
+                ]
+              },
               "duration_s": {
                 "type": "integer",
                 "minimum": 1
@@ -2836,6 +2891,8 @@
               "show_id",
               "show_title",
               "title",
+              "availability",
+              "show_availability",
               "duration_s",
               "state",
               "position_s",
@@ -2860,7 +2917,7 @@
   },
   {
     "name": "tidepool.follows.list",
-    "description": "List the shows a member follows with per-show auto-download (newest n episodes) and auto-delete (days after played) settings, and each show's newest four episodes. id must be the signed-in member; another member returns forbidden.",
+    "description": "List the shows a member follows with per-show auto-download (newest n episodes) and auto-delete (days after played) settings, each show's own availability, and its newest four episodes. A follow of a removed show stays until the member unfollows it. id must be the signed-in member; another member returns forbidden.",
     "read_only": true,
     "scope": "tidepool.follows.list",
     "resource_target": "member named by id in the bound family account",
@@ -2918,6 +2975,12 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 200
+              },
+              "availability": {
+                "enum": [
+                  "available",
+                  "removed"
+                ]
               },
               "followed_at": {
                 "type": "string",
@@ -3081,6 +3144,7 @@
             "required": [
               "show_id",
               "title",
+              "availability",
               "followed_at",
               "auto_download_count",
               "auto_delete_days",
@@ -3415,6 +3479,19 @@
                 "minLength": 1,
                 "maxLength": 200
               },
+              "availability": {
+                "enum": [
+                  "available",
+                  "removed"
+                ]
+              },
+              "context_availability": {
+                "enum": [
+                  "available",
+                  "removed"
+                ],
+                "description": "The availability of the item's show (an episode) or album (a song; an album's own); availability is the item's own."
+              },
               "album_id": {
                 "anyOf": [
                   {
@@ -3521,6 +3598,8 @@
               "item_id",
               "title",
               "context_title",
+              "availability",
+              "context_availability",
               "album_id",
               "show_id",
               "bytes",
@@ -3585,7 +3664,7 @@
   },
   {
     "name": "tidepool.library.list",
-    "description": "List a member's saved tracks and albums, most recently saved first. id must be the signed-in member; another member returns forbidden.",
+    "description": "List a member's saved tracks and albums, most recently saved first. availability is the item's own and album_availability its album's (for an album, its own); a song of a removed album is removed with it (it cannot be saved, downloaded, added to a playlist or played). id must be the signed-in member; another member returns forbidden.",
     "read_only": true,
     "scope": "tidepool.library.list",
     "resource_target": "member named by id in the bound family account",
@@ -3704,6 +3783,12 @@
                   "removed"
                 ]
               },
+              "album_availability": {
+                "enum": [
+                  "available",
+                  "removed"
+                ]
+              },
               "explicit": {
                 "type": "boolean"
               },
@@ -3728,6 +3813,7 @@
               "clean_version_id",
               "saved_at",
               "availability",
+              "album_availability",
               "explicit",
               "filtered",
               "bytes"
@@ -3894,7 +3980,7 @@
   },
   {
     "name": "tidepool.playlists.get",
-    "description": "Read one playlist the member can see, with every track entry, who added it and when. A track that is explicit while the member's explicit filter is on stays in the playlist and is marked skipped_for_you. id must be the signed-in member; another member returns forbidden.",
+    "description": "Read one playlist the member can see, with every track entry, who added it and when. A track that is explicit while the member's explicit filter is on stays in the playlist and is marked skipped_for_you. availability is the track's own and album_availability its album's; a song of a removed album stays in the playlist, but is removed with it (it cannot be saved, downloaded, added to a playlist or played). id must be the signed-in member; another member returns forbidden.",
     "read_only": true,
     "scope": "tidepool.playlists.get",
     "resource_target": "member named by id in the bound family account",
@@ -4081,6 +4167,12 @@
                       "removed"
                     ]
                   },
+                  "album_availability": {
+                    "enum": [
+                      "available",
+                      "removed"
+                    ]
+                  },
                   "added_by": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -4111,6 +4203,7 @@
                   "explicit",
                   "clean_version_id",
                   "availability",
+                  "album_availability",
                   "added_by",
                   "added_by_name",
                   "added_at",

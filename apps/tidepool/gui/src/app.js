@@ -28,7 +28,7 @@ const KIND = {phone: 'Phone', earbuds: 'Earbuds', smart_speaker: 'Smart speaker'
 const AGE = {adult: 'Adult', teen: 'Teen', child: 'Child'};
 // Why a download was removed (downloads.list gives it in status_reasons).
 const REMOVED = {auto_delete: 'deleted automatically after it was played', removed_by_agent: 'removed by you or your assistant', cancelled: 'cancelled before it finished downloading',
-  item_removed: 'removed from Tidepool by the publisher', member_removed: 'the member left the plan', auto_download_limit: 'replaced by a newer automatic download'};
+  item_removed: 'removed from Tidepool', member_removed: 'the member left the plan', auto_download_limit: 'replaced by a newer automatic download'};
 const NEEDS = {offline_check_overdue: 'the device has been offline for more than 30 days', payment_grace_expired: 'a payment is overdue'};
 const root = document.querySelector('#app');
 // A button that opens a menu, a chooser or a confirmation in the dialog.
@@ -274,6 +274,9 @@ tr.flash td{background:#5ed3c31f}
 .banner.ok{background:#1c4a3d;color:#c9f1da}
 .inline-error{margin-top:10px;padding:10px 14px;border-radius:8px;background:#4a2422;color:#ffd0ca;font-weight:500}
 .inline-error:empty{display:none}
+/* Brought into view, it clears the sticky header above it. */
+.inline-error[data-box]{scroll-margin:140px 0 12px}
+.inline-error[data-box]:not(:last-child){margin-bottom:12px}
 .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#ffffff06;border:1px dashed var(--line);border-radius:10px}
 .empty h3{margin-bottom:6px;color:var(--soft-ink);font-size:17px;font-weight:650}
 .empty.boxed{max-width:480px;margin:40px auto;padding:44px 32px;border:0;border-radius:12px;background:var(--pane-2)}
@@ -428,7 +431,10 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .who-list .av{width:30px;height:30px;font-size:12px}
 @media (max-width:860px){
 .tp-shell{display:block;padding:0}
-.tp-head{position:static}
+/* The header scrolls away here; a refusal no form shows stays at the top of the screen (fail()). With no box of its own, the header lets the line stick to the whole column. */
+.tp-head{position:static;display:contents}
+#status[data-pinned]{position:sticky;top:0;z-index:5}
+#status[data-pinned]:not([data-error]){background:var(--pane)}
 .tp-side{position:static;height:auto;gap:0}
 .tp-side .tp-panel{border-radius:0}
 .tp-brand{padding:12px 14px 4px}
@@ -764,8 +770,14 @@ function capped(input, max, message, note) {
   const hides = note.hidden;
   input.setAttribute('maxlength', String(max));
   input.addEventListener('input', () => {
-    if (input.value.length >= max) { note.textContent = message; note.dataset.code = 'at_limit'; note.hidden = false; }
-    else if (note.dataset.code === 'at_limit') { note.textContent = ''; delete note.dataset.code; note.hidden = hides; }
+    if (input.value.length >= max) {
+      const said = note.dataset.code === 'at_limit';
+      clearMessages(); note.textContent = message; note.dataset.code = 'at_limit'; note.hidden = false; note.limitOf = input;
+      // Brought on screen when it first appears; the browser itself brings the field back when typing goes on.
+      if (!said) note.scrollIntoView({block: 'nearest'});
+    }
+    // Typing in another field that shares the line leaves the note.
+    else if (note.dataset.code === 'at_limit' && note.limitOf === input) { note.textContent = ''; delete note.dataset.code; note.hidden = hides; }
   });
   return input;
 }
@@ -847,7 +859,7 @@ const paint = (...xs) => page.replaceChildren(...xs.flat().filter(x => x != null
 // A view paints only for the read that is still current (r.live, set by refresh()): a read overtaken by a newer one (a
 // link followed, Refresh, a write's own read), or a background re-read when a write has started since, paints nothing,
 // however late its answers come. Each view reads first and paints once, at its end.
-const draw = (r, ...xs) => { if (r?.live && !r.live()) return; paint(...xs); };
+const draw = (r, ...xs) => { if (r?.live && !r.live()) return; r?.before?.(); paint(...xs); };
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
 root.replaceChildren(el('div', {class: 'tp-shell'},
   el('aside', {class: 'tp-side'},
@@ -885,9 +897,11 @@ function libraryItems() {
     tracks.length ? {kind: 'playlists', path: ['saved'], id: 'saved', art: 'saved', title: 'Saved tracks', sub: 'Playlist · ' + plural(tracks.length, 'track')} : null,
     ...side.playlists.map(p => ({kind: 'playlists', path: ['playlist', p.playlist_id], id: p.playlist_id, art: 'playlist', title: p.name,
       sub: (p.visibility === 'collaborative' ? 'Collaborative playlist' : 'Playlist') + ' · ' + p.owner_name})),
-    ...side.library.filter(x => x.item_type === 'album').map(a => ({kind: 'albums', path: ['album', a.item_id], id: a.item_id, art: 'album', title: a.title, sub: 'Album · ' + (a.artist_credit || a.artist_name)})),
+    // A saved album or a followed show removed from Tidepool says so first, as its own page does (the line is cut at its end where it is long).
+    ...side.library.filter(x => x.item_type === 'album').map(a => ({kind: 'albums', path: ['album', a.item_id], id: a.item_id, art: 'album', title: a.title,
+      sub: (a.availability === 'removed' ? 'Unavailable album · ' : 'Album · ') + (a.artist_credit || a.artist_name)})),
     ...side.follows.map(f => ({kind: 'podcasts', path: ['show', f.show_id], id: f.show_id, art: 'show', title: f.title,
-      sub: 'Podcast · ' + (f.unplayed_count ? f.unplayed_count + ' unplayed' : 'all played')}))].filter(Boolean);
+      sub: (f.availability === 'removed' ? 'Removed podcast · ' : 'Podcast · ') + (f.unplayed_count ? f.unplayed_count + ' unplayed' : 'all played')}))].filter(Boolean);
 }
 function renderLibrary(chips, list, filter, r) {
   const items = libraryItems(), here = r ? hashOf(r.view, ...r.args.slice(0, 1)) : '';
@@ -903,13 +917,72 @@ function renderLibrary(chips, list, filter, r) {
       el('p', {}, filter === 'podcasts' ? 'Follow a show to see it here.' : 'Create a playlist, save an album or follow a show.'))]));
 }
 
-function say(text) { status.textContent = text; delete status.dataset.error; delete status.dataset.code; delete status.dataset.warn; delete status.dataset.loading; }
+// An answer (answers) that replaces a refusal held on the screen is held there in its place; any other words let go of it.
+function say(text, answers = false) { if (!answers) delete status.dataset.pinned; delete status.dataset.held; status.setAttribute('aria-live', 'polite'); status.textContent = text; delete status.dataset.error; delete status.dataset.code; delete status.dataset.warn; delete status.dataset.loading; }
+// A refusal, or the note naming a choice that could not be put back, waits for the person: nothing the page does by itself
+// (the 3 s check, its redraw, a check that fails) replaces it.
+const waiting = () => !!status.dataset.error || 'held' in status.dataset;
+// An answer to an action that wrote nothing (a confirmation cancelled, nothing left to download).
+const answer = text => { const after = !!status.dataset.error; clearLines(); say(text, after); };
 // Tidepool's own wording of a refusal, when it names no record ID; otherwise nothing.
 const shown = detail => detail && !RECORD_ID.test(detail) ? prose(detail) : '';
+// A refusal is on the status line and, beside the button of the form it answers, in the form's own line, which is brought
+// into view: on a small screen the status line scrolls away with the page. It is announced once, by the form's line (an
+// alert) where there is one, and else by the status line. A line no longer on the page counts as none. A refusal without
+// a named form line of its own (Move down, Mark as Played, Follow, Remove …) is pinned: on a small screen the status line
+// then stays at the top of the screen until the next action.
 function fail(error, box) {
+  if (!box?.isConnected) box = null;
+  status.setAttribute('aria-live', box ? 'off' : 'polite');
+  if (box?.dataset.box) delete status.dataset.pinned; else status.dataset.pinned = '';
   status.textContent = error.message; status.dataset.error = 'true'; status.dataset.code = error.code || 'error'; delete status.dataset.warn; delete status.dataset.loading;
-  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = /^http_/.test(error.code || '') ? '' : shown(error.detail); }
+  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = /^http_/.test(error.code || '') ? '' : shown(error.detail); if (box.dataset.box) box.scrollIntoView({block: 'nearest'}); }
 }
+// A new action, or a message of the page's own, puts every message before it out of date: the forms' lines are emptied, and
+// a refusal (or the answer held in its place) leaves the status line, so it neither covers nor outlives the new one.
+function clearLines() { for (const x of page.querySelectorAll('.inline-error[data-line]')) { x.textContent = ''; delete x.dataset.code; x.title = ''; } }
+function clearMessages() { clearLines(); if (status.dataset.error || 'pinned' in status.dataset) say(''); }
+// The page's own check of a form (no name, a time it cannot read, no one chosen), said in the form's line and not sent.
+function ownCheck(box, text, code, field) {
+  clearMessages();
+  box.textContent = text; if (code) box.dataset.code = code;
+  if (field) { field.setAttribute('aria-invalid', 'true'); field.focus(); }
+  box.scrollIntoView({block: 'nearest'});
+}
+// The control just used is never left under a refusal held at the top of the screen, nor pushed off the screen's foot by
+// it. (A form's refusal is in the form's own line, brought into view there: the page is not moved again.)
+function uncover(used) {
+  if (!('pinned' in status.dataset)) return;
+  let x = document.activeElement;
+  // A refused choice confirmed in the dialog leaves the focus on nothing: it goes back to the button that opened it.
+  if (used && status.dataset.error && !dialog.open && (!x || x === document.body) && used.hash === location.hash) {
+    x = sameControls(used.sel)[used.at];
+    x?.focus({preventScroll: true});
+  }
+  if (!x || !page.contains(x)) return;
+  const r = x.getBoundingClientRect(), s = status.getBoundingClientRect();
+  if (r.top < s.bottom && r.bottom > s.top) window.scrollBy(0, r.top - s.bottom - 8);
+  else if (r.top < innerHeight + s.height && r.bottom > innerHeight) window.scrollBy(0, r.bottom - innerHeight + 8);
+}
+// Where a refusal is held, the control it answers (the one with the focus) stays in sight when the page redraws itself:
+// clear() tells whether it was, keepClear() moves the page by what the redraw moved it, and only then.
+function clear(x = document.activeElement) {
+  if (!status.dataset.error || !('pinned' in status.dataset) || !x || !page.contains(x)) return false;
+  const r = x.getBoundingClientRect();
+  return r.top >= status.getBoundingClientRect().bottom && r.bottom <= innerHeight;
+}
+function keepClear(top, key) {
+  const x = document.activeElement;
+  if (x && page.contains(x) && focusKey(x)?.sel === key?.sel && !clear(x)) window.scrollBy(0, x.getBoundingClientRect().top - top);
+}
+const sameControls = sel => [...root.querySelectorAll(sel)].filter(x => !dialog.contains(x));
+// The control a write starts from: the one with the focus, or the one that opened the dialog the choice was made in.
+function usedControl() {
+  const x = dialog.contains(document.activeElement) ? opener : document.activeElement, key = focusKey(x);
+  return key && {...key, at: sameControls(key.sel).indexOf(x)};
+}
+// The line of the same form on the page as drawn now: the line itself, or its successor on the same address.
+const redrawnBox = box => !box || box.isConnected ? box : box.dataset.box && [...page.querySelectorAll('[data-box="' + box.dataset.box + '"]')].find(x => x.hash === box.hash) || null;
 // The page is busy while a write is pending (busy) or a read of the page is in flight (reading; the quiet background
 // re-render is not counted): aria-busy stays true and every control that can start a write stays disabled until both
 // have finished, whichever finishes last. That is every write button, the ⋯ menu openers (their menus offer writes:
@@ -958,7 +1031,9 @@ function focusKey(x) {
   if (!x || x === document.body || !root.contains(x) || dialog.contains(x)) return null;
   // A two-state button (Follow and Following, Save and Saved) is the same control in both states.
   if (x.dataset.toggle) return {sel: x.tagName.toLowerCase() + '[data-toggle="' + x.dataset.toggle + '"]', text: '', hash: location.hash};
-  return {sel: x.tagName.toLowerCase() + KEY_ATTRS.filter(a => x.hasAttribute(a)).map(a => '[' + a + '="' + globalThis.CSS.escape(x.getAttribute(a)) + '"]').join(''),
+  // The same button on each download or member ("Remove") is told apart by its row.
+  const row = x.closest('[data-download-id], [data-member-id]'), of = row && ['data-download-id', 'data-member-id'].find(a => row.hasAttribute(a));
+  return {sel: (row && row !== x ? '[' + of + '="' + globalThis.CSS.escape(row.getAttribute(of)) + '"] ' : '') + x.tagName.toLowerCase() + KEY_ATTRS.filter(a => x.hasAttribute(a)).map(a => '[' + a + '="' + globalThis.CSS.escape(x.getAttribute(a)) + '"]').join(''),
     text: x.textContent.trim(), hash: location.hash};
 }
 function refocus(key) {
@@ -975,7 +1050,7 @@ function refocus(key) {
 // its reason on the status line), the status line keeps that reason after the write's own words.
 function saved(text, shown) {
   if (shown === false) { status.textContent = text + ' ' + status.textContent; return; }
-  say(text);
+  say(text, true);
 }
 // A refusal that means the page is behind (a change elsewhere, a record gone or withdrawn) reads the page again,
 // keeping the refusal's message, so a record deleted elsewhere disappears. A lost response is not read again: its
@@ -986,15 +1061,35 @@ const REREAD = ['stale_version', 'list_version_mismatch', 'not_found', 'unavaila
 // (deleted elsewhere, or the run reset by Infra), the page is Not found and the status line says that instead. When the
 // read fails, refresh() has put its reason on the status line and the page stays as it was drawn.
 const GONE = 'Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.';
+// A form whose save was refused as stale keeps what was typed in it (see reread()), and the refusal says so; when a field
+// of that form was changed elsewhere meanwhile, the field shows its new value and the refusal says that too, also when
+// that field was the one typed in (nothing typed is left, and the new value stands in its place).
+const CHANGED_SINCE = 'Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), and nothing was saved. The page now shows the current state';
+const STALE_KEPT = CHANGED_SINCE + ', and what you entered is still in the form: check it, then try again.';
+const STALE_KEPT_CHANGED = CHANGED_SINCE + ': in the form, what was changed elsewhere shows its new value, and the rest of what you entered is still there. Check it, then try again.';
+const STALE_CHANGED = CHANGED_SINCE + ': in the form, what was changed elsewhere shows its new value in place of what you entered. Check it, then try again.';
+// A choice the form no longer offers (a collaborator or a person to invite who left the list meanwhile) is named, never
+// dropped silently; the rest of the form is as above.
+const lostText = names => listText(names) + ' can no longer be chosen here and ' + (names.length === 1 ? 'was' : 'were') + ' left out.';
+const staleLost = (names, form) => CHANGED_SINCE + '. ' + lostText(names) + (form?.kept ? ' The rest of what you entered is still in the form' + (form.changed ? ', and what was changed elsewhere shows its new value' : '') + '.'
+  : form?.changed ? ' In the form, what was changed elsewhere shows its new value.' : '') + ' Check the page, then try again.';
 async function reread(error, shown, box) {
   // Not marked as loading, so refresh() leaves this line alone and no "Up to date." comes between it and the refusal.
-  say('Something changed elsewhere. Reading the page again…');
+  say('Something changed elsewhere. Reading the page again…', true);
+  // Nothing was saved, so the form whose save was refused is not drawn from Tidepool's values alone: what was typed in it
+  // is put back field by field, as any unsaved choice is (putBack), and a field changed elsewhere meanwhile shows its new value.
+  const own = ownForm;
+  ownForm = null;
   const drawn = await refresh({keepStatus: true});
   if (drawn === false) return;
   // A newer read took over (a link followed while this one ran): the refusal is said once that read has drawn its page,
   // never dropped; only an ended session, whose calm page says what to do, takes its place.
   if (drawn !== true) { await readsSettled(); if (page.querySelector('[data-access-link], [data-session-expired]')) return; }
-  fail(page.querySelector('[data-not-found]') ? Object.assign(Error(GONE), {code: error.code}) : shown, box);
+  const typed = own && error.code === 'stale_version' ? keptForms.get(own) : null;
+  const said = lostChoices.length && error.code === 'stale_version' ? staleLost(lostChoices, typed) : typed?.kept ? (typed.changed ? STALE_KEPT_CHANGED : STALE_KEPT) : typed?.changed ? STALE_CHANGED : null;
+  fail(page.querySelector('[data-not-found]') ? Object.assign(Error(GONE), {code: error.code})
+    : said ? Object.assign(Error(said), {code: error.code, detail: error.detail})
+      : lostChoices.length ? Object.assign(Error(shown.message + ' ' + lostText(lostChoices)), {code: shown.code, detail: shown.detail}) : shown, redrawnBox(box));
 }
 // A write asked for while another is pending is not sent. Every control that can ask for one is disabled meanwhile, so
 // this is only a safeguard: a form says so in its own line (the status line keeps the pending write's "Saving…"), and
@@ -1008,13 +1103,13 @@ function sessionEnded(error) { ++ticket; pollStopped = true; stateView(error); r
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
 async function write(tool, args, {done, then, box, context} = {}) {
   if (busy) return notSent(box);
-  const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), key = focusKey(document.activeElement);
+  const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), key = focusKey(document.activeElement), used = usedControl();
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   busy = true; writes++; ownForm = submitting?.dataset.form ?? null; controls();
   // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
   // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
-  say('Saving…');
-  if (box) { box.textContent = ''; delete box.dataset.code; }
+  say('Saving…', !!status.dataset.error);
+  clearLines();
   try {
     const result = await call(tool, {...full, request_id: pending.get(signature)});
     pending.delete(signature);
@@ -1031,7 +1126,7 @@ async function write(tool, args, {done, then, box, context} = {}) {
       if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
     }
     return null;
-  } finally { busy = false; ownForm = null; controls(); refocus(key); }
+  } finally { busy = false; ownForm = null; controls(); refocus(key); uncover(used); }
 }
 // Several writes from one control (a clean-up, "download all"): the first sends the version this page read, each
 // later one the version the previous write returned. The first refusal stops the rest and is shown; after a refusal
@@ -1042,12 +1137,12 @@ async function write(tool, args, {done, then, box, context} = {}) {
 async function writeAll(steps, {done, box, skip} = {}) {
   if (busy) return notSent(box);
   if (!steps.length) return null;
-  const key = focusKey(document.activeElement);
+  const key = focusKey(document.activeElement), used = usedControl();
   busy = true; writes++; ownForm = submitting?.dataset.form ?? null; controls();
   // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
   // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
-  say('Saving…');
-  if (box) { box.textContent = ''; delete box.dataset.code; }
+  say('Saving…', !!status.dataset.error);
+  clearLines();
   let version = pageVersion, made = 0, at = 0;
   const signatures = [];
   try {
@@ -1074,7 +1169,7 @@ async function writeAll(steps, {done, box, skip} = {}) {
       if (REREAD.includes(error.code)) await reread(error, shown, box); else fail(shown, box);
     }
     return null;
-  } finally { busy = false; ownForm = null; controls(); refocus(key); }
+  } finally { busy = false; ownForm = null; controls(); refocus(key); uncover(used); }
 }
 // Every menu, chooser and confirmation is this one modal dialog: Escape closes it (the browser's own cancel), and the
 // control that opened it is told so (aria-expanded, for a control with aria-haspopup) and gets the focus back when it
@@ -1144,7 +1239,8 @@ const select = (name, options, value) => {
   for (const o of s.options) o.defaultSelected = o.selected;
   return s;
 };
-const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
+// A form's message line. Named after its form, it is found again when the page is drawn anew (redrawnBox()).
+const errorBox = name => Object.assign(el('div', {class: 'inline-error', role: 'alert', 'data-line': '', 'data-box': name || undefined}), {hash: location.hash});
 const empty = (title, text, key) => el('div', {class: 'empty', 'data-empty': key || ''}, el('h3', {}, title), el('p', {}, text));
 const readOnlyNote = () => writable() ? null : el('div', {class: 'banner info read-only', 'data-read-only': ''},
   el('p', {}, el('strong', {}, 'View only'), 'This page can read Tidepool but can’t change your library, playlists, Up Next, downloads or family plan.'));
@@ -1210,14 +1306,14 @@ function editTracks(pl, operations, done, extra = {}) {
 async function removeTrack(pl, t) {
   if (await confirmDialog({title: 'Remove from “' + pl.name + '”?', text: '“' + t.title + '” by ' + (t.artist_credit || t.artist_name) + ' leaves this playlist. It stays in the catalog and in anyone’s Saved tracks.', ok: 'Remove'}))
     editTracks(pl, [{op: 'remove', track_id: t.track_id}], 'Removed “' + t.title + '” from “' + pl.name + '”.');
-  else say('Nothing was removed.');
+  else answer('Nothing was removed.');
 }
 async function saveToggle(type, id, title, saved) {
   const where = type === 'album' ? 'Your Library' : 'Saved tracks';
   if (!saved) return write(T.save, {id: me.member_id, item_type: type, item_id: id}, {done: 'Saved “' + title + '” to ' + where + '.'});
   if (await confirmDialog({title: 'Remove from ' + where + '?', text: '“' + title + '” leaves ' + where + '. Playlists and downloads that hold it are not changed.', ok: 'Remove'}))
     return write(T.unsave, {id: me.member_id, item_type: type, item_id: id}, {done: 'Removed “' + title + '” from ' + where + '.'});
-  say('Nothing was removed.');
+  answer('Nothing was removed.');
 }
 function trackMenu(t, {playlist: pl} = {}) {
   const canEdit = pl && ['owner', 'collaborator'].includes(pl.your_role) && can(T.editTracks), lists = editablePlaylists(pl?.playlist_id);
@@ -1237,6 +1333,10 @@ function trackMenu(t, {playlist: pl} = {}) {
     t.album_id ? {text: 'Go to album', path: ['album', t.album_id], action: 'go-album', ico: '◉'} : null,
     {text: 'Song details', path: ['track', t.track_id], action: 'go-track', ico: 'i'}]));
 }
+// A song is unavailable when it was removed itself or its album was (availability is the song's own, album_availability
+// its album's, as playlists.get, library.list and the catalog views give them): it is marked Unavailable in every song table
+// (a playlist, Saved tracks, an album, an artist's Popular) and on its own page. Home, History and Downloads: goneWord().
+const unavailableSong = t => t.availability === 'removed' || t.album_availability === 'removed';
 // One table for playlists, albums, saved tracks and search: #, title with the explicit badge and artist, album,
 // who added it, date added and duration, then the row menu.
 // results: the rows of a search, as on Spotify's: a 64 px picture, the title over the artist and album, a type badge, the length and the menu, with no header and no number.
@@ -1245,7 +1345,7 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
     by ? el('th', {class: 'by'}, 'Added by') : null, added ? el('th', {class: 'date'}, 'Date added') : null,
     el('th', {class: 'dur', 'aria-label': 'Duration'}, '◷'), el('th', {class: 'act', 'aria-label': 'More'}));
   const rows = tracks.map((t, i) => {
-    const a = albums?.get(t.track_id) || t, removed = t.availability === 'removed', prev = tracks[i - 1];
+    const a = albums?.get(t.track_id) || t, removed = unavailableSong(t), prev = tracks[i - 1];
     const isClean = prev && prev.clean_version_id === t.track_id;
     return el('tr', {class: [t.skipped_for_you ? 'skipped' : '', t.filtered ? 'filtered' : '', removed ? 'unavailable' : ''].join(' ').trim(),
       'data-track-id': t.track_id, 'data-position': t.position || i + 1, 'data-added-by': t.added_by || null},
@@ -1273,6 +1373,10 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
 // An episode shows its show's art, a song its album's.
 // A session's picture is its show's or album's (history.list gives the context_id), with no read per item.
 const recentCover = s => cover(s.context_id, s.context_title, s.item_type === 'episode' ? 'show' : 'album');
+// A row of what was played or downloaded says so first when the item, its show or its album was removed from Tidepool,
+// in the words of the item's own page: an episode Removed, a song or album Unavailable.
+const goneWord = x => ![x.availability, x.show_availability, x.context_availability].includes('removed') ? '' : ['track', 'album'].includes(x.item_type) ? 'Unavailable' : 'Removed';
+const goneFirst = x => goneWord(x) ? goneWord(x) + ' · ' : '';
 async function showHome(r) {
   // New episodes: the newest five episode notices, however many other notices are newer (notifications.list has no type filter).
   const [prog, hist, fresh] = await Promise.all([call(T.progress, {id: me.member_id}), call(T.history, {id: me.member_id, limit: 40}),
@@ -1290,13 +1394,13 @@ async function showHome(r) {
     el('section', {class: 'section', 'data-section': 'recent'}, sectionHead('Recently played'),
       recent.length ? el('div', {class: 'grid'}, ...recent.map(s => link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {class: 'tile'},
         recentCover(s), el('strong', {}, s.title),
-        el('small', {}, s.context_title + ' · ' + s.device_name)))) : empty('Nothing played yet', 'What you listen to on any of your devices appears here.')),
+        el('small', {}, goneFirst(s) + s.context_title + ' · ' + s.device_name)))) : empty('Nothing played yet', 'What you listen to on any of your devices appears here.')),
     el('section', {class: 'section', 'data-section': 'new-episodes'}, sectionHead('New episodes from your shows', link(['notifications'], {}, 'Show all')),
       fresh.length ? el('div', {class: 'card'}, ...fresh.map(noticeRow)) : empty('No new episodes', 'Follow a show to hear when it publishes.')));
 }
 function continueCards(list, shows) {
   return el('div', {class: 'cont', 'data-continue': ''}, ...list.map(p => link(['episode', p.episode_id], {'data-episode-id': p.episode_id}, cover(p.show_id, shows.get(p.show_id) || '', 'show'),
-    el('div', {}, el('small', {}, shows.get(p.show_id) || ''), el('strong', {}, p.title), bar(p.position_s / p.duration_s),
+    el('div', {}, el('small', {}, goneFirst(p) + (shows.get(p.show_id) || '')), el('strong', {}, p.title), bar(p.position_s / p.duration_s),
       el('small', {}, mmss(p.duration_s - p.position_s) + ' left · stopped at ' + mmss(p.position_s) + ' · ' + when(p.updated_at, {time: false}))))));
 }
 
@@ -1356,6 +1460,8 @@ function topResult(x) {
 }
 
 // ---------- Your Library (the full-width view, used on small screens) and Saved tracks ----------
+// The line under a followed show's cover: a show removed from Tidepool says so first, as its own page does.
+const followedLine = f => (f.availability === 'removed' ? 'Removed · ' : '') + (f.unplayed_count ? f.unplayed_count + ' unplayed' : f.availability === 'removed' ? 'all played' : 'All played');
 async function showLibrary(r) {
   ui.lib = ['playlists', 'albums', 'podcasts'].includes(r.args[0]) ? r.args[0] : 'all';
   const chips = el('div', {class: 'chips'}), list = el('div', {class: 'lib-list'});
@@ -1364,7 +1470,7 @@ async function showLibrary(r) {
   // Podcasts, as in Pocket Casts: a grid of the followed shows' covers, or a note on how to follow one.
   const podcasts = ui.lib === 'podcasts' ? (side.follows.length
     ? el('div', {class: 'grid shows-grid', 'data-section': 'followed-shows'}, ...side.follows.map(f => link(['show', f.show_id], {class: 'tile', 'data-show-id': f.show_id},
-      cover(f.show_id, f.title, 'show'), el('strong', {}, f.title), el('small', {}, f.unplayed_count ? f.unplayed_count + ' unplayed' : 'All played'))))
+      cover(f.show_id, f.title, 'show'), el('strong', {}, f.title), el('small', {}, followedLine(f)))))
     : el('div', {class: 'empty boxed', 'data-empty': 'podcasts'}, el('h3', {}, 'You don’t follow any podcasts yet'),
       el('p', {}, 'Shows you follow appear here, with new episodes in Notifications. Search for one and click Follow.'), link(['search'], {class: 'pill', 'data-action': 'find-podcasts'}, 'Search for podcasts'))) : null;
   draw(r, el('h2', {class: 'page-title'}, ui.lib === 'podcasts' ? 'Podcasts' : 'Your Library'), readOnlyNote(),
@@ -1439,7 +1545,7 @@ async function showPlaylist(r) {
 // refuses a change from someone who is not the owner, and the refusal is shown in the form.
 async function showPlaylistForm(id, r) {
   const p = id ? (await own(call(T.playlist, {id: me.member_id, playlist_id: id}))).playlist : null;
-  const box = errorBox();
+  const box = errorBox('playlist-settings');
   const name = capped(el('input', {name: 'name', required: '', value: p?.name || ''}), NAME_MAX, 'A playlist name can be at most ' + NAME_MAX + ' characters.', box);
   const desc = capped(el('textarea', {name: 'description', rows: '2'}, p?.description || ''), DESC_MAX, 'A description can be at most ' + DESC_MAX + ' characters.', box);
   const visibility = el('div', {class: 'choice', role: 'radiogroup', 'aria-label': 'Who can see it'}, ...Object.keys(VISIBILITY).map(v => el('label', {},
@@ -1464,13 +1570,14 @@ async function showPlaylistForm(id, r) {
     const values = {name: fd.get('name').trim(), description: fd.get('description').trim(), visibility: vis, collaborators: vis === 'collaborative' ? fd.getAll('collaborators') : []};
     // A required field gets the page's own message, not only the browser's bubble.
     name.removeAttribute('aria-invalid');
-    if (!values.name) { box.textContent = 'Give the playlist a name.'; box.dataset.code = 'required'; name.setAttribute('aria-invalid', 'true'); name.focus(); return; }
+    if (!values.name) return ownCheck(box, 'Give the playlist a name.', 'required', name);
     if (!p) return write(T.createPlaylist, {id: me.member_id, ...values, ...(values.collaborators.length ? {} : {collaborators: undefined})}, {box, then: res => navigate(['playlist', res.playlist_id]), done: res => 'Created “' + res.name + '”.',
       context: {invalid: values.name ? 'Tidepool couldn’t create that playlist: check the name and collaborators.' : 'Give the playlist a name.'}});
     const patch = {};
-    for (const k of ['name', 'description', 'visibility']) if (values[k] !== (p[k] || '')) patch[k] = values[k];
+    // A text nobody changed here is never sent, also when it is stored with spaces or line breaks this form would trim.
+    for (const k of ['name', 'description', 'visibility']) if (values[k] !== (p[k] || '') && (k === 'visibility' || changedHere(k === 'name' ? name : desc))) patch[k] = values[k];
     if (JSON.stringify([...values.collaborators].sort()) !== JSON.stringify([...p.collaborators].sort())) patch.collaborators = values.collaborators;
-    if (!Object.keys(patch).length) { box.textContent = 'Nothing has changed.'; return; }
+    if (!Object.keys(patch).length) return ownCheck(box, 'Nothing has changed.');
     write(T.playlistSettings, {id: me.member_id, playlist_id: p.playlist_id, patch}, {box, then: () => navigate(['playlist', p.playlist_id]),
       // Made private or shared, the playlist keeps no collaborators: Tidepool names in replaced who can no longer edit it.
       done: res => 'Saved “' + res.name + '”.' + (res.visibility !== 'collaborative' && res.replaced?.collaborators?.length && !res.collaborators.length
@@ -1523,7 +1630,8 @@ async function showArtist(r) {
     el('div', {}, el('span', {class: 'kind'}, 'Artist'), el('h2', {}, a.name), el('p', {class: 'desc'}, a.bio))),
   popular.length ? el('section', {class: 'section', 'data-section': 'popular'}, sectionHead('Popular'), trackTable(popular)) : null,
   el('section', {class: 'section'}, sectionHead('Discography'), el('div', {class: 'grid'}, ...a.albums.map(x => link(['album', x.album_id], {class: 'tile', 'data-album-id': x.album_id},
-    cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, x.released.slice(0, 4) + ' · ' + ({single: 'Single', ep: 'EP'}[x.album_type] || 'Album') + ' · ' + plural(x.track_count, 'song')))))));
+    // A removed album says so first, as its own page does.
+    cover(x.album_id, x.title, 'album'), el('strong', {}, x.title), el('small', {}, (gone.has(x.album_id) ? 'Unavailable · ' : '') + x.released.slice(0, 4) + ' · ' + ({single: 'Single', ep: 'EP'}[x.album_type] || 'Album') + ' · ' + plural(x.track_count, 'song')))))));
 }
 async function showTrack(r) {
   const [{item: t}, devs] = await Promise.all([own(call(T.item, {item_id: r.args[0]})), call(T.devices, {id: me.member_id})]);
@@ -1532,7 +1640,7 @@ async function showTrack(r) {
     el('div', {}, el('span', {class: 'kind'}, 'Song'), el('h2', {class: t.title.length > 18 ? 'long' : ''}, t.title),
       el('p', {class: 'meta'}, t.explicit ? eBadge() : null, link(['artist', t.artist_id], {class: 'artist-link'}, mini('artist', t.artist_id), el('strong', {}, t.artist_credit || t.artist_name)), el('span', {class: 'dot'}, '·'),
         link(['album', t.album_id], {}, t.album_title), el('span', {class: 'dot'}, '·'), mmss(t.duration_s), el('span', {class: 'dot'}, '·'), plural(t.plays || 0, 'play') + ' by you',
-        t.filtered ? el('span', {class: 'tag filtered'}, 'Filtered for you') : null, t.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
+        t.filtered ? el('span', {class: 'tag filtered'}, 'Filtered for you') : null, unavailableSong(t) ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
   el('div', {class: 'action-row'},
     can(saved ? T.unsave : T.save) ? button(saved ? '♥ Saved' : '♡ Save', {class: 'pill' + (saved ? ' on' : ''), 'data-action': saved ? 'unsave-track' : 'save-track', 'data-toggle': 'save', ...(saved ? POPUP : {})}, () => saveToggle('track', t.track_id, t.title, saved)) : null,
     can(T.editTracks) && lists.length ? button('+ Add to playlist', {class: 'pill', 'data-action': 'add-to-playlist', ...POPUP}, () => addToPlaylist(t.track_id, t.title, lists)) : null,
@@ -1583,16 +1691,16 @@ async function removeDownload(d, devices) {
   const dev = devices.find(x => x.device_id === d.device_id)?.name || d.device_id;
   if (await confirmDialog({title: d.status === 'queued' ? 'Cancel this download?' : 'Remove download?', text: '“' + d.title + '” (' + size(d.bytes) + ') leaves ' + dev + '. Your progress, Up Next and library are not changed.', ok: 'Remove'}))
     write(T.removeDownload, {id: me.member_id, download_id: d.download_id}, {done: res => 'Removed “' + d.title + '” from ' + dev + ': ' + size(res.bytes_freed) + ' freed, ' + size(res.free_bytes_after) + ' free now.'});
-  else say('Nothing was removed.');
+  else answer('Nothing was removed.');
 }
 function episodeRow(e, ctx, art) {
   const mine = ctx.dls.downloads.filter(d => d.item_id === e.episode_id && d.status !== 'removed'), pos = queueIds(ctx.q).indexOf(e.episode_id);
   return el('div', {class: 'ep' + (art ? ' art-row' : '') + (e.availability === 'removed' ? ' unavailable' : ''), 'data-episode-id': e.episode_id, 'data-state': e.progress?.state || 'unplayed'},
     el('div', {}, el('span', {class: 'date'}, when(e.published_at, {time: false}) + (epLabel(e) ? ' · ' + epLabel(e) : '')),
       // A queued episode carries Pocket Casts' queued marker before its title.
-      el('h4', {}, pos >= 0 ? el('span', {class: 'queued-mark', 'data-queued-mark': pos + 1, 'aria-label': 'In Up Next'}, '▸≡') : null, link(['episode', e.episode_id], {}, e.title)), e.notes ? el('p', {class: 'notes', ...feedText(e.show_id)}, e.notes) : null,
+      el('h4', {}, pos >= 0 ? el('span', {class: 'queued-mark', 'data-queued-mark': pos + 1, 'aria-label': 'In Up Next'}, '▸≡') : null, link(['episode', e.episode_id], {}, e.title)), e.notes ? el('p', {class: 'notes', ...feedText(e.show_id)}, plainText(e.notes)) : null,
       el('div', {class: 'ep-state'}, e.explicit ? eBadge() : null, ...progressText(e.progress, e.duration_s),
-        e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed by the publisher') : null,
+        e.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null,
         pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null,
         ...mine.map(d => downloadBadge(d, ctx.devs.devices)))),
     art ? cover(e.show_id || art, e.show_title || '', 'show', 'mid') : null,
@@ -1604,7 +1712,7 @@ const DELETE_DAYS = [null, 1, 2, 3, 7, 14, 30];
 // copyright statement; the other four shows' text is Tidepool's own. The credits file (/img/credits.json, its "texts")
 // names each real show's feed, the feed's statement and licence, and what was changed: the text is plain text, with the
 // feed's HTML, links, e-mail addresses and phone numbers left out (each such sentence whole), cut at a sentence end where
-// it ran past 600 characters. Each real show credits it on its page, under its episodes' notes and on the credits page.
+// it ran past 600 characters, and Hacker Public Radio's without its Markdown marks (plainText()). Each real show credits it on its page, under its episodes' notes and on the credits page.
 let creditsFile = null, textCredits = {};
 async function loadCredits() {
   if (!creditsFile) { creditsFile = await request('/img/credits.json'); textCredits = creditsFile.texts || {}; }
@@ -1618,6 +1726,21 @@ function textCredit(showId, {host = null, what = 'Description and episode notes'
   return el('p', {class: 'muted text-credit', 'data-text-credit': showId}, what + ': from the ', outside(c.site, c.feed + ' feed', {'data-text-source': ''}),
     ', by ' + (host || c.by) + ' · ', outside(c.licence_url, c.licence, {'data-text-licence': ''}), '. ' + c.changes);
 }
+// A few of Hacker Public Radio's notes were written in Markdown or keep part of an HTML entity; the page shows them as
+// plain text: ```code``` and a `code` span, **bold**, *emphasis*, a "### heading ###" that opens the notes and a ":- "
+// list mark before bold text, each without its marks, a "~~" standing alone left out, and "&amp" as "&". Everything else stays as written: what is inside
+// code, a shell command run in backticks (wget `curl … | head -1`), "# 2", "# a comment" and a name such as "Rho`n".
+// The records keep their text; only the page drops the marks.
+function plainText(text) {
+  return text.split(/(```[\s\S]+?```|(?<!\w)`[^`\n]+`(?!\w))/).map((part, i) =>
+    i % 2 === 0 ? part.replace(/^(#{2,6}) +([^#\n]+?) +\1(?!#)/, (all, marks, words) => i ? all : words)
+      .replace(/:- (?=\*\*)/g, ': ')
+      .replace(/(^|\s)~~(?=\s|$)/g, '')
+      .replace(/\*\*([^*\n]+?)\*\*/g, '$1')
+      .replace(/(^|[\s("'])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?=[\s.,;:!?)"']|$)/g, '$1$2')
+      : part.startsWith('```') ? part.slice(3, -3).trim() : /^`\w+ /.test(part) ? part : part.slice(1, -1))
+    .join('').replace(/&amp(?:;|(?![\w;=]))/g, '&');
+}
 // An episode's number as its show's feed gives it: "S8 E5" where the feed numbers episodes within seasons (season set),
 // "Episode 115" where it numbers them straight through, nothing where it gives no number.
 const epLabel = e => e.number == null ? '' : e.season != null ? 'S' + e.season + ' E' + e.number : 'Episode ' + e.number;
@@ -1625,25 +1748,27 @@ async function showShow(r) {
   const [id] = r.args, all = ui.shows[id] === 'all';
   const [eps, {item: info}, dls, devs, q] = await Promise.all([own(all ? paged(T.episodes, {show_id: id}, 'episodes', 200, 'show/' + id) : call(T.episodes, {show_id: id, limit: 20})), own(call(T.item, {item_id: id})),
     call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id}), loadCredits().catch(() => null)]);
-  const s = eps.show, f = side.follows.find(x => x.show_id === id), ctx = {q, devs, dls}, box = errorBox();
+  const s = eps.show, f = side.follows.find(x => x.show_id === id), ctx = {q, devs, dls}, box = errorBox('follow-settings');
   // Each episode's notes come in the episode list itself (shows.get_episodes): no read per episode.
   const editable = can(T.followSettings), more = side.follows.filter(x => x.show_id !== id).slice(0, 4);
-  const dl = select('auto_download_count', [[0, 'Off'], ...[1, 2, 3, 5, 10].map(n => [n, 'Newest ' + plural(n, 'episode')])], f?.auto_download_count ?? 0);
+  // Every count follows.update_settings takes (0 to 10), so a count set elsewhere is always shown, and kept by a save.
+  const dl = select('auto_download_count', Array.from({length: 11}, (_, n) => [n, n ? 'Newest ' + plural(n, 'episode') : 'Off']), f?.auto_download_count ?? 0);
   const days = [...new Set([...DELETE_DAYS, f?.auto_delete_days ?? null])].sort((a, b) => (a ?? 0) - (b ?? 0));
   const del = select('auto_delete_days', days.map(n => [n ?? '', n == null ? 'Never' : plural(n, 'day') + ' after playing']), f?.auto_delete_days ?? '');
   if (!editable) dl.disabled = del.disabled = true;
   const settings = f ? el('form', {class: 'card section', 'data-follow-settings': '', 'data-form': 'follow-settings', onsubmit: e => {
     e.preventDefault();
-    const patch = {}, n = Number(dl.value), d = del.value === '' ? null : Number(del.value);
+    // A count the list could not show (none chosen) is left as saved, never sent as Off.
+    const patch = {}, n = dl.value === '' ? f.auto_download_count : Number(dl.value), d = del.value === '' ? null : Number(del.value);
     if (n !== f.auto_download_count) patch.auto_download_count = n;
     if (d !== f.auto_delete_days) patch.auto_delete_days = d;
-    if (!Object.keys(patch).length) { box.textContent = 'Nothing has changed.'; return; }
+    if (!Object.keys(patch).length) return ownCheck(box, 'Nothing has changed.');
     write(T.followSettings, {id: me.member_id, show_id: id, patch}, {box, done: 'Settings for ' + s.title + ' saved.'});
   }}, el('h3', {}, 'Settings for this show'),
   el('div', {class: 'filters'}, field('Automatic downloads', dl), field('Remove played downloads', del),
-    can(T.followSettings) ? el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'save-follow-settings'}, 'Save settings')) : null),
+    can(T.followSettings) ? el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'save-follow-settings'}, 'Save settings')) : null), box,
   el('p', {class: 'muted'}, 'New episodes: a notice in Tidepool for every show you follow. Automatic downloads go to your devices with automatic downloads on' +
-    (offline(devs.devices).filter(d => d.auto_download).length ? ' (' + offline(devs.devices).filter(d => d.auto_download).map(d => d.name).join(', ') + ').' : '; none of your devices has it on.')), box) : null;
+    (offline(devs.devices).filter(d => d.auto_download).length ? ' (' + offline(devs.devices).filter(d => d.auto_download).map(d => d.name).join(', ') + ').' : '; none of your devices has it on.'))) : null;
   // Apple Podcasts washes a show's header with its artwork; the same picture, enlarged and blurred, sits behind the header here.
   const wash = photo('show', id);
   if (wash) { wash.className = 'wash-img'; wash.alt = ''; wash.setAttribute('aria-hidden', 'true'); }
@@ -1651,12 +1776,12 @@ async function showShow(r) {
     el('div', {}, el('span', {class: 'kind'}, 'Podcast'), el('h2', {class: s.title.length > 18 ? 'long' : ''}, s.title),
       el('p', {class: 'meta'}, el('strong', {}, s.publisher), el('span', {class: 'dot'}, '·'), plural(s.episode_count, 'episode'), s.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null,
         s.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Removed') : null),
-      info.description ? el('p', {class: 'desc', ...feedText(id)}, info.description) : null)),
+      info.description ? el('p', {class: 'desc', ...feedText(id)}, plainText(info.description)) : null)),
   el('div', {class: 'action-row'},
     f ? (can(T.unfollow) ? button('✓ Following', {class: 'pill on', 'data-action': 'unfollow', 'data-toggle': 'follow', 'data-following': 'true', ...POPUP}, async () => {
       if (await confirmDialog({title: 'Unfollow ' + s.title + '?', text: 'New episodes stop arriving and pending automatic deletions are cancelled. Episodes already downloaded stay on your devices until you remove them.', ok: 'Unfollow'}))
         write(T.unfollow, {id: me.member_id, show_id: id}, {done: res => 'Unfollowed ' + s.title + '.' + (res.downloads_kept ? ' Its ' + plural(res.downloads_kept, 'download') + ' ' + (res.downloads_kept === 1 ? 'was' : 'were') + ' kept.' : '')});
-      else say('You still follow ' + s.title + '.');
+      else answer('You still follow ' + s.title + '.');
     }) : el('span', {class: 'pill on', 'data-following': 'true'}, '✓ Following'))
       : can(T.follow) ? button('+ Follow', {class: 'pill', 'data-action': 'follow', 'data-toggle': 'follow', 'data-following': 'false'}, () => write(T.follow, {id: me.member_id, show_id: id}, {done: 'Following ' + s.title + '.'})) : null,
     s.latest_episode_id ? link(['episode', s.latest_episode_id], {class: 'pill', 'data-action': 'latest-episode'}, 'Latest episode') : null,
@@ -1669,7 +1794,7 @@ async function showShow(r) {
     all ? showMore('show/' + id, eps.episodes.length, eps.total, 'episodes') : null),
   settings,
   more.length ? el('section', {class: 'section', 'data-section': 'more-shows'}, sectionHead('More shows you follow'), el('div', {class: 'shelf'}, ...more.map(m => link(['show', m.show_id], {class: 'tile', 'data-show-id': m.show_id},
-    cover(m.show_id, m.title, 'show'), el('strong', {}, m.title), el('small', {}, m.unplayed_count ? m.unplayed_count + ' unplayed' : 'All played'))))) : null,
+    cover(m.show_id, m.title, 'show'), el('strong', {}, m.title), el('small', {}, followedLine(m)))))) : null,
   textCredit(id));
 }
 async function showEpisode(r) {
@@ -1677,7 +1802,7 @@ async function showEpisode(r) {
   const [{item: e}, prog, dls, devs, q] = await Promise.all([own(call(T.item, {item_id: id})), call(T.progress, {id: me.member_id, episode_ids: [id]}).catch(() => ({progress: []})),
     call(T.downloads, {id: me.member_id}), call(T.devices, {id: me.member_id}), call(T.upnext, {id: me.member_id}), loadCredits().catch(() => null)]);
   if (e.item_type !== 'episode') throw noRecord('That is not an episode.');
-  const p = prog.progress[0], ctx = {q, devs, dls}, pos = queueIds(q).indexOf(id), box = errorBox();
+  const p = prog.progress[0], ctx = {q, devs, dls}, pos = queueIds(q).indexOf(id), box = errorBox('resume');
   const mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
   const input = el('input', {name: 'position', value: mmss(e.progress.position_s || 0), inputmode: 'numeric', 'aria-label': 'Position (minutes:seconds)'});
   const state = e.progress.state;
@@ -1690,7 +1815,7 @@ async function showEpisode(r) {
       el('p', {class: 'meta'}, ...progressText(e.progress, e.duration_s), state === 'unplayed' ? null : [el('span', {class: 'dot'}, '·'), mins(e.duration_s)], el('span', {class: 'dot'}, '·'), size(e.bytes),
         e.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null))),
   el('div', {class: 'col-episode'}, removedEntry(e) ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'No longer available on Tidepool'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
-  e.notes ? el('section', {class: 'section'}, sectionHead('Episode notes'), el('p', {class: 'desc', ...feedText(e.show_id)}, e.notes), textCredit(e.show_id, {host: e.host, what: 'Notes'})) : null,
+  e.notes ? el('section', {class: 'section'}, sectionHead('Episode notes'), el('p', {class: 'desc', ...feedText(e.show_id)}, plainText(e.notes)), textCredit(e.show_id, {host: e.host, what: 'Notes'})) : null,
   readOnlyNote(),
   el('section', {class: 'card section', 'data-progress': state, 'data-position': e.progress.position_s, 'data-set-by': p?.set_by || ''},
     el('h3', {}, state === 'played' ? '✓ Played' + (e.played_at ? ' · ' + when(e.played_at) : '') : state === 'in_progress' ? 'In progress' : 'Not started'),
@@ -1699,12 +1824,12 @@ async function showEpisode(r) {
     can(T.setProgress) ? el('form', {class: 'filters', 'data-form': 'resume', onsubmit: ev => {
       ev.preventDefault();
       const s = parsePosition(input.value);
-      if (s == null) { box.textContent = 'Enter a time such as 31:10, or a number of minutes.'; box.dataset.code = 'format'; return; }
+      if (s == null) return ownCheck(box, 'Enter a time such as 31:10, or a number of minutes.', 'format');
       // progress.set takes a position from 1 s to its schema's 86,400 s: a time outside that is said in the page's own
       // words and not sent (0:00, or a number of minutes so large it is past any episode). Within it, Tidepool itself
       // refuses a position past this episode's end, and the page explains that refusal.
-      if (s < 1) { box.textContent = 'Enter a time after 0:00, such as 31:10.'; box.dataset.code = 'range'; return; }
-      if (s > POSITION_MAX) { box.textContent = 'That position is past the end of this ' + mmss(e.duration_s) + ' episode. Nothing was changed.'; box.dataset.code = 'range'; return; }
+      if (s < 1) return ownCheck(box, 'Enter a time after 0:00, such as 31:10.', 'range');
+      if (s > POSITION_MAX) return ownCheck(box, 'That position is past the end of this ' + mmss(e.duration_s) + ' episode. Nothing was changed.', 'range');
       write(T.setProgress, {id: me.member_id, episode_id: id, state: 'in_progress', position_s: s}, {box, context: {typed: input.value.trim()}, done: res => '“' + e.title + '” set to ' + mmss(res.position_s) + ' (' + mmss(e.duration_s - res.position_s) + ' left).'});
     }}, field(['Resume from (min:sec) ', el('span', {class: 'req'}, '(required)')], input), el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'set-position'}, 'Set position'))) : null, box),
   el('div', {class: 'action-row'},
@@ -1766,14 +1891,14 @@ async function showUpnext(r) {
   const downloadAll = () => chooseDevice(devs.devices, {title: 'Download Up Next', sub: 'Episodes not yet on the device you choose are downloaded, in queue order.',
     run: d => {
       const marked = new Set(notOn(d).filter(removedEntry).map(e => e.episode_id));
-      if (!missing(d).length) return say('Everything in Up Next ' + (marked.size ? 'that can be downloaded ' : '') + 'is already on ' + d.name + '.' + leftOut(marked));
+      if (!missing(d).length) return answer('Everything in Up Next ' + (marked.size ? 'that can be downloaded ' : '') + 'is already on ' + d.name + '.' + leftOut(marked));
       return writeAll(missing(d).map(e => ({tool: T.download, args: {id: me.member_id, device_id: d.device_id, item_type: 'episode', item_id: e.episode_id}, context: {device: d}})), {skip: removedRefusal,
         done: (made, skipped) => (made.length ? 'Downloading ' + plural(made.length, 'episode') + ' to ' + d.name + ': ' + size(made.reduce((n, s) => n + s.result.bytes, 0)) + ' reserved, ' + size(made.at(-1).result.free_bytes_after) + ' free.'
           : 'Nothing was downloaded to ' + d.name + '.') + leftOut(new Set([...marked, ...skipped.map(s => s.args.item_id)]))});
     }});
   const clearAll = async () => {
     if (await confirmDialog({title: 'Clear Up Next?', text: 'All ' + plural(ids.length, 'episode') + ' leave the queue. Progress and downloads stay.', ok: 'Clear'})) queueWith(q, [], 'Up Next cleared.');
-    else say('Up Next was kept.');
+    else answer('Up Next was kept.');
   };
   draw(r, el('h2', {class: 'page-title'}, 'Up Next'), readOnlyNote(),
     q.entries.length ? el('div', {class: 'queue-head', 'data-total': q.total_remaining_s},
@@ -1801,7 +1926,9 @@ async function showDownloads(r) {
     el('div', {}, el('strong', {}, link(d.item_type === 'episode' ? ['episode', d.item_id] : d.item_type === 'album' ? ['album', d.item_id] : ['track', d.item_id], {}, d.title)),
       el('small', {}, d.context_title + ' · ' + label(d.item_type) + ' · ' + size(d.bytes) + ' · ' + (d.source === 'auto' ? 'automatic download' : 'downloaded by you') + ' ' + when(d.requested_at, {time: false})
         + (d.played ? ' · played' : '') + (d.auto_delete_at && d.status !== 'removed' ? ' · deletes ' + when(d.auto_delete_at) : '')),
-      el('div', {class: 'ep-state'}, d.status === 'removed' ? el('span', {class: 'muted', 'data-removed-reason': d.status_reasons[0] || ''}, 'Removed ' + when(d.removed_at) + (d.status_reasons[0] ? ': ' + (REMOVED[d.status_reasons[0]] || label(d.status_reasons[0])) : '')) : downloadBadge(d, devs.devices))),
+      el('div', {class: 'ep-state'}, d.status === 'removed' ? el('span', {class: 'muted', 'data-removed-reason': d.status_reasons[0] || ''}, 'Removed ' + when(d.removed_at) + (d.status_reasons[0] ? ': ' + (REMOVED[d.status_reasons[0]] || label(d.status_reasons[0])) : '')) : downloadBadge(d, devs.devices),
+        // A download that ended because its item was removed says so already.
+        goneWord(d) && d.status_reasons[0] !== 'item_removed' ? el('span', {class: 'tag removed'}, goneWord(d)) : null)),
     d.status !== 'removed' && can(T.removeDownload) ? el('div', {class: 'acts'}, button(d.status === 'queued' ? 'Cancel' : 'Remove', {'data-action': 'remove-download', ...POPUP}, () => removeDownload(d, devs.devices))) : el('span'));
   const deviceCard = d => {
     const here = active.filter(x => x.device_id === d.device_id);
@@ -1831,7 +1958,7 @@ async function showDownloads(r) {
         if (await confirmDialog({title: 'Remove ' + plural(candidates.length, 'played episode') + '?', text: size(freed) + ' is freed on ' + listText([...new Set(candidates.map(d => devName(d.device_id)))]) + '. Progress, Up Next and your follows are not changed.', ok: 'Remove',
           extra: el('ul', {}, ...shows.map(t => el('li', {}, t + ': ' + plural(candidates.filter(d => d.context_title === t).length, 'episode'))))}))
           writeAll(candidates.map(d => ({tool: T.removeDownload, args: {id: me.member_id, download_id: d.download_id}})), {box, done: steps => 'Removed ' + plural(steps.length, 'played episode') + ': ' + size(steps.reduce((n, s) => n + s.result.bytes_freed, 0)) + ' freed.'});
-        else say('Nothing was removed.');
+        else answer('Nothing was removed.');
       })) : null, box) : null,
     shown.length ? el('div', {class: 'section', 'data-devices': ''}, ...shown.map(deviceCard)) : empty('No downloads yet', 'Download episodes, albums and songs to listen without a connection.', 'downloads'),
     !active.length && shown.length ? empty('No downloads yet', 'Download episodes, albums and songs to listen without a connection.', 'downloads') : null,
@@ -1876,7 +2003,7 @@ function sessionRow(s) {
   return el('div', {class: 'session', 'data-session-id': s.session_id, 'data-device': s.device_id, 'data-item-id': s.item_id},
     el('div', {}, el('strong', {}, span(s.started_at, s.ended_at)),
       el('small', {}, s.device_name)),
-    el('div', {class: 't-row'}, recentCover(s), el('div', {}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, s.context_title),
+    el('div', {class: 't-row'}, recentCover(s), el('div', {}, el('strong', {}, link(s.item_type === 'episode' ? ['episode', s.item_id] : ['track', s.item_id], {}, s.title)), el('small', {}, goneWord(s) ? [el('span', {class: 'tag removed'}, goneWord(s)), ' '] : null, s.context_title),
       el('div', {class: 'meta'}, (START[s.start_reason] || label(s.start_reason)) + ' · ' + s.speed + '× · ' + mmss(s.start_position_s) + ' → ' + mmss(s.end_position_s) + ', ' + (END[s.end_reason] || s.end_reason)),
       s.speaker_hint ? el('div', {class: 'meta hint', 'data-speaker-hint': s.speaker_hint}, 'Voice match: “' + s.speaker_hint + '” (a hint, not verified; recorded under ' + me.display_name + '’s account)') : null)),
     el('span', {class: 'tag'}, s.item_type === 'episode' ? 'Episode' : 'Song'));
@@ -1937,7 +2064,7 @@ async function removeMember(m) {
       const ended = [res.downloads_removed ? plural(res.downloads_removed, 'download') + ' removed' : null, res.collaborations_ended ? plural(res.collaborations_ended, 'collaboration') + ' ended' : null].filter(Boolean);
       return m.display_name + ' was removed' + (ended.length ? ': ' + ended.join(', ') + '.' : '. Nothing else needed to end.');
     }});
-  else say(m.display_name + ' stays on the plan.');
+  else answer(m.display_name + ' stays on the plan.');
 }
 const filterSwitch = m => el('button', {type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(m.explicit_filter), 'data-write': '', 'data-action': 'filter', 'data-member': m.member_id,
   onclick: () => write(T.filter, {id: m.member_id, patch: {explicit_filter: !m.explicit_filter}}, {done: res => 'Explicit content for ' + m.display_name + ': ' + (res.explicit_filter ? 'filtered.' : 'allowed.'),
@@ -1957,7 +2084,7 @@ async function showFamily(r) {
   const mgr = isManager(), b = fam.billing, s = fam.plan.scheduled_change, slots = fam.slots;
   const active = fam.members.filter(m => m.status === 'active'), gone = fam.members.filter(m => m.status !== 'active');
   const people = roster ? invitable(roster) : [];
-  const box = errorBox(), who = select('person', [['', 'Choose a person'], ...people], ''), kidFilter = el('input', {type: 'checkbox', name: 'explicit_filter'});
+  const box = errorBox('invite'), who = select('person', [['', 'Choose a person'], ...people], ''), kidFilter = el('input', {type: 'checkbox', name: 'explicit_filter'});
   const memberRow = m => el('div', {class: 'member', 'data-member-id': m.member_id, 'data-status': m.status, 'data-filter': String(m.explicit_filter)},
     avatar(m, 'big'),
     el('div', {}, el('h4', {}, mgr ? link(['member', m.member_id], {}, m.display_name) : m.display_name, ' ', m.is_you ? el('span', {class: 'tag you'}, 'You') : null, ' ',
@@ -2001,12 +2128,12 @@ async function showFamily(r) {
         e.preventDefault();
         const id = who.value, name = who.selectedOptions[0]?.textContent.replace(/ \(invitation open\)$/, '');
         who.removeAttribute('aria-invalid');
-        if (!id) { box.textContent = 'Choose who to invite.'; box.dataset.code = 'required'; who.setAttribute('aria-invalid', 'true'); who.focus(); return; }
+        if (!id) return ownCheck(box, 'Choose who to invite.', 'required', who);
         write(T.invite, {id, ...(kidFilter.checked ? {explicit_filter: true} : {})}, {box, done: res => 'Invitation sent to ' + name + '. It holds ' + (res.slots.limit === 1 ? 'the plan’s only place' : 'one of the ' + res.slots.limit + ' places') + ' until it is answered.'});
       }}, el('p', {class: 'muted'}, 'Invite someone you have invited before, or a former member. An open invitation holds a place until they accept or decline.'),
       el('div', {class: 'filters'}, field(['Person ', el('span', {class: 'req'}, '(required)')], who), el('label', {class: 'check'}, kidFilter, 'Filter explicit content for them'),
         el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'invite'}, 'Send invitation'))), box)
-        : el('p', {class: 'muted card', 'data-no-invitees': ''}, 'There is no one to invite from this account yet. People you have invited before and former members are listed here.')) : null,
+        : [el('p', {class: 'muted card', 'data-no-invitees': ''}, 'There is no one to invite from this account yet. People you have invited before and former members are listed here.'), box]) : null,
     gone.length ? el('details', {class: 'section', 'data-details': 'former-members'}, el('summary', {}, 'Former members (' + gone.length + ')'), el('div', {class: 'card'}, ...gone.map(m => el('div', {class: 'member', 'data-member-id': m.member_id, 'data-status': m.status},
       avatar(m, 'big'), el('div', {}, el('h4', {}, m.display_name), el('small', {}, label(m.status))), el('span'))))) : null,
     el('section', {class: 'section', 'data-section': 'devices'}, sectionHead('Your devices'), el('div', {class: 'card'}, ...devs.devices.map(d => el('div', {class: 'row', 'data-device-id': d.device_id},
@@ -2196,14 +2323,25 @@ const FORM_CHANGED = 'Changed elsewhere: the form below now shows the current va
 // applied the filter) is drawn from what Tidepool saved. The 3 s check never redraws a page with such choices (idle()).
 // submitting is the form whose submit is running: set before its own handler runs, cleared after it.
 let submitting = null, ownForm = null;
+// What the last read of the page put back, by form: how many choices, and whether its saved values changed elsewhere.
+let keptForms = new Map();
+// The choices that read could not put back because the form no longer offers them, by the name the page showed.
+let lostChoices = [];
 page.addEventListener('submit', e => { submitting = e.target; }, true);
 page.addEventListener('submit', () => { submitting = null; });
 const isBox = x => ['checkbox', 'radio'].includes(x.type);
 const drawnValue = x => isBox(x) ? x.defaultChecked
-  : x.tagName === 'SELECT' ? ([...x.options].find(o => o.defaultSelected) || x.options[0])?.value : x.defaultValue;
+  : x.tagName === 'SELECT' ? ([...x.options].find(o => o.defaultSelected) || x.options[0])?.value
+  // As the browser shows a stored text: a one-line field drops its line breaks, a textarea writes each as \n.
+  : x.tagName === 'TEXTAREA' ? x.defaultValue.replace(/\r\n?/g, '\n') : x.defaultValue.replace(/[\r\n]/g, '');
+const changedHere = x => x.value !== drawnValue(x);
 const formFields = f => [...f.elements].filter(x => x.name && !['submit', 'button', 'hidden'].includes(x.type));
 // What the form was drawn with, field by field (a box by its value), to tell whether its saved values changed meanwhile.
-const drawnForm = f => formFields(f).map(x => x.name + '=' + (isBox(x) ? x.value + ':' : '') + drawnValue(x)).sort().join('\n');
+const drawnForm = f => formFields(f).map(x => (isBox(x) ? boxKey(x.name, x.value) : x.name + '=') + drawnValue(x)).sort();
+const boxKey = (name, value) => name + '=' + value + ':';
+// The name the page shows for each value a field offers: a list's option, or a box's label.
+const offered = xs => new Map(xs[0].tagName === 'SELECT' ? [...xs[0].options].map(o => [o.value, o.textContent.replace(/ \(invitation open\)$/, '')])
+  : isBox(xs[0]) ? xs.map(x => [x.value, x.closest('label')?.querySelector('strong')?.textContent || x.value]) : []);
 // A form's fields by name: a radio group, or boxes that share a name (the collaborators), is one field.
 const fieldGroups = f => { const m = new Map(); for (const x of formFields(f)) m.set(x.name, [...(m.get(x.name) || []), x]); return m; };
 // A field's value as chosen now, or as it was drawn: the boxes ticked (a radio group's one choice), or the list's or text's value.
@@ -2212,40 +2350,53 @@ function unsavedChoices(skip) {
   const out = [];
   for (const f of page.querySelectorAll('form[data-form]')) {
     if (f.dataset.form === skip) continue;
-    const fields = [...fieldGroups(f)].filter(([, xs]) => fieldValue(xs) !== fieldValue(xs, true)).map(([name, xs]) => ({name, value: fieldValue(xs), drawn: fieldValue(xs, true)}));
+    const fields = [...fieldGroups(f)].filter(([, xs]) => fieldValue(xs) !== fieldValue(xs, true)).map(([name, xs]) => ({name, value: fieldValue(xs), drawn: fieldValue(xs, true), box: isBox(xs[0]), names: offered(xs)}));
     if (fields.length) out.push({key: f.dataset.form, drawn: drawnForm(f), fields});
   }
   return out;
 }
 // Puts the choices back. When the form is drawn with saved values that changed meanwhile (elsewhere), the status line
 // says so (FORM_CHANGED), and a choice whose own field changed (a radio group or a set of boxes as a whole) shows the
-// new value instead. Returns how many choices were put back and how many forms changed elsewhere.
+// new value instead. A choice the form no longer offers is left out and named (lost), and the other boxes ticked beside it
+// are put back. Returns how many choices were put back and how many forms changed elsewhere, both by form, and lost.
 function putBack(choices) {
-  const n = {kept: 0, changed: 0};
+  const n = {kept: 0, changed: 0, forms: new Map(), lost: []};
   for (const {key, drawn, fields} of choices) {
     const f = page.querySelector('form[data-form="' + key + '"]');
-    if (!f) continue;
-    if (drawnForm(f) !== drawn) n.changed++;
-    const groups = fieldGroups(f);
+    const lose = (c, values) => n.lost.push(...values.map(v => c.names.get(v))), chosen = c => c.box ? JSON.parse(c.value) : [c.value];
+    // With no one left to invite the page has no invitation form: the person chosen in it is named all the same.
+    if (!f) { for (const c of fields) if (c.name === 'person') lose(c, chosen(c)); continue; }
+    const groups = fieldGroups(f), goneBoxes = new Set(), form = {kept: 0, changed: false};
+    n.forms.set(key, form);
     for (const c of fields) {
       const xs = groups.get(c.name);
-      // A choice whose field changed elsewhere, or that the form no longer offers (the person invited elsewhere
-      // meanwhile, say), is not put back.
-      if (!xs || fieldValue(xs, true) !== c.drawn) continue;
+      if (!xs) { if (c.names.size) lose(c, chosen(c)); continue; }
+      let value = c.value, was = c.drawn;
+      if (c.names.size) {
+        const now = offered(xs), gone = chosen(c).filter(v => !now.has(v));
+        lose(c, gone);
+        if (gone.length && !c.box) continue;
+        // Without the boxes no longer offered, the others are compared and put back as usual.
+        for (const v of gone) goneBoxes.add(boxKey(c.name, v));
+        if (c.box) [value, was] = [value, was].map(x => JSON.stringify(JSON.parse(x).filter(v => now.has(v))));
+      }
+      // A choice whose field changed elsewhere is not put back, and one with nothing left of it has nothing to put back.
+      if (fieldValue(xs, true) !== was || value === was) continue;
       if (isBox(xs[0])) {
-        const want = JSON.parse(c.value);
-        if (!want.every(v => xs.some(x => x.value === v))) continue;
-        // A box closed by the form's own state (a collaborator while the playlist is not collaborative) is left as drawn;
-        // one held only while the page is busy (data-locked) takes the choice.
-        for (const x of xs) if ((!x.disabled || x.hasAttribute('data-locked')) && x.checked !== want.includes(x.value)) {
+        const want = JSON.parse(value);
+        // A box closed for now (the page is busy, or a collaborator while the playlist, made shared elsewhere, is not
+        // collaborative) takes the choice too: it is there when the box opens again, as when the visibility is changed here.
+        for (const x of xs) if (x.checked !== want.includes(x.value)) {
           x.checked = want.includes(x.value); x.dispatchEvent(new Event('change', {bubbles: true}));
         }
       } else {
-        if (xs[0].tagName === 'SELECT' && ![...xs[0].options].some(o => o.value === c.value)) continue;
-        xs[0].value = c.value; xs[0].dispatchEvent(new Event('change', {bubbles: true}));
+        xs[0].value = value; xs[0].dispatchEvent(new Event('change', {bubbles: true}));
       }
-      if (fieldValue(xs) === c.value) n.kept++;
+      if (fieldValue(xs) === value) { n.kept++; form.kept++; }
     }
+    // The saved values changed elsewhere when a field is drawn otherwise than before, a box named in lost aside.
+    form.changed = JSON.stringify(drawn.filter(x => ![...goneBoxes].some(k => x.startsWith(k)))) !== JSON.stringify(drawnForm(f));
+    if (form.changed) n.changed++;
   }
   return n;
 }
@@ -2253,14 +2404,16 @@ function putBack(choices) {
 async function refresh({keepStatus = false, quiet = false, force = false, own = false} = {}) {
   const mine = ++ticket, r = route(), moving = location.hash !== shownRoute, at = writes;
   const unsaved = quiet || moving ? [] : unsavedChoices(ownForm ?? submitting?.dataset.form);
+  if (!quiet) { keptForms = new Map(); lostChoices = []; }
   r.live = () => mine === ticket && (!quiet || writes === at);
   // Every step below that can paint (the sidebar, Not found, the view, its error page) first asks whether this read is
   // still live: overtaken, it returns undefined (the newer read decides); a background read dropped for a write started
   // since returns false.
   const dropped = () => quiet ? false : undefined;
-  // A refusal of a stale write stays on the status line when the same page is read again (Refresh): the page is read
-  // under it, and nothing says "Loading…" or "Up to date." over it; the next write, or another page, replaces it.
-  if (!quiet && !moving && status.dataset.error && REREAD.includes(status.dataset.code)) keepStatus = true;
+  // A refusal of a stale write stays on the status line when the header Refresh reads the same page again: the page is read
+  // under it, and nothing says "Loading…" or "Up to date." over it. Whatever is done next (a write, a search, a filter, Show
+  // more, another page) replaces it.
+  if (force && !moving && status.dataset.error && REREAD.includes(status.dataset.code)) keepStatus = true;
   // A page whose own read succeeded and that stands under this address: a read of it that fails leaves it standing.
   const standing = !moving && !page.querySelector(STATE_PAGES + ', [data-loading]') && !!page.childElementCount;
   const key = quiet ? null : focusKey(document.activeElement), sync = quiet ? {focus: focusKey(document.activeElement), open: openDetails()} : null;
@@ -2298,6 +2451,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     if (r.view !== 'search' && !quiet && moving) { searchBox.value = ''; searchNote.hidden = true; delete searchNote.dataset.code; }
     let found = !missing;
     const formsBefore = quiet ? formValues() : null;
+    r.before = () => { if (quiet && sync.top === undefined) sync.top = clear() ? document.activeElement.getBoundingClientRect().top : null; };
     if (missing) notFoundView(missing);
     else try { await VIEWS[r.view](r); if (note && r.live()) page.prepend(el('div', {class: 'banner info', 'data-address-note': ''}, el('p', {}, note))); }
     catch (error) {
@@ -2313,7 +2467,8 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
       notFoundView(error.code === 'not_found' ? error.message : 'Tidepool has no such item.');
     }
     if (!r.live()) return dropped();
-    const kept = found ? putBack(unsaved) : {kept: 0, changed: 0};
+    const kept = found ? putBack(unsaved) : {kept: 0, changed: 0, forms: new Map(), lost: []};
+    if (!quiet) { keptForms = kept.forms; lostChoices = kept.lost; }
     pageVersion = f.version; pollStopped = false;
     if (quiet) for (const d of page.querySelectorAll('details[data-details]')) if (sync.open.includes(d.dataset.details)) d.open = true;
     // A form drawn again with values changed elsewhere: by the 3 s check, or under an unsaved choice put back (putBack).
@@ -2321,13 +2476,15 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     // "Up to date." only after the page has read its data; Not found claims nothing. While a write is pending (busy) its
     // "Saving…" stays and its own words, or its refusal, follow once it has finished: never "Up to date." over it.
     if (busy) { /* the write's words come next */ }
+    // Refresh found a choice no longer offered: it is named, also in place of an earlier refusal kept on the line.
+    else if (kept.lost.length) { say((kept.changed ? FORM_CHANGED + ' ' : '') + lostText(kept.lost)); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; status.dataset.held = status.dataset.pinned = ''; }
     else if (!quiet && formChanged && !status.dataset.error) { say(FORM_CHANGED); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; }
     else if (!keepStatus) say(found ? 'Up to date.' : '');
     // A re-read that finds the page's own record gone (the 3 s check, Refresh, the read after a write) never leaves
     // "Up to date." or "Something changed elsewhere …" over Not found; a refusal the person needs to read stays.
-    else if (!found) { if (!status.dataset.error) say(''); }
+    else if (!found) { if (!waiting()) say(''); }
     // While a write runs (busy), its own words follow this read at once, so the read says nothing in between.
-    else if (formChanged && !status.dataset.error) { say(FORM_CHANGED); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; }
+    else if (formChanged && !waiting()) { say(FORM_CHANGED); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; }
     else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say('Up to date.');
     rendered(quiet);
     // Choices put back are still unsaved: the 3 s check keeps waiting, as it did before the redraw.
@@ -2335,7 +2492,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     // The page just drawn has new controls: they follow the page's busy state at once.
     controls();
     if (!quiet) lastUi = structuredClone(ui);
-    if (quiet) { refocus(sync.focus); syncState(true); } else refocus(key);
+    if (quiet) { refocus(sync.focus); if (sync.top != null) keepClear(sync.top, sync.focus); syncState(true); } else refocus(key);
     return true;
   } catch (error) {
     // Superseded (the newer read decides what the page says), or a background read dropped for a write started since.
@@ -2349,7 +2506,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
       for (const k of Object.keys(ui)) ui[k] = structuredClone(lastUi[k]);
       fail(Object.assign(Error((error.code === 'busy' ? BUSY : error.message) + ' The page shows what was read before.'), {code: error.code || 'error', detail: error.detail}));
       root.dataset.standing = String(Number(root.dataset.standing || 0) + 1);
-      refocus(key);
+      refocus(key); uncover();
       return false;
     }
     stateView(error);
@@ -2377,9 +2534,12 @@ function accessLinkView() {
 const POLL_MS = 3000;
 let polling = false, pollStopped = false, syncFailures = 0, dirty = false;
 page.addEventListener('input', e => { if (e.target.closest('form')) dirty = true; });
+// A message in the page itself (a form's own check or refusal, a refused search or filter) also keeps the page as it is,
+// since the redraw would take it away. A button's refusal is on the status line, so the page goes on updating under it.
+const messageShown = () => [...page.querySelectorAll('.inline-error[data-box], .inline-error:not([data-line])')].some(x => !x.hidden && x.textContent);
 function idle() {
   const a = document.activeElement;
-  return !dialog.open && !dirty && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  return !dialog.open && !dirty && !messageShown() && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
 }
 function syncState(ok) {
   if (ok) {
@@ -2389,8 +2549,8 @@ function syncState(ok) {
   }
   if (++syncFailures < 2) return;
   root.dataset.sync = 'failed';
-  // An error the person needs to read (a refusal) is not replaced, nor a pending write's "Saving…".
-  if (status.dataset.error || busy) return;
+  // A message the person needs to read (a refusal) is not replaced, nor a pending write's "Saving…".
+  if (waiting() || busy) return;
   say('Couldn’t check for changes. Trying again every few seconds.'); status.dataset.code = 'sync_failed'; status.dataset.warn = 'true';
 }
 function endSession(error) {
@@ -2412,7 +2572,7 @@ async function poll() {
     syncState(true);
     if (sameVersion(version, pageVersion) || busy || refreshing) return;
     if (idle()) await refresh({keepStatus: true, quiet: true});
-    else if (!status.dataset.error) { say('Something changed elsewhere. This page updates when you finish here.'); status.dataset.code = 'changed_elsewhere'; status.dataset.warn = 'true'; }
+    else if (!waiting() && status.dataset.code !== 'changed_elsewhere') { say('Something changed elsewhere. This page updates when you finish here.'); status.dataset.code = 'changed_elsewhere'; status.dataset.warn = 'true'; }
   } catch (error) {
     if (['session_expired', 'access_link'].includes(error.code)) endSession(error); else syncState(false);
   } finally { polling = false; }

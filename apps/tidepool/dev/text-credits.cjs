@@ -8,6 +8,9 @@ const {SHOW_PARTS} = require('./real-catalog.cjs');
 
 const CC_BY_SA = 'https://creativecommons.org/licenses/by-sa/4.0/';
 const CHANGES = 'Shortened where long, with links, e-mail addresses and phone numbers left out.';
+// Some of Hacker Public Radio's notes were written in Markdown: the page shows them without its marks (plainText() in
+// gui/src/app.js). No other feed's text has any.
+const CHANGES_MARKDOWN = 'Shortened where long, with links, e-mail addresses, phone numbers and formatting marks left out.';
 // Each feed's licence in the words the page uses, from its own statement: NASA's feeds name NASA (works of the US
 // Government, public domain in the United States); Hacker Public Radio's names CC BY-SA 4.0, credited to each host.
 const LICENCE = {'CC BY-SA 4.0': ['CC BY-SA 4.0', CC_BY_SA]};
@@ -20,7 +23,7 @@ function textCredits(pkg = path.resolve(__dirname, '..')) {
     const feed = pods.shows.find(s => s.key === part.feed);
     const [licence, licence_url] = LICENCE[feed.licence] || ['Public domain in the United States', feed.terms];
     out['show-' + slug] = {feed: feed.title, site: feed.site, feed_url: feed.feed_url, statement: feed.copyright,
-      by: feed.licence === 'CC BY-SA 4.0' ? 'each episode’s host' : feed.copyright, licence, licence_url, changes: CHANGES, collected: feed.read_on};
+      by: feed.licence === 'CC BY-SA 4.0' ? 'each episode’s host' : feed.copyright, licence, licence_url, changes: slug === 'staticsignal' ? CHANGES_MARKDOWN : CHANGES, collected: feed.read_on};
   }
   return Object.fromEntries(Object.entries(out).sort(([x], [y]) => (x < y ? -1 : 1)));
 }

@@ -52,7 +52,8 @@ function trackView(idx, t, filter) {
   const artistName = idx.artists.get(t.artist_id).name;
   return {item_type: 'track', track_id: t.track_id, title: t.title, artist_id: t.artist_id, artist_name: artistName, artist_credit: t.artist_credit || artistName,
     album_id: t.album_id, album_title: idx.albums.get(t.album_id).title, duration_s: t.duration_s, explicit: t.explicit,
-    clean_version_id: t.clean_version_id, filtered: filter && t.explicit, availability: t.availability, bytes: t.bytes};
+    // availability is the track's own; album_availability is its album's (a removed album's songs are removed with it).
+    clean_version_id: t.clean_version_id, filtered: filter && t.explicit, availability: t.availability, album_availability: idx.albums.get(t.album_id).availability, bytes: t.bytes};
 }
 function albumView(idx, a) {
   const tracks = albumTracks(idx, a);

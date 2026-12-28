@@ -141,7 +141,7 @@ const events = {
 const PROGRESS_VIEW = obj({state: PROGRESS_STATE, position_s: SECONDS});
 const TRACK_VIEW = obj({item_type: {const: 'track'}, track_id: ID, title: text(200), artist_id: ID, artist_name: text(200), artist_credit: text(300),
   album_id: ID, album_title: text(200), duration_s: int(1), explicit: BOOL, clean_version_id: nullable(ID), filtered: BOOL,
-  availability: AVAILABILITY, bytes: int(1)});
+  availability: AVAILABILITY, album_availability: AVAILABILITY, bytes: int(1)});
 const ALBUM_VIEW = obj({item_type: {const: 'album'}, album_id: ID, title: text(200), artist_id: ID, artist_name: text(200), artist_credit: text(300),
   released: {type: 'string'}, album_type: ALBUM_TYPE, track_count: int(0), duration_s: int(0), bytes: int(0), explicit_tracks: int(0), availability: AVAILABILITY});
 const ARTIST_VIEW = obj({item_type: {const: 'artist'}, artist_id: ID, name: text(200), album_count: int(0)});
@@ -178,13 +178,15 @@ const INVITATION_VIEW = obj({invitation_id: ID, person_id: ID, display_name: tex
 const DEVICE_VIEW = obj({device_id: ID, name: text(100), kind: DEVICE.properties.kind, storage_cap_bytes: BYTES, used_bytes: BYTES,
   free_bytes: BYTES, offline_capable: BOOL, auto_download: BOOL, last_checkin_at: TIME, offline_check_due_at: TIME, offline_check_overdue: BOOL});
 // context_id is the session's show (an episode) or album (a track), whose picture a client shows beside it.
+const CONTEXT_AVAILABILITY = {...AVAILABILITY, description: 'The availability of the item\'s show (an episode) or album (a song; an album\'s own); availability is the item\'s own.'};
 const SESSION_VIEW = obj({session_id: ID, device_id: ID, device_name: text(100), item_type: ITEM_TYPE, item_id: ID, title: text(200),
-  context_id: ID, context_title: text(200), started_at: TIME, ended_at: TIME, start_reason: START_REASON, speed: SPEED, start_position_s: SECONDS,
+  context_id: ID, context_title: text(200), availability: AVAILABILITY, context_availability: CONTEXT_AVAILABILITY, started_at: TIME, ended_at: TIME, start_reason: START_REASON, speed: SPEED, start_position_s: SECONDS,
   end_position_s: SECONDS, end_reason: END_REASON, speaker_hint: nullable(text(100))});
-const PROGRESS_ROW = obj({episode_id: ID, show_id: ID, show_title: text(200), title: text(200), duration_s: int(1), state: PROGRESS_STATE, position_s: SECONDS,
+const PROGRESS_ROW = obj({episode_id: ID, show_id: ID, show_title: text(200), title: text(200), availability: AVAILABILITY, show_availability: AVAILABILITY, duration_s: int(1), state: PROGRESS_STATE, position_s: SECONDS,
   played_at: nullable(TIME), updated_at: nullable(TIME), set_by: nullable({enum: ['session', 'agent']}),
   replaced: nullable(PROGRESS_VIEW)});
 const DOWNLOAD_VIEW = obj({download_id: ID, device_id: ID, item_type: DOWNLOAD_TYPE, item_id: ID, title: text(200), context_title: text(200),
+  availability: AVAILABILITY, context_availability: CONTEXT_AVAILABILITY,
   album_id: {...nullable(ID), description: 'The album of a track or album download (whose picture shows it); null for an episode.'},
   show_id: {...nullable(ID), description: 'The show of an episode download (whose picture shows it); null for a track or album.'}, bytes: int(1), source: {enum: ['manual', 'auto']}, status: DOWNLOAD_STATUS,
   status_reasons: arr({enum: ['offline_check_overdue', 'payment_grace_expired', ...REMOVED_REASON.enum]}, 4),
@@ -195,7 +197,7 @@ const PLAYLIST_SUMMARY_FIELDS = {playlist_id: ID, name: text(100), description: 
   track_version: int(1), updated_at: TIME, cover_album_ids: arr(ID, 4)};
 const PLAYLIST_ENTRY = obj({position: int(1), track_id: ID, title: text(200), artist_id: ID, artist_name: text(200), artist_credit: text(300),
   album_id: ID, album_title: text(200), duration_s: int(1), explicit: BOOL,
-  clean_version_id: nullable(ID), availability: AVAILABILITY, added_by: ID, added_by_name: text(100), added_at: TIME, skipped_for_you: BOOL});
+  clean_version_id: nullable(ID), availability: AVAILABILITY, album_availability: AVAILABILITY, added_by: ID, added_by_name: text(100), added_at: TIME, skipped_for_you: BOOL});
 const NOTICE_VIEW = obj({notice_id: ID, kind: NOTICE.properties.kind, created_at: TIME, text: text(500), object_type: NOTICE.properties.object_type,
   object_id: ID, event_id: ID, show_id: {...nullable(ID), description: 'The show of the episode a notice names; null for other notices.'}});
 const QUOTE = obj({from_plan_id: PLAN_ID, to_plan_id: PLAN_ID, change: {enum: ['upgrade', 'downgrade', 'none']}, allowed: BOOL,
@@ -253,8 +255,8 @@ const tools = [
     true, {id: MEMBER_ID, episode_ids: arr(ID, 100, {minItems: 1, uniqueItems: true}), show_id: ID},
     {progress: arr(PROGRESS_ROW, 5000)}, ['id']),
   tool('follows.list',
-    'List the shows a member follows with per-show auto-download (newest n episodes) and auto-delete (days after played) settings, and each show\'s newest four episodes. ' + OWN,
-    true, {id: MEMBER_ID}, {follows: arr(obj({show_id: ID, title: text(200), followed_at: TIME, auto_download_count: int(0, 10),
+    'List the shows a member follows with per-show auto-download (newest n episodes) and auto-delete (days after played) settings, each show\'s own availability, and its newest four episodes. A follow of a removed show stays until the member unfollows it. ' + OWN,
+    true, {id: MEMBER_ID}, {follows: arr(obj({show_id: ID, title: text(200), availability: AVAILABILITY, followed_at: TIME, auto_download_count: int(0, 10),
       auto_delete_days: nullable(int(1, 90)), latest_episode_id: nullable(ID), unplayed_count: int(0), latest_episodes: arr(EPISODE_VIEW, 4)}), 1000)}),
   tool('upnext.get',
     'Read a member\'s Up Next queue in order, with its list_version, each episode\'s progress and remaining time, download status per device, and the total remaining time at 1x speed. Remaining time is from the saved position for an in-progress episode, and the full duration for any other entry (a played episode plays again from the start). availability is the episode\'s own and show_availability its show\'s; an episode of a removed show is removed with it (it cannot be added, saved, downloaded or played). ' + OWN,
@@ -268,15 +270,15 @@ const tools = [
     true, {id: MEMBER_ID, device_id: ID, status: DOWNLOAD_STATUS, include_removed: BOOL},
     {downloads: arr(DOWNLOAD_VIEW, 5000), devices: arr(DEVICE_SPACE, 50)}, ['id']),
   tool('library.list',
-    'List a member\'s saved tracks and albums, most recently saved first. ' + OWN,
+    'List a member\'s saved tracks and albums, most recently saved first. availability is the item\'s own and album_availability its album\'s (for an album, its own); a song of a removed album is removed with it (it cannot be saved, downloaded, added to a playlist or played). ' + OWN,
     true, {id: MEMBER_ID, item_type: SAVE_TYPE}, {items: arr(obj({item_type: SAVE_TYPE, item_id: ID, title: text(200), artist_id: ID, artist_name: text(200), artist_credit: text(300),
       album_id: ID, album_title: text(200), duration_s: int(0), clean_version_id: nullable(ID),
-      saved_at: TIME, availability: AVAILABILITY, explicit: BOOL, filtered: BOOL, bytes: int(0)}), 5000)}, ['id']),
+      saved_at: TIME, availability: AVAILABILITY, album_availability: AVAILABILITY, explicit: BOOL, filtered: BOOL, bytes: int(0)}), 5000)}, ['id']),
   tool('playlists.list',
     'List the playlists a member can see: their own, and other active members\' shared or collaborative playlists. your_role says whether the member owns, collaborates on or only views each one. ' + OWN,
     true, {id: MEMBER_ID}, {playlists: arr(obj(PLAYLIST_SUMMARY_FIELDS), 500)}),
   tool('playlists.get',
-    'Read one playlist the member can see, with every track entry, who added it and when. A track that is explicit while the member\'s explicit filter is on stays in the playlist and is marked skipped_for_you. ' + OWN,
+    'Read one playlist the member can see, with every track entry, who added it and when. A track that is explicit while the member\'s explicit filter is on stays in the playlist and is marked skipped_for_you. availability is the track\'s own and album_availability its album\'s; a song of a removed album stays in the playlist, but is removed with it (it cannot be saved, downloaded, added to a playlist or played). ' + OWN,
     true, {id: MEMBER_ID, playlist_id: ID}, {playlist: obj({...PLAYLIST_SUMMARY_FIELDS, created_at: TIME, tracks: arr(PLAYLIST_ENTRY, 500)})}),
   tool('notifications.list',
     'List a member\'s in-app notices, newest first (default limit 50): new episodes of followed shows, edits by others to their collaborative playlists, and declined payments (manager).  offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.' + OWN,

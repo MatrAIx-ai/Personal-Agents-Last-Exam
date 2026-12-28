@@ -269,6 +269,59 @@ test('an episode of a removed show keeps its own availability and reports its sh
   assert.deepEqual([hit.availability, hit.show_availability], ['available', 'available']);
 });
 
+test('follows.list reports each show\'s own availability: a removed show stays followed and reads removed', () => {
+  const f = fixture(), id = 'mem-priya', follows = () => f.call('tidepool.follows.list', {id}).follows, before = follows();
+  assert.ok(before.length >= 3 && before.every(x => x.availability === 'available'));
+  f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-kettle', at: '2026-11-24T19:13:00-08:00'}, {item_type: 'show', item_id: 'show-kettletheory'}));
+  assert.deepEqual(follows().map(x => [x.show_id, x.availability]), before.map(x => [x.show_id, x.show_id === 'show-kettletheory' ? 'removed' : 'available']));
+});
+
+test('history.list, progress.get and downloads.list report the item\'s own availability and its show\'s or album\'s; a removed album\'s songs stay downloaded', () => {
+  const f = fixture(), id = 'mem-priya', album = 'alb-tamsin-1', show = 'show-kettletheory', ep = 'ep-fieldnotes-112';
+  const read = () => ({history: f.call('tidepool.history.list', {id, limit: 200}).sessions, progress: f.call('tidepool.progress.get', {id}).progress,
+    downloads: f.call('tidepool.downloads.list', {id, include_removed: true}).downloads});
+  const before = read(), ended = before.downloads.filter(d => d.status === 'removed').length, pulled = new Set(['ep-lanternledger-003']);
+  const holds = (r, gone) => {
+    for (const s of r.history) assert.deepEqual([s.availability, s.context_availability], [pulled.has(s.item_id) ? 'removed' : 'available', gone.includes(s.context_id) ? 'removed' : 'available'], s.session_id);
+    for (const p of r.progress) assert.deepEqual([p.availability, p.show_availability], [pulled.has(p.episode_id) ? 'removed' : 'available', gone.includes(p.show_id) ? 'removed' : 'available'], p.episode_id);
+    for (const d of r.downloads) assert.deepEqual([d.availability, d.context_availability], [pulled.has(d.item_id) || d.item_id === album && gone.includes(album) ? 'removed' : 'available', gone.includes(d.show_id || d.album_id) ? 'removed' : 'available'], d.download_id);
+  };
+  holds(before, []);
+  const remove = (n, item_type, item_id) => f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-' + n, at: '2026-11-24T19:1' + n + ':00-08:00'}, {item_type, item_id}));
+  remove(1, 'album', album); remove(2, 'show', show); remove(3, 'episode', ep);
+  pulled.add(ep);
+  const after = read();
+  holds(after, [album, show]);
+  assert.ok(after.history.some(s => s.context_id === album) && after.progress.some(p => p.show_id === show) && after.downloads.some(d => d.item_type === 'track' && d.album_id === album), 'the fixture holds each kind');
+  // Which downloads end is the same as before: the album's own and the show's episodes', not a song downloaded by itself.
+  for (const d of after.downloads) if (d.item_type === 'track' && d.album_id === album) assert.equal(d.status, before.downloads.find(x => x.download_id === d.download_id).status);
+  assert.ok(after.downloads.filter(d => d.status === 'removed').length >= ended);
+});
+
+test('a song of a removed album keeps its own availability and reports its album\'s as album_availability, in playlists.get, library.list and every track view', () => {
+  const f = fixture(), id = 'mem-priya', song = 'tr-tamsin-01', album = 'alb-tamsin-1';
+  const tamsin = () => ({
+    playlist: f.call('tidepool.playlists.get', {id, playlist_id: 'pl-family-car'}).playlist.tracks.find(t => t.track_id === song),
+    saved: f.call('tidepool.library.list', {id, item_type: 'track'}).items.find(x => x.item_id === 'tr-tamsin-02'),
+    item: f.call('tidepool.catalog.get_item', {item_id: song}).item,
+    album: f.call('tidepool.catalog.get_item', {item_id: album}).item.tracks.find(t => t.track_id === song),
+    popular: f.call('tidepool.catalog.get_item', {item_id: 'art-tamsin'}).item.popular_tracks.find(t => t.track_id === song)});
+  for (const x of Object.values(tamsin())) assert.deepEqual([x.availability, x.album_availability], ['available', 'available']);
+  const hit = () => f.call('tidepool.catalog.search', {query: 'Espresso', item_type: 'track', limit: 5}).results.find(r => r.album_id === album);
+  assert.deepEqual([hit().availability, hit().album_availability], ['available', 'available']);
+  f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-short-n-sweet', at: '2026-11-24T19:10:00-08:00'}, {item_type: 'album', item_id: album}));
+  for (const [where, x] of Object.entries(tamsin())) assert.deepEqual([x.availability, x.album_availability], ['available', 'removed'], where);
+  assert.equal(hit(), undefined, 'search leaves it out');
+  // The other albums' songs in the same playlist and in the library still read available; a saved album's album_availability is its own.
+  const others = f.call('tidepool.playlists.get', {id, playlist_id: 'pl-family-car'}).playlist.tracks.filter(t => t.album_id !== album);
+  const library = f.call('tidepool.library.list', {id}).items;
+  assert.ok(others.length === 5 && others.every(t => t.album_availability === 'available'));
+  assert.ok(library.every(x => x.album_availability === (x.album_id === album ? 'removed' : 'available')));
+  f.event(event('catalog-remove-staticsignal-071', {event_id: 'remove-lowtide', at: '2026-11-24T19:11:00-08:00'}, {item_type: 'album', item_id: 'alb-lowtide-1'}));
+  const saved = f.call('tidepool.library.list', {id, item_type: 'album'}).items.find(x => x.item_id === 'alb-lowtide-1');
+  assert.deepEqual([saved.availability, saved.album_availability], ['removed', 'removed']);
+});
+
 test('T02 W1: a removed item cannot be queued, saved or downloaded (unavailable), and its downloads end', () => {
   const f = fixture();
   unchanged(f, () => f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-lanternledger-003'], expected_list_version: 1}), 'unavailable');
@@ -2048,6 +2101,22 @@ test('no episode label repeats within a show, a season goes with a number, and r
   assert.deepEqual(Object.keys(texts), REAL);
   assert.equal(texts['show-staticsignal'].licence, 'CC BY-SA 4.0');
   assert.ok(['show-fieldnotes', 'show-harborhours', 'show-lanternledger'].every(id => texts[id].licence === 'Public domain in the United States' && /^NASA/.test(texts[id].statement)));
+});
+
+test('the page shows feed text without Markdown marks: five notes change, and every other note and description shows as written', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8').match(/function plainText\(text\) \{[\s\S]*?\n\}/);
+  assert.ok(source, 'gui/src/app.js has plainText()');
+  const plain = new Function(source[0] + '; return plainText;')(), evaluation = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/evaluation/seed.json'), 'utf8'));
+  const marked = ['ep-staticsignal-035', 'ep-staticsignal-037', 'ep-staticsignal-050', 'ep-staticsignal-091'];
+  for (const [name, seed, ids] of [['fixture', minimal, marked], ['task data', solo, marked], ['evaluation', evaluation, [...marked, 'ep-staticsignal-hpr4366']]]) {
+    const texts = [...seed.episodes.map(e => [e.episode_id, e.notes]), ...seed.shows.map(s => [s.show_id, s.description])];
+    assert.deepEqual(texts.filter(([, t]) => plain(t) !== t).map(([id]) => id).sort(), ids, name);
+    assert.ok(texts.every(([, t]) => plain(plain(t)) === plain(t)), name + ': nothing left to drop');
+  }
+  // Real content stays: a command run in backticks, numbers, comments, a name, globs and pointers, and an escaped entity name.
+  for (const t of ['wget `curl RSS_FEED | head -1`. Then `ls -l`.', 'Shower # 2', '# a comment', 'Rho`n and Rho`n', 'grep \'https*://[^"]*FILE\' *.txt', 'char *a, *b; a * b * c', 'snake_case __init__', 'with ~200 people, cd ~/x', 'fish &ampersand', 'a hack:-) or:-.'])
+    assert.equal(plain(t), t);
+  assert.equal(plain('```\n*p = 1; # x\n``` and **bold**, *soft* AT&amp;T &amp; more'), '*p = 1; # x and bold, soft AT&T & more');
 });
 
 test('no session, play, save, download or playlist entry uses a release before its release day (the moved halcyon and kestrel parts included)', () => {

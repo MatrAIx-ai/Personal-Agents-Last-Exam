@@ -36,8 +36,10 @@ const RAW_TIME = /\bUTC\b|\bGMT\b|\b\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?Z\b|\b\d{4
 // A count of one with a plural noun ("1 places", "1 members"): the page must write the singular.
 const ONE_PLURAL = /(?<![\d.,:])\b1 (?:tracks|songs|episodes|members|places|accounts|results|downloads|days|hours|minutes|invitations|notifications|devices|sessions|playlists|albums|shows|artists|plays|people)\b/g;
 // What a feed's text must not hold once Tidepool has made it plain text: a tag, an entity, a link or web address, an
-// e-mail address (also written out as "name at host dot com") or a phone number.
-const FEED_FORBIDDEN = /<\/?[a-z][^>]*>|&(?:[a-z]+|#\d+);|https?:\/\/|\bwww\.|[\w.+-]+@[\w-]+\.[\w.]+|\b\w+ (?:at|\[at\]) \w+ (?:dot|\[dot\]) (?:com|org|net)\b|\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/i;
+// e-mail address (also written out as "name at host dot com") or a phone number; nor a Markdown mark (a code fence, a
+// code span, bold, emphasis, a heading, a ":- " list mark, a lone "~~") or an entity left without its semicolon. A shell command run in
+// backticks (wget `curl …`) is the text's own.
+const FEED_FORBIDDEN = /<\/?[a-z][^>]*>|&(?:[a-z]+|#\d+);|&(?:amp|lt|gt|quot|apos|nbsp)\b|```|(?<!\w)`(?!\w+ )[^`\n]+`(?!\w)|\*\*|(?:^|[\s("'])\*[^\s*](?:[^*\n]*[^\s*])?\*(?=[\s.,;:!?)"']|$)|^#{2,6} |:- (?=\S)|(?:^|\s)~~(?=\s|$)|https?:\/\/|\bwww\.|[\w.+-]+@[\w-]+\.[\w.]+|\b\w+ (?:at|\[at\]) \w+ (?:dot|\[dot\]) (?:com|org|net)\b|\(?\b\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/i;
 const BARE_TIME = /\b\d{1,2}:\d{2} (?:AM|PM)\b(?! (?:PST|PDT)\b)(?! – \d{1,2}:\d{2} (?:AM|PM) (?:PST|PDT)\b)/g;
 // The reference captures, named as they are filed beside the evidence (docs/validation/tidepool/evidence/, with each one's
 // URL, capture time and conditions in reference-provenance.txt). The .png files are public pages captured signed out; the
@@ -2210,6 +2212,32 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         seen.notes === item.notes && !!item.host && seen.credit.includes('by ' + item.host) && seen.credit.includes('Hacker Public Radio') && seen.credit.includes('CC BY-SA 4.0'));
       return 'notes ' + seen.notes.length + ' characters; credit "' + seen.credit.slice(0, 100) + '…"';
     });
+    await step(pageT, 'Open the four Hacker Public Radio episodes whose notes were written in Markdown or keep part of an entity ("What did I do at work today? Part 3 Section 1", "My audio setup and editing", HPR4581 and HPR4594), then one with shell commands in its notes and one whose host is named "Rho`n".',
+      'The first four show their words and code without the marks; the shell commands keep their backticks and the host keeps his name; Tidepool\'s records keep every note as written, and the credit says formatting marks were left out.', async () => {
+      const shown = async id => { await route(pageT, '#/episode/' + id); return pageT.locator('.section .desc[data-feed-text]').textContent(); };
+      const stored = async id => (await a.agent.call('tidepool.catalog.get_item', {item_id: id})).item.notes;
+      const CLEANED = [['ep-staticsignal-091', '**Field:**', 'a particular a feature: Field: actions Value: Create extra relationships e.g. set the type to \'contact\' { "trigger": "update", "action": "add", "relationship": "7024", "child": "2085"} Currently "update" is the only trigger and "add" is the only action.. Tools.'],
+        ['ep-staticsignal-hpr4366', '*definitely*', 'Audio setups are definitely of interest to hackers'],
+        ['ep-staticsignal-037', '`:(){:|:&amp };:`', 'Note: The following code :(){:|:& };: was replaced with Fork Bomb in the title.'],
+        ['ep-staticsignal-050', '### Eps 02 Start ###', 'Eps 02 Start. Amazon Alexa.']];
+      const wrong = [];
+      for (const [id, raw, words] of CLEANED) { const page = await shown(id); if (!page.includes(words) || page.includes(raw) || FEED_FORBIDDEN.test(page) || !(await stored(id)).includes(raw)) wrong.push(page.slice(0, 160)); }
+      check('The four notes with Markdown marks or part of an entity show as plain text, and the tool returns them as written' + (wrong.length ? ': ' + wrong.join(' | ') : ''), wrong.length === 0);
+      const host = await shown('ep-staticsignal-hpr4389'), shell = await shown('ep-staticsignal-hpr4398');
+      const credit = await text(pageT, '[data-text-credit]');
+      check('Shell commands in backticks and the name "Rho`n" show exactly as written', shell === await stored('ep-staticsignal-hpr4398') && shell.includes('wget `curl RSS_FEED | grep') && host === await stored('ep-staticsignal-hpr4389') && host.includes('Rho`n'));
+      check('The Hacker Public Radio credit says formatting marks were left out', credit.includes('phone numbers and formatting marks left out.'));
+      return CLEANED.length + ' notes without marks; "' + shell.slice(shell.indexOf('wget'), shell.indexOf('wget') + 40) + '…" as written; credit "…' + credit.slice(-60) + '"';
+    });
+    await step(pageT, 'At 1360 and at 390 px, open HPR4579, whose notes hold a "~~" standing alone.', 'The two sentences read on without it; Tidepool\'s record keeps it.', async () => {
+      const seen = [], stored = (await a.agent.call('tidepool.catalog.get_item', {item_id: 'ep-staticsignal-035'})).item.notes;
+      for (const size of [PHONE, DESKTOP]) {
+        await pageT.setViewportSize(size); await route(pageT, '#/episode/ep-staticsignal-035');
+        seen.push(await pageT.locator('.section .desc[data-feed-text]').textContent());
+      }
+      check('A lone "~~" in a note is not shown, at 390 and 1360 px, and the tool returns the note as written', stored.includes('waves. ~~ Circumstances') && seen.every(x => x.includes('waves. Circumstances') && !x.includes('~')));
+      return '"' + seen[0].slice(75, 150) + '…"';
+    });
 
     // ================= Writes in progress (run A) =================
     // A write held by a planted delay: the page stays busy (aria-busy, every control that can start a write disabled) and
@@ -2922,7 +2950,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         text: x.querySelector('[data-removed-reason]')?.textContent || '', meta: x.querySelector('small')?.textContent || ''})));
       const gone = (await qv.agent.call('tidepool.downloads.list', {id: PRIYA, include_removed: true})).downloads.filter(d => d.status === 'removed');
       const words = {cancelled: 'cancelled before it finished downloading', auto_delete: 'deleted automatically after it was played', removed_by_agent: 'removed by you or your assistant',
-        item_removed: 'removed from Tidepool by the publisher', member_removed: 'the member left the plan', auto_download_limit: 'replaced by a newer automatic download'};
+        item_removed: 'removed from Tidepool', member_removed: 'the member left the plan', auto_download_limit: 'replaced by a newer automatic download'};
       const cancelled = rows.find(x => x.id === queued.download_id);
       check('Each removed download shows the reason downloads.list gives in status_reasons, in words (' + rows.length + ' rows; the cancelled one: "' + (cancelled?.text || '') + '")',
         rows.length === gone.length && gone.every(d => rows.some(x => x.id === d.download_id && x.reason === d.status_reasons[0] && x.text.endsWith(': ' + words[d.status_reasons[0]])))
@@ -3096,6 +3124,790 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return names.map(x => x.text + (x.cut ? ' (cut)' : '')).join(', ') + '; ' + sizes.length + ' sizes, each on one line';
     });
 
+    // ================= Run Q, continued: every automatic-download count, refused saves, songs of a removed album =================
+    sequence('refused-saves', 'Every automatic-download count; typed values kept after a save refused as stale, field by field; songs of a removed album marked Unavailable on a playlist, in Saved tracks and on their own page',
+      ref('Apple Podcasts, Pocket Casts and Spotify', 'The show\'s auto-download settings (help page, the source of the rule), the episode page, a playlist page and Saved tracks', CAP.autodownload, CAP.episode, CAP.playlist));
+    // An unrelated change made by a separate Agent MCP session, so the page's next save is refused as stale.
+    let elsewhere = 0;
+    // Each sets another minute of the 37-minute episode, so each is a change; one Tidepool refuses would leave nothing stale.
+    const changeElsewhere = async () => {
+      const position_s = 60 * (elsewhere++ % 30 + 1);
+      await qv.write('tidepool.progress.set', {id: PRIYA, episode_id: 'ep-kettletheory-053', state: 'in_progress', position_s});
+      assert.equal((await progressOf(qv, ['ep-kettletheory-053']))[0].position_s, position_s, 'the change elsewhere was made');
+    };
+    const KEPT = /^Something changed since this page was loaded .*, and nothing was saved\. The page now shows the current state, and what you entered is still in the form/;
+    const KEPT_CHANGED = /^Something changed since this page was loaded .*, and nothing was saved\. The page now shows the current state: in the form, what was changed elsewhere shows its new value, and the rest of what you entered is still there/;
+    const REPLACED = /^Something changed since this page was loaded .*, and nothing was saved\. The page now shows the current state: in the form, what was changed elsewhere shows its new value in place of what you entered/;
+    await step(pageQ, 'A separate Agent MCP session sets NASA\'s Curious Universe\'s automatic downloads to 4; open the show, change only "Remove played downloads" to 7 days and click "Save settings".',
+      '"Automatic downloads" offers Off and every count from 1 to 10 and shows "Newest 4 episodes"; the save keeps 4 and sets 7 days.', async () => {
+      const sel = '[data-follow-settings] select[name=auto_download_count]';
+      await qv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-harborhours', patch: {auto_download_count: 4}});
+      await route(pageQ, '#/show/show-harborhours');
+      const offered = await pageQ.locator(sel + ' option').evaluateAll(os => os.map(o => o.value + ' ' + o.textContent));
+      const shown = await pageQ.locator(sel + ' option:checked').innerText();
+      await pageQ.selectOption('[data-follow-settings] select[name=auto_delete_days]', '7');
+      await act(pageQ, () => pageQ.click('[data-action=save-follow-settings]'));
+      const follow = (await qv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-harborhours'), after = await pageQ.inputValue(sel), said = await text(pageQ, '#status');
+      check('"Automatic downloads" offers every count follows.update_settings takes (Off, then 1 to 10), shows a count of 4 set elsewhere, and a save of the other setting keeps it',
+        same(offered, ['0 Off', '1 Newest 1 episode', ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => n + ' Newest ' + n + ' episodes')]) && shown === 'Newest 4 episodes'
+        && follow.auto_download_count === 4 && follow.auto_delete_days === 7 && after === '4' && said === 'Settings for NASA\'s Curious Universe saved.');
+      await qv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-harborhours', patch: {auto_download_count: 0, auto_delete_days: null}});
+      return 'Offered: ' + offered.length + ' counts; shown "' + shown + '"; "' + said + '"; Tidepool holds ' + follow.auto_download_count + ' and ' + follow.auto_delete_days + ' days';
+    });
+    await step(pageQ, 'On NASA\'s Curious Universe choose "Newest 3 episodes" under "Automatic downloads"; meanwhile the separate session sets "Remove played downloads" to 3 days. Click "Save settings", then click it again.',
+      'The first save is refused as stale: "Newest 3 episodes" stays chosen, "Remove played downloads" shows the 3 days set elsewhere, and the status line says so. The second save keeps both.', async () => {
+      const dl = '[data-follow-settings] select[name=auto_download_count]', del = '[data-follow-settings] select[name=auto_delete_days]';
+      await route(pageQ, '#/show/show-harborhours');
+      await pageQ.selectOption(dl, '3');
+      await qv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-harborhours', patch: {auto_delete_days: 3}});
+      await pageQ.click('[data-action=save-follow-settings]'); await refused(pageQ, 'stale_version');
+      const kept = {count: await pageQ.inputValue(dl), days: await pageQ.inputValue(del)}, said = await text(pageQ, '#status');
+      const held = (await qv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-harborhours');
+      check('A show\'s settings refused as stale keep the count chosen, show the days set elsewhere, and say which happened',
+        same(kept, {count: '3', days: '3'}) && KEPT_CHANGED.test(said) && held.auto_download_count === 0 && held.auto_delete_days === 3);
+      await act(pageQ, () => pageQ.click('[data-action=save-follow-settings]'));
+      const saved = (await qv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-harborhours');
+      check('Save again sends the kept count and keeps the days set elsewhere', saved.auto_download_count === 3 && saved.auto_delete_days === 3);
+      await qv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-harborhours', patch: {auto_download_count: 0, auto_delete_days: null}});
+      return '"' + said.slice(0, 120) + '…"; the form kept ' + JSON.stringify(kept) + '; then Tidepool held ' + saved.auto_download_count + ' and ' + saved.auto_delete_days + ' days';
+    });
+    const PF = '[data-form=playlist-settings]';
+    const playlistForm = async () => ({name: await pageQ.inputValue(PF + ' input[name=name]'), description: await pageQ.inputValue(PF + ' textarea[name=description]'),
+      collaborative: await pageQ.isChecked(PF + ' input[name=visibility][value=collaborative]'), sam: await pageQ.isChecked(PF + ' input[name=collaborators][value=mem-sam]'),
+      open: await pageQ.isEnabled(PF + ' input[name=collaborators][value=mem-sam]')});
+    await step(pageQ, 'Open Create playlist; type "Rain walk" and a description, choose Collaborative and tick Sam; meanwhile a separate Agent MCP session changes an episode\'s progress. Click Create.',
+      'Create is refused as stale: every value stays in the form, the status line says nothing was saved and what was entered is still there, and Tidepool has no such playlist.', async () => {
+      await route(pageQ, '#/playlist-new');
+      await pageQ.fill(PF + ' input[name=name]', 'Rain walk');
+      await pageQ.fill(PF + ' textarea[name=description]', 'Songs for a wet Sunday morning.');
+      await pageQ.check(PF + ' input[name=visibility][value=collaborative]');
+      await pageQ.check(PF + ' input[name=collaborators][value=mem-sam]');
+      await changeElsewhere();
+      await pageQ.click('[data-action=create-playlist-submit]'); await refused(pageQ, 'stale_version');
+      const kept = await playlistForm(), said = await text(pageQ, '#status'), none = await playlistNamed(qv, 'Rain walk');
+      check('Create refused as stale keeps the name, the description, Collaborative and Sam (ticked and open to change), says nothing was saved, and creates nothing',
+        same(kept, {name: 'Rain walk', description: 'Songs for a wet Sunday morning.', collaborative: true, sam: true, open: true}) && KEPT.test(said) && !none);
+      return '"' + said + '"; the form keeps ' + JSON.stringify(kept);
+    });
+    await step(pageQ, 'Click Create again.', 'Tidepool makes "Rain walk", collaborative with Sam and with the description, and the page opens it.', async () => {
+      await act(pageQ, () => pageQ.click('[data-action=create-playlist-submit]'));
+      const made = await playlistNamed(qv, 'Rain walk'), full = made && await playlist(qv, made.playlist_id);
+      check('Create again sends the kept values: "Rain walk", collaborative with Sam, with the description', !!full && full.visibility === 'collaborative' && same(full.collaborators, ['mem-sam'])
+        && full.description === 'Songs for a wet Sunday morning.' && new URL(pageQ.url()).hash === '#/playlist/' + made.playlist_id);
+      return '"' + await text(pageQ, '#status') + '"; Tidepool holds "' + full.name + '" (' + full.visibility + ', ' + full.collaborators.length + ' collaborator)';
+    });
+    await step(pageQ, 'Open "Rain walk" > Edit details and sharing and type a new description; meanwhile the separate session renames the playlist "Rain walk (wet)". Click Save.',
+      'Save is refused as stale: the name shows "Rain walk (wet)", the typed description, Collaborative and Sam stay, and the status line says what was changed elsewhere shows its new value and the rest is still there.', async () => {
+      const id = (await playlistNamed(qv, 'Rain walk')).playlist_id;
+      await route(pageQ, '#/playlist/' + id + '/settings');
+      await pageQ.fill(PF + ' textarea[name=description]', 'Puddles, porches and slow songs.');
+      await qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: id, patch: {name: 'Rain walk (wet)'}});
+      await pageQ.click('[data-action=save-playlist]'); await refused(pageQ, 'stale_version');
+      const kept = await playlistForm(), said = await text(pageQ, '#status'), held = await playlist(qv, id);
+      check('Edit details refused as stale shows the name changed elsewhere, keeps the typed description and the unchanged sharing, and says which happened',
+        same(kept, {name: 'Rain walk (wet)', description: 'Puddles, porches and slow songs.', collaborative: true, sam: true, open: true}) && KEPT_CHANGED.test(said)
+        && held.name === 'Rain walk (wet)' && held.description === 'Songs for a wet Sunday morning.');
+      return '"' + said + '"; the form shows ' + JSON.stringify(kept);
+    });
+    await step(pageQ, 'Click Save again.', 'Tidepool keeps the name changed elsewhere and saves the kept description.', async () => {
+      const id = (await playlistNamed(qv, 'Rain walk (wet)')).playlist_id;
+      await act(pageQ, () => pageQ.click('[data-action=save-playlist]'));
+      const saved = await playlist(qv, id);
+      check('Save again keeps the name changed elsewhere and saves the kept description', saved.name === 'Rain walk (wet)' && saved.description === 'Puddles, porches and slow songs.'
+        && saved.visibility === 'collaborative' && same(saved.collaborators, ['mem-sam']));
+      return '"' + await text(pageQ, '#status') + '"; Tidepool holds "' + saved.name + '" with "' + saved.description + '"';
+    });
+    await step(pageQ, 'Open "Rain walk (wet)" > Edit details and sharing again and type the name "Rain walk (dry)"; meanwhile the separate session renames the playlist "Rain walk (damp)". Click Save.',
+      'Save is refused as stale: the name field shows "Rain walk (damp)", set elsewhere, in place of the typed name, and the status line says so (not that the typed name was kept); Tidepool keeps "Rain walk (damp)".', async () => {
+      const id = (await playlistNamed(qv, 'Rain walk (wet)')).playlist_id;
+      await route(pageQ, '#/playlist/' + id + '/settings');
+      await pageQ.fill(PF + ' input[name=name]', 'Rain walk (dry)');
+      await qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: id, patch: {name: 'Rain walk (damp)'}});
+      await pageQ.click('[data-action=save-playlist]'); await refused(pageQ, 'stale_version');
+      const shown = await playlistForm(), said = await text(pageQ, '#status'), held = await playlist(qv, id);
+      check('Edit details refused as stale where the typed field itself was changed elsewhere: the field shows the new value, and the refusal says it stands in place of what was typed',
+        shown.name === 'Rain walk (damp)' && shown.description === 'Puddles, porches and slow songs.' && REPLACED.test(said) && !KEPT.test(said) && held.name === 'Rain walk (damp)');
+      return '"' + said + '"; the name field shows "' + shown.name + '"';
+    });
+    let invitee = null;
+    await step(pageQ, 'On the Family plan page, choose a person under "Invite someone" and tick "Filter explicit content for them"; meanwhile the separate session changes an episode\'s progress. Click "Send invitation".',
+      'The invitation is refused as stale and nothing is sent; the person and the tick stay, and the status line says what was entered is still there.', async () => {
+      const who = '[data-form=invite] select[name=person]', tick = '[data-form=invite] input[name=explicit_filter]';
+      await nav(pageQ, 'family');
+      const person = (await pageQ.locator(who + ' option').evaluateAll(os => os.map(o => o.value))).find(Boolean), waiting = async () => (await family(qv)).invitations.filter(i => i.person_id === person && i.status === 'open');
+      await pageQ.selectOption(who, person); await pageQ.check(tick);
+      await changeElsewhere();
+      await pageQ.click('[data-action=invite]'); await refused(pageQ, 'stale_version');
+      const kept = {who: await pageQ.inputValue(who), tick: await pageQ.isChecked(tick)}, said = await text(pageQ, '#status'), before = await waiting();
+      check('Send invitation refused as stale keeps the person and the tick, says nothing was saved, and invites no one', kept.who === person && kept.tick && KEPT.test(said) && before.length === 0);
+      invitee = person;
+      return '"' + said + '"; the form keeps ' + (await pageQ.locator(who + ' option:checked').innerText()) + ' and the tick';
+    });
+    await step(pageQ, 'Click "Send invitation" again.', 'Tidepool invites the kept person with the explicit-content filter on.', async () => {
+      const waiting = async () => (await family(qv)).invitations.filter(i => i.person_id === invitee && i.status === 'open');
+      await act(pageQ, () => pageQ.click('[data-action=invite]'));
+      const sent = await waiting();
+      check('Send again invites the kept person with the explicit-content filter', sent.length === 1 && sent[0].explicit_filter === true && /^Invitation sent to /.test(await text(pageQ, '#status')));
+      return '"' + await text(pageQ, '#status') + '"';
+    });
+    await step(pageQ, 'Open "The Gunslingers of White Sands" and type 12:34 under "Resume from"; meanwhile the separate session changes another episode\'s progress. Click "Set position".',
+      'It is refused as stale: "12:34" stays typed, the status line says so, and Tidepool keeps the saved position.', async () => {
+      const input = '[data-form=resume] input[name=position]', ep = 'ep-fieldnotes-112';
+      await route(pageQ, '#/episode/' + ep);
+      const was = (await progressOf(qv, [ep]))[0];
+      await pageQ.fill(input, '12:34');
+      await changeElsewhere();
+      await pageQ.click('[data-action=set-position]'); await refused(pageQ, 'stale_version');
+      const kept = await pageQ.inputValue(input), said = await text(pageQ, '#status'), held = (await progressOf(qv, [ep]))[0];
+      check('Set position refused as stale keeps "12:34" typed, says nothing was saved, and leaves the saved position', kept === '12:34' && KEPT.test(said) && held.position_s === was.position_s && held.state === was.state);
+      return '"' + said + '"; the field keeps "' + kept + '"';
+    });
+    await step(pageQ, 'Click "Set position" again.', 'Tidepool sets 12:34.', async () => {
+      const ep = 'ep-fieldnotes-112';
+      await act(pageQ, () => pageQ.click('[data-action=set-position]'));
+      const set = (await progressOf(qv, [ep]))[0];
+      check('Set position again saves 12:34', set.state === 'in_progress' && set.position_s === 754);
+      return '"' + await text(pageQ, '#status') + '"';
+    });
+    await step(pageQ, 'The separate session saves the album "Short n’ Sweet"; Infra removes it from Tidepool. Open its song "Taste", Saved tracks, Your Library\'s albums, Sabrina Carpenter\'s page and "Saturday mornings".',
+      'Its songs are marked Unavailable on the song page, its three songs in Saved tracks and its two on "Saturday mornings", and no other row; the album says Unavailable in Your Library and in Sabrina Carpenter\'s Discography; playlists.get and library.list name those songs\' album as removed.', async () => {
+      const album = 'alb-tamsin-1';
+      await qv.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: album});
+      await qv.apply({event_id: 'browser-remove-short-n-sweet', at: '2026-11-25T12:06:00-08:00', operation: 'catalog.update', payload: {item_type: 'album', item_id: album, availability: 'removed'}});
+      const marks = () => pageQ.locator('table.tracks tbody tr').evaluateAll(xs => xs.map(x => x.dataset.trackId + ' ' + (x.classList.contains('unavailable') && x.querySelector('.tag.removed')?.textContent === 'Unavailable')));
+      await route(pageQ, '#/track/tr-tamsin-01');
+      const song = await pageQ.locator('.hero[data-track-id="tr-tamsin-01"] .tag.removed').allInnerTexts();
+      await route(pageQ, '#/saved');
+      const saved = await marks(), savedApi = (await qv.agent.call('tidepool.library.list', {id: PRIYA, item_type: 'track'})).items.map(x => x.item_id + ' ' + (x.album_availability === 'removed'));
+      await route(pageQ, '#/library/albums');
+      const shelf = await pageQ.locator('.page .lib-list [data-lib-item] small').evaluateAll(xs => xs.map(x => x.closest('[data-lib-item]').dataset.libItem + ' ' + x.textContent));
+      await route(pageQ, '#/artist/art-tamsin');
+      const disco = await pageQ.locator('.tile[data-album-id] small').evaluateAll(xs => xs.map(x => x.closest('[data-album-id]').dataset.albumId + ' ' + x.textContent));
+      await route(pageQ, '#/playlist/pl-priya-saturdays');
+      const sat = await marks(), satApi = (await playlist(qv, 'pl-priya-saturdays')).tracks.map(t => t.track_id + ' ' + (t.album_availability === 'removed'));
+      const marked = xs => xs.filter(x => x.endsWith(' true')).map(x => x.split(' ')[0]).sort();
+      check('The song page of a song of a removed album is marked Unavailable', same(song, ['Unavailable']));
+      check('Saved tracks marks the removed album\'s three songs Unavailable and no other row, as library.list gives album_availability', same(saved, savedApi) && same(marked(saved), ['tr-tamsin-01', 'tr-tamsin-02', 'tr-tamsin-03']));
+      check('"Saturday mornings" marks the removed album\'s two songs Unavailable and no other row, as playlists.get gives album_availability', same(sat, satApi) && same(marked(sat), ['tr-tamsin-01', 'tr-tamsin-03']));
+      check('Your Library says the saved album is unavailable, and no other album', same(shelf.filter(x => / Unavailable album · /.test(x)), [album + ' Unavailable album · Sabrina Carpenter']));
+      check('The artist\'s Discography says the removed album is unavailable, and no other album', disco.length >= 2 && same(disco.filter(x => / Unavailable · /.test(x)).map(x => x.split(' ')[0]), [album]));
+      return 'Song page: ' + song.join(', ') + '; Saved tracks: ' + marked(saved).length + ' of ' + saved.length + ' marked; Saturday mornings: ' + marked(sat).length + ' of ' + sat.length + '; Your Library: ' + shelf.filter(x => / Unavailable album · /.test(x)).join(', ').replace(album + ' ', '') + '; Discography: ' + disco.filter(x => / Unavailable · /.test(x)).join(', ').replace(album + ' ', '');
+    });
+
+    await step(pageQ, 'Open Your Library\'s podcasts, then NASA\'s Curious Universe, then Kettle Theory, a followed show Infra removed from Tidepool earlier in this run.',
+      'Kettle Theory reads "Removed" in the sidebar, in the Podcasts grid and under "More shows you follow", as follows.list says, and no other show does; on its own page every episode is tagged "Removed".', async () => {
+      const follows = (await qv.agent.call('tidepool.follows.list', {id: PRIYA})).follows, gone = follows.filter(f => f.availability === 'removed').map(f => f.show_id);
+      const lines = (sel, attr) => pageQ.locator(sel).evaluateAll((xs, a) => xs.map(x => [x.getAttribute(a), x.querySelector('small').textContent]), attr);
+      const marked = (xs, start) => xs.filter(([, t]) => t.startsWith(start)).map(([id]) => id);
+      await route(pageQ, '#/library/podcasts');
+      const sidebar = await lines('[data-lib-item^="show-"]', 'data-lib-item'), grid = await lines('[data-section=followed-shows] [data-show-id]', 'data-show-id');
+      await route(pageQ, '#/show/show-harborhours');
+      const more = await lines('[data-section=more-shows] [data-show-id]', 'data-show-id');
+      await route(pageQ, '#/show/show-kettletheory');
+      const tags = await pageQ.locator('.ep[data-episode-id] .tag.removed').allInnerTexts(), rows = await pageQ.locator('.ep[data-episode-id]').count();
+      check('follows.list gives the removed show as removed and the others as available', same(gone, ['show-kettletheory']) && follows.length >= 3 && follows.every(f => gone.includes(f.show_id) || f.availability === 'available'));
+      check('The sidebar, the Podcasts grid and "More shows you follow" mark the removed show and no other', sidebar.length === follows.length && grid.length === follows.length
+        && same(marked(sidebar, 'Removed podcast · '), gone) && same(marked(grid, 'Removed · '), gone) && same(marked(more, 'Removed · '), gone));
+      check('Every episode of the removed show is tagged "Removed", the word Up Next uses', rows > 0 && tags.length === rows && tags.every(t => t === 'Removed'));
+      const said = xs => xs.find(([id]) => id === gone[0])[1];
+      return 'Sidebar "' + said(sidebar) + '"; Podcasts "' + said(grid) + '"; More shows you follow "' + said(more) + '"; ' + tags.length + ' of ' + rows + ' episodes tagged Removed';
+    });
+
+    // Two saves refused in a row: what was put back after the first refusal is put back again after the second.
+    const twice = async (submit, again, held) => {
+      const seen = [];
+      for (const go of [submit, again]) {
+        await changeElsewhere(); await go(); await refused(pageQ, 'stale_version');
+        seen.push({said: await text(pageQ, '#status'), kept: await held()});
+      }
+      return seen;
+    };
+    const keptTwice = (seen, want) => seen.length === 2 && seen.every(x => same(x.kept, want) && KEPT.test(x.said));
+    await step(pageQ, 'Open Create playlist; type "Porch light" and a description, choose Collaborative and tick Noor. A separate Agent MCP session changes an episode\'s progress before each save: click Create, then press Enter in the name; then click Create once more.',
+      'Both saves are refused as stale and every value stays each time; the third makes the playlist with them.', async () => {
+      await route(pageQ, '#/playlist-new');
+      await pageQ.fill(PF + ' input[name=name]', 'Porch light');
+      await pageQ.fill(PF + ' textarea[name=description]', 'After the rain.');
+      await pageQ.check(PF + ' input[name=visibility][value=collaborative]');
+      await pageQ.check(PF + ' input[name=collaborators][value=mem-noor]');
+      const held = async () => ({...await playlistForm(), noor: await pageQ.isChecked(PF + ' input[name=collaborators][value=mem-noor]')});
+      const seen = await twice(() => pageQ.click('[data-action=create-playlist-submit]'), () => pageQ.press(PF + ' input[name=name]', 'Enter'), held), none = await playlistNamed(qv, 'Porch light');
+      check('Create refused twice in a row keeps the name, the description, Collaborative and Noor both times, and creates nothing',
+        keptTwice(seen, {name: 'Porch light', description: 'After the rain.', collaborative: true, sam: false, open: true, noor: true}) && !none);
+      await act(pageQ, () => pageQ.click('[data-action=create-playlist-submit]'));
+      const made = await playlistNamed(qv, 'Porch light'), full = made && await playlist(qv, made.playlist_id);
+      check('The third Create sends the kept values', !!full && full.description === 'After the rain.' && full.visibility === 'collaborative' && same(full.collaborators, ['mem-noor']));
+      return 'Refused twice, form kept: ' + JSON.stringify(seen[1].kept) + '; then "' + await text(pageQ, '#status') + '"';
+    });
+    await step(pageQ, 'Open "Porch light" > Edit details and sharing; type a new name and description and tick Sam. The separate session changes an episode\'s progress before each save: click Save twice; then click Save once more.',
+      'Both saves are refused as stale and every value stays each time; the third saves them.', async () => {
+      const id = (await playlistNamed(qv, 'Porch light')).playlist_id, save = () => pageQ.click('[data-action=save-playlist]');
+      await route(pageQ, '#/playlist/' + id + '/settings');
+      await pageQ.fill(PF + ' input[name=name]', 'Porch light, late');
+      await pageQ.fill(PF + ' textarea[name=description]', 'After the rain stops.');
+      await pageQ.check(PF + ' input[name=collaborators][value=mem-sam]');
+      const seen = await twice(save, save, playlistForm), before = await playlist(qv, id);
+      check('Edit details refused twice in a row keeps the name, the description and Sam both times, and saves nothing',
+        keptTwice(seen, {name: 'Porch light, late', description: 'After the rain stops.', collaborative: true, sam: true, open: true}) && before.name === 'Porch light');
+      await act(pageQ, save);
+      const saved = await playlist(qv, id);
+      check('The third Save sends the kept values', saved.name === 'Porch light, late' && saved.description === 'After the rain stops.' && same([...saved.collaborators].sort(), ['mem-noor', 'mem-sam']));
+      return 'Refused twice, form kept: ' + JSON.stringify(seen[1].kept) + '; then "' + await text(pageQ, '#status') + '"';
+    });
+    await step(pageQ, 'On NASA\'s Curious Universe choose "Newest 6 episodes" and "14 days after playing". The separate session changes an episode\'s progress before each save: click "Save settings" twice; then click it once more.',
+      'Both saves are refused as stale and both choices stay each time; the third saves them.', async () => {
+      const form = '[data-follow-settings] ', save = () => pageQ.click('[data-action=save-follow-settings]');
+      const follow = async () => (await qv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-harborhours');
+      await route(pageQ, '#/show/show-harborhours');
+      await pageQ.selectOption(form + 'select[name=auto_download_count]', '6'); await pageQ.selectOption(form + 'select[name=auto_delete_days]', '14');
+      const seen = await twice(save, save, async () => ({count: await pageQ.inputValue(form + 'select[name=auto_download_count]'), days: await pageQ.inputValue(form + 'select[name=auto_delete_days]')})), before = await follow();
+      check('A show\'s settings refused twice in a row keep both choices both times, and save nothing', keptTwice(seen, {count: '6', days: '14'}) && before.auto_download_count === 0 && before.auto_delete_days === null);
+      await act(pageQ, save);
+      const saved = await follow();
+      check('The third Save settings sends the kept choices', saved.auto_download_count === 6 && saved.auto_delete_days === 14);
+      await qv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-harborhours', patch: {auto_download_count: 0, auto_delete_days: null}});
+      return 'Refused twice, form kept: ' + JSON.stringify(seen[1].kept) + '; then Tidepool held ' + saved.auto_download_count + ' and ' + saved.auto_delete_days + ' days';
+    });
+    await step(pageQ, 'Open "The Gunslingers of White Sands" and type 9:41 under "Resume from". The separate session changes another episode\'s progress before each save: click "Set position", then press Enter in the field; then click "Set position" once more.',
+      'Both are refused as stale and "9:41" stays each time; the third sets it.', async () => {
+      const input = '[data-form=resume] input[name=position]', ep = 'ep-fieldnotes-112', set = () => pageQ.click('[data-action=set-position]');
+      await route(pageQ, '#/episode/' + ep);
+      const was = (await progressOf(qv, [ep]))[0];
+      await pageQ.fill(input, '9:41');
+      const seen = await twice(set, () => pageQ.press(input, 'Enter'), () => pageQ.inputValue(input)), before = (await progressOf(qv, [ep]))[0];
+      check('"Resume from" refused twice in a row keeps "9:41" both times, and saves nothing', keptTwice(seen, '9:41') && before.position_s === was.position_s);
+      await act(pageQ, set);
+      const saved = (await progressOf(qv, [ep]))[0];
+      check('The third Set position saves 9:41', saved.position_s === 581);
+      return 'Refused twice, "' + seen[1].kept + '" kept; then "' + await text(pageQ, '#status') + '"';
+    });
+    await step(pageQ, 'On the Family plan page choose Ana Raman, the only person listed, under "Invite someone"; meanwhile she accepts the invitation sent before. Click "Send invitation".',
+      'It is refused as stale; Ana is a member now and no one is left to invite, and the status line names her as no longer offered.', async () => {
+      await nav(pageQ, 'family');
+      const options = (await pageQ.locator('[data-form=invite] select[name=person] option').evaluateAll(os => os.map(o => o.value))).filter(Boolean);
+      await pageQ.selectOption('[data-form=invite] select[name=person]', 'person-ana');
+      await qv.apply({...event('events/invite-ana-accept.json'), event_id: 'browser-ana-accepts', at: '2026-11-25T12:10:00-08:00'});
+      await pageQ.click('[data-action=invite]'); await refused(pageQ, 'stale_version');
+      const said = await text(pageQ, '#status');
+      check('A person chosen to invite who is no longer offered is named in the refusal, with no form left to hold the choice', same(options, ['person-ana']) && (await pageQ.locator('[data-form=invite]').count()) === 0
+        && /nothing was saved\. The page now shows the current state\. Ana Raman can no longer be chosen here and was left out\./.test(said));
+      return '"' + said + '"';
+    });
+    await step(pageQ, 'Open Create playlist; type "Kitchen floor", choose Collaborative and tick Sam and Noor; meanwhile the separate session removes Sam from the plan. Click Create, then click it again.',
+      'Create is refused as stale: the status line names Sam as no longer offered, and the name, Collaborative and Noor stay. The second Create makes the playlist with Noor.', async () => {
+      const boxes = () => pageQ.locator(PF + ' input[name=collaborators]').evaluateAll(xs => xs.map(x => x.value + ' ' + x.checked));
+      await route(pageQ, '#/playlist-new');
+      await pageQ.fill(PF + ' input[name=name]', 'Kitchen floor');
+      await pageQ.check(PF + ' input[name=visibility][value=collaborative]');
+      for (const m of ['mem-sam', 'mem-noor']) await pageQ.check(PF + ' input[name=collaborators][value=' + m + ']');
+      await qv.write('tidepool.members.remove', {id: 'mem-sam'});
+      await pageQ.click('[data-action=create-playlist-submit]'); await refused(pageQ, 'stale_version');
+      const said = await text(pageQ, '#status'), kept = {name: await pageQ.inputValue(PF + ' input[name=name]'), collaborative: await pageQ.isChecked(PF + ' input[name=visibility][value=collaborative]')}, left = await boxes();
+      check('A ticked collaborator no longer offered is named in the refusal, and the other one ticked, the name and Collaborative stay',
+        /nothing was saved\. The page now shows the current state\. Sam can no longer be chosen here and was left out\. The rest of what you entered is still in the form\./.test(said)
+        && same(kept, {name: 'Kitchen floor', collaborative: true}) && left.includes('mem-noor true') && !left.some(x => x.startsWith('mem-sam')));
+      await act(pageQ, () => pageQ.click('[data-action=create-playlist-submit]'));
+      const made = await playlistNamed(qv, 'Kitchen floor'), full = made && await playlist(qv, made.playlist_id);
+      check('Create again makes the playlist with the collaborator still offered', !!full && same(full.collaborators, ['mem-noor']));
+      return '"' + said + '"; the boxes then: ' + left.length + ', Noor ticked; "' + await text(pageQ, '#status') + '"';
+    });
+    await step(pageQ, 'On the Family plan page choose Sam, now a former member, under "Invite someone" and tick "Filter explicit content for them". The separate session changes an episode\'s progress before each save: click "Send invitation" twice; then click it once more.',
+      'Both are refused as stale and Sam and the tick stay each time; the third sends the invitation.', async () => {
+      const who = '[data-form=invite] select[name=person]', tick = '[data-form=invite] input[name=explicit_filter]', send = () => pageQ.click('[data-action=invite]');
+      const waiting = async () => (await family(qv)).invitations.filter(i => i.status === 'open');
+      await nav(pageQ, 'family');
+      await pageQ.selectOption(who, {label: 'Sam'}); await pageQ.check(tick);
+      const seen = await twice(send, send, async () => ({who: await pageQ.locator(who + ' option:checked').innerText(), tick: await pageQ.isChecked(tick)})), before = await waiting();
+      check('Send invitation refused twice in a row keeps Sam and the tick both times, and invites no one', keptTwice(seen, {who: 'Sam', tick: true}) && before.length === 0);
+      await act(pageQ, send);
+      const sent = await waiting();
+      check('The third Send invites Sam with the explicit-content filter', sent.length === 1 && sent[0].person_id === 'person-sam' && sent[0].explicit_filter === true);
+      return 'Refused twice, form kept: ' + JSON.stringify(seen[1].kept) + '; then "' + await text(pageQ, '#status') + '"';
+    });
+    await step(pageQ, 'Open Create playlist; type "Tide table", choose Collaborative and tick Kai and Noor; meanwhile the separate session removes Kai from the plan. Click the header Refresh, not Create.',
+      'The status line names Kai as no longer offered; the name, Collaborative and Noor stay.', async () => {
+      await route(pageQ, '#/playlist-new');
+      await pageQ.fill(PF + ' input[name=name]', 'Tide table');
+      await pageQ.check(PF + ' input[name=visibility][value=collaborative]');
+      for (const m of ['mem-kai', 'mem-noor']) await pageQ.check(PF + ' input[name=collaborators][value=' + m + ']');
+      await qv.write('tidepool.members.remove', {id: 'mem-kai'});
+      await refreshPage(pageQ);
+      const said = await text(pageQ, '#status');
+      check('Refresh names a ticked collaborator no longer offered and keeps the rest of the form', said === 'Kai can no longer be chosen here and was left out.' && (await pageQ.inputValue(PF + ' input[name=name]')) === 'Tide table'
+        && (await pageQ.isChecked(PF + ' input[name=collaborators][value=mem-noor]')) && (await pageQ.locator(PF + ' input[value=mem-kai]').count()) === 0);
+      return '"' + said + '"';
+    });
+
+    // Where a refusal is said: the form's own line, all of it on the screen and uncovered, close to the form's button, with
+    // the status line's words; and how many live regions announce those words.
+    const refusalSeen = (page, box, button) => page.evaluate(([box, button]) => {
+      const b = document.querySelector(box), r = b?.getBoundingClientRect(), btn = document.querySelector(button)?.getBoundingClientRect(), said = document.querySelector('#status').textContent.trim();
+      const spot = r && document.elementFromPoint(r.x + r.width / 2, r.y + 6), foot = r && document.elementFromPoint(r.x + r.width / 2, r.bottom - 6);
+      const live = x => (x.getAttribute('aria-live') || (x.getAttribute('role') === 'alert' ? 'assertive' : 'polite')) !== 'off';
+      return {said: b?.textContent.trim() || '', same: b?.textContent.trim() === said, inView: !!r && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight && b.contains(spot) && b.contains(foot),
+        beside: !!r && !!btn && r.top >= btn.bottom - 1 && r.top - btn.bottom < 80,
+        announced: [...document.querySelectorAll('[role=alert], [role=status], [aria-live]')].filter(x => x.textContent.trim() === said && live(x)).length, wide: document.documentElement.scrollWidth <= innerWidth};
+    }, [box, button]);
+    const SIZES = [[pageQ, 1360], [phoneQ, 390]];
+    const FORMS = [
+      {what: 'Create playlist', hash: '#/playlist-new', box: PF + ' .inline-error', button: '[data-action=create-playlist-submit]', fill: p => p.fill(PF + ' input[name=name]', 'Rain walk again'), held: p => p.inputValue(PF + ' input[name=name]'), want: 'Rain walk again', enter: PF + ' input[name=name]'},
+      {what: 'Edit details', hash: '#/playlist/pl-priya-saturdays/settings', box: PF + ' .inline-error', button: '[data-action=save-playlist]', fill: p => p.fill(PF + ' textarea[name=description]', 'Slow mornings.'), held: p => p.inputValue(PF + ' textarea[name=description]'), want: 'Slow mornings.'},
+      {what: 'a show\'s settings', hash: '#/show/show-harborhours', box: '[data-follow-settings] .inline-error', button: '[data-action=save-follow-settings]', fill: p => p.selectOption('[data-follow-settings] select[name=auto_download_count]', '7'), held: p => p.inputValue('[data-follow-settings] select[name=auto_download_count]'), want: '7'},
+      {what: '"Resume from"', hash: '#/episode/ep-fieldnotes-112', box: '[data-progress] .inline-error', button: '[data-action=set-position]', fill: p => p.fill('[data-form=resume] input[name=position]', '8:20'), held: p => p.inputValue('[data-form=resume] input[name=position]'), want: '8:20'},
+      {what: 'Invite someone', hash: '#/family', box: '[data-section=invite] .inline-error', button: '[data-action=invite]', fill: p => p.selectOption('[data-form=invite] select[name=person]', 'person-kai'), held: p => p.inputValue('[data-form=invite] select[name=person]'), want: 'person-kai'}];
+    for (const f of FORMS) {
+      await step(phoneQ, 'At 1360 and at 390 px, fill in ' + f.what + '; a separate Agent MCP session changes an episode\'s progress; press the form\'s button' + (f.enter ? ', then, after another change, Enter in the name' : '') + '.',
+        'The refusal is on the screen beside the button, with the entry kept, and one live region announces it.', async () => {
+        const seen = [];
+        for (const [p, width] of SIZES) {
+          await route(p, f.hash); await f.fill(p);
+          for (const go of [() => p.click(f.button), ...(f.enter ? [() => p.press(f.enter, 'Enter')] : [])]) {
+            await changeElsewhere(); await go(); await refused(p, 'stale_version');
+            seen.push({width, ...await refusalSeen(p, f.box, f.button), held: await f.held(p)});
+          }
+        }
+        check('At 1360 and 390 px the refusal of ' + f.what + ' is in view beside its button, in the status line\'s words, with the entry kept',
+          seen.every(x => x.inView && x.beside && x.same && KEPT.test(x.said) && x.held === f.want && x.wide));
+        check('The refusal of ' + f.what + ' is announced once', seen.every(x => x.announced === 1));
+        for (const [p] of SIZES) await route(p, '#/home');
+        return seen.map(x => x.width + ' px: in view beside the button, ' + x.announced + ' announcement').join('; ') + '; "' + seen[0].said.slice(0, 60) + '…"';
+      });
+    }
+    await step(phoneQ, 'At 1360 and at 390 px, choose "Newest 7 episodes" on NASA\'s Curious Universe; meanwhile the separate session unfollows it; click "Save settings".',
+      'The settings are gone with the follow, so the status line itself is on the screen with the refusal, announced once.', async () => {
+      const seen = [];
+      for (const [p, width] of SIZES) {
+        await route(p, '#/show/show-harborhours');
+        await p.selectOption('[data-follow-settings] select[name=auto_download_count]', '7');
+        await qv.write('tidepool.follows.remove', {id: PRIYA, show_id: 'show-harborhours'});
+        await p.click('[data-action=save-follow-settings]'); await refused(p, 'stale_version');
+        const r = await refusalSeen(p, '#status', '[data-action=save-follow-settings]');
+        seen.push({width, inView: r.inView, announced: r.announced, said: r.said, form: await p.locator('[data-follow-settings]').count()});
+        await qv.write('tidepool.follows.add', {id: PRIYA, show_id: 'show-harborhours'}); await route(p, '#/home');
+      }
+      check('With the form gone, the refusal on the status line is in view at 1360 and 390 px and announced once', seen.every(x => x.form === 0 && x.inView && x.announced === 1 && /^Something changed since/.test(x.said)));
+      return seen.map(x => x.width + ' px: status line in view').join('; ') + '; "' + seen[1].said + '"';
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, on "Saturday mornings" (private) > Edit details choose Collaborative, tick Noor and type a description; meanwhile the separate session makes the playlist shared. Click Save; then choose Collaborative again and Save.',
+      'Save is refused: Shared shows, and the description and Noor\'s tick stay, as the message says. Saved again as collaborative, the playlist has Noor.', async () => {
+      const id = 'pl-priya-saturdays', patch = x => qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: id, patch: x}), seen = [];
+      const noor = PF + ' input[name=collaborators][value=mem-noor]', vis = v => PF + ' input[name=visibility][value=' + v + ']', desc = PF + ' textarea[name=description]';
+      for (const [p, width] of SIZES) {
+        await patch({visibility: 'private', description: 'Before.'});
+        await route(p, '#/playlist/' + id + '/settings');
+        await p.check(vis('collaborative')); await p.check(noor); await p.fill(desc, 'Pancakes, at ' + width + '.');
+        await patch({visibility: 'shared'});
+        await p.click('[data-action=save-playlist]'); await refused(p, 'stale_version');
+        const shown = {shared: await p.isChecked(vis('shared')), noor: await p.isChecked(noor), open: await p.isEnabled(noor), desc: await p.inputValue(desc)}, r = await refusalSeen(p, PF + ' .inline-error', '[data-action=save-playlist]');
+        await p.check(vis('collaborative'));
+        const again = {noor: await p.isChecked(noor), open: await p.isEnabled(noor)};
+        await act(p, () => p.click('[data-action=save-playlist]'));
+        const saved = await playlist(qv, id);
+        seen.push({width, shown, again, r, saved: [saved.visibility, saved.description, ...saved.collaborators]});
+      }
+      check('A collaborator ticked before the playlist was made shared elsewhere stays ticked, as the message in view says',
+        seen.every(x => same(x.shown, {shared: true, noor: true, open: false, desc: 'Pancakes, at ' + x.width + '.'}) && same(x.again, {noor: true, open: true}) && KEPT_CHANGED.test(x.r.said) && x.r.inView));
+      check('Saved as collaborative, the playlist has the collaborator kept', seen.every(x => same(x.saved, ['collaborative', 'Pancakes, at ' + x.width + '.', 'mem-noor'])));
+      await patch({visibility: 'private'});
+      return '"' + seen[1].r.said + '"; Noor ticked; saved ' + seen.map(x => x.saved[0]).join(', ');
+    });
+    await step(phoneQ, 'Infra removes the episode "The Gunslingers of White Sands" (an album and a show were removed earlier in this run). At 1360 and at 390 px, open Home, History and Downloads.',
+      'Each removed episode reads "Removed" and each song of a removed album "Unavailable", and nothing else does, as progress.get, history.list and downloads.list say; the songs stay downloaded.', async () => {
+      const ep = 'ep-fieldnotes-112';
+      await qv.apply({event_id: 'browser-remove-gunslingers', at: '2026-11-25T12:12:00-08:00', operation: 'catalog.update', payload: {item_type: 'episode', item_id: ep, availability: 'removed'}});
+      const gone = x => [x.availability, x.show_availability, x.context_availability].includes('removed'), word = x => !gone(x) ? '' : ['track', 'album'].includes(x.item_type) ? 'Unavailable' : 'Removed';
+      const sessions = (await qv.agent.call('tidepool.history.list', {id: PRIYA, limit: 200})).sessions, progress = (await qv.agent.call('tidepool.progress.get', {id: PRIYA})).progress.filter(x => x.state === 'in_progress');
+      const dls = (await qv.agent.call('tidepool.downloads.list', {id: PRIYA, include_removed: true})).downloads;
+      const wordIn = t => (t.match(/^(Removed|Unavailable) · /) || [])[1] || '', of = (list, key, v) => word(list.find(x => x[key] === v)), counts = [];
+      for (const [p, width] of SIZES) {
+        await route(p, '#/home');
+        const cont = await p.locator('[data-continue] a').evaluateAll(xs => xs.map(x => [x.dataset.episodeId, x.querySelector('small').textContent]));
+        const recent = await p.locator('[data-section=recent] .tile').evaluateAll(xs => xs.map(x => [decodeURIComponent(x.getAttribute('href').split('/').at(-1)), x.querySelector('small').textContent]));
+        await route(p, '#/history');
+        const cont2 = await p.locator('[data-continue] a').evaluateAll(xs => xs.map(x => [x.dataset.episodeId, x.querySelector('small').textContent]));
+        const rows = await p.locator('[data-session-id]').evaluateAll(xs => xs.map(x => [x.dataset.sessionId, x.querySelector('.tag.removed')?.textContent || '']));
+        await route(p, '#/downloads');
+        await p.evaluate(() => { const d = document.querySelector('[data-removed-downloads]'); if (d) d.open = true; });
+        const down = await p.locator('[data-download-id]').evaluateAll(xs => xs.map(x => [x.dataset.downloadId, x.querySelector('.tag.removed')?.textContent || '', x.dataset.status]));
+        const wide = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        check('At ' + width + ' px Home marks the removed episode in Continue listening and Recently played, and only what was removed', cont.some(([id, t]) => id === ep && wordIn(t) === 'Removed') && recent.some(([id, t]) => id === ep && wordIn(t) === 'Removed')
+          && cont.every(([id, t]) => wordIn(t) === of(progress, 'episode_id', id)) && recent.every(([id, t]) => wordIn(t) === of(sessions, 'item_id', id)));
+        check('At ' + width + ' px History marks removed episodes and songs of removed albums, in Continue listening and in the sessions, and nothing else', cont2.some(([id, t]) => id === ep && wordIn(t) === 'Removed') && cont2.every(([id, t]) => wordIn(t) === of(progress, 'episode_id', id))
+          && rows.length >= 50 && rows.every(([id, t]) => t === of(sessions, 'session_id', id)) && rows.some(([, t]) => t === 'Removed') && rows.some(([, t]) => t === 'Unavailable'));
+        const want = d => d.status_reasons[0] === 'item_removed' ? '' : word(d), songs = down.filter(([id, t]) => t === 'Unavailable' && dls.find(d => d.download_id === id).item_type === 'track');
+        check('At ' + width + ' px Downloads marks the songs of a removed album Unavailable, still downloaded, and nothing else', down.length === dls.length && down.every(([id, t]) => t === want(dls.find(d => d.download_id === id))) && songs.length > 0 && songs.some(([,, s]) => s !== 'removed') && wide);
+        counts.push(width + ' px: Continue ' + cont.filter(([, t]) => wordIn(t)).length + ', Recently played ' + recent.filter(([, t]) => wordIn(t)).length + ', History ' + rows.filter(([, t]) => t).length + ' of ' + rows.length + ', Downloads ' + down.filter(([, t]) => t).length + ' of ' + down.length);
+      }
+      return counts.join('; ');
+    });
+
+    // The arguments each page sends with a tool, from its requests: what a save holds, not only what Tidepool then keeps.
+    const sentBy = p => { const out = []; p.on('request', r => { if (new URL(r.url()).pathname === '/api/call') { try { out.push(r.postDataJSON()); } catch { /* not a tool call */ } } }); return out; };
+    const sent = new Map(SIZES.map(([p]) => [p, sentBy(p)]));
+    const lastPatch = (p, tool) => sent.get(p).filter(x => x.name === 'tidepool.' + tool).at(-1)?.arguments.patch;
+    const refuseThenSave = async (p, button, held) => {
+      await changeElsewhere(); await p.click(button); await refused(p, 'stale_version');
+      const kept = await held(); await act(p, () => p.click(button));
+      return kept;
+    };
+    await step(phoneQ, 'At 1360 and at 390 px, on "Saturday mornings" (collaborative with Noor) > Edit details untick Noor and tick Ana Raman; Save is refused once, then Save again. Then untick Ana and choose Private, refused once and saved again.',
+      'After each refusal the boxes are as ticked and unticked, and Tidepool then holds exactly that.', async () => {
+      const id = 'pl-priya-saturdays', box = m => PF + ' input[name=collaborators][value=' + m + ']', vis = v => PF + ' input[name=visibility][value=' + v + ']', save = '[data-action=save-playlist]', seen = [];
+      for (const [p, width] of SIZES) {
+        const boxes = async () => ({noor: await p.isChecked(box('mem-noor')), ana: await p.isChecked(box('mem-ana')), private: await p.isChecked(vis('private'))});
+        const held = async () => { const x = await playlist(qv, id); return [x.visibility, ...x.collaborators]; };
+        await qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: id, patch: {visibility: 'collaborative', collaborators: ['mem-noor']}});
+        await route(p, '#/playlist/' + id + '/settings');
+        await p.uncheck(box('mem-noor')); await p.check(box('mem-ana'));
+        const first = await refuseThenSave(p, save, boxes), saved = await held(), patch = lastPatch(p, 'playlists.update_settings');
+        await route(p, '#/playlist/' + id + '/settings');
+        await p.uncheck(box('mem-ana')); await p.check(vis('private'));
+        const second = await refuseThenSave(p, save, boxes), then = await held();
+        seen.push({width, first, saved, patch, second, then});
+      }
+      check('A collaborator unticked stays unticked and one ticked stays ticked after a refused save, and the next save stores that and sends nothing else', seen.every(x => same(x.first, {noor: false, ana: true, private: false}) && same(x.saved, ['collaborative', 'mem-ana']) && same(x.patch, {collaborators: ['mem-ana']})));
+      check('The last collaborator unticked and Private chosen stay so after a refused save, and the next save stores that', seen.every(x => same(x.second, {noor: false, ana: false, private: true}) && same(x.then, ['private'])));
+      return seen.map(x => x.width + ' px: saved ' + x.saved.length + ' then ' + x.then.join()).join('; ');
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, on NASA\'s Curious Universe (4 newest episodes, removed after 7 days) choose the first option of each list, Off and Never; "Save settings" is refused once, then again. Then only the days are changed, refused once while the count is changed elsewhere, and saved.',
+      'Off and Never stay chosen and are stored; the second save sends only the days and keeps the count set elsewhere.', async () => {
+      const count = '[data-follow-settings] select[name=auto_download_count]', days = '[data-follow-settings] select[name=auto_delete_days]', save = '[data-action=save-follow-settings]', seen = [];
+      const set = patch => qv.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-harborhours', patch});
+      const held = async () => { const f = (await qv.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(x => x.show_id === 'show-harborhours'); return [f.auto_download_count, f.auto_delete_days]; };
+      for (const [p, width] of SIZES) {
+        await set({auto_download_count: 4, auto_delete_days: 7});
+        await route(p, '#/show/show-harborhours');
+        const chosen = async () => [await p.inputValue(count), await p.inputValue(days)];
+        await p.selectOption(count, '0'); await p.selectOption(days, '');
+        const first = await refuseThenSave(p, save, chosen), saved = await held();
+        await p.selectOption(days, '14'); await set({auto_download_count: 9});
+        const second = await refuseThenSave(p, save, chosen), then = await held(), patch = lastPatch(p, 'follows.update_settings');
+        seen.push({width, first, saved, second, then, patch});
+      }
+      check('Lists set back to their first option (Off, Never) stay so after a refused save, and the next save stores 0 and never', seen.every(x => same(x.first, ['0', '']) && same(x.saved, [0, null])));
+      check('A show\'s settings saved with only the days changed send only the days and keep the count set elsewhere', seen.every(x => same(x.second, ['9', '14']) && same(x.then, [9, 14]) && same(x.patch, {auto_delete_days: 14})));
+      await set({auto_download_count: 0, auto_delete_days: null});
+      return seen.map(x => x.width + ' px: ' + JSON.stringify(x.saved) + ', then ' + JSON.stringify(x.then)).join('; ');
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, under "Invite someone" choose Kai; tick "Filter explicit content for them" and untick it again; "Send invitation" is refused once, then sent. He declines; the same with the box left ticked.',
+      'The box is as left after the refusal, and the invitation holds the filter only when it was ticked.', async () => {
+      const who = '[data-form=invite] select[name=person]', tick = '[data-form=invite] input[name=explicit_filter]', seen = [];
+      let minute = 20;
+      for (const [p, width] of SIZES) for (const want of [false, true]) {
+        await route(p, '#/family');
+        await p.selectOption(who, 'person-kai'); await p.check(tick); if (!want) await p.uncheck(tick);
+        const kept = await refuseThenSave(p, '[data-action=invite]', async () => [await p.inputValue(who), await p.isChecked(tick)]);
+        const inv = (await family(qv)).invitations.find(i => i.person_id === 'person-kai' && i.status === 'open');
+        seen.push({width, want, kept, stored: inv?.explicit_filter});
+        await qv.apply({event_id: 'browser-kai-declines-' + minute, at: '2026-11-25T12:' + minute++ + ':00-08:00', operation: 'family.invite_response', payload: {invitee_person_id: 'person-kai', response: 'declined'}});
+      }
+      check('The invitation\'s filter box stays ticked or unticked as left after a refused save, and the invitation holds that', seen.every(x => same(x.kept, ['person-kai', x.want]) && x.stored === x.want));
+      return seen.map(x => x.width + ' px ' + (x.want ? 'ticked' : 'unticked') + ': stored ' + x.stored).join('; ');
+    });
+    await step(phoneQ, 'A separate session gives "Saturday mornings" a description that ends in a space and a line break. At 1360 and at 390 px, change only its name in Edit details and Save, refused once; then only the description, refused once while the name is changed elsewhere.',
+      'Each save sends only the field changed in the form: the description keeps its space and line break, and the name set elsewhere stays.', async () => {
+      const id = 'pl-priya-saturdays', stored = 'Pancakes first. \r\nThen songs. \n', name = PF + ' input[name=name]', desc = PF + ' textarea[name=description]', save = '[data-action=save-playlist]', seen = [];
+      const set = patch => qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: id, patch});
+      for (const [p, width] of SIZES) {
+        await set({name: 'Saturday mornings', description: stored});
+        await route(p, '#/playlist/' + id + '/settings');
+        await p.fill(name, 'Slow Saturdays');
+        await refuseThenSave(p, save, async () => null);
+        const first = lastPatch(p, 'playlists.update_settings'), one = await playlist(qv, id);
+        await route(p, '#/playlist/' + id + '/settings');
+        await p.fill(desc, 'Only songs.'); await set({name: 'Saturday, set elsewhere '});
+        await refuseThenSave(p, save, async () => null);
+        const second = lastPatch(p, 'playlists.update_settings'), two = await playlist(qv, id);
+        seen.push({width, first, one: [one.name, one.description], second, two: [two.name, two.description]});
+      }
+      check('Edit details sends only the name when only the name was changed, and the stored description stays to the last character', seen.every(x => same(x.first, {name: 'Slow Saturdays'}) && same(x.one, ['Slow Saturdays', stored])));
+      check('Edit details sends only the description when only that was changed, and the name set elsewhere stays', seen.every(x => same(x.second, {description: 'Only songs.'}) && same(x.two, ['Saturday, set elsewhere ', 'Only songs.'])));
+      await set({name: 'Saturday mornings', description: ''});
+      return seen.map(x => x.width + ' px: sent ' + Object.keys(x.first).join() + ', then ' + Object.keys(x.second).join()).join('; ');
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, scroll Create playlist, Edit details, a show\'s settings, "Resume from" and Invite someone so that the form\'s button is just below the header, then at the foot of the screen; each time the save is refused as stale.',
+      'The whole message is on the screen and nothing covers it, the sticky header included, wherever the page was scrolled.', async () => {
+      const seen = [];
+      for (const [p, width] of SIZES) for (const f of FORMS) for (const place of ['top', 'foot']) {
+        await route(p, f.hash); await f.fill(p); await changeElsewhere();
+        await p.evaluate(([sel, place]) => {
+          const r = document.querySelector(sel).getBoundingClientRect(), head = document.querySelector('.tp-head'), under = getComputedStyle(head).position === 'sticky' ? head.getBoundingClientRect().height : 0;
+          window.scrollBy(0, place === 'top' ? r.top - under - 4 : r.bottom - innerHeight + 4);
+        }, [f.button, place]);
+        await p.click(f.button); await refused(p, 'stale_version');
+        const r = await refusalSeen(p, f.box, f.button);
+        if (!(r.inView && r.same && r.announced === 1)) seen.push(width + ' px, ' + f.what + ', button at the ' + place); else seen.push('');
+      }
+      const bad = seen.filter(Boolean);
+      check('The message is in view and uncovered with the button at the top or the foot of the screen, on every form at 1360 and 390 px' + (bad.length ? ': ' + bad.join('; ') : ''), bad.length === 0 && seen.length === 20);
+      for (const [p] of SIZES) await route(p, '#/home');
+      return seen.length + ' refusals, each in view and uncovered';
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, open the settings address of Noor\'s playlist "After school", type a name and scroll to Save; meanwhile the separate session removes Noor from the plan, and her playlist with her. Click Save.',
+      'The playlist is Not found; the message that nothing was changed is on the screen, uncovered, and announced once.', async () => {
+      const seen = [];
+      for (const [p] of SIZES) { await route(p, '#/playlist/pl-noor-after-school/settings'); await p.fill(PF + ' input[name=name]', 'After hours'); await p.locator('[data-action=save-playlist]').scrollIntoViewIfNeeded(); }
+      await qv.write('tidepool.members.remove', {id: 'mem-noor'});
+      for (const [p, width] of SIZES) {
+        await p.click('[data-action=save-playlist]');
+        await p.waitForFunction(() => document.querySelector('[data-not-found]') && /no longer in Tidepool/.test(document.querySelector('#status').textContent)); await settled(p);
+        seen.push({width, ...await refusalSeen(p, '#status', '#status')});
+      }
+      check('With the record gone, the message on the status line is in view and uncovered at 1360 and 390 px, and announced once', seen.every(x => x.inView && x.announced === 1 && x.said === 'Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.'));
+      return seen.map(x => x.width + ' px: in view').join('; ') + '; "' + seen[1].said + '"';
+    });
+
+    // Refusals of ordinary buttons. The change elsewhere is made once the page's write is on its way, so the 3 s check
+    // can never redraw the page first and let the write through.
+    const isWrite = r => { try { return r.postDataJSON().arguments?.expected_version !== undefined; } catch { return false; } };
+    const staleNext = async p => {
+      let done = false;
+      const handler = async r => { if (!done && isWrite(r.request())) { done = true; await changeElsewhere(); } await r.fallback(); };
+      await p.route('**/api/call', handler);
+      return () => p.unroute('**/api/call', handler);
+    };
+    const choose = action => p => p.click('dialog[open] [data-action="' + action + '"]');
+    const markPlayed = p => p.click('dialog[open] [data-action=mark-played], dialog[open] [data-action=mark-unplayed]');
+    const ok = async p => { await p.waitForSelector('dialog[open] [data-action=dialog-ok]'); await p.click('dialog[open] [data-action=dialog-ok]'); };
+    const device = async p => { await p.waitForSelector('dialog[open] [data-device="' + PHONE_ID + '"]'); await p.click('dialog[open] [data-device="' + PHONE_ID + '"]'); };
+    const BUTTONS = [
+      {what: 'Move down', hash: '#/upnext', button: '[data-row-menu]', at: 3, then: [choose('down')]},
+      {what: 'Remove from Up Next', hash: '#/upnext', button: '[data-row-menu]', at: 4, then: [choose('unqueue')]},
+      {what: 'Mark as Played or Unplayed', hash: '#/show/show-kettletheory', button: '[data-episode-menu]', at: 8, then: [markPlayed]},
+      {what: 'Download', hash: '#/show/show-kettletheory', button: '[data-episode-menu]', at: 9, then: [choose('download'), device]},
+      {what: 'Follow', hash: '#/show/show-loudlibrary', button: '[data-toggle=follow]', at: 0, then: []},
+      {what: 'Remove download', hash: '#/downloads', button: '[data-action=remove-download]', at: 8, then: [ok]},
+      {what: 'Add to a playlist', hash: '#/playlist/pl-priya-focus', button: '[data-action=add-track]', at: 2, then: [], open: async p => { await p.fill('[data-section=find] input', 'love'); await click(p, '[data-action=find-songs]'); }}];
+    // Puts a control right at the top of the screen, below a header that stays there, or at its foot.
+    const place = (p, sel, at, where) => p.evaluate(([sel, at, where]) => {
+      const r = document.querySelectorAll(sel)[at].getBoundingClientRect(), head = document.querySelector('.tp-head'), under = getComputedStyle(head).position === 'sticky' ? head.getBoundingClientRect().height : 0;
+      window.scrollBy(0, where === 'top' ? r.top - under - 4 : r.bottom - innerHeight + 4);
+    }, [sel, at, where]);
+    const uncovered = (p, sel, at) => p.evaluate(([sel, at]) => { const x = document.querySelectorAll(sel)[at], r = x?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom < innerHeight + 1 && x.contains(document.elementFromPoint(r.x + r.width / 2, r.y + 3)) && x.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 3)); }, [sel, at]);
+    // Every message on the page: the status line and the forms' lines, with where each is seen. One message shown in two
+    // places in the same words counts once.
+    const messages = p => p.evaluate(() => {
+      const all = [...document.querySelectorAll('#status, .inline-error')].filter(x => x.textContent.trim() && !x.hidden && !/^Up to date\.$/.test(x.textContent.trim())).map(x => {
+        const r = x.getBoundingClientRect(), hit = y => x.contains(document.elementFromPoint(r.x + r.width / 2, y)), onScreen = r.bottom > 0 && r.top < innerHeight;
+        return {text: x.textContent.trim(), onScreen, clear: r.top >= 0 && r.bottom <= innerHeight && hit(r.y + 4) && hit(r.bottom - 4)};
+      });
+      return {clear: [...new Set(all.filter(x => x.clear).map(x => x.text))], onScreen: [...new Set(all.filter(x => x.onScreen).map(x => x.text))], all: [...new Set(all.map(x => x.text))]};
+    });
+    const refuseButton = async (p, b, where) => {
+      const stop = await staleNext(p);
+      await place(p, b.button, b.at, where);
+      await p.locator(b.button).nth(b.at).click();
+      for (const go of b.then) await go(p);
+      await refused(p, 'stale_version'); await stop();
+    };
+    await step(phoneQ, 'At 1360 and at 390 px, scroll down so that a button is at the top, then at the foot of the screen, and use it while the separate session changes something: Move down and Remove from Up Next, Mark as Played (or Unplayed) and Download on a show\'s episode, Follow, Remove on Downloads, and Add on a playlist. Scroll on by half a screen after each.',
+      'Each refusal is on the screen, uncovered and announced once, does not cover the button used, and stays while the page is scrolled.', async () => {
+      const seen = [];
+      for (const [p, width] of SIZES) for (const b of BUTTONS) for (const where of ['top', 'foot']) {
+        // By way of Home, so no message of the case before is left on the page.
+        await route(p, '#/home'); await route(p, b.hash); if (b.open) await b.open(p);
+        await refuseButton(p, b, where);
+        const r = await refusalSeen(p, '#status', '#status'), clear = await uncovered(p, b.button, b.at), back = await p.evaluate(([sel, at]) => document.activeElement === document.querySelectorAll(sel)[at], [b.button, b.at]);
+        await p.evaluate(() => window.scrollBy(0, innerHeight / 2));
+        const later = await refusalSeen(p, '#status', '#status');
+        seen.push({name: width + ' px, ' + b.what + ', ' + where, view: r.inView && /^Something changed since this page was loaded /.test(r.said), clear, once: r.announced === 1, back, stays: later.inView, wide: r.wide});
+      }
+      const bad = k => { const x = seen.filter(s => !s[k]).map(s => s.name); return x.length ? ': ' + x.join('; ') : ''; };
+      check('A refused ordinary button shows its message on the screen, uncovered, at 1360 and 390 px, and it stays while the page is scrolled' + bad('view') + bad('stays'), seen.length === 28 && seen.every(x => x.view && x.stays && x.wide));
+      check('The message does not cover the button used' + bad('clear'), seen.every(x => x.clear));
+      check('After the refusal the focus is on the button used' + bad('back'), seen.every(x => x.back));
+      check('The refusal of an ordinary button is announced once' + bad('once'), seen.every(x => x.once));
+      return seen.length + ' refusals, each in view, uncovered and still there after scrolling';
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, have Move down refused with the page scrolled; then the separate session changes something else and nothing is touched until the page has read it.',
+      'The refusal stays on the screen while the page redraws itself.', async () => {
+      const seen = [];
+      for (const [p, width] of SIZES) {
+        await route(p, '#/home'); await route(p, '#/upnext'); await refuseButton(p, BUTTONS[0], 'top');
+        const syncs = Number(await p.evaluate(() => document.querySelector('#app').dataset.syncs || 0)), before = await text(p, '#status');
+        await p.evaluate(() => document.activeElement?.blur()); await changeElsewhere();
+        await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, syncs);
+        const r = await refusalSeen(p, '#status', '#status');
+        seen.push({width, stays: r.inView && r.said === before});
+      }
+      check('A refusal held on the screen stays through the 3 s check\'s own redraw', seen.every(x => x.stays));
+      return seen.map(x => x.width + ' px: still there').join('; ');
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, use Follow with nothing changed elsewhere, then scroll down.', 'The page says what was done on the status line; at 390 px it scrolls away with the page, as before.', async () => {
+      const seen = [];
+      for (const [p, width] of SIZES) {
+        await route(p, '#/show/show-loudlibrary'); await click(p, '[data-toggle=follow]');
+        const said = await text(p, '#status');
+        await p.evaluate(() => window.scrollBy(0, innerHeight / 2));
+        seen.push({width, said, stays: (await refusalSeen(p, '#status', '#status')).inView});
+        await qv.write('tidepool.follows.remove', {id: PRIYA, show_id: 'show-loudlibrary'});
+      }
+      check('A message of success is not held on the screen at 390 px', seen.every(x => /Loud|follow/i.test(x.said) && x.stays === (x.width === 1360)));
+      return seen.map(x => x.width + ' px: "' + x.said + '"').join('; ');
+    });
+    // One read of the page refused, for a page whose only write is its form: the refusal is on the status line alone.
+    const refuseRead = async p => {
+      let done = false;
+      const handler = async r => { if (!done && r.request().postDataJSON()?.name === 'tidepool.family.get') { done = true; return r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({error: {code: 'invalid_arguments', message: 'refused for this step'}})}); } return r.fallback(); };
+      await p.route('**/api/call', handler);
+      await p.evaluate(() => document.querySelector('[data-action=refresh]').click());
+      await p.waitForSelector('#status[data-error=true]'); await settled(p); await p.unroute('**/api/call', handler);
+    };
+    const episode = {hash: '#/episode/ep-fieldnotes-112', button: '.action-row [data-action=mark-played], .action-row [data-action=mark-unplayed]', at: 0, then: []};
+    const CHECKS = [
+      {what: 'no name', hash: '#/playlist-new', refuse: refuseRead, go: async p => { await p.fill(PF + ' input[name=name]', ' '); await p.click('[data-action=create-playlist-submit]'); }, says: /^Give the playlist a name\.$/},
+      {what: 'a name at its limit', hash: '#/playlist-new', refuse: refuseRead, go: p => p.fill(PF + ' input[name=name]', 'n'.repeat(100)), says: /^A playlist name can be at most 100 characters\.$/},
+      {what: 'details unchanged', hash: '#/playlist/pl-priya-focus/settings', refuse: refuseRead, go: p => p.click('[data-action=save-playlist]'), says: /^Nothing has changed\.$/},
+      {what: 'a bad position', hash: episode.hash, refuse: p => refuseButton(p, episode, 'top'), go: async p => { await p.fill('[data-form=resume] input[name=position]', 'soon'); await p.click('[data-action=set-position]'); }, says: /^Enter a time such as 31:10/},
+      {what: 'a position of 0:00', hash: episode.hash, refuse: p => refuseButton(p, episode, 'top'), go: async p => { await p.fill('[data-form=resume] input[name=position]', '0:00'); await p.click('[data-action=set-position]'); }, says: /^Enter a time after 0:00/},
+      {what: 'nobody chosen', hash: '#/family', refuse: p => refuseButton(p, {button: '[data-action=remove-member]', at: 0, then: [ok]}, 'top'), go: async p => { await p.selectOption('[data-form=invite] select[name=person]', ''); await p.click('[data-action=invite]'); }, says: /^Choose who to invite\.$/},
+      {what: 'show settings unchanged', hash: '#/show/show-harborhours', refuse: p => refuseButton(p, {button: '[data-episode-menu]', at: 6, then: [markPlayed]}, 'top'), go: p => p.click('[data-action=save-follow-settings]'), says: /^Nothing has changed\.$/},
+      {what: 'a search at its limit', hash: '#/playlist/pl-priya-focus', refuse: refuseRead, go: p => p.fill('[data-section=find] input', 'q'.repeat(200)), says: /200 characters/},
+      {what: 'Unfollow cancelled', hash: '#/show/show-harborhours', refuse: p => refuseButton(p, {button: '[data-episode-menu]', at: 6, then: [markPlayed]}, 'top'), go: async p => { await p.click('[data-toggle=follow]'); await p.click('dialog[open] [data-action=dialog-cancel]'); }, says: /^You still follow /},
+      {what: 'a successful Move down', hash: '#/upnext', refuse: p => refuseButton(p, {button: '[data-row-menu]', at: 3, then: [choose('down')]}, 'top'), go: p => act(p, async () => { await p.locator('[data-row-menu]').nth(3).click(); await p.click('dialog[open] [data-action=down]'); }), says: /^(?!Something changed)(?!Saving)./},
+      {what: 'a refused form after a refused button', hash: episode.hash, refuse: p => refuseButton(p, episode, 'top'), go: async p => { const stop = await staleNext(p); await p.fill('[data-form=resume] input[name=position]', '8:20'); await p.click('[data-action=set-position]'); await p.waitForFunction(() => /still in the form/.test(document.querySelector('[data-progress] .inline-error')?.textContent || '')); await settled(p); await stop(); }, says: /still in the form/}];
+    await step(phoneQ, 'At 1360 and at 390 px, have a button or a read refused so that its message is held on the screen, then run into each of the page\'s own checks (no name, a name and a search at their limit, nothing changed, a position it cannot read, 0:00, nobody chosen), cancel a confirmation, move an episode down, and have a form refused.',
+      'Each time exactly one message is on the screen, uncovered: the newest. The refusal before it is gone.', async () => {
+      const bad = [], held = [];
+      for (const [p, width] of SIZES) for (const c of CHECKS) {
+        await route(p, '#/home'); await route(p, c.hash); await c.refuse(p);
+        await p.evaluate(() => window.scrollBy(0, 200));
+        const old = await messages(p); held.push(old.clear.length === 1);
+        await c.go(p); await settled(p);
+        const m = await messages(p);
+        if (!(old.clear.length === 1 && m.clear.length === 1 && c.says.test(m.clear[0]) && m.onScreen.length === 1 && m.all.length === 1)) bad.push(width + ' px, ' + c.what + ' ' + JSON.stringify([old.clear, m]));
+      }
+      check('After a refusal held on the screen, a newer message is the only one, in view and uncovered, at 1360 and 390 px' + (bad.length ? ': ' + bad.join('; ') : ''), bad.length === 0 && held.length === 22);
+      for (const [p] of SIZES) await route(p, '#/home');
+      return held.length + ' cases, one message each';
+    });
+
+    // What the page does by itself leaves a message alone. checks() waits until the 3 s check has read Tidepool n more times
+    // and any redraw has finished.
+    const checks = async (p, n = 2) => { for (let i = 0; i < n; i++) await p.waitForResponse(r => { try { return r.request().postDataJSON()?.name === 'tidepool.family.get'; } catch { return false; } }); await p.waitForTimeout(400); await settled(p); };
+    const spot = (p, sel) => p.evaluate(sel => { const x = [...document.querySelectorAll(sel)].find(x => x.textContent.trim() && !x.hidden), r = x?.getBoundingClientRect(); return {text: x?.textContent.trim() || '', top: r ? Math.round(r.top) : null, scroll: Math.round(scrollY), seen: !!r && r.top >= 0 && r.bottom <= innerHeight && x.contains(document.elementFromPoint(r.x + r.width / 2, r.y + 4)) && x.contains(document.elementFromPoint(r.x + r.width / 2, r.bottom - 4))}; }, sel);
+    const kept = (x, y) => y.text === x.text && x.text !== '' && x.seen && y.seen && Math.abs(y.top - x.top) <= 1;
+    const refuseTool = async (p, tool, go) => {
+      let done = false;
+      const handler = async r => { if (!done && r.request().postDataJSON()?.name === 'tidepool.' + tool) { done = true; return r.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({error: {code: 'invalid_arguments', message: 'refused for this step'}})}); } return r.fallback(); };
+      await p.route('**/api/call', handler); await go(); await settled(p); await p.unroute('**/api/call', handler);
+    };
+    // Every call fails for more than three of the page's checks.
+    const cutOff = async p => { p.expected.push(/ERR_CONNECTION_RESET/); await p.route('**/api/call', r => r.abort('connectionreset')); await p.waitForFunction(() => document.querySelector('#app').dataset.sync === 'failed'); await p.waitForTimeout(3500); };
+    const blur = p => p.evaluate(() => document.activeElement?.blur());
+    const OWN = [
+      {what: 'show settings unchanged', hash: '#/show/show-harborhours', line: '[data-follow-settings] .inline-error', go: p => p.click('[data-action=save-follow-settings]')},
+      {what: 'details unchanged', hash: '#/playlist/pl-priya-focus/settings', line: PF + ' .inline-error', go: p => p.click('[data-action=save-playlist]')},
+      {what: 'nobody chosen', hash: '#/family', line: '[data-section=invite] .inline-error', go: p => p.click('[data-action=invite]')},
+      {what: 'a refused form with nothing left to put back', hash: '#/playlist/pl-priya-focus/settings', line: PF + ' .inline-error', go: async (p, width) => {
+        await p.fill(PF + ' textarea[name=description]', 'Typed here'); await qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-priya-focus', patch: {description: 'Set elsewhere ' + width}});
+        await p.click('[data-action=save-playlist]'); await refused(p, 'stale_version'); }},
+      {what: 'a song search refused', hash: '#/playlist/pl-priya-focus', line: '[data-section=find] .inline-error', go: async p => { await p.fill('[data-section=find] input', 'love'); await refuseTool(p, 'catalog.search', () => act(p, () => p.click('[data-action=find-songs]'))); }},
+      {what: 'a history filter refused', hash: '#/history', line: '[data-code=filter_refused]', go: async p => { await p.selectOption('[aria-label="History filters"] select[name=item_type]', 'episode'); await refuseTool(p, 'history.list', () => act(p, () => p.click('[data-action=filter-history]'))); }}];
+    await step(phoneQ, 'At 1360 and at 390 px, run into a form\'s own checks (nothing changed, nobody chosen), a form refused with nothing left to put back, a refused song search and a refused history filter; then the separate session makes two more changes and nothing is touched for two checks after each.',
+      'Each message stays where it is, word for word, and the page is not scrolled.', async () => {
+      const bad = [];
+      for (const [p, width] of SIZES) for (const c of OWN) {
+        await route(p, '#/home'); await route(p, c.hash); await c.go(p, width); await settled(p); await blur(p);
+        await p.locator(c.line).filter({hasText: /\S/}).first().scrollIntoViewIfNeeded();
+        const x = await spot(p, c.line);
+        await changeElsewhere(); await checks(p); await changeElsewhere(); await checks(p);
+        const y = await spot(p, c.line);
+        if (!kept(x, y)) bad.push(width + ' px, ' + c.what + ' ' + JSON.stringify([x, y]));
+      }
+      check('A message in the page stays in view, in the same words and place, through changes made elsewhere' + (bad.length ? ': ' + bad.join('; ') : ''), bad.length === 0);
+      return SIZES.length * OWN.length + ' messages, each still there';
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, have Move down refused; the separate session then takes the first two episodes out of Up Next; next, type in the header search without sending it; then the page\'s checks fail three times.',
+      'The refusal stays on the screen through all of it, and the button used stays in sight.', async () => {
+      const seen = [];
+      for (const [p, width] of SIZES) {
+        await route(p, '#/home'); await route(p, '#/upnext');
+        const b = {button: '[data-row-menu]', at: 3, then: [choose('down')]};
+        await refuseButton(p, b, 'top');
+        const name = await p.locator(b.button).nth(b.at).getAttribute('aria-label'), x = await spot(p, '#status');
+        const q = await qv.agent.call('tidepool.upnext.get', {id: PRIYA}), ids = q.entries.map(e => e.episode_id);
+        await qv.write('tidepool.upnext.set', {id: PRIYA, episode_ids: ids.slice(2), expected_list_version: q.list_version});
+        await p.waitForFunction(n => document.querySelectorAll('[data-row-menu]').length === n, ids.length - 2); await settled(p); await p.waitForTimeout(300);
+        const y = await spot(p, '#status'), at = await p.locator(b.button).evaluateAll((xs, n) => xs.findIndex(e => e.getAttribute('aria-label') === n), name), sight = await uncovered(p, b.button, at);
+        await p.evaluate(() => document.querySelector('.tp-search input').focus({preventScroll: true})); await p.keyboard.type('moon'); const typed = await spot(p, '#status');
+        await p.evaluate(() => { document.querySelector('.tp-search input').value = ''; document.activeElement.blur(); });
+        await cutOff(p); const z = await spot(p, '#status'); await p.unroute('**/api/call');
+        seen.push({width, redraw: x.seen && y.seen && x.text === y.text, sight, typed: typed.text === x.text, failed: z.seen && z.text === x.text});
+        const now = await qv.agent.call('tidepool.upnext.get', {id: PRIYA});
+        await qv.write('tidepool.upnext.set', {id: PRIYA, episode_ids: ids, expected_list_version: now.list_version});
+      }
+      check('A refused button\'s message stays through a redraw, typing in the search box and failed checks ' + JSON.stringify(seen), seen.every(x => x.redraw && x.typed && x.failed));
+      check('The button a refusal answers stays in sight when the list above it gets shorter', seen.every(x => x.sight));
+      return seen.map(x => x.width + ' px: still there').join('; ');
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, scroll down Downloads and have one Remove refused; then the separate session removes the two downloads just above it.',
+      'The page redraws itself; the refusal and the button it answers stay where they are.', async () => {
+      const seen = [], sel = '[data-action=remove-download]';
+      const place3 = (p, id) => p.evaluate(([sel, id]) => { const x = document.querySelector('[data-download-id="' + id + '"] ' + sel); return x ? Math.round(x.getBoundingClientRect().top) : null; }, [sel, id]);
+      for (const [p, width] of SIZES) {
+        await route(p, '#/home'); await route(p, '#/downloads');
+        const ids = await p.locator(sel).evaluateAll(xs => xs.map(x => x.closest('[data-download-id]').dataset.downloadId));
+        await refuseButton(p, {button: sel, at: 9, then: [ok]}, 'top');
+        const before = await place3(p, ids[9]), x = await spot(p, '#status');
+        for (const id of ids.slice(7, 9)) await qv.write('tidepool.downloads.remove', {id: PRIYA, download_id: id});
+        await p.waitForFunction(([sel, n]) => document.querySelectorAll(sel).length === n, [sel, ids.length - 2]); await settled(p); await p.waitForTimeout(300);
+        const after = await place3(p, ids[9]), y = await spot(p, '#status');
+        seen.push({width, before, after, ok: x.seen && y.seen && x.text === y.text && after !== null && Math.abs(after - before) <= 2});
+      }
+      check('The button a refusal answers stays in sight when rows above it go ' + JSON.stringify(seen), seen.every(x => x.ok));
+      return seen.map(x => x.width + ' px: at ' + x.before + ' px, then ' + x.after).join('; ');
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, open Create playlist, type 100 characters into the name, then a word into the description.', 'The note about the name\'s limit stays until the name is changed.', async () => {
+      const seen = [];
+      for (const [p, width] of SIZES) {
+        await route(p, '#/home'); await route(p, '#/playlist-new'); await p.fill(PF + ' input[name=name]', 'n'.repeat(100));
+        await p.locator(PF + ' textarea[name=description]').pressSequentially('Slow');
+        const during = (await spot(p, PF + ' .inline-error')).text;
+        await p.fill(PF + ' input[name=name]', 'Short'); seen.push({width, during, after: (await spot(p, PF + ' .inline-error')).text});
+      }
+      check('Typing in the description leaves the note about the name; shortening the name takes it away', seen.every(x => /at most 100 characters/.test(x.during) && x.after === ''));
+      return seen.map(x => x.width + ' px: "' + x.during + '"').join('; ');
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, open "Add to playlist" for a song. The separate session adds or removes that song on Family car songs, renames Saturday mornings and makes a new playlist; then choose Focus. Open "Add to playlist" again. (Tidepool has no tool that deletes a playlist.)',
+      'The chooser closes, the refusal is on the screen and nothing is added; opened again, it shows the playlists, names and counts Tidepool has.', async () => {
+      const seen = [];
+      const chooser = async p => { await p.locator('[data-track-menu]').first().click(); await p.click('dialog[open] [data-action=add-to-playlist]'); await p.waitForSelector('dialog[open] [data-playlist-choice]'); };
+      const lists = async () => (await qv.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists;
+      for (const [p, width] of SIZES) {
+        await route(p, '#/home'); await route(p, '#/search/HAIM'); await chooser(p);
+        const track = await p.locator('[data-track-menu]').first().getAttribute('data-track-menu'), car = await playlist(qv, 'pl-family-car'), focus = (await playlist(qv, 'pl-priya-focus')).tracks.length;
+        await qv.write('tidepool.playlists.update_tracks', {id: PRIYA, playlist_id: 'pl-family-car', operations: [{op: car.tracks.some(x => x.track_id === track) ? 'remove' : 'add', track_id: track}], expected_track_version: car.track_version});
+        await qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-priya-saturdays', patch: {name: 'Weekend ' + width}});
+        await qv.write('tidepool.playlists.create', {id: PRIYA, name: 'Made elsewhere ' + width, visibility: 'private'});
+        await p.click('dialog[open] [data-playlist-choice=pl-priya-focus]'); await refused(p, 'stale_version');
+        const closed = await p.locator('dialog[open]').count() === 0, said = await spot(p, '#status'), added = (await playlist(qv, 'pl-priya-focus')).tracks.length - focus;
+        await chooser(p);
+        const shown = await p.locator('dialog[open] [data-playlist-choice]').evaluateAll(xs => xs.map(x => [x.dataset.playlistChoice, x.querySelector('strong').textContent, parseInt(x.querySelector('small').textContent, 10)].join('|')));
+        const want = (await lists()).filter(x => ['owner', 'collaborator'].includes(x.your_role)).map(x => [x.playlist_id, x.name, x.track_count].join('|'));
+        await p.keyboard.press('Escape');
+        seen.push({width, ok: closed && said.seen && added === 0 && same([...shown].sort(), [...want].sort()), n: shown.length});
+      }
+      check('"Add to playlist" closes on a refusal and shows the current playlists, names and counts when opened again', seen.every(x => x.ok));
+      return seen.map(x => x.width + ' px: ' + x.n + ' playlists, as in Tidepool').join('; ');
+    });
+    await step(phoneQ, 'At 1360 and at 390 px, open Create playlist, choose Collaborative and tick the first person offered; the separate session removes that person from the plan. Click Refresh and scroll down; then the session changes something else, and after that the page\'s checks fail.',
+      'The note that the person was left out stays on the screen.', async () => {
+      const seen = [];
+      for (const [p] of SIZES) { await route(p, '#/home'); await route(p, '#/playlist-new'); await p.check(PF + ' input[name=visibility][value=collaborative]'); await p.locator(PF + ' input[name=collaborators]').first().check(); }
+      const gone = await pageQ.locator(PF + ' input[name=collaborators]').first().inputValue();
+      await qv.write('tidepool.members.remove', {id: gone});
+      for (const [p, width] of SIZES) {
+        await refreshPage(p); await p.evaluate(() => { document.activeElement?.blur(); window.scrollBy(0, 300); });
+        const x = await spot(p, '#status'); await changeElsewhere(); await checks(p); const y = await spot(p, '#status');
+        await cutOff(p); const z = await spot(p, '#status'); await p.unroute('**/api/call');
+        seen.push({width, ok: /^\w.* can no longer be chosen here and was left out\./.test(x.text) && kept(x, y) && kept(x, z), x, y, z});
+      }
+      check('The note naming a choice left out stays in view through a change elsewhere and failed checks ' + JSON.stringify(seen), seen.every(x => x.ok));
+      for (const [p] of SIZES) await route(p, '#/home');
+      return '"' + seen[0].x.text + '", still there at both widths';
+    });
+
     sequence('small-screen', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
     for (const [hash, what] of [['#/playlist/pl-family-car', 'playlist table'], ['#/search/HAIM', 'search results'], ['#/show/show-harborhours', 'show page'],
@@ -3145,7 +3957,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     check('Every time of day on every page carries the family\'s zone, PST or PDT (' + report.unzoned_times.length + ' without)', report.unzoned_times.length === 0);
     check('No page writes a count of one with a plural noun ("1 places") (' + report.plural_text.length + ' found)', report.plural_text.length === 0);
     check('The scans covered the Notifications and History pages', report.scanned.notifications > 0 && report.scanned.history > 0);
-    check('Every real show\'s description and episode notes on the pages are plain text: no markup, entity, link, e-mail address or phone number (' + (report.feed_text_scanned || 0) + ' scanned, ' + report.feed_text.length + ' found)',
+    check('Every real show\'s description and episode notes on the pages are plain text: no markup, Markdown mark, entity, link, e-mail address or phone number (' + (report.feed_text_scanned || 0) + ' scanned, ' + report.feed_text.length + ' found)',
       report.feed_text_scanned > 0 && report.feed_text.length === 0);
     const unexpected = report.console.filter(x => !x.expected);
     check('No unexpected console errors, CSP warnings or page errors', unexpected.length === 0);
