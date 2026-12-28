@@ -235,20 +235,16 @@ let shell = null, rendering = 0;
 function buildShell(account) {
   const nav = (href, text, key) => h('a', {href, 'data-nav':key}, text);
   const header = h('header', {class:'site-header'},
-    h('div', {class:'utility'}, h('div', {class:'container utility-inner'},
-      h('p', {class:'utility-note'}, 'Synthetic travel insurance for testing personal agents'),
-      h('nav', {'aria-label':'Account', class:'utility-nav'},
-        nav('#/alerts', 'Coverage alerts', 'alerts'),
-        nav('#/account', 'My account', 'account')))),
-    h('div', {class:'mainbar'}, h('div', {class:'container mainbar-inner'},
-      h('a', {href:'#/', class:'brand', 'aria-label':'Tripmend home'}, h('span', {class:'brand-mark', 'aria-hidden':'true'}, 'T'),
-        h('span', {class:'brand-name'}, 'Tripmend'), h('span', {class:'brand-tag'}, 'Travel Insurance')),
-      h('nav', {'aria-label':'Main', class:'main-nav'},
-        nav('#/', 'Get a quote', 'quote'),
-        nav('#/plans', 'Our plans', 'plans'),
-        nav('#/claims', 'Claims center', 'claims'),
-        nav('#/account?view=policies', 'Manage a policy', 'policies')),
-      h('a', {href:'#/', class:'btn btn-primary nav-cta'}, 'Get a quote'))));
+    h('a', {href:'#/', class:'brand', 'aria-label':'Tripmend home'}, h('span', {class:'brand-mark', 'aria-hidden':'true'}, 'T'),
+      h('span', {class:'brand-name'}, 'Tripmend'), h('span', {class:'brand-tag'}, 'Travel Insurance')),
+    h('nav', {'aria-label':'Account', class:'utility-nav'},
+      nav('#/alerts', 'Coverage alerts', 'alerts'),
+      nav('#/account', 'My account', 'account')),
+    h('nav', {'aria-label':'Main', class:'main-nav'},
+      nav('#/', 'Get a quote', 'quote'),
+      nav('#/plans', 'Our plans', 'plans'),
+      nav('#/claims', 'Claims center', 'claims'),
+      nav('#/account?view=policies', 'Manage a policy', 'policies')));
   const main = h('main', {id:'main', tabindex:'-1'});
   const footer = h('footer', {class:'site-footer'}, h('div', {class:'container footer-inner'},
     h('div', {class:'footer-brand'}, h('strong', {}, 'Tripmend'), h('p', {}, 'Tripmend is a synthetic insurer for testing personal agents. No policy, claim or payment on these pages is real.')),
@@ -398,7 +394,7 @@ route(/^\/$/, async ({query, account}) => {
     if (problem) return showError(error, new ToolError('form', problem));
     go('#/quote?' + tripQuery({regions:[...new Set(regionsChosen)], departure_date:depart.value, return_date:ret.value, first_deposit_date:deposit.value, travelers}));
   }},
-    h('h2', {}, 'Get a quote'),
+    h('h1', {}, 'Travel protection for the trips you plan'),
     h('fieldset', {}, h('legend', {}, 'Where are you going?'), destinations,
       button('Add another destination', () => addDestination(), {kind:'btn-link'})),
     h('div', {class:'field-row'}, field('Departure date', depart), field('Return date', ret)),
@@ -410,18 +406,24 @@ route(/^\/$/, async ({query, account}) => {
   return page('Travel insurance',
     h('section', {class:'hero hero-home'},
       picture(PICTURES.hero.home, 'An airplane wing above the clouds', {class:'hero-picture', eager:true}),
-      h('div', {class:'container hero-inner'},
-        h('div', {class:'hero-copy'}, h('h1', {}, 'Travel insurance for the trips you plan'),
-          h('p', {class:'lead'}, 'Protect your prepaid trip costs against cancellation, interruption and delays. Get a price in a minute and buy online.')),
-        h('div', {class:'hero-card'}, form))),
+      h('div', {class:'container hero-inner'}, h('div', {class:'hero-card'}, form))),
+    h('section', {class:'why-band'}, h('div', {class:'container why-inner'},
+      h('div', {class:'why-panel'}, h('h2', {}, 'Why protect your trip?'), h('p', {class:'why-sub'}, 'Because plans change.'),
+        h('div', {class:'why-list'}, [['You have to cancel before you leave', 'Your prepaid, non-refundable trip costs can be paid back when you cancel for a covered reason, such as sickness or a layoff.'],
+          ['Your flight leaves hours late', 'Lodging, meals and local transportation during a covered delay can be paid back, up to the daily amount of your plan.'],
+          ['Your bag arrives a day after you do', 'Essential items you buy while you wait for a delayed bag can be paid back, up to your plan\'s limit.'],
+          ['You need to come home early', 'Unused trip costs and the extra fare home can be paid back when a covered reason cuts your trip short.'],
+          ['You change your mind', 'With Cancel for Any Reason on Plus or Premier, you get 75% back when you cancel at least 48 hours before departure.']]
+          .map(([title, text]) => h('article', {class:'why-item'}, h('h3', {}, title), h('p', {}, text))))))),
     h('section', {class:'container band'},
       h('h2', {class:'band-title'}, 'Why travelers choose Tripmend'),
-      h('div', {class:'feature-grid'},
-        [['Cover from the day you buy', 'Trip cancellation cover starts as soon as your policy is bought.'],
-          ['A waiver for pre-existing conditions', 'Buy soon after your first trip deposit and a pre-existing condition is covered.'],
-          ['Cancel for any reason', 'On Plus and Premier, cancel at least 48 hours before departure and get 75% back.'],
-          ['Claims online', 'Start a claim, add documents and follow every decision from your account.']]
-          .map(([title, text]) => h('article', {class:'feature'}, h('h3', {}, title), h('p', {}, text))))),
+      h('p', {class:'band-intro'}, 'A synthetic insurer with published rules, clear windows and online claims.'),
+      h('div', {class:'three-up'},
+        [['Clear rules', 'Every benefit, window and deadline is stated before you buy, and the same rules decide your claim.'],
+          ['Claims online', 'Start a claim, add documents and follow every decision from your account.'],
+          ['Waiver for pre-existing conditions', 'Buy soon after your first trip deposit and a pre-existing condition is covered.']]
+          .map(([title, text]) => h('article', {class:'up'}, h('h3', {}, title), h('p', {}, text)))),
+      h('p', {class:'center'}, link('#/plans', 'See our plans', {class:'btn btn-primary'}))),
     h('section', {class:'container band'},
       h('h2', {class:'band-title'}, 'Find the plan that fits your trip'),
       h('div', {class:'card-grid'}, PLAN_ORDER.map(id => h('article', {class:'plan-card'},
@@ -565,9 +567,6 @@ route(/^\/plans$/, async () => {
       h('div', {class:'card-body'}, h('p', {class:'eyebrow'}, TAGLINES[id]), h('h2', {}, rules.plans[id].name), h('p', {}, planCopy(rules, id)),
         h('p', {class:'muted'}, 'Premium ' + percent(rules.plans[id].rate_basis_points) + ' of your trip cost, at least ' + money(rules.plans[id].min_premium_cents) + '.'),
         link('#/plans/' + id, 'View plan details', {class:'btn btn-secondary'})))))),
-    h('section', {class:'container band'}, h('h2', {class:'band-title'}, 'Compare plans'),
-      table('Plan comparison', ['Benefit', ...PLAN_ORDER.map(id => rules.plans[id].name)],
-        benefits(rules, 'basic').map(([name], i) => [name, ...PLAN_ORDER.map(id => benefits(rules, id)[i][1])]), '')),
     h('section', {class:'container band claims-strip'}, h('div', {}, h('h2', {}, 'Ready to protect your trip?'), h('p', {}, 'Get a price for every plan in one step.')),
       link('#/', 'Get a quote', {class:'btn btn-primary'})));
 }, 'plans');
@@ -578,10 +577,12 @@ route(/^\/plans\/([^/]+)$/, async ({params:[id]}) => {
   const said = key => statements.find(s => s.rule === key)?.text;
   return page(plan.name + ' plan',
     h('section', {class:'plan-hero'}, picture(PICTURES.plans[id], plan.name + ' plan', {class:'hero-picture', eager:true}),
-      h('div', {class:'container plan-hero-inner'}, crumbs(['#/', 'Home'], ['#/plans', 'Our plans'], ['#/plans/' + id, plan.name]),
-        h('p', {class:'eyebrow'}, TAGLINES[id]), h('h1', {}, 'Tripmend ' + plan.name), h('p', {class:'lead'}, planCopy(rules, id)),
-        link('#/', 'Get a quote', {class:'btn btn-primary'}))),
-    h('div', {class:'container two-col plan-body'},
+      h('div', {class:'container plan-hero-inner'},
+        h('div', {class:'plan-hero-copy'}, crumbs(['#/', 'Home'], ['#/plans', 'Our plans'], ['#/plans/' + id, plan.name]),
+          h('p', {class:'eyebrow'}, TAGLINES[id]), h('h1', {}, 'Tripmend ' + plan.name), h('p', {class:'lead'}, planCopy(rules, id)),
+          h('p', {class:'lead'}, `Benefits apply to each insured traveler. Trips last up to ${rules.max_trip_days} days.`)),
+        h('aside', {class:'hero-card plan-glance'}, h('h2', {}, 'At a glance'), facts(benefits(rules, id).slice(0, 4)), link('#/', 'Get a quote', {class:'btn btn-primary btn-wide'})))),
+    h('div', {class:'container plan-body'},
       h('div', {class:'main-col'},
         section('Benefits', table('Benefits of the ' + plan.name + ' plan', ['Benefit', 'Limit'], benefits(rules, id), '')),
         section('Price', h('p', {}, `The premium for each traveler is ${percent(plan.rate_basis_points)} of that traveler's insured trip cost, rounded up to the cent, and at least ${money(plan.min_premium_cents)}.`)),
@@ -602,8 +603,7 @@ route(/^\/plans\/([^/]+)$/, async ({params:[id]}) => {
         section('Deadlines', h('ul', {}, [`Submit a claim within ${rules.claim_deadline_days} days after the incident.`,
           `Answer a request for information by the date it gives, within ${rules.info_response_days} days.`,
           `Appeal a decision once, within ${rules.appeal_days} days after it.`, `Cancel within ${rules.free_look_days} days after purchase for a full refund, before departure and before any claim.`]
-          .map(t => h('li', {}, t))))),
-      h('aside', {class:'summary-card'}, h('h2', {}, 'At a glance'), facts(benefits(rules, id).slice(0, 4)), link('#/', 'Get a quote', {class:'btn btn-primary btn-wide'}))));
+          .map(t => h('li', {}, t)))))));
 }, 'plans');
 
 // ---------------------------------------------------------------- Dialogs and files
@@ -668,10 +668,11 @@ route(/^\/alerts$/, async () => {
         h('h1', {}, 'Coverage alerts'), h('p', {class:'lead'}, 'Events that Tripmend has declared known. A loss an event causes is not covered for trip costs insured after it became known.')))),
     h('section', {class:'container band'},
       h('h2', {class:'band-title'}, 'Current and past alerts'),
+      h('p', {class:'band-intro'}, 'The events below are known as of the dates shown. Check this page again before you buy a policy or add a trip cost.'),
       sorted.length ? h('ul', {class:'alert-list'}, sorted.map(e => h('li', {class:'alert-row'},
-        h('div', {class:'alert-date'}, shortDate(localDate(e.known_at)), h('small', {}, clockText(e.known_at))),
-        h('div', {class:'alert-main'}, link('#/alerts/' + encodeURIComponent(e.id), e.name, {class:'alert-title'}),
-          h('p', {}, words(EVENT_KINDS, e.kind) + ' · ' + regions(e.regions))),
+        link('#/alerts/' + encodeURIComponent(e.id), e.name, {class:'alert-title'}),
+        h('p', {class:'alert-date'}, 'Known since ' + longDate(localDate(e.known_at)) + ' at ' + clockText(e.known_at)),
+        h('p', {}, `${words(EVENT_KINDS, e.kind)} affecting ${regions(e.regions)}. A loss it causes is not covered for trip costs insured after it became known.`),
         link('#/alerts/' + encodeURIComponent(e.id), 'Read more', {class:'btn btn-link', 'aria-label':'Read more about ' + e.name}))))
         : h('p', {class:'empty'}, 'There are no coverage alerts.')));
 }, 'alerts');
@@ -680,27 +681,31 @@ route(/^\/alerts\/([^/]+)$/, async ({params:[id], account}) => {
   const [{known_events}, {policies}] = await Promise.all([call('tripmend.known_events.list'), call('tripmend.policies.list')]);
   const event = known_events.find(e => e.id === id);
   if (!event) return notFound();
-  const affected = alertRegions(event, policies);
-  return page(event.name, h('section', {class:'container page article'},
-    crumbs(['#/', 'Home'], ['#/alerts', 'Coverage alerts'], ['#/alerts/' + encodeURIComponent(id), event.name]),
-    h('p', {class:'eyebrow'}, words(EVENT_KINDS, event.kind)), h('h1', {}, event.name),
-    h('p', {class:'meta'}, 'Known since ' + longDate(localDate(event.known_at)) + ' at ' + clockText(event.known_at) + ' · ' + regions(event.regions)),
-    h('div', {class:'two-col'},
-      h('div', {class:'main-col'},
-        h('p', {}, `Tripmend declared ${event.name} a known event on ${longDate(localDate(event.known_at))}. Policies bought before then cover a covered loss it causes. ` +
-          'A trip cost insured after that time is not covered for a loss this event causes, whatever the plan.'),
-        h('p', {}, 'If your trip is affected, check your policy, keep your booking and carrier documents, and start a claim if your trip is cancelled or interrupted.'),
-        section('Your policies with an affected destination', affected.length ? h('ul', {class:'policy-list'}, affected.map(p => {
-          const later = p.layers.filter(l => Date.parse(l.insured_at) > Date.parse(event.known_at));
-          return h('li', {class:'policy-item'},
-            h('div', {}, link('#/policies/' + encodeURIComponent(p.id), 'Policy ' + number(p.id)), ' · ', p.plan_name, ' · ', regions(p.regions), ' · ',
-              shortDate(p.departure_date) + ' to ' + shortDate(p.return_date), ' · ', p.policy_status === 'active' ? words(PHASES, p.phase) : 'Cancelled'),
-            later.length ? h('ul', {class:'layers-after'}, later.map(l => h('li', {}, `${travelerName(account, l.traveler_id)}: ${money(l.amount_cents)} insured on ` +
-              `${shortDate(localDate(l.insured_at))}, after this event became known, is not covered for a loss it causes.`)))
-              : h('p', {class:'muted'}, 'Every trip cost on this policy was insured before this event became known.'));
-        })) : h('p', {class:'empty'}, 'None of your policies lists a destination affected by this event.'))),
-      h('aside', {class:'summary-card'}, h('h2', {}, 'Affected destinations'), h('ul', {}, event.regions.map(r => h('li', {}, region(r)))),
-        link('#/claims', 'Go to the claims center', {class:'btn btn-secondary btn-wide'})))));
+  const affected = alertRegions(event, policies), known = longDate(localDate(event.known_at));
+  const part = (title, ...body) => h('section', {class:'article-part'}, h('h2', {}, title), ...body);
+  return page(event.name,
+    h('section', {class:'banner'}, picture(PICTURES.hero.alerts, 'Storm clouds', {class:'hero-picture', eager:true}),
+      h('div', {class:'container banner-inner'}, h('p', {class:'banner-title'}, 'Coverage alerts'))),
+    h('section', {class:'container page article'},
+      crumbs(['#/', 'Home'], ['#/alerts', 'Coverage alerts'], ['#/alerts/' + encodeURIComponent(id), event.name]),
+      h('div', {class:'article-grid'},
+        h('div', {class:'article-main'},
+          h('h1', {}, 'Coverage alert: ' + event.name),
+          h('p', {class:'meta'}, 'Known since ' + known + ' at ' + clockText(event.known_at) + ' · ' + words(EVENT_KINDS, event.kind) + ' · ' + regions(event.regions)),
+          part('What happened', h('p', {}, `Tripmend declared ${event.name}, ${words(EVENT_KINDS, event.kind).toLowerCase()} affecting ${regions(event.regions)}, a known event on ${known}.`)),
+          part('How it affects coverage', h('p', {}, 'Policies bought before then cover a covered loss it causes. A trip cost insured after that time is not covered for a loss this event causes, whatever the plan.')),
+          part('What you can do', h('p', {}, 'If your trip is affected, check your policy, keep your booking and carrier documents, and start a claim if your trip is cancelled or interrupted.')),
+          part('Your policies with an affected destination', affected.length ? h('ul', {class:'policy-list'}, affected.map(p => {
+            const later = p.layers.filter(l => Date.parse(l.insured_at) > Date.parse(event.known_at));
+            return h('li', {class:'policy-item'},
+              h('div', {}, link('#/policies/' + encodeURIComponent(p.id), 'Policy ' + number(p.id)), ' · ', p.plan_name, ' · ', regions(p.regions), ' · ',
+                shortDate(p.departure_date) + ' to ' + shortDate(p.return_date), ' · ', p.policy_status === 'active' ? words(PHASES, p.phase) : 'Cancelled'),
+              later.length ? h('ul', {class:'layers-after'}, later.map(l => h('li', {}, `${travelerName(account, l.traveler_id)}: ${money(l.amount_cents)} insured on ` +
+                `${shortDate(localDate(l.insured_at))}, after this event became known, is not covered for a loss it causes.`)))
+                : h('p', {class:'muted'}, 'Every trip cost on this policy was insured before this event became known.'));
+          })) : h('p', {class:'empty'}, 'None of your policies lists a destination affected by this event.'))),
+        h('aside', {class:'article-side'}, h('h2', {}, 'Affected destinations'), h('ul', {}, event.regions.map(r => h('li', {}, region(r)))),
+          link('#/claims', 'Go to the claims center', {class:'btn btn-secondary'})))));
 }, 'alerts');
 
 // ---------------------------------------------------------------- My account
@@ -864,8 +869,10 @@ route(/^\/claims\/checklist$/, async () => {
     h('p', {class:'lead'}, 'Each claim needs the documents below for its type and reason. Upload PDF, text, PNG or JPEG files, up to eight at a time.'),
     h('div', {class:'checklist'}, Object.keys(rules.claim_types).map(type => h('section', {class:'block checklist-type', id:'type-' + type},
       h('h2', {}, words(CLAIM_TYPES, type)),
-      table(words(CLAIM_TYPES, type) + ' documents', ['Reason', 'Documents needed'], rules.claim_types[type].reasons.map(reason => [words(REASONS, reason),
-        h('ul', {}, [...neededKinds(rules, type, reason).map(k => words(KINDS, k)), ...lineDocuments(rules, type)].map(x => h('li', {}, x)))]), ''),
+      table(words(CLAIM_TYPES, type) + ' documents', ['Reason', 'Always needed', 'Needed for this reason', 'For each expense'], rules.claim_types[type].reasons.map(reason => [words(REASONS, reason),
+        h('ul', {}, rules.claim_types[type].required_documents.map(k => h('li', {}, words(KINDS, k)))),
+        h('ul', {}, (rules.claim_types[type].documents_by_reason[reason] || []).map(k => h('li', {}, words(KINDS, k)))),
+        h('ul', {}, lineDocuments(rules, type).map(x => h('li', {}, x)))]), ''),
       rules.claim_types[type].required_documents.includes('carrier_notice') || Object.values(rules.claim_types[type].documents_by_reason).flat().includes('carrier_notice')
         ? h('p', {class:'muted'}, 'A carrier delay or cancellation that Tripmend has verified for your trip counts as the carrier notice.') : null))),
     link('#/claims/new', 'Start a new claim', {class:'btn btn-primary'})));

@@ -17,7 +17,7 @@ Built and tested against the approved plan:
 
 Not yet complete for version 1:
 
-- **Reference captures and the layout report.** The author saves the ten Allianz pages in her own browser, as the plan requires. Until then the reference screenshots, `reference.json`, the layout report and its scores are missing, and the layout run does not pass. [evidence/layout/README.md](evidence/layout/README.md) lists the fifteen pairs.
+- **Two reference captures, and so a complete layout run.** Eight of the ten Allianz pages are saved and measured; seven pairs score an average of 0.82 against a pass mark of 0.50. The quote results and traveler information pages wait for the author to save them by hand, because Allianz's site refused them to an automated browser. The claim tool's first step cannot be scored by the measure, because it has too little text. [evidence/layout/README.md](evidence/layout/README.md) gives every pair and its score.
 
 One question stays with the reviewer. Reading stored document bytes through the real runtime needs the resource-access registration that the plan proposes at `runtime/registrations/tripmend.json`. This package does not add it, because an Infra maintainer decides on it. Until then the real Core answers `tripmend.claim.document.get` and `tripmend.policy.document.get` with `not_available` for a stored file, and the tests and the pages show that answer.
 

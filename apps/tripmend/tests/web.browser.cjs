@@ -125,7 +125,7 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       assert.equal(await main().locator('.alert-title').count(), events.length);
       await step('Click "Coverage alerts" at the top.', 'The known events, newest first.', events.length + ' alerts, newest ' + events[0].name);
       await click(main().locator('.alert-title').first());
-      assert.equal(await h1(), events[0].name);
+      assert.equal(await h1(), 'Coverage alert: ' + events[0].name);
       await step('Open the newest alert.', 'The alert with the account\'s policies that list an affected destination.', await h1());
       await click(page.getByRole('navigation', {name:'Account'}).getByRole('link', {name:'My account'}));
       assert.equal(await main().locator('#policies tbody tr').count(), policiesBefore.length);
@@ -417,7 +417,7 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
     });
 
     await t.test('every route opens directly, after a reload, and through back and forward', async () => {
-      const routes = [['/', 'Travel insurance for the trips you plan'], ['/quote?regions=PT&depart=2027-03-05&return=2027-03-14&deposit=2027-02-01&t=trv-1%3A240000', 'Choose your plan'],
+      const routes = [['/', 'Travel protection for the trips you plan'], ['/quote?regions=PT&depart=2027-03-05&return=2027-03-14&deposit=2027-02-01&t=trv-1%3A240000', 'Choose your plan'],
         ['/buy?regions=PT&depart=2027-03-05&return=2027-03-14&deposit=2027-02-01&t=trv-1%3A240000&plan=plus&addon=0&total=14400', 'Traveler information'],
         ['/buy/complete/' + bought.id, 'Thank you. Your policy is active.'], ['/plans', 'Our plans'], ['/plans/premier', 'Tripmend Premier'], ['/alerts', 'Coverage alerts'],
         ['/alerts/ke-3', null], ['/account', 'My account'], ['/policies/' + bought.id, 'Policy ' + bought.id.toUpperCase()], ['/claims', 'Claims center'],
@@ -438,14 +438,14 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       await page.goForward(); await settled();
       assert.equal(await h1(), 'Tripmend Basic');
       // Every link of the header and footer reaches its page.
-      for (const [nav, name, title] of [['Account', 'Coverage alerts', 'Coverage alerts'], ['Account', 'My account', 'My account'], ['Main', 'Get a quote', 'Travel insurance for the trips you plan'],
+      for (const [nav, name, title] of [['Account', 'Coverage alerts', 'Coverage alerts'], ['Account', 'My account', 'My account'], ['Main', 'Get a quote', 'Travel protection for the trips you plan'],
         ['Main', 'Our plans', 'Our plans'], ['Main', 'Claims center', 'Claims center'], ['Main', 'Manage a policy', 'My account']]) {
         await click(page.getByRole('navigation', {name:nav}).getByRole('link', {name}));
         assert.equal(await h1(), title, name);
       }
       assert.ok(await page.evaluate(() => { const r = document.getElementById('policies').getBoundingClientRect(); return r.top < innerHeight; }), 'Manage a policy shows the policy table');
       await click(page.getByRole('link', {name:'Tripmend home'}));
-      assert.equal(await h1(), 'Travel insurance for the trips you plan');
+      assert.equal(await h1(), 'Travel protection for the trips you plan');
       for (const name of ['Our plans', 'Claims center', 'Document checklist', 'Coverage alerts', 'My account']) {
         await click(page.getByRole('contentinfo').getByRole('link', {name}));
         assert.ok(await h1());

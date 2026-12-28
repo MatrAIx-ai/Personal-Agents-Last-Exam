@@ -29,15 +29,16 @@ const PAIRS = [
   ['alert', '/alerts/<newest>', 'alert.mhtml'],
   ['claims', '/claims', 'claims.mhtml'],
   ['checklist', '/claims/checklist', 'checklist.mhtml'],
-  ['claim_start', '/claims/new', 'claim-start.mhtml']
+  ['claim_start', '/claims/new', 'claim-lookup.mhtml']
 ];
 // Asynchronous, because the Host that serves Tripmend's pages runs in this same process.
 function run(args) {
   return new Promise((resolve, reject) => spawn(python, args, {cwd:root, stdio:'inherit'})
     .on('exit', code => code === 0 ? resolve() : reject(Error('layout_facts.py exited with ' + code))).on('error', reject));
 }
-// layout_facts.py writes a picture per page; the report copies the ones it shows.
-const shots = side => fs.mkdtempSync(path.join(os.tmpdir(), 'tripmend-layout-' + side + '-'));
+// layout_facts.py writes a picture per page into shots-ref/ or shots-app/ beside the facts, so the facts name it by a
+// short relative path. The report copies the pictures it shows; the two folders themselves are not committed.
+const shots = side => { const dir = path.join(out, 'shots-' + side); fs.rmSync(dir, {recursive:true, force:true}); fs.mkdirSync(dir, {recursive:true}); return dir; };
 
 async function candidate() {
   const {serve} = require('./serve.cjs');
