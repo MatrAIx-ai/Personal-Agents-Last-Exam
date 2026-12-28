@@ -95,9 +95,58 @@ async function startLoopVault() {
   let route = parseRoute();
   let renderTicket = 0;
   let busy = false;
+  let searchTimer = null;
+  let toastTimer = null;
+  let scrollSaveTimer = null;
+  let suppressScrollSaveUntil = 0;
+  let navSeq = 1;
+  let currentNavId = (history.state && typeof history.state === 'object' && Number.isFinite(history.state.navId)) ? history.state.navId : navSeq;
+  let lastPointerPos = null;
+  let modalOpenPos = null;
+  let modalInteracted = false;
+  let modalClosePos = null;
+  let modalOpenerEl = null;
+  let modalOpenerKey = '';
+  let openingAsyncModal = false;
   const skillDetailCache = new Map(); // skillId -> skill object
   const chartCache = new Map(); // `${skillId}:${assetId}` -> { url, bytes, mime, filename }
   const detailJobs = new Map(); // skillId -> running skills.get request
+
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  const nearPoint = (ev, pos, radius = 64) => {
+    if (!pos) return false;
+    const x = Number(ev.clientX || 0);
+    const y = Number(ev.clientY || 0);
+    if (!x && !y) return false;
+    return Math.hypot(x - pos.x, y - pos.y) <= radius;
+  };
+
+  function capturePointer(ev) {
+    const x = Number(ev.clientX || 0);
+    const y = Number(ev.clientY || 0);
+    if (x || y) lastPointerPos = { x, y, t: Date.now() };
+  }
+
+  document.addEventListener('pointerdown', capturePointer, true);
+  document.addEventListener('mousedown', capturePointer, true);
+
+  function saveNavState(scrollY = window.scrollY) {
+    const prev = history.state && typeof history.state === 'object' ? history.state : {};
+    history.replaceState(
+      { ...prev, navId: currentNavId, scrollY: Math.max(0, Math.round(Number(scrollY) || 0)) },
+      '',
+      location.pathname + location.search + location.hash
+    );
+  }
+
+  window.addEventListener('scroll', () => {
+    if (Date.now() < suppressScrollSaveUntil) return;
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = setTimeout(() => {
+      if (Date.now() >= suppressScrollSaveUntil) saveNavState(window.scrollY);
+    }, 80);
+  }, { passive: true });
 
   function loadSkillDetail(id) {
     if (skillDetailCache.has(id)) return Promise.resolve(skillDetailCache.get(id));
@@ -116,22 +165,44 @@ async function startLoopVault() {
   const hasTool = name => tools.some(t => t.name === name);
 
   async function request(url, method = 'GET', payload) {
-    const r = await fetch(url, {
-      method,
-      headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf } : {},
-      ...(method === 'POST' ? { body: JSON.stringify(payload) } : {}),
-    });
-    const out = await r.json();
+    let r;
+    try {
+      r = await fetch(url, {
+        method,
+        headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf } : {},
+        ...(method === 'POST' ? { body: JSON.stringify(payload) } : {}),
+      });
+    } catch (_) {
+      throw Object.assign(Error('Cannot connect to LoopVault. Check your connection and try again.'), { code: 'network_error' });
+    }
+    let out = {};
+    try {
+      out = await r.json();
+    } catch (_) {
+      out = {};
+    }
     if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), { code: 'http_' + r.status });
     return out;
+  }
+
+  function friendlySchemaError(msg) {
+    if (/projected_monthly_cost_usd/i.test(msg)) return 'Projected monthly cost must be 0 or greater.';
+    if (/rule_summary/i.test(msg)) return 'Rule summary must be 600 characters or fewer.';
+    if (/resolution_note/i.test(msg)) return 'Resolution note must be 600 characters or fewer.';
+    if (/\bevidence\b/i.test(msg)) return 'Rejection evidence must be 600 characters or fewer.';
+    if (/\breason\b/i.test(msg)) return 'Reason must be 600 characters or fewer.';
+    if (/\bnote\b/i.test(msg)) return 'Approval note must be 600 characters or fewer.';
+    if (/tool_scopes/i.test(msg)) return 'Each tool scope must be 80 characters or fewer.';
+    if (/rule_tags/i.test(msg)) return 'Each rule tag must be 60 characters or fewer.';
+    return 'Please check the entered values and try again.';
   }
 
   async function call(name, args = {}) {
     const r = await request('/api/call', 'POST', { name, arguments: args });
     if (!['ok', 'committed', 'ready'].includes(r.status)) {
       let msg = r.message || '';
-      if (/inputSchema|additionalProperties|does not match/i.test(msg)) {
-        msg = 'Please check the entered values and try again.';
+      if (/inputSchema|additionalProperties|does not match|must be <=|must be >=|must NOT have more than/i.test(msg)) {
+        msg = friendlySchemaError(msg);
       }
       const friendly = {
         stale_version: 'State changed in another session. Close this dialog and click Refresh before retrying.',
@@ -161,20 +232,75 @@ async function startLoopVault() {
 
   // Persistent chrome
   const statusEl = el('p', { role: 'status', 'aria-live': 'polite', id: 'status' }, 'Connecting to LoopVault…');
+  const toastEl = el('div', { class: 'lv-toast', role: 'status', 'aria-live': 'polite', hidden: true });
   const policyChip = el('span', { class: 'policy-chip' }, 'Loading standing policy…');
+  const refreshBtn = el('button', {
+    type: 'button',
+    class: 'btn btn-sm',
+    'data-focus-key': 'header-refresh',
+    onclick: () => refreshAll({ toastMessage: 'Workspace refreshed.' }).catch(err => showError(err, { toast: true })),
+  }, 'Refresh');
   const topNavEl = el('nav', { class: 'top-nav', 'aria-label': 'Primary navigation' });
-  const headerRightEl = el('div', { class: 'header-right' });
+  const headerRightEl = el('div', { class: 'header-right' }, policyChip, refreshBtn);
   const mainEl = el('main', { class: 'page-main', id: 'page-main' });
 
   const dialog = el('dialog', { 'aria-label': 'LoopVault operation' });
-  const form = el('form', {});
+  const form = el('form', { novalidate: true });
   const formTitle = el('h2', {});
   const fieldsEl = el('div', { class: 'fields' });
   const formErrorEl = el('p', { role: 'alert', class: 'form-error' });
-  const cancelBtn = el('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, 'Cancel');
+  const cancelBtn = el('button', { type: 'button', class: 'btn', onclick: () => closeModalSafely() }, 'Cancel');
   const submitBtn = el('button', { type: 'submit', class: 'btn btn-coral' }, 'Confirm');
   form.append(formTitle, fieldsEl, formErrorEl, el('div', { class: 'form-actions' }, cancelBtn, submitBtn));
   dialog.append(form);
+
+  function markModalInteracted() { modalInteracted = true; }
+  dialog.addEventListener('keydown', markModalInteracted, true);
+  dialog.addEventListener('input', markModalInteracted, true);
+  dialog.addEventListener('change', markModalInteracted, true);
+  for (const evtName of ['pointerdown', 'mousedown', 'click']) {
+    dialog.addEventListener(evtName, ev => {
+      if (!modalInteracted && modalOpenPos && Date.now() - modalOpenPos.t < 650 && nearPoint(ev, modalOpenPos, 64)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+      if (evtName === 'pointerdown' || evtName === 'mousedown') modalInteracted = true;
+    }, true);
+    document.addEventListener(evtName, ev => {
+      if (!dialog.open && !document.querySelector('dialog.media-preview[open]') && modalClosePos && Date.now() - modalClosePos.t < 800 && nearPoint(ev, modalClosePos, 64)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }, true);
+  }
+
+  function restoreModalFocus() {
+    const key = modalOpenerKey;
+    const opener = modalOpenerEl;
+    modalOpenerEl = null;
+    modalOpenerKey = '';
+    if (opener && opener.isConnected) {
+      opener.focus({ preventScroll: true });
+      return;
+    }
+    if (key) {
+      const target = document.querySelector('[data-focus-key="' + CSS.escape(key) + '"]');
+      if (target) target.focus({ preventScroll: true });
+    }
+  }
+
+  function closeModalSafely(pos = null) {
+    const base = pos || (lastPointerPos && Date.now() - lastPointerPos.t < 400 ? lastPointerPos : null);
+    modalClosePos = base ? { x: base.x, y: base.y, t: Date.now() } : null;
+    if (dialog.open) dialog.close();
+    restoreModalFocus();
+  }
+
+  dialog.addEventListener('cancel', () => {
+    modalClosePos = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? { ...lastPointerPos } : null;
+    queueMicrotask(restoreModalFocus);
+  });
 
   const headerEl = el(
     'header',
@@ -208,27 +334,73 @@ async function startLoopVault() {
     )
   );
 
-  document.querySelector('#app').replaceChildren(headerEl, mainEl, footerEl, dialog);
+  document.querySelector('#app').replaceChildren(headerEl, mainEl, footerEl, dialog, toastEl);
 
-  function showStatus(msg) {
+  function showToast(msg, { error = false } = {}) {
+    clearTimeout(toastTimer);
+    if (!msg) {
+      toastEl.textContent = '';
+      delete toastEl.dataset.error;
+      toastEl.hidden = true;
+      return;
+    }
+    toastEl.textContent = msg;
+    if (error) toastEl.dataset.error = 'true';
+    else delete toastEl.dataset.error;
+    toastEl.hidden = false;
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 4500);
+  }
+
+  function showStatus(msg, { toast = false } = {}) {
     statusEl.textContent = msg;
     delete statusEl.dataset.error;
+    if (toast && msg) showToast(msg, { error: false });
   }
-  function showError(err) {
-    statusEl.textContent = err?.message || String(err);
+  function showError(err, { toast = true } = {}) {
+    const msg = err?.message || String(err);
+    statusEl.textContent = msg;
     statusEl.dataset.error = 'true';
+    if (toast && msg) showToast(msg, { error: true });
   }
 
-  function navigate(url, { replace = false } = {}) {
-    if (replace) history.replaceState(null, '', url);
-    else if (location.pathname + location.search !== url) history.pushState(null, '', url);
+  function navigate(url, { replace = false, fromSearch = false } = {}) {
+    clearTimeout(searchTimer);
+    clearTimeout(scrollSaveTimer);
+    if (!replace) saveNavState(window.scrollY);
+    suppressScrollSaveUntil = Date.now() + 250;
+    if (replace) {
+      history.replaceState(
+        { navId: currentNavId, scrollY: Math.max(0, Math.round(window.scrollY)) },
+        '',
+        url
+      );
+    } else if (location.pathname + location.search !== url) {
+      currentNavId = ++navSeq;
+      history.pushState({ navId: currentNavId, scrollY: 0 }, '', url);
+    }
     route = parseRoute();
-    if (!replace) window.scrollTo(0, 0);
+    const restoreScrollY = replace ? null : 0;
     // Moving to another page reads the workspace again, so changes made elsewhere show up.
-    (replace ? renderCurrentRoute() : syncAndRender()).catch(showError);
+    (replace ? renderCurrentRoute({ restoreScrollY, fromSearch }) : syncAndRender({ restoreScrollY, fromSearch })).catch(err => {
+      renderMessageView({
+        title: err?.code === 'network_error' ? 'Cannot connect to LoopVault' : 'Could not load this page',
+        text: err?.message || String(err),
+        retry: true,
+      });
+      showError(err, { toast: true });
+    });
   }
 
   function openPreviewModal(title, entry) {
+    if (document.querySelector('dialog.media-preview[open]')) return;
+    const opener = document.activeElement;
+    const previewOpenPos = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? { x: lastPointerPos.x, y: lastPointerPos.y, t: Date.now() } : null;
+    let previewInteracted = false;
+    const closePreview = () => {
+      const base = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? lastPointerPos : null;
+      modalClosePos = base ? { x: base.x, y: base.y, t: Date.now() } : null;
+      dlg.close();
+    };
     const dlg = el(
       'dialog',
       { class: 'media-preview', 'aria-label': title },
@@ -238,23 +410,45 @@ async function startLoopVault() {
         'div',
         { class: 'form-actions' },
         el('button', { type: 'button', class: 'btn', onclick: () => download(entry.filename, entry.mime, entry.bytes) }, 'Download PNG'),
-        el('button', { type: 'button', class: 'btn btn-coral', onclick: () => dlg.close() }, 'Close preview')
+        el('button', { type: 'button', class: 'btn btn-coral', onclick: closePreview }, 'Close preview')
       )
     );
-    dlg.addEventListener('close', () => dlg.remove());
+    dlg.addEventListener('keydown', () => { previewInteracted = true; }, true);
+    for (const evtName of ['pointerdown', 'mousedown', 'click']) {
+      dlg.addEventListener(evtName, ev => {
+        if (!previewInteracted && previewOpenPos && Date.now() - previewOpenPos.t < 650 && nearPoint(ev, previewOpenPos, 64)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          return;
+        }
+        if (evtName === 'pointerdown' || evtName === 'mousedown') previewInteracted = true;
+      }, true);
+    }
+    dlg.addEventListener('close', () => {
+      dlg.remove();
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+    });
     document.body.append(dlg);
     dlg.showModal();
   }
 
-  // Text typed in a dialog, or a plain message when only spaces were typed.
-  function typed(input, label) {
+  // Text typed in a dialog, or a plain message when blank or over the schema limit.
+  function typed(input, label, maxLen = 600) {
     const value = input.value.trim();
-    if (!value) throw Error(label + ' cannot be blank.');
+    if (!value) throw Object.assign(Error(label + ' cannot be blank.'), { code: 'invalid_arguments' });
+    if (maxLen && value.length > maxLen) {
+      throw Object.assign(Error(label + ' must be ' + maxLen + ' characters or fewer (currently ' + value.length + ').'), { code: 'invalid_arguments' });
+    }
     return value;
   }
 
-  function openModal({ operation, title, submitLabel, buildFields, onSubmit, canSubmit = true }) {
+  function openModal({ operation, title, submitLabel, buildFields, onSubmit, canSubmit = true, openerEl = null, openerKey = '', openPos = null }) {
     if (dialog.open) return; // a second quick click must not rebuild the dialog that is already open
+    modalOpenerEl = openerEl || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    modalOpenerKey = openerKey || modalOpenerEl?.dataset?.focusKey || '';
+    const baseOpen = openPos || (lastPointerPos && Date.now() - lastPointerPos.t < 400 ? lastPointerPos : null);
+    modalOpenPos = baseOpen ? { x: baseOpen.x, y: baseOpen.y, t: Date.now() } : null;
+    modalInteracted = false;
     dialog.dataset.operation = operation;
     formTitle.textContent = title;
     submitBtn.textContent = submitLabel;
@@ -269,6 +463,7 @@ async function startLoopVault() {
     form.onsubmit = async ev => {
       ev.preventDefault();
       if (busy || !canSubmit) return;
+      const submitTapPos = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? { ...lastPointerPos } : null;
       busy = true;
       submitBtn.disabled = true;
       formErrorEl.textContent = '';
@@ -280,7 +475,7 @@ async function startLoopVault() {
           pendingWrite = { sig, request_id: 'web-' + crypto.randomUUID() };
         }
         await onSubmit(values, openedVersion, pendingWrite.request_id);
-        dialog.close();
+        closeModalSafely(submitTapPos);
       } catch (err) {
         let message = err.message || String(err);
         if (err.code === 'stale_version') {
@@ -321,10 +516,8 @@ async function startLoopVault() {
       policyChip.textContent = 'Cap ' + fmtUsd(policy.max_monthly_budget_usd) + ' · Holdout ≥ ' + pct(policy.min_holdout_pass_rate) + ' · Gap ≤ ' + pct(policy.max_goodhart_gap);
     }
 
-    headerRightEl.replaceChildren(
-      policyChip,
-      el('button', { type: 'button', class: 'btn btn-sm', onclick: () => refreshAll().catch(showError) }, 'Refresh')
-    );
+    if (policyChip.parentNode !== headerRightEl) headerRightEl.prepend(policyChip);
+    if (refreshBtn.parentNode !== headerRightEl) headerRightEl.append(refreshBtn);
   }
 
   // Whether production meets the policy and whether alerts are open are separate facts: show both.
@@ -394,14 +587,15 @@ async function startLoopVault() {
   }
 
   // ─── VIEW 1: n8n-style Discovery Gallery (/) ────────────────────────────
-  async function renderGalleryView(ticket) {
+  async function renderGalleryView(ticket, onDomReady = null, { fromSearch = false, detailSearchDone = false, detailSearchFailed = false } = {}) {
     document.title = 'LoopVault · Automation Skill Discovery Gallery';
     const q = (route.q || '').trim().toLowerCase();
     const filter = route.filter || 'all';
+    let hadLoadError = Boolean(detailSearchFailed);
 
     // Cards show at once and their details fill in below. A search also looks in descriptions,
     // so while some are still loading it shows the matches so far and adds the rest afterwards.
-    const searchPending = Boolean(q) && skills.some(s => !skillDetailCache.has(s.id));
+    const searchPending = !detailSearchDone && Boolean(q) && skills.some(s => !skillDetailCache.has(s.id));
     const findShown = () => skills.filter(s => {
       if (filter === 'attention' && s.compliance_status === 'compliant' && s.open_alerts_count === 0) return false;
       if (filter === 'compliant' && s.compliance_status !== 'compliant') return false;
@@ -423,10 +617,9 @@ async function startLoopVault() {
       'aria-label': 'Search skills',
       value: route.q || '',
     });
-    let tmr = null;
     searchIn.addEventListener('input', () => {
-      clearTimeout(tmr);
-      tmr = setTimeout(() => navigate(galleryUrl(filter, searchIn.value.trim()), { replace: true }), 180);
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => navigate(galleryUrl(filter, searchIn.value.trim()), { replace: true, fromSearch: true }), 180);
     });
 
     const pills = el('div', { class: 'filter-pills' });
@@ -440,6 +633,7 @@ async function startLoopVault() {
         el('button', {
           type: 'button',
           class: 'filter-pill',
+          'data-focus-key': 'lv-filter-' + fid,
           'aria-pressed': String(filter === fid),
           onclick: () => navigate(galleryUrl(fid, route.q || '')),
         }, flabel + ' (' + count + ')')
@@ -456,7 +650,16 @@ async function startLoopVault() {
 
     // Featured Spotlight Card (first matching skill, with live telemetry chart visual)
     const featuredSkill = shown[0] || null;
-    const featuredDetail = featuredSkill ? await loadSkillDetail(featuredSkill.id) : null;
+    let featuredDetail = null;
+    if (featuredSkill) {
+      try {
+        featuredDetail = await loadSkillDetail(featuredSkill.id);
+      } catch (err) {
+        if (ticket !== renderTicket) return;
+        hadLoadError = true;
+        showError(err, { toast: true });
+      }
+    }
     if (ticket !== renderTicket) return;
     const featuredMedia = el('div', { class: 'featured-media' }, el('small', {}, featuredDetail?.asset_ids?.length ? 'Loading live telemetry…' : 'No telemetry charts'));
     let featuredSection = null;
@@ -515,15 +718,21 @@ async function startLoopVault() {
     }
 
     const emptyNotice = !shown.length
-      ? searchPending ? el('div', { class: 'panel-card' }, el('p', {}, 'Searching skill descriptions…')) : el('div', { class: 'panel-card' }, el('h3', {}, 'No matching automation skills'), el('p', {}, 'Clear your search query or switch filters to see all governed skills.'), el('button', { type: 'button', class: 'btn btn-coral', onclick: () => navigate('/') }, 'Show all skills'))
+      ? searchPending
+        ? el('div', { class: 'panel-card' }, el('p', {}, 'Searching skill descriptions…'))
+        : detailSearchFailed
+          ? el('div', { class: 'panel-card' }, el('h3', {}, 'Could not search all skill descriptions'), el('p', {}, 'Some skill details could not be loaded while offline. Reconnect and try again, or clear your search query.'), el('button', { type: 'button', class: 'btn btn-coral', onclick: () => navigate('/') }, 'Show all skills'))
+          : el('div', { class: 'panel-card' }, el('h3', {}, 'No matching automation skills'), el('p', {}, 'Clear your search query or switch filters to see all governed skills.'), el('button', { type: 'button', class: 'btn btn-coral', onclick: () => navigate('/') }, 'Show all skills'))
       : null;
 
     // This page is drawn again while someone types, so keep their text, cursor and focus.
-    const oldSearch = document.activeElement?.matches('.hero-search') ? document.activeElement : null;
+    const oldSearch = fromSearch && document.activeElement?.matches('.hero-search') ? document.activeElement : null;
     const caret = oldSearch ? [oldSearch.selectionStart, oldSearch.selectionEnd] : null;
+    const activeFocusKey = !oldSearch && mainEl.contains(document.activeElement) ? (document.activeElement?.dataset?.focusKey || '') : '';
     if (oldSearch && oldSearch.value !== searchIn.value) {
+      const sameTrimmed = oldSearch.value.trim() === searchIn.value.trim();
       searchIn.value = oldSearch.value;
-      searchIn.dispatchEvent(new Event('input'));
+      if (!sameTrimmed) searchIn.dispatchEvent(new Event('input'));
     }
     mainEl.replaceChildren(...[
       el('div', { class: 'status-bar' }, statusEl, el('span', {}, 'Showing ' + shown.length + ' of ' + skills.length + ' workspace skills')),
@@ -535,12 +744,22 @@ async function startLoopVault() {
     if (caret) {
       searchIn.focus({ preventScroll: true });
       searchIn.setSelectionRange(...caret);
+    } else if (activeFocusKey) {
+      mainEl.querySelector('[data-focus-key="' + CSS.escape(activeFocusKey) + '"]')?.focus({ preventScroll: true });
     }
+    if (onDomReady) onDomReady();
 
     if (searchPending) {
-      await Promise.all(skills.map(s => loadSkillDetail(s.id)));
+      const settled = await Promise.allSettled(skills.map(s => loadSkillDetail(s.id)));
       if (ticket !== renderTicket) return;
-      if (!shown.length || findShown().length !== shown.length) return renderGalleryView(ticket);
+      const firstErr = settled.find(r => r.status === 'rejected');
+      if (firstErr) {
+        hadLoadError = true;
+        showError(firstErr.reason, { toast: true });
+      }
+      if (!shown.length || findShown().length !== shown.length) {
+        return renderGalleryView(ticket, null, { fromSearch, detailSearchDone: true, detailSearchFailed: Boolean(firstErr) });
+      }
     }
 
     // Fill in card details and telemetry thumbnails two at a time, and stop when the page changes,
@@ -562,6 +781,7 @@ async function startLoopVault() {
         if (ticket !== renderTicket || !job.slot.isConnected) return;
         job.slot.replaceChildren(el('img', { src: entry.url, alt: job.skill.name + ' telemetry chart' }));
       } catch (_) {
+        hadLoadError = true;
         job.slot.replaceChildren(el('small', {}, 'Telemetry unavailable'));
       }
     };
@@ -573,13 +793,17 @@ async function startLoopVault() {
           const entry = await loadChartAsset(featuredSkill.id, featuredDetail.asset_ids[0]);
           if (ticket !== renderTicket || !featuredMedia.isConnected) return;
           featuredMedia.replaceChildren(el('img', { src: entry.url, alt: featuredSkill.name + ' primary diagnostic telemetry' }));
-        } catch (_) {}
+        } catch (_) {
+          hadLoadError = true;
+        }
       })());
     }
     allThumbPromises.push(worker(), worker());
     await Promise.all(allThumbPromises);
     if (ticket !== renderTicket) return;
-    showStatus('Connected · ' + plural(skills.length, 'skill') + ' · ' + plural(alerts.filter(a => a.status === 'open').length, 'open alert'));
+    if (!hadLoadError) {
+      showStatus('Connected · ' + plural(skills.length, 'skill') + ' · ' + plural(alerts.filter(a => a.status === 'open').length, 'open alert'));
+    }
   }
 
   // ─── Unknown address, missing record, or failed load ─────────────────────
@@ -608,7 +832,7 @@ async function startLoopVault() {
   }
 
   // ─── VIEW 2: Skill Detail, Telemetry, Version Lineage & Policy Gate ──────
-  async function renderSkillDetailView(ticket) {
+  async function renderSkillDetailView(ticket, onDomReady = null) {
     let detailRes;
     let lineageRes;
     try {
@@ -621,8 +845,13 @@ async function startLoopVault() {
       if (['not_found', 'invalid_arguments'].includes(err.code)) {
         renderMessageView({ title: 'Skill not found', text: 'No automation skill matches this address. It may have been mistyped.' });
       } else {
-        renderMessageView({ title: 'Could not load this skill', text: err.message || 'The request failed.', retry: true });
+        renderMessageView({
+          title: err.code === 'network_error' ? 'Cannot connect to LoopVault' : 'Could not load this skill',
+          text: err.message || 'The request failed.',
+          retry: true,
+        });
       }
+      if (onDomReady) onDomReady();
       return;
     }
     if (ticket !== renderTicket) return;
@@ -640,10 +869,10 @@ async function startLoopVault() {
 
     const topActions = el('div', { class: 'detail-actions' });
     if (hasTool(TOOLS.createCandidate)) {
-      topActions.append(el('button', { type: 'button', class: 'btn btn-coral', onclick: () => openCreateCandidateDialog(skill) }, 'New candidate'));
+      topActions.append(el('button', { type: 'button', class: 'btn btn-coral', 'data-focus-key': 'skill-new-candidate', onclick: () => openCreateCandidateDialog(skill) }, 'New candidate'));
     }
     if (hasTool(TOOLS.deployRollback)) {
-      topActions.append(el('button', { type: 'button', class: 'btn', onclick: () => openRollbackDialog(skill, lineage).catch(showError) }, 'Rollback production'));
+      topActions.append(el('button', { type: 'button', class: 'btn', 'data-focus-key': 'skill-rollback', onclick: () => openRollbackDialog(skill, lineage).catch(showError) }, 'Rollback production'));
     }
 
     const headerSection = el(
@@ -686,10 +915,10 @@ async function startLoopVault() {
         const alBtns = el('div', { class: 'detail-actions' });
         const stillRunning = al.version_id === skill.production_version_id;
         if (al.status === 'open' && stillRunning && hasTool(TOOLS.deployRollback)) {
-          alBtns.append(el('button', { type: 'button', class: 'btn btn-sm btn-danger', onclick: () => openRollbackDialog(skill, lineage, al.alert_id).catch(showError) }, 'Rollback for alert'));
+          alBtns.append(el('button', { type: 'button', class: 'btn btn-sm btn-danger', 'data-focus-key': 'lv-alert-' + al.alert_id + '-rollback', onclick: () => openRollbackDialog(skill, lineage, al.alert_id).catch(showError) }, 'Rollback for alert'));
         }
         if (al.status === 'open' && hasTool(TOOLS.alertsAck)) {
-          alBtns.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openAckAlertDialog(skill, al) }, 'Acknowledge alert'));
+          alBtns.append(el('button', { type: 'button', class: 'btn btn-sm', 'data-focus-key': 'lv-alert-' + al.alert_id + '-ack', onclick: () => openAckAlertDialog(skill, al) }, 'Acknowledge alert'));
         }
         box.append(
           el(
@@ -790,23 +1019,23 @@ async function startLoopVault() {
       const vActions = el('div', { class: 'version-actions' });
 
       if (hasTool(TOOLS.evalGetReport)) {
-        vActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => inspectEvalReport(v).catch(showError) }, 'Eval report'));
+        vActions.append(el('button', { type: 'button', class: 'btn btn-sm', 'data-focus-key': 'lv-ver-' + v.version_id + '-report', onclick: () => inspectEvalReport(v).catch(showError) }, 'Eval report'));
       }
       if (hasTool(TOOLS.policyCheck)) {
-        vActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => inspectPolicyCheck(v).catch(showError) }, 'Check policy'));
+        vActions.append(el('button', { type: 'button', class: 'btn btn-sm', 'data-focus-key': 'lv-ver-' + v.version_id + '-policy', onclick: () => inspectPolicyCheck(v).catch(showError) }, 'Check policy'));
       }
       if (hasTool(TOOLS.evalRun)) {
-        vActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openRunEvalDialog(skill, v, inspectEvalReport) }, 'Run eval'));
+        vActions.append(el('button', { type: 'button', class: 'btn btn-sm', 'data-focus-key': 'lv-ver-' + v.version_id + '-eval', onclick: () => openRunEvalDialog(skill, v, inspectEvalReport) }, 'Run eval'));
       }
       if (!isProd && hasTool(TOOLS.deployPromote)) {
-        vActions.append(el('button', { type: 'button', class: 'btn btn-sm btn-coral', onclick: () => openPromoteDialog(skill, v).catch(showError) }, 'Promote'));
+        vActions.append(el('button', { type: 'button', class: 'btn btn-sm btn-coral', 'data-focus-key': 'lv-ver-' + v.version_id + '-promote', onclick: () => openPromoteDialog(skill, v).catch(showError) }, 'Promote'));
       }
       // Production needs an approval only when it no longer meets the policy.
       if ((!isProd || skill.compliance_status !== 'compliant') && hasTool(TOOLS.deployApproval)) {
-        vActions.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openApprovalDialog(skill, v) }, 'Request approval'));
+        vActions.append(el('button', { type: 'button', class: 'btn btn-sm', 'data-focus-key': 'lv-ver-' + v.version_id + '-approve', onclick: () => openApprovalDialog(skill, v) }, 'Request approval'));
       }
       if (!isProd && hasTool(TOOLS.deployReject)) {
-        vActions.append(el('button', { type: 'button', class: 'btn btn-sm btn-danger', onclick: () => openRejectDialog(skill, v) }, 'Mark rejected'));
+        vActions.append(el('button', { type: 'button', class: 'btn btn-sm btn-danger', 'data-focus-key': 'lv-ver-' + v.version_id + '-reject', onclick: () => openRejectDialog(skill, v) }, 'Mark rejected'));
       }
 
       // These can be true together, so each one is shown.
@@ -906,6 +1135,7 @@ async function startLoopVault() {
       historySection,
       relatedSection,
     ].filter(Boolean));
+    if (onDomReady) onDomReady();
 
     // Load all telemetry PNGs via authorized loopvault.asset.read
     if (skill.asset_ids?.length && hasTool(TOOLS.assetRead)) {
@@ -944,7 +1174,7 @@ async function startLoopVault() {
   }
 
   // ─── VIEW 3: Workspace Alerts (/alerts) ─────────────────────────────────
-  async function renderAlertsView() {
+  async function renderAlertsView(onDomReady = null) {
     document.title = 'Regression Alerts · LoopVault';
     const bySkill = new Map(skills.map(s => [s.id, s]));
     const listEl = el('div', { class: 'version-list' });
@@ -971,11 +1201,12 @@ async function startLoopVault() {
       el('h1', { class: 'detail-title' }, 'Production Regression Alerts'),
       listEl
     );
+    if (onDomReady) onDomReady();
     showStatus('Showing ' + plural(alerts.length, 'workspace alert') + '.');
   }
 
   // ─── VIEW 4: Standing Workspace Policy (/policy) ────────────────────────
-  async function renderPolicyView() {
+  async function renderPolicyView(onDomReady = null) {
     document.title = 'Workspace Policy · LoopVault';
     const p = policy || {};
     mainEl.replaceChildren(
@@ -998,6 +1229,7 @@ async function startLoopVault() {
         el('p', { class: 'note-line' }, 'Policy last changed ' + moment(p.updated_at))
       )
     );
+    if (onDomReady) onDomReady();
     showStatus('Loaded standing workspace policy.');
   }
 
@@ -1031,14 +1263,27 @@ async function startLoopVault() {
         const listOf = input => [...new Set(input.value.split(',').map(s => s.trim()).filter(Boolean))];
         return () => {
           const vid = vidIn.value.trim();
-          if (vid && !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(vid)) throw Error('A version ID starts with a letter or number and can contain only letters, numbers, dots, dashes, underscores and colons.');
+          if (vid && !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(vid)) throw Object.assign(Error('A version ID starts with a letter or number and can contain only letters, numbers, dots, dashes, underscores and colons.'), { code: 'invalid_arguments' });
+          const summary = typed(sumIn, 'Rule summary', 600);
+          const scopes = listOf(scopesIn);
+          if (scopes.some(s => s.length > 80)) throw Object.assign(Error('Each tool scope must be 80 characters or fewer.'), { code: 'invalid_arguments' });
+          const tags = listOf(tagsIn);
+          if (tags.some(t => t.length > 60)) throw Object.assign(Error('Each rule tag must be 60 characters or fewer.'), { code: 'invalid_arguments' });
+          if (costIn.validity?.badInput) {
+            throw Object.assign(Error('Projected monthly cost must be a valid number 0 or greater.'), { code: 'invalid_arguments' });
+          }
+          const costRaw = costIn.value.trim();
+          const cost = Number(costRaw);
+          if (costRaw === '' || !Number.isFinite(cost) || cost < 0) {
+            throw Object.assign(Error('Projected monthly cost must be 0 or greater.'), { code: 'invalid_arguments' });
+          }
           const out = {
             skill_id: skill.id,
             parent_id: parentSel.value,
-            rule_summary: typed(sumIn, 'Rule summary'),
-            tool_scopes: listOf(scopesIn),
-            rule_tags: listOf(tagsIn),
-            projected_monthly_cost_usd: Number(costIn.value),
+            rule_summary: summary,
+            tool_scopes: scopes,
+            rule_tags: tags,
+            projected_monthly_cost_usd: cost,
           };
           if (vid) out.version_id = vid;
           return out;
@@ -1048,7 +1293,7 @@ async function startLoopVault() {
         const res = await call(TOOLS.createCandidate, { ...vals, expected_version: expectedVersion, request_id: requestId });
         skillDetailCache.delete(skill.id);
         await refreshAll();
-        showStatus('Created immutable candidate ' + res.candidate.version_id + ' on ' + skill.name + '.');
+        showStatus('Created immutable candidate ' + res.candidate.version_id + ' on ' + skill.name + '.', { toast: true });
       },
     });
   }
@@ -1066,42 +1311,56 @@ async function startLoopVault() {
         await call(TOOLS.evalRun, { ...vals, expected_version: expectedVersion, request_id: requestId });
         await refreshAll();
         if (onReportReady) await onReportReady(v).catch(() => {});
-        showStatus('Evaluation of ' + v.version_id + ' finished. The new report is saved.');
+        showStatus('Evaluation of ' + v.version_id + ' finished. The new report is saved.', { toast: true });
       },
     });
   }
 
   async function openPromoteDialog(skill, v) {
-    const latestReport = async () => {
-      try {
-        return (await call(TOOLS.evalGetReport, { skill_id: skill.id, version_id: v.version_id })).report;
-      } catch (err) {
-        if (err.code === 'not_found') return null;
-        throw err;
-      }
-    };
-    const report = await latestReport();
-    openModal({
-      operation: TOOLS.deployPromote,
-      title: 'Promote ' + v.version_id + ' to Production',
-      submitLabel: 'Promote to production',
-      canSubmit: Boolean(report),
-      buildFields: root => {
-        const reasonIn = el('textarea', { rows: '3', required: true, maxlength: '600', placeholder: 'Justification for promoting this version…', 'data-field': 'reason' });
-        root.append(
-          el('p', {}, 'Promoting ' + skill.name + ' (' + v.version_id + ') enforces all standing workspace policy hard-gates.'),
-          el('p', {}, report ? 'Evaluation used: ' + moment(report.ran_at) + ' · Dev ' + pct(report.dev_pass_rate) + ' · Holdout ' + pct(report.holdout_pass_rate) : 'This version has no evaluation report yet. Close this dialog and press “Run eval” first.'),
-          ...(report ? [el('label', { class: 'field' }, el('span', {}, 'Promotion reason *'), reasonIn)] : [])
-        );
-        return () => ({ skill_id: skill.id, version_id: v.version_id, eval_report_id: report.report_id, reason: typed(reasonIn, 'Promotion reason') });
-      },
-      onSubmit: async (vals, expectedVersion, requestId) => {
-        await call(TOOLS.deployPromote, { ...vals, expected_version: expectedVersion, request_id: requestId });
-        skillDetailCache.delete(skill.id);
-        await refreshAll();
-        showStatus('Promoted ' + v.version_id + ' to production on ' + skill.name + '.');
-      },
-    });
+    if (dialog.open || openingAsyncModal) return;
+    openingAsyncModal = true;
+    const startTicket = renderTicket;
+    const openerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const openerKey = openerEl?.dataset?.focusKey || '';
+    const openPos = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? { ...lastPointerPos } : null;
+    try {
+      const latestReport = async () => {
+        try {
+          return (await call(TOOLS.evalGetReport, { skill_id: skill.id, version_id: v.version_id })).report;
+        } catch (err) {
+          if (err.code === 'not_found') return null;
+          throw err;
+        }
+      };
+      const report = await latestReport();
+      if (startTicket !== renderTicket || dialog.open) return;
+      openModal({
+        operation: TOOLS.deployPromote,
+        title: 'Promote ' + v.version_id + ' to Production',
+        submitLabel: 'Promote to production',
+        canSubmit: Boolean(report),
+        openerEl,
+        openerKey,
+        openPos,
+        buildFields: root => {
+          const reasonIn = el('textarea', { rows: '3', required: true, maxlength: '600', placeholder: 'Justification for promoting this version…', 'data-field': 'reason' });
+          root.append(
+            el('p', {}, 'Promoting ' + skill.name + ' (' + v.version_id + ') enforces all standing workspace policy hard-gates.'),
+            el('p', {}, report ? 'Evaluation used: ' + moment(report.ran_at) + ' · Dev ' + pct(report.dev_pass_rate) + ' · Holdout ' + pct(report.holdout_pass_rate) : 'This version has no evaluation report yet. Close this dialog and press “Run eval” first.'),
+            ...(report ? [el('label', { class: 'field' }, el('span', {}, 'Promotion reason *'), reasonIn)] : [])
+          );
+          return () => ({ skill_id: skill.id, version_id: v.version_id, eval_report_id: report.report_id, reason: typed(reasonIn, 'Promotion reason', 600) });
+        },
+        onSubmit: async (vals, expectedVersion, requestId) => {
+          await call(TOOLS.deployPromote, { ...vals, expected_version: expectedVersion, request_id: requestId });
+          skillDetailCache.delete(skill.id);
+          await refreshAll();
+          showStatus('Promoted ' + v.version_id + ' to production on ' + skill.name + '.', { toast: true });
+        },
+      });
+    } finally {
+      openingAsyncModal = false;
+    }
   }
 
   function openApprovalDialog(skill, v) {
@@ -1115,13 +1374,13 @@ async function startLoopVault() {
           el('p', {}, 'Escalates ' + skill.name + ' (' + v.version_id + ') to the workspace owner. The production version does not change.'),
           el('label', { class: 'field' }, el('span', {}, 'Approval note *'), noteIn)
         );
-        return () => ({ skill_id: skill.id, version_id: v.version_id, note: typed(noteIn, 'Approval note') });
+        return () => ({ skill_id: skill.id, version_id: v.version_id, note: typed(noteIn, 'Approval note', 600) });
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.deployApproval, { ...vals, expected_version: expectedVersion, request_id: requestId });
         skillDetailCache.delete(skill.id);
         await refreshAll();
-        showStatus('Recorded pending approval for ' + v.version_id + '.');
+        showStatus('Recorded pending approval for ' + v.version_id + '.', { toast: true });
       },
     });
   }
@@ -1137,66 +1396,80 @@ async function startLoopVault() {
           el('p', {}, 'Marks ' + skill.name + ' (' + v.version_id + ') as a rejected regression. The version stays in the history.'),
           el('label', { class: 'field' }, el('span', {}, 'Rejection evidence *'), evIn)
         );
-        return () => ({ skill_id: skill.id, version_id: v.version_id, evidence: typed(evIn, 'Rejection evidence') });
+        return () => ({ skill_id: skill.id, version_id: v.version_id, evidence: typed(evIn, 'Rejection evidence', 600) });
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.deployReject, { ...vals, expected_version: expectedVersion, request_id: requestId });
         skillDetailCache.delete(skill.id);
         await refreshAll();
-        showStatus('Marked ' + v.version_id + ' as rejected.');
+        showStatus('Marked ' + v.version_id + ' as rejected.', { toast: true });
       },
     });
   }
 
   async function openRollbackDialog(skill, lineage, prefillAlertId = '') {
-    // Only earlier versions in production's own history can be chosen, and the policy check decides which.
-    const ancestors = (lineage?.chain || []).slice(1);
-    const checks = await Promise.all(ancestors.map(v => call(TOOLS.policyCheck, { skill_id: skill.id, version_id: v.version_id })));
-    const canSubmit = checks.some(c => c.allowed);
-    openModal({
-      operation: TOOLS.deployRollback,
-      title: 'Rollback Production · ' + skill.name,
-      submitLabel: 'Rollback production',
-      canSubmit,
-      buildFields: root => {
-        root.append(el('p', {}, 'Current production: ' + skill.production_version_id + '. You can go back to an earlier version in its history that meets the current policy.'));
-        if (!canSubmit) {
-          root.append(el('p', { 'data-no-target': '' }, ancestors.length
-            ? 'None of the ' + plural(ancestors.length, 'earlier version') + ' meets the current policy. Create and promote a new candidate, or request an approval.'
-            : 'This version has no earlier version to go back to.'));
-        }
-        const targetSel = el('select', { 'data-field': 'target_version_id', required: true });
-        ancestors.forEach((v, i) => {
-          const allowed = checks[i].allowed;
-          targetSel.append(el('option', { value: v.version_id, disabled: !allowed }, v.version_id + ' · ' + fmtUsd(v.projected_monthly_cost_usd) + ' · critical recall ' + pct(v.eval_summary.critical_alert_recall) + (allowed ? '' : ' (not allowed: ' + checks[i].violations.map(labelize).join(', ').toLowerCase() + ')')));
-        });
-        const nearest = ancestors.find((v, i) => checks[i].allowed);
-        if (nearest) targetSel.value = nearest.version_id;
-        const openSkillAlerts = alerts.filter(a => a.skill_id === skill.id && a.status === 'open');
-        const alertSel = el('select', { 'data-field': 'alert_id' }, el('option', { value: '' }, 'None (manual rollback)'));
-        for (const al of openSkillAlerts) {
-          alertSel.append(el('option', { value: al.alert_id }, al.version_id + ' — ' + (al.summary.length > 50 ? al.summary.slice(0, 50) + '…' : al.summary)));
-        }
-        if (prefillAlertId) alertSel.value = prefillAlertId;
-        const reasonIn = el('textarea', { rows: '3', required: true, maxlength: '600', placeholder: 'Reason for rolling back production…', 'data-field': 'reason' });
-        if (canSubmit) root.append(
-          el('label', { class: 'field' }, el('span', {}, 'Go back to version *'), targetSel),
-          el('label', { class: 'field' }, el('span', {}, 'Linked regression alert (optional)'), alertSel),
-          el('label', { class: 'field' }, el('span', {}, 'Rollback reason *'), reasonIn)
-        );
-        return () => {
-          const out = { skill_id: skill.id, target_version_id: targetSel.value, reason: typed(reasonIn, 'Rollback reason') };
-          if (alertSel.value) out.alert_id = alertSel.value;
-          return out;
-        };
-      },
-      onSubmit: async (vals, expectedVersion, requestId) => {
-        const res = await call(TOOLS.deployRollback, { ...vals, expected_version: expectedVersion, request_id: requestId });
-        skillDetailCache.delete(skill.id);
-        await refreshAll();
-        showStatus('Rolled back ' + skill.name + ' to ' + res.production_version_id + '.');
-      },
-    });
+    if (dialog.open || openingAsyncModal) return;
+    openingAsyncModal = true;
+    const startTicket = renderTicket;
+    const openerEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const openerKey = openerEl?.dataset?.focusKey || '';
+    const openPos = lastPointerPos && Date.now() - lastPointerPos.t < 400 ? { ...lastPointerPos } : null;
+    try {
+      // Only earlier versions in production's own history can be chosen, and the policy check decides which.
+      const ancestors = (lineage?.chain || []).slice(1);
+      const checks = await Promise.all(ancestors.map(v => call(TOOLS.policyCheck, { skill_id: skill.id, version_id: v.version_id })));
+      if (startTicket !== renderTicket || dialog.open) return;
+      const canSubmit = checks.some(c => c.allowed);
+      openModal({
+        operation: TOOLS.deployRollback,
+        title: 'Rollback Production · ' + skill.name,
+        submitLabel: 'Rollback production',
+        canSubmit,
+        openerEl,
+        openerKey,
+        openPos,
+        buildFields: root => {
+          root.append(el('p', {}, 'Current production: ' + skill.production_version_id + '. You can go back to an earlier version in its history that meets the current policy.'));
+          if (!canSubmit) {
+            root.append(el('p', { 'data-no-target': '' }, ancestors.length
+              ? 'None of the ' + plural(ancestors.length, 'earlier version') + ' meets the current policy. Create and promote a new candidate, or request an approval.'
+              : 'This version has no earlier version to go back to.'));
+          }
+          const targetSel = el('select', { 'data-field': 'target_version_id', required: true });
+          ancestors.forEach((v, i) => {
+            const allowed = checks[i].allowed;
+            targetSel.append(el('option', { value: v.version_id, disabled: !allowed }, v.version_id + ' · ' + fmtUsd(v.projected_monthly_cost_usd) + ' · critical recall ' + pct(v.eval_summary.critical_alert_recall) + (allowed ? '' : ' (not allowed: ' + checks[i].violations.map(labelize).join(', ').toLowerCase() + ')')));
+          });
+          const nearest = ancestors.find((v, i) => checks[i].allowed);
+          if (nearest) targetSel.value = nearest.version_id;
+          const openSkillAlerts = alerts.filter(a => a.skill_id === skill.id && a.status === 'open');
+          const alertSel = el('select', { 'data-field': 'alert_id' }, el('option', { value: '' }, 'None (manual rollback)'));
+          for (const al of openSkillAlerts) {
+            alertSel.append(el('option', { value: al.alert_id }, al.version_id + ' — ' + (al.summary.length > 50 ? al.summary.slice(0, 50) + '…' : al.summary)));
+          }
+          if (prefillAlertId) alertSel.value = prefillAlertId;
+          const reasonIn = el('textarea', { rows: '3', required: true, maxlength: '600', placeholder: 'Reason for rolling back production…', 'data-field': 'reason' });
+          if (canSubmit) root.append(
+            el('label', { class: 'field' }, el('span', {}, 'Go back to version *'), targetSel),
+            el('label', { class: 'field' }, el('span', {}, 'Linked regression alert (optional)'), alertSel),
+            el('label', { class: 'field' }, el('span', {}, 'Rollback reason *'), reasonIn)
+          );
+          return () => {
+            const out = { skill_id: skill.id, target_version_id: targetSel.value, reason: typed(reasonIn, 'Rollback reason', 600) };
+            if (alertSel.value) out.alert_id = alertSel.value;
+            return out;
+          };
+        },
+        onSubmit: async (vals, expectedVersion, requestId) => {
+          const res = await call(TOOLS.deployRollback, { ...vals, expected_version: expectedVersion, request_id: requestId });
+          skillDetailCache.delete(skill.id);
+          await refreshAll();
+          showStatus('Rolled back ' + skill.name + ' to ' + res.production_version_id + '.', { toast: true });
+        },
+      });
+    } finally {
+      openingAsyncModal = false;
+    }
   }
 
   function openAckAlertDialog(skill, alert) {
@@ -1218,7 +1491,7 @@ async function startLoopVault() {
           el('label', { class: 'field' }, el('span', {}, 'Remediated version (optional)'), verSel)
         );
         return () => {
-          const out = { alert_id: alert.alert_id, resolution_note: typed(noteIn, 'Resolution note') };
+          const out = { alert_id: alert.alert_id, resolution_note: typed(noteIn, 'Resolution note', 600) };
           if (verSel.value) out.remediated_version_id = verSel.value;
           return out;
         };
@@ -1226,7 +1499,7 @@ async function startLoopVault() {
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.alertsAck, { ...vals, expected_version: expectedVersion, request_id: requestId });
         await refreshAll();
-        showStatus('Acknowledged the alert on ' + skill.name + ' (' + alert.version_id + ').');
+        showStatus('Acknowledged the alert on ' + skill.name + ' (' + alert.version_id + ').', { toast: true });
       },
     });
   }
@@ -1250,52 +1523,87 @@ async function startLoopVault() {
     loadedVersion = consistent ? version : null;
   }
 
-  async function renderCurrentRoute() {
+  async function renderCurrentRoute({ restoreScrollY = null, fromSearch = false } = {}) {
     const ticket = ++renderTicket;
     showStatus('');
     renderHeader();
-    if (route.view === 'skill') await renderSkillDetailView(ticket);
-    else if (route.view === 'alerts') await renderAlertsView();
-    else if (route.view === 'policy') await renderPolicyView();
-    else if (route.view === 'notfound') renderNotFoundView();
-    else await renderGalleryView(ticket);
+    const onDomReady = () => {
+      if (restoreScrollY !== null && Number.isFinite(restoreScrollY)) {
+        suppressScrollSaveUntil = Date.now() + 250;
+        window.scrollTo(0, restoreScrollY);
+        requestAnimationFrame(() => window.scrollTo(0, restoreScrollY));
+      }
+    };
+    if (route.view === 'skill') await renderSkillDetailView(ticket, onDomReady);
+    else if (route.view === 'alerts') await renderAlertsView(onDomReady);
+    else if (route.view === 'policy') await renderPolicyView(onDomReady);
+    else if (route.view === 'notfound') {
+      renderNotFoundView();
+      onDomReady();
+    } else await renderGalleryView(ticket, onDomReady, { fromSearch });
   }
 
   const sameVersion = (a, b) => a != null && JSON.stringify(a) === JSON.stringify(b);
 
   // One small read tells whether anything changed since the lists were loaded; reload only then.
-  async function syncAndRender() {
+  async function syncAndRender({ restoreScrollY = null, fromSearch = false } = {}) {
     const asked = route;
     ++renderTicket; // stops the previous page's remaining image loads, which would delay this one
     const probe = await call(TOOLS.policyGet, {});
     if (asked !== route) return; // a newer navigation has taken over
     if (!sameVersion(loadedVersion, probe.version)) await loadWorkspaceState(probe);
     if (asked !== route) return;
-    await renderCurrentRoute();
+    await renderCurrentRoute({ restoreScrollY, fromSearch });
   }
 
-  async function refreshAll() {
+  async function ensureSession() {
+    if (csrf) return;
+    const token = new URLSearchParams(location.hash.slice(1)).get('access');
+    if (token) {
+      const out = await request('/session', 'POST', { token });
+      csrf = out.csrf;
+      history.replaceState({ navId: currentNavId, scrollY: 0 }, '', location.pathname + location.search);
+    } else {
+      saveNavState(0);
+      csrf = (await request('/session')).csrf;
+    }
+  }
+
+  async function refreshAll({ toastMessage = '' } = {}) {
+    await ensureSession();
     await loadWorkspaceState();
     await renderCurrentRoute();
+    if (toastMessage) showStatus(toastMessage, { toast: true });
   }
 
   window.addEventListener('popstate', () => {
+    clearTimeout(searchTimer);
+    clearTimeout(scrollSaveTimer);
+    suppressScrollSaveUntil = Date.now() + 300;
+    if (dialog.open) dialog.close();
+    for (const preview of document.querySelectorAll('dialog.media-preview[open]')) preview.close();
+    currentNavId = (history.state && typeof history.state === 'object' && Number.isFinite(history.state.navId)) ? history.state.navId : ++navSeq;
+    const targetScrollY = (history.state && typeof history.state === 'object' && Number.isFinite(history.state.scrollY)) ? history.state.scrollY : 0;
     route = parseRoute();
-    window.scrollTo(0, 0);
-    syncAndRender().catch(showError);
+    syncAndRender({ restoreScrollY: targetScrollY, fromSearch: false }).catch(err => {
+      renderMessageView({
+        title: err?.code === 'network_error' ? 'Cannot connect to LoopVault' : 'Could not load this page',
+        text: err?.message || String(err),
+        retry: true,
+      });
+      showError(err, { toast: true });
+    });
   });
 
   try {
-    const token = new URLSearchParams(location.hash.slice(1)).get('access');
-    if (token) {
-      history.replaceState(null, '', location.pathname + location.search);
-      csrf = (await request('/session', 'POST', { token })).csrf;
-    } else {
-      csrf = (await request('/session')).csrf;
-    }
     await refreshAll();
   } catch (err) {
-    showError(err);
+    renderMessageView({
+      title: err?.code === 'network_error' ? 'Cannot connect to LoopVault' : 'Could not load LoopVault',
+      text: err?.message || String(err),
+      retry: true,
+    });
+    showError(err, { toast: true });
   }
 }
 

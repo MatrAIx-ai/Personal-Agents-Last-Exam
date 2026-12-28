@@ -232,14 +232,132 @@ async function cdp(url) {
     const scoped = seed.skills.filter(s => s.versions.some(v => v.tool_scopes.includes('calendar.read'))).length;
     check('a search by tool scope finds the skills', scoped > 0 && await until(`${count}===${scoped}`) < 5000, scoped + ' skills');
 
+    // Hardening regressions: double-tap guard, Back scroll + dialog close,
+    // scrolled toast visibility, field-specific limits, keyboard focus retention, and offline UX.
+    const mouseClick = async (x, y) => {
+      await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    };
+    await open('/skills/' + target);
+    const cBox = await page.ev(`(()=>{const r=document.querySelector('[data-focus-key="skill-new-candidate"]').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`);
+    await mouseClick(cBox.x, cBox.y);
+    await sleep(40);
+    await mouseClick(cBox.x, cBox.y);
+    await sleep(60);
+    check('modal double-tap at opener coordinates does not dismiss or click through', await page.ev(`!!document.querySelector('dialog[open]')`));
+    const cancelBox = await page.ev(`(()=>{const b=[...document.querySelectorAll('dialog[open] button')].find(x=>x.innerText==='Cancel');const r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`);
+    await mouseClick(cancelBox.x, cancelBox.y);
+    await sleep(40);
+    await mouseClick(cancelBox.x, cancelBox.y);
+    await sleep(60);
+    check('modal close restores focus to opener without reopening or click-through', !await page.ev(`!!document.querySelector('dialog[open]')`) && await page.ev(`document.activeElement?.dataset?.focusKey==='skill-new-candidate'`));
+
+    // Field-specific validation limits
+    await press('New candidate');
+    await field('rule_summary', 'x'.repeat(605));
+    await submit();
+    check('rule summary over 600 chars reports exact limit', /600/.test(await page.ev(`document.querySelector('.form-error').innerText`)), await page.ev(`document.querySelector('.form-error').innerText`));
+    await field('rule_summary', 'Valid candidate summary');
+    await field('projected_monthly_cost_usd', '-5');
+    await submit();
+    check('negative projected cost reports field-specific error', /cost.*0 or greater/i.test(await page.ev(`document.querySelector('.form-error').innerText`)), await page.ev(`document.querySelector('.form-error').innerText`));
+    await page.ev(`{const i=document.querySelector('dialog[open] [data-field="projected_monthly_cost_usd"]');i.value='';i.focus()}`);
+    await page.send('Input.insertText', { text: '10--2' });
+    await submit();
+    check('badInput on projected monthly cost reports valid-number error', /cost.*valid number/i.test(await page.ev(`document.querySelector('.form-error').innerText`)), await page.ev(`document.querySelector('.form-error').innerText`));
+    await page.ev(`document.querySelector('dialog[open] button').click()`);
+
+    // Async opener re-entrancy (Rollback production double-click) and per-version Submit focus restoration
+    await page.ev(`{const b=document.querySelector('[data-focus-key="skill-rollback"]');b.click();b.click()}`);
+    await until(`!!document.querySelector('dialog[open]')`);
+    await sleep(150);
+    check('double-clicking async Rollback opener opens single dialog cleanly', await page.ev(`document.querySelectorAll('dialog[open]').length===1`));
+    await page.ev(`document.querySelector('dialog[open] button').click()`);
+    await page.ev(`{const b=document.querySelector('[data-focus-key="lv-ver-v4-eval"]');b.focus();b.click()}`);
+    await until(`!!document.querySelector('dialog[open]')`);
+    await submit();
+    check('submitting per-version Run eval restores focus to recreated button', await page.ev(`document.activeElement?.dataset?.focusKey==='lv-ver-v4-eval'`));
+
+    // Viewport-visible toast when scrolled down
+    await page.ev(`window.scrollTo(0, 700)`);
+    await sleep(120);
+    await press('New candidate');
+    await field('rule_summary', 'Scrolled toast check');
+    await field('projected_monthly_cost_usd', '5');
+    await submit();
+    const toastInfo = await page.ev(`(()=>{const el=document.querySelector('.lv-toast');if(!el||el.hidden)return null;const r=el.getBoundingClientRect();return {text:el.innerText,inView:r.top>=0&&r.bottom<=innerHeight+1&&r.width>0}})()`);
+    check('scrolled action shows viewport-visible confirmation toast', Boolean(toastInfo && toastInfo.inView && /Created immutable candidate/.test(toastInfo.text)), JSON.stringify(toastInfo));
+
+    // Back scroll restoration & dialog close on Back
+    await open('/');
+    await page.ev(`window.__s0=document.querySelector('.hero-search');window.__s0.focus()`);
+    await type('inbox ');
+    await sleep(320);
+    await page.ev(`window.__s1=document.querySelector('.hero-search')`);
+    await sleep(500);
+    check('trailing space in gallery search does not trigger an infinite re-render loop', await page.ev(`document.querySelector('.hero-search')===window.__s1&&document.querySelector('.hero-search').value==='inbox '`), await page.ev(`document.querySelector('.hero-search')?.value`));
+    await open('/');
+    await page.ev(`window.scrollTo(0, 460)`);
+    await sleep(200);
+    await page.ev(`document.querySelector('[data-skill-id="${target}"]').click()`);
+    await until(`location.pathname==='/skills/${target}'`);
+    await ready();
+    await press('New candidate');
+    check('dialog opens before Back navigation test', await page.ev(`!!document.querySelector('dialog[open]')`));
+    await page.ev(`history.back()`);
+    await until(`location.pathname==='/'&&document.querySelectorAll('[data-skill-id]').length>0`);
+    await sleep(200);
+    const afterBack = await page.ev(`({dialogOpen:!!document.querySelector('dialog[open]'),scrollY:Math.round(window.scrollY)})`);
+    check('Back closes open dialog and restores prior gallery scroll position', !afterBack.dialogOpen && afterBack.scrollY >= 340, JSON.stringify(afterBack));
+
+    // Keyboard focus retention on Refresh and gallery filter pills
+    await page.ev(`document.querySelector('[data-focus-key="header-refresh"]').focus()`);
+    await page.ev(`document.querySelector('[data-focus-key="header-refresh"]').click()`);
+    await sleep(150); await ready();
+    check('activating Refresh retains keyboard focus on Refresh', await page.ev(`document.activeElement?.dataset?.focusKey==='header-refresh'`));
+    await page.ev(`document.querySelector('[data-focus-key="lv-filter-attention"]').focus()`);
+    await page.ev(`document.querySelector('[data-focus-key="lv-filter-attention"]').click()`);
+    await until(`location.search.includes('filter=attention')`);
+    await ready();
+    check('activating gallery filter pill retains keyboard focus', await page.ev(`document.activeElement?.dataset?.focusKey==='lv-filter-attention'`));
+
+    // Offline UX: non-matching gallery search must not loop infinitely or stick on "Searching skill descriptions…",
+    // and offline navigation shows plain connection error (never raw "Failed to fetch" or false "Skill not found") with Try again recovery.
+    await open('/policy');
+    await page.ev(`document.querySelector('.brand-link').click()`);
+    await until(`!!document.querySelector('.hero-search')&&document.querySelectorAll('[data-skill-id]').length===${seed.skills.length}`);
+    await page.send('Network.enable');
+    await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await page.ev(`{const s=document.querySelector('.hero-search');s.focus();s.value='zzzz';s.dispatchEvent(new Event('input'))}`);
+    await sleep(600);
+    const offSearch1 = await page.ev(`({text:document.querySelector('main').innerText,status:document.querySelector('#status')?.innerText||'',n:window.__n})`);
+    await sleep(450);
+    const offSearch2 = await page.ev(`({text:document.querySelector('main').innerText,n:window.__n})`);
+    check('offline non-matching gallery search settles cleanly without infinite loop or false Connected', !/Searching skill descriptions/.test(offSearch2.text) && offSearch2.n === 0 && !/^Connected/.test(offSearch1.status), offSearch1.status + ' | ' + offSearch2.text.replace(/\s+/g, ' ').slice(0, 120));
+    await page.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await open('/');
+    await page.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
+    await page.ev(`document.querySelector('[data-skill-id]').click()`);
+    await until(`document.querySelector('[data-message-view]')?.dataset.messageView==='load-error'`);
+    const offBody = await main();
+    check('offline navigation shows plain connection error without Failed to fetch or Skill not found', /Cannot connect to LoopVault/i.test(offBody) && !/Failed to fetch/i.test(offBody) && !/Skill not found/i.test(offBody), offBody.replace(/\s+/g, ' ').slice(0, 180));
+    await page.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+    await page.ev(`[...document.querySelectorAll('main button')].find(b=>b.innerText==='Try again').click()`);
+    await until(`document.querySelector('[data-message-view]')===null&&document.querySelector('.detail-title')!==null`);
+    check('Try again recovers cleanly once back online', !await view() && (await h1()).length > 0, await h1());
+
     // Phone width.
     await size(390, 844);
     for (const p of ['/', '/no-such-page', '/alerts', '/policy', '/skills/' + seed.skills[0].id]) {
       await open(p);
       const w = await page.ev('document.documentElement.scrollWidth');
       check('no sideways scroll at 390 px on ' + p, w <= 390, w + ' px');
+      if (p === '/') await shot('gallery-phone');
       if (p === '/no-such-page') await shot('not-found-phone');
     }
+    await size(1280, 900);
+    await open('/');
+    await shot('gallery-desktop');
     check('no uncaught page errors', page.errors.length === 0, page.errors.slice(0, 2).join(' / '));
   } finally {
     page?.close();
