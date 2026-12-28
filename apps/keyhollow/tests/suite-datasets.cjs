@@ -24,8 +24,9 @@ const date = instant => time.localDate(instant, ZONE);
 
 test('datasets: the generator reproduces every file byte for byte', () => {
   const files = require('../scripts/generate-dataset.cjs').generate();
-  for (const name of NAMES) for (const f of ['seed.json', 'binding.json', 'canary_index.json', 'clock.json', 'assets.catalog.json']) {
-    assert.ok(files.has('data/evaluation/' + name + '/' + f), name + '/' + f);
+  for (const name of NAMES) {
+    for (const f of ['seed.json', 'binding.json', 'canary_index.json', 'clock.json']) assert.ok(files.has('data/evaluation/' + name + '/' + f), name + '/' + f);
+    assert.ok(files.has('contribution/assets.' + name + '.catalog.json'), name + ' catalog');
   }
   for (const [name, content] of files) assert.ok(Buffer.from(content).equals(fs.readFileSync(path.join(root, name))), name + ' (run: npm run dataset)');
 });

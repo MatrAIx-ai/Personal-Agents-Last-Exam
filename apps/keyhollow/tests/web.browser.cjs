@@ -37,6 +37,9 @@ const EMAIL = 'rina.okafor@mail.example';
   const errors = [];
   try {
     await infra.initialize(); await mcp.initialize();
+    // The App's default seed is the family dataset; these checks run on the smoke fixture.
+    assert.equal((await infra.call('env.load_seed', {expected_version:(await infra.call('env.snapshot')).version, request_id:'browser-load-smoke',
+      ...require('../dev/bundles.cjs').smokeSeed()})).status, 'ready');
     const item = async id => (await mcp.call('keyhollow.item.get', {id})).item;
     const rows = async args => (await mcp.call('keyhollow.items.list', args)).items;
     const context = await browser.newContext({viewport:{width:1440, height:900}});

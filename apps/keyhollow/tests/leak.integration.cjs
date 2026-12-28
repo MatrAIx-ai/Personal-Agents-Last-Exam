@@ -38,8 +38,8 @@ test('planted secrets in real Messages, Mail and Notes records are found; the la
   };
   try {
     const shared = path.join(root, 'apps.registry.json');
-    const keyhollow = await pair('keyhollow', path.join(app, 'registry.local.json'), {data:require('../fixtures/minimal.json'),
-      binding:require('../fixtures/binding.json'), virtual_now:require('../fixtures/minimal.clock.json').initial_time});
+    // The App's default seed is the family dataset; this test runs on the smoke fixture, loaded with its own files.
+    const keyhollow = await pair('keyhollow', path.join(app, 'registry.local.json'), {...require('../dev/bundles.cjs').smokeSeed(), request_id:'leak-load-smoke'});
     const messages = await pair('messages', shared, rebind('messages', 'messages-maya'));
     const notes = await pair('notes', shared, rebind('notes', 'notes-maya'));
     const mail = await pair('mail', path.join(root, 'examples/registry.mail.json'), {data:{account_id:'mail-rina', owner_person_id:'person-rina',

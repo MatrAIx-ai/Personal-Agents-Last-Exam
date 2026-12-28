@@ -22,7 +22,9 @@ const mailBinding = {people:[{person_id:'person-rina', name:'Rina Okafor'}], acc
 const {HIBP_FIELDS, snake} = require('../src/areas/reference.cjs');
 const minimal = require('../fixtures/minimal.json'), doordash = minimal.reference.breaches.find(b => b.id === 'DoorDash2026');
 const smoke = {data:{...minimal, reference:{...minimal.reference, breaches:minimal.reference.breaches.filter(b => b !== doordash)}},
-  binding:require('../fixtures/binding.json'), virtual_now:require('../fixtures/minimal.clock.json').initial_time};
+  binding:require('../fixtures/binding.json'), virtual_now:require('../fixtures/minimal.clock.json').initial_time,
+  // The App's default seed is the family dataset, so the smoke fixture brings its own files.
+  bundle:require('../dev/bundles.cjs').smokeBundle(), request_id:'mail-load-smoke'};
 const breach = {event_id:'evt-breach-doordash-2026', at:'2026-12-28T10:00:00-05:00', operation:'keyhollow.breach.reported',
   payload:{breach:Object.fromEntries(HIBP_FIELDS.map(k => [k, doordash[snake(k)]])), accounts:[mailSeed.address]}};
 

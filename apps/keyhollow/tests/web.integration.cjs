@@ -21,8 +21,12 @@ test('the pages are served by the public Web Host and read and write only throug
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'keyhollow-web-')), registry = path.join(app, 'registry.local.json'), run = 'web-fixture';
   const host = await start({app:'keyhollow', registry, run, stateDir, profile:'sandbox'});
   const mcp = new Client('keyhollow', 'agent', run, stateDir, 'keyhollow-web-reader', {registry});
+  const infra = new Client('keyhollow', 'infra', run, stateDir, 'keyhollow-web-loader', {registry});
   try {
-    await mcp.initialize();
+    await mcp.initialize(); await infra.initialize();
+    // The App's default seed is the family dataset; these checks run on the smoke fixture.
+    assert.equal((await infra.call('env.load_seed', {expected_version:(await infra.call('env.snapshot')).version, request_id:'web-load-smoke',
+      ...require('../dev/bundles.cjs').smokeSeed()})).status, 'ready');
     const origin = host.url, token = host.accessUrl.split('#access=')[1];
     assert.equal((await fetch(origin + '/api/tools', {headers:{Origin:origin}})).status, 401, 'data needs the access session');
     const session = await fetch(origin + '/session', {method:'POST', headers:{Origin:origin, 'Content-Type':'application/json'}, body:JSON.stringify({token})});
@@ -126,6 +130,7 @@ test('the pages are served by the public Web Host and read and write only throug
     assert.equal((await fetch(origin + '/src/app.js?x=1', {headers})).status, 403, 'module files take no query');
   } finally {
     await mcp.close();
+    await infra.close();
     await host.close();
   }
 });

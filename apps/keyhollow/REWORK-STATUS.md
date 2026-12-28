@@ -113,28 +113,23 @@ Each module starts with a comment block that documents its exports and options.
 - The change plan dialog offers annual billing only, with "Monthly" disabled and its reason; a test card's brand is not known, so its line shows only the last four digits and the expiry. The invite dialog's groups use the same table as its shared folders, where the web vault shows the chosen groups inside the field.
 - Policies on a plan without them and Event logs on Families show an upgrade state; Groups on Families is refused with the web vault's "Access denied" toast, as its entry is hidden. The upgrade state's example rows and default dates use the browser's clock, because the refused read gives no range.
 
-## Tests kept until a later stage
+## What stage 4 built: the evaluation datasets on real public data
 
-These files are kept, not deleted. They still call 1.0.0 tools or read 1.0.0 records, so they fail or cannot run until the stage named.
+- `data/evaluation/` holds three datasets on the 2.0.0 model, each 2025-01-01 to 2026-12-31 in `America/New_York` with the clock at 2026-12-31 18:00: the Castillo family (the default seed, Families plan), three roommates with one departure (Families plan), and Daniel Reyes living alone with one trusted emergency contact and an Enterprise studio with groups, policies and event logs. `data/evaluation/README.md` describes them and gives their test master passwords.
+- `scripts/generate-dataset.cjs` replays each household's story in `scripts/dataset-households.cjs` through the App's tools and Infra events. `scripts/dataset-sources.cjs --sources <raw folder>` chooses the real records into `scripts/dataset-sources.json`: the sites, the breaches of those sites and of services the households' addresses are linked to (only when an account is older than the breach), every equivalent domain group, the two-step directory entries for the sites and every plan. The plan records now carry the published feature lists (`scripts/public-records.cjs`, which the smoke fixture shares).
+- `app.json` names the family dataset with its binding, `contribution/dataset.json` (which lists every source once) and `contribution/assets.family.catalog.json`; `registry.local.json` and `fixtures/clock.json` hold its clock. The smoke fixture is loaded explicitly, with `dev/bundles.cjs`, by the tests that run it through Core. `dev/serve.cjs --dataset family|roommates|alone|fixture` opens any of them, and `examples/scenario.json` acts on the family dataset.
+- `scripts/site-icons.cjs` copies the icon of every host and the logo of every breach that the four seeds use; 23 logos were fetched once from Have I Been Pwned's logo host and recorded in the raw folder's fetch log.
+- `tests/suite-datasets.cjs` (in `npm test`) checks reproduction, data on every page area, the real records against their sources, the breach-age rule, the coverage counts and, for every seed, that no emergency contact asks again while holding open access. `tests/evaluation.integration.cjs` loads each dataset in one `env.load_seed` call under 2 MiB and reads every month back.
+- `evidence/data/` holds the record kinds, the manifest with the local collection written by `collect_stats.py` from the raw folder and `parsed-2.0.0.jsonl`, the labels, the three drawn examples and the report from the check in the current main.
 
-| File | What it checks | What it needs |
-| :--- | :--- | :--- |
-| `tests/browser.sequences.cjs` | The ordered screenshot sequences of each workflow | The rebuilt pages and the new workflows (evidence stage) |
-| `tests/evaluation.integration.cjs` | Each evaluation dataset loaded with `env.load_seed` and read back by month | The datasets rebuilt on the 2.0.0 model (datasets stage) |
-| `tests/suite-datasets.cjs` | The dataset generator reproduces every dataset file | The rebuilt generator; `tests/business.test.cjs` does not load it until then |
+### Open points from stage 4
 
-The npm scripts `dataset`, `dataset:check`, `test:sequences`, `test:evaluation` and `evidence` run these files or the 1.0.0 dataset scripts, and wait with them. `test:web`, `test:browser` and `gui` run the 2.0.0 pages on the smoke fixture.
-
-## Files that still describe 1.0.0
-
-- `data/evaluation/`, `scripts/generate-dataset.cjs`, `scripts/dataset-households.cjs`, `scripts/dataset-catalog.cjs`, `scripts/breach-sources.cjs`, `scripts/breach-examples.cjs`, `scripts/breach-candidates.json`, `contribution/dataset.json` and `contribution/dataset.evaluation.json`: the three 1.0.0 datasets and their provenance. The datasets stage rebuilds them on the real sites and breaches, then points `app.json` back at the family dataset.
-- `dev/serve.cjs` opens the smoke fixture by default and refuses the three evaluation datasets with that reason; the datasets stage lifts the refusal (the `REBUILT` list) and makes the family dataset the default again.
-- `evidence/` and the README's page descriptions: the 1.0.0 evidence index, layout comparison, screenshots and readback. The evidence stage replaces them.
+- The real-data check from the current main fails with two errors that come from the check, explained in `evidence/data/record-kinds.md`: it counts a record that several seeds hold once per seed against the local collection (322 site rows against 300 sites, 66 group rows against 22 groups, 15 plan rows against 5 plans), and its scan cannot exempt a public value inside a list, so the 1,288 saved websites of the logins, each an exact copy of a seeded site's sign-in address, are reported as links. A copy of the check that counts each real record once and reads list paths in `public_references` passes; that change belongs in the skill, through the reviewer.
+- The ordered browser sequences (`tests/browser.sequences.cjs`, `npm run test:sequences`) still read the 1.0.0 workflows and wait for the evidence stage, with `evidence/README.md` and the layout comparison.
+- The breach examples in the evidence index and the README's page descriptions still describe 1.0.0 until the evidence stage.
 
 ## Work for later stages
 
-- The pages: Send, Tools (generator, import, export), Reports, Settings and the Admin Console pages, on the shell and components above.
-- The datasets on the real sites, breaches and two-step directory records, and their real-data evidence, with `scripts/site-icons.cjs` run on the new seeds.
 - A platform resource registration for Keyhollow items (`runtime/registrations/keyhollow.json`, naming `keyhollow.item.get`). Until a maintainer reviews one, the public host stores attachments but refuses `keyhollow.item.attachment.read`, and the item dialog says so when a download is refused; the App-local tests read them through the harness's file store.
 
 ## Points to check against the new captures
@@ -142,6 +137,7 @@ The npm scripts `dataset`, `dataset:check`, `test:sequences`, `test:evaluation` 
 - Data breach takes an email address only, following the page's validation, and leaves out sensitive, retired and unverified breaches, following Have I Been Pwned's documentation.
 - Archived items stay in the reports; the inventory excludes only trashed items.
 - Send: whether the live dialog has an expiration date; "Specific people" Sends are not built, because the record keeps no recipient list.
+- The evidence stage: the captures, the layout comparison, the ordered sequences, the evidence index, the README's page descriptions, the proposal file and the PR description.
 - Emergency access: no notice is recorded when a grantor approves or rejects the account holder's request, because no event carries that decision; access after the wait time is worked out from the clock.
 - Log-in-with-device requests never expire; the inventory gives no duration. An approved request still asks for two-step verification when the account has it on.
 - Not built yet: the "My items" folders of an organization, the effects of the Remove export and Remove card item type policies, and monthly billing.

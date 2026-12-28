@@ -90,10 +90,13 @@ test('package: the example scenario is one valid event that changes the default 
 });
 
 test('package: optional diagnostics never change results and carry no secret', () => {
+  // The smoke fixture's own member change: Dev Patel edits the shared Xfinity login.
+  const change = {event_id:'evt-smoke-change-1', at:'2026-12-28T10:00:00-05:00', operation:'keyhollow.item.changed_by_member',
+    payload:{item_id:'item-8', member_id:'member-2', changes:{login:{password:'kh-meadow-M3TQ8ZK4WR-glow'}}, device_type:'mobile_android'}};
   const run = f => {
     f.call('keyhollow.item.reveal', {id:'item-8', field:'login.password'});
     f.call('keyhollow.session.login', {email:'rina.okafor@mail.example', master_password:MASTER});
-    f.event(read('examples/scenario.json'));
+    f.event(change);
     return f.data;
   };
   const on = fixture(), off = fixture({logging:false}), broken = fixture();

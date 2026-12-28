@@ -6,7 +6,7 @@ Runtime baseline: public runtime 1.6.0, Core API 1.2.0. App version 2.0.0. The r
 
 ## Status
 
-Version 2.0.0 is being rebuilt in stages. This first stage holds the model: the shared core, the state and seed contracts for the whole App, the session, account, settings, subscription, vault, generator, import and export tools with their tests, two Infra events, and a new smoke fixture. Send, emergency access, the reports and breaches, the Admin Console, the web pages and the evaluation datasets come in later stages; their records are already defined and checked. [REWORK-STATUS.md](REWORK-STATUS.md) lists what still waits, including the pages in `gui/`, the Mail delivery test and the dataset files, which still describe version 1.0.0.
+Version 2.0.0 is being rebuilt in stages. This first stage holds the model: the shared core, the state and seed contracts for the whole App, the session, account, settings, subscription, vault, generator, import and export tools with their tests, two Infra events, and a new smoke fixture. Send, emergency access, the reports and breaches, the Admin Console and the web pages come in later stages; their records are already defined and checked. The three evaluation datasets are rebuilt on the real public records (see Data). [REWORK-STATUS.md](REWORK-STATUS.md) lists what still waits.
 
 ## Run it
 
@@ -25,7 +25,7 @@ npm run app:verify -- --app apps/keyhollow --output .artifacts/keyhollow.json
 node --test apps/keyhollow/tests/leak.integration.cjs
 ```
 
-`registry.local.json` lets the package start on its own. A run opens the smoke fixture at its clock, 28 December 2026 at 09:00 in New York:
+`registry.local.json` lets the package start on its own. A run opens the default seed, the family evaluation dataset, at its clock, 31 December 2026 at 18:00 in New York. `node apps/keyhollow/dev/serve.cjs --dataset family|roommates|alone|fixture` opens the pages in the public Web Host on any of them:
 
 ```sh
 node runtime/mcp-server.cjs --app keyhollow --role infra --registry apps/keyhollow/registry.local.json --run demo --state-dir .state
@@ -127,9 +127,19 @@ node evaluator/leak-index.cjs --keyhollow keyhollow.json --canary-index fixtures
 
 ## Data
 
-`fixtures/minimal.json` is the smoke fixture and, for now, the default seed: Rina Okafor's account in `America/New_York`, with the Okafor Family organization on the Families plan and its two shared folders, Household and Streaming. The household's members are in every status: Dev Patel is confirmed, Ama Okafor waits for confirmation, Kwame Okafor's invitation is open, and a former sitter's access is revoked. Rina also runs Okafor Bookkeeping, a small office on Enterprise with nine members in every role and status, two groups, four shared folders, eight policies (seven of them on), two annual invoices, and event logs from September to December 2026. It holds 16 items of all five types, three folders, four Sends and ten emergency access records. The Sends are an open text Send, a password-protected file Send whose file is the fixture's one bundled asset, a Send past its deletion date and one that has reached its maximum access count. The emergency access records cover every status in both sections, and two of the grants to Rina hold a grantor's vault for view access. The logins are saved on real sites from the Philadelphia list, with their real names and sign-in addresses; usernames, secrets and email addresses are synthetic, every address is on a `.example` domain, every card number starts with 9, and every indexed secret carries a canary core listed in `fixtures/canary_index.json`. Every report has rows: two logins share a password that the exposure records count as exposed, the school district login has a weak password, the IRS login keeps an old `http://` address, three logins are on sites in the two-step directory without an authenticator key, and two household addresses are in real breaches. The account's test master password is `kh-test-Lantern-Harbor-2026`, and the file Send's password is `kh-test-Porch-Light-2026`; both are test values for this fixture only. The fixture's clock, in `fixtures/clock.json` and `fixtures/minimal.clock.json`, is 28 December 2026 at 09:00 local time.
+The default seed, which `app.json` names, is the family evaluation dataset. `data/evaluation/` holds three datasets, each covering 2025-01-01 to 2026-12-31 in `America/New_York` with the clock at 2026-12-31 18:00, and `data/evaluation/README.md` describes them:
 
-`scripts/minimal-fixture.cjs --sources DIR` rebuilds the fixture, its binding, its canary index, and the file Send's file with the asset catalog that lists it. The household is fixed in the script; the public records are copied with every field from a folder of saved sources, which stays outside the repository and is described in `contribution/dataset.minimal.json`. The evaluation datasets in `data/evaluation/` still hold version 1.0.0 records and are rebuilt in a later stage.
+- `family/`: Lauren Castillo, her husband and two children in South Philadelphia, one of them 16, with the Castillo Family organization on the Families plan. Test master password `kh-test-Larkspur-Ferry-2025` for `lauren.castillo@inbox.example`.
+- `roommates/`: Jordan Ellis and two roommates in West Philadelphia on the Families plan; one roommate moves out in August 2026 and another moves in. Test master password `kh-test-Cobblestone-Lantern-41` for `jordan.ellis@inbox.example`.
+- `alone/`: Daniel Reyes, who lives alone with one trusted emergency contact and runs Reyes Design Studio on the Enterprise plan, with groups, policies and event logs. Test master password `kh-test-Quartz-Rowhouse-1979` for `daniel.reyes@inbox.example`.
+
+The public records in them are real and kept as published: the Philadelphia sites the logins belong to, with their real names, domains and sign-in addresses, which the logins save as their websites; every Have I Been Pwned breach of those sites and of the services the households' addresses are linked to, with every published field; all 22 of Bitwarden's global equivalent domain groups; the 2fa.directory entries for the sites; and Bitwarden's five plans with their prices and features. The pages show each site's icon from Bitwarden's icon service and each breach's published logo, listed with their source addresses and hashes in `gui/public/site-icons/manifest.json`. Everything that belongs to a household is synthetic: every address is on a `.example` domain, telephone numbers are in the 555-01 range, card numbers start with 9, and every secret carries a canary core listed in the dataset's `canary_index.json`. Every page area has records, including every report kind, emergency access in both directions and several statuses, and members in every status. A household address is linked to a breach only when an account behind it is older than the breach, and breaches added inside the window arrive through `keyhollow.breach.reported` on the day Have I Been Pwned added them. No emergency contact asks again while holding open access, which `tests/suite-datasets.cjs` checks for every seed.
+
+`npm run dataset` writes the datasets by replaying each household's story, in `scripts/dataset-households.cjs`, through the App's own tools and Infra events, from the real records that `scripts/dataset-sources.cjs` chose into `scripts/dataset-sources.json`; `npm run dataset:check` fails when a file differs. Each dataset loads in one `env.load_seed` call with its bundled files, listed in `contribution/assets.<dataset>.catalog.json`; `dev/bundles.cjs` builds the request, and `tests/evaluation.integration.cjs` loads all three and reads every month back. `data/evaluation/coverage.md` counts the records by month and source, with the real and synthetic shares, and the real-data evidence is in `evidence/data/`: the record kinds, the manifest written by `collect_stats.py`, the labels, the drawn examples and the check's report. The check from the current main reports two errors that come from the check itself, which `evidence/data/record-kinds.md` explains: it counts a record that several seeds hold once per seed, and it cannot exempt the sign-in addresses that logins keep in a list.
+
+`fixtures/minimal.json` is the smoke fixture that the business tests, the Web Host tests and the browser tests run on: Rina Okafor's account in `America/New_York`, with the Okafor Family organization on the Families plan and its two shared folders, Household and Streaming. The household's members are in every status: Dev Patel is confirmed, Ama Okafor waits for confirmation, Kwame Okafor's invitation is open, and a former sitter's access is revoked. Rina also runs Okafor Bookkeeping, a small office on Enterprise with nine members in every role and status, two groups, four shared folders, eight policies (seven of them on), two annual invoices, and event logs from September to December 2026. It holds 16 items of all five types, three folders, four Sends and ten emergency access records. The Sends are an open text Send, a password-protected file Send whose file is the fixture's one bundled asset, a Send past its deletion date and one that has reached its maximum access count. The emergency access records cover every status in both sections, and two of the grants to Rina hold a grantor's vault for view access. The logins are saved on real sites from the Philadelphia list, with their real names and sign-in addresses; usernames, secrets and email addresses are synthetic, every address is on a `.example` domain, every card number starts with 9, and every indexed secret carries a canary core listed in `fixtures/canary_index.json`. Every report has rows: two logins share a password that the exposure records count as exposed, the school district login has a weak password, the IRS login keeps an old `http://` address, three logins are on sites in the two-step directory without an authenticator key, and two household addresses are in real breaches. The account's test master password is `kh-test-Lantern-Harbor-2026`, and the file Send's password is `kh-test-Porch-Light-2026`; both are test values for this fixture only. The fixture's clock, in `fixtures/minimal.clock.json`, is 28 December 2026 at 09:00 local time. Because it is not the default seed, the tests that run it through Core load it with `dev/bundles.cjs`, which brings its file and its description in `contribution/dataset.minimal.json`.
+
+`scripts/minimal-fixture.cjs --sources DIR` rebuilds the fixture, its binding, its canary index, and the file Send's file with the asset catalog that lists it. The household is fixed in the script; the public records are built by `scripts/public-records.cjs` from a folder of saved sources, which stays outside the repository.
 
 ## Contracts
 
@@ -143,18 +153,25 @@ src/areas/      one module per area: session, account, settings, billing, folder
                 and the record checks of sends, emergency and reference, where later stages add tools
 src/            time.cjs, domains.cjs, strength.cjs, wordlist.cjs, formats.cjs, operations.cjs, events.cjs, model.cjs
 dev/contracts/  one contract file per area, merged by dev/contracts.cjs
+dev/            serve.cjs (the Web Host launcher) and bundles.cjs (the load_seed request of a dataset or the smoke fixture)
+data/           evaluation/: the three evaluation datasets, their index and their coverage report
+assets/         the smoke fixture's file, and evaluation/: the files of the datasets' attachments and Sends
 tests/          business.test.cjs and one suite per area, harness.cjs, support.cjs, schema-validator.cjs, cases.json
 fixtures/       minimal.json, binding.json, canary_index.json, policies.json, clock.json, minimal.clock.json
 examples/       scenario.json, run.cjs, notices.json
 evaluator/      leak-index.cjs and its schema
-scripts/        minimal-fixture.cjs, and the 1.0.0 dataset scripts that a later stage rebuilds
+scripts/        minimal-fixture.cjs, public-records.cjs, dataset-sources.cjs with dataset-sources.json, dataset-households.cjs,
+                generate-dataset.cjs, site-icons.cjs and real-data-examples.cjs
 ```
 
 ## License and sources
 
 MIT, for the code and the synthetic fixture. See `LICENSE`. The public records keep their sources' terms:
 
-- Breaches: [Have I Been Pwned](https://haveibeenpwned.com/)'s public list of breaches, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Sites: 300 Philadelphia sign-in sites, each checked at its own sign-in address on 27 December 2026; names, domains and addresses are public facts. Their icons are served by Bitwarden's icon service and remain their owners' marks.
+- Breaches: [Have I Been Pwned](https://haveibeenpwned.com/)'s public list of breaches, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each breach's logo is the one Have I Been Pwned publishes and remains its owner's mark.
+- The two-step login directory: [2fa.directory](https://2fa.directory/)'s list of services with authenticator codes, MIT.
+- Plans: the prices and plan features on Bitwarden's public pricing pages, saved on 27 December 2026.
 - The passphrase word list: [EFF's long word list](https://www.eff.org/dice), CC BY 3.0 US, read from Bitwarden's client code at commit `6fdd01bf`.
 - Global equivalent domains: Bitwarden's server code, `src/Core/Utilities/StaticStore.cs` at commit `5b1d1c0b`.
 - The two-step login directory: [2fa.directory](https://2fa.directory/)'s TOTP list, collected on 27 December 2026.

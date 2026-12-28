@@ -17,9 +17,13 @@ module.exports = async function adminChecks({browser, record, errors, out, start
   const run = 'browser-admin';
   const host = await start({app:'keyhollow', registry, run, stateDir, profile:'sandbox'});
   const mcp = new Client('keyhollow', 'agent', run, stateDir, 'keyhollow-browser-admin', {registry});
+  const infra = new Client('keyhollow', 'infra', run, stateDir, 'keyhollow-browser-admin-loader', {registry});
   const context = await browser.newContext({viewport:{width:1440, height:900}});
   try {
-    await mcp.initialize();
+    await mcp.initialize(); await infra.initialize();
+    // The App's default seed is the family dataset; these checks run on a fresh run of the smoke fixture.
+    record('The Admin Console run loads the smoke fixture', (await infra.call('env.load_seed', {expected_version:(await infra.call('env.snapshot')).version,
+      request_id:'admin-load-smoke', ...require('../dev/bundles.cjs').smokeSeed()})).status === 'ready');
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
     page.on('pageerror', e => errors.push(e.message));
@@ -499,6 +503,7 @@ module.exports = async function adminChecks({browser, record, errors, out, start
   } finally {
     await context.close();
     await mcp.close();
+    await infra.close();
     await host.close();
   }
 };

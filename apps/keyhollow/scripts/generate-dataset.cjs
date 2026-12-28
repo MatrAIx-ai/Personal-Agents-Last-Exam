@@ -5,7 +5,8 @@
 // record obeys the same rules as a live run; the fixed seed makes the output identical
 // on every run. The public records (sites, breaches, equivalent domains, two-step
 // directory entries and plans) are the real ones in scripts/dataset-sources.json.
-//   node scripts/generate-dataset.cjs          write data/evaluation/, the bundled files and evidence/data/labels.json
+//   node scripts/generate-dataset.cjs          write data/evaluation/, the bundled files with their catalogs, the
+//                                              dataset descriptions and evidence/data/labels.json
 //   node scripts/generate-dataset.cjs --check  fail when any of those files differs
 //
 // A few changes have no handler, because outside parties make them and no Infra event
@@ -759,13 +760,14 @@ function generate() {
     files.set(dir + 'binding.json', json(binding));
     files.set(dir + 'canary_index.json', json(canary));
     files.set(dir + 'clock.json', json({initial_time:CLOCK}));
-    files.set(dir + 'assets.catalog.json', json({schema_version:'pale.asset-catalog.v1', catalog_id:'keyhollow-' + spec.name + '-assets', app_id:'keyhollow',
-      dataset_ref:spec.name === 'family' ? 'contribution/dataset.json' : 'contribution/dataset.evaluation.json', assets, extensions:[]}));
+    // Catalogs sit beside the dataset descriptions they name, as Core resolves dataset_ref there.
+    files.set('contribution/assets.' + spec.name + '.catalog.json', json({schema_version:'pale.asset-catalog.v1', catalog_id:'keyhollow-' + spec.name + '-assets',
+      app_id:'keyhollow', dataset_ref:spec.name === 'family' ? 'dataset.json' : 'dataset.evaluation.json', assets, extensions:[]}));
     const report = coverage(spec.name, data);
     covered.push(report);
     seeds.push(data);
     index.datasets.push({name:spec.name, description:spec.description, account_id:spec.account_id, bound_person:data.owner_person_id,
-      files:['seed.json', 'binding.json', 'canary_index.json', 'clock.json', 'assets.catalog.json'].map(f => dir + f),
+      files:[...['seed.json', 'binding.json', 'canary_index.json', 'clock.json'].map(f => dir + f), 'contribution/assets.' + spec.name + '.catalog.json'],
       seed_bytes:Buffer.byteLength(seed), seed_sha256:crypto.createHash('sha256').update(seed).digest('hex'),
       records:plugin.records(data).length, assets:assets.length, counts:counts(data),
       distinct_dates:report.distinct_dates, first_date:report.first_date, last_date:report.last_date,

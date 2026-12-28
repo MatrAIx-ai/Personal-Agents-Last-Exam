@@ -13,7 +13,7 @@ const blobs = catalog => Object.fromEntries(catalog.assets.map(a => [a.asset_id,
 function datasetBundle(name) {
   const entry = read('data/evaluation/index.json').datasets.find(d => d.name === name);
   if (!entry) throw Error('Unknown dataset ' + name + '.');
-  const catalog = read('data/evaluation/' + name + '/assets.catalog.json');
+  const catalog = read('contribution/assets.' + name + '.catalog.json');
   // The family dataset is the App's default seed, described by contribution/dataset.json.
   const dataset = name === 'family' ? read('contribution/dataset.json') : {...read('contribution/dataset.evaluation.json'), dataset_id:'keyhollow-' + name,
     expected_counts:{records:entry.records, assets:entry.assets}};

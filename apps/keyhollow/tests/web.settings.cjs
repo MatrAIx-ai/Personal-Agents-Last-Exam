@@ -378,7 +378,8 @@ async function freePlanRun({browser, record, errors, out, start, Client, registr
   try {
     await infra.initialize(); await mcp.initialize();
     const loaded = await infra.call('env.load_seed', {expected_version:(await infra.call('env.snapshot')).version, data:seedWith(freeHousehold),
-      binding:require('../fixtures/binding.json'), virtual_now:require('../fixtures/minimal.clock.json').initial_time});
+      binding:require('../fixtures/binding.json'), virtual_now:require('../fixtures/minimal.clock.json').initial_time,
+      request_id:'settings-load-free', bundle:require('../dev/bundles.cjs').smokeBundle()});
     assert.equal(loaded.status, 'ready');
     const page = await context.newPage();
     page.setDefaultTimeout(10000);
