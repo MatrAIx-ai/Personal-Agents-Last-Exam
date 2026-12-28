@@ -1,0 +1,2857 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:hushgrove:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "agency": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "portal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "time_zone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      },
+      "required": [
+        "name",
+        "portal",
+        "state",
+        "time_zone"
+      ],
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "verification_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "verification_failures": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "verification_lock_hours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720
+        },
+        "response_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "extension_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "info_answer_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "recheck_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "complaint_window_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "directed_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "authorization_max_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3650
+        },
+        "identifiers_per_kind": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "statement_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "correction_change_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000
+        },
+        "consent_statements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "effective_on": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "version",
+              "effective_on",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 20
+        }
+      },
+      "required": [
+        "verification_days",
+        "verification_failures",
+        "verification_lock_hours",
+        "response_days",
+        "extension_days",
+        "info_answer_days",
+        "recheck_days",
+        "complaint_window_days",
+        "directed_days",
+        "authorization_max_days",
+        "identifiers_per_kind",
+        "statement_max",
+        "correction_change_max",
+        "consent_statements"
+      ],
+      "additionalProperties": false
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "legal_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "date_of_birth": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "residential_address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "notice_email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "disclosure_mode": {
+          "enum": [
+            "all_matching",
+            "required_only"
+          ]
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "via": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "cause": {
+                "type": "string",
+                "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                "maxLength": 200
+              },
+              "actor": {
+                "type": "string",
+                "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+              },
+              "from": {
+                "enum": [
+                  "all_matching",
+                  "required_only"
+                ]
+              },
+              "to": {
+                "enum": [
+                  "all_matching",
+                  "required_only"
+                ]
+              }
+            },
+            "required": [
+              "at",
+              "via",
+              "cause",
+              "actor",
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "legal_name",
+        "date_of_birth",
+        "residential_address",
+        "notice_email",
+        "disclosure_mode",
+        "history"
+      ],
+      "additionalProperties": false
+    },
+    "verification_attempts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^va-[1-9][0-9]{0,8}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "result": {
+            "enum": [
+              "verified",
+              "not_matched"
+            ]
+          },
+          "actor": {
+            "const": "consumer"
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "result",
+          "actor",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "identifiers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^idf-[1-9][0-9]{0,8}$"
+          },
+          "kind": {
+            "enum": [
+              "name",
+              "email",
+              "phone",
+              "postal_address",
+              "date_of_birth"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "from": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "removed"
+            ]
+          },
+          "confirmation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unconfirmed",
+                  "confirmed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sharing": {
+            "type": "object",
+            "properties": {
+              "scope": {
+                "enum": [
+                  "all",
+                  "none",
+                  "brokers"
+                ]
+              },
+              "broker_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^br-[0-9]{2,4}$"
+                },
+                "maxItems": 50,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "scope",
+              "broker_ids"
+            ],
+            "additionalProperties": false
+          },
+          "sharing_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "scope": {
+                  "enum": [
+                    "all",
+                    "none",
+                    "brokers"
+                  ]
+                },
+                "broker_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^br-[0-9]{2,4}$"
+                  },
+                  "maxItems": 50,
+                  "uniqueItems": true
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "at",
+                "scope",
+                "broker_ids",
+                "cause"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 200
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "via": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "actor": {
+                  "type": "string",
+                  "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "via",
+                "cause",
+                "actor",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 2000
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "value",
+          "from",
+          "to",
+          "status",
+          "confirmation",
+          "confirmed_at",
+          "created_at",
+          "removed_at",
+          "sharing",
+          "sharing_history",
+          "history",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "brokers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^br-[0-9]{2,4}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "kind": {
+            "enum": [
+              "people_search",
+              "marketing",
+              "screening",
+              "identity_risk",
+              "location",
+              "other"
+            ]
+          },
+          "match_kinds": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "name",
+                "email",
+                "phone",
+                "postal_address",
+                "date_of_birth"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 5,
+            "uniqueItems": true
+          },
+          "required_kinds": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "name",
+                "email",
+                "phone",
+                "postal_address",
+                "date_of_birth"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 5,
+            "uniqueItems": true
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "contact",
+                "online_identifiers",
+                "purchase_behavior",
+                "court_records",
+                "property_records",
+                "location_history",
+                "demographics",
+                "employment",
+                "financial_indicators",
+                "vehicle_records",
+                "household",
+                "health_interests",
+                "education"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "contact": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 254
+          },
+          "status": {
+            "enum": [
+              "registered",
+              "deregistered"
+            ]
+          },
+          "registered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provenance": {
+            "enum": [
+              "public",
+              "mixed",
+              "synthetic"
+            ]
+          },
+          "registration_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "action": {
+                  "enum": [
+                    "register",
+                    "update",
+                    "deregister"
+                  ]
+                },
+                "match_kinds": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "name",
+                      "email",
+                      "phone",
+                      "postal_address",
+                      "date_of_birth"
+                    ]
+                  },
+                  "maxItems": 5,
+                  "uniqueItems": true
+                },
+                "required_kinds": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "name",
+                      "email",
+                      "phone",
+                      "postal_address",
+                      "date_of_birth"
+                    ]
+                  },
+                  "maxItems": 5,
+                  "uniqueItems": true
+                },
+                "categories": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "contact",
+                      "online_identifiers",
+                      "purchase_behavior",
+                      "court_records",
+                      "property_records",
+                      "location_history",
+                      "demographics",
+                      "employment",
+                      "financial_indicators",
+                      "vehicle_records",
+                      "household",
+                      "health_interests",
+                      "education"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 20,
+                  "uniqueItems": true
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "at",
+                "action",
+                "match_kinds",
+                "required_kinds",
+                "categories",
+                "cause"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "via": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "actor": {
+                  "type": "string",
+                  "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "via",
+                "cause",
+                "actor",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 2000
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "match_kinds",
+          "required_kinds",
+          "categories",
+          "contact",
+          "status",
+          "registered_at",
+          "provenance",
+          "registration_history",
+          "history",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    },
+    "deletion": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^del-[1-9][0-9]{0,8}$"
+            },
+            "status": {
+              "const": "active"
+            },
+            "submitted_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "excluded_broker_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^br-[0-9]{2,4}$"
+              },
+              "maxItems": 500,
+              "uniqueItems": true
+            },
+            "exclusions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "action": {
+                    "enum": [
+                      "exclude",
+                      "include"
+                    ]
+                  },
+                  "broker_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^br-[0-9]{2,4}$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "uniqueItems": true
+                  },
+                  "actor": {
+                    "type": "string",
+                    "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+                  },
+                  "cause": {
+                    "type": "string",
+                    "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "at",
+                  "action",
+                  "broker_ids",
+                  "actor",
+                  "cause"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 1000
+            },
+            "history": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "via": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "cause": {
+                    "type": "string",
+                    "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                    "maxLength": 200
+                  },
+                  "actor": {
+                    "type": "string",
+                    "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+                  },
+                  "from": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "at",
+                  "via",
+                  "cause",
+                  "actor",
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 2000
+            },
+            "cause": {
+              "type": "string",
+              "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "id",
+            "status",
+            "submitted_at",
+            "excluded_broker_ids",
+            "exclusions",
+            "history",
+            "cause"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^di-br-[0-9]{2,4}-[1-9][0-9]{0,4}$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "held",
+              "sent",
+              "info_requested",
+              "extended",
+              "deleted",
+              "no_record_found",
+              "partially_exempt",
+              "declined_info",
+              "withdrawn"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "broker_id": {
+            "type": "string",
+            "pattern": "^br-[0-9]{2,4}$"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_kinds": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "name",
+                "email",
+                "phone",
+                "postal_address",
+                "date_of_birth"
+              ]
+            },
+            "maxItems": 5,
+            "uniqueItems": true
+          },
+          "manifest": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^idf-[1-9][0-9]{0,8}$"
+            },
+            "maxItems": 200,
+            "uniqueItems": true
+          },
+          "responses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "response_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "outcome": {
+                  "enum": [
+                    "deleted",
+                    "no_record_found",
+                    "partially_exempt",
+                    "answered",
+                    "corrected",
+                    "correction_declined",
+                    "more_info_needed",
+                    "extension"
+                  ]
+                },
+                "late": {
+                  "type": "boolean"
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "new_due_date": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "kinds": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "name",
+                      "email",
+                      "phone",
+                      "postal_address",
+                      "date_of_birth"
+                    ]
+                  },
+                  "maxItems": 5,
+                  "uniqueItems": true
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "records_deleted": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "categories": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "contact",
+                          "online_identifiers",
+                          "purchase_behavior",
+                          "court_records",
+                          "property_records",
+                          "location_history",
+                          "demographics",
+                          "employment",
+                          "financial_indicators",
+                          "vehicle_records",
+                          "household",
+                          "health_interests",
+                          "education"
+                        ]
+                      },
+                      "maxItems": 20,
+                      "uniqueItems": true
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "category": {
+                            "enum": [
+                              "contact",
+                              "online_identifiers",
+                              "purchase_behavior",
+                              "court_records",
+                              "property_records",
+                              "location_history",
+                              "demographics",
+                              "employment",
+                              "financial_indicators",
+                              "vehicle_records",
+                              "household",
+                              "health_interests",
+                              "education"
+                            ]
+                          },
+                          "record_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "source": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "category",
+                          "record_count",
+                          "source"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    }
+                  ]
+                },
+                "kept": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "category": {
+                        "enum": [
+                          "contact",
+                          "online_identifiers",
+                          "purchase_behavior",
+                          "court_records",
+                          "property_records",
+                          "location_history",
+                          "demographics",
+                          "employment",
+                          "financial_indicators",
+                          "vehicle_records",
+                          "household",
+                          "health_interests",
+                          "education"
+                        ]
+                      },
+                      "reason": {
+                        "enum": [
+                          "public_record",
+                          "legal_hold",
+                          "fraud_prevention",
+                          "transaction_record"
+                        ]
+                      },
+                      "explanation": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "category",
+                      "reason",
+                      "explanation"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 20
+                }
+              },
+              "required": [
+                "response_id",
+                "at",
+                "outcome",
+                "late",
+                "cause"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "extension": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "response_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "original_due_date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "at",
+                  "response_id",
+                  "reason",
+                  "original_due_date"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "info_request": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "response_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "name",
+                        "email",
+                        "phone",
+                        "postal_address",
+                        "date_of_birth"
+                      ]
+                    },
+                    "maxItems": 5,
+                    "uniqueItems": true
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "answer_by": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "outside_registration": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "name",
+                        "email",
+                        "phone",
+                        "postal_address",
+                        "date_of_birth"
+                      ]
+                    },
+                    "maxItems": 5,
+                    "uniqueItems": true
+                  },
+                  "answered_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "answer_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^idf-[1-9][0-9]{0,8}$"
+                    },
+                    "maxItems": 10
+                  },
+                  "declined_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "at",
+                  "response_id",
+                  "kinds",
+                  "message",
+                  "answer_by",
+                  "outside_registration",
+                  "answered_at",
+                  "answer_ids",
+                  "declined_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missed_due_dates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "maxItems": 20
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "directed": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "complaint_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "due_date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "at",
+                  "complaint_id",
+                  "due_date"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "via": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "actor": {
+                  "type": "string",
+                  "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "via",
+                "cause",
+                "actor",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 2000
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          },
+          "rechecks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "report_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "result": {
+                  "enum": [
+                    "none_found",
+                    "deleted_new"
+                  ]
+                },
+                "records_deleted": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "due_date": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "late": {
+                  "type": "boolean"
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "report_id",
+                "at",
+                "result",
+                "records_deleted",
+                "due_date",
+                "late",
+                "cause"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 100
+          },
+          "excluded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "status",
+          "created_at",
+          "broker_id",
+          "sent_at",
+          "due_date",
+          "missing_kinds",
+          "manifest",
+          "responses",
+          "extension",
+          "info_request",
+          "missed_due_dates",
+          "withdrawn_at",
+          "directed",
+          "history",
+          "cause",
+          "rechecks",
+          "excluded_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5000
+    },
+    "requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^(ar|cr)-(agr-)?[A-Za-z0-9-]{1,40}$"
+          },
+          "kind": {
+            "enum": [
+              "access",
+              "correction"
+            ]
+          },
+          "status": {
+            "enum": [
+              "sent",
+              "info_requested",
+              "extended",
+              "answered",
+              "no_record_found",
+              "corrected",
+              "correction_declined",
+              "declined_info",
+              "withdrawn"
+            ]
+          },
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "contact",
+                  "online_identifiers",
+                  "purchase_behavior",
+                  "court_records",
+                  "property_records",
+                  "location_history",
+                  "demographics",
+                  "employment",
+                  "financial_indicators",
+                  "vehicle_records",
+                  "household",
+                  "health_interests",
+                  "education"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requested_change": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "actor": {
+            "type": "string",
+            "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+          },
+          "broker_id": {
+            "type": "string",
+            "pattern": "^br-[0-9]{2,4}$"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_kinds": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "name",
+                "email",
+                "phone",
+                "postal_address",
+                "date_of_birth"
+              ]
+            },
+            "maxItems": 5,
+            "uniqueItems": true
+          },
+          "manifest": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^idf-[1-9][0-9]{0,8}$"
+            },
+            "maxItems": 200,
+            "uniqueItems": true
+          },
+          "responses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "response_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "outcome": {
+                  "enum": [
+                    "deleted",
+                    "no_record_found",
+                    "partially_exempt",
+                    "answered",
+                    "corrected",
+                    "correction_declined",
+                    "more_info_needed",
+                    "extension"
+                  ]
+                },
+                "late": {
+                  "type": "boolean"
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "new_due_date": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                "kinds": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "name",
+                      "email",
+                      "phone",
+                      "postal_address",
+                      "date_of_birth"
+                    ]
+                  },
+                  "maxItems": 5,
+                  "uniqueItems": true
+                },
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "records_deleted": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "categories": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "contact",
+                          "online_identifiers",
+                          "purchase_behavior",
+                          "court_records",
+                          "property_records",
+                          "location_history",
+                          "demographics",
+                          "employment",
+                          "financial_indicators",
+                          "vehicle_records",
+                          "household",
+                          "health_interests",
+                          "education"
+                        ]
+                      },
+                      "maxItems": 20,
+                      "uniqueItems": true
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "category": {
+                            "enum": [
+                              "contact",
+                              "online_identifiers",
+                              "purchase_behavior",
+                              "court_records",
+                              "property_records",
+                              "location_history",
+                              "demographics",
+                              "employment",
+                              "financial_indicators",
+                              "vehicle_records",
+                              "household",
+                              "health_interests",
+                              "education"
+                            ]
+                          },
+                          "record_count": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "source": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "category",
+                          "record_count",
+                          "source"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    }
+                  ]
+                },
+                "kept": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "category": {
+                        "enum": [
+                          "contact",
+                          "online_identifiers",
+                          "purchase_behavior",
+                          "court_records",
+                          "property_records",
+                          "location_history",
+                          "demographics",
+                          "employment",
+                          "financial_indicators",
+                          "vehicle_records",
+                          "household",
+                          "health_interests",
+                          "education"
+                        ]
+                      },
+                      "reason": {
+                        "enum": [
+                          "public_record",
+                          "legal_hold",
+                          "fraud_prevention",
+                          "transaction_record"
+                        ]
+                      },
+                      "explanation": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "category",
+                      "reason",
+                      "explanation"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 20
+                }
+              },
+              "required": [
+                "response_id",
+                "at",
+                "outcome",
+                "late",
+                "cause"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "extension": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "response_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "original_due_date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "at",
+                  "response_id",
+                  "reason",
+                  "original_due_date"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "info_request": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "response_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "name",
+                        "email",
+                        "phone",
+                        "postal_address",
+                        "date_of_birth"
+                      ]
+                    },
+                    "maxItems": 5,
+                    "uniqueItems": true
+                  },
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  "answer_by": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  "outside_registration": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "name",
+                        "email",
+                        "phone",
+                        "postal_address",
+                        "date_of_birth"
+                      ]
+                    },
+                    "maxItems": 5,
+                    "uniqueItems": true
+                  },
+                  "answered_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "answer_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^idf-[1-9][0-9]{0,8}$"
+                    },
+                    "maxItems": 10
+                  },
+                  "declined_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "at",
+                  "response_id",
+                  "kinds",
+                  "message",
+                  "answer_by",
+                  "outside_registration",
+                  "answered_at",
+                  "answer_ids",
+                  "declined_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missed_due_dates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "maxItems": 20
+          },
+          "withdrawn_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "directed": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "complaint_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "due_date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "at",
+                  "complaint_id",
+                  "due_date"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "via": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "actor": {
+                  "type": "string",
+                  "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "via",
+                "cause",
+                "actor",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 2000
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "category",
+          "requested_change",
+          "actor",
+          "broker_id",
+          "sent_at",
+          "due_date",
+          "missing_kinds",
+          "manifest",
+          "responses",
+          "extension",
+          "info_request",
+          "missed_due_dates",
+          "withdrawn_at",
+          "directed",
+          "history",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "complaints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^cp-(agr-)?[A-Za-z0-9-]{1,40}$"
+          },
+          "broker_id": {
+            "type": "string",
+            "pattern": "^br-[0-9]{2,4}$"
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "deletion_item",
+                  "access_request",
+                  "correction_request"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "ground": {
+            "enum": [
+              "missed_deadline",
+              "missed_recheck",
+              "disputed_exemption",
+              "excessive_information_request"
+            ]
+          },
+          "ground_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "window_ends_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "status": {
+            "enum": [
+              "filed",
+              "under_review",
+              "resolved",
+              "withdrawn"
+            ]
+          },
+          "filed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actor": {
+            "type": "string",
+            "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "broker_directed_to_comply",
+                  "exemption_upheld",
+                  "no_violation"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "complaint_status": {
+                  "enum": [
+                    "under_review",
+                    "resolved"
+                  ]
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "broker_directed_to_comply",
+                        "exemption_upheld",
+                        "no_violation"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "note": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 1000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "at",
+                "complaint_status",
+                "outcome",
+                "note",
+                "cause"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "via": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "actor": {
+                  "type": "string",
+                  "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "via",
+                "cause",
+                "actor",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 2000
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "broker_id",
+          "target",
+          "ground",
+          "ground_date",
+          "window_ends_on",
+          "statement",
+          "status",
+          "filed_at",
+          "actor",
+          "outcome",
+          "decided_at",
+          "note",
+          "updates",
+          "history",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "authorizations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^aa-[1-9][0-9]{0,8}$"
+          },
+          "party": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "organization": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "removal_service",
+                  "family_member",
+                  "attorney",
+                  "other"
+                ]
+              },
+              "email": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 254
+              },
+              "person_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "organization",
+              "kind",
+              "email",
+              "person_id"
+            ],
+            "additionalProperties": false
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "access",
+                "correction",
+                "complaint",
+                "deletion_management"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 4,
+            "uniqueItems": true
+          },
+          "brokers": {
+            "anyOf": [
+              {
+                "const": "all"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^br-[0-9]{2,4}$"
+                },
+                "minItems": 1,
+                "maxItems": 50,
+                "uniqueItems": true
+              }
+            ]
+          },
+          "expires_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "consent_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "status": {
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "via": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "cause": {
+                  "type": "string",
+                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+                  "maxLength": 200
+                },
+                "actor": {
+                  "type": "string",
+                  "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "at",
+                "via",
+                "cause",
+                "actor",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 2000
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "party",
+          "actions",
+          "brokers",
+          "expires_on",
+          "consent_version",
+          "signature",
+          "status",
+          "created_at",
+          "revoked_at",
+          "history",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "agent_requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^agr-[A-Za-z0-9-]{1,40}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "party_email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 254
+          },
+          "authorization_id": {
+            "type": "string",
+            "pattern": "^aa-[1-9][0-9]{0,8}$"
+          },
+          "action": {
+            "enum": [
+              "access",
+              "correction",
+              "complaint",
+              "exclude_broker",
+              "include_broker",
+              "answer_info"
+            ]
+          },
+          "arguments": {
+            "type": "object"
+          },
+          "broker_id": {
+            "type": "string",
+            "pattern": "^br-[0-9]{2,4}$"
+          },
+          "status": {
+            "enum": [
+              "accepted",
+              "refused"
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "maxItems": 50
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "party_email",
+          "authorization_id",
+          "action",
+          "arguments",
+          "broker_id",
+          "status",
+          "reason",
+          "created_ids",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 2000
+    },
+    "disclosures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^dsc-[1-9][0-9]{0,8}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "broker_id": {
+            "type": "string",
+            "pattern": "^br-[0-9]{2,4}$"
+          },
+          "identifier_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^idf-[1-9][0-9]{0,8}$"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "deletion_item",
+                  "access_request",
+                  "correction_request"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "actor": {
+            "type": "string",
+            "pattern": "^(consumer|broker|registry|agency|aa-[0-9]+)$"
+          },
+          "mode": {
+            "enum": [
+              "all_matching",
+              "required_only",
+              "info_answer"
+            ]
+          },
+          "reason": {
+            "enum": [
+              "submission",
+              "identifier_added",
+              "identifier_confirmed",
+              "sharing_changed",
+              "held_released",
+              "broker_registered",
+              "broker_included",
+              "info_answer",
+              "access_request",
+              "correction_request"
+            ]
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "broker_id",
+          "identifier_ids",
+          "target",
+          "actor",
+          "mode",
+          "reason",
+          "cause"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^hushgrove-[0-9a-f]{8}$"
+          },
+          "type": {
+            "enum": [
+              "identifier_confirmation",
+              "broker_answer",
+              "info_requested",
+              "broker_added",
+              "recheck_deleted",
+              "party_request",
+              "complaint_update"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "object_type": {
+            "enum": [
+              "identifier",
+              "deletion_item",
+              "access_request",
+              "correction_request",
+              "agent_request",
+              "complaint"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "at",
+          "object_type",
+          "object_id",
+          "seq",
+          "title",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "counters": {
+      "type": "object",
+      "properties": {
+        "va": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "idf": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "del": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ar": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cr": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "aa": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dsc": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "va",
+        "idf",
+        "del",
+        "ar",
+        "cr",
+        "cp",
+        "aa",
+        "dsc"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "agency",
+    "policy",
+    "account",
+    "verification_attempts",
+    "identifiers",
+    "brokers",
+    "deletion",
+    "items",
+    "requests",
+    "complaints",
+    "authorizations",
+    "agent_requests",
+    "disclosures",
+    "notices",
+    "counters"
+  ],
+  "additionalProperties": false
+}

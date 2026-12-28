@@ -1,0 +1,26 @@
+{
+  "name": "@pale/app-hushgrove",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/business.test.cjs",
+    "test:mcp": "node --test tests/mcp.integration.cjs",
+    "test:mail": "node --test tests/mail.integration.cjs",
+    "test:web": "node --test tests/web.integration.cjs",
+    "test:browser": "node tests/web.browser.cjs",
+    "example": "node examples/run.cjs",
+    "gui": "node dev/serve.cjs",
+    "contracts": "node dev/contracts.cjs",
+    "contracts:check": "node dev/contracts.cjs --check",
+    "fixtures": "node scripts/build-fixtures.cjs",
+    "fixtures:check": "node scripts/build-fixtures.cjs --check",
+    "dataset": "node scripts/generate-dataset.cjs && node scripts/coverage.cjs",
+    "dataset:check": "node scripts/generate-dataset.cjs --check && node scripts/coverage.cjs --check",
+    "coverage": "node scripts/coverage.cjs",
+    "evidence": "HUSHGROVE_EVIDENCE=1 node --test tests/mail.integration.cjs tests/mcp.integration.cjs"
+  }
+}

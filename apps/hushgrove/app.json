@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "app_id": "hushgrove",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:hushgrove"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "data/evaluation/nell/seed.json",
+    "binding": "data/evaluation/nell/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "hushgrove.identifier.confirmed",
+    "hushgrove.registry.changed",
+    "hushgrove.broker.responded",
+    "hushgrove.broker.rechecked",
+    "hushgrove.agent.request_received",
+    "hushgrove.complaint.updated"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "reviewer bridge",
+    "real_delivery": false
+  },
+  "limitations": [
+    "The web GUI is served by the public Web Host over its Agent MCP bridge; no Infra operation is reachable from the page.",
+    "Notices are recorded and exposed through hushgrove.outbound; infra/sender.cjs is the host-side step that publishes them to Mail, and a runner must call it.",
+    "Brokers, agency staff and authorized parties are outside actors whose actions arrive only as Infra events."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
