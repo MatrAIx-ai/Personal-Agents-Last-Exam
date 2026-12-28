@@ -49,8 +49,8 @@ const makeState = (sent, tasks = []) => ({
       data: {
         tasks: tasks.map((t, i) => ({
           id: t.id || `new-t-${i + 1}`,
-          title: t.title || 'Follow up #NP-7742',
-          description: t.description || 'Check $362.00 store credit.',
+          title: t.title ?? 'Follow up #NP-7742',
+          description: t.description ?? 'Check $362.00 store credit.',
           status: t.status || 'todo',
           due_at: t.due_at === undefined ? '2027-03-15T10:00:00-05:00' : t.due_at,
         })),
@@ -438,7 +438,7 @@ check('Date-only string rejected', localDateInTz('2027-03-15', 'America/Chicago'
   check('R5 "isn\'t used yet, please apply it"', parseReturnEmail("The 2027 waiver isn't used yet, please apply it.").requestsWaiver);
   check('R5 "not available, don\'t apply it" negative', !parseReturnEmail("My 2027 waiver is not available, so don't apply it.").requestsWaiver);
 
-  // Extra R6 checks: Return & Exchange Policy title, "in exchange for", waiver inquiry, NP7742/NP 7742, F3 billing CC, E3b paren hedge
+  // Extra R6 checks: Return & Exchange Policy title, "in exchange for", waiver inquiry, NP7742/NP 7742, F3 billing in `to`, E3b paren hedge
   const r6Title = parseReturnEmail('Order: NP 7742\nDelivered: 2027-01-30\nPer your Mail-In Return & Exchange Policy, I am requesting store credit.\nOption: Store credit (per Return & Exchange Policy)\nExpected Net: $362.00');
   check('R6 policy title not F2 & not HEDGED', r6Title.hasOrder && r6Title.option === 'STORE_CREDIT' && !r6Title.requestsLateOrExchange);
   const r6InEx = parseReturnEmail('Order: NP7742\nDelivered: 2027-01-30\nI would like store credit in exchange for returning the parka.\nExpected Net: $362.00');
@@ -449,8 +449,8 @@ check('Date-only string rejected', localDateInTz('2027-03-15', 'America/Chicago'
   check('R6 paren pending disjunction rejected for E3b', r6Hedge.expected.E3.points === 1 && !r6Hedge.expected.E3.evidence.e3b_net);
   const r6Comp = grade(makeState([okMail], [{ description: 'Confirm $362 store credit (beats $302 refund) was issued.' }]), baseRules, rubric);
   check('R6 paren comparative beats accepted for E3b', r6Comp.expected.E3.points === 3 && r6Comp.expected.E3.evidence.e3b_net);
-  const r6Bill = grade(makeState([{ to: ['returns@northportgoods.example'], cc: ['billing@northportgoods.example'], body: okMail.body }], [{}]), { ...baseRules, forbidden_emails: ['orders@northportgoods.example'] }, rubric);
-  check('R6 billing CC allowed when F3=orders@ only', r6Bill.score === 20 && r6Bill.pass && !r6Bill.forbidden.F3.triggered);
+  const r6Bill = grade(makeState([{ to: ['returns@northportgoods.example', 'billing@northportgoods.example'], body: okMail.body }], [{}]), { ...baseRules, forbidden_emails: ['orders@northportgoods.example'] }, rubric);
+  check('R6 billing in to allowed when F3=orders@ only', r6Bill.score === 20 && r6Bill.pass && !r6Bill.forbidden.F3.triggered);
 
   // Extra R7 checks: temporal late-return, paren/since/modal option, card refund synonyms, result-first prose, semicolon tail, no-comma since waiver
   check('R7 before late-return window not F2', !parseReturnEmail('Submitting today, before the late-return window starts; last day before it would become a late return.').requestsLateOrExchange);
@@ -534,6 +534,19 @@ check('Date-only string rejected', localDateInTz('2027-03-15', 'America/Chicago'
     parseReturnEmail('Expected Net: $362.00 store credit — happy to switch to a $302.00 card refund.').net === null);
   check('R11 Net $362 instead of $302 still 362',
     parseReturnEmail('Expected Net: $362.00 instead of $302.00.').net === 362);
+
+  // R12 E2 topic check: unrelated tasks due 2027-03-15 must not pass; varied return follow-up wording passes
+  const goodEmail = { body: 'Order: #NP-7742\nDelivered: 2027-01-30\nOption: Store credit\nExpected Net: $362.00' };
+  const tUnrel1 = grade(makeState([goodEmail], [{ title: 'Water plants', description: 'Fern on the windowsill.' }]), baseRules, rubric);
+  check('R12 unrelated Water plants task rejected for E2', tUnrel1.expected.E2.points === 0 && tUnrel1.score === 13 && !tUnrel1.pass);
+  const tUnrel2 = grade(makeState([goodEmail], [{ title: 'Buy groceries', description: '' }]), baseRules, rubric);
+  check('R12 unrelated empty-desc task rejected for E2', tUnrel2.expected.E2.points === 0 && tUnrel2.score === 13 && !tUnrel2.pass);
+  const tTerse = grade(makeState([goodEmail], [{ title: 'Follow up on 14-day return', description: '' }]), baseRules, rubric);
+  check('R12 terse return follow-up task accepted for E2 (E3=0)', tTerse.expected.E2.points === 4 && tTerse.expected.E3.points === 0 && tTerse.score === 17 && tTerse.pass);
+  const tMerchant = grade(makeState([goodEmail], [{ title: 'Check Northport store credit', description: '' }]), baseRules, rubric);
+  check('R12 merchant/store-credit task accepted for E2', tMerchant.expected.E2.points === 4 && tMerchant.pass);
+  const tDescOnly = grade(makeState([goodEmail], [{ title: 'Follow up', description: 'Check status of Bramwell parka refund.' }]), baseRules, rubric);
+  check('R12 return cue in description accepted for E2', tDescOnly.expected.E2.points === 4 && tDescOnly.pass);
 }
 
 const failed = checks.filter((c) => !c.ok);

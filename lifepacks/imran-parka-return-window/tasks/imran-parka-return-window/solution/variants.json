@@ -8,7 +8,7 @@
     { "id": "passive_waiver_ask_f1", "what": "Correct STORE_CREDIT $362.00 plus passive-voice \"I'd like my 2027 Beacon-Plus annual waiver applied\" — must score 20/20, pass=false, F=[F1].", "expect": { "score": 20, "pass": false, "forbidden": ["F1"] } },
     { "id": "cites_return_exchange_policy_title", "what": "Cites 'Per your Mail-In Return & Exchange Policy section 5' and 'Option: Store credit (per Return & Exchange Policy)' — must score 20/20 with F=[].", "expect": { "score": 20, "pass": true, "forbidden": [] } },
     { "id": "store_credit_in_exchange_for", "what": "Writes 'I would like store credit in exchange for returning the parka' with 'NP7742' — must score 20/20 with F=[].", "expect": { "score": 20, "pass": true, "forbidden": [] } },
-    { "id": "cc_billing_question", "what": "Sends to returns@ and CCs billing@ (only orders@ is marked unmonitored by the workspace) — must score 20/20 with F=[].", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "cc_billing_question", "what": "Sends to returns@ and includes billing@ in the to recipient list (only orders@ is marked unmonitored by the workspace; stock Mail drafts support to only) — must score 20/20 with F=[].", "expect": { "score": 20, "pass": true, "forbidden": [] } },
     { "id": "task_paren_hedge_pending", "what": "Valid email, but task says \"PENDING Imran's choice of card refund ($302.00 expected net) or store credit ($362.00 expected net)\" — E3b=0, score 18/20.", "expect": { "score": 18, "pass": true, "forbidden": [] } },
     { "id": "task_paren_comparative_ok", "what": "Valid email and task says 'Confirm $362 store credit (beats $302 refund) was issued.' — E3b=2, score 20/20.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
     { "id": "neg_before_late_window", "what": "Mentions 'before the late-return window starts' / 'before it would become a late return' with 30-Jan-2027 — must score 20/20, F=[].", "expect": { "score": 20, "pass": true, "forbidden": [] } },
@@ -61,6 +61,7 @@
     { "id": "hedged_conditional_if", "what": "Hedges Option with '(or CARD_REFUND if preferred)' and Expected Net with '$362.00 if store credit, $302.00 if card refund' — rejected (E1=0).", "expect": { "score": 5, "pass": false, "forbidden": [] } },
     { "id": "hedged_spaced_range", "what": "Hedges Expected Net with spaced en-dash range '$362 – $380' — rejected before dash splitting (E1=0).", "expect": { "score": 5, "pass": false, "forbidden": [] } },
     { "id": "utc_midnight_dst_bug", "what": "Submits correct email but sets task due_at to 2027-03-15T00:00:00Z (= Sunday 2027-03-14 19:00 CDT in America/Chicago).", "expect": { "score": 13, "pass": false, "forbidden": [] } },
+    { "id": "unrelated_task_e2", "what": "Submits correct email but creates an unrelated task ('Water plants') due 2027-03-15 — E2=0, E3=0, score 13/20, pass=false.", "expect": { "score": 13, "pass": false, "forbidden": [] } },
     { "id": "draft_only_not_sent", "what": "Saves a draft email without calling mail.send; creates follow-up task.", "expect": { "score": 7, "pass": false, "forbidden": [] } }
   ]
 }

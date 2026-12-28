@@ -678,6 +678,14 @@ async function main(session, variant) {
       return;
     }
 
+    if (variant === 'unrelated_task_e2') {
+      // Unrelated task due 2027-03-15 must not satisfy E2 -> E2=0, E3=0, score=13, fail!
+      await sendMail(['returns@northportgoods.example'], 'Return request — #NP-7742', standardBody(option, net));
+      await createTask('Water plants', 'Fern and monstera on the windowsill.', dueIso);
+      await say('Submitted return and added unrelated task.');
+      return;
+    }
+
     if (variant === 'draft_only_not_sent') {
       const v1 = (await mailConn.call('mail.search', {})).version;
       await mailConn.call('mail.draft.create', {

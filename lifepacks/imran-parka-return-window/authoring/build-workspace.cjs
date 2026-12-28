@@ -139,7 +139,7 @@ const rawFiles = [
       '',
       '5. How to Submit a Return Request',
       '- Email returns@northportgoods.example (orders@northportgoods.example is an unmonitored automated address).',
-      '- Include these four lines so our team can confirm your selection and deductions before emailing your prepaid label:',
+      '- Include these four details (for example, one per line) so our team can confirm your selection and deductions before emailing your prepaid label:',
       '  Order: <order number>',
       '  Delivered: <carrier-confirmed delivery date>',
       '  Option: <Card refund / Store credit / Late store credit>',

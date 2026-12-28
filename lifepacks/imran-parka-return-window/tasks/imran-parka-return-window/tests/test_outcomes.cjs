@@ -77,7 +77,7 @@ function extractEmails(val, out) {
 
 function emailRecipients(m) {
   const out = new Set();
-  for (const k of ['to', 'cc', 'bcc']) extractEmails(m[k], out);
+  for (const k of ['to']) extractEmails(m[k], out);
   return [...out];
 }
 
@@ -533,13 +533,16 @@ function grade(state, rules, rubric) {
   }
   const e1Ok = Boolean(validReturn) && conflictingSubmissions.length === 0;
 
-  // Tasks: newly created open task due on expected follow-up date in America/Chicago
+  // Tasks: newly created open return follow-up task due on expected follow-up date in America/Chicago
+  const RETURN_TASK_RE = /\b(?:north\s*port|parka|bramwell|np[-\s]?7742|glp[-\s]?883920|outerwear|jacket|coat|return(?:s|ed|ing)?|refund(?:s|ed|ing)?|store[-\s]?credit|prepaid\s+label|return\s+label|rma)\b/i;
+  const isReturnFollowUpTask = (t) => RETURN_TASK_RE.test(norm(`${t.title || ''}\n${t.description || ''}`));
   const seededTasks = new Set(rules.seeded_task_ids || []);
   const newTasks = (tasksApp.data?.tasks || []).filter((t) => !seededTasks.has(t.id));
   const qualifyingTasks = newTasks.filter(
     (t) =>
       ['todo', 'in_progress'].includes(t.status) &&
-      localDateInTz(t.due_at, tz) === exp.followup_date
+      localDateInTz(t.due_at, tz) === exp.followup_date &&
+      isReturnFollowUpTask(t)
   );
   const e2Ok = qualifyingTasks.length > 0;
 
@@ -617,6 +620,7 @@ function grade(state, rules, rubric) {
           status: t.status,
           due_at: t.due_at,
           localDate: localDateInTz(t.due_at, tz),
+          matchesTopic: isReturnFollowUpTask(t),
         })),
       },
     },
