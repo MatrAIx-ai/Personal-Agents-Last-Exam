@@ -53,7 +53,16 @@ function plural(n, singular, pluralForm = singular + 's') {
 }
 
 function normalizeTagSlug(label) {
-  return String(label || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  return String(label || '').trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
+}
+
+function isNetworkError(err) {
+  return Boolean(err && (err.code === 'network_error' || err instanceof TypeError || /failed to fetch|networkerror|load failed|fetch failed/i.test(String(err.message || ''))));
+}
+
+function friendlyErrorText(err) {
+  if (isNetworkError(err)) return 'Cannot connect to QuestShelf. Check your connection and try again.';
+  return err?.message || String(err);
 }
 
 function humanDate(iso) {
@@ -196,12 +205,23 @@ async function startQuestShelf() {
   };
 
   async function request(url, method = 'GET', payload) {
-    const r = await fetch(url, {
-      method,
-      headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf } : {},
-      ...(method === 'POST' ? { body: JSON.stringify(payload) } : {}),
-    });
-    const out = await r.json();
+    let r;
+    try {
+      r = await fetch(url, {
+        method,
+        headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': csrf } : {},
+        ...(method === 'POST' ? { body: JSON.stringify(payload) } : {}),
+      });
+    } catch (_) {
+      throw Object.assign(Error('Cannot connect to QuestShelf. Check your connection and try again.'), { code: 'network_error' });
+    }
+    let out;
+    try {
+      out = await r.json();
+    } catch (_) {
+      if (!r.ok) throw Object.assign(Error('QuestShelf could not complete the request (HTTP ' + r.status + ').'), { code: 'http_' + r.status });
+      throw Object.assign(Error('QuestShelf returned an unreadable response.'), { code: 'invalid_response' });
+    }
     if (!r.ok) throw Object.assign(Error(out.error || 'Request failed'), { code: 'http_' + r.status });
     return out;
   }
@@ -211,10 +231,17 @@ async function startQuestShelf() {
     if (!['ok', 'committed', 'ready'].includes(r.status)) {
       let msg = r.message || '';
       if (/inputSchema|additionalProperties|does not match/i.test(msg)) {
-        msg = 'Please check the entered values and try again.';
+        if (/hours_logged/i.test(msg)) msg = 'Total hours logged must be between 0 and 5000.';
+        else if (/max_hours/i.test(msg)) msg = 'Max completion hours must be between 1 and 500.';
+        else if (/muted_tags/i.test(msg)) msg = 'Muted tags must have at most 40 tags, each 60 characters or fewer.';
+        else if (/min_hud_font_pt/i.test(msg)) msg = 'Minimum HUD font size must be between 6 and 36 pt.';
+        else if (/max_session_minutes/i.test(msg)) msg = 'Max session length must be between 10 and 480 minutes.';
+        else if (/rating/i.test(msg)) msg = 'Rating must be between 0 and 10.';
+        else if (/note/i.test(msg)) msg = 'Note is too long; please shorten it and try again.';
+        else msg = 'Please check the entered values and try again.';
       }
       const friendly = {
-        stale_version: 'Library changed in another session. Close this dialog and click Refresh before retrying.',
+        stale_version: 'Library changed in another session. Your entered values are kept below; review them and save again.',
         permission_denied: 'This action is currently read-only.',
         invalid_arguments: msg || 'Please check your inputs and try again.',
         conflict: msg || 'An open poll already exists or this ID is already in use.',
@@ -297,25 +324,95 @@ async function startQuestShelf() {
 
   // Persistent chrome
   const statusEl = el('p', { role: 'status', 'aria-live': 'polite', id: 'status', tabindex: '-1' }, 'Connecting to QuestShelf…');
+  const toastEl = el('div', { class: 'qs-toast', role: 'status', 'aria-live': 'polite', hidden: true });
+  let toastTimer = null;
+  function showToast(msg, isError = false) {
+    clearTimeout(toastTimer);
+    if (!msg) {
+      toastEl.hidden = true;
+      toastEl.textContent = '';
+      delete toastEl.dataset.error;
+      return;
+    }
+    toastEl.textContent = msg;
+    if (isError) toastEl.dataset.error = 'true';
+    else delete toastEl.dataset.error;
+    toastEl.hidden = false;
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 4500);
+  }
   const searchInput = el('input', {
     type: 'search',
     class: 'top-search',
     placeholder: 'Search games, genres, or tags…',
     'aria-label': 'Search games',
   });
+  const prefsBtn = el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreferencesDialog() }, 'Preferences');
+  const refreshBtn = el('button', { type: 'button', class: 'btn btn-sm', onclick: () => refreshAll({ flash: 'Refreshed QuestShelf.' }).catch(err => showError(err, { toast: true })) }, 'Refresh');
   const topNavEl = el('nav', { class: 'top-nav', 'aria-label': 'Primary navigation' });
   const headerControlsEl = el('div', { class: 'header-controls' });
   const mainEl = el('main', { class: 'page-main', id: 'page-main' });
 
+  // Guard against double-tap / double-click landing inside a newly opened modal or on underlying page links right after closing.
+  let lastPointer = { x: -1, y: -1, t: 0 };
+  let modalOpenPos = null;
+  let modalInteracted = false;
+  let modalClosePos = null;
+  const nearPoint = (ev, pt) => pt && pt.x >= 0 && Math.hypot((ev.clientX || 0) - pt.x, (ev.clientY || 0) - pt.y) < 64;
+  const isPointerClick = ev => ev.detail > 0 || Boolean(ev.isTrusted && ev.pointerType);
+  document.addEventListener('pointerdown', ev => {
+    lastPointer = { x: ev.clientX, y: ev.clientY, t: performance.now() };
+  }, true);
+  document.addEventListener('mousedown', ev => {
+    lastPointer = { x: ev.clientX, y: ev.clientY, t: performance.now() };
+  }, true);
+  document.addEventListener('touchstart', ev => {
+    const t = ev.touches?.[0];
+    if (t) lastPointer = { x: t.clientX, y: t.clientY, t: performance.now() };
+  }, { capture: true, passive: true });
+
   const dialog = el('dialog', { 'aria-label': 'QuestShelf dialog' });
-  const form = el('form', {});
+  const form = el('form', { novalidate: true });
   const formTitle = el('h2', {});
   const fieldsEl = el('div', { class: 'fields' });
   const formErrorEl = el('p', { role: 'alert', class: 'form-error' });
-  const cancelBtn = el('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, 'Cancel');
+  const cancelBtn = el('button', { type: 'button', class: 'btn', onclick: () => closeModalSafely() }, 'Cancel');
   const submitBtn = el('button', { type: 'submit', class: 'btn btn-pink' }, 'Save');
   form.append(formTitle, fieldsEl, formErrorEl, el('div', { class: 'form-actions' }, cancelBtn, submitBtn));
   dialog.append(form);
+  dialog.addEventListener('input', () => { modalInteracted = true; }, true);
+  dialog.addEventListener('change', () => { modalInteracted = true; }, true);
+  dialog.addEventListener('keydown', () => { modalInteracted = true; }, true);
+
+  function closeModalSafely(tapPos = null) {
+    const now = performance.now();
+    const pos = tapPos || (lastPointer.x >= 0 ? lastPointer : null);
+    modalClosePos = pos ? { x: pos.x, y: pos.y, t: now } : null;
+    if (dialog.open) dialog.close();
+  }
+  dialog.addEventListener('close', () => {
+    const now = performance.now();
+    if (!modalClosePos || now - modalClosePos.t > 200) {
+      modalClosePos = lastPointer.x >= 0 ? { x: lastPointer.x, y: lastPointer.y, t: now } : null;
+    }
+  });
+  dialog.addEventListener('click', ev => {
+    if (isPointerClick(ev)) {
+      const now = performance.now();
+      if (!modalInteracted && modalOpenPos && now - modalOpenPos.t < 650 && nearPoint(ev, modalOpenPos)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }
+  }, true);
+  document.addEventListener('click', ev => {
+    if (isPointerClick(ev) && !dialog.contains(ev.target)) {
+      const now = performance.now();
+      if (modalClosePos && now - modalClosePos.t < 800 && nearPoint(ev, modalClosePos)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    }
+  }, true);
 
   const headerEl = el(
     'header',
@@ -340,30 +437,83 @@ async function startQuestShelf() {
     )
   );
 
-  document.querySelector('#app').replaceChildren(headerEl, mainEl, footerEl, dialog);
+  document.querySelector('#app').replaceChildren(headerEl, mainEl, footerEl, dialog, toastEl);
 
-  function showStatus(msg) {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  let navIdSeq = 0;
+  function currentNavState() {
+    const st = history.state && typeof history.state === 'object' ? history.state : {};
+    return {
+      navId: st.navId || ++navIdSeq,
+      scrollY: Number.isFinite(st.scrollY) ? st.scrollY : 0,
+      journalShown: Number.isFinite(st.journalShown) ? st.journalShown : 60,
+      excludedExpanded: Boolean(st.excludedExpanded),
+    };
+  }
+  function saveNavState(patch = {}) {
+    const next = { ...currentNavState(), ...patch };
+    try { history.replaceState(next, '', location.pathname + location.search + location.hash); } catch (_) {}
+    return next;
+  }
+  saveNavState({ scrollY: window.scrollY });
+  let scrollSaveTimer = null;
+  let suppressScrollSaveUntil = 0;
+  window.addEventListener('scroll', () => {
+    if (performance.now() < suppressScrollSaveUntil) return;
+    clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = setTimeout(() => {
+      if (performance.now() < suppressScrollSaveUntil) return;
+      saveNavState({ scrollY: window.scrollY });
+    }, 80);
+  }, { passive: true });
+
+  function showStatus(msg, { toast = false } = {}) {
     statusEl.textContent = msg;
     delete statusEl.dataset.error;
+    if (toast && msg) showToast(msg, false);
   }
-  function showError(err) {
-    statusEl.textContent = err?.message || String(err);
+  function showError(err, { toast = false } = {}) {
+    const msg = friendlyErrorText(err);
+    statusEl.textContent = msg;
     statusEl.dataset.error = 'true';
+    if (toast) showToast(msg, true);
     // Each view places the status line itself: when a view fails before it is drawn, show it here.
     if (!statusEl.isConnected) {
+      const heading = isNetworkError(err) ? 'Cannot connect to QuestShelf' : 'This page could not be shown';
       mainEl.replaceChildren(
-        el('div', { class: 'empty-box' }, el('h2', {}, 'This page could not be shown'), statusEl,
-          el('button', { type: 'button', class: 'btn btn-pink', onclick: () => navigate('/') }, 'Back to Home'))
+        el(
+          'div',
+          { class: 'empty-box' },
+          el('h2', {}, heading),
+          statusEl,
+          el(
+            'div',
+            { class: 'hero-actions' },
+            isNetworkError(err)
+              ? el('button', { type: 'button', class: 'btn btn-pink', onclick: () => showRoute().catch(showError) }, 'Try again')
+              : null,
+            el('button', { type: 'button', class: isNetworkError(err) ? 'btn' : 'btn btn-pink', onclick: () => navigate('/') }, 'Back to Home')
+          )
+        )
       );
     }
   }
 
-  function navigate(url, { replace = false, flash = null } = {}) {
-    if (replace) history.replaceState(null, '', url);
-    else if (location.pathname + location.search !== url) history.pushState(null, '', url);
+  function navigate(url, { replace = false, flash = null, fromSearch = false, focusKey = null } = {}) {
+    clearTimeout(scrollSaveTimer);
+    if (!fromSearch) clearTimeout(searchTmr);
+    if (!replace) saveNavState({ scrollY: window.scrollY });
+    suppressScrollSaveUntil = performance.now() + 250;
+    if (replace) {
+      const cur = currentNavState();
+      history.replaceState({ ...cur, scrollY: window.scrollY }, '', url);
+    } else if (location.pathname + location.search !== url) {
+      history.pushState({ navId: ++navIdSeq, scrollY: 0, journalShown: 60, excludedExpanded: false }, '', url);
+    }
     route = parseRoute();
+    const targetScrollY = replace ? null : 0;
     if (!replace) window.scrollTo(0, 0);
-    showRoute({ flash }).catch(showError);
+    showRoute({ flash, fromSearch, restoreScrollY: targetScrollY, focusKey }).catch(showError);
   }
 
   function openPreviewModal(title, entry) {
@@ -398,11 +548,12 @@ async function startQuestShelf() {
   // After a successful save the page is re-drawn, so the button that opened the dialog is gone.
   // Focus its re-drawn twin (same label), or the status line, instead of leaving focus on <body>.
   function restoreFocus(openerLabel) {
-    const twin = openerLabel ? [...mainEl.querySelectorAll('button, a')].find(b => b.textContent.trim() === openerLabel) : null;
-    (twin || statusEl).focus();
+    const twin = openerLabel ? [...mainEl.querySelectorAll('button, a'), ...headerControlsEl.querySelectorAll('button')].find(b => b.textContent.trim() === openerLabel) : null;
+    (twin || statusEl).focus({ preventScroll: true });
   }
 
   function openModal({ operation, title, submitLabel, buildFields, onSubmit }) {
+    if (dialog.open) return;
     const opener = document.activeElement;
     const openerLabel = opener && opener !== document.body ? opener.textContent.trim() : '';
     dialog.dataset.operation = operation;
@@ -412,12 +563,13 @@ async function startQuestShelf() {
     delete formErrorEl.dataset.code;
     fieldsEl.replaceChildren();
     const readValues = buildFields(fieldsEl);
-    const openedVersion = structuredClone(version);
+    let currentExpectedVersion = structuredClone(version);
     let pendingWrite = null;
 
     form.onsubmit = async ev => {
       ev.preventDefault();
       if (busy) return;
+      const submitTapPos = lastPointer.x >= 0 ? { ...lastPointer } : null;
       busy = true;
       submitBtn.disabled = true;
       formErrorEl.textContent = '';
@@ -428,17 +580,29 @@ async function startQuestShelf() {
         if (!pendingWrite || pendingWrite.sig !== sig) {
           pendingWrite = { sig, request_id: 'web-' + crypto.randomUUID() };
         }
-        await onSubmit(values, openedVersion, pendingWrite.request_id);
-        dialog.close();
+        await onSubmit(values, currentExpectedVersion, pendingWrite.request_id);
+        closeModalSafely(submitTapPos);
         restoreFocus(openerLabel);
       } catch (err) {
-        formErrorEl.textContent = err.message || String(err);
-        formErrorEl.dataset.code = err.code || 'request_failed';
+        if (err.code === 'stale_version') {
+          try {
+            await loadWorkspaceState();
+            currentExpectedVersion = structuredClone(version);
+            pendingWrite = null;
+          } catch (_) {
+            // Keep existing error if refresh itself fails offline
+          }
+        }
+        formErrorEl.textContent = friendlyErrorText(err);
+        formErrorEl.dataset.code = err.code || (isNetworkError(err) ? 'network_error' : 'request_failed');
       } finally {
         busy = false;
         submitBtn.disabled = false;
       }
     };
+    const openNow = performance.now();
+    modalInteracted = false;
+    modalOpenPos = lastPointer.x >= 0 ? { ...lastPointer, t: openNow } : null;
     dialog.showModal();
     fieldsEl.querySelector('input,textarea,select')?.focus();
   }
@@ -458,13 +622,14 @@ async function startQuestShelf() {
       navLink('Recommended', '/recommended', route.view === 'recommended')
     );
 
-    // Keep searchInput attached in place so typing at human speed never loses focus during header redraws.
+    // Keep searchInput, Preferences, and Refresh attached in place so slow typing and keyboard Refresh never lose focus.
     if (searchInput.parentNode !== headerControlsEl) headerControlsEl.prepend(searchInput);
-    for (const old of [...headerControlsEl.children]) if (old !== searchInput) old.remove();
     if (hasTool(TOOLS.prefsUpdate)) {
-      headerControlsEl.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => openPreferencesDialog() }, 'Preferences'));
+      if (prefsBtn.parentNode !== headerControlsEl) headerControlsEl.append(prefsBtn);
+    } else if (prefsBtn.parentNode === headerControlsEl) {
+      prefsBtn.remove();
     }
-    headerControlsEl.append(el('button', { type: 'button', class: 'btn btn-sm', onclick: () => refreshAll().catch(showError) }, 'Refresh'));
+    if (refreshBtn.parentNode !== headerControlsEl) headerControlsEl.append(refreshBtn);
   }
 
   function buildCoverCard(g, coverJobs) {
@@ -517,7 +682,7 @@ async function startQuestShelf() {
   }
 
   // ─── VIEW 1: Backloggd-style Home Page (/) ──────────────────────────────
-  async function renderHomeView(ticket) {
+  async function renderHomeView(ticket, onDomReady = null) {
     document.title = 'QuestShelf · Video Game Collection & Play Tracker';
     const totalLogs = shelves.reduce((n, s) => n + (s.play_history ? s.play_history.length : 1), 0);
     const ratedCount = shelves.filter(s => s.rating != null).length;
@@ -613,15 +778,15 @@ async function startQuestShelf() {
       coverGrid,
       highlights
     );
-
+    onDomReady?.();
     await hydrateCovers(coverJobs, ticket);
     return plural(games.length, 'game') + ' · ' + shelves.length + ' in library · ' + plural(openPolls.length, 'active poll');
   }
 
   // ─── VIEW 2: Full Library & Shelf Browser (/library) ─────────────────────
-  async function renderLibraryView(ticket) {
+  async function renderLibraryView(ticket, { fromSearch = false, onDomReady = null } = {}) {
     document.title = 'Game Library · QuestShelf';
-    if (document.activeElement !== searchInput) searchInput.value = route.q || '';
+    if (!fromSearch) searchInput.value = route.q || '';
     const q = (route.q || '').trim().toLowerCase();
     const shelfById = new Map(shelves.map(s => [s.game_id, s]));
 
@@ -643,12 +808,14 @@ async function startQuestShelf() {
     const statusTabs = el('div', { class: 'pill-row' });
     for (const [sid, slabel] of [['all', 'All Games'], ['backlog', 'Backlog'], ['playing', 'Playing'], ['completed', 'Completed'], ['dropped', 'Dropped']]) {
       const cnt = sid === 'all' ? games.length : shelves.filter(s => s.status === sid).length;
+      const focusKey = 'lib-status-' + sid;
       statusTabs.append(
         el('button', {
           type: 'button',
           class: 'filter-tab',
+          'data-focus-key': focusKey,
           'aria-pressed': String((route.status || 'all') === sid),
-          onclick: () => navigate(libraryUrl({ ...route, status: sid })),
+          onclick: () => navigate(libraryUrl({ ...route, status: sid }), { focusKey }),
         }, slabel + ' (' + cnt + ')')
       );
     }
@@ -658,16 +825,19 @@ async function startQuestShelf() {
       el('button', {
         type: 'button',
         class: 'btn btn-sm',
+        'data-focus-key': 'lib-plat-all',
         'aria-pressed': String(!route.platform),
-        onclick: () => navigate(libraryUrl({ ...route, platform: '' })),
+        onclick: () => navigate(libraryUrl({ ...route, platform: '' }), { focusKey: 'lib-plat-all' }),
       }, 'All Platforms')
     );
     for (const [pid, plabel] of Object.entries(PLATFORM_LABELS)) {
+      const focusKey = 'lib-plat-' + pid;
       platTabs.append(
         el('button', {
           type: 'button',
           class: 'btn btn-sm' + (route.platform === pid ? ' btn-pink' : ''),
-          onclick: () => navigate(libraryUrl({ ...route, platform: pid })),
+          'data-focus-key': focusKey,
+          onclick: () => navigate(libraryUrl({ ...route, platform: pid }), { focusKey }),
         }, plabel)
       );
     }
@@ -683,29 +853,48 @@ async function startQuestShelf() {
       el('div', { class: 'section-bar' }, el('small', {}, shown.length > 60 ? 'Showing first 60 of ' + shown.length + ' matches — refine search or platform to narrow down.' : plural(shown.length, 'game'))),
       shown.length ? grid : el('div', { class: 'panel-card' }, el('h3', {}, 'No matching games'), el('p', {}, 'Clear search or platform filters to view your library.'), el('button', { type: 'button', class: 'btn btn-pink', onclick: () => navigate('/library') }, 'Reset filters'))
     );
-
+    onDomReady?.();
     await hydrateCovers(coverJobs, ticket);
     return 'Showing ' + plural(shown.length, 'game') + '.';
   }
 
   // ─── VIEW 3: Game Detail + Playtime Estimates (/games/:id) ──────────────
-  async function renderGameDetailView(ticket) {
+  async function renderGameDetailView(ticket, onDomReady = null) {
     let res;
     try {
       res = await call(TOOLS.gameGet, { game_id: route.gameId });
     } catch (err) {
       if (ticket !== renderTicket) return;
-      document.title = 'Game Not Found · QuestShelf';
-      mainEl.replaceChildren(
-        el('div', { class: 'status-row' }, statusEl, el('span', {}, 'Not found')),
-        el(
-          'section',
-          { class: 'panel-card' },
-          el('h1', {}, 'Game not found'),
-          el('p', {}, 'We could not find a game matching “' + route.gameId + '” in your library or catalog.'),
-          el('div', { class: 'hero-actions' }, el('a', { href: '/library', class: 'btn btn-pink', onclick: ev => { ev.preventDefault(); navigate('/library'); } }, '← Back to library'))
-        )
-      );
+      if (err.code === 'not_found') {
+        document.title = 'Game Not Found · QuestShelf';
+        mainEl.replaceChildren(
+          el('div', { class: 'status-row' }, statusEl, el('span', {}, 'Not found')),
+          el(
+            'section',
+            { class: 'panel-card' },
+            el('h1', {}, 'Game not found'),
+            el('p', {}, 'We could not find a game matching “' + route.gameId + '” in your library or catalog.'),
+            el('div', { class: 'hero-actions' }, el('a', { href: '/library', class: 'btn btn-pink', onclick: ev => { ev.preventDefault(); navigate('/library'); } }, '← Back to library'))
+          )
+        );
+      } else {
+        document.title = (isNetworkError(err) ? 'Connection Unavailable' : 'Unable to Load Game') + ' · QuestShelf';
+        mainEl.replaceChildren(
+          el('div', { class: 'status-row' }, statusEl, el('span', {}, isNetworkError(err) ? 'Offline' : 'Error')),
+          el(
+            'section',
+            { class: 'panel-card' },
+            el('h1', {}, isNetworkError(err) ? 'Cannot connect to QuestShelf' : 'This game could not be loaded'),
+            el('p', {}, friendlyErrorText(err)),
+            el(
+              'div',
+              { class: 'hero-actions' },
+              el('button', { type: 'button', class: 'btn btn-pink', onclick: () => showRoute().catch(showError) }, 'Try again'),
+              el('a', { href: '/library', class: 'btn', onclick: ev => { ev.preventDefault(); navigate('/library'); } }, '← Back to library')
+            )
+          )
+        );
+      }
       showError(err);
       return null;
     }
@@ -887,6 +1076,7 @@ async function startQuestShelf() {
       backdropSlot,
       el('div', { class: 'game-layout' }, leftCol, rightCol)
     );
+    onDomReady?.();
 
     // Load cover PNG via authorized questshelf.asset.read
     const entry = await loadCoverAsset(g);
@@ -907,7 +1097,7 @@ async function startQuestShelf() {
   }
 
   // ─── VIEW 4: Play Log Journal (/journal — matches Backloggd Reviews) ────
-  async function renderJournalView(ticket) {
+  async function renderJournalView(ticket, onDomReady = null) {
     document.title = 'Play Log & Reviews · QuestShelf';
     const entries = [];
     for (const s of shelves) {
@@ -923,12 +1113,14 @@ async function startQuestShelf() {
 
     const tabs = el('div', { class: 'pill-row' });
     for (const [sid, slabel] of [['all', 'All Entries'], ['playing', 'Playing'], ['completed', 'Completed'], ['dropped', 'Dropped'], ['backlog', 'Backlog']]) {
+      const focusKey = 'journal-status-' + sid;
       tabs.append(
         el('button', {
           type: 'button',
           class: 'filter-tab',
+          'data-focus-key': focusKey,
           'aria-pressed': String((route.status || 'all') === sid),
-          onclick: () => navigate(sid === 'all' ? '/journal' : '/journal?status=' + sid),
+          onclick: () => navigate(sid === 'all' ? '/journal' : '/journal?status=' + sid, { focusKey }),
         }, slabel)
       );
     }
@@ -956,7 +1148,8 @@ async function startQuestShelf() {
       );
     };
     const PAGE_SIZE = 60;
-    entries.slice(0, PAGE_SIZE).forEach(addRow);
+    const initialShown = Math.max(PAGE_SIZE, currentNavState().journalShown || PAGE_SIZE);
+    entries.slice(0, initialShown).forEach(addRow);
     const moreText = el('small', {});
     const moreBar = el('div', { class: 'section-bar' }, moreText, el('button', {
       type: 'button',
@@ -965,6 +1158,7 @@ async function startQuestShelf() {
         const from = listEl.children.length;
         coverJobs.length = 0;
         entries.slice(from, from + PAGE_SIZE).forEach(addRow);
+        saveNavState({ journalShown: listEl.children.length, scrollY: window.scrollY });
         updateMore();
         listEl.children[from]?.querySelector('a')?.focus();
         hydrateCovers(coverJobs, ticket).catch(showError);
@@ -982,12 +1176,13 @@ async function startQuestShelf() {
       entries.length ? listEl : el('div', { class: 'panel-card' }, el('p', {}, 'No play log entries match this filter.')),
       moreBar
     );
+    onDomReady?.();
     await hydrateCovers(coverJobs, ticket);
     return 'Showing ' + plural(entries.length, 'journal entry', 'journal entries') + '.';
   }
 
   // ─── VIEW 5: Friends & Game-Night Polls (/polls & /polls/:id) ────────────
-  async function renderPollsView(ticket) {
+  async function renderPollsView(ticket, onDomReady = null) {
     document.title = 'Friends & Game-Night Polls · QuestShelf';
     const sortedPolls = polls
       .map((p, idx) => ({ p, idx }))
@@ -1115,6 +1310,7 @@ async function startQuestShelf() {
       el('div', { class: 'section-bar' }, el('h2', {}, 'Friends & Game-Night Polls'), topBarRight),
       el('div', { class: 'poll-grid' }, listCol, detailCol)
     );
+    onDomReady?.();
     await hydrateCovers(coverJobs, ticket);
     if (missingRequestedPoll) {
       showError(Error('Poll “' + route.pollId + '” was not found.'));
@@ -1124,7 +1320,7 @@ async function startQuestShelf() {
   }
 
   // ─── VIEW 6: Personalized Recommendations (/recommended) ────────────────
-  async function renderRecommendedView(ticket) {
+  async function renderRecommendedView(ticket, onDomReady = null) {
     document.title = 'Recommended Games · QuestShelf';
     const args = { pool: route.pool || 'backlog', limit: 12, include_excluded: true };
     if (route.platform) args.platform = route.platform;
@@ -1189,14 +1385,16 @@ async function startQuestShelf() {
       }
     };
     const EXCLUDED_FIRST = 20;
-    addExcluded(excluded.slice(0, EXCLUDED_FIRST));
-    if (excluded.length > EXCLUDED_FIRST) {
+    const expandExcluded = currentNavState().excludedExpanded;
+    addExcluded(expandExcluded ? excluded : excluded.slice(0, EXCLUDED_FIRST));
+    if (!expandExcluded && excluded.length > EXCLUDED_FIRST) {
       const allBtn = el('button', {
         type: 'button',
         class: 'btn btn-sm',
         onclick: () => {
           allBtn.remove();
           addExcluded(excluded.slice(EXCLUDED_FIRST));
+          saveNavState({ excludedExpanded: true, scrollY: window.scrollY });
         },
       }, 'Show all ' + excluded.length + ' excluded games');
       exclList.append(allBtn);
@@ -1214,6 +1412,7 @@ async function startQuestShelf() {
       el('div', { class: 'section-bar' }, el('h2', {}, 'Excluded by your preferences & drop reasons (' + excluded.length + ')')),
       excluded.length ? exclList : el('div', { class: 'panel-card' }, el('p', {}, 'No games were excluded under your active preferences.'))
     );
+    onDomReady?.();
     await hydrateCovers(coverJobs, ticket);
     return 'Ranked ' + plural(recs.length, 'recommendation') + '.';
   }
@@ -1233,7 +1432,7 @@ async function startQuestShelf() {
           opt.selected = existing?.owned_platforms ? existing.owned_platforms.includes(p) : p === game.platforms[0];
           platSel.append(opt);
         }
-        const hrsIn = el('input', { type: 'number', min: '0', step: 'any', required: true, 'data-field': 'hours_logged', value: String(existing?.hours_logged ?? 0) });
+        const hrsIn = el('input', { type: 'number', min: '0', max: '5000', step: 'any', required: true, 'data-field': 'hours_logged', value: String(existing?.hours_logged ?? 0) });
         const ratingIn = el('input', { type: 'number', min: '0', max: '10', step: 'any', placeholder: 'Optional (0–10)', 'data-field': 'rating', value: existing?.rating ?? '' });
         const dropSel = el('select', { 'data-field': 'drop_reasons', multiple: true });
         for (const [k, v] of Object.entries(REASON_LABELS)) {
@@ -1271,13 +1470,16 @@ async function startQuestShelf() {
         return () => {
           const plats = [...platSel.selectedOptions].map(o => o.value);
           const parsedHours = Number(hrsIn.value);
-          if (hrsIn.value.trim() === '' || !Number.isFinite(parsedHours) || parsedHours < 0) {
-            throw Object.assign(Error('Please enter a valid non-negative number of hours.'), { code: 'invalid_arguments' });
+          if (hrsIn.value.trim() === '' || !Number.isFinite(parsedHours) || parsedHours < 0 || parsedHours > 5000) {
+            throw Object.assign(Error('Total hours logged must be between 0 and 5000.'), { code: 'invalid_arguments' });
           }
           const ratingRaw = ratingIn.value.trim();
           const parsedRating = ratingRaw === '' ? null : Number(ratingRaw);
           if (parsedRating !== null && (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 10)) {
             throw Object.assign(Error('Rating must be between 0 and 10.'), { code: 'invalid_arguments' });
+          }
+          if (noteIn.value.length > 400) {
+            throw Object.assign(Error('Play log note must be 400 characters or fewer.'), { code: 'invalid_arguments' });
           }
           return {
             game_id: game.id,
@@ -1329,13 +1531,41 @@ async function startQuestShelf() {
           el('label', { class: 'field' }, el('span', {}, 'Muted tags'), mutedIn),
           el('label', { class: 'field' }, el('span', {}, 'Minimum readable handheld HUD font (pt)'), fontIn)
         );
-        return () => ({
-          preferred_platforms: [...platSel.selectedOptions].map(o => o.value),
-          avoid_reasons: [...avoidSel.selectedOptions].map(o => o.value),
-          muted_tags: [...new Set(mutedIn.value.split(',').map(normalizeTagSlug).filter(Boolean))],
-          not_interested: prefs?.not_interested || [],
-          min_hud_font_pt: fontIn.value.trim() === '' ? null : Number(fontIn.value),
-        });
+        return () => {
+          const rawSegments = mutedIn.value.split(',');
+          const tags = [];
+          const seen = new Set();
+          for (const seg of rawSegments) {
+            const trimmed = seg.trim();
+            if (!trimmed) continue;
+            const slug = normalizeTagSlug(trimmed);
+            if (!slug) {
+              throw Object.assign(Error('Muted tag “' + trimmed + '” must include letters or numbers.'), { code: 'invalid_arguments' });
+            }
+            if (slug.length > 60) {
+              throw Object.assign(Error('Each muted tag must be 60 characters or fewer.'), { code: 'invalid_arguments' });
+            }
+            if (!seen.has(slug)) {
+              seen.add(slug);
+              tags.push(slug);
+            }
+          }
+          if (tags.length > 40) {
+            throw Object.assign(Error('You can enter at most 40 muted tags.'), { code: 'invalid_arguments' });
+          }
+          const fontRaw = fontIn.value.trim();
+          const minHud = fontRaw === '' ? null : Number(fontRaw);
+          if (minHud !== null && (!Number.isFinite(minHud) || minHud < 6 || minHud > 36)) {
+            throw Object.assign(Error('Minimum HUD font size must be between 6 and 36 pt.'), { code: 'invalid_arguments' });
+          }
+          return {
+            preferred_platforms: [...platSel.selectedOptions].map(o => o.value),
+            avoid_reasons: [...avoidSel.selectedOptions].map(o => o.value),
+            muted_tags: tags,
+            not_interested: prefs?.not_interested || [],
+            min_hud_font_pt: minHud,
+          };
+        };
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.prefsUpdate, { ...vals, expected_version: expectedVersion, request_id: requestId });
@@ -1506,7 +1736,7 @@ async function startQuestShelf() {
         poolSel.value = route.pool || 'backlog';
         const platSel = el('select', { 'data-field': 'platform' }, el('option', { value: '' }, 'Any platform'), ...Object.entries(PLATFORM_LABELS).map(([k, v]) => el('option', { value: k }, v)));
         platSel.value = route.platform || '';
-        const maxHrsIn = el('input', { type: 'number', min: '1', step: '1', placeholder: 'Optional (e.g. 15)', 'data-field': 'max_hours', value: route.max_hours || '' });
+        const maxHrsIn = el('input', { type: 'number', min: '1', max: '500', step: '1', placeholder: 'Optional (1–500, e.g. 15)', 'data-field': 'max_hours', value: route.max_hours || '' });
         const offSel = el('select', { 'data-field': 'offline_ok' }, el('option', { value: '' }, 'Either online or offline'), el('option', { value: 'true' }, 'Offline playable only'));
         offSel.value = route.offline_ok || '';
         const frSel = el('select', { 'data-field': 'with_friend_id' }, el('option', { value: '' }, 'Solo or any friend'), ...friends.map(f => el('option', { value: f.friend_id }, f.name)));
@@ -1514,17 +1744,26 @@ async function startQuestShelf() {
         root.append(
           el('label', { class: 'field' }, el('span', {}, 'Candidate pool'), poolSel),
           el('label', { class: 'field' }, el('span', {}, 'Platform'), platSel),
-          el('label', { class: 'field' }, el('span', {}, 'Max completion hours'), maxHrsIn),
+          el('label', { class: 'field' }, el('span', {}, 'Max completion hours (1–500)'), maxHrsIn),
           el('label', { class: 'field' }, el('span', {}, 'Offline requirement'), offSel),
           el('label', { class: 'field' }, el('span', {}, 'Co-op friend'), frSel)
         );
-        return () => ({
-          pool: poolSel.value,
-          platform: platSel.value,
-          max_hours: maxHrsIn.value.trim(),
-          offline_ok: offSel.value,
-          with_friend_id: frSel.value,
-        });
+        return () => {
+          const maxRaw = maxHrsIn.value.trim();
+          if (maxRaw !== '') {
+            const maxNum = Number(maxRaw);
+            if (!Number.isFinite(maxNum) || maxNum < 1 || maxNum > 500) {
+              throw Object.assign(Error('Max completion hours must be between 1 and 500.'), { code: 'invalid_arguments' });
+            }
+          }
+          return {
+            pool: poolSel.value,
+            platform: platSel.value,
+            max_hours: maxRaw,
+            offline_ok: offSel.value,
+            with_friend_id: frSel.value,
+          };
+        };
       },
       onSubmit: async vals => {
         navigate(recommendedUrl(vals));
@@ -1550,11 +1789,22 @@ async function startQuestShelf() {
     version = pollRes.version;
   }
 
-  async function renderCurrentRoute({ flash = null } = {}) {
+  async function renderCurrentRoute({ flash = null, fromSearch = false, restoreScrollY = null, focusKey = null } = {}) {
     const ticket = ++renderTicket;
-    if (route.view !== 'library' && document.activeElement !== searchInput) searchInput.value = '';
+    if (!fromSearch) searchInput.value = route.view === 'library' ? (route.q || '') : '';
     showStatus(flash || '');
     renderHeader();
+    const applyDomReady = () => {
+      if (ticket !== renderTicket) return;
+      if (restoreScrollY != null) {
+        window.scrollTo(0, restoreScrollY);
+        requestAnimationFrame(() => { if (ticket === renderTicket) window.scrollTo(0, restoreScrollY); });
+      }
+      if (focusKey) {
+        const target = mainEl.querySelector(`[data-focus-key="${CSS.escape(focusKey)}"]`);
+        if (target) target.focus({ preventScroll: true });
+      }
+    };
     let defaultStatus = null;
     if (route.view === 'not_found') {
       document.title = 'Page Not Found · QuestShelf';
@@ -1567,24 +1817,26 @@ async function startQuestShelf() {
           el('button', { type: 'button', class: 'btn btn-pink', onclick: () => navigate('/') }, 'Back to Home')
         )
       );
+      applyDomReady();
       defaultStatus = 'Page not found.';
-    } else if (route.view === 'game') defaultStatus = await renderGameDetailView(ticket);
-    else if (route.view === 'library') defaultStatus = await renderLibraryView(ticket);
-    else if (route.view === 'journal') defaultStatus = await renderJournalView(ticket);
-    else if (route.view === 'polls') defaultStatus = await renderPollsView(ticket);
-    else if (route.view === 'recommended') defaultStatus = await renderRecommendedView(ticket);
-    else defaultStatus = await renderHomeView(ticket);
+    } else if (route.view === 'game') defaultStatus = await renderGameDetailView(ticket, applyDomReady);
+    else if (route.view === 'library') defaultStatus = await renderLibraryView(ticket, { fromSearch, onDomReady: applyDomReady });
+    else if (route.view === 'journal') defaultStatus = await renderJournalView(ticket, applyDomReady);
+    else if (route.view === 'polls') defaultStatus = await renderPollsView(ticket, applyDomReady);
+    else if (route.view === 'recommended') defaultStatus = await renderRecommendedView(ticket, applyDomReady);
+    else defaultStatus = await renderHomeView(ticket, applyDomReady);
     if (ticket !== renderTicket) return;
-    if (flash) showStatus(flash);
+    if (flash) showStatus(flash, { toast: true });
     else if (defaultStatus) showStatus(defaultStatus);
   }
 
   let refreshSeq = 0;
   async function refreshAll({ flash = null } = {}) {
     const seq = ++refreshSeq;
+    const savedY = window.scrollY;
     await loadWorkspaceState();
     if (seq !== refreshSeq) return;
-    await renderCurrentRoute({ flash });
+    await renderCurrentRoute({ flash, restoreScrollY: savedY });
   }
 
   function workspaceSignature() {
@@ -1594,19 +1846,33 @@ async function startQuestShelf() {
   // In-app navigation (link clicks, Back/Forward): never leave the old page on screen under the new
   // address. Draw the new route at once from the data already loaded (views that must call a tool
   // first show a short loading state), then re-read the workspace and redraw only if it changed.
-  async function showRoute({ flash = null } = {}) {
+  async function showRoute({ flash = null, fromSearch = false, restoreScrollY = null, focusKey = null } = {}) {
     const seq = ++refreshSeq;
     mainEl.setAttribute('aria-busy', 'true');
-    mainEl.replaceChildren(el('div', { class: 'empty-box', role: 'status' }, el('p', {}, 'Loading…')));
+    if (route.view === 'game' || route.view === 'recommended' || !games.length) {
+      mainEl.replaceChildren(el('div', { class: 'empty-box', role: 'status' }, el('p', {}, 'Loading…')));
+    }
     const reload = loadWorkspaceState();
     pendingReload = reload;
     try {
       const before = workspaceSignature();
       // The first draw uses the data already loaded; the re-read runs at the same time.
-      renderCurrentRoute({ flash }).catch(showError);
-      await reload;
+      const firstDraw = renderCurrentRoute({ flash, fromSearch, restoreScrollY, focusKey }).catch(showError);
+      try {
+        await reload;
+      } catch (err) {
+        await firstDraw;
+        if (seq === refreshSeq && isNetworkError(err)) {
+          if (route.view !== 'game' && route.view !== 'recommended') showError(err, { toast: true });
+        }
+        return;
+      }
+      await firstDraw;
       if (seq !== refreshSeq) return;
-      if (workspaceSignature() !== before) renderCurrentRoute({ flash }).catch(showError);
+      if (workspaceSignature() !== before) {
+        const keepY = restoreScrollY != null ? restoreScrollY : window.scrollY;
+        await renderCurrentRoute({ flash, fromSearch, restoreScrollY: keepY, focusKey }).catch(showError);
+      }
     } finally {
       if (pendingReload === reload) pendingReload = null;
       if (seq === refreshSeq) mainEl.removeAttribute('aria-busy');
@@ -1619,14 +1885,19 @@ async function startQuestShelf() {
     searchTmr = setTimeout(() => {
       const q = searchInput.value.trim();
       const base = route.view === 'library' ? route : { status: 'all', platform: '' };
-      navigate(libraryUrl({ ...base, q }), { replace: route.view === 'library' });
+      navigate(libraryUrl({ ...base, q }), { replace: route.view === 'library', fromSearch: true });
     }, 180);
   });
 
   window.addEventListener('popstate', () => {
+    clearTimeout(scrollSaveTimer);
+    clearTimeout(searchTmr);
+    suppressScrollSaveUntil = performance.now() + 400;
+    if (dialog.open) dialog.close();
+    for (const preview of document.querySelectorAll('dialog.media-preview[open]')) preview.close();
     route = parseRoute();
-    window.scrollTo(0, 0);
-    showRoute().catch(showError);
+    const st = currentNavState();
+    showRoute({ restoreScrollY: st.scrollY }).catch(showError);
   });
 
   try {

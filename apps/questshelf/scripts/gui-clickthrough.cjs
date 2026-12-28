@@ -267,6 +267,89 @@ async function defaultSeed(w) {
   const stsNotes = await w.ev(`[...document.querySelectorAll('.journal-row')].filter(r=>r.innerText.includes('Slay the Spire 2')).map(r=>r.querySelector('.journal-row-note').innerText)`);
   check('updating owned_platforms does not change older play-log entries', stsNotes[0] === 'Finished on PC, Handheld.' && stsNotes[1] === 'Finished on PC.', JSON.stringify(stsNotes));
 
+  // Round-3 regression checks (2026-12-28 full sweep):
+  // R3-2: Shelf dialog keeps typed play-log note across stale_version and second Save commits.
+  await w.go('/games/game-celeste');
+  await w.click('Log hours / update shelf');
+  await w.type('note', 'Kept note across friend event');
+  const r3EvAt = new Date(Date.parse(open.closes_at) + 120000).toISOString();
+  const r3EvRes = await w.event('friend.library_update', { friend_id: twice.f.friend_id, game_id: twice.g.id, platform: twice.platform, action: 'remove' }, r3EvAt);
+  if (r3EvRes.status !== 'committed') throw Error('R3-2 event failed: ' + JSON.stringify(r3EvRes));
+  await w.click('Save shelf entry');
+  const r3StaleOpen = await w.dialogOpen();
+  const r3StaleNote = await w.ev(`document.querySelector('dialog[open] [data-field="note"]')?.value||''`);
+  const r3StaleErr = await w.formError();
+  await w.click('Save shelf entry');
+  const r3AfterRetryClosed = !await w.dialogOpen();
+  const r3CelesteShelf = (await w.call('shelf.list')).shelves.find(s => s.game_id === 'game-celeste');
+  check('shelf dialog keeps typed note on stale_version and second Save commits', r3StaleOpen && r3StaleNote === 'Kept note across friend event' && /another session/i.test(r3StaleErr) && r3AfterRetryClosed && r3CelesteShelf?.note === 'Kept note across friend event', JSON.stringify({ r3StaleOpen, r3StaleNote, r3AfterRetryClosed, saved: r3CelesteShelf?.note }));
+
+  // R3-7: Saving shelf while scrolled shows visible toast in viewport.
+  await w.ev(`window.scrollTo(0, 350)`); await sleep(100);
+  await w.click('Log hours / update shelf');
+  await w.click('Save shelf entry');
+  const r3ToastVis = await w.ev(`(()=>{const t=document.querySelector('.qs-toast');if(!t||t.hidden)return false;const r=t.getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<=innerHeight&&/Updated shelf entry/.test(t.innerText)})()`);
+  check('shelf save confirmation toast is visible on screen when scrolled', r3ToastVis, String(r3ToastVis));
+
+  // R3-3: Back after header search clears search box on Home.
+  await w.go('/');
+  await w.ev(`(()=>{const i=document.querySelector('.top-search');i.focus();i.value='hades';i.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+  await sleep(350);
+  await w.ev(`history.back()`); await sleep(400);
+  const r3BackPath = await w.ev('location.pathname'), r3BackSearch = await w.ev(`document.querySelector('.top-search').value`);
+  check('Back after header search clears search text on Home', r3BackPath === '/' && r3BackSearch === '', `${r3BackPath} | "${r3BackSearch}"`);
+
+  // R3-6: Tune recommendations max_hours > 500 keeps dialog open and names limit.
+  await w.go('/recommended');
+  await w.click('Tune recommendations');
+  await w.type('max_hours', '600');
+  await w.click('Apply filters');
+  const r3MaxHrsOpen = await w.dialogOpen(), r3MaxHrsErr = await w.formError(), r3MaxHrsUrl = await w.ev('location.search');
+  await w.click('Cancel');
+  check('Tune recommendations max_hours > 500 stays open, names limit, and keeps URL clean', r3MaxHrsOpen && /500/.test(r3MaxHrsErr) && !r3MaxHrsUrl.includes('600'), `${r3MaxHrsOpen} | ${r3MaxHrsErr} | ${r3MaxHrsUrl}`);
+
+  // R3-8: Field-specific limits (hours > 5000), non-Latin muted tag preserved, Back closes open dialog, Refresh keeps focus.
+  await w.go('/games/game-celeste');
+  await w.click('Log hours / update shelf');
+  await w.type('hours_logged', '6000');
+  await w.click('Save shelf entry');
+  const r3HrsErr = await w.formError();
+  await w.ev(`history.back()`); await sleep(300);
+  const r3BackClosedDialog = !await w.dialogOpen();
+  check('hours > 5000 names limit and Back closes an open dialog', /5000/.test(r3HrsErr) && r3BackClosedDialog, `${r3HrsErr} | closed=${r3BackClosedDialog}`);
+  await w.go('/');
+  await w.click('Preferences');
+  await w.type('muted_tags', 'ホラー, horror');
+  await w.click('Save preferences');
+  const r3Prefs = (await w.call('preferences.get')).preferences;
+  check('non-Latin (Japanese) muted tag is saved and not dropped', (r3Prefs.muted_tags || []).includes('ホラー') && (r3Prefs.muted_tags || []).includes('horror'), JSON.stringify(r3Prefs.muted_tags));
+  await w.ev(`(()=>{const b=[...document.querySelectorAll('.header-controls button')].find(x=>x.innerText==='Refresh');b.focus();b.click()})()`);
+  await sleep(350);
+  const r3RefreshFocused = await w.ev(`document.activeElement?.innerText==='Refresh'`);
+  check('Refresh button retains keyboard focus after refresh', r3RefreshFocused, String(r3RefreshFocused));
+
+  // R3-1: Double-tap on dialog open is ignored (same-spot pointer click within guard window does not confirm Close poll).
+  await w.go('/polls');
+  const r3OpenPoll = (await w.call('poll.list')).polls.find(p => p.status === 'open');
+  if (r3OpenPoll) {
+    await w.ev(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.innerText==='Close poll');const r=b.getBoundingClientRect();window.__tapPt={x:r.left+r.width/2,y:r.top+r.height/2};b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:window.__tapPt.x,clientY:window.__tapPt.y}));b.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1,clientX:window.__tapPt.x,clientY:window.__tapPt.y}));})()`);
+    await sleep(120);
+    await w.ev(`(()=>{const sub=document.querySelector('dialog[open] button[type="submit"]');if(!sub)return;sub.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1,clientX:window.__tapPt.x,clientY:window.__tapPt.y}))})()`);
+    await sleep(250);
+    const r3StillOpen = await w.dialogOpen();
+    const r3PollStillOpen = (await w.call('poll.list')).polls.find(p => p.poll_id === r3OpenPoll.poll_id)?.status === 'open';
+    await w.click('Cancel');
+    check('double tap on Close poll does not confirm newly opened dialog', r3StillOpen && r3PollStillOpen, `dialog=${r3StillOpen} pollOpen=${r3PollStillOpen}`);
+  }
+
+  // R3-5: Offline navigation to a game shows connection error, never "Game not found" or "Failed to fetch".
+  await w.ev(`(()=>{window.__origFetch=window.fetch;window.fetch=()=>Promise.reject(new TypeError('Failed to fetch'))})()`);
+  await w.ev(`document.querySelector('a[href="/library"]')?.click()`); await sleep(200);
+  await w.ev(`(()=>{history.pushState({},'','/games/game-hades-ii');dispatchEvent(new PopStateEvent('popstate'))})()`); await sleep(300);
+  const r3OffTxt = await w.text();
+  await w.ev(`(()=>{if(window.__origFetch){window.fetch=window.__origFetch;delete window.__origFetch}})()`);
+  check('offline game page shows plain connection error, never "Game not found" or "Failed to fetch"', /Cannot connect to QuestShelf/.test(r3OffTxt) && !/Game not found|Failed to fetch/i.test(r3OffTxt), r3OffTxt.slice(0, 140).replace(/\n+/g, ' | '));
+
   await w.go('/recommended?platform=unknown');
   check('a page that cannot be loaded says so and leads back', /This page could not be shown/.test(await w.text()) && /Back to Home/.test(await w.text()), (await w.text()).replace(/\n+/g, ' | '));
   await phonePages(w, 'default', ['/', '/library', '/journal', '/polls', '/recommended', '/games/game-celeste']);
@@ -290,6 +373,12 @@ async function evalSeed(w) {
   while (await w.ev(`[...document.querySelectorAll('main button')].some(b=>b.innerText==='Show older entries'&&b.getClientRects().length)`)) await w.click('Show older entries');
   check('the play log says how much it shows and older entries can be opened', start60 === 60 && says.includes('60 of ' + wanted) && await w.ev(rows) === wanted, says + ' Then ' + await w.ev(rows));
   check('older entries show their covers', await w.ev(`[...document.querySelectorAll('.journal-thumb')].filter(e=>!e.querySelector('img')).length`) === 0);
+  // R3-4: Opening a late row after "Show older entries" and pressing Back restores expanded rows and scroll position.
+  await w.ev(`window.scrollTo(0, 2400)`); await sleep(150);
+  await w.ev(`document.querySelectorAll('.journal-row a.journal-row-title')[100]?.click()`); await sleep(500);
+  await w.ev(`history.back()`); await sleep(500);
+  const r3BackRows = await w.ev(rows), r3BackY = await w.ev('Math.round(window.scrollY)');
+  check('Play Log Back restores expanded older entries and scroll position', r3BackRows === wanted && r3BackY >= 1500, `rows=${r3BackRows}/${wanted} y=${r3BackY}`);
 
   const found = () => w.ev(`Number(document.querySelector('.status-row span').innerText.match(/\\d+/)[0])`);
   const all = (await w.call('catalog.search')).items;

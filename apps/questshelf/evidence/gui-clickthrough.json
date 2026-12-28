@@ -1,5 +1,5 @@
 {
-  "tested_at": "2026-12-27T10:26:33.157Z",
+  "tested_at": "2026-12-28T20:59:58.147Z",
   "checks": [
     {
       "name": "default: Home at 1280 px: every card shows its whole cover",
@@ -114,7 +114,7 @@
     {
       "name": "a save from an out-of-date page is refused in words and keeps the typed text",
       "ok": true,
-      "detail": "Library changed in another session. Close this dialog and click Refresh before retrying."
+      "detail": "Library changed in another session. Your entered values are kept below; review them and save again."
     },
     {
       "name": "1.25 hours and a rating of 8.25 can be saved from the page",
@@ -207,6 +207,51 @@
       "detail": "[\"Finished on PC, Handheld.\",\"Finished on PC.\"]"
     },
     {
+      "name": "shelf dialog keeps typed note on stale_version and second Save commits",
+      "ok": true,
+      "detail": "{\"r3StaleOpen\":true,\"r3StaleNote\":\"Kept note across friend event\",\"r3AfterRetryClosed\":true,\"saved\":\"Kept note across friend event\"}"
+    },
+    {
+      "name": "shelf save confirmation toast is visible on screen when scrolled",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "name": "Back after header search clears search text on Home",
+      "ok": true,
+      "detail": "/ | \"\""
+    },
+    {
+      "name": "Tune recommendations max_hours > 500 stays open, names limit, and keeps URL clean",
+      "ok": true,
+      "detail": "true | Max completion hours must be between 1 and 500. | "
+    },
+    {
+      "name": "hours > 5000 names limit and Back closes an open dialog",
+      "ok": true,
+      "detail": "Total hours logged must be between 0 and 5000. | closed=true"
+    },
+    {
+      "name": "non-Latin (Japanese) muted tag is saved and not dropped",
+      "ok": true,
+      "detail": "[\"ホラー\",\"horror\"]"
+    },
+    {
+      "name": "Refresh button retains keyboard focus after refresh",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "name": "double tap on Close poll does not confirm newly opened dialog",
+      "ok": true,
+      "detail": "dialog=true pollOpen=true"
+    },
+    {
+      "name": "offline game page shows plain connection error, never \"Game not found\" or \"Failed to fetch\"",
+      "ok": true,
+      "detail": "Cannot connect to QuestShelf. Check your connection and try again. | Offline | Cannot connect to QuestShelf | Cannot connect to QuestShelf. Chec"
+    },
+    {
       "name": "a page that cannot be loaded says so and leads back",
       "ok": true,
       "detail": "This page could not be shown | Please check the entered values and try again. | Back to Home"
@@ -295,6 +340,11 @@
       "name": "older entries show their covers",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "Play Log Back restores expanded older entries and scroll position",
+      "ok": true,
+      "detail": "rows=156/156 y=2400"
     },
     {
       "name": "a tag can be searched the way the page writes it",
