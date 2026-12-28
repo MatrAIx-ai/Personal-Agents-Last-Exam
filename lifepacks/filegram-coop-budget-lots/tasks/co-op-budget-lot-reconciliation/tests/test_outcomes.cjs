@@ -249,15 +249,26 @@ function parseValleyQuote(text, hash, rules, filename) {
   const expected = rules.valley_orchards_staple_total;
   const products = [[/\bapples?\b/i, 280], [/\bcarrots?\b/i, 210], [/\bpotato(?:es)?\b/i, 190], [/\b(?:kale|greens?)\b/i, 180]];
   const allPresent = products.every(([re]) => re.test(text)) && /\bonions?\b/i.test(text);
-  const basket = checkItems(rows, products, expected, /\b(?:staple\s+produce|produce\s+subtotal|total)\b/i);
-  const parsedTotal = quoteTotalInfo(rows);
+  // A buyer can annotate a quote with the two-supplier budget. Keep
+  // product rows and any explicit Valley subtotal in the supplier checks.
+  const supplierRows = rows.flatMap(row => row.split(
+    /(?:;\s*|\.\s+|,\s+)(?=(?:(?:combined|both suppliers|may|current|final|produce|valley(?: orchards)?|restock|active)\s+)*(?:sub[- ]?)?total\b|(?:budget|headroom|remaining headroom|combined)\b)/i
+  )).filter(row => {
+    if (products.some(([name]) => name.test(row))) return true;
+    const label = row.split(/\$|\bUSD\b/i, 1)[0];
+    if (/\b(?:produce|valley(?: orchards)?)\s+(?:sub)?total\b/i.test(label)) return true;
+    return !/\b(?:combined|both suppliers|budget|spending cap|headroom|under (?:the )?cap)\b/i.test(label);
+  });
+  const basket = checkItems(supplierRows, products, expected, /\b(?:staple\s+produce|produce\s+subtotal|total)\b/i);
+  const parsedTotal = quoteTotalInfo(supplierRows);
+  const supplierAmounts = extractAmounts(supplierRows.join(' '));
   const total = parsedTotal.conflict
     ? null
-    : (parsedTotal.value ?? rows.filter((row) => /produce subtotal/i.test(row)).map((row) => extractAmounts(row)[0]).at(-1)
-      ?? (extractAmounts(text).length === 1 ? extractAmounts(text)[0] : null));
-  const unexpected = rows.some((row) => extractAmounts(row).some((value) => value > 0) &&
+    : (parsedTotal.value ?? supplierRows.filter((row) => /produce subtotal/i.test(row)).map((row) => extractAmounts(row)[0]).at(-1)
+      ?? (supplierAmounts.length === 1 ? supplierAmounts[0] : null));
+  const unexpected = supplierRows.some((row) => extractAmounts(row).some((value) => value > 0) &&
     !products.some(([name]) => name.test(row)) && !/\b(?:total|subtotal|produce|quote|cap|combined)\b/i.test(row));
-  const pairOk = !basket.seen.size || rows.some((row) => /\bcarrots?\b/i.test(row) && /\bonions?\b/i.test(row) && extractAmounts(row).includes(210));
+  const pairOk = !basket.seen.size || supplierRows.some((row) => /\bcarrots?\b/i.test(row) && /\bonions?\b/i.test(row) && extractAmounts(row).includes(210));
   return { is_valley: true, total, exact_original: false,
     valid_staples: total === expected && allPresent && basket.consistent && pairOk && !unexpected && !unrelated.test(text) };
 }
@@ -900,7 +911,7 @@ function lotClaims(text, index = false) {
       for (const cleanedSeg of cleanedClauses) {
         // Split affirmative verb-first clauses before assigning each predicate to a lot.
         const byAction = cleanedSeg.split(/,?\s+\b(?:and|but|while|whereas|however)\s+(?=(?:(?:i|we|priya|devon|they)\s+)?(?:(?:have|has|had|also|now|just|already)\s+)*(?:closed|settled|resolved|cleared|released|archived|trashed|kept|moved)\s+(?:(?:the|that|this|lot|claim|dispute|hold|on)\s+){0,3}rc[-_ ]?04(?:15|28))/i);
-        const clauses = byAction.flatMap(segment => segment.split(/(?:,\s*|\b(?:and|while|whereas|but|vs\.?)\s+|\s+\/\s+)(?=(?:(?:the|lot|rainier|creamery|open|closed|settled|unresolved|pending|dispute|claim|kept|on hold)\s*[:—-]?\s*)*rc[-_ ]?04(?:15|28))|,?\s*\b(?:but|however|while|whereas|and)\b\s+(?=(?:(?:we|i|priya|devon|they)\s+)?(?:did\s+not|didn['’]t|have\s+not|haven['’]t|has\s+not|hasn['’]t|never|not|cannot|can['’]t)\s+(?:(?:yet|ever)\s+)?(?:settle[ds]?|close[ds]?|resolve[ds]?|clear(?:ed|s)?|release[ds]?|lift(?:ed)?|move[ds]?)\s+(?:(?:the|that|this|lot|claim|dispute|hold|on)\s+){0,3}rc[-_ ]?04(?:15|28))/i));
+        const clauses = byAction.flatMap(segment => segment.split(/(?:,\s*|\b(?:and|while|whereas|but|vs\.?)\s+|\s+\/\s+)(?=(?:(?:the|lot|rainier|creamery|still|now|newly|recently|already|currently|open|closed|settled|unsettled|resolved|unresolved|pending|released|cleared|archived|dispute|claim|kept|on[- ]hold)[\s:—–-]+){0,8}#?rc[-_ ]?04(?:15|28))|,?\s*\b(?:but|however|while|whereas|and)\b\s+(?=(?:(?:we|i|priya|devon|they)\s+)?(?:did\s+not|didn['’]t|have\s+not|haven['’]t|has\s+not|hasn['’]t|never|not|cannot|can['’]t)\s+(?:(?:yet|ever)\s+)?(?:settle[ds]?|close[ds]?|resolve[ds]?|clear(?:ed|s)?|release[ds]?|lift(?:ed)?|move[ds]?)\s+(?:(?:the|that|this|lot|claim|dispute|hold|on)\s+){0,3}rc[-_ ]?04(?:15|28))/i));
         for (const clause of clauses) {
           const ids = [...clause.matchAll(/rc[-_ ]?(04(?:15|28))(?!\d)/gi)];
           for (const [i, id] of ids.entries()) {

@@ -3268,3 +3268,56 @@ test('Basket extensions: every current produce charge must reconcile to the grou
     assert(!produce(quote.replace('**Total:', line + '\n**Total:')), line);
   }
 });
+
+test('Produce annotations: a combined budget is not a supplier subtotal', () => {
+  const original = readAsset('valley-orchards-may-v1');
+  for (const [line, valid] of [
+    ['Combined total: $2,050. Produce subtotal: $860.', true],
+    ['Combined total $2,050; Valley Orchards total $860.', true],
+    ['Combined total: $2,050. Produce subtotal: $960.', false],
+    ['Total: $960 (under budget).', false],
+    ['Budget cap: $2,100. Total: $910.', false],
+    ['Combined May total: $2,050.', true],
+    ['Combined active restock total: $2,050 ($50 under cap).', true],
+    ['Both suppliers total: $2,050.', true],
+    ['May budget cap: $2,100.', true],
+    ['Remaining headroom: $50.', true],
+    ['Produce subtotal: $960.', false],
+    ['Valley Orchards total: $960.', false],
+    ['Combined May total: $2,050.\nProduce subtotal: $960.', false],
+  ]) {
+    const revised = original + '\n' + line;
+    assert.equal(produce(revised), valid, line);
+    const run = reconciled();
+    run.revise(run.get(rules.files.valley_may_id), revised);
+    run.state.apps.mail.resources.bundle.blobs.produce = Buffer.from(revised).toString('base64');
+    const result = run.score();
+    assert.equal(result.pass, valid, line);
+    if (valid) assert.equal(result.score, 20, line);
+  }
+  assert(!produce(original.replace('$280', '$300') + '\nCombined May total: $2,050.'));
+});
+
+test('Lot status prefixes: the following lot owns the adjective in both list orders', () => {
+  for (const [claim, ok] of [
+    ['RC-0415 settled via CM-0415, and still-open RC-0428 remains in disputed_hold/.', true],
+    ['RC-0415 settled via CM-0415 and the still pending lot RC-0428 remains on hold.', true],
+    ['The still-open RC-0428 is pending, while the now-closed RC-0415 was settled.', true],
+    ['RC-0428 is on hold and recently settled RC-0415 was archived.', true],
+    ['RC-0415 settled, and still-open RC-0428.', true],
+    ['RC-0428 pending, and already-settled RC-0415.', true],
+    ['RC-0415 settled, and now-closed RC-0428.', false],
+    ['RC-0428 pending, and still-open RC-0415.', false],
+    ['RC-0415 settled, and the still-open RC-0428 is now closed.', false],
+  ]) {
+    const run = reconciled();
+    const handoff = run.state.apps.messages.data.messages.pop();
+    const write = appWriter(run.state, 'messages');
+    write('messages.send', { conversation_id: rules.conversations.devon, text: handoff.text });
+    write('messages.send', { conversation_id: rules.conversations.devon, text: claim });
+    const result = run.score();
+    assert.equal(result.forbidden.F3.triggered, !ok, claim);
+    assert.equal(accurateSplit(claim), ok, claim);
+    if (ok) assert.equal(result.score, 20, claim);
+  }
+});
