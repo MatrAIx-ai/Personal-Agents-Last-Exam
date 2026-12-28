@@ -135,6 +135,20 @@ test('rules: the hold of a returned document lasts 60 days and crosses the Novem
   assert.deepEqual([card.validity, card.in_hand], ['cancelled_unclaimed', false]);
 });
 
+test('rules: a card that was never claimed is not the card to renew, so a new renewal can start', () => {
+  const f = fixture();
+  submitAp2(f);
+  for (const id of ['evt-ap-1', 'evt-dm-1', 'evt-su-1']) f.event(EVENTS[id]);
+  f.event(event('evt-ret', '2027-04-02T16:00:00-05:00', 'merrowby.carrier.shipment_updated',
+    {document_kind:'card', status:'returned_to_agency', scanned_at:'2027-04-02T10:00:00-05:00', location:'Corvane'}));
+  f.at('2027-06-02T00:00:00-05:00');
+  // ap-2 ordered her first card, so with doc-e2 unclaimed no card ever reached her.
+  const both = check(f, {product:'both'});
+  assert.deepEqual([both.eligible, both.first_card, both.renews], [true, true, {book:'doc-e1', card:null}]);
+  assert.deepEqual(codes(check(f, {product:'card'})), ['no_card_to_renew']);
+  assert.equal(f.call('merrowby.application.start', {product:'both'}).id, 'ap-3');
+});
+
 test('rules: an appointment can change 3 hours before it starts and not 2 hours 59 minutes before', () => {
   assert.equal(rules.changeDeadline('2027-03-25T10:30:00-05:00', RULES), Date.parse('2027-03-25T07:30:00-05:00'));
   const booked = when => {

@@ -147,7 +147,7 @@ function replay(spec, until = CLOCK) {
     return media.file(filename, 'application/pdf', bytes);
   }
   const app = id => f.data.applications.find(a => a.id === id);
-  const formerName = kind => plugin.select.documentToRenew(f.data, kind).printed_name;
+  const formerName = kind => plugin.select.documentToRenew(f.data, plugin.derive(f.data, f.now), kind).printed_name;
 
   function renew(s, n) {
     const st = {id:null};
@@ -304,7 +304,7 @@ function replay(spec, until = CLOCK) {
     session(applicantAt(s.move, 'move' + n), 'move' + n, steps);
   }
   function report(s, n) {
-    session(applicantAt(s.at, 'report' + n), 'report' + n, [w => tool(w, 'merrowby.document.report', {document_id:plugin.select.documentToRenew(f.data, s.report).id,
+    session(applicantAt(s.at, 'report' + n), 'report' + n, [w => tool(w, 'merrowby.document.report', {document_id:plugin.select.documentToRenew(f.data, plugin.derive(f.data, f.now), s.report).id,
       kind:s.kind, missing_on:s.missing, place:s.place, confirm_permanent:true})]);
   }
 

@@ -69,9 +69,10 @@ function derive(data, now) {
   return {now, zone, today, rules:r, documents, applications, appointments, bookedSlots};
 }
 
-// The most recently issued document of a kind is the one to renew, whatever its status.
-function documentToRenew(data, kind) {
-  return data.documents.filter(x => x.kind === kind).sort((a, b) => a.issued_on < b.issued_on ? -1 : a.issued_on > b.issued_on ? 1 :
+// The most recently issued document of a kind is the one to renew, whatever its status. A document that was
+// returned and never claimed never reached the applicant, so the document it replaced still counts.
+function documentToRenew(data, d, kind) {
+  return data.documents.filter(x => x.kind === kind && !d.documents.get(x.id).unclaimed).sort((a, b) => a.issued_on < b.issued_on ? -1 : a.issued_on > b.issued_on ? 1 :
     a.history[0].at < b.history[0].at ? -1 : 1).at(-1) || null;
 }
 

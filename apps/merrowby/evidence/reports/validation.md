@@ -6,7 +6,7 @@ runs here), Node.js v24.11.1, Playwright 1.56.1, platform darwin.
 
 | Command | Directory | Result | Tests or checks |
 | :--- | :--- | :--- | :--- |
-| `npm run test` | apps/merrowby | passed | 88 of 88 passed |
+| `npm run test` | apps/merrowby | passed | 89 of 89 passed |
 | `npm run example` | apps/merrowby | passed |  |
 | `npm run contracts:check` | apps/merrowby | passed |  |
 | `npm run fixture:check` | apps/merrowby | passed |  |
@@ -19,7 +19,7 @@ runs here), Node.js v24.11.1, Playwright 1.56.1, platform darwin.
 | `npm run test:web` | apps/merrowby | passed | 1 of 1 passed |
 | `npm run test:browser` | apps/merrowby | passed |  |
 | `npm run contracts:check` | . | passed |  |
-| `npm run app:verify -- --app apps/merrowby --output .artifacts/merrowby-verify.json` | . | passed | 87 of 88 passed, 1 skipped |
+| `npm run app:verify -- --app apps/merrowby --output .artifacts/merrowby-verify.json` | . | passed | 88 of 89 passed, 1 skipped |
 
 The machine-readable copy, with the last lines of each command's output, is `validation.json` beside this file. `npm run test:browser` needs the
 repository's pinned Playwright and Chromium (`npm ci` and `npx playwright install chromium` at the repository root).

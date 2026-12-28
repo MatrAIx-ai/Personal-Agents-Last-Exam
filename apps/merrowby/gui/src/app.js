@@ -70,7 +70,7 @@ const local = message => new AppError('local', message);
 
 // Error text. Each App code has its own sentence; App messages are used only where they state a rule.
 const ERRORS = {
-  stale_version:'Merrowby changed after this page was opened, so nothing was saved. Reload the page to see the latest information, then try again.',
+  stale_version:'Merrowby changed after this page was opened, so nothing was saved. Reload the latest version; your answers on this page are kept. Then check them and send them again.',
   acknowledgement_required:'Check the box to confirm that you understand your current passport will be cancelled. Nothing was submitted and nothing was charged.',
   photo_missing:'Add a photo before you submit your application. Nothing was submitted.',
   name_document_missing:'The name to print is different from the name on your passport, so a name change document is needed. Add it in step 5. Nothing was submitted.',
@@ -97,9 +97,12 @@ const ERRORS = {
   not_found:'This record does not exist, or it is no longer available.',
   permission_denied:'This action is not allowed for your account in this session.',
   idempotency_conflict:'This form was already sent with different values. Reload the page and try again.',
-  invalid_arguments:'Some of the answers are not in the expected form. Check the form and try again.',
-  host:'The Merrowby host could not complete the request.'
+  invalid_arguments:'Some answers are missing or not in the expected form. Check each answer and try again.',
+  invalid_attachment:'That file could not be read as the kind of file it claims to be. A photo must be a JPEG picture. Choose another file. Nothing was uploaded.',
+  host:'Merrowby could not complete the request. Try again in a moment.'
 };
+const HOME_ONLY = 'Your passport is mailed only to an address in the United States. Choose United States as the country.';
+const RANGE = 'Choose an end date on or after the start date, and no more than 31 days after it.';
 const FIELD_WORDS = {departure_on:'departure date', issued_on:'issue date', missing_on:'date it went missing', destination_country:'destination country',
   name_to_print:'name to print', contact_email:'contact email', mailing_address:'mailing address', postal_code:'ZIP code'};
 const isoDates = text => String(text || '').match(/\d{4}-\d{2}-\d{2}/g) || [];
@@ -153,15 +156,20 @@ function explain(e, tool = '') {
       const d = isoDates(m)[0];
       return 'Your departure is too far away for an urgent appointment.' + (d ? ' Booking for this trip opens on ' + fmtDate(d) + '.' : '') + ' Nothing was booked.';
     }
-    case 'invalid_value': case 'invalid_address': case 'photo_invalid': return plain(m) || ERRORS.invalid_arguments;
+    case 'invalid_address': return /must be in/.test(m) ? HOME_ONLY :
+      'Check the mailing address: it needs a street address, a city, a state, a ZIP code of five digits and a country.';
+    case 'invalid_value': if (tool === 'merrowby.slots.search') return RANGE;
+      return plain(m) || ERRORS.invalid_arguments;
+    case 'photo_invalid': return plain(m) || ERRORS.invalid_arguments;
     default: return ERRORS[e.code] || plain(m) || 'Something went wrong.';
   }
 }
-function errorText(e, tool) {
+// A dialog passes its own reload, which keeps the dialog and its answers open over the redrawn page.
+function errorText(e, tool, reload = () => render()) {
   const parts = [el('p', {}, explain(e, tool))];
   tidy(parts[0]);
   if (e.code === 'not_eligible') parts.push(el('ul', {}, reasonsFrom(e.message).map(t => el('li', {}, t))));
-  if (e.code === 'stale_version') parts.push(button('Reload the latest version', () => { if (dialog.open) dialog.close(); render(); }, 'secondary small'));
+  if (e.code === 'stale_version') parts.push(button('Reload the latest version', reload, 'secondary small'));
   return alertBox('error', e.code === 'stale_version' ? 'This page is out of date' : 'There is a problem', ...parts);
 }
 
@@ -173,7 +181,7 @@ async function http(url, body) {
   try {
     r = await fetch(url, body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json', 'X-Pale-CSRF':csrf}, body:JSON.stringify(body)});
   } catch {
-    throw new AppError('host', 'The connection to the Merrowby host was interrupted. Check that it is running and try again; sending the same form again will not repeat a change.');
+    throw new AppError('host', 'Merrowby could not be reached. Try again in a moment. Sending the same form again does not repeat a change.');
   }
   let out;
   try { out = await r.json(); } catch { out = {}; }
@@ -227,6 +235,10 @@ const fmtWhen = (iso, zone) => fmtOn(iso, zone) + ', ' + fmtTime(iso, zone);
 const fmtClock = hhmm => clock(Number(hhmm.slice(0, 2)), hhmm.slice(3, 5));
 const fmtMonth = ym => MONTHS[Number(ym.slice(5, 7)) - 1] + ' ' + ym.slice(0, 4);
 const money = cents => '$' + (cents / 100).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+// A typed date is used only when it is a real calendar date with a four-digit year.
+const isDate = ymd => /^\d{4}-\d{2}-\d{2}$/.test(ymd || '') && !Number.isNaN(Date.parse(ymd + 'T00:00:00Z')) &&
+  new Date(ymd + 'T00:00:00Z').toISOString().slice(0, 10) === ymd;
+const BAD_DATE = 'Enter the date as month, day and year, with a four-digit year.';
 const shiftDate = (ymd, days) => new Date(Date.parse(ymd + 'T00:00:00Z') + days * 86400000).toISOString().slice(0, 10);
 const plural = (n, word, many = word + 's') => n + ' ' + (n === 1 ? word : many);
 const listText = words => words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words.at(-1);
@@ -319,7 +331,7 @@ function feeTable(lines, total, firstCard = false) {
     el('tr', {class:'total'}, el('th', {scope:'row'}, 'Total'), el('td', {}, money(total)))], 'No fees.', 'fees');
 }
 function fileRows(f) {
-  return [['File name', f.filename], ['Size', fileSize(f.size)], ['SHA-256', el('code', {class:'hash'}, f.sha256)], ['Added', fmtWhen(f.added_at)]];
+  return [['File name', f.filename], ['Size', fileSize(f.size)], ['Added', fmtWhen(f.added_at)]];
 }
 function addressFields(value) {
   const v = value || {line1:'', line2:null, city:'', state:'IL', postal_code:'', country:'US'};
@@ -331,8 +343,18 @@ function addressFields(value) {
   const node = el('fieldset', {class:'fieldset address-fields'}, el('legend', {}, 'Mailing address'),
     field('Street address', line1), field('Apartment, suite or unit (optional)', line2), field('City', city),
     el('div', {class:'field-row'}, field('State', state), field('ZIP code', zip, 'Five digits.')), field('Country', country));
-  return {node, read:() => ({line1:line1.value.trim(), line2:line2.value.trim() || null, city:city.value.trim(), state:state.value, postal_code:zip.value.trim(), country:country.value})};
+  const read = () => ({line1:line1.value.trim(), line2:line2.value.trim() || null, city:city.value.trim(), state:state.value, postal_code:zip.value.trim(), country:country.value});
+  // An application's address must be in the United States; the account's may be abroad.
+  const problem = homeOnly => {
+    const a = read();
+    if (!a.line1) return 'Enter the street address.';
+    if (!a.city) return 'Enter the city.';
+    if (!/^\d{5}$/.test(a.postal_code)) return 'Enter a ZIP code of five digits, for example 60601.';
+    return homeOnly && a.country !== 'US' ? HOME_ONLY : null;
+  };
+  return {node, read, problem};
 }
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const sameAddress = (a, b) => JSON.stringify([a.line1, a.line2 || null, a.city, a.state, a.postal_code, a.country]) === JSON.stringify([b.line1, b.line2 || null, b.city, b.state, b.postal_code, b.country]);
 function svg(tag, attrs = {}, ...children) {
   const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -388,37 +410,62 @@ dialog.addEventListener('close', () => { if (!dialog.open) dialog.replaceChildre
 const navLinks = [];
 const noticeCount = el('span', {class:'count'});
 const who = el('span', {class:'who'});
+const siteAlert = el('div', {class:'site-alert'});
+const query = el('input', {type:'search', name:'q', placeholder:'Search Merrowby', 'aria-label':'Search Merrowby', maxlength:100});
 let statusArea = el('div');
+// The photograph above each related page's card: CC0 photos from Wikimedia Commons, served from gui/public/photos.
+const PHOTO = {'#/documents':'documents', '#/card':'card', '#/report':'report', '#/renew':'renew', '#/fees':'fees', '#/times':'times',
+  '#/applications':'applications', '#/notices':'notices', '#/account':'account', '#/offices':'offices', '#/appointments/new':'book', '#/appointments':'appointments'};
 function wordmark() {
   return el('a', {href:'#/home', class:'brand'}, el('span', {class:'brand-mark', 'aria-hidden':'true'}, el('span', {}, 'M')),
     el('span', {class:'brand-text'}, el('span', {class:'brand-name'}, 'Merrowby'), el('span', {class:'brand-sub'}, 'Passport Agency')));
 }
 function shell() {
-  const nav = el('nav', {class:'main-nav', 'aria-label':'Main'}, el('div', {class:'container'}, el('ul', {}, NAV.map(([href, label, key]) => {
+  const nav = el('nav', {class:'main-nav', 'aria-label':'Main'}, el('ul', {}, NAV.map(([href, label, key]) => {
     const a = el('a', {href}, label);
     navLinks.push([a, key]);
     return el('li', {}, a);
-  }))));
+  })));
+  const search = el('form', {class:'search', role:'search'}, query, el('button', {type:'submit', class:'search-button'}, 'Search'));
+  search.addEventListener('submit', event => {
+    event.preventDefault();
+    navigate('#/search?' + new URLSearchParams({q:query.value.trim()}).toString());
+  });
   root().replaceChildren(
     el('a', {href:'#content', class:'skip', onclick:e => { e.preventDefault(); content.focus(); }}, 'Skip to main content'),
     el('div', {class:'gov-banner'}, el('div', {class:'container'}, el('span', {class:'banner-mark', 'aria-hidden':'true'}),
-      el('span', {}, 'A synthetic portal of the fictional Merrowby Passport Agency. It is not a government website.'))),
-    el('header', {class:'site-header'}, el('div', {class:'container header-inner'}, wordmark(),
-      el('div', {class:'utility'}, el('a', {href:'#/notices', class:'utility-link'}, 'Notices', noticeCount),
-        el('a', {href:'#/account', class:'utility-link'}, 'Account'), who))),
-    nav, content,
+      el('span', {}, 'A portal of the fictional Merrowby Passport Agency. It is not a government website.'))),
+    siteAlert,
+    el('header', {class:'site-header'}, el('div', {class:'container'}, el('div', {class:'header-inner'}, wordmark(),
+      el('div', {class:'header-tools'}, el('div', {class:'utility'}, el('a', {href:'#/notices', class:'utility-link'}, 'Notices', noticeCount),
+        el('a', {href:'#/account', class:'utility-link'}, 'Account'), who), search)), nav)),
+    content,
     el('footer', {class:'site-footer'},
       el('div', {class:'footer-top'}, el('div', {class:'container footer-grid'},
-        el('div', {class:'footer-brand'}, wordmark(), el('p', {}, 'The Merrowby Passport Agency is a fictional agency. This portal and every record in it are synthetic.')),
+        el('div', {class:'footer-brand'}, wordmark(), el('p', {}, 'Online passport renewal, application status and urgent travel appointments.')),
         [{label:'Start here', pages:['#/home']}, ...SECTIONS].map(s => el('div', {class:'footer-col'}, el('h2', {}, s.label),
           el('ul', {}, s.pages.map(href => el('li', {}, el('a', {href}, PAGES[href][0])))))))),
       el('div', {class:'footer-bottom'}, el('div', {class:'container'}, el('span', {}, 'Merrowby Passport Agency'),
-        el('span', {}, 'A synthetic environment for testing personal agents. Not affiliated with any government.')))),
+        el('span', {}, 'The Merrowby Passport Agency is a fictional agency. This is not a government website.')))),
     dialog);
 }
-function say(text) {
-  statusArea.replaceChildren();
-  if (text) statusArea.append(tidy(alertBox('success', null, el('p', {}, text))));
+// Two standing notices under the official-site strip, written from the published rules.
+function alerts() {
+  // A first page that fails before the rules arrive keeps the notices empty.
+  if (!ctx.rules) return;
+  const r = ctx.rules, e = r.estimates;
+  siteAlert.replaceChildren(el('div', {class:'container'},
+    el('p', {}, el('strong', {}, 'Processing times: '), 'routine service takes up to ' + weeksText(e.routine_days) + ' to a decision, and expedited service up to ' +
+      weeksText(e.expedited_days) + '. Mailing takes longer. ', link('See processing times', '#/times')),
+    el('p', {}, el('strong', {}, 'Urgent travel: '), 'if you travel within ' + r.urgent.days + ' days, or within ' + r.urgent.visa_days +
+      ' days and need a visa, ', link('book an urgent appointment', '#/appointments/new'), ' at a passport office.')));
+}
+// A second click of a double click must not press the button that a redraw or a dialog has just put
+// under the pointer, so new submit buttons take a click only after a short pause.
+function arm(scope) {
+  const buttons = [...scope.querySelectorAll('button[type=submit]:not(:disabled)')];
+  for (const b of buttons) { b.disabled = true; b.classList.add('arming'); }
+  setTimeout(() => { for (const b of buttons) { b.disabled = false; b.classList.remove('arming'); } }, 900);
 }
 // Times end in "a.m." or "p.m.", so a sentence that ends with a time must not gain a second full stop.
 function tidy(node) {
@@ -455,19 +502,33 @@ const ROUTES = [
   [/^\/appointments\/new$/, bookPage],
   [/^\/appointments$/, appointmentsPage],
   [/^\/report$/, reportPage],
-  [/^\/notices$/, noticesPage]
+  [/^\/notices$/, noticesPage],
+  [/^\/search$/, searchPage]
 ];
-let ticket = 0, lastPath = null, flash = null;
+// flash is the confirmation of the last save: its text, and the section it belongs in (none puts it at the top).
+let ticket = 0, flash = null, lastClicked = null;
 function navigate(hash, message) {
-  flash = message || null;
+  flash = message ? {text:message} : null;
   if (location.hash === hash) render(); else location.hash = hash;
 }
+// Back and Forward return to where a page was left; a new page starts at the top. Each history entry
+// carries a key, and the place is kept in memory under it.
+history.scrollRestoration = 'manual';
+const places = new Map();
+window.addEventListener('scroll', () => { if (history.state?.k) places.set(history.state.k, scrollY); }, {passive:true});
+document.addEventListener('click', event => { lastClicked = event.target; }, true);
+// Typed answers not yet saved, by page address and field. A redraw, a reload after a stale page and a
+// visit to another page and back all keep them. They are kept in memory only, never in browser storage.
+const drafts = new Map();
+let formCount = new Map();
 async function render() {
   const mine = ++ticket, {path, params} = parseHash();
-  const moved = path !== lastPath;
-  lastPath = path;
+  const revisit = Boolean(history.state?.k);
+  if (!revisit) history.replaceState({k:crypto.randomUUID()}, '');
+  const place = revisit ? places.get(history.state.k) : undefined;
   root().setAttribute('aria-busy', 'true');
   const rd = reader();
+  formCount = new Map();
   try {
     const [tools, account, rules, outbound] = await Promise.all([http('/api/tools'), rd('merrowby.account.get'), rd('merrowby.rules.get'), rd('merrowby.outbound')]);
     allowed = new Set(tools.tools.map(t => t.name));
@@ -476,11 +537,16 @@ async function render() {
     const page = route ? await route[1](params, path.match(route[0]), rd) : notFound();
     if (mine !== ticket) return;
     pageVersion = rd.version;
+    if (path === '/search') query.value = params.get('q') || ''; else if (!revisit) query.value = '';
     draw(page);
-    if (flash) { say(flash); flash = null; }
-    const focus = page.focus && content.querySelector(page.focus);
-    if (focus) focus.scrollIntoView({block:'start'});
-    else if (moved || statusArea.childElementCount) window.scrollTo(0, 0);
+    window.scrollTo(0, place || 0);
+    if (flash) {
+      showConfirmation(flash);
+      flash = null;
+    } else {
+      const focus = page.focus && content.querySelector(page.focus);
+      if (focus) focus.scrollIntoView({block:'start'});
+    }
   } catch (error) {
     if (mine !== ticket) return;
     pageVersion = null;
@@ -489,8 +555,28 @@ async function render() {
     if (mine === ticket) root().setAttribute('aria-busy', 'false');
   }
 }
+// The confirmation goes at the top of the section the saved form was in, and takes the keyboard focus,
+// so the page does not jump; when that section is gone it goes at the top of the page.
+function showConfirmation({text, anchor}) {
+  const note = tidy(alertBox('success', null, el('p', {}, text)));
+  note.setAttribute('tabindex', '-1');
+  const holder = anchor ? document.getElementById(anchor) : null;
+  if (holder && content.contains(holder)) {
+    note.setAttribute('role', 'status');
+    const heading = holder.querySelector(':scope > h2');
+    if (heading) heading.after(note); else holder.prepend(note);
+    note.focus({preventScroll:true});
+    const box = note.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight) note.scrollIntoView({block:'center'});
+  } else {
+    statusArea.append(note);
+    window.scrollTo(0, 0);
+    note.focus({preventScroll:true});
+  }
+}
 function draw(page) {
   document.title = page.title + ' | Merrowby Passport Agency';
+  alerts();
   for (const [a, key] of navLinks) {
     if (key === (page.section || (page.landing ? 'home' : null))) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
@@ -500,31 +586,32 @@ function draw(page) {
     el('span', {class:'who-date'}, ctx.account ? fmtOn(ctx.now) : ''));
   const sec = SECTIONS.find(s => s.key === page.section);
   const trail = [['Home', '#/home'], ...(sec ? [[sec.label, sec.href]] : []), ...(page.crumbs || []), ...(page.landing ? [] : [[page.title, null]])];
-  const crumbs = el('nav', {class:'crumbs', 'aria-label':'Breadcrumb'}, el('ol', {}, trail.map(([label, href], i) =>
-    el('li', {}, href && i < trail.length - 1 ? el('a', {href}, label) : el('span', {'aria-current':'page'}, label)))));
+  const crumbs = el('div', {class:'crumb-band'}, el('div', {class:'container'}, el('nav', {class:'crumbs', 'aria-label':'Breadcrumb'}, el('ol', {}, trail.map(([label, href], i) =>
+    el('li', {}, href && i < trail.length - 1 ? el('a', {href}, label) : el('span', {'aria-current':'page'}, label)))))));
   statusArea = el('div', {class:'status-area', role:'status', 'aria-live':'polite'});
   const body = el('div', {class:'page-body'}, page.body);
   const related = page.related?.length ? el('section', {class:'related'}, el('h2', {}, 'Related information'),
-    el('div', {class:'card-row'}, page.related.map(href => el('a', {href, class:'related-card'}, el('span', {class:'related-art', 'aria-hidden':'true'}),
+    el('div', {class:'card-row'}, page.related.map(href => el('a', {href, class:'related-card'}, el('img', {class:'related-photo', src:'/photos/' + PHOTO[href] + '.jpg', alt:''}),
       el('span', {class:'related-title'}, PAGES[href][0]), el('span', {class:'related-text'}, PAGES[href][1]))))) : null;
   if (page.landing) {
-    content.replaceChildren(el('div', {class:'landing'}, el('div', {class:'container'}, crumbs), page.hero,
-      el('div', {class:'container landing-body'}, statusArea, body, related)));
+    content.replaceChildren(el('div', {class:'landing'}, crumbs, page.hero, el('div', {class:'container landing-body'}, statusArea, body, related)));
     tidy(content);
+    arm(content);
     return;
   }
   const sections = [...body.querySelectorAll(':scope > section.page-section')];
   const here = location.hash;
-  const toc = page.toc !== false && sections.length > 2 ? el('nav', {class:'toc', 'aria-label':'On this page'}, el('h2', {}, 'On this page'),
-    el('ul', {}, sections.map(s => el('li', {}, el('a', {href:here, onclick:e => { e.preventDefault(); s.scrollIntoView({block:'start'}); }}, s.querySelector('h2').textContent))))) : null;
-  const side = sec ? el('nav', {class:'side-nav', 'aria-label':'In this section'}, el('p', {class:'side-heading'}, 'In this section'),
+  const toc = page.toc !== false && sections.length > 2 ? el('aside', {class:'toc-col'}, el('nav', {class:'toc', 'aria-label':'On this page'}, el('h2', {}, 'On this page'),
+    el('ul', {}, sections.map(s => el('li', {}, el('a', {href:here, onclick:e => { e.preventDefault(); s.scrollIntoView({block:'start'}); }}, s.querySelector('h2').textContent)))))) : null;
+  const side = sec && page.side !== false ? el('nav', {class:'side-nav', 'aria-label':'In this section'},
     el('a', {href:sec.href, class:'side-title'}, sec.label),
     el('ul', {}, sec.pages.map(href => el('li', {class:href === page.current ? 'current' : null},
       el('a', {href, 'aria-current':href === page.current ? 'page' : null}, PAGES[href][0]), href === page.current ? page.subnav : null)))) : null;
-  content.replaceChildren(el('div', {class:'container'}, crumbs, el('div', {class:'page-grid' + (side ? '' : ' single')}, side,
+  content.replaceChildren(crumbs, el('div', {class:'container'}, el('div', {class:'page-grid' + (side ? ' has-side' : '') + (toc ? ' has-toc' : '')}, side,
     el('div', {class:'content-col'}, el('header', {class:'page-head'}, page.kicker ? el('p', {class:'kicker'}, page.kicker) : null,
-      el('h1', {class:'page-title'}, page.title), page.lead ? el('p', {class:'lead'}, page.lead) : null), statusArea, toc, body, related))));
+      el('h1', {class:'page-title'}, page.title), page.lead ? el('p', {class:'lead'}, page.lead) : null), statusArea, body, related), toc)));
   tidy(content);
+  arm(content);
 }
 function problem(error) {
   const missing = error.code === 'not_found';
@@ -537,9 +624,41 @@ function notFound() {
 
 // Forms. An inline form sends the version of the page it is on, shows its error in place
 // and leaves the page as it was; a dialog keeps the version seen when it opened.
-function wire(form, tool, run) {
+// A control's name in the drafts: its group's legend for a radio button, otherwise its label.
+function controlKey(form, input) {
+  if (input.type === 'radio') return 'radio:' + (input.closest('fieldset')?.querySelector('legend')?.textContent || input.name);
+  const label = input.id ? form.querySelector('label[for="' + input.id + '"]') : null;
+  return (label ? label.textContent : input.type) + ':' + input.type;
+}
+function keepAnswers(form, key) {
+  const saved = drafts.get(key) || {};
+  for (const input of form.querySelectorAll('input, select, textarea')) {
+    const k = controlKey(form, input);
+    if (!(k in saved)) continue;
+    const v = saved[k];
+    if (input.type === 'radio') { if (input.value !== v || input.disabled) continue; input.checked = true; }
+    else if (input.type === 'checkbox') input.checked = v;
+    else if (input.type === 'file') { const files = new DataTransfer(); v.forEach(f => files.items.add(f)); input.files = files.files; }
+    else input.value = v;
+    // The page's own listeners show conditional questions and the photo preview for the restored answer.
+    input.dispatchEvent(new Event('change'));
+  }
+  const store = event => {
+    const input = event.target;
+    if (!input.matches('input, select, textarea') || (input.type === 'radio' && !input.checked)) return;
+    const value = input.type === 'checkbox' ? input.checked : input.type === 'file' ? [...input.files] : input.value;
+    drafts.set(key, {...(drafts.get(key) || {}), [controlKey(form, input)]:value});
+  };
+  form.addEventListener('input', store);
+  form.addEventListener('change', store);
+}
+// keep is false for a form whose answers live in the page address, as the booking steps' do.
+function wire(form, tool, run, {keep = true} = {}) {
   const error = el('div', {class:'form-error'});
   (form.querySelector(':scope > .actions') || form.lastChild)?.before(error);
+  const n = formCount.get(tool) || 0, key = parseHash().path + '|' + tool + '#' + n;
+  formCount.set(tool, n + 1);
+  if (keep) keepAnswers(form, key);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;
@@ -551,7 +670,9 @@ function wire(form, tool, run) {
     try {
       const done = await run(pageVersion) || {};
       busy = false;
-      if (done.to) navigate(done.to, done.message); else { flash = done.message || null; await render(); }
+      drafts.delete(key);
+      if (done.to) navigate(done.to, done.message);
+      else { flash = done.message ? {text:done.message, anchor:form.closest('section.page-section')?.id} : null; await render(); }
     } catch (e) {
       busy = false;
       root().setAttribute('aria-busy', 'false');
@@ -562,7 +683,9 @@ function wire(form, tool, run) {
   return error;
 }
 function openDialog({title, intro, body = [], submitLabel, tone = 'primary', dismiss = 'Cancel', tool, onSubmit}) {
-  const version = pageVersion, error = el('div', {class:'form-error'});
+  const anchor = lastClicked?.closest?.('section.page-section')?.id;
+  let version = pageVersion;
+  const error = el('div', {class:'form-error'});
   const send = el('button', {type:'submit', class:'btn ' + tone}, submitLabel);
   const form = el('form', {class:'dialog-form', novalidate:true},
     el('header', {}, el('h2', {id:'dialog-title'}, title), intro ? el('p', {}, intro) : null),
@@ -581,16 +704,22 @@ function openDialog({title, intro, body = [], submitLabel, tone = 'primary', dis
       const done = await onSubmit(version) || {};
       busy = false;
       dialog.close();
-      if (done.to) navigate(done.to, done.message); else { flash = done.message || null; await render(); }
+      if (done.to) navigate(done.to, done.message); else { flash = done.message ? {text:done.message, anchor} : null; await render(); }
     } catch (e) {
       busy = false;
       root().setAttribute('aria-busy', 'false');
-      error.replaceChildren(errorText(e, tool));
+      // The page behind is redrawn and the dialog keeps its answers, now sent with the latest version.
+      error.replaceChildren(errorText(e, tool, async () => {
+        await render();
+        version = pageVersion;
+        error.replaceChildren(alertBox('info', null, para('The page now shows the latest version, and your answers are kept. Check them, then send them again.')));
+      }));
     } finally { send.disabled = false; }
   });
   dialog.setAttribute('aria-labelledby', 'dialog-title');
   dialog.replaceChildren(tidy(form));
   dialog.showModal();
+  arm(form);
   form.querySelector('input:not([disabled]),select,textarea')?.focus();
 }
 
@@ -609,10 +738,11 @@ async function homePage(params, m, rd) {
     ['#/card', 'Book or card', 'Compare a passport book with a passport card before you choose.', 'card'],
     ['#/offices', 'Find a passport office', 'Offices, hours and services for urgent travel appointments.', 'office']];
   const hero = el('section', {class:'hero'}, el('div', {class:'container hero-inner'},
-    el('div', {class:'hero-text'}, el('p', {class:'kicker'}, 'Merrowby Passport Agency'), el('h1', {class:'page-title'}, 'Passports'),
+    el('div', {class:'hero-text'}, el('h1', {class:'page-title'}, 'Passports'),
       el('p', {class:'lead'}, 'Renew your passport online, follow your application to your door, and get an urgent appointment when you travel soon.')),
-    el('div', {class:'passport-art', 'aria-hidden':'true'}, el('div', {class:'art-book'}, el('span', {class:'art-emblem'}), el('span', {class:'art-word'}, 'Passport'),
-      el('span', {class:'art-agency'}, 'Merrowby')), el('div', {class:'art-card'}, el('span', {class:'art-photo'}), el('span', {class:'art-lines'})))));
+    el('div', {class:'hero-panel'}, el('h2', {}, 'Traveling within ' + r.urgent.days + ' days?'),
+      el('p', {}, 'Book an urgent appointment at a passport office, or within ' + r.urgent.visa_days + ' days if you need a visa first.'),
+      linkButton('Book an urgent appointment', '#/appointments/new', 'light'))));
   const taskGrid = section('tasks', 'What do you need to do?', el('div', {class:'task-grid'}, tasks.map(([href, title, text, icon]) =>
     el('a', {href, class:'task-card'}, el('span', {class:'task-icon icon-' + icon, 'aria-hidden':'true'}), el('span', {class:'task-title'}, title), el('span', {class:'task-text'}, text)))));
   const passports = section('passports', 'Your passports', table(['Passport', 'Name printed', 'Expires', 'For travel'],
@@ -714,6 +844,7 @@ async function feesPage(params, m, rd) {
     const args = {product:v('product'), service:v('service') || 'routine', return_delivery:v('delivery') || 'standard', declarations,
       departure_on:v('travel') === 'yes' ? v('departure') || null : null, visa_needed:v('travel') === 'yes' && v('visa') === 'yes'};
     if (v('travel') === 'yes' && !v('departure')) result = {args, error:local('Enter the date of your next international departure, or answer "No" to the travel question.')};
+    else if (v('travel') === 'yes' && !isDate(v('departure'))) result = {args, error:local(BAD_DATE)};
     else {
       try { result = {args, check:await rd('merrowby.eligibility.check', args)}; } catch (e) { if (e.code === 'host') throw e; result = {args, error:e}; }
     }
@@ -920,6 +1051,8 @@ function nameStep(a, docs, rd, nav) {
   const form = el('form', {class:'form', novalidate:true}, field('Name to print in your passport', name, 'As on your current passport, unless your name changed. After a name change you add a document in step 5.'),
     address.node, stepActions(nav));
   wire(form, 'merrowby.application.update', version => {
+    const problem = address.problem(true);
+    if (problem) throw local(problem);
     const patch = {}, next = address.read();
     if (name.value.trim() !== a.name_to_print) patch.name_to_print = name.value;
     if (!sameAddress(next, a.mailing_address)) patch.mailing_address = next;
@@ -943,6 +1076,7 @@ function travelStep(a, docs, rd, nav) {
     stepActions(nav));
   wire(form, 'merrowby.application.update', version => {
     if (travel.value === 'yes' && !departure.value) throw local('Enter the date of your next international departure, or answer "No".');
+    if (travel.value === 'yes' && !isDate(departure.value)) throw local(BAD_DATE);
     const patch = {}, departureOn = travel.value === 'yes' ? departure.value : null, needVisa = travel.value === 'yes' && visa.answer === true;
     if (departureOn !== a.departure_on) patch.departure_on = departureOn;
     if (needVisa !== a.visa_needed) patch.visa_needed = needVisa;
@@ -956,13 +1090,13 @@ function travelStep(a, docs, rd, nav) {
 function photoStep(a, docs, rd, nav) {
   const r = ctx.rules.photo, picker = photoInput();
   const form = el('form', {class:'form', novalidate:true}, field(a.photo ? 'Choose a new photo' : 'Choose your photo', picker.input,
-    'A JPEG file between ' + r.min_bytes / 1024 + ' KB and ' + r.max_bytes / 1024 + ' KB. A new photo replaces the one on file.'), picker.preview,
-    actions(submit('Upload photo', 'secondary'), linkButton('Continue', nav.next), el('a', {href:nav.prev, class:'btn link'}, 'Back')));
+    'A JPEG file between ' + r.min_bytes / 1024 + ' KB and ' + r.max_bytes / 1024 + ' KB. A new photo replaces the one on file; with none chosen, ' +
+    (a.photo ? 'the photo on file is kept.' : 'you can add it later, before you submit.')), picker.preview, stepActions(nav));
   wire(form, 'merrowby.application.photo.set', async version => {
-    if (!picker.input.files.length) throw local('Choose a photo file to upload.');
+    if (!picker.input.files.length) return {to:nav.next};
     const file = await fileObject(picker.input.files[0]);
     await write('merrowby.application.photo.set', {id:a.id, file}, version);
-    return {message:'Your photo ' + file.filename + ' was uploaded.'};
+    return {to:nav.next, message:'Your photo ' + file.filename + ' was uploaded.'};
   });
   return [para('Merrowby checks only the file type and size. The agency reviews the picture itself after you submit, and asks for a new one if it cannot be accepted.'),
     el('h2', {class:'sub'}, 'Photo on file'), a.photo ? summary(fileRows(a.photo)) : para('No photo yet.'), el('h2', {class:'sub'}, a.photo ? 'Replace the photo' : 'Add a photo'), form];
@@ -983,17 +1117,19 @@ function nameDocumentForm(a, former, tool, done) {
     field('New name shown on the document', newName, 'Must match the name to print.'),
     field('Scan of the document', files, '1 to ' + ctx.rules.name_document.max_files + ' PDF or JPEG files.'), actions(submit(done.label, done.cls || 'secondary'), ...(done.extra || [])));
   wire(form, tool, async version => {
+    if (done.skip && !issued.value && !files.files.length) return {to:done.skip};
     if (!issued.value) throw local('Enter the date the document was issued.');
+    if (!isDate(issued.value)) throw local(BAD_DATE);
     if (!files.files.length) throw local('Choose the scanned document to upload.');
     const objects = await Promise.all([...files.files].map(fileObject));
     await write('merrowby.application.name_document.set', {id:a.id, kind:kind.value, issued_on:issued.value, former_name:formerName.value.trim(), new_name:newName.value.trim(), files:objects}, version);
-    return {message:done.message};
+    return {to:done.skip, message:done.message};
   });
   return form;
 }
 function nameDocumentRows(nd) {
   return [['Kind', NAME_DOC[nd.kind] || plain(nd.kind)], ['Issued', fmtDate(nd.issued_on)], ['Former name', nd.former_name], ['New name', nd.new_name],
-    ['Files', el('ul', {class:'file-list'}, nd.files.map(f => el('li', {}, f.filename + ', ' + fileSize(f.size), el('br'), el('code', {class:'hash'}, f.sha256))))], ['Added', fmtWhen(nd.added_at)]];
+    ['Files', el('ul', {class:'file-list'}, nd.files.map(f => el('li', {}, f.filename + ', ' + fileSize(f.size))))], ['Added', fmtWhen(nd.added_at)]];
 }
 function nameDocumentStep(a, docs, rd, nav) {
   const doc = renewedDocument(a, docs), former = doc ? doc.printed_name : null;
@@ -1005,8 +1141,8 @@ function nameDocumentStep(a, docs, rd, nav) {
   return [para('The name to print, ' + a.name_to_print + ', is different from the name on your ' + docLabel(doc).toLowerCase() + ', ' + former + '. Upload the document that shows the change.'),
     el('h2', {class:'sub'}, 'Document on file'), a.name_document ? summary(nameDocumentRows(a.name_document)) : para('No document yet.'),
     el('h2', {class:'sub'}, a.name_document ? 'Replace the document' : 'Add the document'),
-    nameDocumentForm(a, former, 'merrowby.application.name_document.set', {label:'Upload document', message:'Your name change document was uploaded.',
-      extra:[linkButton('Continue', nav.next), el('a', {href:nav.prev, class:'btn link'}, 'Back')]})];
+    nameDocumentForm(a, former, 'merrowby.application.name_document.set', {label:'Save and continue', cls:'primary', skip:nav.next,
+      message:'Your name change document was uploaded.', extra:[el('a', {href:nav.prev, class:'btn secondary'}, 'Back')]})];
 }
 async function reviewStep(a, docs, rd, nav) {
   const declarations = Object.fromEntries(Object.entries(a.declarations).filter(([, v]) => typeof v === 'boolean'));
@@ -1027,7 +1163,11 @@ async function reviewStep(a, docs, rd, nav) {
     check.eligible ? alertBox('success', 'Your application meets the conditions for online renewal', para('Review the fee, confirm the cancellation of your current passport and pay to submit.')) :
       alertBox('error', 'This application cannot be submitted yet', para('These conditions are not met. Change your answers, or renew after your trip.'), bullets(check.failed.map(x => reasonText(x.code, x.message))));
   const cancels = check ? check.cancels_document_ids.map(id => docs.find(x => x.id === id)).filter(Boolean) : [];
-  const cancelWords = cancels.length ? 'my ' + listText(cancels.map(x => docLabel(x).toLowerCase())) : 'my current passport';
+  const renewed = renewedDocument(a, docs);
+  const already = !cancels.length && renewed && renewed.document_status === 'cancelled_by_renewal' ? renewed : null;
+  const ackText = cancels.length ? 'I understand that submitting this application cancels my ' + listText(cancels.map(x => docLabel(x).toLowerCase())) + ' for travel at once.' :
+    already ? 'I understand that my ' + docLabel(already).toLowerCase() + ' is already cancelled and stays cancelled.' :
+      'I understand that submitting this application cancels no passport.';
   const ack = el('input', {type:'checkbox', id:uid()});
   const cards = ctx.account.cards;
   const usable = cards.find(c => !c.expired);
@@ -1035,8 +1175,10 @@ async function reviewStep(a, docs, rd, nav) {
   const amount = textInput(check ? money(check.total_cents) : '', {inputmode:'decimal', class:'short', autocomplete:'off'});
   const form = el('form', {class:'form submit-form', novalidate:true},
     cancels.length ? alertBox('warning', 'Submitting cancels your current passport', para('The moment you submit, we cancel:'), bullets(cancels.map(docLabel)),
-      para('You cannot use a cancelled passport for travel, whatever happens to this application later.')) : null,
-    el('div', {class:'choice checkbox ack'}, ack, el('label', {for:ack.id}, 'I understand that submitting this application cancels ' + cancelWords + ' for travel at once.')),
+      para('You cannot use a cancelled passport for travel, whatever happens to this application later.')) :
+      already ? alertBox('info', 'Your passport is already cancelled', para('Your ' + docLabel(already).toLowerCase() + ' was cancelled on ' + fmtOn(already.cancelled_at) +
+        (already.cancelled_by_application_id ? ', when ' + appLabel(already.cancelled_by_application_id) + ' was submitted' : '') + '. Submitting this application cancels no other passport.')) : null,
+    el('div', {class:'choice checkbox ack'}, ack, el('label', {for:ack.id}, ackText)),
     card.node, field('Amount to authorize', amount, 'The total shown above. It is charged to the card you choose when you submit.'),
     actions(submit('Submit and pay'), el('a', {href:nav.prev, class:'btn secondary'}, 'Back')));
   wire(form, 'merrowby.application.submit', async version => {
@@ -1126,6 +1268,7 @@ async function statusPage(params, m, rd) {
   const cards = new Map(ctx.account.cards.map(c => [c.id, c]));
   const office = a.office ? offices.offices.find(o => o.id === a.office.office_id) : null;
   const opened = a.corrections.find(c => c.responded_at === null);
+  const changeable = a.channel === 'online' && ['submitted', 'in_process', 'action_required', 'approved', 'mailed'].includes(s) && can('merrowby.application.update_address');
   const heading = {
     draft:() => alertBox('info', 'This application has not been submitted', para('It is a draft, last saved on ' + fmtWhen(a.saved_at) + '. ', link('Continue your renewal', '#/renew/' + enc + '/product'))),
     draft_expired:() => alertBox('warning', 'This draft has expired', para('It can only be discarded. ', link('Renew online', '#/renew'))),
@@ -1134,7 +1277,19 @@ async function statusPage(params, m, rd) {
     in_process:() => alertBox('info', 'Your application is in process', para('We are reviewing your application.' + (a.estimates ? ' We expect a decision by ' + fmtDate(a.estimates.estimated_decision_on) + '.' : ''))),
     action_required:() => alertBox('warning', 'Action required', para('We need a new ' + ITEM[opened.item] + ' from you by ' + fmtWhen(opened.respond_by) + '. See "What we need from you" below.')),
     approved:() => alertBox('success', 'Your application was approved', para('We approved it on ' + fmtWhen(a.approved_at) + '. We will mail your new ' + (a.product === 'both' ? 'book and card' : a.product) + ' soon.')),
-    mailed:() => alertBox('success', 'We mailed your passport', para('Follow each delivery under "Delivery" below.')),
+    mailed:() => {
+      const back = a.shipments.find(x => x.status === 'returned_to_agency' && !x.remail_requested);
+      if (back && back.hold_open) {
+        return alertBox('warning', 'Your ' + KIND[back.document_kind].toLowerCase() + ' was returned to us', para('The carrier returned it on ' + fmtWhen(back.returned_at) +
+          '. We hold it until ' + fmtWhen(back.hold_ends_at) + '. To have it mailed again, change the mailing address on this application before then.'),
+          changeable ? button('Change the address and mail it again', () => addressDialog(a), 'secondary small') : null);
+      }
+      if (back) {
+        return alertBox('error', 'Your ' + KIND[back.document_kind].toLowerCase() + ' was not claimed', para('We held it until ' + fmtWhen(back.hold_ends_at) +
+          '. It was not claimed and is cancelled. You can start a new online renewal. ', link('Renew online', '#/renew')));
+      }
+      return alertBox('success', 'We mailed your passport', para('Follow each delivery under "Delivery" below.'));
+    },
     completed:() => alertBox('success', 'Your application is complete', para(a.channel === 'office' ? 'You collected your new book.' : 'Every document you ordered was delivered.')),
     superseded:() => alertBox('info', 'Replaced at an office visit', para('At your visit to a passport office, ' + (a.superseded_by ? appLabel(a.superseded_by) : 'an office application') +
       ' replaced this online application. Its fees are not refunded. ', a.superseded_by ? link('View ' + appLabel(a.superseded_by), '#/applications/' + encodeURIComponent(a.superseded_by)) : '')),
@@ -1143,7 +1298,6 @@ async function statusPage(params, m, rd) {
   }[s];
   const dates = [a.submitted_at ? ['Submitted', fmtWhen(a.submitted_at)] : ['Started', fmtWhen(a.created_at)], a.approved_at ? ['Approved', fmtWhen(a.approved_at)] : null,
     a.mailed_at ? ['Mailed', fmtWhen(a.mailed_at)] : null, a.completed_at ? ['Completed', fmtWhen(a.completed_at)] : null];
-  const changeable = a.channel === 'online' && ['submitted', 'in_process', 'action_required', 'approved', 'mailed'].includes(s) && can('merrowby.application.update_address');
   const returned = a.shipments.some(x => x.hold_open);
   const upgradeable = ['submitted', 'in_process', 'action_required'].includes(s) && a.channel === 'online' && can('merrowby.application.upgrade') &&
     (a.service === 'routine' || (a.return_delivery === 'standard' && a.product !== 'card'));
@@ -1213,6 +1367,8 @@ function addressDialog(a) {
   openDialog({title:'Change the mailing address on ' + appLabel(a.id), intro:'We mail your new passport to this address. The address on your account is not changed.',
     body:[address.node], submitLabel:'Save the new address', tool:'merrowby.application.update_address',
     onSubmit:async version => {
+      const problem = address.problem(true);
+      if (problem) throw local(problem);
       const next = address.read();
       if (sameAddress(next, a.mailing_address)) throw local('The address is the same as before. Change it, or cancel.');
       const out = await write('merrowby.application.update_address', {id:a.id, mailing_address:next}, version);
@@ -1227,6 +1383,8 @@ async function accountPage(params, m, rd) {
   const address = addressFields(acc.mailing_address);
   const addressForm = el('form', {class:'form', novalidate:true}, address.node, actions(submit('Save address')));
   wire(addressForm, 'merrowby.profile.update', async version => {
+    const problem = address.problem(false);
+    if (problem) throw local(problem);
     const next = address.read();
     if (sameAddress(next, acc.mailing_address)) throw local('You have not changed the address.');
     await write('merrowby.profile.update', {patch:{mailing_address:next}}, version);
@@ -1235,7 +1393,9 @@ async function accountPage(params, m, rd) {
   const email = el('input', {type:'email', value:acc.contact_email, maxlength:200, autocomplete:'email'});
   const emailForm = el('form', {class:'form', novalidate:true}, field('Contact email', email, 'We send notices about your applications and appointments to this address.'), actions(submit('Save email')));
   wire(emailForm, 'merrowby.profile.update', async version => {
-    if (email.value.trim() === acc.contact_email) throw local('You have not changed the email address.');
+    const typed = email.value.trim();
+    if (!EMAIL.test(typed)) throw local(typed ? 'Enter the email address in full, for example name@mailbox.example.' : 'Enter your contact email, for example name@mailbox.example.');
+    if (typed === acc.contact_email) throw local('You have not changed the email address.');
     await write('merrowby.profile.update', {patch:{contact_email:email.value.trim()}}, version);
     return {message:'Your contact email was changed.'};
   });
@@ -1291,13 +1451,19 @@ async function officesPage(params, m, rd) {
 async function officePage(params, m, rd) {
   const id = decodeURIComponent(m[1]), offices = (await rd('merrowby.offices.list')).offices, o = offices.find(x => x.id === id);
   if (!o) throw new AppError('not_found');
-  const today = todayLocal(), from = params.get('from') || today, to = params.get('to') || shiftDate(today, 13);
+  const today = todayLocal(), from = isDate(params.get('from')) ? params.get('from') : today, to = isDate(params.get('to')) ? params.get('to') : shiftDate(today, 13);
   let slots = null, error = null;
   try { slots = (await rd('merrowby.slots.search', {office_id:id, from, to})).slots; } catch (e) { if (e.code === 'host') throw e; error = e; }
   const fromInput = el('input', {type:'date', value:from}), toInput = el('input', {type:'date', value:to});
-  const form = el('form', {class:'form inline-form', novalidate:true}, el('div', {class:'field-row'}, field('From', fromInput), field('To', toInput, 'Up to 31 days.')), actions(submit('Show available times', 'secondary')));
+  const rangeError = el('div', {class:'form-error'});
+  const form = el('form', {class:'form inline-form', novalidate:true}, el('div', {class:'field-row'}, field('From', fromInput), field('To', toInput, 'Up to 31 days.')), rangeError,
+    actions(submit('Show available times', 'secondary')));
   form.addEventListener('submit', event => {
     event.preventDefault();
+    const a = fromInput.value, b = toInput.value;
+    const wrong = !a || !b ? 'Enter both dates.' : !isDate(a) || !isDate(b) ? BAD_DATE : b < a || b > shiftDate(a, 30) ? RANGE : null;
+    rangeError.replaceChildren(wrong ? errorText(local(wrong)) : '');
+    if (wrong) return;
     navigate('#/offices/' + encodeURIComponent(id) + '?' + new URLSearchParams({from:fromInput.value, to:toInput.value}).toString());
   });
   const days = new Map();
@@ -1307,7 +1473,7 @@ async function officePage(params, m, rd) {
       el('div', {class:'slot-days'}, [...days].map(([d, list]) => el('div', {class:'slot-day'}, el('h3', {}, fmtLongDate(d)), el('ul', {class:'slot-list'}, list.map(s =>
         el('li', {}, el('span', {class:'slot-time'}, fmtTime(s.starts_at, o.time_zone)), el('span', {class:'hint'}, plural(s.minutes, 'minute')),
           el('a', {href:'#/appointments/new?' + new URLSearchParams({office:id, slot:s.id}).toString(), class:'btn secondary small'}, 'Choose this time')))))));
-  return {title:o.name, section:'urgent', current:'#/offices', crumbs:[['Passport offices', '#/offices']], related:['#/offices', '#/appointments/new', '#/appointments'],
+  return {title:o.name, section:'urgent', side:false, current:'#/offices', crumbs:[['Passport offices', '#/offices']], related:['#/offices', '#/appointments/new', '#/appointments'],
     lead:'The ' + o.name + ' serves customers with urgent international travel by appointment only.',
     body:[
       section('about', 'Address and hours', el('div', {class:'two-col'}, el('div', {}, el('h3', {}, 'Address'), addressBlock({line1:o.street, line2:null, city:o.town, state:o.state,
@@ -1321,7 +1487,7 @@ async function officePage(params, m, rd) {
 async function bookPage(params, m, rd) {
   const [officeList, appts] = await Promise.all([rd('merrowby.offices.list'), rd('merrowby.appointments.list')]);
   const offices = officeList.offices.slice().sort((a, b) => a.town.localeCompare(b.town)), p = key => params.get(key) || '';
-  const step = ['office', 'review'].includes(p('step')) && p('departure') && p('destination') ? p('step') : 'travel';
+  const step = ['office', 'review'].includes(p('step')) && isDate(p('departure')) && p('destination') ? p('step') : 'travel';
   const open = appts.appointments.find(a => a.appointment_status === 'booked');
   const keep = extra => '#/appointments/new?' + new URLSearchParams(Object.entries({departure:p('departure'), destination:p('destination'), visa:p('visa'),
     office:p('office'), slot:p('slot'), ...extra}).filter(([, v]) => v)).toString();
@@ -1343,12 +1509,20 @@ async function bookPage(params, m, rd) {
     const form = el('form', {class:'form', novalidate:true}, field('Date of your international departure', departure), field('Country you are traveling to', destination), visa.node,
       actions(submit('Continue')));
     wire(form, 'merrowby.appointment.book', async () => {
-      if (!departure.value) throw local('Enter the date of your international departure.');
+      const d = departure.value, t = todayLocal(), u = ctx.rules.urgent;
+      if (!d) throw local('Enter the date of your international departure.');
+      if (!isDate(d)) throw local(BAD_DATE);
+      if (d < t) throw local('That date has passed. Enter the date you leave.');
+      if (d === t) throw local('An appointment must be before the day you leave, so none can be booked for a departure today.');
       if (!destination.value.trim()) throw local('Enter the country you are traveling to.');
       if (!visa.value) throw local('Answer the visa question.');
-      return {to:'#/appointments/new?' + new URLSearchParams(Object.entries({departure:departure.value, destination:destination.value.trim(), visa:visa.value, office:p('office'),
+      const days = visa.value === 'yes' ? u.visa_days : u.days;
+      if (d > shiftDate(t, days)) {
+        throw local('Your departure is more than ' + days + ' days away, so it is too far for an urgent appointment. Booking for this trip opens on ' + fmtDate(shiftDate(d, -days)) + '.');
+      }
+      return {to:'#/appointments/new?' + new URLSearchParams(Object.entries({departure:d, destination:destination.value.trim(), visa:visa.value, office:p('office'),
         slot:p('slot'), step:'office'}).filter(([, v]) => v)).toString()};
-    });
+    }, {keep:false});
     body = [notice, para('Tell us about your trip first. The next step shows the times each office has released before the day you leave.'), form];
   } else {
     const plans = summary([['Departure', fmtDate(p('departure'))], ['Destination', p('destination')], ['Visa needed', p('visa') === 'yes' ? 'Yes' : 'No']]);
@@ -1370,7 +1544,7 @@ async function bookPage(params, m, rd) {
       wire(form, 'merrowby.appointment.book', async () => {
         if (!slotChoice.value) throw local('Choose a time.');
         return {to:keep({office:officeId, slot:slotChoice.value, step:'review'})};
-      });
+      }, {keep:false});
       body = [notice, el('h2', {class:'sub'}, 'Your travel plans'), plans, para(el('a', {href:keep({step:''})}, 'Change your travel plans')), form];
     } else {
       const slot = slots.find(s => s.id === p('slot')), o = offices.find(x => x.id === officeId);
@@ -1473,6 +1647,7 @@ async function reportPage(params, m, rd) {
     if (!which.value) throw local('Choose the passport you are reporting.');
     if (!kind.value) throw local('Choose whether it is lost or stolen.');
     if (!date.value) throw local('Enter the date it went missing.');
+    if (!isDate(date.value)) throw local(BAD_DATE);
     const doc = reportable.find(d => d.id === which.value);
     await write('merrowby.document.report', {document_id:doc.id, kind:kind.value, missing_on:date.value, place:place.value, confirm_permanent:confirm.checked}, version);
     return {to:'#/documents', message:'Your ' + docLabel(doc).toLowerCase() + ' was reported ' + kind.value + '. It is no longer valid for travel.'};
@@ -1502,6 +1677,17 @@ async function noticesPage() {
     body:[section('list', 'Your notices', list.length ? el('ol', {class:'notices'}, list.map(n => el('li', {}, el('article', {class:'notice'},
       el('h3', {}, n.data.content.title), el('p', {class:'meta'}, fmtWhen(n.time)), el('p', {}, n.data.content.body.text), el('p', {}, target(n)))))) :
       para('You have no notices yet.'))]};
+}
+
+// Search: the portal's pages whose title or description contains the words, most matches first.
+function searchPage(params) {
+  const q = (params.get('q') || '').trim(), words = q.toLowerCase().split(/\s+/).filter(w => w.length > 2);
+  const hits = Object.entries(PAGES).map(([href, [title, text]]) => [href, title, text, words.filter(w => (title + ' ' + text).toLowerCase().includes(w)).length])
+    .filter(h => h[3] > 0).sort((x, y) => y[3] - x[3]);
+  return {title:'Search results', toc:false, lead:q ? 'Pages of the Merrowby portal that match "' + q + '".' : 'Search the pages of the Merrowby portal.',
+    body:[section('results', q ? plural(hits.length, 'page') + ' found' : 'Search', hits.length ? el('ul', {class:'results'}, hits.map(([href, title, text]) =>
+      el('li', {}, el('a', {href, class:'result-title'}, title), el('p', {}, text)))) :
+      para(q ? 'No page matches "' + q + '". Try another word, or use the menu above.' : 'Type what you are looking for in the search box at the top of the page.'))]};
 }
 
 // Start: exchange the one-time access link for a session, then show the page in the address.

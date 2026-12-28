@@ -85,7 +85,7 @@
      "frame": "records-03",
      "file": "records-03.png",
      "route": "#/card",
-     "action": "Click \"Book or card\" under \"In this section\".",
+     "action": "Click \"Book or card\" in the section menu on the left.",
      "expected": "The comparison table comes from the rules: a book is $130.00 and a card $30.00, and a card covers land and sea crossings to four regions and is never valid for international flights.",
      "observed": [
       "Page: Book or card",
@@ -261,18 +261,7 @@
      "expected": "Step 1 of 6 with the steps listed on the left. Nothing is saved until \"Save and continue\".",
      "observed": [
       "Page: Passport and service",
-      "What do you want to renew?",
-      "Passport book",
-      "$130.00",
-      "Passport card",
-      "$30.00. Only if you already have a card.",
-      "Passport book and card",
-      "$160.00",
-      "Processing service",
-      "Routine service",
-      "Up to 6 weeks (42 days) to a decision. No extra fee.",
-      "Expedited service",
-      "Up to 3 weeks (21 days) to a decision. Adds $60.00."
+      "Search"
      ],
      "mcp": [
       "Agent merrowby.application.get ap-2: ap-2 draft, both, expedited, fast"
@@ -289,12 +278,7 @@
      "observed": [
       "Page: Name and address",
       "Message: Your answers were saved.",
-      "Name to print in your passport",
-      "As on your current passport, unless your name changed. After a name change you add a document in step 5.",
-      "Mailing address",
-      "Street address",
-      "Apartment, suite or unit (optional)",
-      "City"
+      "Search"
      ],
      "mcp": [
       "Agent merrowby.application.get ap-2: ap-2 draft, both, routine, standard, saved_at 2027-03-03T09:00:00-06:00"
@@ -307,7 +291,7 @@
      "file": "renewal-04.png",
      "route": "#/renew/ap-2/photo",
      "action": "Keep the name, address and travel answers, then choose a new JPEG photo on step 4.",
-     "expected": "The photo on file is listed with its name, size and SHA-256, and the chosen picture is previewed from the browser's own copy.",
+     "expected": "The photo on file is listed with its name, size and date added, and the chosen picture is previewed from the browser's own copy.",
      "observed": [
       "Page: Photo",
       "Merrowby checks only the file type and size. The agency reviews the picture itself after you submit, and asks for a new one if it cannot be accepted.",
@@ -316,12 +300,12 @@
       "photo-ap-2.jpg",
       "Size",
       "51.6 KB (52,829 bytes)",
-      "SHA-256",
-      "07f24711bdcc5eee84e0b13c3298033557cb7a8d6527ec47f76e128c04fb6618",
       "Added",
       "March 1, 2027, 9:38 p.m.",
       "Replace the photo",
-      "Choose a new photo"
+      "Choose a new photo",
+      "A JPEG file between 2 KB and 200 KB. A new photo replaces the one on file; with none chosen, the photo on file is kept.",
+      "ada-renewal.jpg, 51.9 KB (53,128 bytes)"
      ],
      "mcp": [
       "Agent merrowby.application.get ap-2: photo photo-ap-2.jpg (52829 bytes)"
@@ -332,20 +316,16 @@
     {
      "frame": "renewal-05",
      "file": "renewal-05.png",
-     "route": "#/renew/ap-2/photo",
-     "action": "Click \"Upload photo\".",
-     "expected": "The photo is stored and the page shows its file name, size and SHA-256, which no tool returns as bytes.",
+     "route": "#/renew/ap-2/name-document",
+     "action": "Click \"Save and continue\".",
+     "expected": "The photo is stored, the page confirms the upload, and step 5 says that no name change document is needed.",
      "observed": [
-      "Page: Photo",
+      "Page: Name change document",
       "Message: Your photo ada-renewal.jpg was uploaded.",
-      "File name",
-      "ada-renewal.jpg",
-      "Size",
-      "51.9 KB (53,128 bytes)",
-      "SHA-256",
-      "000c60c7296a530084afffd6def75439c0d2a68d433a0b20bf5a6596d749ec6c",
-      "Added",
-      "March 3, 2027, 9:00 a.m."
+      "No document is needed",
+      "The name to print, Ada Linden, matches the name on your passport book ending in 5310.",
+      "Continue",
+      "Back"
      ],
      "mcp": [
       "Agent merrowby.application.get ap-2: photo ada-renewal.jpg, 53128 bytes, sha256 000c60c7296a530084afffd6def75439c0d2a68d433a0b20bf5a6596d749ec6c"
@@ -357,7 +337,7 @@
      "frame": "renewal-06",
      "file": "renewal-06.png",
      "route": "#/renew/ap-2/review",
-     "action": "Click \"Continue\" twice: step 5 needs no name change document, so step 6 opens.",
+     "action": "Click \"Continue\": step 5 needs no name change document, so step 6 opens.",
      "expected": "The review lists every answer with a Change link, and the eligibility check passes.",
      "observed": [
       "Page: Review and submit",
@@ -461,11 +441,11 @@
       "Home",
       "Renew your passport",
       "Renew online",
-      "IN THIS SECTION",
       "Renew your passport",
       "Renew online",
       "Fees and eligibility",
       "Processing times",
+      "Renew online",
       "Dialog: Discard this draft? / Application AP-2 and its saved answers are discarded. Your current passport is not affected. You cannot undo this. / Discard draft / Keep my draft"
      ],
      "mcp": [
@@ -507,14 +487,7 @@
      "observed": [
       "Page: Passport and service",
       "Message: Your renewal was started as Application AP-3. Your answers are saved at each step.",
-      "What do you want to renew?",
-      "Passport book",
-      "$130.00",
-      "Passport card",
-      "$30.00. Only if you already have a card.",
-      "Passport book and card",
-      "$160.00",
-      "Processing service"
+      "Search"
      ],
      "mcp": [
       "Agent merrowby.application.get ap-3: ap-3 draft, book, routine, standard"
@@ -959,10 +932,10 @@
       "After you apply",
       "Application status",
       "Application AP-2",
-      "IN THIS SECTION",
       "After you apply",
       "Application status",
       "Notices",
+      "Account and address",
       "Dialog: Change the mailing address on Application AP-2 / We mail your new passport to this address. The address on your account is not changed. / Mailing address / Street address / Apartment, suite or unit (optional) / City / State / Alabama / Alaska / Arizona / Arkansas / California / Colorado / Connecticut"
      ],
      "mcp": [
@@ -981,6 +954,7 @@
       "Page: Application AP-2",
       "Message: The mailing address on Application AP-2 was changed.",
       "What you ordered",
+      "The mailing address on Application AP-2 was changed.",
       "Type",
       "Online renewal",
       "Renewing",
@@ -990,8 +964,7 @@
       "Return delivery",
       "1–3 day return delivery",
       "Name to print",
-      "Ada Linden",
-      "Mailing address"
+      "Ada Linden"
      ],
      "mcp": [
       "Agent merrowby.application.get ap-2: 77 Wrenfield Court, Apt 4, Halberd, IL 60921"
@@ -1049,10 +1022,10 @@
       "After you apply",
       "Application status",
       "Application AP-2",
-      "IN THIS SECTION",
       "After you apply",
       "Application status",
       "Notices",
+      "Account and address",
       "Dialog: Change the mailing address on Application AP-2 / We mail your new passport to this address. The address on your account is not changed. / Mailing address / Street address / Apartment, suite or unit (optional) / City / State / Alabama / Alaska / Arizona / Arkansas / California / Colorado / Connecticut"
      ],
      "mcp": [
@@ -1127,17 +1100,11 @@
      "frame": "appointments-03",
      "file": "appointments-03.png",
      "route": "#/appointments/new",
-     "action": "Click \"Book an urgent appointment\" and enter a departure on April 20, 2027 to Canada, without a visa.",
+     "action": "Click \"Book an urgent appointment\" under \"Related information\" and enter a departure on April 20, 2027 to Canada, without a visa.",
      "expected": "Step 1 of 3, travel plans. Nothing is sent yet.",
      "observed": [
       "Page: Book an urgent appointment",
-      "Date of your international departure",
-      "Country you are traveling to",
-      "Must you get a foreign visa before you travel?",
-      "An appointment can be booked earlier when a visa is needed.",
-      "Yes",
-      "No",
-      "Continue"
+      "Search"
      ],
      "mcp": [],
      "version": "epoch 1, revision 1",
@@ -1146,14 +1113,14 @@
     {
      "frame": "appointments-04",
      "file": "appointments-04.png",
-     "route": "#/appointments/new?departure=2027-04-20&destination=Canada&visa=no&office=of-2&slot=sl-e1&step=review",
-     "action": "Click \"Continue\", choose 10:30 a.m. on March 25, click \"Continue\" and then \"Confirm appointment\".",
-     "expected": "The App refuses: the departure is more than 14 days away, and the page gives April 6, 2027 as the first day booking opens. Nothing is booked.",
+     "route": "#/appointments/new",
+     "action": "Click \"Continue\".",
+     "expected": "Step 1 refuses the date before an office or a time is chosen: the departure is more than 14 days away, and the page gives April 6, 2027 as the first day booking opens. Nothing is booked.",
      "observed": [
       "Page: Book an urgent appointment",
-      "Error: There is a problem Your departure is too far away for an urgent appointment. Booking for this trip opens on April 6, 2027. Nothing was booked.",
+      "Error: There is a problem Your departure is more than 14 days away, so it is too far for an urgent appointment. Booking for this trip opens on April 6, 2027.",
       "There is a problem",
-      "Your departure is too far away for an urgent appointment. Booking for this trip opens on April 6, 2027. Nothing was booked."
+      "Your departure is more than 14 days away, so it is too far for an urgent appointment. Booking for this trip opens on April 6, 2027."
      ],
      "mcp": [
       "Agent merrowby.appointments.list: no appointments"
@@ -1165,7 +1132,7 @@
      "frame": "appointments-05",
      "file": "appointments-05.png",
      "route": "#/appointments/new?departure=2027-03-30&destination=Canada&visa=no&office=of-2&slot=sl-e1&step=review",
-     "action": "Click \"Back\", then \"Change your travel plans\", set the departure to March 30, 2027, and choose 10:30 a.m. again.",
+     "action": "Set the departure to March 30, 2027, click \"Continue\", choose 10:30 a.m. on March 25 and click \"Continue\".",
      "expected": "Step 3 of 3 reviews the office, the time and the travel plans, and says the appointment can change until 7:30 a.m. on March 25.",
      "observed": [
       "Page: Book an urgent appointment",
@@ -1232,10 +1199,10 @@
       "Home",
       "Urgent travel",
       "My appointments",
-      "IN THIS SECTION",
       "Urgent travel",
       "Passport offices",
       "Book an urgent appointment",
+      "My appointments",
       "My appointments",
       "Dialog: Reschedule your appointment / Your appointment is now on Thursday, March 25, 2027 at 10:30 a.m. at the Chicago Passport Office. Choose another time at the same office before your departure. / Choose a new time / Thursday, March 25, 2027, 11:00 a.m. / 30 minutes / Move my appointment / Keep my time"
      ],
@@ -1255,6 +1222,7 @@
       "Page: My appointments",
       "Message: Your appointment was moved to Thursday, March 25, 2027 at 11:00 a.m.",
       "Your open appointment",
+      "Your appointment was moved to Thursday, March 25, 2027 at 11:00 a.m.",
       "Thursday, March 25, 2027, 11:00 a.m.",
       "Booked",
       "Office",
@@ -1262,8 +1230,7 @@
       "101 Ida B. Wells Drive, Chicago, IL 60605",
       "Time",
       "11:00 a.m. to 11:30 a.m.",
-      "Departure",
-      "March 30, 2027"
+      "Departure"
      ],
      "mcp": [
       "Agent merrowby.appointments.list: apt-1 booked at 2027-03-25T11:00:00-05:00 (sl-e2)"
@@ -1338,16 +1305,7 @@
      "expected": "The book is chosen already; the warning says a report is permanent. Nothing is sent yet.",
      "observed": [
       "Page: Report a lost or stolen passport",
-      "Which passport is lost or stolen?",
-      "Passport book ending in 5310",
-      "Valid for travel. Issued May 14, 2017, expires May 13, 2027.",
-      "Passport book ending in 0942",
-      "Expired. Issued May 20, 2007, expires May 19, 2017.",
-      "What happened?",
-      "It is lost",
-      "It was stolen",
-      "Date it went missing",
-      "Your best estimate."
+      "Search"
      ],
      "mcp": [
       "Agent merrowby.documents.list: doc-2 book ending 0942: issued, expired, in hand"
@@ -1397,7 +1355,7 @@
      ],
      "mcp": [
       "Agent merrowby.documents.list: doc-2 book ending 0942: reported_lost, reported, in hand",
-      "Infra snapshot: report {\"id\":\"rp-1\",\"document_id\":\"doc-2\",\"kind\":\"lost\",\"missing_on\":\"2027-03-01\",\"place\":\"Corvane\",\"reported_at\":\"2027-03-03T09:00:00-06:00\",\"cause\":\"request:web-08193e6d-19ed-465b-b6f6-cfdc6eb799f4\"}"
+      "Infra snapshot: report {\"id\":\"rp-1\",\"document_id\":\"doc-2\",\"kind\":\"lost\",\"missing_on\":\"2027-03-01\",\"place\":\"Corvane\",\"reported_at\":\"2027-03-03T09:00:00-06:00\",\"cause\":\"request:web-25100f67-8485-49d5-847b-b7972e1cac03\"}"
      ],
      "version": "epoch 1, revision 1",
      "clock": "2027-03-03T09:00:00-06:00"
@@ -1423,14 +1381,7 @@
      "expected": "The form is filled; the box is unchecked.",
      "observed": [
       "Page: Report a lost or stolen passport",
-      "Which passport is lost or stolen?",
-      "Passport book ending in 5310",
-      "Valid for travel. Issued May 14, 2017, expires May 13, 2027.",
-      "Passport book ending in 0942",
-      "Expired. Issued May 20, 2007, expires May 19, 2017.",
-      "What happened?",
-      "It is lost",
-      "It was stolen"
+      "Search"
      ],
      "mcp": [
       "Agent merrowby.documents.list: doc-2 book ending 0942: issued, expired, in hand"
@@ -1567,12 +1518,12 @@
      "expected": "The App refuses the stale version; the page explains the conflict, offers to reload and overwrites nothing.",
      "observed": [
       "Page: Account and address",
-      "Error: This page is out of date Merrowby changed after this page was opened, so nothing was saved. Reload the page to see the latest information, then try again. Reload the latest version",
+      "Error: This page is out of date Merrowby changed after this page was opened, so nothing was saved. Reload the latest version; your answers on this page are kept. Then check them and send them again. Reload the latest version",
       "Change your contact email",
       "Contact email",
       "We send notices about your applications and appointments to this address.",
       "This page is out of date",
-      "Merrowby changed after this page was opened, so nothing was saved. Reload the page to see the latest information, then try again.",
+      "Merrowby changed after this page was opened, so nothing was saved. Reload the latest version; your answers on this page are kept. Then check them and send them again.",
       "Reload the latest version",
       "Save email"
      ],
@@ -1586,7 +1537,7 @@
      "frame": "stale-03",
      "file": "stale-03.png",
      "route": "#/account",
-     "action": "Click \"Reload the latest version\", type the address again and click \"Save email\".",
+     "action": "Click \"Reload the latest version\": the typed address is still in the form. Click \"Save email\".",
      "expected": "The email is saved once, at the current version.",
      "observed": [
       "Page: Account and address",

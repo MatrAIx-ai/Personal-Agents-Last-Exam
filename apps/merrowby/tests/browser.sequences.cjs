@@ -66,7 +66,7 @@ async function openRun(browser, id) {
 async function shown(r, focus, limit) {
   const raw = await r.page.evaluate(selector => {
     const text = node => node ? node.innerText : '';
-    return {title:text(document.querySelector('h1')), message:text(document.querySelector('.status-area')).trim(), focus:text(document.querySelector(selector)),
+    return {title:text(document.querySelector('h1')), message:text(document.querySelector('#content .alert[tabindex="-1"]')).trim(), focus:text(document.querySelector(selector)),
       error:[...document.querySelectorAll('#content .form-error')].map(text).join(' ').trim(), content:text(document.querySelector('#content')),
       dialog:text(document.querySelector('dialog[open]'))};
   }, focus);
@@ -119,7 +119,7 @@ async function recordsSequence(browser) {
       mcp:async () => (await r.get('merrowby.documents.list')).documents.map(d => 'Agent merrowby.documents.list: ' + docLine(d) + ', valid for ' + d.valid_for.join(' ') +
         ', renewable online until ' + d.renewable_online_until)});
     await r.redraw(() => r.page.locator('.side-nav').getByRole('link', {name:'Book or card'}).click());
-    await frame(r, seq, {action:'Click "Book or card" under "In this section".',
+    await frame(r, seq, {action:'Click "Book or card" in the section menu on the left.',
       expected:'The comparison table comes from the rules: a book is $130.00 and a card $30.00, and a card covers land and sea crossings to four regions and is never valid for international flights.',
       focus:'#section-compare', limit:12,
       mcp:async () => { const x = (await r.get('merrowby.rules.get')).rules;
@@ -186,14 +186,13 @@ async function renewalSequence(browser) {
     await r.redraw(() => r.button('Save and continue').click());
     await r.page.locator('input[type=file]').setInputFiles({name:'ada-renewal.jpg', mimeType:'image/jpeg', buffer:photo});
     await frame(r, seq, {action:'Keep the name, address and travel answers, then choose a new JPEG photo on step 4.',
-      expected:'The photo on file is listed with its name, size and SHA-256, and the chosen picture is previewed from the browser\'s own copy.', focus:'#content .page-body', limit:12,
+      expected:'The photo on file is listed with its name, size and date added, and the chosen picture is previewed from the browser\'s own copy.', focus:'#content .page-body', limit:12,
       mcp:async () => { const a = await r.app2(); return ['Agent merrowby.application.get ap-2: photo ' + a.photo.filename + ' (' + a.photo.size + ' bytes)']; }});
-    await r.redraw(() => r.button('Upload photo').click());
-    await frame(r, seq, {action:'Click "Upload photo".', expected:'The photo is stored and the page shows its file name, size and SHA-256, which no tool returns as bytes.',
-      focus:'.summary', limit:8, mcp:async () => { const a = await r.app2(); return ['Agent merrowby.application.get ap-2: photo ' + a.photo.filename + ', ' + a.photo.size + ' bytes, sha256 ' + a.photo.sha256]; }});
+    await r.redraw(() => r.button('Save and continue').click());
+    await frame(r, seq, {action:'Click "Save and continue".', expected:'The photo is stored, the page confirms the upload, and step 5 says that no name change document is needed.',
+      focus:'#content .page-body', limit:8, mcp:async () => { const a = await r.app2(); return ['Agent merrowby.application.get ap-2: photo ' + a.photo.filename + ', ' + a.photo.size + ' bytes, sha256 ' + a.photo.sha256]; }});
     await r.redraw(() => r.link('Continue').click());
-    await r.redraw(() => r.link('Continue').click());
-    await frame(r, seq, {action:'Click "Continue" twice: step 5 needs no name change document, so step 6 opens.',
+    await frame(r, seq, {action:'Click "Continue": step 5 needs no name change document, so step 6 opens.',
       expected:'The review lists every answer with a Change link, and the eligibility check passes.', focus:'#section-answers', limit:12,
       mcp:async () => { const c = await r.get('merrowby.eligibility.check', {product:'both', service:'routine', return_delivery:'standard', declarations:DECLARED, departure_on:null, visa_needed:false});
         return ['Agent merrowby.eligibility.check with the draft\'s answers: eligible ' + c.eligible + ', total_cents ' + c.total_cents]; }});
@@ -386,27 +385,22 @@ async function appointmentsSequence(browser) {
     await r.redraw(() => r.page.locator('#section-find table').getByRole('link', {name:'Chicago Passport Office'}).click());
     await frame(r, seq, {action:'Click "Chicago Passport Office".', expected:'The office\'s address, hours, location and its released times for the next two weeks.', focus:'#section-slots', limit:10, scroll:'#section-slots',
       mcp:async () => (await r.get('merrowby.slots.search', {office_id:'of-2', from:'2027-03-22', to:'2027-04-04'})).slots.map(s => 'Agent merrowby.slots.search: ' + s.id + ' ' + s.starts_at)});
-    await r.redraw(() => r.page.locator('.side-nav').getByRole('link', {name:'Book an urgent appointment'}).click());
+    await r.redraw(() => r.page.locator('.related').getByRole('link', {name:/Book an urgent appointment/}).click());
     await r.page.getByLabel('Date of your international departure').fill('2027-04-20');
     await r.page.getByLabel('Country you are traveling to').fill('Canada');
     await r.page.getByRole('group', {name:/foreign visa/}).getByLabel('No').check();
-    await frame(r, seq, {action:'Click "Book an urgent appointment" and enter a departure on April 20, 2027 to Canada, without a visa.', expected:'Step 1 of 3, travel plans. Nothing is sent yet.',
+    await frame(r, seq, {action:'Click "Book an urgent appointment" under "Related information" and enter a departure on April 20, 2027 to Canada, without a visa.', expected:'Step 1 of 3, travel plans. Nothing is sent yet.',
       focus:'form', limit:8, mcp:async () => await appointments()});
-    await r.redraw(() => r.button('Continue').click());
-    await r.page.getByLabel(/10:30 a\.m\./).check();
-    await r.redraw(() => r.button('Continue').click());
-    await r.button('Confirm appointment').click();
+    await r.button('Continue').click();
     await r.page.locator('.form-error .alert').waitFor();
-    await frame(r, seq, {action:'Click "Continue", choose 10:30 a.m. on March 25, click "Continue" and then "Confirm appointment".',
-      expected:'The App refuses: the departure is more than 14 days away, and the page gives April 6, 2027 as the first day booking opens. Nothing is booked.', focus:'.form-error', limit:4,
-      mcp:async () => { const x = await appointments(); return x.length ? x : ['Agent merrowby.appointments.list: no appointments']; }});
-    await r.redraw(() => r.link('Back').click());
-    await r.redraw(() => r.link('Change your travel plans').click());
+    await frame(r, seq, {action:'Click "Continue".',
+      expected:'Step 1 refuses the date before an office or a time is chosen: the departure is more than 14 days away, and the page gives April 6, 2027 as the first day booking opens. Nothing is booked.',
+      focus:'.form-error', limit:4, mcp:async () => { const x = await appointments(); return x.length ? x : ['Agent merrowby.appointments.list: no appointments']; }});
     await r.page.getByLabel('Date of your international departure').fill('2027-03-30');
     await r.redraw(() => r.button('Continue').click());
     await r.page.getByLabel(/10:30 a\.m\./).check();
     await r.redraw(() => r.button('Continue').click());
-    await frame(r, seq, {action:'Click "Back", then "Change your travel plans", set the departure to March 30, 2027, and choose 10:30 a.m. again.',
+    await frame(r, seq, {action:'Set the departure to March 30, 2027, click "Continue", choose 10:30 a.m. on March 25 and click "Continue".',
       expected:'Step 3 of 3 reviews the office, the time and the travel plans, and says the appointment can change until 7:30 a.m. on March 25.', focus:'#content .page-body', limit:14,
       mcp:async () => { const x = await appointments(); return x.length ? x : ['Agent merrowby.appointments.list: no appointments']; }});
     await r.redraw(() => r.button('Confirm appointment').click());
@@ -508,9 +502,9 @@ async function staleSequence(browser) {
       expected:'The App refuses the stale version; the page explains the conflict, offers to reload and overwrites nothing.', focus:'#section-email', limit:8, scroll:'.form-error',
       mcp:async () => [await email()]});
     await r.redraw(() => r.button('Reload the latest version').click());
-    await r.page.getByLabel('Contact email').fill('ada.linden@page.example');
+    assert.equal(await r.page.getByLabel('Contact email').inputValue(), 'ada.linden@page.example', 'the reload keeps the typed email');
     await r.redraw(() => r.button('Save email').click());
-    await frame(r, seq, {action:'Click "Reload the latest version", type the address again and click "Save email".', expected:'The email is saved once, at the current version.',
+    await frame(r, seq, {action:'Click "Reload the latest version": the typed address is still in the form. Click "Save email".', expected:'The email is saved once, at the current version.',
       focus:'#section-details', limit:8, mcp:async () => [await email()]});
   } finally { await r.close(); }
   return seq;

@@ -41,8 +41,8 @@ function eligibilityOf(data, d, app) {
     departure_on:app.departure_on, visa_needed:app.visa_needed, address:app.mailing_address});
 }
 // The name on the document being renewed: the book's when a book is ordered, otherwise the card's.
-function renewedName(data, app) {
-  const doc = documentToRenew(data, app.product === 'card' ? 'card' : 'book');
+function renewedName(data, d, app) {
+  const doc = documentToRenew(data, d, app.product === 'card' ? 'card' : 'book');
   return doc ? doc.printed_name : null;
 }
 // An open correction of this item whose deadline has not passed, or null when the call should edit a draft.
@@ -181,7 +181,7 @@ const WRITES = {
       fail('invalid_value', `A name document has 1 to ${nd.max_files} files of type ${nd.mime_types.join(' or ')}.`);
     }
     if (rules.sameName(args.former_name, args.new_name)) fail('invalid_value', 'A name document shows a change of name.');
-    const former = renewedName(data, app);
+    const former = renewedName(data, d, app);
     if (!rules.sameName(args.former_name, former) || !rules.sameName(args.new_name, app.name_to_print)) {
       fail('name_document_mismatch', 'The former name must match the name on the document being renewed, and the new name the name to print.');
     }
@@ -198,7 +198,7 @@ const WRITES = {
     const check = eligibilityOf(data, d, app);
     if (!check.eligible) fail('not_eligible', check.failed.map(f => f.code + ': ' + f.message).join(' '));
     if (!app.photos.length) fail('photo_missing', 'Attach a photo before submitting.');
-    const former = renewedName(data, app);
+    const former = renewedName(data, d, app);
     if (former !== null && !rules.sameName(former, app.name_to_print)) {
       const doc = app.name_documents.at(-1);
       if (!doc) fail('name_document_missing', 'The name to print differs from the name on the passport, so a name document is needed.');

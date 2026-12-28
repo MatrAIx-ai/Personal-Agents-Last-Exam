@@ -45,7 +45,7 @@ test('the Merrowby GUI is served by the public Web Host and works only through t
     const gui = read('contribution/gui.json'), web = gui.extensions.find(e => e.namespace === 'pale.web').data;
     const page = fs.readFileSync(path.join(app, web.page), 'utf8'), controller = fs.readFileSync(path.join(app, web.controller), 'utf8');
     const patterns = [...controller.matchAll(/^\s*\[\/(\^\\\/.*?\$)\/, [a-zA-Z]+\]/gm)].map(m => new RegExp(m[1]));
-    assert.equal(patterns.length, 16, 'the controller declares one pattern per route');
+    assert.equal(patterns.length, 17, 'the controller declares one pattern per route');
     for (const route of gui.routes) {
       const [document, fragment] = route.path.split('#');
       const r = await fetch(origin + document, {headers});

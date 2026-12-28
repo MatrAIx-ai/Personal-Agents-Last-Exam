@@ -19,14 +19,14 @@ const path = require('node:path');
 const {chromium} = require('playwright');
 const app = path.resolve(__dirname, '..'), root = path.resolve(app, '../..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs')), {Client} = require(path.join(root, 'runtime/client.cjs'));
-const {EVENTS} = require('./support.cjs');
+const {EVENTS, event} = require('./support.cjs');
 const media = require('../scripts/media.cjs');
 const portraits = require('../scripts/portraits.cjs');
 const out = path.resolve(process.env.MERROWBY_WEB_REPORT_DIR || path.join(root, '.artifacts/merrowby-web'));
 const registry = path.join(app, 'registry.local.json');
 const ROUTES = ['#/home', '#/documents', '#/card', '#/fees', '#/times', '#/renew', '#/renew/ap-2/product', '#/renew/ap-2/name', '#/renew/ap-2/travel',
   '#/renew/ap-2/photo', '#/renew/ap-2/name-document', '#/renew/ap-2/review', '#/applications', '#/applications/ap-2', '#/account', '#/offices', '#/offices/of-2',
-  '#/appointments/new', '#/appointments', '#/report', '#/notices'];
+  '#/appointments/new', '#/appointments', '#/report', '#/notices', '#/search'];
 // Record identifiers, status names and ISO dates must never reach the page. File names are data the applicant chose.
 const RAW = /\b(?:doc|ap|apt|sl|of|rp|pay|card|sh|cr)-e?\d+\b|\b[a-z]+_[a-z0-9_]+\b|\b\d{4}-\d{2}-\d{2}\b/;
 const visibleText = text => text.replace(/\S+\.(?:jpe?g|pdf)\b/gi, '');
@@ -171,6 +171,9 @@ async function openRun(browser, run, errors) {
     let ap2 = await a.application('ap-2');
     record('Step 1 saves the service and delivery', page.url().endsWith('/name') && ap2.service === 'routine' && ap2.return_delivery === 'standard');
     await page.getByLabel('Apartment, suite or unit (optional)').fill('Unit 2');
+    await a.redraw(() => a.link('Back').click());
+    await a.redraw(() => a.button('Save and continue').click());
+    record('An answer typed before "Back" is still in the form on return', await page.getByLabel('Apartment, suite or unit (optional)').inputValue() === 'Unit 2');
     await a.redraw(() => a.button('Save and continue').click());
     record('Step 2 saves the address on the application', page.url().endsWith('/travel') && (await a.application('ap-2')).mailing_address.line2 === 'Unit 2');
     await a.redraw(() => a.button('Save and continue').click());
@@ -178,15 +181,17 @@ async function openRun(browser, run, errors) {
     const photo = portraits.forApplicant('fixture', true).bytes;
     await page.locator('input[type=file]').setInputFiles({name:'ada-renewal.jpg', mimeType:'image/jpeg', buffer:photo});
     record('A chosen photo is previewed', await page.locator('.photo-preview img').count() === 1);
-    await a.redraw(() => a.button('Upload photo').click());
+    await a.redraw(() => a.button('Save and continue').click());
     ap2 = await a.application('ap-2');
     const sent = a.payloads.findLast(p => p.name === 'merrowby.application.photo.set').arguments.file;
     record('The photo goes as the tools\' file object, with its SHA-256 and decoded size', sent.mime_type === 'image/jpeg' && sent.sha256 === sha(photo) &&
       Buffer.from(sent.base64, 'base64').equals(photo) && sent.media.image.width === 400 && sent.media.image.height === 400);
-    record('The uploaded photo reads back through MCP and the page shows its name, size and SHA-256', ap2.photo.filename === 'ada-renewal.jpg' && ap2.photo.sha256 === sha(photo) &&
-      (await page.locator('#content').innerText()).includes(sha(photo)));
-    await a.redraw(() => a.link('Continue').click());
+    record('"Save and continue" uploads the chosen photo, which reads back through MCP', ap2.photo.filename === 'ada-renewal.jpg' && ap2.photo.sha256 === sha(photo));
     record('Step 5 says no name change document is needed', page.url().endsWith('/name-document') && await page.getByText('No document is needed').count() === 1);
+    await a.go('#/renew/ap-2/photo');
+    const photoPage = await page.locator('#content').innerText();
+    record('The photo on file shows its name and size, and no hash', photoPage.includes('ada-renewal.jpg') && !photoPage.includes(sha(photo)) && !photoPage.includes('SHA-256'));
+    await a.redraw(() => a.button('Save and continue').click());
     await a.redraw(() => a.link('Continue').click());
     record('The review shows the fee lines and the total', page.url().endsWith('/review') && (await page.locator('#section-fees').innerText()).includes('$160.00'));
     const shown = await page.getByLabel('Amount to authorize').inputValue();
@@ -225,11 +230,22 @@ async function openRun(browser, run, errors) {
 
     // Account: address and email on file, and a stale form.
     await a.go('#/account');
+    await page.getByLabel('Street address').fill('');
+    await a.button('Save address').click();
+    record('An empty street is named in the error', (await a.errorText()).includes('Enter the street address.'));
     await page.getByLabel('Street address').fill('9 Harrow Lane');
     await page.getByLabel('City').fill('Corvane');
+    await page.getByLabel('Contact email').fill('ada.linden@page.example');
+    await page.evaluate(() => window.scrollTo(0, document.querySelector('#section-address').getBoundingClientRect().top + scrollY - 100));
     await a.redraw(() => a.button('Save address').click());
     let account = (await a.get('merrowby.account.get')).account;
     record('The address on file changes and the application keeps its own', account.mailing_address.line1 === '9 Harrow Lane' && (await a.application('ap-2')).mailing_address.line1 === '77 Wrenfield Court');
+    record('Saving the address keeps the email typed in the other form', await page.getByLabel('Contact email').inputValue() === 'ada.linden@page.example');
+    record('The confirmation appears in the address section, takes the focus, and the page does not jump to the top',
+      await page.evaluate(() => document.activeElement.closest('#section-address') !== null && document.activeElement.innerText.includes('mailing address on file was changed') && scrollY > 200));
+    await page.getByLabel('Contact email').fill('');
+    await a.button('Save email').click();
+    record('An empty email is named in the error', (await a.errorText()).includes('Enter your contact email'));
     await page.getByLabel('Contact email').fill('ada.linden@page.example');
     const {version} = await a.get('merrowby.account.get');
     assert.equal((await a.get('merrowby.profile.update', {patch:{contact_email:'ada.linden@agent.example'}, expected_version:version, request_id:'browser-outside'})).status, 'committed');
@@ -237,7 +253,7 @@ async function openRun(browser, run, errors) {
     await page.getByText('This page is out of date').waitFor();
     record('A stale form shows the conflict and saves nothing', (await a.get('merrowby.account.get')).account.contact_email === 'ada.linden@agent.example');
     await a.redraw(() => a.button('Reload the latest version').click());
-    await page.getByLabel('Contact email').fill('ada.linden@page.example');
+    record('"Reload the latest version" keeps the typed email', await page.getByLabel('Contact email').inputValue() === 'ada.linden@page.example');
     await a.redraw(() => a.button('Save email').click());
     record('After a reload the email saves and reads back through MCP', (await a.get('merrowby.account.get')).account.contact_email === 'ada.linden@page.example');
 
@@ -280,23 +296,26 @@ async function openRun(browser, run, errors) {
     await a.go('#/offices/of-2');
     await page.getByLabel('From').fill('2027-03-22');
     await page.getByLabel('To', {exact:true}).fill('2027-05-01');
-    await a.redraw(() => a.button('Show available times').click());
-    record('A slot range over 31 days shows the App rule', (await page.locator('#section-slots').innerText()).includes('at most 31 days'));
+    await a.button('Show available times').click();
+    await page.getByText('no more than 31 days after it').waitFor();
+    record('A slot range over 31 days is refused in words before any search', page.url().endsWith('#/offices/of-2'));
     await page.getByLabel('To', {exact:true}).fill('2027-03-31');
     await a.redraw(() => a.button('Show available times').click());
     record('The released slots are listed by day', (await page.locator('#section-slots').innerText()).includes('Thursday, March 25, 2027'));
+    await a.go('#/appointments/new?departure=20271-01-12&destination=Portugal&visa=no&step=office');
+    record('A five-digit year in the address opens step 1 instead of an error', await page.locator('#content .problem').count() === 0 && (await page.locator('.kicker').textContent()).startsWith('Step 1'));
     await a.go('#/appointments/new');
-    await page.getByLabel('Date of your international departure').fill('2027-04-20');
+    await page.getByLabel('Date of your international departure').fill('2027-03-01');
     await page.getByLabel('Country you are traveling to').fill('Canada');
     await page.getByRole('group', {name:/foreign visa/}).getByLabel('No').check();
-    await a.redraw(() => a.button('Continue').click());
-    await page.getByLabel(/Thursday, March 25, 2027, 10:30 a\.m\./).check();
-    await a.redraw(() => a.button('Continue').click());
-    await a.button('Confirm appointment').click();
+    await a.button('Continue').click();
+    await page.getByText('That date has passed').waitFor();
+    record('Step 1 refuses a past departure', page.url().endsWith('#/appointments/new'));
+    await page.getByLabel('Date of your international departure').fill('2027-04-20');
+    await a.button('Continue').click();
     await page.getByText('Booking for this trip opens on April 6, 2027').waitFor();
-    record('A departure too far ahead shows the first date booking opens, and nothing is booked', (await a.get('merrowby.appointments.list')).appointments.length === 0);
-    await a.redraw(() => a.link('Back').click());
-    await a.redraw(() => a.link('Change your travel plans').click());
+    record('Step 1 refuses a departure too far ahead with the first date booking opens, and nothing is booked',
+      page.url().endsWith('#/appointments/new') && (await a.get('merrowby.appointments.list')).appointments.length === 0);
     await page.getByLabel('Date of your international departure').fill('2027-03-30');
     await a.redraw(() => a.button('Continue').click());
     await page.getByLabel(/Thursday, March 25, 2027, 10:30 a\.m\./).check();
@@ -315,8 +334,20 @@ async function openRun(browser, run, errors) {
     await a.go('#/appointments/new?departure=2027-03-30&destination=Canada&visa=no&step=office');
     await page.getByLabel(/10:30 a\.m\./).check();
     await a.redraw(() => a.button('Continue').click());
+    // The second click of a double click lands on the button the review step draws.
+    const confirmBox = await a.button('Confirm appointment').boundingBox();
+    await page.mouse.click(confirmBox.x + confirmBox.width / 2, confirmBox.y + confirmBox.height / 2);
+    await page.waitForTimeout(1200);
+    record('A click on "Confirm appointment" just after it appears books nothing', (await a.get('merrowby.appointments.list')).appointments.every(x => x.appointment_status !== 'booked'));
     await a.redraw(() => a.button('Confirm appointment').click());
     record('A second booking reads back through MCP', (await a.get('merrowby.appointments.list')).appointments.filter(x => x.appointment_status === 'booked').length === 1);
+    await a.button('Cancel appointment').click();
+    const cancelBox = await a.button('Cancel appointment', a.dialog).boundingBox();
+    await page.mouse.click(cancelBox.x + cancelBox.width / 2, cancelBox.y + cancelBox.height / 2);
+    await page.waitForTimeout(1200);
+    record('A click on the dialog\'s "Cancel appointment" just after it opens cancels nothing',
+      await a.dialog.count() === 1 && (await a.get('merrowby.appointments.list')).appointments.filter(x => x.appointment_status === 'booked').length === 1);
+    await a.button('Keep my appointment', a.dialog).click();
 
     // Mailing and delivery, then a change less than 3 hours before the slot.
     await a.event(EVENTS['evt-dm-1']);
@@ -333,6 +364,24 @@ async function openRun(browser, run, errors) {
     record('A change less than 3 hours before the slot shows the App error and changes nothing',
       (await a.get('merrowby.appointments.list')).appointments.some(x => x.appointment_status === 'booked'));
     await a.button('Keep my appointment', a.dialog).click();
+    await a.event(event('evt-ret-card', '2027-03-25T09:00:00-05:00', 'merrowby.carrier.shipment_updated',
+      {document_kind:'card', status:'returned_to_agency', scanned_at:'2027-03-25T08:50:00-05:00', location:'Corvane'}));
+    await a.go('#/applications/ap-2');
+    record('A returned card is the first thing the status page says', (await page.locator('#section-status .alert').first().innerText()).startsWith('Your passport card was returned to us'));
+
+    // Back returns to the place on the page; a new page starts at the top (review point 9).
+    await a.go('#/fees');
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await page.waitForTimeout(150);
+    await a.redraw(() => page.locator('.related a').first().click());
+    record('A new page opens at the top', await page.evaluate(() => scrollY) === 0);
+    await a.redraw(() => page.goBack());
+    record('Back returns to the place on the previous page', Math.abs(await page.evaluate(() => scrollY) - 900) <= 2);
+
+    // The search box in the header.
+    await page.getByLabel('Search Merrowby').fill('processing');
+    await a.redraw(() => a.button('Search').click());
+    record('The search box lists the matching pages', page.url().includes('#/search?q=processing') && await page.locator('.results a', {hasText:'Processing times'}).count() === 1);
 
     // Notices, newest first, as the outbound tool records them.
     await a.go('#/notices');
@@ -366,12 +415,13 @@ async function openRun(browser, run, errors) {
     await b.redraw(() => b.button('Save and continue').click());
     const ap3 = await b.application('ap-3');
     record('The name and the declarations read back through MCP', ap3.name_to_print === 'Ada Marlow' && ap3.declarations.passport_in_hand === true && ap3.declarations.lives_in_home_country === true);
-    await b.redraw(() => b.link('Continue').click());
+    await b.redraw(() => b.button('Save and continue').click());
+    record('With no photo chosen, "Save and continue" moves on from the photo step', b.page.url().endsWith('/name-document'));
     record('A name change asks for a document', (await b.page.locator('#content').innerText()).includes('is different from the name on your passport book ending in 5310'));
     const certificate = media.nameDocument({kind:'marriage_certificate', issuedOn:'2027-01-15', formerName:'Ada Linden', newName:'Ada Marlow', place:'Corvane'});
     await b.page.getByLabel('Date the document was issued').fill('2027-01-15');
     await b.page.locator('input[type=file]').setInputFiles({name:'marriage-certificate.pdf', mimeType:'application/pdf', buffer:certificate});
-    await b.redraw(() => b.button('Upload document').click());
+    await b.redraw(() => b.button('Save and continue').click());
     const nd = (await b.application('ap-3')).name_document;
     record('The name document reads back through MCP with the file\'s SHA-256', nd.kind === 'marriage_certificate' && nd.new_name === 'Ada Marlow' && nd.files[0].sha256 === sha(certificate));
     await b.advance('2027-06-15T09:00:00-05:00');

@@ -47,7 +47,7 @@ const HANDLERS = {
     const app = selected(openOnline(data, d)), from = d.applications.get(app.id).status;
     if (!['submitted', 'in_process'].includes(from)) fail('invalid_transition', 'The open online application ' + app.id + ' reads ' + from + '.');
     if (Date.parse(p.respond_by) <= Date.parse(at)) fail('invalid_value', 'respond_by must be after the event time.');
-    const former = documentToRenew(data, app.product === 'card' ? 'card' : 'book');
+    const former = documentToRenew(data, d, app.product === 'card' ? 'card' : 'book');
     if (p.item === 'name_document' && (!former || rules.sameName(former.printed_name, app.name_to_print))) {
       fail('invalid_value', 'Application ' + app.id + ' has no name change, so no name document can be requested.');
     }
@@ -119,7 +119,7 @@ const HANDLERS = {
       return;
     }
     if (p.ready_on === undefined || !time.validDate(p.ready_on) || p.ready_on < time.localDate(at, d.zone)) fail('invalid_value', 'An attended visit needs ready_on, a date on or after the visit.');
-    const book = documentToRenew(data, 'book'), lines = rules.counterLines(d.rules);
+    const book = documentToRenew(data, d, 'book'), lines = rules.counterLines(d.rules);
     const app = {id:c.eventId(data, 'ap'), channel:'office', product:'book', service:'expedited', return_delivery:'standard', name_to_print:data.account.full_name,
       mailing_address:copy(data.account.mailing_address), declarations:{passport_in_hand:null, passport_undamaged:null, lives_in_home_country:null},
       departure_on:appointment.departure_on, visa_needed:appointment.visa_needed, renews:{book:book ? book.id : null, card:null}, status:'in_process',

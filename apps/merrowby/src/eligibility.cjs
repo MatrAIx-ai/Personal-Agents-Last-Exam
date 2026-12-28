@@ -26,7 +26,7 @@ const failure = (code, documentId = null, detail = '') => ({code, message:MESSAG
 function documentTests(data, d, product) {
   const failed = [], kinds = {};
   for (const kind of rules.kindsOf(product)) {
-    const doc = documentToRenew(data, kind);
+    const doc = documentToRenew(data, d, kind);
     if (!doc) {
       if (kind === 'card' && product === 'both') kinds.card = {document_id:null, first:true};
       else failed.push(failure(kind === 'book' ? 'no_book_to_renew' : 'no_card_to_renew'));
