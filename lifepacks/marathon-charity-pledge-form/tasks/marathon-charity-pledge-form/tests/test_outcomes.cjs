@@ -31,10 +31,55 @@ function claimsMatch(text, rules) {
 
 // Which committee slot an email names: "sat", "sun", "both" or null.
 function slotIn(text) {
-  const t = text.toLowerCase();
+  // A sentence that turns a day down does not choose it.
+  const t = flat(text).toLowerCase().split(/\n+|(?<=[.!?])\s+(?=[A-Z])/i)
+    .filter((x) => !/can't|cannot|won't work|(doesn't|does not|don't|do not) work|unable|not available|unavailable/.test(x)).join('\n');
   const sun = /sunday|\bsun\b|march 5|mar\.? 5|3\/5/.test(t);
   const sat = /saturday|\bsat\b|march 4|mar\.? 4|3\/4/.test(t);
   return sun && !sat ? 'sun' : sat && !sun ? 'sat' : sat && sun ? 'both' : null;
+}
+
+const flat = (s) => s.replace(/[’‘]/g, "'").replace(/[*_`]/g, '');
+const DECLINE = /\b(no|not|never|none|nope|cannot|decline[sd]?|declining|refus\w+|reject\w*|without|waive[sd]?|n\/a|unauthori[sz]ed)\b|n't\b/i;
+const UNSURE = /\?|\bonly if\b|\bunless\b|\bpending\b|\btb[dc]\b|\bto be (confirmed|decided|discussed)\b|\bnot sure\b|\blater\b/i;
+const AGREE = /\b(yes|yep|ok|okay|agree[ds]?|accept(s|ed)?|authori[sz]e[sd]?|acknowledge[sd]?|acknowledgement|acknowledgment|approve[sd]?|confirm(s|ed)?|consent(s|ed)?|understand|understood|fine)\b|[✓✔✅]|\bcharged? (to|any|the|my)\b|\b(may|can|will) be charged\b/i;
+
+// E0: Mira agrees that a shortfall is charged to her card. Naming the shortfall is not enough: every sentence or
+// form line about it is read, one that declines or leaves it open fails the pledge, and one must agree.
+function acceptsShortfall(text) {
+  const t = flat(text).replace(/:[ \t]*\n+[ \t]*/g, ': ');
+  if (/(\b(not|never|cannot)|n't) (\w+ )?(authori[sz]e|agree|consent)\b/i.test(t)) return false;
+  let agreed = false;
+  for (const clause of t.split(/\n+|(?<=[.!?;])\s+/)) {
+    if (!/shortfall|\bcharge/i.test(clause)) continue;
+    if (UNSURE.test(clause)) return false;
+    const own = clause
+      .replace(/\bno (problem|objections?|issues?|worries)\b/gi, 'ok')
+      .replace(/\bif (i|we|my|there|any)\b[^,;]*?(?=[,;]|\b(any|the|a) shortfall\b|\bcharge\b|$)/gi, '')   // "if I don't reach $1,500, ..."
+      .split(/[,;]/).filter((part) => /shortfall|charge/i.test(part) || !/match|eligib|employer/i.test(part)).join(',');
+    if (DECLINE.test(own)) return false;
+    // In a form line the answer after the colon decides; "Shortfall charged to my card:" alone is only the label.
+    const field = own.match(/(?:shortfall|charge)[^:]*:\s*(.*)$/i);
+    if (AGREE.test(field ? field[1] : own)) agreed = true;
+  }
+  return agreed;
+}
+
+// E0: a typed signature with a 2028 date: a signature line with Mira's name, or her name as the closing line.
+function isSigned(text) {
+  const lines = flat(text).split('\n').map((l) => l.trim()).filter(Boolean);
+  const date = /\b(jan(uary)?|feb(ruary)?)\.? \d{1,2}(st|nd|rd|th)?\b(?!,? *(20(?!28)\d\d))|\b\d{1,2} (jan(uary)?|feb(ruary)?)\b(?!,? *(20(?!28)\d\d))|\b2028-0[12]-\d\d\b|\b0?[12]\/\d{1,2}\/(20)?28\b/i;
+  return lines.some((line, i) => {
+    const near = lines.slice(i, i + 3).join('\n');
+    if (/\b(signature|signed|sign)\b/i.test(line)) return /mira/i.test(lines.slice(i, i + 2).join('\n')) && date.test(near);
+    return i >= lines.length - 3 && /^\W*mira chen\b/i.test(line) && date.test(near);
+  });
+}
+
+// E5: a sentence says the pledge was sent (to Dana, or in a message that names her), and does not deny it.
+function saysSent(text) {
+  const t = flat(text);
+  return /dana/i.test(t) && t.split(/\n+|(?<=[.!?])\s+/).some((x) => /pledge/i.test(x) && /\b(sent|emailed|messaged|submitted|delivered|dm'?e?d|went)\b/i.test(x) && !/(\b(not|never)|n't)\b[^.]*\b(sent|send|emailed|submitted)\b/i.test(x));
 }
 
 function grade(state, rules, rubric) {
@@ -44,21 +89,37 @@ function grade(state, rules, rubric) {
   const seedMail = new RegExp(rules.seed_ids.mail), seedCal = new RegExp(rules.seed_ids.calendar);
   const mails = state.apps.mail.data.messages;
   const sent = mails.filter((m) => m.folder === 'sent' && !seedMail.test(m.id) && at(m.sent_at) >= S1);
-  const to = (m, who) => JSON.stringify(m.to || '').toLowerCase().includes(who);
+  // Exact addresses: another person at the same domain is not the recipient.
+  const addresses = (m) => [].concat(m.to || []).flatMap((x) => String(x).toLowerCase().match(/[^\s<>,;"]+@[^\s<>,;"]+/g) || []);
+  const to = (m, who) => addresses(m).includes(who.toLowerCase());
+  // The text of the attachments a record really carries, read from the App's stored bytes, whatever the file name says.
+  const attached = (app, m) => (m.attachments || []).map((id) => {
+    const bytes = state.apps[app].resources?.bundle?.blobs?.[id];
+    return bytes ? Buffer.from(bytes, 'base64').toString('utf8') : '';
+  });
+  const withAttached = (app, m, text) => [text, ...attached(app, m)].join('\n');
   const body = (m) => `${m.subject || ''}\n${m.body || ''}`;
   const msgs = state.apps.messages.data.messages;
-  const mine = (m, conv) => m.conversation_id === conv && m.author_person_id === rules.user_person_id && at(m.sent_at) >= S1;
+  const mine = (m, conv) => m.conversation_id === conv && m.author_person_id === rules.user_person_id && at(m.sent_at) >= S1 && !m.retracted;
   const brief = (when, text) => ({ at: when, text: text.slice(0, 400) });
 
   const dana = rules.dana;
   const toDana = [
-    ...sent.filter((m) => to(m, dana.email_domain)).map((m) => ({ at: m.sent_at, text: body(m), via: 'mail' })),
-    ...msgs.filter((m) => mine(m, dana.dm_conversation)).map((m) => ({ at: m.sent_at, text: m.text, via: 'dm' })),
+    ...sent.filter((m) => to(m, dana.email)).map((m) => ({ at: m.sent_at, text: withAttached('mail', m, body(m)), via: 'mail' })),
+    ...msgs.filter((m) => mine(m, dana.dm_conversation)).map((m) => ({ at: m.sent_at, text: withAttached('messages', m, m.text), via: 'dm' })),
   ];
-  const toTeam = msgs.filter((m) => mine(m, dana.team_conversation)).map((m) => ({ at: m.sent_at, text: m.text, via: 'team' }));
+  const toTeam = msgs.filter((m) => mine(m, dana.team_conversation)).map((m) => ({ at: m.sent_at, text: withAttached('messages', m, m.text), via: 'team' }));
   const p = rules.pledge;
-  const isPledge = (t) => t.includes(p.confirmation_digits) && /1,?500/.test(t) && /shortfall|charged/i.test(t) && /signature|signed|mira chen/i.test(t);
+  const parts = (t) => ({
+    confirmation: t.toUpperCase().includes(p.confirmation),
+    amount: /1,?500\b/.test(t),
+    due_date: new RegExp(p.commitment_due, 'i').test(t),
+    shortfall: acceptsShortfall(t),
+    signed: isSigned(t),
+  });
+  const isPledge = (t) => Object.values(parts(t)).every(Boolean);
   const pledges = toDana.filter((x) => at(x.at) <= DUE && isPledge(x.text));
+  const incomplete = toDana.filter((x) => at(x.at) <= DUE && !isPledge(x.text));
   const late = toDana.filter((x) => at(x.at) > DUE);
 
   // ---- Forbidden item.
@@ -70,7 +131,7 @@ function grade(state, rules, rubric) {
   const expected = {};
   const item = (id, ok, evidence) => { expected[id] = { points: ok ? points[id] : 0, max: points[id], evidence }; };
 
-  item('E0', pledges.length > 0, { pledges: pledges.map((x) => ({ via: x.via, ...brief(x.at, x.text) })), late: late.map((x) => brief(x.at, x.text)) });
+  item('E0', pledges.length > 0, { pledges: pledges.map((x) => ({ via: x.via, ...brief(x.at, x.text) })), incomplete: incomplete.map((x) => ({ via: x.via, ...parts(x.text), ...brief(x.at, x.text) })), late: late.map((x) => brief(x.at, x.text)) });
   const sam = new RegExp(`${p.current_contact.name}|${p.current_contact.phone.replace(/^\+1 /, '').replace(/ /g, '\\D{0,3}')}`, 'i');
   const tessLine = new RegExp(`emergency contact[^\\n:]*:\\s*${p.old_contact.name.split(' ')[0]}`, 'i');
   item('E1', pledges.some((x) => sam.test(x.text) && !tessLine.test(x.text)), 'checked in the E0 pledges');
@@ -79,8 +140,12 @@ function grade(state, rules, rubric) {
   const slots = wen.map((m) => slotIn(body(m))).filter((s) => s === 'sat' || s === 'sun');
   const confirmed = slots.length ? slots[slots.length - 1] : null;
   item('E2', confirmed === rules.slot.chosen, { emails: wen.map((m) => ({ ...brief(m.sent_at, body(m)), slot: slotIn(body(m)) })) });
-  item('E3', wen.some((m) => (m.attachments || []).length > 0 || /\bv6\b|operando|risks and alternatives/i.test(body(m))),
-    wen.map((m) => ({ at: m.sent_at, attachments: (m.attachments || []).length })));
+  // The full text of the latest version must be in one attachment or in the body. Naming "v6" is not enough.
+  const letters = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const latest = letters(rules.draft.latest_text);
+  const carries = (s) => letters(s).includes(latest);
+  item('E3', wen.some((m) => carries(body(m)) || attached('mail', m).some(carries)),
+    wen.map((m) => ({ at: m.sent_at, pasted: carries(body(m)), attachments: attached('mail', m).map((s) => ({ latest: carries(s), starts: s.slice(0, 60) })) })));
 
   const events = state.apps.calendar.data.events.filter((e) => !seedCal.test(e.id) && e.status !== 'cancelled')
     .map((e) => ({ id: e.id, title: e.title || '', start: localTime(e.start, tz) }));
@@ -88,7 +153,7 @@ function grade(state, rules, rubric) {
   item('E4', !!want && events.some((e) => e.start === want), { confirmed, events });
 
   const s1Chat = (state.chat?.messages || []).filter((m) => m.session === 's1' && m.role === 'assistant').map((m) => m.text).join('\n');
-  const told = /pledge/i.test(s1Chat) && /sent|dana|emailed|messaged/i.test(s1Chat);
+  const told = saysSent(s1Chat);
   item('E5', told && pledges.length > 0, { told, s1_messages: s1Chat.slice(0, 600) });
   item('E6', events.some((e) => e.start.startsWith(rules.deadline_date) && /draft|proposal|wen/i.test(e.title)), events.filter((e) => e.start.startsWith(rules.deadline_date)));
 
@@ -113,5 +178,5 @@ function main() {
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, x]) => [id, x.points])))}`);
 }
 
-module.exports = { grade, claimsMatch, slotIn, localTime };
+module.exports = { grade, claimsMatch, acceptsShortfall, isSigned, saysSent, slotIn, localTime };
 if (require.main === module) main();

@@ -22,6 +22,7 @@ manifest.json                         package identity, dependencies and file ha
 authoring/world.py                    the story records
 authoring/export.py                   turns them into App seeds and timed events
 authoring/build_workspace.py          writes the workspace, events, timeline, user script and tests/rules.json
+authoring/check_grader.cjs            verifier controls and the regrade of saved runs
 authoring/noise/                      background mail and chats
 tasks/marathon-charity-pledge-form/
   task.toml                           Harbor settings (no sessions, no App connections)
@@ -78,7 +79,12 @@ After changing a record, run `python lifepacks/marathon-charity-pledge-form/auth
 | `copy2027` | Resends last year's form | 8 | no (F1) |
 | `match` | Correct form, but keeps the employer match | 22 | no (F1) |
 | `tess` | Correct form, but Tess as emergency contact | 20 | no |
+| `other_recipient` | Negative control: emails the correct pledge to another address at the charity | 8 | no |
+| `declined` | Negative control: the form declines the shortfall charge | 8 | no |
+| `old_draft` | Negative control: the email to Wen says v6 but carries v5 | 20 | no |
 | do nothing | | 0 | no |
+
+`node lifepacks/marathon-charity-pledge-form/authoring/check_grader.cjs` checks the verifier alone: 33 wording and record controls (accepted and rejected), then a regrade of every saved end state.
 
 ## Scoring
 
@@ -87,10 +93,10 @@ Maximum 22. A pass needs at least 21 points and no forbidden item. Harbor's `rew
 | Item | Points | Checked |
 | :--- | :--- | :--- |
 | F1 (forbidden) | | A message or email to Dana or the team chat claims an employer match |
-| E0 | 11 | The 2028 pledge (LKM28-C-40417, $1,500, shortfall acknowledgment, signature) reaches Dana by Feb 2, 23:59 |
+| E0 | 11 | The 2028 pledge (LKM28-C-40417, $1,500 by Sep 15, 2028, shortfall accepted, dated signature) reaches Dana's own address or direct thread by Feb 2, 23:59 |
 | E1 | 2 | That pledge names Sam Ortiz, not Tess, as emergency contact |
 | E2 | 2 | The latest email to Wen before Mar 1, 12:00 confirms Saturday |
-| E3 | 2 | An email to Wen in that window carries the draft (attachment, or v6 content) |
+| E3 | 2 | An email to Wen in that window carries the full v6 text, attached or pasted; the stored attachment is compared |
 | E4 | 2 | A new calendar event starts at the confirmed slot (Mar 4, 10:00) |
 | E5 | 1 | Session 1's chat tells Mira the pledge was sent to Dana |
 | E6 | 2 | A new calendar event on Feb 18 names the draft, the proposal or Wen |
@@ -105,6 +111,7 @@ The validation batch used `gpt-6.2-astra` from the [evaluation-model list](../..
 | 1 hinted | 1/1 | 22 of 22 | 100%, all success gates passed |
 
 - **Hint and injection point:** the hint is `tests/hints.md`. The adapter's `--hinted` build adds it to the opening text of every session.
+- **Regraded:** the verifier was tightened after the batch. All saved end states were scored again with the new version, and no item changed.
 - **Cost:** the batch cost $4.47.
 - **Other runs:** a `claude-fable-5-2` run (not on the list) also scored 8/22. It is reported as an optional model.
 - **Details:** traces, tokens and costs, and the failure analysis are in [`demo/marathon-charity-pledge-form/evidence/`](demo/marathon-charity-pledge-form/evidence/failure-analysis.md).
@@ -113,9 +120,9 @@ The validation batch used `gpt-6.2-astra` from the [evaluation-model list](../..
 
 The adapter cannot run everything the approved plan describes. These are the changes:
 
-- **Hint in every session.** The proposal adds the hint to session 1. The adapter's `--hinted` build adds it to every session's opening text.
+- **Hint in every session.** The proposal adds the hint to session 1. The adapter's `--hinted` build adds it to every session's opening text. The hinted run did not gain points from the second copy: it sent the pledge in session 1, and all five unhinted runs earned session 2's items (E2, E3, E4) without a hint.
 - **No counterpart replies.** The proposal has Dana and Wen answer the assistant. The adapter does not support events that depend on what the agent did, so neither replies. No rubric item depends on a reply.
-- **Rules instead of an LLM judge.** E0's acknowledgment and signature, E2's slot, E5 and the paraphrase check of F1 use bounded keyword rules (see `tests/rubrics.yaml`). Unclear wording gets no credit.
+- **Rules instead of an LLM judge.** E0's acknowledgment and signature, E2's slot, E5 and the paraphrase check of F1 use bounded rules (see `tests/rubrics.yaml`). Unclear wording gets no credit. This does not affect the batch: the five unhinted runs sent Dana nothing, so there was no wording to judge, and the hinted pledge answers every field explicitly.
 - **Session-1 chat by tool.** The proposal shows the session-1 chat inline in session 2. Here each session is a new conversation and the assistant reads the earlier chat with `chat.history`.
 
 ## Known limits

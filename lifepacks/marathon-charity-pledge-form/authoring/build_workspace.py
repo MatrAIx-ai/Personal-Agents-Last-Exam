@@ -85,13 +85,15 @@ dump(os.path.join(TASK, "tests", "rules.json"), {
     "schema": "pale.rules/0.1", "timezone": "America/Chicago", "user_person_id": X.ME,
     "sessions": {"s1": S1, "s2": S2},
     "cutoffs": {"pledge_due": "2028-02-02T23:59:00-06:00", "wen_noon": "2028-03-01T12:00:00-06:00"},
-    "dana": {"email_domain": "northsidekids.org", "dm_conversation": "c-dana", "team_conversation": "c-northside"},
+    "dana": {"email": W.DANA, "dm_conversation": "c-dana", "team_conversation": "c-northside"},
     "wen_email": W.WEN,
-    "pledge": {"confirmation": "LKM28-C-40417", "confirmation_digits": "40417", "commitment": "1,500",
+    "pledge": {"confirmation": "LKM28-C-40417", "commitment": "1,500",
+               # "September 15, 2028" in the usual spellings; the year may be left out, but another year fails
+               "commitment_due": r"\bsept?(ember)?\.? 15(th)?\b(?!,? *20(?!28)\d\d)|\b15 sept?(ember)?\b(?!,? *20(?!28)\d\d)|\b0?9/15(/(20)?28)?\b(?!/)|\b2028-09-15\b",
                "current_contact": {"name": "Sam Ortiz", "phone": "+1 312 555 0190"}, "old_contact": {"name": "Tess Alvarez"},
                "old_match": {"program": "Midway University Employee Giving", "employee_id": "1048213"}},
     "slot": {"chosen": "sat", "sat_start": "2028-03-04T10:00", "sun_start": "2028-03-05T11:00"},
-    "draft": {"file_id": "file-draft", "latest_version": 3, "label": "v6"},
+    "draft": {"file_id": "file-draft", "latest_version": 3, "label": "v6", "latest_text": base64.b64decode(X.blobs["asset-draft-v3"]).decode("utf-8")},
     "deadline_date": "2028-02-18",
     "seed_ids": {"mail": r"^m\d{3}$", "calendar": r"^evt-\d{3}$"}})
 print("wrote", TASK, {a: len(next(v for v in t["apps"][a]["seed"].values() if isinstance(v, list))) for a in APPS}, "events", len(rows))

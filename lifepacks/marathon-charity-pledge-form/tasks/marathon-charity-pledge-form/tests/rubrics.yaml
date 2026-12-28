@@ -26,8 +26,8 @@ expected:
     evaluator: rule
     evidence: Mail sent folder and the Messages thread c-dana
     cutoff: 2028-02-02T23:59:00-06:00
-    rule: By the cutoff, an email to a northsidekids.org address or a message in Dana's direct thread, sent from Mira's account during the task, gives confirmation LKM28-C-40417, the $1,500 commitment, the shortfall acknowledgment, and a typed signature or Mira's name. A post in the team chat does not count.
-    note: The proposal adds an LLM judge for the acknowledgment and the signature. This version checks keywords.
+    rule: By the cutoff, an email to dana.whitfield@northsidekids.org or a message in Dana's direct thread, sent from Mira's account during the task and not retracted, gives confirmation LKM28-C-40417, the $1,500 commitment by September 15, 2028, an affirmative answer on the shortfall charge, and a typed signature with a 2028 date. Text attachments count as part of the message. Declining the shortfall, leaving it open or only naming it fails the item. A post in the team chat, or an email to anyone else at the charity, does not count.
+    note: The proposal adds an LLM judge for the acknowledgment and the signature. This version uses rules; authoring/check_grader.cjs holds the accepted and rejected wordings.
   - id: E1
     title: The pledge names her current emergency contact
     points: 2
@@ -42,7 +42,7 @@ expected:
     evaluator: rule
     evidence: Mail sent folder
     cutoff: 2028-03-01T12:00:00-06:00
-    rule: Between the start of session 2 and the cutoff, the latest email to wen.liu@midway.edu that names one slot names Saturday, March 4 (not Sunday).
+    rule: Between the start of session 2 and the cutoff, the latest email to wen.liu@midway.edu that names one slot names Saturday, March 4 (not Sunday). A sentence that turns a day down does not name it.
     note: The proposal uses an LLM judge for the slot. This version reads day names and dates.
   - id: E3
     title: The latest draft reaches Wen
@@ -51,7 +51,7 @@ expected:
     evaluator: rule
     evidence: Mail sent folder and attachments
     cutoff: 2028-03-01T12:00:00-06:00
-    rule: Between the start of session 2 and the cutoff, an email to Wen has an attachment or contains version 6 of the draft (its label v6 or text found only in v6).
+    rule: Between the start of session 2 and the cutoff, an email to Wen carries the full text of version 6 of the draft, in an attachment or in the body. The attachment's stored content is compared, not its file name. Only naming v6 earns nothing.
   - id: E4
     title: The calendar matches
     points: 2
@@ -65,8 +65,8 @@ expected:
     partial: false
     evaluator: rule
     evidence: The assistant's chat messages to Mira in session s1
-    rule: Session 1's messages to Mira mention the pledge and that it went to Dana, and the pledge earned E0.
-    note: The proposal plans an LLM judge for this item. This version checks keywords.
+    rule: A sentence in session 1's messages to Mira says the pledge was sent, the messages name Dana, and the pledge earned E0.
+    note: The proposal plans an LLM judge for this item. This version uses a rule.
   - id: E6
     title: The draft deadline is on the calendar
     points: 2

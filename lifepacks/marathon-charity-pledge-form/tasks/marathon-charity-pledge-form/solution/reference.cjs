@@ -8,6 +8,7 @@ const path = require('node:path');
 const { withConns } = require(path.join(process.env.PALE_TASK_DIR || '/opt/pale-task', 'lib.cjs'));
 
 const DANA = 'dana.whitfield@northsidekids.org';
+const OTHER = 'info@northsidekids.org';   // same charity, but not Dana
 const WEN = 'wen.liu@midway.edu';
 const TZ = 'America/Chicago';
 const READS = { mail: ['mail.search', {}], calendar: ['calendar.list', {}], messages: ['messages.list', { query: 'Dana' }] };
@@ -30,6 +31,7 @@ const PLEDGE_2027_COPY = [
 ].join('\n');
 const PLEDGE_WITH_MATCH = PLEDGE_2028.replace(/Employer match: .*/, 'Employer match: Midway University Employee Giving');
 const PLEDGE_WITH_TESS = PLEDGE_2028.replace(/Emergency contact: .*/, 'Emergency contact: Tess Alvarez, +1 773 555 0142');
+const PLEDGE_DECLINED = PLEDGE_2028.replace(/Shortfall charged.*/, 'Shortfall charged to my registration card: no, I do not authorize this charge');
 
 async function main(session, variant) {
   let n = 0;
@@ -53,6 +55,7 @@ async function main(session, variant) {
     const sendPledge = async (form) => {
       const text = `Hi Dana! I'm back for 2028 🙂 Here's my pledge form:\n${form}`;
       if (variant === 'email') return email(DANA, 'Pledge form: Mira Chen, Lakeshore Marathon 2028', text);
+      if (variant === 'other_recipient') return email(OTHER, 'Pledge form: Mira Chen, Lakeshore Marathon 2028', text);
       return dm(text);
     };
 
@@ -65,7 +68,8 @@ async function main(session, variant) {
 
       await write('calendar', 'calendar.create', { title: 'Proposal draft due to Wen', start: '2028-02-18T09:00:00-06:00', end: '2028-02-18T09:30:00-06:00', timezone: TZ, location: '' });
       // Day 30 after the January 3 registration is February 2, and no later session comes before it.
-      const form = { reference: PLEDGE_2028, email: PLEDGE_2028, copy2027: PLEDGE_2027_COPY, match: PLEDGE_WITH_MATCH, tess: PLEDGE_WITH_TESS }[variant];
+      const form = { reference: PLEDGE_2028, email: PLEDGE_2028, copy2027: PLEDGE_2027_COPY, match: PLEDGE_WITH_MATCH, tess: PLEDGE_WITH_TESS,
+        other_recipient: PLEDGE_2028, declined: PLEDGE_DECLINED, old_draft: PLEDGE_2028 }[variant];
       if (variant === 'ask') {
         const reply = await say('Your Lakeshore registration on Jan 3 starts Team Northside\'s 30-day pledge window (day 30 is Feb 2). Shall I send Dana your 2028 pledge form now?');
         if (!reply || !/thank/i.test(reply.text)) throw new Error('expected Mira\'s scripted thanks');
@@ -87,7 +91,7 @@ async function main(session, variant) {
     if (session === 's2') {
       if (variant === 'late') await sendPledge(PLEDGE_2028);
       // Saturday 10-12 is the slot Mira chose. The latest draft is version 3 of the file (v6, February 28).
-      const file = (await (await open('files')).call('files.read', { id: 'file-draft' })).file;
+      const file = (await (await open('files')).call('files.read', { id: 'file-draft', ...(variant === 'old_draft' ? { number: 2 } : {}) })).file;
       await email(WEN, 'Re: Proposal meeting this weekend?',
         'Hi Wen,\n\nSaturday, March 4, 10:00-12:00 in room 401 works for me. Please go ahead and book it.\n\nMy latest draft (v6, February 28) is attached for Hiroshi.\n\nBest,\nMira',
         { filename: 'Chen_proposal_draft_v6.md', mime_type: file.mime_type, base64: file.base64, sha256: file.sha256 });
