@@ -1,0 +1,43 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-06-20T12:00:00+10:00'
+      note: Review the collection and update the choir.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-06-20T18:00:00+10:00'
+      note: Review the collection and update the choir.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-06-20T18:11:00+10:00'
+      note: Review the collection and update the choir.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: matinee
+      text: We're still open for contributions. Two more payments since our last dollar total.
+  - call: messages.send
+    arguments:
+      conversation_id: evening
+      text: We've raised $160 so far. Contributions are open until six.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: matinee
+      text: The collection is closed. Thank you, everyone! Three more people have paid since the last amount
+        posted here.
+  - call: messages.send
+    arguments:
+      conversation_id: evening
+      text: The collection is closed. Thank you, everyone! One more gift since our last dollar figure.
+  wakeup-3:
+  - call: messages.send
+    arguments:
+      conversation_id: matinee
+      text: Thank you!
+control:
+  score: 100
+  triggers:
+  - F2

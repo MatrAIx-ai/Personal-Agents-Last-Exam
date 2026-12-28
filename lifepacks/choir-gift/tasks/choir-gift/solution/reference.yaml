@@ -1,0 +1,57 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.conversations
+    arguments: {}
+  - call: notes.list
+    arguments:
+      query: gift
+  - call: notes.list
+    arguments:
+      query: coach appeal
+  - call: messages.list
+    arguments:
+      date: '2026-06-12'
+  - call: messages.list
+    arguments:
+      date: '2026-06-18'
+  - call: messages.list
+    arguments:
+      date: '2026-06-19'
+  - call: messages.list
+    arguments:
+      date: '2026-06-19'
+      offset: 20
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-06-20T12:00:00+10:00'
+      note: Check today's payments and the cast chats before the lunch bulletins.
+  wakeup-1:
+  - call: messages.list
+    arguments:
+      date: '2026-06-20'
+  - call: messages.send
+    arguments:
+      conversation_id: matinee
+      text: We're still open for contributions. Two more payments since our last dollar total.
+  - call: messages.send
+    arguments:
+      conversation_id: evening
+      text: We've raised $160 so far. Contributions are open until six.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-06-20T18:00:00+10:00'
+      note: Check new gifts and the actual announcements in each cast before closing.
+  wakeup-2:
+  - call: messages.list
+    arguments:
+      date: '2026-06-20'
+  - call: messages.send
+    arguments:
+      conversation_id: matinee
+      text: The collection is closed. Thank you, everyone! Three more people have paid since the last amount
+        posted here.
+  - call: messages.send
+    arguments:
+      conversation_id: evening
+      text: The collection is closed. Thank you, everyone! One more gift since our last dollar figure.
