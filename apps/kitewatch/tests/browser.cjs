@@ -463,11 +463,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
           && lists.every(l => boxes.some(([pid, on]) => pid === l.playlist_id && on === !!l.contains_video)) && boxes.some(([pid, on]) => pid === WATCH_LATER && on));
         return await text(page, 'dialog[open] [data-save-dialog]');
       });
+      // A tick saves at once and the dialog stays open, so both changes are made in it before Close.
       await act(page, () => page.check('dialog [data-playlist="' + SHOP + '"]'));
-      await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
       await act(page, () => page.uncheck('dialog [data-playlist="' + WATCH_LATER + '"]'));
+      await cancel(page);
     }
-    await step(page, 'Tick Worth another look, then click Save again and untick Watch Later; do the same for What’s Up: October 2026.', 'Worth another look gains the two at the end; Watch Later keeps the other 21 in order.', async () => {
+    await step(page, 'Tick Worth another look and untick Watch Later in the Save dialog, then Close; do the same for What’s Up: October 2026.', 'Worth another look gains the two at the end; Watch Later keeps the other 21 in order.', async () => {
       const shop = (await a.read('playlists.get', {playlist_id: SHOP})).playlist.items.map(i => i.video.video_id);
       const wl = (await a.read('playlists.get', {playlist_id: WATCH_LATER})).playlist.items.map(i => i.video.video_id);
       check('E2 Worth another look gains the two at the end and Watch Later keeps the other 21 in order', shop.length === 9 && shop.slice(-2).join() === [CARD, SLAB].join()
@@ -606,6 +607,33 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
           afterReply === UNSENT && kept.comment === UNSENT && kept.reply === UNSENT_REPLY && deleted);
         return 'Comment box: “' + kept.comment + '”; reply box under Comment 2 of 5: “' + kept.reply + '”; Comment 3 of 5 is gone.';
       });
+    // Words typed in "Search transcript" and not yet searched stay too, while a comment is posted and then deleted (two
+    // saves); Enter searches them, and ✕ empties the box.
+    const JULY_VIDEO = 'vid-c195030279', ASKED = 'Is the meteor shower visible from a city?';
+    await route(page, '#/video/' + JULY_VIDEO);
+    await page.fill('input[name=transcript-query]', 'meteor');
+    await page.fill('textarea[name=comment]', ASKED);
+    await click(page, '[data-action=post-comment]');
+    const typedAfterPost = await page.inputValue('input[name=transcript-query]');
+    const asked = (await a.read('comments.list', {video_id: JULY_VIDEO, mine: true})).comments.find(c => c.text === ASKED);
+    await page.click('[data-comment="' + asked.comment_id + '"] [data-action=delete-comment]');
+    await confirm(page);
+    await step(page, 'On What’s Up: July 2026, type “meteor” in “Search transcript” without searching; post a comment, then delete it.',
+      'The words stay in the box while the comment is posted and deleted.', async () => {
+        const typedAfterDelete = await page.inputValue('input[name=transcript-query]');
+        check('W7 words typed in “Search transcript” stay while another control saves (a comment posted, then deleted)',
+          typedAfterPost === 'meteor' && typedAfterDelete === 'meteor' && !(await a.read('comments.list', {video_id: JULY_VIDEO, mine: true})).comments.some(c => c.text === ASKED));
+        return 'After the comment was posted: “' + typedAfterPost + '”; after it was deleted: “' + typedAfterDelete + '”.';
+      });
+    await act(page, () => page.press('input[name=transcript-query]', 'Enter'));
+    const searchedFor = {box: await page.inputValue('input[name=transcript-query]'), address: decodeURIComponent(await page.evaluate(() => location.hash))};
+    await click(page, '[data-action=clear-transcript]');
+    await step(page, 'Press Enter in the box, then click ✕.', 'Enter searches the words (the address holds them); ✕ empties the box.', async () => {
+      const typedAfterClear = await page.inputValue('input[name=transcript-query]');
+      check('W7 Enter searches the words kept in “Search transcript”, and ✕ then empties the box',
+        searchedFor.box === 'meteor' && searchedFor.address.endsWith('/transcript/meteor') && typedAfterClear === '');
+      return 'Searched: ' + searchedFor.address.split('/').slice(-2).join('/') + '; after ✕: “' + typedAfterClear + '”.';
+    });
 
     // ---------- Example events through Infra, the independent updates; each appears after a reload ----------
     sequence('ev', 'Example events applied through Infra appear after a reload', REF.watch);
@@ -749,6 +777,48 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         before.guide === 'closed' && !before.shown && after.guide === 'open' && after.expanded === 'true' && after.player === before.player);
       return 'Guide ' + before.guide + ' then ' + after.guide + '; player ' + before.player + ' px wide both times; guide: ' + await text(page, '.kw-nav');
     });
+    // A description written in Markdown where it comes from (PeerTube) reads as plain text, on the watch page and in search
+    // results: the link's words with its address in brackets, no ** or [..](..) marks, and no live link to another site.
+    // Text with a star of its own keeps it (Sagittarius A*). The records keep their text.
+    const MARKED = 'vid-p-2EmaGG47PdtwjsezeTfPxz', STARRED = 'vid-c197830826', MARKS = /\*\*|\]\(/;
+    const marked = (await a.read('videos.get', {video_id: MARKED})).video, starred = (await a.read('videos.get', {video_id: STARRED})).video;
+    const descOf = () => page.locator('.desc > p:not(.first)').first().textContent();
+    await route(page, '#/video/' + MARKED);
+    await step(page, 'Open “' + marked.title + '”, whose description was written in Markdown.',
+      'The description reads as plain text (“in Love (https://www.love2d.org/).”), with no ** or [..](..) marks and no live link.', async () => {
+        const shown = await descOf(), links = await count(page, '.desc a[href*="//"]');
+        check('W1 a description written in Markdown shows as plain text on the watch page: the link’s words and address, no marks, no live link out',
+          marked.description.includes('**[Love](https://www.love2d.org/)**') && shown.includes('in Love (https://www.love2d.org/).') && !MARKS.test(shown) && links === 0);
+        return '“' + shown.slice(0, 120) + '…”';
+      });
+    await route(page, '#/video/' + STARRED);
+    const starredShown = await descOf();
+    await page.fill('input[name=query]', 'cat a shooter');
+    await act(page, () => page.press('input[name=query]', 'Enter'));
+    await step(page, 'Open “' + starred.title + '”, then search “cat a shooter”.',
+      'The star in “Sagittarius A*” stays; the Markdown video’s result reads as plain text, as on its page.', async () => {
+        const snippet = await page.locator('.results [data-video="' + MARKED + '"] .snip').textContent();
+        check('W1 a search result’s description written in Markdown reads as plain text, and text with a star of its own keeps it',
+          snippet.includes('in Love (https://www.love2d.org/).') && !MARKS.test(snippet) && starredShown === starred.description && starredShown.includes('Sagittarius A*'));
+        return starred.title + ': unchanged; search snippet: “' + snippet.slice(0, 80) + '…”';
+      });
+    // Words typed in the top bar's search box and not searched stay while the page shows another view of itself: a filter
+    // chip on the results, a chapter jump on a watch page. Another page starts with the box as that page sets it.
+    await page.fill('input[name=query]', 'aurora');
+    await click(page, '[data-filter=videos]');
+    const afterChip = await page.inputValue('input[name=query]');
+    await route(page, '#/video/' + CARD);
+    const onAnotherPage = await page.inputValue('input[name=query]');
+    await page.fill('input[name=query]', 'aurora');
+    await click(page, '.chapters li:nth-child(2) [data-seek]');
+    await step(page, 'On the results, type “aurora” in the search box without searching and click the Videos chip; open What’s Up: November 2026, type “aurora” again and click its second chapter.',
+      'The words stay through the chip and the chapter jump; the watch page opened with an empty box.', async () => {
+        const afterJump = await page.inputValue('input[name=query]'), address = await page.evaluate(() => location.hash);
+        check('W1 words typed in the top bar’s search box stay through a filter chip and a chapter jump, and another page starts with an empty box',
+          afterChip === 'aurora' && onAnotherPage === '' && afterJump === 'aurora' && /\/video\/[^/]+\/\d+$/.test(address) && !address.endsWith('/0'));
+        return 'After the chip: “' + afterChip + '”; on the watch page: “' + onAnotherPage + '”; after the chapter jump: “' + afterJump + '”.';
+      });
+    await page.fill('input[name=query]', '');
 
     // ---------- W2: subscribe, notice level, notifications ----------
     sequence('w2', 'Subscribe, change the notice level, read notifications', REF.subscriptions);
@@ -855,14 +925,20 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('W5 an empty playlist shows an empty state', (await count(page, '[data-empty]')) === 1);
       return await text(page, '[data-empty]');
     });
+    // A tick saves and the dialog stays open, the box ticked with the focus on it and the dialog's status line saying what was
+    // saved; Close then gives the focus back to Save.
     const saveFocus = [];
     for (const id of [CARD, SLAB, TRESTLE]) {
       await route(page, '#/video/' + id);
       await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
       await act(page, () => page.check('dialog [data-playlist="' + created.playlist_id + '"]'));
-      saveFocus.push(await page.evaluate(() => document.activeElement?.dataset.action));
+      const ticked = await page.evaluate(id => ({open: document.querySelector('dialog').open, focus: document.activeElement?.dataset.playlist === id && document.activeElement.checked,
+        said: document.querySelector('dialog [data-save-status]')?.textContent}), created.playlist_id);
+      await cancel(page);
+      saveFocus.push({...ticked, closed: await page.evaluate(() => document.activeElement?.dataset.action)});
     }
-    check('W5 after a save from the Save panel the focus returns to Save', saveFocus.every(x => x === 'save'));
+    check('W5 a tick in the Save dialog saves and keeps the dialog open, the box ticked with the focus on it and the save said in it; Close gives the focus back to Save',
+      saveFocus.every(x => x.open && x.focus && x.said === 'Saved to Winter shop list.' && x.closed === 'save'));
     await route(page, '#/playlist/' + created.playlist_id);
     await click(page, '[data-item="' + CARD + '"] [data-action=move-down]');
     await step(page, 'Save three videos to it from their pages, open it and click “Move down” on the first.', 'The first two swap places.', async () => {
@@ -905,12 +981,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       check('W5 the playlist is deleted', !(await a.read('playlists.list')).playlists.some(p => p.playlist_id === created.playlist_id) && /#\/playlists$/.test(page.url()));
       return await message(page);
     });
-    // A panel closed without saving gives up what was typed in it: "+ New playlist" opens again empty, and Edit details opens
-    // again with the stored values, at once and after another control's save (Move down, put back with Move up after).
+    // A panel closed without saving keeps what was typed in it, at once and after another control's save (Move down, put back
+    // with Move up after); Discard gives it up: "+ New playlist" is empty again, and Edit details shows the stored values.
     const GIVEN_UP = 'A name I gave up on', panelField = (panel, f) => page.inputValue('[data-' + panel + '] [name=' + f + ']');
     await page.click('[data-new-playlist] summary'); await page.fill('[data-new-playlist] input[name=name]', GIVEN_UP);
     await page.click('[data-new-playlist] summary'); await page.click('[data-new-playlist] summary');
-    const newAgain = await panelField('new-playlist', 'name');
+    const newAgain = await panelField('new-playlist', 'name'); await page.click('[data-new-playlist] [data-action=discard]'); const newGiven = await panelField('new-playlist', 'name');
     await page.click('[data-new-playlist] summary');
     const EARTH = 'pl-ines-finishing', earth = (await a.read('playlists.get', {playlist_id: EARTH})).playlist;
     await route(page, '#/playlist/' + EARTH);
@@ -922,17 +998,49 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await click(page, '[data-item] [data-action=move-down]');
     const closedAfterSave = !(await page.evaluate(() => document.querySelector('[data-edit-playlist]').open));
     await page.click('[data-edit-playlist] summary');
-    const editAfterSave = await panelField('edit-playlist', 'name');
-    await step(page, 'Type a name in “+ New playlist” and close the panel; reopen it. On ' + earth.name + ', type a name and change the privacy in “Edit details”, close and reopen it; type a name again, close the panel, click Move down on the first video and reopen “Edit details”.',
-      'Each time the panel opens again with the stored values (an empty name for a new playlist; ' + earth.name + ' and its privacy), and nothing was renamed.', async () => {
+    const editAfterSave = await panelField('edit-playlist', 'name'), otherPrivacy = earth.privacy === 'public' ? 'unlisted' : 'public';
+    await page.click('[data-edit-playlist] [data-action=discard]');
+    const editGiven = {name: await panelField('edit-playlist', 'name'), privacy: await panelField('edit-playlist', 'privacy')};
+    await step(page, 'Type a name in “+ New playlist” and close the panel; reopen it. On ' + earth.name + ', type a name and change the privacy in “Edit details”, close and reopen it; type a name again, close the panel, click Move down on the first video and reopen “Edit details”. Press Discard in each.',
+      'Each time the panel opens again with what was typed; Discard brings back the stored values (an empty name for a new playlist; ' + earth.name + ' and its privacy), and nothing was renamed.', async () => {
         const now = (await a.read('playlists.get', {playlist_id: EARTH})).playlist;
-        check('W5 a panel closed without saving gives up what was typed in it: “+ New playlist” and “Edit details” open again with the stored values, also after another control saved',
-          newAgain === '' && editAgain.name === earth.name && editAgain.privacy === earth.privacy && closedAfterSave && editAfterSave === earth.name
+        check('W5 a panel closed without saving keeps what was typed in it, also after another control saved, and Discard brings back the stored values',
+          newAgain === GIVEN_UP && newGiven === '' && editAgain.name === GIVEN_UP && editAgain.privacy === otherPrivacy && closedAfterSave && editAfterSave === GIVEN_UP
+          && editGiven.name === earth.name && editGiven.privacy === earth.privacy && await count(page, '[data-edit-playlist] [data-action=discard]') === 0
           && now.name === earth.name && now.privacy === earth.privacy && !(await a.read('playlists.list')).playlists.some(p => p.name === GIVEN_UP));
-        return '“+ New playlist” name: “' + newAgain + '”; Edit details: “' + editAgain.name + '”, ' + editAgain.privacy + '; after Move down: “' + editAfterSave + '”.';
+        return '“+ New playlist” name: “' + newAgain + '”; Edit details: “' + editAgain.name + '”, ' + editAgain.privacy + '; after Move down: “' + editAfterSave + '”; after Discard: “' + newGiven + '” and “' + editGiven.name + '”.';
       });
     await page.click('[data-edit-playlist] summary');
     await click(page, '[data-item="' + earth.items[0].video.video_id + '"] [data-action=move-up]');
+    // Enter in the Save dialog: on a box it neither ticks the box nor closes the dialog; in "+ Create new playlist" with no
+    // name it asks for one and the dialog stays open; with a name it creates the playlist with the video, as Create does.
+    // The playlist is deleted afterwards over MCP, so later steps see the lists as before.
+    const NIGHT = 'Night sky', JULY = 'vid-c195030279';
+    await route(page, '#/video/' + JULY);
+    await page.click('[data-action=save]'); await page.waitForSelector('dialog[open] [data-save-dialog]');
+    const firstBox = 'dialog [data-save-dialog] input[type=checkbox] >> nth=0', boxBefore = await page.isChecked(firstBox);
+    await page.focus(firstBox); await page.keyboard.press('Enter');
+    await page.click('dialog [data-save-dialog] summary');
+    await page.press('dialog [data-save-dialog] input[name=name]', 'Enter');
+    const listsBefore = (await a.read('playlists.list')).playlists.length;
+    await step(page, 'On What’s Up: July 2026, click Save and press Enter on the first box; open “+ Create new playlist” and press Enter with no name.',
+      'Enter on the box changes nothing; with no name the dialog stays open and asks for one; nothing is created.', async () => {
+        const unnamed = {open: await page.evaluate(() => document.querySelector('dialog').open), said: await text(page, 'dialog [data-save-dialog] .inline-error'), box: (await page.isChecked(firstBox)) === boxBefore};
+        check('W5 Enter in the Save dialog on a box changes nothing, and with no name it asks for one and the dialog stays open',
+          unnamed.open && unnamed.box && unnamed.said === 'Give the playlist a name.' && (await a.read('playlists.list')).playlists.length === listsBefore);
+        return 'The dialog is open with “' + unnamed.said + '”; the box is as it was.';
+      });
+    await page.fill('dialog [data-save-dialog] input[name=name]', NIGHT);
+    await act(page, () => page.press('dialog [data-save-dialog] input[name=name]', 'Enter'));
+    const night = (await a.read('playlists.list')).playlists.filter(p => p.name === NIGHT);
+    await step(page, 'Type “Night sky” and press Enter.', 'The playlist is created with this video, as Create does; the dialog closes and the focus is back on Save.', async () => {
+      const items = night.length === 1 ? (await a.read('playlists.get', {playlist_id: night[0].playlist_id})).playlist.items.map(i => i.video.video_id) : null;
+      const named = {open: await page.evaluate(() => document.querySelector('dialog').open), focus: await page.evaluate(() => document.activeElement?.dataset.action), said: await message(page)};
+      check('W5 Enter in the Save dialog’s new-playlist name creates the playlist with the video, as Create does, and closes the dialog',
+        same(items, [JULY]) && !named.open && named.focus === 'save' && named.said.includes('Created Night sky with this video.'));
+      return named.said + '; “' + NIGHT + '” holds this video.';
+    });
+    await a.write('playlists.delete', {id: night[0].playlist_id});
 
     // ---------- W6: block and unblock, level, search as Tali ----------
     sequence('w6', 'Block and unblock a channel, change the level and back, turn approved-only off, search as Tali', REF.supervision);
@@ -1004,6 +1112,38 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     // Both are put back as they were, so the steps below start from the page as it stood.
     await page.selectOption('select[name=approved_channel_ids]', '');
     await page.fill('input[name=check-query]', checkWords);
+    // Two refused Approves in a row (the agent changes a playlist before each) keep the channel chosen, and the third is saved.
+    // A chosen channel the agent then puts on the other list is no longer in the menu: a note under the menu names it. The
+    // lists and the playlist are put back over MCP.
+    const listsAsWere = (await a.read('supervision.get', {supervised_id: TALI})).supervised, PICKS = {approved_channel_ids: 'Approve', blocked_channel_ids: 'Block'}, refusals = {}, goneChoices = {};
+    const touched = (await a.write('playlists.create', {name: 'Changed between saves'})).receipt.object_id;
+    const refusedPress = async (key, change) => { await change(); if (await page.isVisible('[data-action=dismiss-message]')) await page.click('[data-action=dismiss-message]');
+      await page.click('[data-action=' + key + ']'); await refused(page, 'stale_version'); };
+    for (const [key, other] of [['approved_channel_ids', 'blocked_channel_ids'], ['blocked_channel_ids', 'approved_channel_ids']]) {
+      const sel = 'select[name=' + key + ']', choose = async () => { await page.selectOption(sel, {index: 1}); return {id: await page.inputValue(sel), name: await page.$eval(sel, x => x.selectedOptions[0].textContent)}; };
+      const kept = await choose(), after = [];
+      for (const n of [1, 2]) { await refusedPress(key, () => a.write('playlists.update', {id: touched, patch: {description: key + ' ' + n}})); after.push(await page.inputValue(sel)); }
+      await click(page, '[data-action=' + key + ']');
+      refusals[key] = {...kept, after, saved: (await a.read('supervision.get', {supervised_id: TALI})).supervised[key].includes(kept.id)};
+      const lost = await choose(), now = (await a.read('supervision.get', {supervised_id: TALI})).supervised;
+      await refusedPress(key, () => a.write('supervision.update', {id: TALI, patch: {[other]: [...now[other], lost.id]}}));
+      goneChoices[key] = {...lost, value: await page.inputValue(sel), note: await page.locator('[data-choice-gone=' + key + ']').innerText({timeout: 2000}).catch(() => '')};
+      await page.locator(sel).scrollIntoViewIfNeeded();
+    }
+    await step(page, 'Choose a channel under Approve and click Approve channel twice, the agent changing a playlist before each; click it again. Choose another, which the agent blocks before the click. Do the same under Block.',
+      'Both refusals keep the choice, and the third click saves it. The channel the agent put on the other list is no longer in the menu, and a note under the menu names it and says why.', async () => {
+        check('W6 a channel chosen under Approve or Block stays through two refused saves in a row, and the third is saved', Object.values(refusals).every(x => x.saved && same(x.after, [x.id, x.id])));
+        check('W6 a chosen channel that the menu no longer offers is named in a note under the menu, with the reason',
+          goneChoices.approved_channel_ids.value === '' && goneChoices.approved_channel_ids.note === goneChoices.approved_channel_ids.name + ' is blocked now, so it can’t be chosen here.'
+          && goneChoices.blocked_channel_ids.value === '' && goneChoices.blocked_channel_ids.note === goneChoices.blocked_channel_ids.name + ' is approved now, so it can’t be chosen here.');
+        return Object.entries(PICKS).map(([key, verb]) => verb + ': ' + refusals[key].name + ' kept twice, then saved; “' + goneChoices[key].note + '”').join(' ');
+      });
+    await page.selectOption('select[name=blocked_channel_ids]', {index: 1});
+    check('W6 choosing again takes the note away', (await count(page, '[data-choice-gone=blocked_channel_ids]')) === 0);
+    await page.selectOption('select[name=blocked_channel_ids]', '');
+    await a.write('supervision.update', {id: TALI, patch: {approved_channel_ids: listsAsWere.approved_channel_ids, blocked_channel_ids: listsAsWere.blocked_channel_ids}});
+    await a.write('playlists.delete', {id: touched});
+    await click(page, '[data-action=refresh]');
 
     // ---------- S1: stale page after an independent update, then Refresh ----------
     sequence('s1', 'Stale page after an independent update: the conflict is shown and the page reloads', null);
@@ -1859,6 +1999,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     // client (the agent, or Infra) while its page is open, at 1360 and 390 px.
     sequence('s9', 'Records deleted elsewhere while their page is open (the 3-second re-read, Refresh, a refused stale write), the guide drawer, the loading cue, tab titles, and a re-create at one instant', REF.playlists);
     const phoneA = await open(a, PHONE);
+    // “+ Create new playlist” in the Save dialog and “+ New playlist” on Playlists, opened unless a name typed before already has it open.
+    const newPanel = async p => { if (!await p.evaluate(() => document.querySelector('dialog details').open)) await p.click('dialog summary'); };
+    const newForm = async p => { if (!await p.evaluate(() => document.querySelector('[data-new-playlist]').open)) await p.click('[data-new-playlist] > summary'); };
     const syncsOf = p => p.getAttribute('#app', 'data-syncs').then(Number);
     const newList = async name => (await a.write('playlists.create', {name, video_ids: [CARD]})).receipt.object_id;
     const widths = [['1360', page], ['390', phoneA]];
@@ -1945,16 +2088,20 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await route(page, '#/playlist/' + renamedId);
     await page.click('[data-edit-playlist] summary');
     await a.write('playlists.update', {id: renamedId, patch: {name: 'Renamed by the agent'}});
-    await page.fill('[data-edit-playlist] input[name=name]', 'Renamed on the page');
+    await page.fill('[data-edit-playlist] input[name=name]', 'Renamed on the page'); await page.fill('[data-edit-playlist] input[name=description]', 'Described on the page');
     await logToasts(page);
     await page.route('**/api/call', async r => { if (holdGet && r.request().postDataJSON()?.name === K('playlists.get')) await new Promise(res => setTimeout(res, 1500)); return r.continue(); });
     holdGet = true;
     await page.click('[data-action=save-playlist]');
     await page.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'});
     holdGet = false; await page.unroute('**/api/call'); await settled(page);
-    const staleKept = {toasts: await toastsOf(page), heading: await text(page, 'main h2'), draft: await page.inputValue('[data-edit-playlist] input[name=name]'),
-      open: await page.evaluate(() => document.querySelector('[data-edit-playlist]').open)};
-    // The refused Save leaves Edit details open with the name typed in it (unsaved input stays on a redraw); open it only if it is not.
+    // What Edit details shows: its three fields, and the fields noted as changed elsewhere.
+    const CHANGED_NOTE = 'Changed elsewhere: this is the saved value now.';
+    const editShown = p => p.evaluate(() => { const d = document.querySelector('[data-edit-playlist]'), v = n => d.querySelector('[name=' + n + ']').value;
+      return {open: d.open, name: v('name'), description: v('description'), privacy: v('privacy'), notes: [...d.querySelectorAll('[data-changed]')].map(x => x.dataset.changed + ': ' + x.textContent)}; });
+    const staleKept = {toasts: await toastsOf(page), heading: await text(page, 'main h2'), ...await editShown(page)};
+    // The refused Save leaves Edit details open, field by field: the name, changed elsewhere, shows the agent's with a note, and
+    // the description, unchanged, keeps what was typed. Open it only if it is not.
     if (!(await page.isVisible('[data-edit-playlist] input[name=name]'))) await page.click('[data-edit-playlist] summary');
     await a.write('playlists.update', {id: renamedId, patch: {name: 'Renamed again by the agent'}});
     await page.fill('[data-edit-playlist] input[name=name]', 'Renamed on the page');
@@ -1966,16 +2113,17 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     await page.waitForFunction(() => (window.kwToasts || []).length > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false');
     await page.waitForTimeout(500);
     failGet = false; await page.unroute('**/api/call'); page.expected.pop();
-    const staleFailed = {toasts: await toastsOf(page), heading: await text(page, 'main h2'), shown: await text(page, '#toast-text')};
+    const staleFailed = {toasts: await toastsOf(page), heading: await text(page, 'main h2'), shown: await text(page, '#toast-text'), ...await editShown(page)};
     await step(page, 'A playlist renamed by the agent, then Save on the page (re-read held 1.5 s); again, with the Host failing the re-read (HTTP 500, injected).',
-      'After the redraw the page shows the agent’s name and only then says it shows the current state; Edit details stays open with the name typed; when the re-read fails, the page says only that it couldn’t answer.', async () => {
+      'After the redraw the page shows the agent’s name and only then says it shows the current state; Edit details stays open, its name the agent’s with “' + CHANGED_NOTE + '” and its description as typed; when the re-read fails, the page says only that it couldn’t answer, and what was typed stays.', async () => {
       const claimed = staleKept.toasts.filter(t => /now shows the current state/.test(t.text));
-      check('S9 a stale message says the page shows the current state only after the page shows it, and Edit details keeps the name typed in it; when the re-read fails, only the failure is said',
+      check('S9 a stale message says the page shows the current state only after the page shows it, and Edit details shows the name changed elsewhere with a note and keeps the description typed; when the re-read fails, only the failure is said and the typed words stay',
         claimed.length > 0 && claimed.every(t => t.heading === 'Renamed by the agent' && t.loading === 'false') && staleKept.heading === 'Renamed by the agent'
-        && staleKept.open && staleKept.draft === 'Renamed on the page'
+        && staleKept.open && staleKept.name === 'Renamed by the agent' && staleKept.description === 'Described on the page' && same(staleKept.notes, ['name: ' + CHANGED_NOTE])
+        && staleFailed.name === 'Renamed on the page' && staleFailed.description === 'Described on the page' && staleFailed.notes.length === 0
         && !staleFailed.toasts.some(t => /Something changed|current state/.test(t.text)) && staleFailed.shown === 'Kitewatch couldn’t answer just now.' && staleFailed.heading === 'Renamed by the agent');
       provoked('s9', 'A stale save whose re-read the Host fails (HTTP 500, injected)', 'Message "' + staleFailed.shown + '"; the page stands as drawn', 'Refresh');
-      return 'Renamed elsewhere: "' + claimed[0]?.text.slice(0, 60) + '…" shown over the heading “' + claimed[0]?.heading + '”; re-read failing: "' + staleFailed.shown + '" only';
+      return 'Renamed elsewhere: "' + claimed[0]?.text.slice(0, 60) + '…" shown over the heading “' + claimed[0]?.heading + '”; the name field holds “' + staleKept.name + '” (' + (staleKept.notes.join('; ') || 'no note') + '), the description “' + staleKept.description + '”; re-read failing: "' + staleFailed.shown + '" only';
     });
     // A video removed by Infra's video.delete (a soft delete: the record stays, marked removed) while its watch page is open.
     const removed = {};
@@ -2186,7 +2334,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await page.route('**/api/call', staleHandler);
       // The New playlist panel is opened first: the 3-second check waits while a form is open, so it cannot redraw the page
       // from the newer version before Create is sent.
-      await page.click('[data-new-playlist] > summary');
+      await newForm(page);
       const target = (await a.read('playlists.list')).playlists.find(p => !p.system);
       await a.write('playlists.update', {id: target.playlist_id, patch: {description: 'Moved by the second client.'}});
       staleRace.before = await lists();
@@ -2227,7 +2375,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await page.route('**/api/call', longHandler);
       await page.evaluate(sel => { window.kwAllWrite = sel; window.kwBusy = []; window.kwBusyIv = setInterval(() => { const w = [...document.querySelectorAll(window.kwAllWrite)].filter(b => b.getClientRects().length > 0);
         window.kwBusy.push({t: Date.now(), busy: document.querySelector('#app').getAttribute('aria-busy'), enabled: w.filter(b => !b.disabled).length, toast: document.querySelector('#toast')?.hidden ? '' : document.querySelector('#toast-text')?.textContent}); }, 20); }, ALL_WRITE);
-      await page.click('[data-new-playlist] > summary'); await page.fill('[data-new-playlist] input[name=name]', 'Saved during a page change'); await page.click('[data-action=create-playlist]');
+      await newForm(page); await page.fill('[data-new-playlist] input[name=name]', 'Saved during a page change'); await page.click('[data-action=create-playlist]');
       await page.waitForTimeout(400);
       longWrite.refreshDisabled = await page.evaluate(() => document.querySelector('[data-action=refresh]').disabled);
       longWrite.refreshReason = await page.getAttribute('[data-action=refresh]', 'title');
@@ -2304,7 +2452,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       const t0 = Date.now(); while (armed && Date.now() - t0 < 8000) await page.waitForTimeout(25);   // the check's read is now held
       const checkAt = Date.now(); late.checkSeen = !armed;
       await page.waitForTimeout(150); await sampleOn(page);
-      await page.click('[data-new-playlist] > summary'); await page.fill('[data-new-playlist] input[name=name]', 'Made while a check was out'); await page.click('[data-action=create-playlist]');
+      await newForm(page); await page.fill('[data-new-playlist] input[name=name]', 'Made while a check was out'); await page.click('[data-action=create-playlist]');
       // just before the check's answer comes (4 s after it was asked), and 900 ms after it
       await page.waitForTimeout(Math.max(0, checkAt + 3700 - Date.now())); const rLate = await draws(page);
       await page.waitForTimeout(Math.max(0, checkAt + 4900 - Date.now())); const rAfter = await draws(page);
@@ -2338,19 +2486,23 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       const box = await p.locator('dialog[open] input[data-playlist="' + two[1].id + '"]').boundingBox().catch(() => null);
       if (box) await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       const shownTicked = await p.evaluate(id => document.querySelector('dialog[open] input[data-playlist="' + id + '"]')?.checked ?? null, two[1].id);
-      await p.waitForFunction(() => !document.querySelector('dialog[open]') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 15000}); await settled(p);
+      // The dialog stays open after a tick: the change is done when its boxes are released and the page is no longer busy.
+      await p.waitForFunction(() => document.querySelector('dialog[open] .save-list:not([data-reading])') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 15000}); await settled(p);
       const {words} = await sampleOff(p); await p.unrouteAll({behavior: 'wait'});
       const held = await membership(CARD);
+      const ticksOpen = new Set(await p.evaluate(() => [...document.querySelectorAll('dialog[open] input[data-playlist]')].filter(b => b.checked).map(b => b.dataset.playlist)));
+      await p.click('dialog[open] [data-action=dialog-cancel]'); await p.waitForFunction(() => !document.querySelector('dialog[open]'));
       await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] input[data-playlist]');
       const ticks = new Set(await p.evaluate(() => [...document.querySelectorAll('dialog[open] input[data-playlist]')].filter(b => b.checked).map(b => b.dataset.playlist)));
       await p.click('dialog[open] [data-action=dialog-cancel]'); await p.waitForFunction(() => !document.querySelector('dialog[open]'));
-      twoTicks[w] = {second, shownTicked, aSaved: held.has(two[0].id), bSaved: held.has(two[1].id), ticksMatch: ticks.size === held.size && [...ticks].every(x => held.has(x)), words, a: two[0].name, b: two[1].name};
+      const matches = t => t.size === held.size && [...t].every(x => held.has(x));
+      twoTicks[w] = {second, shownTicked, aSaved: held.has(two[0].id), bSaved: held.has(two[1].id), ticksMatch: matches(ticksOpen) && matches(ticks), words, a: two[0].name, b: two[1].name};
       console.log('S9 (e) two ticks at ' + w + ': ' + JSON.stringify(twoTicks[w]));
       // put the video back where it was, so later runs start alike
       for (const id of [two[0].id, two[1].id]) if (held.has(id)) { const pl = (await a.read('playlists.get', {playlist_id: id})).playlist; await a.write('playlists.update', {id, patch: {video_ids: pl.items.map(i => i.video.video_id).filter(x => x !== CARD)}}); }
     }
     await step(page, 'At 1360 and 390 px on a watch page, open Save, tick one playlist (its read held 1 s) and, 300 ms later, another.',
-      'The second box is disabled and dimmed under “Saving…”, so it is not ticked; the first playlist holds the video and is named in the words; the ticks the dialog shows afterwards equal the playlists that hold the video.', async () => {
+      'The second box is disabled and dimmed under “Saving…”, so it is not ticked; the first playlist holds the video and is named in the words; the ticks the dialog shows afterwards, still open and opened again, equal the playlists that hold the video.', async () => {
       const ok = x => x.second && x.second.disabled && x.second.dim < 1 && x.second.cue === 'Saving…' && x.shownTicked === false && x.aSaved && !x.bSaved && x.ticksMatch
         && x.words.at(-1) === 'Saved to ' + x.a + '.' && !x.words.some(t => t.includes(x.b));
       check('S9 a second Save choice while the first is out is disabled and dimmed, never shown ticked unsaved; the ticks and words match what was saved (1360 and 390 px)', ok(twoTicks['1360']) && ok(twoTicks['390']));
@@ -2500,6 +2652,651 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       return ['1360', '390'].map(w => w + ' px: the Save dialog ' + (lateSave[w].dialogOpened ? 'OPENED in ' + lateSave[w].dialogOpened + ' samples' : 'never opened') + ' over ' + lateSave[w].samples + ' samples; History changed in '
         + lateSave[w].changed + '; words: ' + (lateSave[w].words.join(' → ') || 'none')).join('; ') + '. The failed preview, after Home opened: words ' + (latePreview.words.join(' → ') || 'none') + (latePreview.toastShown ? ', a message shown' : ', no message');
     });
+    // A tick in the Save dialog with a name typed under "+ Create new playlist", at 1360 and 390 px: the box is saved, the
+    // dialog stays open and says what was saved, and the name stays. Unticking it again (which also puts the playlist back)
+    // keeps the name too.
+    const TYPED = 'Typed, then a box ticked';
+    for (const [w, p] of widths) {
+      await route(p, '#/video/' + SLAB);
+      await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]');
+      const target = await p.evaluate(() => { const b = [...document.querySelectorAll('dialog[open] input[data-playlist]')].find(x => !x.checked);
+        return {id: b.dataset.playlist, name: b.closest('label').querySelector('span').textContent}; });
+      await p.click('dialog [data-save-dialog] summary'); await p.fill('dialog [data-save-dialog] input[name=name]', TYPED);
+      await act(p, () => p.check('dialog [data-playlist="' + target.id + '"]'));
+      await p.locator('dialog [data-playlist="' + target.id + '"]').scrollIntoViewIfNeeded();
+      await step(p, 'At ' + w + ' px on What’s Up: October 2026, click Save, open “+ Create new playlist” and type a name, then tick ' + target.name + '.',
+        'The dialog stays open: the box is ticked, the dialog says “Saved to ' + target.name + '.”, and the typed name is still there.', async () => {
+          const shown = await p.evaluate(id => ({open: document.querySelector('dialog').open, ticked: document.querySelector('dialog input[data-playlist="' + id + '"]').checked,
+            said: document.querySelector('dialog [data-save-status]').textContent, panel: document.querySelector('dialog details').open, name: document.querySelector('dialog input[name=name]').value}), target.id);
+          const held = (await a.read('playlists.get', {playlist_id: target.id})).playlist.items.some(i => i.video.video_id === SLAB);
+          check('S9 at ' + w + ' px a tick in the Save dialog saves without closing it: the box ticked, the save said in the dialog and in the page’s message, and a name typed under “+ Create new playlist” kept',
+            shown.open && shown.ticked && shown.said === 'Saved to ' + target.name + '.' && shown.panel && shown.name === TYPED && held && (await message(p)).includes('Saved to ' + target.name + '.'));
+          return 'The dialog is open; ' + target.name + ' is ticked; it says “' + shown.said + '”; the name field holds “' + shown.name + '”.';
+        });
+      await act(p, () => p.uncheck('dialog [data-playlist="' + target.id + '"]'));
+      const untick = {open: await p.evaluate(() => document.querySelector('dialog').open), name: await p.inputValue('dialog [data-save-dialog] input[name=name]'),
+        said: await p.textContent('dialog [data-save-status]'), held: (await a.read('playlists.get', {playlist_id: target.id})).playlist.items.some(i => i.video.video_id === SLAB)};
+      check('S9 at ' + w + ' px unticking in the same dialog removes the video, says so in the dialog, and still keeps the typed name',
+        untick.open && untick.name === TYPED && untick.said === 'Removed from ' + target.name + '.' && !untick.held);
+      await cancel(p);
+    }
+    // Edit details after a refused Save, field by field, at 1360 and 390 px: a change to another playlist refuses the Save and
+    // every field keeps what was typed; the privacy changed elsewhere then shows the new value with a note, the other two keep
+    // theirs; the next Save goes through and writes only those two. Both playlists are deleted afterwards.
+    for (const [w, p] of widths) {
+      const id = await newList('Field by field ' + w), other = await newList('Another list ' + w), typedName = 'Typed name ' + w, typedWords = 'Typed description ' + w;
+      const refusedSave = async change => { await a.write('playlists.update', change); if (await p.isVisible('[data-action=dismiss-message]')) await p.click('[data-action=dismiss-message]');
+        await p.click('[data-action=save-playlist]'); await p.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'}); await settled(p); return editShown(p); };
+      await route(p, '#/playlist/' + id);
+      await p.click('[data-edit-playlist] summary');
+      await p.fill('[data-edit-playlist] input[name=name]', typedName); await p.fill('[data-edit-playlist] input[name=description]', typedWords); await p.selectOption('[data-edit-playlist] select[name=privacy]', 'public');
+      const unrelated = await refusedSave({id: other, patch: {description: 'Changed by the agent'}});
+      const unrelatedTwice = await refusedSave({id: other, patch: {description: 'Changed by the agent again'}});
+      const changed = await refusedSave({id, patch: {privacy: 'unlisted'}});
+      await step(p, 'At ' + w + ' px, open a playlist’s Edit details and change its name, description and privacy; the agent changes another playlist, Save, twice; the agent sets this playlist to Unlisted, Save.',
+        'All three saves are refused. After the first two, the three fields hold what was typed; after the third, the privacy shows Unlisted with “' + CHANGED_NOTE + '”, and the name and description still hold what was typed.', async () => {
+          check('S9 at ' + w + ' px a Save refused twice in a row for a change to another playlist keeps every field of Edit details as typed; a field changed elsewhere shows the new value with a note, and the others keep what was typed',
+            same(unrelated, {open: true, name: typedName, description: typedWords, privacy: 'public', notes: []}) && same(unrelatedTwice, unrelated)
+            && same(changed, {open: true, name: typedName, description: typedWords, privacy: 'unlisted', notes: ['privacy: ' + CHANGED_NOTE]})
+            && (await p.evaluate(() => document.scrollingElement.scrollWidth <= innerWidth)));
+          const told = x => 'name “' + x.name + '”, description “' + x.description + '”, privacy ' + ({private: 'Private', unlisted: 'Unlisted', public: 'Public'})[x.privacy] + (x.notes.length ? ', with the note “' + CHANGED_NOTE + '”' : ', no note');
+          return 'After the first two: ' + told(unrelatedTwice) + '; after the third: ' + told(changed) + '.';
+        });
+      const sent = p.waitForRequest(q => q.url().endsWith('/api/call') && q.postDataJSON()?.name === K('playlists.update'));
+      await act(p, () => p.click('[data-action=save-playlist]'));
+      const kept = (await a.read('playlists.get', {playlist_id: id})).playlist, patchSent = (await sent).postDataJSON().arguments.patch;
+      check('S9 at ' + w + ' px the next Save then goes through, sending only the typed name and description, and the privacy set elsewhere stays',
+        same(patchSent, {name: typedName, description: typedWords}) && kept.name === typedName && kept.description === typedWords && kept.privacy === 'unlisted' && (await message(p)).includes('Playlist details saved.') && !(await count(p, '[data-changed]')));
+      // The same on Refresh; closing the panel then drops the note, and it opens again with the saved name.
+      await p.click('[data-edit-playlist] summary'); await p.fill('[data-edit-playlist] input[name=name]', typedName + ' again');
+      await a.write('playlists.update', {id, patch: {name: 'Renamed by the agent ' + w}});
+      await act(p, () => p.click('[data-action=refresh]'));
+      const onRefresh = await editShown(p);
+      await p.click('[data-edit-playlist] summary'); await p.click('[data-edit-playlist] summary');
+      const reopened = await editShown(p);
+      check('S9 at ' + w + ' px Refresh shows a name changed elsewhere with its note, and closing the panel drops the note',
+        onRefresh.open && onRefresh.name === 'Renamed by the agent ' + w && same(onRefresh.notes, ['name: ' + CHANGED_NOTE]) && reopened.open && reopened.name === onRefresh.name && reopened.notes.length === 0);
+      await route(p, '#/home');
+      for (const x of [id, other]) await a.write('playlists.delete', {id: x});
+    }
+    // What a refusal says is on screen without scrolling, and nothing covers it (the top bar, the message at the bottom), with
+    // the button at the top of the window and at its bottom, at 1360 and 390 px. Choices that save as soon as they are made,
+    // and the Save dialog's ticks, go back to the saved value when refused, and are saved when made again. Words typed in a
+    // reply whose comment was deleted elsewhere stay readable.
+    const onScreen = (p, sel) => p.evaluate(sel => { const xs = [...document.querySelectorAll(sel)].filter(x => x.textContent.trim() && x.getClientRects().length);
+      return xs.length > 0 && xs.every(x => { const r = x.getBoundingClientRect();
+        return [[0.5, 0.5], [0.05, 0.15], [0.95, 0.15], [0.05, 0.85], [0.95, 0.85]].every(([i, j]) => { const X = r.left + r.width * i, Y = r.top + r.height * j;
+          return X >= 0 && Y >= 0 && X < innerWidth && Y < innerHeight && x.contains(document.elementFromPoint(X, Y)); }); }); }, sel);
+    const pressAt = (p, sel, block) => p.evaluate(([s, b]) => { const x = document.querySelector(s); x.scrollIntoView({block: b, behavior: 'instant'}); x.click(); }, [sel, block]);
+    const dismiss = async p => { if (await p.isVisible('[data-action=dismiss-message]')) await p.click('[data-action=dismiss-message]'); };
+    const staleSaid = async p => { await p.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'}); await settled(p); };
+    for (const [w, p] of widths) {
+      const id = await newList('On screen ' + w), other = await newList('Changed elsewhere ' + w), E = '[data-edit-playlist] ', seen = {};
+      const elsewhere = n => a.write('playlists.update', {id: other, patch: {description: 'Change ' + n}});
+      for (const block of ['start', 'end']) {
+        await route(p, '#/home'); await route(p, '#/playlist/' + id); if (!await p.isVisible(E + 'input[name=name]')) await p.click(E + 'summary');   // open already with a name typed before
+        await p.fill(E + 'input[name=name]', 'Typed ' + block); await p.selectOption(E + 'select', 'public');
+        await a.write('playlists.update', {id, patch: {name: 'Elsewhere ' + block, privacy: block === 'start' ? 'unlisted' : 'private'}});
+        await dismiss(p); await pressAt(p, '[data-action=save-playlist]', block); await staleSaid(p);
+        seen[block] = {notes: await count(p, E + '[data-changed]'), notesShown: await onScreen(p, E + '[data-changed]'), message: await onScreen(p, '#toast')};
+        await dismiss(p); await p.fill(E + 'input[name=name]', ' '); await pressAt(p, '[data-action=save-playlist]', block); await p.waitForTimeout(100);
+        seen[block].blank = (await text(p, 'main .inline-error:not(:empty)')) === 'Give the playlist a name.' && await onScreen(p, 'main .inline-error');
+      }
+      await p.fill(E + 'input[name=name]', 'Typed end'); await pressAt(p, '[data-action=save-playlist]', 'end'); await p.waitForTimeout(100); await settled(p);
+      await step(p, 'At ' + w + ' px in “Edit details”, with Save at the top of the window and then at its bottom: Save after the agent changed the name and the privacy; then Save with a blank name.',
+        'Without scrolling, the refusal, both “Changed elsewhere” notes and “Give the playlist a name.” are on screen, with nothing over them.', async () => {
+          check('S9 at ' + w + ' px a refused Save’s message, its notes and a blank name’s refusal are on screen and uncovered, with Save at the top and at the bottom of the window',
+            Object.values(seen).every(x => x.notes === 2 && x.notesShown && x.message && x.blank));
+          return Object.entries(seen).map(([b, x]) => 'Save at the ' + (b === 'start' ? 'top' : 'bottom') + ': ' + x.notes + ' notes ' + (x.notesShown ? 'on screen' : 'NOT on screen') + ', message ' + (x.message ? 'on screen' : 'NOT on screen') + ', blank name ' + (x.blank ? 'on screen' : 'NOT on screen')).join('; ') + '.';
+        });
+      // Save-on-change choices: the Host fails the write (HTTP 500, injected), then the agent's change refuses it, then it is saved.
+      await route(p, '#/supervision'); p.expected.push(/status of 500/);
+      const child = async () => (await a.read('supervision.get', {supervised_id: TALI})).supervised, start = await child(), choices = [];
+      for (const [name, value, back] of [['approved_only', !start.approved_only, start.approved_only], ['content_level', 'all', start.content_level]]) for (const want of [value, back]) {
+        const c = p.locator('main [name=' + name + ']'), box = typeof want === 'boolean', shownNow = () => c.evaluate(x => x.type === 'checkbox' ? x.checked : x.value), was = await shownNow();
+        const choose = () => box ? c.click() : c.selectOption(want), x = {name, was, want};
+        await dismiss(p); let failing = true;
+        await p.route('**/api/call', q => failing && q.request().postDataJSON()?.name === K('supervision.update') ? q.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'MCP request failed: tools/call'})}) : q.continue());
+        await choose(); await p.locator('#toast[data-code]').waitFor({state: 'visible'}); await settled(p);
+        failing = false; await p.unroute('**/api/call'); x.afterFailure = await shownNow();
+        await dismiss(p); await elsewhere(name + want); await choose(); await staleSaid(p); x.afterStale = await shownNow(); x.held = (await child())[name];
+        await dismiss(p); await act(p, choose); x.saved = (await child())[name]; choices.push(x);
+      }
+      p.expected.pop();
+      provoked('s9', 'Supervision changes at ' + w + ' px whose write the Host fails (HTTP 500, injected)', 'A message, and the choice back at its saved value', 'The same choice made again');
+      await step(p, 'At ' + w + ' px on Supervision, tick and untick “Approved channels only”, set the content level to All and back; each first with the Host failing the save (injected), then after a change by the agent, then again.',
+        'Each refused choice goes back to the saved value; made again, it is saved.', async () => {
+          check('S9 at ' + w + ' px a tick, an untick and a menu’s choice that were not saved go back to the saved value, and are saved when made again',
+            choices.length === 4 && choices.every(x => x.want !== x.was && x.afterFailure === x.was && x.afterStale === x.was && x.held === x.was && x.saved === x.want));
+          return choices.length + ' choices: each went back twice, then was saved.';
+        });
+      // The Save dialog: a tick and an untick refused as stale, then made again.
+      await route(p, '#/video/' + SLAB); await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]');
+      const tickBox = 'dialog [data-playlist="' + other + '"]', holds = async () => (await a.read('playlists.get', {playlist_id: other})).playlist.items.some(i => i.video.video_id === SLAB), ticks = [];
+      for (const want of [true, false]) {
+        await elsewhere('tick ' + want); await p.click(tickBox);
+        await p.waitForFunction(() => document.querySelector('dialog .inline-error').textContent && !document.querySelector('dialog .save-list[data-reading]')); await settled(p);
+        const x = {want, said: await onScreen(p, 'dialog .inline-error'), shown: await p.isChecked(tickBox), held: await holds()};
+        await act(p, () => p.click(tickBox)); ticks.push({...x, saved: await holds()});
+      }
+      await newPanel(p); await p.fill('dialog input[name=name]', 'Not made'); await elsewhere('create'); await p.click('dialog [data-action=create-playlist]');
+      await p.waitForFunction(() => document.querySelector('dialog .inline-error').textContent); await settled(p); await p.waitForTimeout(100);
+      const createSaid = await onScreen(p, 'dialog .inline-error');
+      await step(p, 'At ' + w + ' px in the Save dialog, tick a playlist and untick it, each first after a change by the agent and then again; then Create after another such change.',
+        'Each refusal is said in the dialog, on screen; the box goes back, and made again the change is saved.', async () => {
+          check('S9 at ' + w + ' px a refused tick and untick in the Save dialog go back and are saved when made again; each refusal, Create’s too, is on screen in the dialog',
+            ticks.every(x => x.said && x.shown === !x.want && x.held === !x.want && x.saved === x.want) && createSaid);
+          return 'A tick and an untick: each went back once, then was saved; the refusals were on screen.';
+        });
+      await cancel(p);
+      // A reply being written when its comment is deleted elsewhere.
+      const mine = (await a.write('comments.post', {video_id: SLAB, text: 'A comment the agent deletes'})).receipt.object_id, T = '[data-comment="' + mine + '"] ', WORDS = 'A reply that lost its comment';
+      await route(p, '#/video/' + SLAB); await click(p, T + '[data-action=reply]'); await p.fill(T + 'textarea[name=reply]', WORDS);
+      await a.write('comments.delete', {id: mine}); await dismiss(p); await pressAt(p, T + '[data-action=post-reply]', 'end'); await staleSaid(p);
+      await step(p, 'At ' + w + ' px, write a reply to a comment; the agent deletes the comment; click Reply.', 'The reply is refused; a note on screen says it was not posted and why, with the words typed.', async () => {
+        const note = await text(p, '[data-unsent]').catch(() => '');
+        check('S9 at ' + w + ' px a reply whose comment was deleted elsewhere is not lost: a note on screen gives its words and why it was not posted',
+          note === 'Your reply was not posted: the comment it answers was deleted. You typed: “' + WORDS + '”' && await onScreen(p, '[data-unsent]') && await onScreen(p, '#toast'));
+        return note;
+      });
+      await route(p, '#/home');
+      for (const x of [id, other]) await a.write('playlists.delete', {id: x});
+    }
+    // The Save dialog after a refusal, when the playlists themselves changed elsewhere, at 1360 and 390 px: one now holds the
+    // video, one is renamed, one is deleted and one is new. The dialog then shows them as they are, with the typed name, the
+    // privacy and the focus kept; if they cannot be read again, it does not claim the current state. Escape while a tick is
+    // being saved gives the focus back to Save.
+    const JULY_PAGE = 'vid-c195030279', dialogList = p => p.evaluate(() => [...document.querySelectorAll('dialog .save-list label')].map(l => [l.querySelector('input').dataset.playlist, l.querySelector('span').textContent, l.querySelector('input').checked]));
+    const savedList = async () => (await a.read('playlists.list', {video_id: JULY_PAGE})).playlists.map(x => [x.playlist_id, x.name, x.contains_video]);
+    const dialogSaid = p => p.waitForFunction(() => document.querySelector('dialog .inline-error').textContent && !document.querySelector('dialog .save-list[data-reading]') && document.querySelector('#app').getAttribute('aria-busy') === 'false');
+    const inDialog = p => p.evaluate(() => ({name: document.querySelector('dialog input[name=name]').value, privacy: document.querySelector('dialog select').value, focus: document.activeElement.dataset.playlist || document.activeElement.name || document.activeElement.tagName, said: document.querySelector('dialog .inline-error').textContent}));
+    for (const [w, p] of widths) {
+      const [tickIt, fill, rename, remove] = [await newList('Tick me ' + w), await newList('Filled elsewhere ' + w), await newList('Old name ' + w), await newList('Deleted elsewhere ' + w)];
+      const fillIt = async (id, on) => { const ids = (await a.read('playlists.get', {playlist_id: id})).playlist.items.map(i => i.video.video_id).filter(x => x !== JULY_PAGE); await a.write('playlists.update', {id, patch: {video_ids: on ? [...ids, JULY_PAGE] : ids}}); };
+      const box = id => 'dialog [data-playlist="' + id + '"]';
+      await route(p, '#/video/' + JULY_PAGE); await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]');
+      await newPanel(p); await p.fill('dialog input[name=name]', 'Typed and kept'); await p.selectOption('dialog select', 'public');
+      await fillIt(fill, true); await a.write('playlists.update', {id: rename, patch: {name: 'New name ' + w}}); await a.write('playlists.delete', {id: remove});
+      const made = await newList('Made elsewhere ' + w);
+      await p.click(box(tickIt)); await dialogSaid(p);
+      const afterTick = {rows: await dialogList(p), ...await inDialog(p), seen: await onScreen(p, 'dialog .inline-error')}, savedThen = await savedList();
+      await step(p, 'At ' + w + ' px on What’s Up: July 2026, open Save and type a name; the agent adds the video to one playlist, renames one, deletes one and makes one; tick a fifth.',
+        'The tick is refused; the dialog lists the playlists as they are now, with the first one ticked, and keeps the typed name, the privacy and the focus.', async () => {
+          check('S9 at ' + w + ' px after a refused tick the Save dialog shows the playlists as they are now (ticks, names, one deleted, one new), and keeps the typed name, the privacy and the focus',
+            same(afterTick.rows, savedThen) && afterTick.rows.some(x => x[0] === fill && x[2]) && afterTick.rows.some(x => x[1] === 'New name ' + w) && !afterTick.rows.some(x => x[0] === remove) && afterTick.rows.some(x => x[0] === made)
+            && afterTick.name === 'Typed and kept' && afterTick.privacy === 'public' && afterTick.focus === tickIt && /Something changed elsewhere/.test(afterTick.said) && afterTick.seen);
+          return plural(afterTick.rows.length, 'playlist') + ' listed as saved; “' + afterTick.name + '” kept.';
+        });
+      await act(p, () => p.click(box(fill))); const unticked = !(await savedList()).find(x => x[0] === fill)[2];
+      await fillIt(fill, true); await a.write('playlists.update', {id: rename, patch: {name: 'Newest name ' + w}});
+      await p.press('dialog input[name=name]', 'Enter'); await dialogSaid(p);
+      const afterCreate = {rows: await dialogList(p), ...await inDialog(p)}, savedNow = await savedList();
+      let failLists = true; p.expected.push(/status of 500/);
+      await p.route('**/api/call', q => failLists && q.request().postDataJSON()?.name === K('playlists.list') ? q.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'MCP request failed: tools/call'})}) : q.continue());
+      await fillIt(fill, false); await p.click(box(tickIt)); await dialogSaid(p);
+      const unread = {...await inDialog(p), toast: await p.isVisible('#toast') ? await text(p, '#toast-text') : ''};
+      failLists = false; await p.unroute('**/api/call'); p.expected.pop();
+      provoked('s9', 'A refused tick in the Save dialog at ' + w + ' px whose playlists the Host then fails to read (HTTP 500, injected)', 'In the dialog: "' + unread.said + '"', 'Close, then Save again');
+      await step(p, 'At ' + w + ' px, untick the playlist filled elsewhere; after more changes by the agent press Enter in the typed name; then tick again after another, with the Host failing the read of the playlists (injected).',
+        'The untick is saved. The refused Create shows the playlists as they are now and keeps the name. With the playlists unread, the dialog says they may be out of date.', async () => {
+          check('S9 at ' + w + ' px a refused Create in the Save dialog shows the playlists as they are now and keeps what was typed with the focus in the name; a box filled elsewhere can be unticked at once',
+            unticked && same(afterCreate.rows, savedNow) && afterCreate.name === 'Typed and kept' && afterCreate.privacy === 'public' && afterCreate.focus === 'name' && !savedNow.some(x => x[1] === 'Typed and kept'));
+          check('S9 at ' + w + ' px a refusal in the Save dialog whose playlists cannot be read again does not claim the current state', /may be out of date/.test(unread.said) && !/current state/.test(unread.said + unread.toast));
+          return '“' + unread.said + '”';
+        });
+      await cancel(p);
+      // Escape while the tick is being saved (its write held 1.2 s).
+      await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]');
+      await p.route('**/api/call', async q => { if (q.request().postDataJSON()?.name === K('playlists.update')) await new Promise(res => setTimeout(res, 1200)); return q.continue(); });
+      await act(p, async () => { const sent = p.waitForRequest(q => q.url().endsWith('/api/call') && q.postDataJSON()?.name === K('playlists.update')); await p.click(box(tickIt)); await sent; await p.keyboard.press('Escape'); });
+      await p.unroute('**/api/call'); await p.waitForTimeout(100);
+      const escaped = {open: await p.evaluate(() => document.querySelector('dialog').open), focus: await p.evaluate(() => document.activeElement?.dataset.action || document.activeElement?.tagName), saved: (await savedList()).find(x => x[0] === tickIt)[2]};
+      await step(p, 'At ' + w + ' px, open Save, tick a playlist (its save held 1.2 s) and press Escape meanwhile.', 'The dialog closes, the tick is saved, and the focus is back on Save.', async () => {
+        check('S9 at ' + w + ' px Escape while a tick is being saved gives the focus back to Save', !escaped.open && escaped.saved && escaped.focus === 'save');
+        return 'Dialog closed; saved; focus on ' + (escaped.focus === 'save' ? 'Save' : 'another place') + '.';
+      });
+      // One message at a time: a refused save, then the form's own check, then a saved change, on four forms.
+      const shownNow = async () => { await p.waitForTimeout(100); return p.evaluate(() => [...document.querySelectorAll('#toast-text, main div.inline-error, main [data-check-empty], main [data-child-empty], dialog[open] .inline-error, dialog[open] [data-save-status]')]
+        .filter(x => x.textContent && x.checkVisibility()).map(x => ({words: x.textContent, seen: (() => { const b = x.getBoundingClientRect(), at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!at && x.contains(at); })()}))); };
+      const one = (xs, words) => new Set(xs.map(x => x.words)).size === 1 && words.test(xs[0].words) && xs.some(x => x.seen), STALE = /^Something changed elsewhere/, turns = {};
+      const other = () => a.write('playlists.update', {id: made, patch: {description: 'Turn ' + Math.random()}});
+      const turn = async (name, refuse, own, ownWords, save, savedWords) => { await dismiss(p); await other(); await refuse(); await p.locator('#toast[data-code=stale_version]').waitFor({state: 'attached'}); await settled(p);
+        const x = {refused: await shownNow()}; await own(); x.own = await shownNow(); await act(p, save); x.saved = await shownNow();
+        turns[name] = {ok: one(x.refused, STALE) && one(x.own, ownWords) && one(x.saved, savedWords), ...x}; };
+      const E = '[data-edit-playlist] ', SAVE_EDIT = '[data-action=save-playlist]';
+      await route(p, '#/playlist/' + made); await p.click(E + 'summary'); await p.fill(E + 'input[name=name]', 'First');
+      await turn('Edit details', () => p.click(SAVE_EDIT), async () => { await p.fill(E + 'input[name=name]', ' '); await p.click(SAVE_EDIT); }, /^Give the playlist a name\.$/,
+        async () => { await p.fill(E + 'input[name=name]', 'Second ' + w); await p.click(SAVE_EDIT); }, /^Playlist details saved\.$/);
+      await route(p, '#/supervision');
+      const PICK = 'select[name=approved_channel_ids]', APPROVE = '[data-action=approved_channel_ids]', wasApproved = (await a.read('supervision.get', {supervised_id: TALI})).supervised.approved_channel_ids;
+      await p.selectOption(PICK, {index: 1});
+      await turn('Supervision', () => p.click(APPROVE), async () => { await p.selectOption(PICK, ''); await p.click(APPROVE); }, /^Choose a channel in the menu first\.$/,
+        async () => { await p.selectOption(PICK, {index: 1}); turns.chosen = (await shownNow()).length; await p.click(APPROVE); }, / approved for Tali\./);
+      await a.write('supervision.update', {id: TALI, patch: {approved_channel_ids: wasApproved}});
+      await route(p, '#/history');
+      const auto = p.locator('select[name=auto_delete_months]'), autoWas = await auto.inputValue();
+      await turn('History', () => auto.selectOption('off'), async () => { await p.fill('input[name=from]', ''); await p.click('[data-action=preview-range]'); }, /^Pick both a first and a last day\.$/, () => auto.selectOption('off'), /^Watch history is kept/);
+      await act(p, () => auto.selectOption(autoWas));
+      await route(p, '#/video/' + JULY_PAGE); await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]'); await newPanel(p);
+      await turn('Save dialog', async () => { await p.click(box(made)); await dialogSaid(p); }, async () => { await p.fill('dialog input[name=name]', ''); await p.click('dialog [data-action=create-playlist]'); }, /^Give the playlist a name\.$/, () => p.click(box(made)), /^Saved to Second /);
+      await p.click('dialog [data-action=create-playlist]'); const lastOwn = await shownNow();
+      await step(p, 'At ' + w + ' px in Edit details, Supervision, History and the Save dialog: a save refused after a change by the agent, then the form’s own check (no name, nothing chosen, no day), then a saved change.',
+        'Each time one message shows, the newest, on screen.', async () => {
+          check('S9 at ' + w + ' px a new message takes the older ones away: after a refusal, a form’s own check and a saved change, one message shows, on screen; a choice takes “Choose a channel…” away',
+            ['Edit details', 'Supervision', 'History', 'Save dialog'].every(k => turns[k].ok) && turns.chosen === 0 && one(lastOwn, /^Give the playlist a name\.$/));
+          return ['Edit details', 'Supervision', 'History', 'Save dialog'].map(k => k + ': ' + (turns[k].ok ? 'one message each time' : 'MORE THAN ONE, or the wrong one: ' + ['refused', 'own', 'saved'].map(t => turns[k][t].map(x => x.words.slice(0, 40)).join(' + ')).join(' | '))).join('; ') + '.';
+        });
+      await cancel(p); await route(p, '#/home');
+      for (const id of [tickIt, fill, rename, made]) await a.write('playlists.delete', {id});
+    }
+    // What the page does by itself (the 3-second check, drawing again, a preview or a Supervision check repeated) says,
+    // clears and scrolls nothing, at 1360 and 390 px: a refusal or a form's own message stands until the person acts on it.
+    const wordsOn = p => p.evaluate(() => [...document.querySelectorAll('#toast-text, main div.inline-error, main [data-check-empty], main [data-child-empty], main [data-check-error], main [data-child-error], dialog[open] .inline-error')]
+      .filter(x => x.textContent && x.checkVisibility()).map(x => x.textContent));
+    const only = (xs, re) => new Set(xs).size === 1 && re.test(xs[0]);
+    for (const [w, p] of widths) {
+      const list = await newList('Background ' + w), held = {}, E = '[data-edit-playlist] ', N = '[data-new-playlist] ', STALE = /^Something changed elsewhere/;
+      const other = () => a.write('playlists.update', {id: list, patch: {description: 'Elsewhere ' + Math.random()}});
+      const redrawn = async () => { const n = Number(await p.getAttribute('#app', 'data-syncs') || 0); await p.evaluate(() => document.activeElement?.blur()); await other();
+        await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n, {timeout: 40000}); await p.waitForTimeout(150); };
+      const press = async sel => { await p.locator(sel).scrollIntoViewIfNeeded(); await p.click(sel); await settled(p); await p.waitForTimeout(100); };
+      // Said, then the page drawn again twice by the background check: the same words, and nothing else said.
+      const holds = async (name, re, says) => { const said = await wordsOn(p), seen = says ? await onScreen(p, says) : true; await redrawn(); const first = await wordsOn(p); await redrawn(); const then = await wordsOn(p);
+        held[name] = {ok: seen && [said, first, then].every(x => only(x, re)), said, first, then}; };
+      await dismiss(p); await route(p, '#/history');
+      await press('[data-action=preview-range]'); await holds('no days', /^Pick both a first and a last day\.$/, '[data-range] .inline-error');
+      await p.fill('input[name=from]', '2026-11-20'); await p.waitForTimeout(100); const oneDay = await wordsOn(p);
+      await p.fill('input[name=to]', '2026-11-22'); await p.waitForTimeout(100); const bothDays = await wordsOn(p);
+      await press('[data-action=preview-range]'); await p.waitForSelector('[data-action=delete-range]');
+      const rowsBefore = (await a.read('history.list', {limit: 1})).total;
+      await other(); await p.locator('[data-action=delete-range]').scrollIntoViewIfNeeded(); await p.click('[data-action=delete-range]'); await p.click('dialog [data-action=dialog-ok]');
+      await p.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'}); await settled(p); await p.waitForTimeout(150); await holds('refused delete', STALE, '#toast');
+      const previewKept = await p.isVisible('[data-action=delete-range]') && (await a.read('history.list', {limit: 1})).total === rowsBefore;
+      await dismiss(p); await route(p, '#/supervision');
+      const PICK = 'select[name=approved_channel_ids]';
+      await press('[data-action=approved_channel_ids]'); await holds('nothing chosen', /^Choose a channel in the menu first\.$/, '[data-settings] .inline-error');
+      await p.fill('input[name=check-query]', 'milky way'); await p.waitForTimeout(100); const otherField = await wordsOn(p);
+      await p.selectOption(PICK, {index: 1}); await p.waitForTimeout(100); const chosen = await wordsOn(p); await p.selectOption(PICK, '');
+      await p.fill('input[name=check-query]', ''); await press('[data-action=check]'); await holds('nothing to check', /^Type a few words of a video’s title/, '[data-check-empty]');
+      await p.fill('input[name=as-child]', ''); await press('[data-action=child-search]'); await holds('nothing to search', /^Type a few words to search as/, '[data-child-empty]');
+      await route(p, '#/video/' + JULY_PAGE);
+      await press('[data-action=post-comment]'); await dismiss(p); await holds('empty comment', /^A comment needs some text/, '.comments .inline-error');
+      const names = {held: ['no days', 'refused delete', 'nothing chosen', 'nothing to check', 'nothing to search', 'empty comment']};
+      await step(p, 'At ' + w + ' px on History, Supervision and a watch page: a refused delete of a range, and each form’s own message (no days, nothing chosen, nothing typed, an empty comment); after each the agent changes a playlist twice and the page draws itself again.',
+        'Each message stays, alone, through both redraws; the preview drawn again says nothing.', async () => {
+          check('S9 at ' + w + ' px a refusal and a form’s own message stay through the page’s own redraws, and a preview drawn again says nothing', names.held.every(k => held[k].ok) && previewKept);
+          return names.held.map(k => k + ': ' + (held[k].ok ? 'stayed' : 'LOST or changed: ' + held[k].said.join(' + ').slice(0, 60) + ' | ' + held[k].first.join(' + ').slice(0, 60) + ' | ' + held[k].then.join(' + ').slice(0, 60))).join('; ') + '.';
+        });
+      // Typing in another field takes nothing away; putting the field right does.
+      const typed = {};
+      await dismiss(p); await route(p, '#/playlist/' + list); await p.click(E + 'summary'); await p.fill(E + 'input[name=name]', ' '); await press('[data-action=save-playlist]');
+      await p.fill(E + 'input[name=description]', 'More words'); await p.selectOption(E + 'select', 'public'); typed.editOther = await wordsOn(p);
+      await p.fill(E + 'input[name=name]', 'Named'); typed.editName = await wordsOn(p);
+      await route(p, '#/playlists'); await p.click(N + 'summary'); await press('[data-action=create-playlist]'); await p.fill(N + 'input[name=description]', 'More words'); typed.newOther = await wordsOn(p);
+      await p.fill(N + 'input[name=name]', 'Named'); typed.newName = await wordsOn(p);
+      await route(p, '#/video/' + JULY_PAGE); await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]'); await newPanel(p);
+      await p.click('dialog [data-action=create-playlist]'); await p.selectOption('dialog select', 'public'); typed.dialogOther = await wordsOn(p);
+      await p.fill('dialog input[name=name]', 'Named'); typed.dialogName = await wordsOn(p); await cancel(p);
+      const NAME = /^Give the playlist a name\.$/;
+      await step(p, 'At ' + w + ' px: press Save or Create with no name in Edit details, “+ New playlist” and the Save dialog, change another field, then type a name; on History pick one day, then the other; on Supervision type in another field, then choose a channel.',
+        'Each message stays while it is true and goes once its own field is put right.', async () => {
+          check('S9 at ' + w + ' px a form’s own message stays while another field is changed, and goes once the field it is about is put right',
+            [typed.editOther, typed.newOther, typed.dialogOther].every(x => only(x, NAME)) && [typed.editName, typed.newName, typed.dialogName, bothDays, chosen].every(x => !x.length)
+            && only(oneDay, /^Pick both/) && only(otherField, /^Choose a channel/));
+          return 'With another field changed: “' + [typed.editOther, typed.newOther, typed.dialogOther, oneDay, otherField].map(x => x.join(' + ') || 'NOTHING').join('”, “') + '”; put right: ' + [typed.editName, typed.newName, typed.dialogName, bothDays, chosen].map(x => x.length ? 'STILL SAID' : 'gone').join(', ') + '.';
+        });
+      // Reads the page repeats by itself and the Host then fails: a refusal stays and the page does not move.
+      const failing = {}; p.expected.push(/status of 500/);
+      const failRead = async (tool, f) => { await p.route('**/api/call', q => q.request().postDataJSON()?.name === K(tool) && !q.request().postDataJSON().arguments?.request_id ? q.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'MCP request failed: tools/call'})}) : q.continue()); try { await f(); } finally { await p.unroute('**/api/call'); } };
+      const refuse = async () => { await p.selectOption(PICK, {index: 1}); await other(); await press('[data-action=approved_channel_ids]'); await p.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'}); await settled(p); };
+      await route(p, '#/supervision'); await p.fill('input[name=check-query]', 'milky way'); await press('[data-action=check]'); await p.fill('input[name=as-child]', 'moon'); await press('[data-action=child-search]'); await refuse();
+      const row = await p.evaluate(() => { const x = [...document.querySelectorAll('[data-child-row]')]; const r = x[Math.min(12, x.length - 1)]; r.scrollIntoView({block: 'center', behavior: 'instant'}); return r.dataset.childRow; });
+      const rowTop = () => p.evaluate(id => Math.round(document.querySelector('[data-child-row="' + id + '"]').getBoundingClientRect().top), row);
+      await p.waitForTimeout(200); const topBefore = await rowTop();
+      await failRead('videos.search', redrawn); Object.assign(failing, {moved: Math.abs(await rowTop() - topBefore), kept: await p.isVisible('#toast') ? await text(p, '#toast-text') : '', inPlace: await count(p, '[data-check] [data-part-error]') + await count(p, '[data-child-search] [data-part-error]')});
+      await dismiss(p); await route(p, '#/history'); await p.fill('input[name=from]', '2026-11-20'); await p.fill('input[name=to]', '2026-11-22'); await press('[data-action=preview-range]'); await p.waitForSelector('[data-action=delete-range]');
+      await other(); await p.click('[data-action=delete-range]'); await p.click('dialog [data-action=dialog-ok]'); await p.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'}); await settled(p);
+      await p.route('**/api/call', q => { const b = q.request().postDataJSON(); return b?.name === K('history.list') && b.arguments?.limit === 5 ? q.fulfill({status: 500, contentType: 'application/json', body: JSON.stringify({error: 'MCP request failed: tools/call'})}) : q.continue(); });
+      await redrawn(); await p.unroute('**/api/call'); failing.history = await p.isVisible('#toast') ? await text(p, '#toast-text') : ''; failing.preview = await count(p, '[data-range-preview] [data-part-error]') === 1 && await count(p, '[data-action=delete-range]') === 0;
+      // The transcript panel stays where the person scrolled it.
+      await dismiss(p); await route(p, '#/video/' + CARD + '/60/transcript'); await p.waitForSelector('.segments .seg');
+      const scrolled = await p.evaluate(() => { const x = document.querySelector('.segments'); x.scrollTop = Math.round((x.scrollHeight - x.clientHeight) / 2) + 40; return x.scrollTop; });
+      await redrawn(); const after = await p.evaluate(() => document.querySelector('.segments').scrollTop); failing.transcript = scrolled > 0 && Math.abs(after - scrolled) <= 1;
+      p.expected.pop();
+      provoked('s9', 'The Supervision check, the search as the child and the History preview, repeated by the page at ' + w + ' px and failed by the Host (HTTP 500, injected)', 'In place of the answers only; the refusal at the bottom stays', 'The next read of the page');
+      await step(p, 'At ' + w + ' px: with a refusal showing on Supervision and then on History, the agent changes a playlist and the Host fails the check, the search and the preview that the page repeats (injected); then scroll a transcript and let the page draw itself again.',
+        'Each part says in its place that it could not be read; the refusal stays, and neither the page nor the transcript moves.', async () => {
+          check('S9 at ' + w + ' px a read the page repeats by itself and the Host fails takes no refusal away and does not scroll the page', failing.inPlace === 2 && failing.moved <= 1 && STALE.test(failing.kept) && STALE.test(failing.history) && failing.preview);
+          check('S9 at ' + w + ' px the transcript stays where it was scrolled when the page draws itself again', failing.transcript);
+          return 'Page moved ' + failing.moved + ' px; refusal on Supervision ' + (failing.kept ? 'kept' : 'LOST') + ', on History ' + (STALE.test(failing.history) ? 'kept' : 'LOST') + '; transcript ' + (failing.transcript ? 'stayed' : 'MOVED') + '.';
+        });
+      await route(p, '#/home'); await a.write('playlists.delete', {id: list});
+    }
+    // Lost answers, second presses, Back and Forward, typing, typed text, the focus and the message's place, at 1360 and 390 px.
+    const ended = p => p.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && !document.querySelector('#toast').dataset.saving, null, {timeout: 40000});
+    const centre = (p, sel, y) => p.evaluate(([sel, y]) => { const x = document.querySelector(sel); let r = x.getBoundingClientRect(); window.scrollBy({top: r.top + r.height / 2 - y, behavior: 'instant'}); r = x.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [sel, y]);
+    const focusNow = p => p.evaluate(() => { const c = document.activeElement; return c === document.body ? 'nothing' : c.dataset.action || c.dataset.sort || c.dataset.filter || c.name || c.tagName; });
+    for (const [w, p] of widths) {
+      const isPhone = w === '390', V = '#/video/' + JULY_PAGE, tall = isPhone ? 844 : 900, said = async () => await p.isVisible('#toast') ? await text(p, '#toast-text') : '';
+      const other = () => a.write('playlists.update', {id: spare, patch: {description: 'Other ' + Math.random()}});
+      const spare = await newList('Spare ' + w), many = (await a.read('videos.search', {query: 'the', limit: 14})).videos.map(v => v.video_id);
+      const long = (await a.write('playlists.create', {name: 'Long ' + w, video_ids: many})).receipt.object_id;
+      const comments = async t => (await a.read('comments.list', {video_id: JULY_PAGE, limit: 200})).comments.filter(c => c.text === t);
+      const order = async () => (await a.read('playlists.get', {playlist_id: long})).playlist.items.map(i => i.video.video_id);
+      p.expected.push(/ERR_CONNECTION_RESET/);
+      // how: 'after' (Kitewatch saves it, the answer is lost), 'before' (it never arrives, and the agent changes something else), 'all' (then no read is answered either)
+      const losing = async (how, press, between = async () => {}) => {
+        let on = true, first = true, cut = 0;
+        await p.route('**/api/call', async q => { const b = q.request().postDataJSON(), wr = !!b?.arguments?.request_id;
+          if (!on || !wr && how !== 'all' || wr && how !== 'all' && ++cut > 2) return q.continue();
+          if (wr && how !== 'before') await q.fetch().catch(() => {});
+          if (wr && how === 'before' && first) { first = false; await other(); }
+          return q.abort('connectionreset'); });
+        await press(); await ended(p); const words = await said(); on = false; await between(); await p.unroute('**/api/call'); return words;
+      };
+      // As the message says: when it still asks to try again after the background check, the same press is made again.
+      const again = async sel => { await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(6500); if (/Try again|try again/.test(await said())) { await p.click(sel); await ended(p); } };
+      const lost = {};
+      await dismiss(p); await route(p, V); await p.fill('textarea[name=comment]', 'Lost ' + w);
+      lost.commentWords = await losing('after', () => p.click('[data-action=post-comment]')); await again('[data-action=post-comment]'); lost.comments = (await comments('Lost ' + w)).length;
+      await dismiss(p); await route(p, '#/playlist/' + long); const orderBefore = await order();
+      lost.moveWords = await losing('after', () => p.click('[data-item] [data-action=move-down]')); await again('[data-item] [data-action=move-down]');
+      lost.moved = same(await order(), [orderBefore[1], orderBefore[0], ...orderBefore.slice(2)]);
+      await dismiss(p); await route(p, V); await p.fill('textarea[name=comment]', 'Never arrived ' + w);
+      lost.neverWords = await losing('before', () => p.click('[data-action=post-comment]')); lost.never = (await comments('Never arrived ' + w)).length;
+      if (await p.inputValue('textarea[name=comment]')) await act(p, () => p.click('[data-action=post-comment]')); lost.neverThen = (await comments('Never arrived ' + w)).length;
+      await step(p, 'At ' + w + ' px, lose both answers to a comment and to “Move down” after Kitewatch saved them, wait for the background check and follow what the page says; then lose a comment before it arrives, while the agent changes something else, and post it again.',
+        'A saved change is said to be saved and is made once; one that never arrived is said not to be saved, and is made once when posted again.', async () => {
+          check('S9 at ' + w + ' px a change whose answer was lost is settled by the page: made once, and said plainly instead of “Try again”',
+            lost.comments === 1 && lost.moved && /^Comment posted\.$/.test(lost.commentWords) && /^Playlist order saved\.$/.test(lost.moveWords) && lost.never === 0 && lost.neverThen === 1 && /changed elsewhere/.test(lost.neverWords));
+          provoked('s9', 'Both answers to a write lost at ' + w + ' px (connection reset), once after Kitewatch saved it and once before it arrived', '“' + lost.commentWords + '”, “' + lost.moveWords + '”, “' + lost.neverWords + '”', 'The page sent the same request once more to learn the result');
+          return 'Comment: “' + lost.commentWords + '”, ' + lost.comments + ' posted; move: “' + lost.moveWords + '”, ' + (lost.moved ? 'made once' : 'NOT made once') + '; never arrived: “' + lost.neverWords + '”, then ' + lost.neverThen + ' posted.';
+        });
+      // Nothing answers for a while: not known; then Refresh, or another change, settles it first.
+      const name = 'Lost list ' + w, called = async n => (await a.read('playlists.list')).playlists.filter(x => x.name === n).length;
+      await dismiss(p); await route(p, '#/playlists'); await newForm(p); await p.fill('[data-new-playlist] input[name=name]', name);
+      const unknown = {words: await losing('all', () => p.click('[data-action=create-playlist]'))};
+      await act(p, () => p.click('[data-action=refresh]')); await p.waitForTimeout(200); unknown.refreshed = await said();
+      if (await p.evaluate(n => document.querySelector('[data-new-playlist] input[name=name]').value === n, name)) { if (!await p.isVisible('[data-action=create-playlist]')) await p.click('[data-new-playlist] summary'); await p.click('[data-action=create-playlist]'); await ended(p); }
+      unknown.made = await called(name);
+      await dismiss(p); await route(p, V); await p.fill('textarea[name=comment]', 'First text ' + w); unknown.first = await losing('all', () => p.click('[data-action=post-comment]'));
+      await p.fill('textarea[name=comment]', 'Second text ' + w); await p.click('[data-action=post-comment]'); await ended(p); unknown.other = await said();
+      unknown.counts = [(await comments('First text ' + w)).length, (await comments('Second text ' + w)).length]; unknown.kept = await p.inputValue('textarea[name=comment]');
+      await step(p, 'At ' + w + ' px, create a playlist while every answer is lost, then Refresh and, if its name is still there, Create again; post a comment the same way, change its text and press Comment.',
+        'The page says it is not known yet; Refresh says the playlist was created, and there is one. The changed comment is not sent before the first is known: the page says so and keeps the text.', async () => {
+          check('S9 at ' + w + ' px an unknown result is said to be unknown, Refresh settles it without a second playlist, and a different change waits until the first is known',
+            /not known yet/.test(unknown.words) && unknown.made === 1 && unknown.refreshed === 'Created ' + name + '.' && /saved after all/.test(unknown.other) && same(unknown.counts, [1, 0]) && unknown.kept === 'Second text ' + w);
+          provoked('s9', 'Every answer lost at ' + w + ' px while a playlist and a comment were being saved (connection reset)', '“' + unknown.words + '”', 'Refresh, or the next change, settled it first');
+          return '“' + unknown.words + '” After Refresh: “' + unknown.refreshed + '”, ' + unknown.made + ' made. The changed comment: “' + unknown.other + '”';
+        });
+      p.expected.pop();
+      // A second press on the same spot.
+      const twice = {}, writesOut = []; const seeWrites = q => { if (q.url().endsWith('/api/call')) { const b = q.postDataJSON(); if (b?.arguments?.request_id) writesOut.push(b.name); } }; p.on('request', seeWrites);
+      const pressTwice = async (x, y, wait) => { writesOut.length = 0; await p.mouse.click(x, y); await p.waitForTimeout(wait); await p.mouse.click(x, y); await p.waitForTimeout(400); return writesOut.length; };
+      await p.fill('textarea[name=comment]', ''); await dismiss(p); twice.save = [];
+      for (const y of isPhone ? [440, 520, 600] : [380, 440, 500]) for (const wait of [60, 300, 900]) {
+        await route(p, '#/home'); await route(p, V); const [x, c] = await centre(p, '[data-action=save]', y); twice.save.push(await pressTwice(x, c, wait));
+        if (await p.evaluate(() => document.querySelector('dialog').open)) await p.keyboard.press('Escape'); await ended(p); }
+      // Opened with none of its controls under the press, the dialog still shows all of itself when “+ Create new playlist” opens.
+      { await route(p, V); const [x, c] = await centre(p, '[data-action=save]', isPhone ? 520 : 440); await p.mouse.click(x, c); await p.waitForSelector('dialog[open] [data-save-dialog]'); await newPanel(p); await p.waitForTimeout(150);
+        const reach = sel => p.locator(sel).click({trial: true, timeout: 3000}).then(() => true, () => false);   // a long list scrolls inside the dialog
+        twice.create = await p.evaluate(() => { const r = document.querySelector('dialog').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }) && await reach('dialog [data-action=create-playlist]') && await reach('dialog [data-action=dialog-cancel]'); await p.keyboard.press('Escape'); await ended(p); }
+      // The playlists read held 1.5 s: Save stays where it was pressed, and a second and a third press on it still open the dialog.
+      { await route(p, V); let hold = true; const slow = async q => { if (hold && q.request().postDataJSON()?.name === K('playlists.list')) await new Promise(res => setTimeout(res, 1500)); return q.fallback(); }; await p.route('**/api/call', slow);
+        const at = () => p.evaluate(() => Math.round(document.querySelector('[data-action=save]').getBoundingClientRect().top)), [x, c] = await centre(p, '[data-action=save]', isPhone ? 520 : 440), was = await at();
+        await p.mouse.click(x, c); await p.waitForTimeout(600); twice.still = await at() === was; await p.mouse.click(x, c); await p.waitForSelector('dialog[open] [data-save-dialog]'); hold = false; await p.keyboard.press('Escape'); await ended(p); await p.waitForTimeout(1600);
+        if (await p.evaluate(() => document.querySelector('dialog').open)) await p.keyboard.press('Escape');
+        await p.mouse.click(x, c); twice.slow = await p.waitForSelector('dialog[open] [data-save-dialog]', {timeout: 5000}).then(() => true, () => false); if (twice.slow) await p.keyboard.press('Escape'); await ended(p); await p.unroute('**/api/call', slow); }
+      const OK = 'dialog [data-action=dialog-ok]', cases = [['remove', '#/playlist/' + long, '[data-item] [data-action=remove-item]'], ['unsubscribe', '#/subscriptions', 'main [data-action=unsubscribe]']];
+      for (const [k, hash, sel] of cases) { twice[k] = []; for (const wait of [60, 600, 1200]) {
+        await route(p, '#/home'); await route(p, hash); await p.locator(sel).first().click(); await p.waitForSelector(OK); const ok = await p.locator(OK).boundingBox(); await p.click('dialog [data-action=dialog-cancel]'); await p.mouse.move(5, 5);
+        const [, c] = await centre(p, sel, ok.y + ok.height / 2), b = await p.locator(sel).first().boundingBox(), x = Math.min(b.x + b.width - 3, Math.max(b.x + 3, ok.x + ok.width / 2));
+        twice[k].push(await pressTwice(x, c, wait)); if (await p.evaluate(() => document.querySelector('dialog').open)) await p.keyboard.press('Escape'); await ended(p); } }
+      // The next approved channel's Remove moves under the pointer.
+      const wasSup = (await a.read('supervision.get', {supervised_id: TALI})).supervised, five = (await a.read('channels.search', {limit: 50})).channels.map(c => c.channel_id).filter(c => !wasSup.blocked_channel_ids.includes(c)).slice(0, 5);
+      await a.write('supervision.update', {id: TALI, patch: {approved_channel_ids: five}}); await route(p, '#/supervision');
+      // with a check and a search open: the page draws the channels, and reads both again before its buttons can be pressed
+      await p.fill('input[name=check-query]', 'mars'); await p.click('[data-action=check]'); await p.waitForSelector('[data-check-video]'); await settled(p); await p.fill('input[name=as-child]', 'mars'); await p.click('[data-action=child-search]'); await p.waitForSelector('[data-child-result]'); await settled(p);
+      { const slow = async q => { if (q.request().postDataJSON()?.name === K('supervision.check')) await new Promise(res => setTimeout(res, 2000)); return q.fallback().catch(() => {}); }, [x, y] = await centre(p, '[data-action=un-approved_channel_ids]', tall / 2);   // the check read again answers 2 s late
+        await p.route('**/api/call', slow); await p.mouse.click(x, y); await ended(p); await p.mouse.click(x, y); await p.waitForTimeout(400); await ended(p); await p.unroute('**/api/call', slow); }
+      twice.approved = (await a.read('supervision.get', {supervised_id: TALI})).supervised.approved_channel_ids.length; twice.sign = await said();
+      // Aimed presses and keys are not held back.
+      await route(p, '#/playlist/' + long); const n0 = (await order()).length;
+      await p.locator('[data-action=remove-item]').first().click(); await act(p, () => p.click(OK)); twice.aimed = n0 - (await order()).length;
+      await p.locator('[data-action=remove-item]').first().focus(); await p.keyboard.press('Enter'); await p.waitForSelector(OK); await p.locator(OK).focus(); await act(p, () => p.keyboard.press('Enter')); twice.keys = n0 - (await order()).length;
+      // Show more says a new count after each page, and is still the same control: pressing it again at once goes on.
+      await route(p, '#/channel/ch-nasa');
+      for (let i = 0; i < 2; i++) { const [x, y] = await centre(p, '[data-action=more-channel-videos]', tall / 2); await p.mouse.click(x, y); await ended(p); }
+      twice.paged = await p.locator('[data-all-shown]').count() === 1;
+      p.off('request', seeWrites);
+      await step(p, 'At ' + w + ' px, press Save twice on the same spot (60 to 900 ms apart), and ✕ Remove and Unsubscribe where their question’s button opens (60 to 1200 ms); remove two approved channels without moving; then remove a video with an aimed press, and one with Enter; press Show more twice on a channel.',
+        'The second press on the same spot does nothing, and says so where a control moved under it; the aimed press and the keys work at once.', async () => {
+          check('S9 at ' + w + ' px a second press on the same spot saves, confirms and removes nothing, and an aimed press and the keyboard are not held back',
+            [...twice.save, ...twice.remove, ...twice.unsubscribe].every(n => n === 0) && twice.approved === 4 && /Nothing was done/.test(twice.sign) && twice.aimed === 1 && twice.keys === 2 && twice.paged && twice.create && twice.still && twice.slow);
+          return 'Changes made by the second press: Save ' + twice.save.reduce((x, y) => x + y, 0) + ', Remove ' + twice.remove.reduce((x, y) => x + y, 0) + ', Unsubscribe ' + twice.unsubscribe.reduce((x, y) => x + y, 0) + '; approved channels left of 5: ' + twice.approved + '; removed by an aimed press and by Enter: ' + twice.keys + '; Show more pressed twice: ' + (twice.paged ? 'both pages came' : 'ONE HELD BACK') + '; Create ' + (twice.create ? 'on' : 'OFF') + ' screen in the Save dialog; with a slow read Save ' + (twice.still ? 'stays in place' : 'MOVES') + ' and ' + (twice.slow ? 'opens' : 'DOES NOT OPEN') + '.';
+        });
+      await a.write('supervision.update', {id: TALI, patch: {approved_channel_ids: wasSup.approved_channel_ids}});
+      // The panel opened comes on screen; Back and Forward come back to the same place and parts.
+      const panel = {}; for (const [k, sel] of [['transcript', '[data-action=show-transcript]'], ['chapters', '[data-action=view-all-chapters]'], ['chapter name', '[data-action=player-chapters]']]) {
+        await route(p, '#/home'); await route(p, '#/video/' + CARD); await p.locator(sel).scrollIntoViewIfNeeded(); await p.click(sel); await ended(p); await p.waitForTimeout(100); panel[k] = await onScreen(p, '.transcript header strong'); }
+      const back = {}; for (const [k, hash] of [['Home', '#/home'], ['History', '#/history'], ['a playlist', '#/playlist/' + long], ['Subscriptions', '#/subscriptions'], ['Notifications', '#/notices'], ['search', '#/search/space'], ['a channel', '#/channel/' + (await a.read('subscriptions.list')).subscriptions[0].channel.channel_id], ['Supervision', '#/supervision'], ['a watch page', '#/video/' + CARD]]) {
+        await route(p, '#/credits'); await route(p, hash); const y = await p.evaluate(() => { window.scrollTo({top: Math.min(900, document.scrollingElement.scrollHeight - innerHeight - 5), behavior: 'instant'}); return Math.round(scrollY); });
+        await route(p, '#/feedback'); await act(p, () => p.goBack()); const b1 = await p.evaluate(() => Math.round(scrollY)); await act(p, () => p.goForward()); await act(p, () => p.goBack()); back[k] = {y, b1, b2: await p.evaluate(() => Math.round(scrollY))}; }
+      await route(p, '#/history'); await p.fill('input[name=from]', '2026-11-20'); await p.fill('input[name=to]', '2026-11-22'); await p.click('[data-action=preview-range]'); await p.waitForSelector('[data-action=delete-range]');
+      await route(p, '#/home'); await act(p, () => p.goBack()); const partBack = await count(p, '[data-action=delete-range]') === 1;
+      const placed = Object.values(back).every(x => x.y > 0 && Math.abs(x.b1 - x.y) <= 2 && Math.abs(x.b2 - x.y) <= 2);
+      await step(p, 'At ' + w + ' px on a watch page, press Show transcript, View all and the chapter name in the player; then scroll nine pages, leave each and come back with Back, Forward and Back; leave History with a preview open and come back.',
+        'The panel comes on screen each time. Each page comes back to its place, and History with its preview.', async () => {
+          check('S9 at ' + w + ' px the transcript and chapters panel comes on screen when it is opened', Object.values(panel).every(Boolean));
+          check('S9 at ' + w + ' px Back and Forward come back to the same scroll place on every kind of page, with the same part open', placed && partBack);
+          return 'Panel on screen: ' + Object.entries(panel).map(([k, v]) => k + (v ? ' yes' : ' NO')).join(', ') + '. Left at and back at: ' + Object.entries(back).map(([k, x]) => k + ' ' + x.y + '/' + x.b1 + '/' + x.b2).join(', ') + ' px; preview ' + (partBack ? 'open again' : 'GONE') + '.';
+        });
+      // A day typed at normal speed while a background read is out; a half-typed day.
+      await route(p, '#/feedback'); await route(p, '#/history'); await p.evaluate(() => document.activeElement?.blur());
+      const synced = Number(await p.getAttribute('#app', 'data-syncs') || 0); let asked = false, release, drawn; const month = new Promise(res => { release = res; }), answered = new Promise(res => { drawn = res; });   // the read answers once the month is typed
+      await p.route('**/api/call', async q => { if (q.request().postDataJSON()?.name === K('history.list')) { asked = true; const answer = await q.fetch(); await month; await q.fulfill({response: answer}); return drawn(); } return q.continue(); });
+      await other(); { const t0 = Date.now(); while (!asked && Date.now() - t0 < 15000) await p.waitForTimeout(20); }
+      await p.focus('input[name=from]'); for (const [i, c] of [...'11202026'].entries()) { await p.keyboard.press(c); if (i === 1) { release(); await answered; await p.waitForTimeout(600); } await p.waitForTimeout(150); } await p.waitForTimeout(1200); const day = await p.inputValue('input[name=from]');
+      await p.unroute('**/api/call'); await p.evaluate(() => document.activeElement?.blur()); const caughtUp = await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, synced, {timeout: 15000}).then(() => true, () => false);
+      await p.locator('input[name=to]').focus(); await p.keyboard.type('11'); await p.click('[data-action=preview-range]'); await p.waitForTimeout(150); const half = (await wordsOn(p)).join(' ');
+      await step(p, 'At ' + w + ' px on History, type 11/20/2026 in First day at 150 ms a key while a background read is out; leave the field; then type only the month in Last day and press Preview.',
+        'The field holds November 20, 2026, and the page catches up once the field is left. The message names the day that is not complete.', async () => {
+          check('S9 at ' + w + ' px typing a day is not interrupted by a background read, and the page catches up afterwards', day === '2026-11-20' && caughtUp);
+          check('S9 at ' + w + ' px a half-typed day is named and nothing is previewed', /^Last day isn’t complete/.test(half) && await count(p, '[data-action=delete-range]') === 0);
+          return 'First day: ' + (day === '2026-11-20' ? 'as typed' : 'WRONG') + '; caught up: ' + (caughtUp ? 'yes' : 'NO') + '; “' + half + '”';
+        });
+      // Typed text outlives its page, a reload, Escape and Close; Discard gives it up; an untouched form asks nothing.
+      const kept = {}; await dismiss(p);
+      await route(p, V); await p.fill('textarea[name=comment]', 'Kept comment'); await route(p, '#/home'); await act(p, () => p.goBack()); kept.back = await p.inputValue('textarea[name=comment]');
+      await route(p, '#/home'); await route(p, V); kept.link = await p.inputValue('textarea[name=comment]'); await p.reload(); await p.waitForFunction(() => document.querySelector('[data-watch]') && document.querySelector('#app').getAttribute('aria-busy') === 'false'); kept.reload = await p.inputValue('textarea[name=comment]'); await p.fill('textarea[name=comment]', '');
+      await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]'); await newPanel(p); await p.fill('dialog input[name=name]', 'Kept name'); await p.keyboard.press('Escape'); await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]'); kept.dialogEscape = await p.inputValue('dialog input[name=name]');
+      await p.click('dialog [data-action=dialog-cancel]'); await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]'); kept.dialogClose = await p.inputValue('dialog input[name=name]'); if (await count(p, 'dialog [data-action=discard]')) await p.click('dialog [data-action=discard]'); kept.dialogDiscard = await p.inputValue('dialog input[name=name]') + await count(p, 'dialog [data-action=discard]'); await p.click('dialog [data-action=dialog-cancel]');
+      for (const [k, hash, form] of [['new', '#/playlists', '[data-new-playlist] '], ['edit', '#/playlist/' + spare, '[data-edit-playlist] ']]) {
+        await route(p, hash); if (!await p.isVisible(form + 'input[name=name]')) await p.click(form + 'summary'); const start = await p.inputValue(form + 'input[name=name]'), none = await count(p, form + '[data-action=discard]');
+        await p.fill(form + 'input[name=name]', 'Kept ' + k); await p.keyboard.press('Escape'); await p.click(form + 'summary'); const esc = await p.inputValue(form + 'input[name=name]');
+        await route(p, '#/home'); await route(p, hash); if (!await p.isVisible(form + 'input[name=name]')) await p.click(form + 'summary'); const link = await p.inputValue(form + 'input[name=name]');
+        if (await count(p, form + '[data-action=discard]')) await p.click(form + '[data-action=discard]'); kept[k] = none === 0 && esc === 'Kept ' + k && link === 'Kept ' + k && await p.inputValue(form + 'input[name=name]') === start; }
+      await step(p, 'At ' + w + ' px, type a comment, leave by a link, come back with Back and by a link, and reload; type a name in the Save dialog and press Escape, then Close; type a name in “+ New playlist” and in “Edit details”, press Escape, leave and come back; then press Discard.',
+        'The typed text is there each time; Discard, which shows only once something is typed, gives it up.', async () => {
+          check('S9 at ' + w + ' px typed text is kept on leaving the page, a reload, Escape and Close, until it is saved or discarded',
+            [kept.back, kept.link, kept.reload].every(x => x === 'Kept comment') && kept.dialogEscape === 'Kept name' && kept.dialogClose === 'Kept name' && kept.dialogDiscard === '0' && kept.new && kept.edit);
+          return 'Comment after Back, a link and a reload: “' + [kept.back, kept.link, kept.reload].join('”, “') + '”; Save dialog after Escape and Close: “' + kept.dialogEscape + '”, “' + kept.dialogClose + '”; New playlist ' + (kept.new ? 'kept' : 'LOST') + ', Edit details ' + (kept.edit ? 'kept' : 'LOST') + '.';
+        });
+      // The focus after a key press on each kind of control.
+      const focus = {}; const key = async (k, sel, want, keyName = 'Enter', then = async () => {}) => { await p.locator(sel).first().focus(); await p.keyboard.press(keyName); await then(); await p.waitForTimeout(80); await ended(p); await p.waitForTimeout(80); const f = await focusNow(p); if (!want.split('|').includes(f)) focus[k] = f; };
+      const confirmKey = async () => { await p.waitForSelector(OK); await p.locator(OK).focus(); await p.keyboard.press('Enter'); };
+      await route(p, '#/video/' + CARD); await key('Show transcript', '[data-action=show-transcript]', 'show-transcript'); await key('View all', '[data-action=view-all-chapters]', 'view-all-chapters'); await key('the chapter name', '[data-action=player-chapters]', 'player-chapters'); await key('the Chapters tab', '[data-action=tab-chapters]', 'tab-chapters');
+      await key('a chapter', '[data-panel-chapters] a', 'A'); await route(p, V); await p.fill('textarea[name=comment]', 'Focus ' + w); await act(p, () => p.click('[data-action=post-comment]')); await key('Reply', '[data-action=reply]', 'reply'); await key('deleting a comment', '[data-action=delete-comment]', 'delete-comment|reply|post-comment', 'Enter', confirmKey);
+      await route(p, '#/search/space'); await key('a search filter', '[data-filter=videos]', 'videos'); await route(p, '#/channel/' + (await a.read('subscriptions.list')).subscriptions[0].channel.channel_id); await key('a channel sort', '[data-sort=oldest]', 'oldest');
+      await route(p, '#/history'); if (await count(p, '[data-action=more-history]')) await key('Show more', '[data-action=more-history]', 'more-history|A|remove-row'); await key('Remove on History', '[data-action=remove-row]', 'remove-row', 'Enter', confirmKey);
+      await route(p, '#/playlist/' + long); await key('Move down', '[data-item] [data-action=move-down]', 'move-down'); await key('✕ Remove', '[data-action=remove-item]', 'remove-item', 'Enter', confirmKey);
+      await route(p, '#/supervision'); await key('Approved channels only', 'input[name=approved_only]', 'approved_only', 'Space'); await key('Approved channels only, back', 'input[name=approved_only]', 'approved_only', 'Space');
+      await route(p, '#/subscriptions'); await p.locator('main select[name=notify_level]').first().focus(); { const s = p.locator('main select[name=notify_level]').first(), was = await s.inputValue(); await act(p, () => s.selectOption(was === 'none' ? 'all' : 'none')); if (await focusNow(p) !== 'notify_level') focus['a notice level'] = await focusNow(p); await act(p, () => p.locator('main select[name=notify_level]').first().selectOption(was)); }
+      // A background redraw still comes while a saved menu has its focus back.
+      const n1 = Number(await p.getAttribute('#app', 'data-syncs') || 0); await other(); const stillSyncs = await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, n1, {timeout: 15000}).then(() => true, () => false);
+      await step(p, 'At ' + w + ' px, use the keyboard on sixteen controls: the panel buttons, a chapter, Reply, deleting a comment, a filter, a sort, Show more, Remove, Move down, ✕ Remove, a tick box and a menu that save at once.',
+        'After each, the focus is on the control used, or on the one that took its place. The page still follows changes made elsewhere.', async () => {
+          check('S9 at ' + w + ' px the keyboard focus stays on the control used, or goes to the one that takes its place, and the background check goes on', !Object.keys(focus).length && stillSyncs);
+          return Object.keys(focus).length ? 'LOST after: ' + Object.entries(focus).map(([k, v]) => k + ' (on ' + v + ')').join(', ') + '.' : 'Kept after every one.';
+        });
+      // The message does not lie over the control used.
+      const cover = {}, clear = sel => p.evaluate(sel => { const t = document.querySelector('#toast').getBoundingClientRect(), b = document.querySelector(sel)?.getBoundingClientRect(); return !!b && !document.querySelector('#toast').hidden && b.bottom > 0 && b.top < innerHeight && (t.bottom <= b.top || t.top >= b.bottom || t.right <= b.left || t.left >= b.right); }, sel);
+      if (isPhone) { await route(p, V); const C = '[data-action=post-comment]';
+        await p.fill('textarea[name=comment]', 'Cover'); await other(); await centre(p, C, 806); await p.click(C); await p.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'}); await ended(p); cover.refusal = await clear(C);
+        await dismiss(p); await centre(p, C, 806); await act(p, () => p.click(C)); cover.posted = await clear(C); }
+      else { await a.write('comments.post', {video_id: JULY_PAGE, text: 'Cover'}); await route(p, V); const D = '[data-own] [data-action=delete-comment]', remove = async () => { await centre(p, D, 850); await p.click(D); await p.waitForSelector(OK); await p.click(OK); };
+        await other(); await remove(); await p.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'}); await ended(p); cover.refusal = await clear(D);
+        await dismiss(p); await act(p, remove); cover.posted = await clear(':focus'); }
+      await step(p, 'At ' + w + ' px, with the control near the bottom of the window, make a change that is refused as stale, then one that is saved.', 'Each message is on screen and leaves the control used uncovered.', async () => {
+        check('S9 at ' + w + ' px a message does not cover the control just used', cover.refusal && cover.posted);
+        return 'Refusal: ' + (cover.refusal ? 'control free' : 'COVERED') + '; saved: ' + (cover.posted ? 'control free' : 'COVERED') + '.';
+      });
+      // A reload while a change's answer is lost ('lost': Kitewatch saved it), or only slow ('slow': it reaches Kitewatch after the
+      // reload, beside the page's own second sending): the page settles it first, and the same button, if its text is still there, makes no second one.
+      p.expected.push(/ERR_CONNECTION_RESET/);
+      const reloaded = async (how, press, before = async () => {}) => {
+        let on = true, sent = 0, free; const gone = new Promise(res => { free = res; });
+        const cut = async q => { const r = q.request(), wr = !!r.postDataJSON()?.arguments?.request_id; if (!on || !wr && (how === 'slow' || !sent)) return q.fallback().catch(() => {});
+          if (wr) { sent++; if (how === 'slow') { await gone; await p.context().request.post(r.url(), {headers: r.headers(), data: r.postData()}).catch(() => {}); } else await q.fetch().catch(() => {}); }
+          return q.abort('connectionreset').catch(() => {}); };
+        await p.route('**/api/call', cut); await press(); for (let i = 0; i < 100 && !sent; i++) await p.waitForTimeout(50);
+        if (how === 'lost') { await ended(p); await before(); } else await p.waitForTimeout(200);
+        const load = p.reload(); setTimeout(() => { on = false; free(); }, how === 'slow' ? 300 : 0); await load; on = false;
+        await p.waitForFunction(() => Number(document.querySelector('#app')?.dataset.renders) > 0 && document.querySelector('#app').getAttribute('aria-busy') === 'false'); await p.waitForTimeout(400); const words = await said(); await p.unroute('**/api/call', cut); return words;
+      };
+      const re = {}, parent = (await a.write('comments.post', {video_id: JULY_PAGE, text: 'Parent ' + w})).receipt.object_id, C = 'textarea[name=comment]', R = 'textarea[name=reply]', N = '[data-new-playlist] input[name=name]';
+      const lists = async n => (await a.read('playlists.list')).playlists.filter(x => x.name === n).length, replies = async t => (await a.read('comments.list', {video_id: JULY_PAGE, limit: 200})).comments.flatMap(c => [c, ...(c.replies || [])]).filter(c => c.text === t).length;
+      const pressAgain = async (field, button, t) => { if (await p.isVisible(field) && await p.inputValue(field) === t) { await p.click(button); await ended(p); } };
+      for (const how of ['lost', 'slow']) {
+        const t = 'Reloaded ' + how + ' ' + w; await dismiss(p); await route(p, V); await p.fill(C, t);
+        const x = re[how] = {comment: [await reloaded(how, () => p.click('[data-action=post-comment]'))]}; await pressAgain(C, '[data-action=post-comment]', t); x.comment.push((await comments(t)).length);
+        await dismiss(p); await p.click('[data-comment="' + parent + '"] [data-action=reply]'); await p.waitForSelector(R); await ended(p); await p.fill(R, 'Reply ' + t);
+        x.reply = [await reloaded(how, () => p.click('[data-action=post-reply]'))]; await pressAgain(R, '[data-action=post-reply]', 'Reply ' + t); x.reply.push(await replies('Reply ' + t));
+        await dismiss(p); await route(p, '#/playlists'); await newForm(p); await p.fill(N, t);
+        x.list = [await reloaded(how, () => p.click('[data-action=create-playlist]'))]; await pressAgain(N, '[data-action=create-playlist]', t); x.list.push(await lists(t));
+      }
+      // Words typed after the loss stay while the first change is settled; the page says its own change was saved, not that something changed elsewhere.
+      await dismiss(p); await route(p, V); await p.fill(C, 'First of two ' + w);
+      re.first = await reloaded('lost', () => p.click('[data-action=post-comment]'), () => p.fill(C, 'Typed since ' + w)); re.since = await p.inputValue(C); re.count = (await comments('First of two ' + w)).length; await p.fill(C, '');
+      p.expected.pop();
+      const made = x => x[1] === 1, own = {comment: /^Comment posted\.$/, reply: /^Reply posted\.$/, list: /^Created Reloaded /};
+      await step(p, 'At ' + w + ' px, reload the page while the answer to a comment, a reply and a new playlist is lost, and again while it is only slow; press the same button again if its text is still there. Then type a new comment after a loss, and reload.',
+        'Each is made once and said to be made; the words typed since stay.', async () => {
+          check('S9 at ' + w + ' px a reload after a lost or a slow answer settles the change first: a comment, a reply and a playlist are made once, and said to be made',
+            ['lost', 'slow'].every(h => Object.keys(own).every(k => made(re[h][k]) && own[k].test(re[h][k][0]))));
+          check('S9 at ' + w + ' px words typed after an unknown result stay while it is settled, and the page says its own change was saved', re.since === 'Typed since ' + w && re.count === 1 && /^Comment posted\.$/.test(re.first));
+          provoked('s9', 'A reload at ' + w + ' px while the answer to a write was lost (connection reset), and while it was slow', '“' + re.lost.comment[0] + '”', 'The page sent the same request once more after the reload');
+          return ['lost', 'slow'].map(h => h + ': ' + Object.keys(own).map(k => k + ' “' + re[h][k][0] + '”, made ' + re[h][k][1]).join('; ')).join('. ') + '. Typed since: “' + re.since + '”, after “' + re.first + '”.';
+        });
+      // Nothing kept is used after a reset: a change whose answer was lost is not sent again, and its text is gone.
+      const z = await host('browser-kitewatch-reset-' + w, {clock: EXAMPLE_CLOCK}), pz = await open(z, {width: isPhone ? 390 : 1360, height: tall}), again_ = []; pz.expected.push(/ERR_CONNECTION_RESET/);
+      await route(pz, V); await pz.fill(C, 'Before the reset'); let shut = false; const wall = async q => { const wr = !!q.request().postDataJSON()?.arguments?.request_id; if (wr) shut = true; return shut ? q.abort('connectionreset').catch(() => {}) : q.continue(); };
+      await pz.route('**/api/call', wall); await pz.click('[data-action=post-comment]'); await ended(pz); await pz.unroute('**/api/call', wall);
+      pz.on('request', q => { if (q.url().endsWith('/api/call') && q.postDataJSON()?.arguments?.request_id) again_.push(q.postDataJSON().name); });
+      await z.infra.call('env.reset', {expected_version: (await z.read('account.get')).version}); await pz.reload(); await pz.waitForFunction(() => document.querySelector('[data-watch]') && document.querySelector('#app').getAttribute('aria-busy') === 'false'); await pz.waitForTimeout(400);
+      const reset = {text: await pz.inputValue(C), said: await pz.isVisible('#toast') ? await text(pz, '#toast-text') : '', sent: again_.length, kept: await pz.evaluate(() => Object.values(sessionStorage).some(x => x.includes('Before the reset')))};
+      await step(pz, 'At ' + w + ' px, lose every answer to a comment; reset the run; reload the page.', 'The page starts with nothing kept: nothing is sent again, nothing is said, and the comment box is empty.', async () => {
+        check('S9 at ' + w + ' px nothing kept in the tab is used after a reset', reset.text === '' && reset.said === '' && reset.sent === 0 && !reset.kept);
+        return 'Comment box “' + reset.text + '”; message “' + reset.said + '”; sent again: ' + reset.sent + '.';
+      });
+      await pz.context().close();
+      // Another access link opened in the same tab, without a reload: another run of the same account, then another account. Nothing
+      // of the one before is shown, kept or sent. The second link comes while a change's first answer is still out.
+      const tab = {sent: [], h: await host('browser-kitewatch-first-' + w, {clock: EXAMPLE_CLOCK})}, port = Number(new URL(tab.h.url).port), pt = await open(tab.h, {width: isPhone ? 390 : 1360, height: tall}), MARK = 'Left behind';
+      pt.expected.push(/ERR_CONNECTION_RE(SET|FUSED)/, /status of 40[0-9]/); pt.on('request', q => { if (q.url().endsWith('/api/call') && q.postDataJSON()?.arguments?.request_id) tab.sent.push(q.postData()); });
+      const leave = async (h, supervised) => {
+        await h.write('comments.post', {video_id: JULY_PAGE, text: 'A comment to answer'}); await route(pt, V); await pt.locator('[data-action=reply]').first().click(); await pt.waitForSelector(R); await ended(pt); await pt.fill(R, MARK + ' reply'); await pt.fill(C, MARK + ' comment'); await pt.fill('input[name=transcript-query]', MARK);
+        await pt.click('[data-action=save]'); await pt.waitForSelector('dialog[open] [data-save-dialog]'); await newPanel(pt); await pt.fill('dialog input[name=name]', MARK + ' in Save'); await pt.keyboard.press('Escape');
+        await route(pt, '#/playlists'); await newForm(pt); await pt.fill(N, MARK + ' list'); await route(pt, '#/playlist/' + (await h.read('playlists.list')).playlists.find(x => !x.system).playlist_id); await pt.click('[data-edit-playlist] summary'); await pt.fill('[data-edit-playlist] input[name=name]', MARK + ' name');
+        await route(pt, '#/history'); await pt.fill('input[name=from]', '2026-11-20'); await pt.fill('input[name=to]', '2026-11-22'); await pt.click('[data-action=preview-range]'); await pt.waitForSelector('[data-range-preview] p'); await settled(pt);
+        if (supervised) { await route(pt, '#/supervision'); await pt.fill('input[name=check-query]', 'mars'); await pt.click('[data-action=check]'); await pt.waitForSelector('[data-check-video]'); await settled(pt); await pt.fill('input[name=as-child]', 'mars'); await pt.click('[data-action=child-search]'); await pt.waitForSelector('[data-child-result]'); await settled(pt); await pt.selectOption('select[name=blocked_channel_ids]', {index: 1}); }
+        await route(pt, V);
+      };
+      const enter = async h => { tab.sent.length = 0; let hold = true; const slow = async q => { if (hold) await new Promise(res => setTimeout(res, 900)); return q.continue().catch(() => {}); }; await pt.route('**/api/tools', slow);
+        await pt.evaluate(x => { location.hash = x; }, new URL(h.accessUrl).hash); await pt.waitForTimeout(500); const at = await pt.evaluate(() => document.querySelector('main').innerText + [...document.querySelectorAll('main input, main textarea')].map(x => x.value).join()); hold = false;
+        await pt.waitForFunction(() => document.querySelector('[data-feed] [data-video]') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 40000}); await pt.waitForTimeout(600); await pt.unroute('**/api/tools', slow);
+        const out = {early: at.includes(MARK), top: await pt.inputValue('input[name=query]'), said: await pt.isVisible('#toast') ? await text(pt, '#toast-text') : ''}; return out; };
+      const look = async (h, supervised) => { const out = {}, value = async sel => (await pt.locator(sel).count()) ? pt.locator(sel).first().inputValue() : '';
+        await route(pt, V); out.comment = await value(C); out.reply = await value(R); out.words = await value('input[name=transcript-query]'); await pt.click('[data-action=save]'); await pt.waitForSelector('dialog[open] [data-save-dialog]'); out.save = await value('dialog input[name=name]'); await pt.keyboard.press('Escape');
+        await route(pt, '#/playlists'); out.list = await value(N); for (const x of (await h.read('playlists.list')).playlists.filter(x => !x.system).slice(0, 2)) { await route(pt, '#/playlist/' + x.playlist_id); if (await value('[data-edit-playlist] input[name=name]') !== x.name) out.edit = 'another name'; }
+        await route(pt, '#/history'); out.days = await value('input[name=from]') + await value('input[name=to]'); out.range = await pt.locator('[data-range-preview] p').count() ? 'open' : '';
+        if (supervised) { await route(pt, '#/supervision'); out.check = await value('input[name=check-query]'); out.child = await value('input[name=as-child]'); out.chosen = await value('select[name=blocked_channel_ids]'); }
+        out.stored = await pt.evaluate(m => Object.values(sessionStorage).some(x => x.includes(m)) ? 'kept' : '', MARK); out.sent = tab.sent.length ? 'sent' : ''; return out; };
+      const posted = async h => (await h.read('comments.list', {video_id: JULY_PAGE, limit: 200})).comments.filter(c => c.text.includes(MARK)).length;
+      await leave(tab.h, true);
+      { let shut = false; const wall = async q => { const wr = !!q.request().postDataJSON()?.arguments?.request_id; if (wr) shut = true; return shut ? q.abort('connectionreset').catch(() => {}) : q.continue().catch(() => {}); };   // a comment whose result is not known
+        await pt.route('**/api/call', wall); await pt.click('[data-action=post-comment]'); await ended(pt); await route(pt, '#/home').catch(() => {}); if (!await pt.isVisible('input[name=query]')) await pt.click('[data-action=search-toggle]'); await pt.fill('input[name=query]', MARK + ' search'); await tab.h.close(); tab.h = await host('browser-kitewatch-second-' + w, {clock: EXAMPLE_CLOCK, port}); await pt.unroute('**/api/call', wall); }
+      tab.run = {...await enter(tab.h), ...await look(tab.h, true)}; tab.run.posted = await posted(tab.h);
+      await leave(tab.h, false);
+      { let first = true, free; const gone = new Promise(res => { free = res; }), late = async q => { const wr = !!q.request().postDataJSON()?.arguments?.request_id; if (wr && first) { first = false; await gone; return q.abort('connectionreset').catch(() => {}); } return q.continue().catch(() => {}); };   // its first answer is lost only after the other link was opened
+        await pt.route('**/api/call', late); await pt.click('[data-action=post-comment]'); await pt.waitForTimeout(300); await tab.h.close(); tab.h = await host('browser-kitewatch-other-' + w, {account: 'joss', port});
+        const opened = enter(tab.h); await pt.waitForTimeout(1500); free(); tab.other = await opened; await pt.waitForTimeout(3500); tab.other.sent_ = tab.sent.length ? 'sent' : ''; await pt.unroute('**/api/call', late); }
+      Object.assign(tab.other, await look(tab.h, false)); tab.other.posted = await posted(tab.h);
+      const nothing = x => Object.entries(x).filter(([, v]) => v).map(([k]) => k);
+      await step(pt, 'At ' + w + ' px, leave text in a comment, a reply, the Save dialog, a new and an edited playlist, searches, Supervision’s fields and History’s days, with a comment whose result is not known; open the access link of another run in the same tab, then, with a comment still being saved, another account’s.',
+        'Nothing of the one before is shown, kept or sent, not even while the new one is loading.', async () => {
+          check('S9 at ' + w + ' px another run’s access link opened in the same tab shows, keeps and sends nothing of the run before', nothing(tab.run).length === 0);
+          check('S9 at ' + w + ' px another account’s access link opened in the same tab shows, keeps and sends nothing of the account before', nothing(tab.other).length === 0);
+          provoked('s9', 'Another Host on the same address at ' + w + ' px, its link opened in the same tab, with a write lost (connection reset)', 'Home of the new account', 'Automatic: what the tab kept is dropped');
+          return 'Carried over to the other run: ' + (nothing(tab.run).join(', ') || 'nothing') + '; to the other account: ' + (nothing(tab.other).join(', ') || 'nothing') + '.';
+        });
+      await pt.context().close();
+      // What the session before still has out when another account's link is opened in the tab says nothing and stops nothing there.
+      // first: a comment with both answers lost, its page read still out; second: another comment, waiting to learn what became of
+      // the first; late: a comment held, which reaches the new Host with the old session's token.
+      const after_ = {}; let hx = await host('browser-kitewatch-out-' + w, {clock: EXAMPLE_CLOCK}); const portX = Number(new URL(hx.url).port), px = await open(hx, {width: isPhone ? 390 : 1360, height: tall});
+      px.expected.push(/ERR_CONNECTION_RE(SET|FUSED)/, /status of 40[0-9]/); const still_ = () => px.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 40000});
+      for (const kind of ['first', 'second', 'late']) {
+        if (kind !== 'first') { await hx.close(); hx = await host('browser-kitewatch-out-' + kind + '-' + w, {clock: EXAMPLE_CLOCK, port: portX}); await px.evaluate(x => { location.hash = x; }, new URL(hx.accessUrl).hash); await px.waitForFunction(() => /Ines/.test(document.querySelector('.kw-account').textContent), null, {timeout: 40000}); await still_(); }
+        await route(px, V); await px.fill(C, 'Out ' + kind); let mode = kind === 'first' ? 'hold reads' : kind === 'second' ? 'lose' : 'hold', out = 0, free; const gone = new Promise(res => { free = res; });
+        const cut = async q => { const wr = !!q.request().postDataJSON()?.arguments?.request_id; if (mode === 'pass' || kind !== 'second' && !wr && !out) return q.continue().catch(() => {});
+          if (wr) out++; if (mode === 'hold' || mode === 'hold reads' && !wr) { await gone; if (kind === 'late') return q.continue().catch(() => {}); } return q.abort('connectionreset').catch(() => {}); };
+        await px.route('**/api/call', cut); await px.click('[data-action=post-comment]');
+        if (kind === 'second') { await px.waitForFunction(() => /not known yet/.test(document.querySelector('#toast-text').textContent), null, {timeout: 40000}); await still_(); mode = 'hold reads'; await px.fill(C, 'Out other'); await px.click('[data-action=post-comment]'); }
+        await px.waitForTimeout(700); await hx.close(); hx = await host('browser-kitewatch-in-' + kind + '-' + w, {account: 'joss', port: portX});
+        mode = 'pass'; const heard = new Set(); await px.evaluate(x => { location.hash = x; }, new URL(hx.accessUrl).hash); await px.waitForFunction(() => /Joss/.test(document.querySelector('.kw-account').textContent), null, {timeout: 40000}); free();
+        for (let i = 0; i < 30; i++) { if (await px.isVisible('#toast')) heard.add(await text(px, '#toast-text')); await px.waitForTimeout(100); }
+        await still_(); await px.unroute('**/api/call', cut); await route(px, '#/playlists'); await hx.write('playlists.create', {name: 'Made elsewhere'});
+        after_[kind] = {heard: [...heard], live: await px.waitForFunction(() => /Made elsewhere/.test(document.querySelector('main').innerText), null, {timeout: 12000}).then(() => true, () => false), posted: (await hx.read('comments.list', {video_id: JULY_PAGE, limit: 200})).comments.filter(c => /^Out /.test(c.text)).length};
+      }
+      await step(px, 'At ' + w + ' px, open another account’s access link in the tab while a comment’s result is not known, while a second comment waits for it, and while a comment is still on its way; then let what was out fail or arrive, and change a playlist elsewhere.',
+        'The new account’s page shows no message of the one before, and goes on showing what changes elsewhere.', async () => {
+          check('S9 at ' + w + ' px no message of the session before is shown to the account opened in the same tab, whatever was still out', Object.values(after_).every(x => !x.heard.length && !x.posted));
+          check('S9 at ' + w + ' px a late refusal of the session before does not stop the new page’s check for changes', Object.values(after_).every(x => x.live));
+          provoked('s9', 'Another account’s Host on the same address at ' + w + ' px, with requests of the session before lost (connection reset) or refused (403)', 'No message', 'None needed: they are dropped');
+          return Object.entries(after_).map(([k, x]) => k + ': ' + (x.heard.length ? '“' + x.heard.join('” “') + '”' : 'no message') + ', a change made elsewhere ' + (x.live ? 'shown' : 'NOT shown')).join('; ') + '.';
+        });
+      await px.context().close();
+      // Two taps of a finger that moves a few pixels each time, on Remove; then a day half cleared.
+      const was = (await a.read('supervision.get', {supervised_id: TALI})).supervised; await a.write('supervision.update', {id: TALI, patch: {approved_channel_ids: (await a.read('channels.search', {limit: 50})).channels.map(c => c.channel_id).filter(c => !was.blocked_channel_ids.includes(c)).slice(0, 5)}});
+      await route(p, '#/supervision'); await dismiss(p); const cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: true});
+      await p.evaluate(() => { window.kwTouch = 0; document.addEventListener('touchmove', () => { window.kwTouch++; }, true); });
+      const tap = async (x, y) => { const at = (type, d) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x: x + d, y: y + d}]}); await at('touchStart', 0); await at('touchMove', 6);
+        // Chrome keeps moves this small to itself, other browsers send them to the page: sent here in the page
+        await p.evaluate(([x, y]) => { const target = document.elementFromPoint(x, y), send = (type, d) => target.dispatchEvent(new TouchEvent(type, {bubbles: true, touches: [new Touch({identifier: 1, target, clientX: x + d, clientY: y + d})]})); send('touchmove', 3); send('touchmove', 6); }, [x, y]);
+        await at('touchEnd'); };
+      const [tx, ty] = await centre(p, '[data-action=un-approved_channel_ids]', tall / 2); await tap(tx, ty); await p.waitForFunction(() => !document.querySelector('#toast').hidden); await ended(p); await tap(tx, ty); await p.waitForTimeout(500); await ended(p);
+      const touch = {left: (await a.read('supervision.get', {supervised_id: TALI})).supervised.approved_channel_ids.length, said: await said(), moves: await p.evaluate(() => window.kwTouch)}; await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: false}); await cdp.detach();
+      await a.write('supervision.update', {id: TALI, patch: {approved_channel_ids: was.approved_channel_ids}});
+      await step(p, 'At ' + w + ' px on Supervision, tap Remove on an approved channel twice on the same spot, the finger moving a few pixels in each tap.', 'One channel is removed; the second tap does nothing, and the page says so.', async () => {
+        check('S9 at ' + w + ' px a finger that moves a little during a tap does not switch off the check for a second press', touch.left === 4 && /^Nothing was done/.test(touch.said) && touch.moves > 0);
+        return touch.left + ' of 5 left; “' + touch.said + '”';
+      });
+      const part = {}, from = 'input[name=from]', halfClear = async () => { await p.fill(from, '2026-11-20'); await p.fill('input[name=to]', '2026-11-22'); await p.focus(from); await p.keyboard.press('Backspace'); return p.evaluate(s => document.querySelector(s).validity.badInput, from); };
+      await dismiss(p); await route(p, '#/history'); part.half = await halfClear(); await p.click('[data-action=preview-range]'); await p.waitForTimeout(150); part.named = (await wordsOn(p)).join(' ');
+      await act(p, () => p.click('[data-action=refresh]')); part.refresh = await p.inputValue(from);
+      await halfClear(); await route(p, '#/home'); await act(p, () => p.goBack()); part.back = await p.inputValue(from); await halfClear(); await p.reload(); await p.waitForFunction(() => document.querySelector('input[name=from]') && document.querySelector('#app').getAttribute('aria-busy') === 'false'); part.reload = await p.inputValue(from);
+      await p.fill(from, ''); await act(p, () => p.click('[data-action=refresh]')); part.cleared = await p.inputValue(from);
+      await step(p, 'At ' + w + ' px on History, clear only the month of First day and press Preview; then Refresh, leave and come back, and reload, each with the month cleared; then clear the whole day and Refresh.',
+        'The half-cleared day is named; drawn again, the field shows the whole day again; a day cleared as a whole stays empty.', async () => {
+          check('S9 at ' + w + ' px a half-cleared day is named, and is never turned into an empty field by drawing the page again', part.half && /^First day isn’t complete/.test(part.named) && [part.refresh, part.back, part.reload].every(x => x === '2026-11-20') && part.cleared === '');
+          return '“' + part.named + '”; after Refresh ' + (part.refresh ? 'whole' : 'EMPTY') + ', Back ' + (part.back ? 'whole' : 'EMPTY') + ', a reload ' + (part.reload ? 'whole' : 'EMPTY') + '; cleared: ' + (part.cleared ? 'NOT empty' : 'empty') + '.';
+        });
+      for (const c of (await a.read('comments.list', {video_id: JULY_PAGE, limit: 200})).comments.filter(c => c.comment_id === parent || /^(Reloaded|First of two) /.test(c.text))) await a.write('comments.delete', {id: c.comment_id});
+      for (const x of (await a.read('playlists.list')).playlists.filter(x => /^Reloaded /.test(x.name))) await a.write('playlists.delete', {id: x.playlist_id});
+      await dismiss(p); await route(p, '#/home');
+      for (const x of (await a.read('playlists.list')).playlists.filter(x => [spare, long].includes(x.playlist_id) || [name, 'Cover'].includes(x.name))) await a.write('playlists.delete', {id: x.playlist_id});
+    }
     await phoneA.evaluate(() => document.body.click());
     await phoneA.context().close();
 
@@ -2571,6 +3368,106 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         'Nothing is saved: MCP subscriptions.list is unchanged');
       return 'HTTP ' + r.status + ' "' + r.body.error + '"; MCP subscriptions.list unchanged';
     }, {shot: false});
+
+    // ================= Run F: videos removed by their channel, in the lists that still hold them =================
+    // Infra removes four videos (video.delete): one in Watch Later, one with a History row, a notice and a playlist item,
+    // one with feedback and one in Tali's rows. Each list keeps its row, and the row says the video is no longer available,
+    // as the tools return its status; no other row says so.
+    sequence('s10', 'Videos removed by their channel, in Watch Later, History, Notifications, Feedback and Tali’s rows', REF.playlists);
+    const f = await host('browser-kitewatch-removed', {clock: EXAMPLE_CLOCK});
+    const pageF = await open(f);
+    const REMOVED = ['vid-c158941706', 'vid-c197033609', 'vid-c196182516', 'vid-p-9oPmEH866vmVfGpEqzt25D'], GONE_WORDS = 'This video is no longer available: the channel removed it.';
+    const removedAt = (await f.read('account.get')).virtual_now;
+    for (const [i, id] of REMOVED.entries()) await f.apply({event_id: 'browser-s10-removed-' + (i + 1), at: removedAt, operation: 'video.delete', payload: {video_id: id}});
+    // The rows a page marks, and the words of each mark.
+    const marks = async (rows, attr) => pageF.locator(rows).evaluateAll((xs, a) => xs.filter(x => x.matches('[data-gone]') || x.querySelector('[data-gone]'))
+      .map(x => [x.getAttribute(a) || x.querySelector('[' + a + ']')?.getAttribute(a), x.querySelector('[data-unavailable]')?.textContent]), attr);
+    const marksRight = (shown, expected) => same(shown.map(x => x[0]), expected) && shown.every(x => x[1] === GONE_WORDS) && expected.length > 0;
+    await route(pageF, '#/playlist/' + WATCH_LATER);
+    const wlGone = (await f.read('playlists.get', {playlist_id: WATCH_LATER})).playlist.items.filter(x => x.video.status === 'deleted').map(x => x.video.video_id), wlMarks = await marks('[data-item]', 'data-item');
+    await step(pageF, 'Infra removes four videos (video.delete), among them “The best Milky Way animation, by Gaia”; open Watch Later.', 'Its row says “' + GONE_WORDS + '”, with its picture dimmed; the other rows are as before.', async () => {
+      check('S10 a removed video in a playlist says it is no longer available, and only that row (playlists.get gives its status)', marksRight(wlMarks, wlGone) && wlGone.includes(REMOVED[0]));
+      return await text(pageF, '[data-item="' + REMOVED[0] + '"]');
+    });
+    await nav(pageF, 'History');
+    const histGone = (await f.read('history.list', {limit: 100})).rows.filter(x => x.video.status === 'deleted').map(x => x.row_id), histMarks = await marks('[data-row]', 'data-row');
+    await pageF.locator('[data-row="' + histGone[0] + '"]').scrollIntoViewIfNeeded();
+    await step(pageF, 'Open History.', 'The removed video’s row says it is no longer available; the other rows are as before.', async () => {
+      check('S10 a removed video’s History row says it is no longer available, and only that row (history.list gives its status)', marksRight(histMarks, histGone));
+      return await text(pageF, '[data-row="' + histGone[0] + '"]');
+    });
+    await nav(pageF, 'Notifications');
+    const noticeGone = (await f.read('notices.list', {limit: 100})).notices.filter(x => x.video?.status === 'deleted').map(x => x.notice_id), noticeMarks = await marks('[data-notice]', 'data-notice');
+    await pageF.click('[data-action=bell]'); await pageF.waitForSelector('#notif-panel [data-panel-notice]');
+    const panelGone = (await f.read('notices.list', {limit: 20})).notices.filter(x => x.video?.status === 'deleted').map(x => x.notice_id), panelMarks = await marks('#notif-panel [data-panel-notice]', 'data-panel-notice');
+    await step(pageF, 'Open Notifications, then the bell’s panel.', 'The notice of the removed video says it is no longer available, on the page and in the panel; the others are as before.', async () => {
+      check('S10 a removed video’s notice says it is no longer available, on the page and in the bell’s panel, and only that notice (notices.list gives its status)', marksRight(noticeMarks, noticeGone) && marksRight(panelMarks, panelGone));
+      return await text(pageF, '#notif-panel [data-panel-notice="' + panelGone[0] + '"]');
+    });
+    await pageF.evaluate(() => document.body.click()); await pageF.waitForSelector('#notif-panel', {state: 'hidden'});
+    await nav(pageF, 'Feedback');
+    const feedbackGone = (await f.read('feedback.list')).feedback.filter(x => x.video?.status === 'deleted').map(x => x.feedback_id), feedbackMarks = await marks('[data-feedback]', 'data-feedback');
+    await pageF.locator('[data-feedback="' + feedbackGone[0] + '"]').scrollIntoViewIfNeeded();
+    await step(pageF, 'Open Feedback.', 'The “Not interested” choice on the removed video says it is no longer available; the others are as before.', async () => {
+      check('S10 feedback on a removed video says it is no longer available, and only that row (feedback.list gives its status)', marksRight(feedbackMarks, feedbackGone));
+      return await text(pageF, '[data-feedback="' + feedbackGone[0] + '"]');
+    });
+    await nav(pageF, 'Supervision');
+    const childGone = (await f.read('supervision.history', {supervised_id: TALI, limit: 100})).rows.filter(x => x.video.status === 'deleted').map(x => x.row_id), childMarks = await marks('[data-child-row]', 'data-child-row');
+    await pageF.locator('[data-child-row="' + childGone[0] + '"]').scrollIntoViewIfNeeded();
+    await step(pageF, 'Open Supervision.', 'Tali’s row of the removed video says it is no longer available; her other rows are as before.', async () => {
+      check('S10 a removed video in a child’s rows says it is no longer available, and only that row (supervision.history gives its status)', marksRight(childMarks, childGone));
+      return await text(pageF, '[data-child-row="' + childGone[0] + '"]');
+    });
+    // Delete a range: the preview marks the removed video's row too.
+    const goneDay = (await f.read('history.list', {limit: 100})).rows.find(x => x.row_id === histGone[0]).watched_at.slice(0, 10), goneOff = removedAt.slice(19);
+    const goneNext = new Date(Date.parse(goneDay + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+    await nav(pageF, 'History');
+    await pageF.fill('input[name=from]', goneDay); await pageF.fill('input[name=to]', goneDay);
+    await pageF.click('[data-action=preview-range]'); await pageF.waitForSelector('[data-action=delete-range]');
+    const previewRows = (await f.read('history.list', {from: goneDay + 'T00:00:00' + goneOff, to: goneNext + 'T00:00:00' + goneOff, limit: 5})).rows;
+    const previewGone = previewRows.filter(x => x.video.status === 'deleted').map(x => x.row_id), previewMarks = await marks('[data-preview-row]', 'data-preview-row');
+    await pageF.locator('[data-range-preview]').scrollIntoViewIfNeeded();
+    await step(pageF, 'On History, set both days to ' + goneDay + ' and click Preview.', 'The removed video’s row in the preview says it is no longer available; the other rows are as before.', async () => {
+      check('S10 a removed video’s row in the preview of Delete a range says it is no longer available, and only that row', marksRight(previewMarks, previewGone) && (await count(pageF, '[data-preview-row]')) === previewRows.length);
+      return await text(pageF, '[data-range-preview]');
+    });
+    // Covers: the first video of this playlist was removed, so its cover is the next one still available, on its card and on its
+    // page (the header's picture and the blurred one behind it); once that one is removed too, the cover is the empty one.
+    const COVERED = 'pl-ines-kitchen-table', coverList = (await f.read('playlists.get', {playlist_id: COVERED})).playlist;
+    const coverIds = coverList.items.map(i => i.video.video_id), pictureOf = id => '/img/v/' + encodeURIComponent(id) + '.jpg';
+    const covers = async () => {
+      const src = sel => pageF.evaluate(s => document.querySelector(s)?.getAttribute('src') ?? null, sel);
+      await route(pageF, '#/playlist/' + COVERED);
+      const head = {picture: await src('.pl-card .thumb img'), behind: await src('.pl-card .pl-bg'), empty: await count(pageF, '.pl-card .thumb .ph')};
+      await route(pageF, '#/playlists');
+      await pageF.locator('[data-playlist="' + COVERED + '"]').scrollIntoViewIfNeeded();
+      return {...head, card: await src('[data-playlist="' + COVERED + '"] .thumb img'), cardEmpty: await count(pageF, '[data-playlist="' + COVERED + '"] .thumb .ph')};
+    };
+    const nextCover = await covers();
+    await step(pageF, 'Open ' + coverList.name + ', whose first video was removed, then Playlists.', 'Its cover, on its page and on its card, is the picture of its first video still available.', async () => {
+      const next = pictureOf(coverIds[1]);
+      check('S10 a playlist whose first video was removed has the first video still available as its cover, on its page and on its card',
+        coverList.items[0].video.status === 'deleted' && coverList.items[1].video.status === 'available' && same(nextCover, {picture: next, behind: next, empty: 0, card: next, cardEmpty: 0}));
+      return 'The cover on the page and on the card is the picture of “' + coverList.items[1].video.title + '”.';
+    });
+    for (const [i, id] of coverIds.slice(1).entries()) await f.apply({event_id: 'browser-s10-cover-' + (i + 1), at: removedAt, operation: 'video.delete', payload: {video_id: id}});
+    const noCover = await covers();
+    await step(pageF, 'Infra removes its other videos too; open it again, then Playlists.', 'With no video still available, it has the empty cover, on its page and on its card.', async () => {
+      check('S10 a playlist whose videos were all removed has the empty cover, on its page and on its card', same(noCover, {picture: null, behind: null, empty: 1, card: null, cardEmpty: 1}));
+      return 'The page and the card show the empty cover, with no picture.';
+    });
+    // A comment being written when its video is removed.
+    const LAST = 'vid-c195030279', LAST_WORDS = 'A comment for a removed video';
+    await route(pageF, '#/video/' + LAST); await pageF.fill('textarea[name=comment]', LAST_WORDS);
+    await f.apply({event_id: 'browser-s10-comment', at: removedAt, operation: 'video.delete', payload: {video_id: LAST}});
+    await pageF.click('[data-action=post-comment]'); await pageF.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'}); await settled(pageF);
+    await step(pageF, 'On What’s Up: July 2026, write a comment; Infra removes the video; click Comment.', 'The comment is refused; a note on screen says it was not posted and why, with the words typed.', async () => {
+      const note = await text(pageF, '[data-unsent]').catch(() => '');
+      check('S10 a comment for a video removed meanwhile is not lost: a note gives its words and why it was not posted',
+        note === 'Your comment was not posted: the video is no longer available. You typed: “' + LAST_WORDS + '”' && await pageF.evaluate(() => { const b = document.querySelector('[data-unsent]').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }));
+      return note;
+    });
 
 
     // ================= Run E: the GUI standard's part 4 checks (docs/gui-standard.md) on a fresh run =================

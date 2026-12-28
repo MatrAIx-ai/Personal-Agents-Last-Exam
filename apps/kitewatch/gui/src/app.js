@@ -22,11 +22,36 @@ const T = {
 const WRITES = ['updateAccount', 'deleteRow', 'deleteRange', 'subscribe', 'updateSubscription', 'unsubscribe', 'addFeedback', 'deleteFeedback',
   'createPlaylist', 'updatePlaylist', 'deletePlaylist', 'updateSupervision', 'post', 'deleteComment'].map(k => T[k]);
 const root = document.querySelector('#app');
-let csrf = '', tools = new Set(), account = null;
+let csrf = '', tools = new Set(), account = null, runName = '', session = 0;   // session: how many were opened in this tab
 // The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
 // elsewhere in the meantime (in another window, by the assistant, a new upload or time passing) is a conflict.
 let pageVersion = null, busy = false, staleAfterRedraw = null, writesStarted = 0;
-const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
+// A write whose answer was lost, both times: the request exactly as it was sent (its ID and the version it was sent with), so
+// that sending it again cannot apply it twice, and what to say and do once its result is known (see write and settle).
+let unsettled = null, toSay = null;
+// It is written down in the tab (sessionStorage) before it is sent, and struck out once its result is known and said: after a
+// reload, also one made while the answer was only slow, the page sends the same request once more before anything else, and
+// says what became of it. It counts only for the run, the account and the loaded state it was made in.
+const SENT = 'kitewatch-change';
+function remember({tool, signature, payload, done, forgets, go, at, whose, typed}) {
+  try { sessionStorage.setItem(SENT, JSON.stringify({tool, signature, payload, done, forgets, go, at, whose, typed: Object.fromEntries((forgets ?? []).map(k => [k, typed[k]]))})); } catch { /* no storage: known until a reload only */ }
+}
+function strikeOut() { try { sessionStorage.removeItem(SENT); } catch { /* no storage */ } }
+function takeSent() { try { const x = JSON.parse(sessionStorage.getItem(SENT)); if (x) unsettled = {...x, reloaded: true}; } catch { /* nothing kept */ } }
+// What a change says once it is made: its own words, or, for those that count what Kitewatch did, a name here and its value.
+const TOLD = {
+  comment: r => r.replies_removed ? 'Comment and ' + plural(r.replies_removed, 'reply', 'replies') + ' deleted.' : 'Comment deleted.',
+  range: r => plural(r.deleted_count, 'row') + ' deleted.',
+  months: (r, months) => months === 'off' ? 'Watch history is kept until you delete it.' : 'Rows older than ' + months + ' months are deleted' + (r.removed_count ? ' (' + plural(r.removed_count, 'row') + ' removed now).' : '.')
+};
+const told = (done, result) => Array.isArray(done) ? TOLD[done[0]](result, ...done.slice(1)) : done;
+// Once made, what was typed for it goes (words typed since stay), with the reply form or the range it was made in.
+function tidy(sent) {
+  forget(...(sent.forgets ?? []));
+  const parent = sent.payload.parent_id, shut = sent.tool === T.deleteRange ? 'range' : parent && ui.replyTo === parent && !ui.drafts['reply:' + parent] ? 'replyTo' : null;
+  if (shut) { ui[shut] = null; if (arriving?.parts) arriving.parts[shut] = null; }
+  sent.after?.();
+}
 // Per-page choices that are not records: the history page size, an open reply box, the range preview, and unsaved input
 // (drafts, by field: see draft()).
 const ui = {drafts: {}};
@@ -74,6 +99,7 @@ a{color:inherit}
 .kw-main{padding:18px 24px 48px;min-width:0}
 /* Messages: a toast at the bottom left, as on YouTube; nothing shows while the page is up to date. */
 .kw-toasts{position:fixed;left:24px;bottom:24px;z-index:40;max-width:min(520px,calc(100vw - 48px))}
+.kw-toasts[data-top]{top:calc(var(--kw-top-h,56px) + 8px);bottom:auto}
 .kw-toast{display:flex;align-items:center;gap:12px;background:#0f0f0f;color:#fff;border-radius:8px;padding:12px 16px;font-size:14px;line-height:20px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 .kw-toast[hidden],.toast-close[hidden]{display:none}
 .kw-toast[data-error]{border-left:4px solid #f28b82;padding-right:8px}
@@ -146,7 +172,9 @@ const CSS2 = `
 .owner{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .owner .name{min-width:0}
 .owner .name a{font-weight:600;text-decoration:none}
-.owner .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.owner .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;position:relative}
+/* under Save, out of the flow: Save stays where it was pressed */
+.owner .acts > .reading{position:absolute;top:100%;right:4px;margin:0;line-height:14px;white-space:nowrap}
 .desc{background:var(--kw-chip);border-radius:12px;padding:12px 14px;margin:12px 0}
 .desc p{margin:6px 0 0;white-space:pre-wrap}
 .side{display:flex;flex-direction:column;gap:16px;min-width:0}
@@ -211,7 +239,14 @@ const CSS2 = `
 .pl-item .acts{display:flex;gap:4px;flex-wrap:wrap}
 .pl-item .acts button{border:1px solid var(--kw-line);background:#fff;border-radius:14px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer}
 .save-list label{display:flex;gap:10px;align-items:center;padding:6px 0}
+[data-held]{margin:10px 0 0;font-size:13px}.held{outline:2px solid var(--kw-brand-2);outline-offset:2px}
+[data-save-status]{margin:4px 0 0;font-size:13px}[data-save-status]:empty{display:none}
 .badge{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;background:var(--kw-chip)}
+.gone{font-weight:600;color:var(--kw-ink)!important}
+.changed{font-size:13px;font-weight:600;margin:-4px 0 8px}
+.form-actions+.changed{margin-top:8px}
+.changed[data-unsent]{margin:8px 0;overflow-wrap:anywhere}
+[data-gone] .thumb,[data-gone] .nthumb{opacity:.5}
 .badge[data-kind=blocked]{background:#fbe9e7;color:var(--kw-red)}
 .badge[data-kind=ok]{background:#e6f4ec;color:var(--kw-ok)}
 .tag-list{display:flex;gap:8px;flex-wrap:wrap}
@@ -383,6 +418,7 @@ sheet.replaceSync(CSS + CSS2 + BANNER_POS);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 // The top bar's height, for what sits under it (the phone's pinned player, the bell's panel); kept in one rule.
 const topRule = sheet.cssRules[sheet.insertRule(':root{--kw-top-h:103px}', sheet.cssRules.length)];
+const dialogRule = sheet.cssRules[sheet.insertRule('dialog[data-placed]{margin-top:0;margin-bottom:auto}', sheet.cssRules.length)];
 const syncTop = () => { const bar = document.querySelector('.kw-top'); if (bar) topRule.style.setProperty('--kw-top-h', bar.offsetHeight + 'px'); };
 window.addEventListener('resize', syncTop);
 for (let i = 0; i <= 100; i += 5) sheet.insertRule('.bar>i[data-w="' + i + '"],.progress>i[data-w="' + i + '"],.segbar i[data-w="' + i + '"]{width:' + i + '%}', sheet.cssRules.length);
@@ -489,13 +525,19 @@ const channelPic = (c, big = false) => el('span', {class: 'avatar' + (big ? ' bi
 const personPic = (name, channel) => channel ? channelPic(channel) : el('span', {class: 'avatar'}, img(PICS.people[name] ? '/img/p/' + PICS.people[name] + '.jpg' : null, name, 96, 96));
 
 // ---------- Host connection ----------
+// Every request belongs to the session it was made in (a request for a session: to the latest link opened). Another access
+// link ends that session: what is still out is given up, and an answer or a refusal that comes all the same says nothing,
+// draws nothing and does not count as the new session's own (`overtaken`).
+let ending = new AbortController(), opening = 0;
 async function request(url, method = 'GET', value) {
+  const now = () => url === '/session' ? opening : session, asked = now();
   let r;
   try {
     r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
-      ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
-  } catch { throw Object.assign(Error('The connection to Kitewatch dropped before it answered.'), {code: 'connection_lost'}); }
+      ...(method === 'POST' ? {body: JSON.stringify(value)} : {}), ...(url === '/session' ? {} : {signal: ending.signal})});
+  } catch { if (now() !== asked) throw overtaken(); throw Object.assign(Error('The connection to Kitewatch dropped before it answered.'), {code: 'connection_lost'}); }
   const out = await r.json().catch(() => ({}));
+  if (now() !== asked) throw overtaken();
   // The Host answers through one MCP connection and gives each request a few seconds; when that runs out (a busy
   // machine), the answer is unknown, exactly as after a dropped connection. Core's "App is locked; retry later" means
   // the call was not run at all; both are asked again like a lost answer (a write with its same request ID).
@@ -528,9 +570,15 @@ async function request(url, method = 'GET', value) {
 // Every Kitewatch error code in plain words.
 const MESSAGES = {
   stale_version: 'Something changed elsewhere since this page was loaded (in another window, by the assistant, a new upload or time passing). The page now shows the current state: check it, then try again.',
+  // The same conflict in the Save dialog, when its playlists could not be read again after it.
+  stale_lists: 'Something changed elsewhere, so this was not saved. The playlists couldn’t be read again and may be out of date: close this and click Save again.',
   // The same conflict when the current state has no such record any more (deleted in another window or by the assistant).
   stale_gone: 'Something changed elsewhere since this page was loaded: what it showed has been deleted, so the page now says it isn’t available.',
   connection_lost: 'The connection dropped before Kitewatch answered. Try again: the same request is resent, so it cannot be applied twice.',
+  not_known: 'Kitewatch hasn’t answered, so it is not known yet whether this was saved. Try again: the same request is sent, so it cannot be applied twice.',
+  // A lost answer settled later: the request never arrived, and something else changed since.
+  still_unknown: 'Kitewatch hasn’t answered, so it is not known yet whether your last change was saved. The page keeps checking and will say; it cannot be applied twice.',
+  not_saved: 'Your last change was not saved: something changed elsewhere before Kitewatch received it. The page now shows the current state: check it, then try again.',
   not_found: 'Kitewatch has no such video, channel, playlist or comment.',
   video_unavailable: 'This video is no longer available: the channel removed it.',
   no_transcript: 'This video has no transcript.',
@@ -580,10 +628,11 @@ async function slot(task) {
 // (MESSAGES.busy); a dropped connection keeps its own message. A write is resent only by write(), once, with its own
 // request ID.
 const READ_RETRY_MS = [400, 900, 1800, 3500];
-const backoff = attempt => new Promise(resolve => setTimeout(resolve, READ_RETRY_MS[attempt] * (1 + Math.random() / 4)));
+const backoff = attempt => new Promise(resolve => { setTimeout(resolve, READ_RETRY_MS[attempt] * (1 + Math.random() / 4)); ending.signal.addEventListener('abort', resolve, {once: true}); });   // cut short when the session ends
 const busyError = () => Object.assign(Error(MESSAGES.busy), {code: 'busy'});
+// Asked in a session that another access link has replaced since: never sent in the new one, which may be another account's.
 async function call(name, args = {}) {
-  const send = () => slot(() => request('/api/call', 'POST', {name, arguments: args}));
+  const asked = session, send = () => slot(() => { if (session !== asked) throw overtaken(); return request('/api/call', 'POST', {name, arguments: args}); });
   let r;
   for (let attempt = 0; ; attempt++) {
     try { r = await send(); break; }
@@ -602,8 +651,10 @@ async function call(name, args = {}) {
 // When every try fails, the page says Kitewatch is busy, in plain words, or, after a dropped connection, that the
 // connection dropped.
 async function discoverTools() {
+  const asked = session;
   for (let attempt = 0; ; attempt++) {
-    try { return new Set((await request('/api/tools')).tools.map(t => t.name)); }
+    if (session !== asked) throw overtaken();
+    try { const found = await request('/api/tools'); runName = found.run ?? ''; return new Set(found.tools.map(t => t.name)); }
     catch (error) {
       if (error.code !== 'connection_lost') throw error;
       if (attempt >= READ_RETRY_MS.length) throw error.busy ? busyError() : error;
@@ -642,21 +693,58 @@ const QUERY_MAX = 200;
 // A playlist's name and description over the tools' caps (150; 5,000) are said in Kitewatch's own words, before any write.
 const tooLong = (box, name, desc) => {
   const text = name.value.trim().length > 150 ? 'A playlist name can be at most 150 characters.' : desc && desc.value.length > 5000 ? 'A description can be at most 5,000 characters.' : null;
-  if (text) box.textContent = text;
+  if (text) tell(box, text, {still: name.value.trim().length > 150 ? isStill(name, x => x.value.trim().length > 150) : isStill(desc, x => x.value.length > 5000)});
   return !!text;
+};
+const noName = (box, name) => {
+  if (!name.value.trim()) tell(box, 'Give the playlist a name.', {still: isStill(name, x => !x.value.trim())});
+  return !name.value.trim();
 };
 // The access link in the address (#access=…), at start or pasted into the open tab: it opens a new session.
 const accessToken = () => new URLSearchParams(location.hash.slice(1)).get('access');
 async function openSession(token) {
-  try { ({csrf} = await request('/session', 'POST', {token})); }
-  finally { history.replaceState(null, '', location.pathname + '#/home'); }   // the link never stays in the address
+  opening++;
+  const opened = await request('/session', 'POST', {token}).finally(() => { if (accessToken() === token) history.replaceState(history.state, '', location.pathname + '#/home'); });   // the link never stays in the address
+  endSession(); csrf = opened.csrf;
+}
+// The session before it is over, and the next may be another account's: everything still out in it is given up and holds
+// nothing of the page, no dialog or menu of it can act in the next, and its page, names and messages go at once.
+function endSession() {
+  session++; ticket++; ending.abort(); ending = new AbortController();
+  busy = polling = false; refreshing = readsOut = 0;
+  if (dialog.open) dialog.close();
+  closeMenus(); if (!bellPanel.hidden) toggleBell(false);
+  account = guideSubs = pageVersion = toSay = staleAfterRedraw = spoken = null;
+  who.replaceChildren(); renderNav(route(), false);
+  if (page.childElementCount) paint(null, skeleton());
+  lastRecord = searchFor = caret = lost = used = handed = null; searchBox.value = '';
+  hideToast(); syncFailed = false; syncFailures = 0;
   sessionExpired = false; toolsKnown = false;
 }
 const hashOf = (...xs) => '#/' + xs.filter(x => x != null && x !== '').map(encodeURIComponent).join('/');
 let scrollNext = true;
+// Each entry of the tab's history has a name of its own (history.state), and under it where the page stood when it was left:
+// the scroll place, the parts opened, and what was chosen or typed in a search. Back and Forward (and a reload) come back to
+// it; a link opens its page at the top. Kept for the tab (sessionStorage), with the text typed and not yet saved.
+const KEPT = 'kitewatch-tab', PARTS = ['replyTo', 'comments', 'range', 'checkQuery', 'childQuery', 'childLimit'];
+let places = {}, arriving = null, entry = null, keptFor = null;
+const newEntry = () => 'e' + crypto.randomUUID();
+history.scrollRestoration = 'manual';
+function leavePlace() {
+  if (!entry || !page.childElementCount || page.querySelector('[data-loading], [data-load-error]')) return;
+  places[entry] = {y: scrollY, lines: page.querySelector('.segments')?.scrollTop ?? null, parts: Object.fromEntries(PARTS.map(k => [k, ui[k]])),
+    drafts: Object.fromEntries(Object.entries(ui.drafts).filter(([k]) => !TYPED.test(k)))};
+}
+function takeEntry() {
+  entry = history.state?.kw;
+  if (!entry) { entry = newEntry(); history.replaceState({kw: entry}, ''); }
+  arriving = places[entry] ?? null;
+}
+function pushEntry(path) { leavePlace(); entry = newEntry(); arriving = null; history.pushState({kw: entry}, '', hashOf(...path)); scrollNext = true; }
 // A route change (a link, Back or Forward) closes every dialog, menu and panel, so none can write after its page is gone.
 // An access link pasted into the open tab opens a new session first (after a Host restart); an old link keeps the calm view.
 window.addEventListener('hashchange', async () => {
+  leavePlace(); takeEntry();
   scrollNext = true; guideDefault = true;
   if (dialog.open) dialog.close();
   closeMenus();
@@ -664,7 +752,7 @@ window.addEventListener('hashchange', async () => {
   const token = accessToken();
   if (token) {
     try { await openSession(token); hideToast(); }
-    catch (error) { showLinkError(error); return; }
+    catch (error) { if (error.code !== 'overtaken') showLinkError(error); return; }   // overtaken: a newer link was opened
     return refresh({fresh: true});
   }
   refresh();
@@ -684,13 +772,13 @@ function link(path, attrs, ...children) {
 }
 async function navigate(path) {
   const href = hashOf(...path);
-  if (location.hash !== href) { history.pushState(null, '', href); scrollNext = true; }
+  if (location.hash !== href) pushEntry(path);
   await refresh({keepStatus: true});
 }
 // A change of view state that belongs in the address (rows shown, a position in a video) without a new history
 // entry or a jump to the top, so a reload or a shared link opens the same state.
 async function restate(path, {top = false} = {}) {
-  history.replaceState(null, '', hashOf(...path));
+  history.replaceState(history.state, '', hashOf(...path));
   scrollNext = top;
   await refresh();
 }
@@ -721,7 +809,7 @@ const addressNote = () => el('p', {class: 'inline-error', role: 'status', 'data-
 // The live region is always there, so each new message is announced; only the box is hidden.
 const TOAST_MS = 4000;
 const toastText = el('span', {class: 'toast-text', id: 'toast-text'});
-const toastClose = el('button', {type: 'button', class: 'toast-close', 'aria-label': 'Dismiss', 'data-action': 'dismiss-message', hidden: '', onclick: () => hideToast()}, '✕');
+const toastClose = el('button', {type: 'button', class: 'toast-close', 'aria-label': 'Dismiss', 'data-action': 'dismiss-message', hidden: '', onclick: () => { hideToast(); lost = used; giveFocus(); }}, '✕');
 const toast = el('div', {class: 'kw-toast', id: 'toast', hidden: ''}, toastText, toastClose);
 let toastTimer = 0, toastSeq = 0;
 const searchBox = el('input', {type: 'search', name: 'query', maxlength: '200', placeholder: 'Search', 'aria-label': 'Search videos and channels'});
@@ -762,7 +850,7 @@ async function toggleBell(open) {
       el('header', {}, el('strong', {}, 'Notifications'), el('span', {class: 'muted', 'data-panel-count': ''}, total > notices.length ? 'Showing the ' + notices.length + ' newest of ' + total : plural(total, 'notification'))),
       notices.length ? el('div', {class: 'notif-list'}, ...notices.map(n => noticeRow(n, true))) : el('p', {class: 'muted pad'}, 'No notifications yet.'),
       el('footer', {}, link(['notices'], {class: 'btn', 'data-action': 'see-all-notices'}, 'See all')));
-  } catch (error) { bellPanel.replaceChildren(el('p', {class: 'inline-error pad'}, error.message)); }
+  } catch (error) { if (error.code !== 'overtaken') bellPanel.replaceChildren(el('p', {class: 'inline-error pad'}, error.message)); }
 }
 document.addEventListener('click', () => { if (!bellPanel.hidden) toggleBell(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bellPanel.hidden) { toggleBell(false); bellButton.focus(); } });
@@ -796,18 +884,62 @@ const overtaken = () => Object.assign(Error('overtaken'), {code: 'overtaken'});
 const stillLive = r => { if (r && !r.live()) throw overtaken(); };
 const paint = (r, ...xs) => {
   stillLive(r);
-  keepCaret();
+  keepCaret(); if (page.contains(document.activeElement)) keepFocus();
+  if (r?.version) pageVersion = r.version;   // the version of what is drawn: never newer than what the page shows
+  if (r?.acted && spoken === r.said) spoken = null;
+  const inner = ['.segments', '.pchap', '.chapters'].map(q => [q, page.querySelector(q)]).filter(x => x[1]).map(([q, x]) => [q, x.scrollTop, x.scrollLeft]);
   page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
+  drawnAt = performance.now();
+  if (r) for (const [q, y, x] of inner) { const now = page.querySelector(q); if (now) { now.scrollTop = y; now.scrollLeft = x; } }
+  sayAgain();
   if (busy || refreshing) for (const b of page.querySelectorAll('[data-write], [data-lock]')) b.disabled = true;
   giveCaret();
 };
 // Unsaved input stays when the page is drawn again (another control's change, Refresh, the 3-second check): a field drawn
 // with draft(key, field) keeps what is typed or chosen in ui.drafts, and takes it back when it is drawn again. Saving the
-// field's own change, or Cancel, forgets it; another page starts with none. A choice a menu no longer offers is dropped.
-const keepDraft = e => { const key = e.target.dataset?.draft; if (key) ui.drafts[key] = e.target.value; };
-page.addEventListener('input', keepDraft);
-page.addEventListener('change', keepDraft);
+// field's own change, or Cancel, forgets it; another page starts with none. A choice a menu no longer offers is dropped (the Approve and Block menus say so).
+// Beside each draft: the stored value it was typed over (key:over), and whether that value was changed elsewhere since
+// (key:changed, see recordDraft); for a menu, the words of the choice (key:label), and a choice it no longer offers
+// (key:gone, see goneNoteFor).
+// Text typed and not yet saved (a comment, a reply, a playlist's fields) outlives its page: it is there when the page is opened
+// again, by Back or by a link, and after a reload. What was typed in a search or chosen in a menu or for a range comes back
+// with Back only.
+const TYPED = /^(comment|reply|new|edit|save):/;
+function keepTyped() {
+  for (const k of Object.keys(ui.drafts)) if (!TYPED.test(k)) delete ui.drafts[k];
+  closeUntouched();
+  if (arriving) Object.assign(ui.drafts, arriving.drafts);
+}
+// A panel left open with nothing typed in it is closed when its page is opened again.
+function closeUntouched() {
+  for (const k of Object.keys(ui.drafts)) if (k.endsWith(':open')) {
+    const group = k.slice(0, -4);
+    if (!Object.keys(ui.drafts).some(x => x !== k && x.startsWith(group) && !/:(over|label|gone|changed)$/.test(x) && ui.drafts[x] !== ui.drafts[x + ':over'])) delete ui.drafts[k];
+  }
+}
+window.addEventListener('pagehide', () => { leavePlace(); try { sessionStorage.setItem(KEPT, JSON.stringify({keptFor, places, drafts: ui.drafts, parts: Object.fromEntries(PARTS.map(k => [k, ui[k]]))})); } catch { /* no storage: nothing is kept over a reload */ } });
+function takeKept() {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(KEPT)); if (!x) return;
+    places = x.places; ui.drafts = x.drafts; keptFor = x.keptFor;
+  } catch { /* nothing kept */ }
+}
+// Another run, account or loaded state, after a reload, a reset or another access link: nothing of the one before is shown or used.
+function dropKept() {
+  places = {}; arriving = caret = toSay = staleAfterRedraw = null; lastView = ''; guideAll = false;
+  for (const k of Object.keys(ui)) if (k !== 'railHidden') delete ui[k];
+  ui.drafts = {}; searchBox.value = ''; searchFor = null;
+  try { sessionStorage.removeItem(KEPT); } catch { /* no storage */ }
+}
 const stored = new WeakMap();   // each draft field's value as drawn from the records, before any draft
+const keepDraft = e => {
+  const key = e.target.dataset?.draft;
+  if (!key) return;
+  if (e.target.validity.badInput) return;   // a day half typed or half cleared has no value yet: the last whole one stays
+  ui.drafts[key] = e.target.value; ui.drafts[key + ':over'] = stored.get(e.target);
+  if (e.target.selectedOptions) ui.drafts[key + ':label'] = e.target.selectedOptions[0]?.textContent;
+  delete ui.drafts[key + ':changed']; delete ui.drafts[key + ':gone']; changedNotes.get(e.target)?.remove();
+};
 function draft(key, field) {
   field.dataset.draft = key;
   stored.set(field, field.value);
@@ -818,18 +950,60 @@ function draft(key, field) {
   }
   return field;
 }
-// A panel that opens in place stays open across a redraw while it is open (keyed like its fields). Closing it without
-// saving gives up what was typed in it, as Cancel does: its fields' drafts go and the fields show the stored values again.
+// A draft of a record's own field (Edit details), kept field by field: while the stored value is the one it was typed over,
+// it stays; once that value was changed elsewhere, the field shows the new one, and changedNote says so until the person
+// types in the field again, saves or closes the panel.
+function recordDraft(key, field) {
+  if (Object.hasOwn(ui.drafts, key) && ui.drafts[key + ':over'] !== field.value) {
+    const typed = ui.drafts[key], over = ui.drafts[key + ':over'];
+    forget(key);
+    if (typed !== over && typed !== field.value) ui.drafts[key + ':changed'] = true;
+  }
+  return draft(key, field);
+}
+const changedNotes = new WeakMap();   // a field's note that its stored value was changed elsewhere
+function changedNote(field) {
+  if (!ui.drafts[field.dataset.draft + ':changed']) return null;
+  const note = el('p', {class: 'changed', id: 'changed-' + field.name, 'data-changed': field.name}, 'Changed elsewhere: this is the saved value now.');
+  field.setAttribute('aria-describedby', note.id); changedNotes.set(field, note);
+  return note;
+}
+// A channel chosen in a menu that no longer offers it once the page is drawn again: the menu goes back to no choice, and a
+// note under it names the channel and says why, until the person chooses again or the menu offers it again.
+function goneNoteFor(key, menu, offered, why) {
+  if (ui.drafts[key] && !offered(ui.drafts[key])) {
+    const gone = {id: ui.drafts[key], label: ui.drafts[key + ':label']};
+    forget(key); ui.drafts[key + ':gone'] = gone;
+  }
+  const gone = ui.drafts[key + ':gone'];
+  if (!gone || offered(gone.id)) { delete ui.drafts[key + ':gone']; return null; }
+  const note = el('p', {class: 'changed', id: 'gone-' + menu.name, 'data-choice-gone': menu.name}, gone.label + ' ' + why(gone.id));
+  menu.setAttribute('aria-describedby', note.id); changedNotes.set(menu, note);
+  return note;
+}
+// A panel that opens in place stays open across a redraw while it is open (keyed like its fields). Closing it keeps what was
+// typed in it; Discard, which is there only once something was typed, gives it up.
 function draftPanel(key, details) {
-  if (ui.drafts[key]) details.open = true;
-  details.addEventListener('toggle', () => {
-    if (details.open) { ui.drafts[key] = true; return; }
-    delete ui.drafts[key];
-    for (const field of details.querySelectorAll('[data-draft]')) { delete ui.drafts[field.dataset.draft]; field.value = stored.get(field); }
-  });
+  if (ui.drafts[key]) { details.open = true; details.querySelector(':scope > summary')?.setAttribute('aria-expanded', 'true'); }
+  const fields = () => [...details.querySelectorAll('[data-draft]')];
+  // Closed: a note about a value changed elsewhere has been read, and goes unless the person typed in its field again.
+  const dropNotes = () => { for (const f of fields()) if (f.value === stored.get(f)) { forget(f.dataset.draft); changedNotes.get(f)?.remove(); } };
+  const offer = () => {
+    const typed = fields().some(f => f.value !== stored.get(f)), there = details.querySelector('[data-action=discard]');
+    if (!typed) there?.remove();
+    else if (!there) details.querySelector('.form-actions').prepend(button('Discard', {'data-action': 'discard'}, () => {
+      for (const f of fields()) { forget(f.dataset.draft); f.value = stored.get(f); changedNotes.get(f)?.remove(); }
+      offer(); stillTrue(); fields()[0].focus();
+    }));
+  };
+  details.addEventListener('toggle', () => { if (details.open) ui.drafts[key] = true; else { delete ui.drafts[key]; dropNotes(); stillTrue(); } });
+  for (const type of ['input', 'change']) details.addEventListener(type, offer);
+  offer();
   return details;
 }
-const forget = (...keys) => { for (const key of keys) delete ui.drafts[key]; };
+// `typedThen`: a change settled later forgets only what was sent with it; words typed since then stay.
+let typedThen = null;
+const forget = (...keys) => { for (const key of keys) if (!typedThen || ui.drafts[key] === typedThen[key]) for (const x of ['', ':over', ':changed', ':label', ':gone']) delete ui.drafts[key + x]; };
 // The field being typed in when the page is drawn again gets the focus and the caret back, once it is enabled again (a
 // read or a write that is still out keeps the write controls disabled; loading(false) gives it back then).
 let caret = null;
@@ -837,16 +1011,116 @@ function keepCaret() {
   const a = document.activeElement;
   if (a?.dataset?.draft && page.contains(a)) caret = {key: a.dataset.draft, start: a.selectionStart ?? null, end: a.selectionEnd ?? null};
 }
+// The control used keeps the focus when the page is drawn again for it: the same control of the same record; when it is gone,
+// the one that took its place (the next row's); else the nearest one before it that is still there.
+const CONTROL = 'a[href], button, input, select, textarea, summary, [role=slider]';
+const RECORD = '[data-row], [data-feedback], [data-item], [data-comment], [data-subscription], [data-child-row], [data-video], [data-playlist], [data-notice], [data-credit]';
+const recordOf = c => { const x = c.closest(RECORD); return x ? Object.values(x.dataset)[0] : ''; };
+const kindOf = c => [c.tagName, c.dataset.action, c.getAttribute('name'), c.dataset.filter ?? c.dataset.sort, c.classList[0], c.closest('ol, .segments, .tag-list')?.className].join('|');
+const nameOf = c => recordOf(c) + '|' + (c.dataset.seek ?? c.getAttribute('aria-label') ?? c.getAttribute('href') ?? c.textContent);
+const controls = () => [...root.querySelectorAll(CONTROL)].filter(c => (page.contains(c) || nav.contains(c)) && !c.closest('.popup'));
+let used = null, lost = null;   // the control last used, and the one that had the focus before the page was drawn again
+function describe(c) {
+  c = c?.closest?.('.popup')?.parentElement.querySelector('.menu-btn') ?? c?.closest?.(CONTROL);
+  if (!c || !(page.contains(c) || nav.contains(c))) return null;
+  const all = controls(), same = all.filter(x => kindOf(x) === kindOf(c)), key = x => kindOf(x) + '|' + nameOf(x);
+  return {inPage: page.contains(c), kind: kindOf(c), name: nameOf(c), record: recordOf(c), at: same.indexOf(c), before: all.slice(0, all.indexOf(c)).map(key)};
+}
+const canFocus = c => !!c && !c.disabled && c.checkVisibility();
+function findAgain(d) {
+  const all = controls(), same = all.filter(c => kindOf(c) === d.kind), named = same.filter(c => nameOf(c) === d.name);
+  const exact = named.includes(same[d.at]) ? same[d.at] : named[0];
+  if (canFocus(exact)) return exact;
+  const beside = exact && all.find(c => c !== exact && canFocus(c) && c.parentElement === exact.parentElement);   // "Move down" on the row that is now last
+  if (beside) return beside;
+  const next = same[Math.min(d.at, same.length - 1)];
+  if (canFocus(next)) return next;
+  const there = new Map(all.map(c => [kindOf(c) + '|' + nameOf(c), c]));
+  for (const key of [...d.before].reverse()) if (canFocus(there.get(key))) return there.get(key);
+  return null;
+}
+function giveFocus() {
+  const d = lost; lost = null;
+  if (!d || dialog.open || !bellPanel.hidden) return;
+  const a = document.activeElement;
+  if (a && a !== document.body && a.isConnected && !a.disabled) return;
+  const c = findAgain(d) ?? page.querySelector('h2');
+  if (!c) return;
+  if (c.tagName === 'H2') c.tabIndex = -1;
+  c.focus({preventScroll: true}); handed = c;
+}
+for (const type of ['click', 'change']) document.addEventListener(type, e => { const d = describe(e.target); if (d) used = d; }, true);
+for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, () => { handed = null; }, true);
+const keepFocus = () => { lost = describe(document.activeElement) ?? lost; };
 function giveCaret() {
   if (!caret) return;
   const field = [...page.querySelectorAll('[data-draft]')].find(x => x.dataset.draft === caret.key);
   if (!field) { caret = null; return; }
   if (field.disabled) return;
-  field.focus();
+  field.focus({preventScroll: true});   // the page never scrolls by itself
   if (caret.start !== null) try { field.setSelectionRange(caret.start, caret.end); } catch { /* a menu or a date has no caret */ }
   caret = null;
 }
 const dialog = el('dialog', {'aria-labelledby': 'dialog-title'});
+// A second press on the same spot (a double tap) never reaches a control that was not there when the first was made: a
+// question's OK, a playlist's box, the next row's Remove. First by layout: a dialog opens where none of its controls lies
+// under that spot. Then, for what a redraw puts there, by the pointer: the press is held back while the pointer has not
+// moved and the control has only just appeared, and the page says so. Keys, and assistive tools, are never held back.
+const JUST = 1500;
+let press = null, drawnAt = 0;   // the last pointer press {x, y, at, on, moved}; when the page or a dialog was last drawn, or could be pressed again
+// `on` lists the controls pressed on that spot since the pointer came to it: one that was there before is never held back.
+const pressable = t => t.closest?.('label') ?? t.closest?.(CONTROL);
+// "Show more (100 of 262)" is the same control when it says "(200 of 262)": pressing it again goes on.
+const sameAs = c => c ? (dialog.contains(c) ? 'dialog|' + dialog.querySelector('h2')?.textContent + '|' : '') + kindOf(c) + '|' + nameOf(c).replace(/ \(\d+ of \d+\)$/, '') : '';
+for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => { if (press) press.moved = true; }, {capture: true, passive: true});
+// A finger always moves a little during a tap: only one that goes further, to scroll, has left the spot.
+let finger = null;
+document.addEventListener('touchstart', e => { finger = {x: e.touches[0].clientX, y: e.touches[0].clientY}; }, {capture: true, passive: true});
+document.addEventListener('touchmove', e => { if (press && finger && Math.hypot(e.touches[0].clientX - finger.x, e.touches[0].clientY - finger.y) > 24) press.moved = true; }, {capture: true, passive: true});
+document.addEventListener('pointermove', e => { if (press && e.pointerType === 'mouse' && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true; }, true);
+window.addEventListener('click', e => {
+  if (!e.isTrusted || !e.detail) return;   // a key, a label's own click on its box, or an assistive tool
+  const c = pressable(e.target), on = sameAs(c), now = performance.now(), near = e.pointerType === 'touch' ? 24 : 10;
+  const same = !!press && !press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) <= near;
+  if (same && c && !press.on.includes(on) && e.timeStamp !== press.stamp && now - Math.max(press.at, drawnAt) < JUST) {
+    e.preventDefault(); e.stopImmediatePropagation(); held(c); return;
+  }
+  press = {x: e.clientX, y: e.clientY, at: now, stamp: e.timeStamp, on: same ? [...press.on, on] : [on], moved: false};
+}, true);
+const HELD = 'Nothing was done: this appeared under your pointer just now. Press it again if you mean it.';
+let heldTimer = 0;
+function held(c) {
+  c.classList.add('held'); clearTimeout(heldTimer);
+  const note = dialog.open && !dialog.querySelector('[data-held]') ? el('p', {class: 'muted', role: 'status', 'data-held': ''}, HELD) : null;
+  if (note) dialog.append(note);
+  else if (!dialog.open && (toast.hidden || !toast.dataset.error)) showToast(HELD, null, true);
+  heldTimer = setTimeout(() => { for (const x of root.querySelectorAll('.held')) x.classList.remove('held'); dialog.querySelector('[data-held]')?.remove(); }, TOAST_MS);
+}
+function openDialog() {
+  delete dialog.dataset.placed; drawnAt = performance.now();
+  dialog.showModal();
+  if (!press || press.moved || drawnAt - press.at > JUST * 2) return;
+  const box = dialog.getBoundingClientRect(), inside = [...dialog.querySelectorAll('button, label, input, select, summary')].map(c => c.getBoundingClientRect()).filter(c => c.height)
+    .map(c => [c.top - box.top - 12, c.bottom - box.top + 12, c.left - 12, c.right + 12]);
+  const free = top => inside.every(([a, b, l, z]) => press.y < top + a || press.y > top + b || press.x < l || press.x > z);
+  if (free(box.top)) return;
+  const tops = []; for (let y = 8; y <= innerHeight - box.height - 8; y += 4) if (free(y)) tops.push(y);
+  if (!tops.length) return;   // it fills the window: the guard above holds the press back
+  dialogTop = tops.reduce((a, b) => Math.abs(b - box.top) < Math.abs(a - box.top) ? b : a);
+  dialogRule.style.setProperty('margin-top', dialogTop + 'px');
+  dialog.dataset.placed = '';
+}
+// A dialog placed so moves up when it grows ("+ Create new playlist" opened, a message under it) or the window shrinks, so
+// that all of it stays on screen; one as tall as the window goes back to the browser's own place, where it scrolls.
+let dialogTop = 0;
+function fitDialog() {
+  if (!dialog.open || !('placed' in dialog.dataset)) return;
+  const top = Math.min(dialogTop, innerHeight - dialog.offsetHeight - 8);
+  if (top < 8) delete dialog.dataset.placed; else dialogRule.style.setProperty('margin-top', top + 'px');
+}
+new ResizeObserver(fitDialog).observe(dialog);
+window.addEventListener('resize', fitDialog);
+for (const type of ['input', 'change']) for (const part of [page, dialog]) part.addEventListener(type, keepDraft);
 root.replaceChildren(
   el('header', {class: 'kw-top'}, el('div', {class: 'kw-progress', 'aria-hidden': 'true'}), guideButton,
     link(['home'], {class: 'kw-brand', 'aria-label': 'Kitewatch home'}, el('span', {class: 'kw-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kitewatch')),
@@ -894,14 +1168,28 @@ function renderHeader(r) {
     personPic(account.owner.name));
 }
 
-function showToast(text, code) {
+// `own`: the page's own warning (the background check), not an answer to the person: it takes no other message away.
+function showToast(text, code, own = false) {
+  if (!own) clearOlder(text);
   clearTimeout(toastTimer); toastSeq++; delete toast.dataset.saving;
   toastText.textContent = text;
   if (code) { toast.dataset.error = 'true'; toast.dataset.code = code; } else { delete toast.dataset.error; delete toast.dataset.code; }
   toastClose.hidden = !code; toast.hidden = false;
   if (!code) toastTimer = setTimeout(hideToast, TOAST_MS);
+  placeToast();
 }
-function hideToast() { clearTimeout(toastTimer); toast.hidden = true; delete toast.dataset.saving; }
+function hideToast() { clearTimeout(toastTimer); toast.hidden = true; delete toast.dataset.saving; placeToast(); }
+// The message sits at the bottom left; where it would lie over the control just used (a phone, a form near the bottom), it
+// sits under the top bar instead.
+function placeToast() {
+  const holder = toast.parentElement;
+  delete holder.dataset.top;
+  if (toast.hidden || dialog.open) return;
+  const a = document.activeElement, c = a && page.contains(a) && a.matches(CONTROL) ? a : used?.inPage ? findAgain(used) : null;
+  if (!c) return;
+  const t = toast.getBoundingClientRect(), u = c.getBoundingClientRect();
+  if (u.top < t.bottom + 4 && t.top - 4 < u.bottom && u.left < t.right && t.left < u.right) holder.dataset.top = '';
+}
 function showSaving() { showToast('Saving…', null); clearTimeout(toastTimer); toast.dataset.saving = 'true'; }
 function say(text) { showToast(text, null); }
 // The background check (the 3-second re-read of the account): #app[data-sync] is "ok" after a good re-read and "failed"
@@ -917,23 +1205,90 @@ function syncState(ok) {
   if (syncFailed) return;
   syncFailed = true;
   if (!toast.hidden && toast.dataset.error && toast.dataset.code !== 'sync_failed') return;
-  showToast('Couldn’t check for changes. Trying again every few seconds.', 'sync_failed');
+  showToast('Couldn’t check for changes. Trying again every few seconds.', 'sync_failed', true);
 }
+// What a refusal says beside its form (its own words, or a note under a field) is brought on screen when it is not: below
+// the top bar (and a phone's watch-page player, which stay in place) and above the message at the bottom.
+function pageTop() {
+  const player = page.querySelector('.player'), bar = root.querySelector('.kw-top').getBoundingClientRect().bottom;
+  return player && getComputedStyle(player).position === 'sticky' ? bar + player.offsetHeight : bar;
+}
+function bringIntoView(x) {
+  if (dialog.contains(x)) { x.scrollIntoView({block: 'nearest'}); return; }
+  const r = x.getBoundingClientRect(), t = toast.getBoundingClientRect();
+  if (!r.height) return;
+  let top = pageTop();
+  const over = !toast.hidden && t.left < r.right && r.left < t.right, high = 'top' in toast.parentElement.dataset;
+  if (over && high) top = Math.max(top, t.bottom);
+  const bottom = over && !high ? t.top : innerHeight;
+  const by = r.top < top + 8 ? r.top - top - 8 : r.bottom > bottom - 8 ? Math.min(r.bottom - bottom + 8, r.top - top - 8) : 0;
+  if (by) window.scrollBy({top: by, behavior: 'instant'});
+}
+const showNotes = () => { for (const x of [...page.querySelectorAll('.changed')].reverse()) bringIntoView(x); };
+// One message at a time, wherever it is said: at the bottom, beside a form, in the Save dialog's status line, or in the place
+// of a Supervision check's or search's answer. Only an answer to what the person did is said (showToast, tell): it takes the
+// older messages away and is brought on screen; the same words at the bottom and beside the form are one message. It then
+// stands until a newer one, or until the person puts right what it is about (`still`, asked again when a field changes).
+// What the page does by itself (the 3-second check, drawing again, a preview or a Supervision check repeated) says, clears
+// and scrolls nothing: a message beside a form is put back when the page is drawn again (sayAgain), unless it is no longer
+// true. Notes under a field and a part that could not be read are not messages: they say how things stand.
+let spoken = null;   // {x: the element that says it, key: its box's or part's name, part: said in place of an answer, text, code, still}
+const unsay = x => { x.textContent = ''; delete x.dataset.code; };
+function clearOlder(text) {
+  for (const x of root.querySelectorAll('div.inline-error, [data-save-status]')) if (x.textContent && x.textContent !== text) unsay(x);
+  if (spoken?.part) spoken.x.remove();
+  spoken = null;
+}
+function tell(x, text, {code, still, key = x.says, part = false} = {}) {
+  if (!x.isConnected) return;   // the page was drawn again meanwhile: nobody sees this box any more
+  clearOlder(text);
+  const twin = !toast.hidden && toastText.textContent === text;
+  if (!twin && !toast.hidden && !toast.dataset.saving && toast.dataset.code !== 'sync_failed') hideToast();
+  if (!part) { if (x.matches('.inline-error')) x.setAttribute('role', 'alert'); x.textContent = text; if (code) x.dataset.code = code; else delete x.dataset.code; }
+  spoken = {x, key, part, text, code, still};
+  if (!twin || dialog.contains(x)) bringIntoView(x);
+}
+// In place of a check's or a search's answer. `key`: put back when the page is drawn again (not for a read that failed: the
+// page repeats that read).
+function tellIn(box, node, {key, still} = {}) { if (box.isConnected) { clearPart(box); box.replaceChildren(node); tell(node, node.textContent, {key, still, part: true}); } }
+function sayAgain() {
+  if (!spoken?.key) return;
+  if (spoken.still && !spoken.still()) { spoken = null; return; }
+  const box = [...page.querySelectorAll('div.inline-error, [data-check], [data-child-search]')].find(x => x.says === spoken.key);
+  if (!box) return;
+  if (spoken.part) { box.replaceChildren(spoken.x); return; }
+  box.removeAttribute('role');   // shown again, not announced again
+  box.textContent = spoken.text; if (spoken.code) box.dataset.code = spoken.code;
+  spoken.x = box;
+}
+function stillTrue() {
+  if (!spoken?.still || spoken.still()) return;
+  if (spoken.part) spoken.x.remove(); else unsay(spoken.x);
+  spoken = null;
+}
+for (const type of ['input', 'change']) for (const part of [page, dialog]) part.addEventListener(type, stillTrue);
+// A kept field as the page shows it now (it may have been drawn again since the message was said).
+const fieldNow = f => f.isConnected ? f : [...page.querySelectorAll('[data-draft]')].find(x => x.dataset.draft === f.dataset.draft);
+const isStill = (f, wrong) => () => { const now = fieldNow(f); return !!now && now.closest('details')?.open !== false && wrong(now); };
 function fail(error, box) {
+  if (error.code === 'overtaken') return;   // of a session that is over: nobody's message any more
   showToast(error.message, error.code || 'error');
-  if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; }
+  if (box) tell(box, error.message, {code: error.code || 'error'});
 }
 function loading(on) {
+  if (on) lost = describe(document.activeElement) ?? used;   // before it is disabled, which would take the focus from it
   root.setAttribute('aria-busy', String(on));
   // Write controls, and the page's search fields ([data-lock]): text typed in one while a change is saved would be lost when the
   // page is drawn again, so they wait too.
   for (const b of document.querySelectorAll('#app [data-write], #app [data-lock], dialog [data-write]')) b.disabled = on || b.hasAttribute('data-off');
-  if (!on) giveCaret();
+  if (!on) { drawnAt = performance.now(); giveCaret(); giveFocus(); placeToast(); }   // from now on its controls can be pressed
 }
 // A read outside a page change (the Save dialog's playlists, the history range's preview, the Supervision check and the
 // search as the child, with its Show more): the part it will replace keeps what it shows, dimmed, with "Loading…" beside
 // it ([data-reading]), the loading bar runs (#app[data-loading=part]) and the page is busy, until the read has answered.
 let readsOut = 0;
+// Counts one read out; the function returned says whether it was the last (never for a read of a session that is over).
+function readOut() { const began = session; readsOut++; return () => session === began && --readsOut === 0; }
 // A part shows one "Loading…" however many of its reads are out: the newest read owns the cue and clears it when it
 // answers; an older read still out then changes nothing on the part (its caller drops its answer, see `latest`).
 const partOwner = new WeakMap();
@@ -942,7 +1297,7 @@ function clearPart(box) {
   partOwner.delete(box); box.querySelector(':scope > [data-reading-label]')?.remove(); delete box.dataset.reading;
 }
 async function readInPlace(box, task) {
-  readsOut++;
+  const last = readOut();
   if (!root.dataset.loading) root.dataset.loading = 'part';
   root.setAttribute('aria-busy', 'true');
   const token = {};
@@ -953,60 +1308,95 @@ async function readInPlace(box, task) {
   try { return await task(); }
   finally {
     if (box && partOwner.get(box) === token) clearPart(box);
-    if (--readsOut === 0) { if (root.dataset.loading === 'part') delete root.dataset.loading; if (!refreshing && !busy) root.setAttribute('aria-busy', 'false'); }
+    if (last()) { if (root.dataset.loading === 'part') delete root.dataset.loading; if (!refreshing && !busy) root.setAttribute('aria-busy', 'false'); }
   }
 }
 // A counter for one part's reads: each new request takes the next number, and an answer (or a refusal) that comes back
 // after a newer request was made is dropped, so the part always shows the answer to what its field holds now.
 const latest = () => { let n = 0; return {next: () => ++n, current: k => k === n}; };
-// One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
-// `focus` names the control that gets the focus back once the page has rendered again (the button that opened the panel
-// or dialog the write came from), since the render replaces the old one.
+// One write: the version from the read that rendered the page, and a request ID of its own. A lost answer is asked for again
+// once at once with the same request, as Lyra's bridge does; when that is lost too, the request is kept (unsettled) and the
+// page finds out what became of it (settle, on every read of the page): it never sends the change under a new ID meanwhile.
+// `done` gives the words for the result, `after` forgets what was typed for it, `go` opens another page after it, and
+// `focus` names the control that gets the focus back once the page has rendered again, since the render replaces the old one.
 const stillSaving = () => Object.assign(Error(MESSAGES.still_saving), {code: 'still_saving'});
-async function write(tool, args, {done, then, box, focus} = {}) {
+const refusal = (code, words = MESSAGES[code]) => Object.assign(Error(words), {code});
+const LATE = 'Your last change was saved after all: ', UNSENT = ' This one was not sent: check the page, then make it again.';
+async function write(tool, args, {done = 'Saved.', forgets, after, go, box, focus} = {}) {
   // Every control that can start a write is disabled while one is out, so this is a backstop: a write that cannot start is
   // said, never dropped in silence, and its caller gets null (not sent).
   if (busy) { fail(stillSaving(), box); return null; }
   writesStarted++;
-  const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full);
-  if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
+  const began = session, still = () => { if (session !== began) throw overtaken(); };
+  const signature = tool + JSON.stringify(args);
   busy = true; loading(true);
   // Refresh waits for the change: it would read the page again before the change is saved.
   const refreshButton = root.querySelector('[data-action=refresh]');
-  let refocus = null, saved = null;   // saved: this change's own words, once Kitewatch has answered that it was made
+  let noted = false;   // refused as stale: the redrawn page may note what changed elsewhere
+  let sent = null, refocus = null, saved = null, givenUp = null;   // saved: this change's own words, once Kitewatch has answered that it was made
   if (refreshButton) { refreshButton.disabled = true; refreshButton.title = 'Available once this change is saved'; }
   if (box) { box.textContent = ''; delete box.dataset.code; }
   // "Saving…" stays until this write's own words replace it (a page change does not clear it).
   showSaving();
   try {
-    const payload = {...full, request_id: pending.get(signature)};
+    // Another change is still not known to be saved: that comes first. If it was saved, or refused, the page says so and
+    // shows it, and this one, made on the page before, is not sent. If nothing has changed since, it never arrived: it is given up.
+    if (unsettled && unsettled.signature !== signature) {
+      const first = unsettled, read = await refresh({keepStatus: true, settling: true});
+      still();
+      if (sessionExpired) { sessionEndedPage(); return null; }
+      if (!read || first.outcome === 'unknown') { fail(refusal('connection_lost', 'It is not known yet whether your last change was saved, so this one was not sent. Try again in a moment.'), box); return null; }
+      if (first.outcome) { fail(refusal('earlier_change', (first.outcome === 'saved' ? LATE + first.text : MESSAGES.not_saved) + UNSENT), box); return null; }
+      givenUp = first; unsettled = null;
+    }
+    sent = {tool, signature, payload: unsettled?.payload ?? {...args, expected_version: pageVersion, request_id: 'web-' + crypto.randomUUID()},
+      done, forgets, after, go, at: location.hash, whose: keptFor, typed: {...ui.drafts}};
+    unsettled = null; remember(sent);
     let result;
-    // A lost response is retried once at once with the same request, as Lyra's bridge does: if the first one was
-    // applied, Kitewatch returns its stored receipt, so nothing is applied twice.
-    try { result = await call(tool, payload); }
-    catch (error) { if (error.code !== 'connection_lost') throw error; result = await call(tool, payload); }
-    pending.delete(signature);
-    saved = typeof done === 'function' ? done(result) : done || 'Saved.';
-    if (then) await then(result); else await refresh({keepStatus: true});
+    try {
+      try { result = await call(tool, sent.payload); }
+      catch (error) { if (error.code !== 'connection_lost') throw error; still(); result = await call(tool, sent.payload); }
+      still();
+      saved = told(done, result); tidy(sent);
+      if (go) await navigate(go); else await refresh({keepStatus: true});
+      still();
+    } catch (error) {
+      // Another access link was opened meanwhile: the new session settles it when it is the same run and account, else drops it.
+      if (session !== began) { if (result === undefined && keptFor === sent.whose) unsettled = sent; throw overtaken(); }
+      if (error.code !== 'connection_lost') throw error;
+      // Both answers lost: the page is read again, which settles it when something has changed since.
+      unsettled = sent;
+      const read = await refresh({keepStatus: true, settling: true});
+      still();
+      if (sent.outcome === 'saved') { result = sent.result; saved = sent.text; }
+      else if (sent.outcome === 'refused') throw sent.error;
+      // Nothing has changed since: it was not saved, and "try again" sends the same request.
+      else if (read && sent.outcome !== 'unknown') { fail(refusal(error.busy ? 'busy' : 'connection_lost'), box); return null; }
+      else if (sessionExpired) { sessionEndedPage(); return null; }
+      else { fail(Object.assign(refusal('not_known'), {code: error.busy ? 'busy' : 'connection_lost'}), box); return null; }
+    }
     // The change was saved, but the session ended before the page could be read again: both are said, on the calm page.
     if (sessionExpired) { sessionEndedPage(undefined, saved); return result; }
     refocus = focus;   // given back once the page is released (below): a disabled control cannot take the focus
     say(saved);
     return result;
   } catch (error) {
-    // A lost response keeps its request ID: the retry is the same request, so Kitewatch cannot apply it twice.
-    // A busy Host (Core's lock) is said as busy, never in its own words; the request ID is kept all the same.
-    if (error.code === 'connection_lost') fail(Object.assign(Error(error.busy ? MESSAGES.busy : MESSAGES.connection_lost), {code: error.busy ? 'busy' : error.code}), box);
     // The session ended while this was out: the calm page that says so is drawn before the page is released, so no write
     // control comes back meanwhile.
-    else if (['session_expired', 'link_invalid'].includes(error.code)) { pending.delete(signature); sessionEndedPage(error, saved); }
-    else if (error.code !== 'stale_version') { pending.delete(signature); fail(error, box); }
+    if (session !== began) { if (sent && unsettled === sent) Object.assign(sent, {reloaded: true, outcome: 'unknown'}); return null; }
+    if (['session_expired', 'link_invalid'].includes(error.code)) sessionEndedPage(error, saved);
+    else if (error.code !== 'stale_version') fail(error, box);
     else {
       // A conflict: the page first reads the current state again. Only once that read has redrawn the page does the message
       // say that the page shows it (or, when the record is gone, that it was deleted); if the read fails, the page says only
       // that, in refresh's own words.
-      pending.delete(signature);
-      if (await refresh({keepStatus: true})) fail(page.querySelector('[data-not-found]') ? Object.assign(Error(MESSAGES.stale_gone), {code: 'stale_version'}) : error);
+      noted = true;
+      // The change given up above may have arrived after all, and be what moved the version: the page says that, not "elsewhere".
+      if (givenUp) unsettled = givenUp;
+      const read = await refresh({keepStatus: true, settling: !!givenUp});
+      if (session !== began) return null;
+      if (read && givenUp?.outcome === 'saved') fail(refusal('earlier_change', LATE + givenUp.text + UNSENT), box);
+      else if (read) fail(page.querySelector('[data-not-found]') ? refusal('stale_version', MESSAGES.stale_gone) : error);
       // A newer read (Refresh, a page change) took over the page before this one drew it: the refusal is said once that
       // read has drawn the page, so the page never looks as if the change went through.
       else if (refreshing) staleAfterRedraw = error;
@@ -1014,13 +1404,47 @@ async function write(tool, args, {done, then, box, focus} = {}) {
     }
     return null;
   } finally {
-    // "Saving…" left over (no words said yet) goes; a refusal said after a newer read's redraw keeps it until then.
-    if (toast.dataset.saving && !staleAfterRedraw) hideToast();
-    // The page is released by whichever finishes last: this write, or a read that is still out (it releases it itself).
-    busy = false; if (!refreshing) loading(false);
     if (refreshButton) { refreshButton.disabled = false; refreshButton.removeAttribute('title'); }
-    if (refocus && !refreshing) page.querySelector(refocus)?.focus();
+    // In a session that is over, it releases and says nothing (endSession did): only its note goes, once it is known what became of it.
+    if (session !== began) { if (sent && unsettled !== sent) strikeOut(); }
+    else {
+      // "Saving…" left over (no words said yet) goes; a refusal said after a newer read's redraw keeps it until then.
+      if (toast.dataset.saving && !staleAfterRedraw) hideToast();
+      // The page is released by whichever finishes last: this write, or a read that is still out (it releases it itself).
+      busy = false; if (!unsettled) strikeOut();   // its result is known and said
+      if (!refreshing) loading(false);
+      // The control named for it, then the one used; after a change that opened another page, its heading.
+      if (!refreshing) {
+        const c = refocus && page.querySelector(refocus);
+        if (c) { c.focus({preventScroll: true}); handed = c; }
+        else if (go && saved) { const h = page.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } }
+        placeToast();
+      }
+      if (noted) showNotes();
+    }
   }
+}
+// What became of a write whose answer was lost, asked while the page is read (`version`: the account's now). Nothing has
+// changed since it was sent: it was not saved, and it waits for the person to try again. Something has: the same request,
+// sent once more, returns its stored result if it was saved, and is refused as stale if it never arrived.
+async function settle(version) {
+  const sent = unsettled; sent.outcome = null;
+  // Nothing has changed since it was sent: it was not saved. After a reload that says nothing, as the first may still be on
+  // its way; the same request is sent once more, whichever arrives first, and it is made once.
+  if (!sent.reloaded && sameVersion(version, sent.payload.expected_version)) return null;
+  try { sent.result = await call(sent.tool, sent.payload); sent.outcome = 'saved'; }
+  catch (error) {
+    if (['session_expired', 'link_invalid'].includes(error.code)) throw error;
+    if (error.code === 'overtaken') { sent.reloaded = true; throw error; }   // the next session settles it, if it is the same run's
+    if (error.code === 'connection_lost') { sent.outcome = 'unknown'; return null; }
+    sent.outcome = 'refused'; sent.error = error;
+  }
+  if (unsettled === sent) unsettled = null;
+  if (sent.outcome === 'saved') {
+    typedThen = sent.typed;
+    try { sent.text = told(sent.done, sent.result); tidy(sent); } finally { typedThen = null; }
+  }
+  return sent;
 }
 function confirmDialog({title, text, ok, okClass = 'danger'}) {
   return new Promise(resolve => {
@@ -1032,7 +1456,7 @@ function confirmDialog({title, text, ok, okClass = 'danger'}) {
         el('button', {type: 'submit', value: 'ok', class: 'btn ' + okClass, 'data-action': 'dialog-ok', 'data-write': '', ...(busy ? {disabled: ''} : {})}, ok))));
     dialog.onclose = () => resolve(dialog.returnValue === 'ok');
     dialog.returnValue = '';
-    dialog.showModal();
+    openDialog();
   });
 }
 const button = (text, attrs, onclick) => el('button', {type: 'button', class: 'btn', 'data-write': '', ...attrs, onclick}, text);
@@ -1042,7 +1466,15 @@ const select = (name, options, value, attrs = {}) => {
   s.value = value ?? options[0]?.[0] ?? '';
   return s;
 };
-const errorBox = () => el('div', {class: 'inline-error', role: 'alert'});
+// A menu or a tick box that saves as soon as it is changed: when the change was refused and the page not drawn again (a
+// busy Host, a lost connection), it goes back to the saved value, so it never shows a choice that was not saved.
+function savesOnChange(control, save) {
+  const key = control.type === 'checkbox' ? 'checked' : 'value';
+  let was = control[key];
+  control.onchange = async () => { const now = control[key]; if (await save()) was = now; else control[key] = was; };
+}
+// A form's place for its messages; `says` names it, so that a message still standing is put back when the page is drawn again.
+const errorBox = says => Object.assign(el('div', {class: 'inline-error', role: 'alert'}), {says});
 // Viewing rows (history, a child's history), newest first. A list read returns at most 500 rows and has no offset, so
 // past that each further read is bounded by the oldest row shown (`to` is exclusive: it is set one second later and
 // rows already shown are dropped). Returns the rows wanted and the total.
@@ -1092,10 +1524,14 @@ function videoCard(v, {reason, menu, progress, attrs = {}} = {}) {
         reason ? el('p', {class: 'reason', 'data-reason': ''}, reason) : null),
       menu || null));
 }
+// A video its channel removed stays in the lists that hold it (watch history, playlists, feedback, notifications, a child's
+// rows); its row says so in the words of its watch page and of a refusal, and its picture is dimmed.
+const removed = v => v?.status === 'deleted';
+const goneNote = v => removed(v) ? el('p', {class: 'gone', 'data-unavailable': ''}, MESSAGES.video_unavailable) : null;
 // A row (history, search results, a channel's videos): artwork on the left, text beside it, actions on the right.
 function videoRow(v, lines, actions, attrs = {}) {
-  return el('article', {class: 'row', 'data-video': v.video_id, ...attrs}, thumb(v, attrs.progress),
-    el('div', {}, el('h3', {}, link(['video', v.video_id], {}, v.title)), el('p', {}, link(['channel', v.channel_id], {}, v.channel_name)), ...lines.map(l => el('p', {}, ...[l].flat()))),
+  return el('article', {class: 'row', 'data-video': v.video_id, 'data-gone': removed(v) ? '' : null, ...attrs}, thumb(v, attrs.progress),
+    el('div', {}, el('h3', {}, link(['video', v.video_id], {}, v.title)), el('p', {}, link(['channel', v.channel_id], {}, v.channel_name)), goneNote(v), ...lines.map(l => el('p', {}, ...[l].flat()))),
     actions ? el('div', {class: 'acts'}, ...[actions].flat()) : null);
 }
 // A small menu behind ⋮, closed by any click elsewhere. Like YouTube's, it opens right under ⋮, or above it when the
@@ -1118,7 +1554,7 @@ function popupMenu(labelText, items) {
     const open = box.hidden;
     closeMenus();
     box.hidden = !open; btn.setAttribute('aria-expanded', String(open));
-    if (open) placePopup(wrap, box);
+    if (open) { placePopup(wrap, box); drawnAt = performance.now(); }
   }}, '⋮');
   const wrap = el('div', {class: 'menu-wrap'}, btn, box);
   return wrap;
@@ -1192,11 +1628,11 @@ async function showFeedback(r) {
   paint(r, el('h2', {class: 'title'}, 'Feedback'), readOnlyNote(),
     el('p', {class: 'muted'}, '“Not interested” and “Don’t recommend channel” choices you made from the feed. Deleting one lets the video or channel back into your feed.'),
     feedback.length ? el('div', {class: 'list'}, ...feedback.map(f => {
-      const box = errorBox();
+      const box = errorBox('feedback:' + f.feedback_id);
       const target = f.kind === 'not_interested' ? ['Not interested in ', f.video ? link(['video', f.video.video_id], {}, f.video.title) : 'a removed video', f.video ? ' · ' + f.video.channel_name : '']
         : ['Don’t recommend ', link(['channel', f.channel.channel_id], {}, f.channel.name)];
-      return el('div', {class: 'panel', 'data-feedback': f.feedback_id, 'data-kind': f.kind},
-        el('p', {}, ...target), el('p', {class: 'muted'}, 'Recorded ', agoEl(f.created_at)),
+      return el('div', {class: 'panel', 'data-feedback': f.feedback_id, 'data-kind': f.kind, 'data-gone': removed(f.video) ? '' : null},
+        el('p', {}, ...target), goneNote(f.video), el('p', {class: 'muted'}, 'Recorded ', agoEl(f.created_at)),
         writable() ? el('div', {class: 'form-actions'}, button('Delete', {class: 'btn danger', 'data-action': 'delete-feedback'}, async () => {
           if (await confirmDialog({title: 'Delete this feedback?', text: f.kind === 'not_interested' ? 'The video can appear in your feed again.' : f.channel.name + ' can appear in your feed again.', ok: 'Delete'}))
             write(T.deleteFeedback, {id: f.feedback_id}, {box, done: 'Feedback deleted.'});
@@ -1220,7 +1656,7 @@ async function searchRange(args, from, to) {
 }
 async function showSearch(r) {
   const q = r.args[0] || '', f = ['videos', 'channels'].includes(r.args[1]) ? r.args[1] : 'all', want = argInt(r.args[2], SEARCH_PAGE, 1000000, SEARCH_PAGE);
-  if (r.newAddress) searchBox.value = q;
+  if (r.newRecord) searchBox.value = q;
   // An empty search (#/search/, only spaces, or a bare #) lists nothing, as the search box refuses one.
   if (!q.trim() || q.trim() === '#') {
     paint(r, el('h2', {class: 'title'}, 'Search'), el('div', {'data-empty-search': ''}, empty('Search Kitewatch', 'Type a few words in the search box to find videos and channels.')));
@@ -1261,13 +1697,24 @@ async function showSearch(r) {
       showV && total > SEARCH_PAGE && videos.length >= total ? el('p', {class: 'muted', 'data-all-shown': ''}, 'All ' + plural(total, 'video') + ' shown.') : null,
       !showV && !showC ? empty('No channels match', 'Try other words, or show videos.') : null));
 }
+// Some descriptions were written in Markdown where they come from (PeerTube); the page shows them as plain text, never as
+// live links: a link as its words with its address after them in brackets (a link cut short at the end of a description,
+// "[Production…", as its words), **bold**, *emphasis* and a "* " list mark without their marks. Everything else stays as
+// written ([PRS], #tags, Sagittarius A*, snake_case, "- " lines). The records keep their text; only the page drops the marks.
+function plainText(text) {
+  return text.replace(/\[([^\]\n]*)\]\((https?:\/\/[^)\s]+)\)/g, (_, words, url) => !words.trim() || words === url ? url : words + ' (' + url + ')')
+    .replace(/\[([^\]\n]*…)$/, '$1')
+    .replace(/\*\*([^*\n]+?)\*\*/g, '$1')
+    .replace(/(^|[^\w*])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?![\w*])/gm, '$1$2')
+    .replace(/^\* /gm, '• ');
+}
 function searchRow(v) {
   return el('article', {class: 'srow', 'data-video': v.video_id}, thumb(v),
     el('div', {class: 'sinfo'},
       el('h3', {}, link(['video', v.video_id], {}, v.title)),
       el('p', {class: 'meta'}, levelText(v), ' · ', ...published(v)),
       el('p', {class: 'by'}, link(['channel', v.channel_id], {'aria-label': v.channel_name, tabindex: '-1'}, channelPic({channel_id: v.channel_id, name: v.channel_name})), link(['channel', v.channel_id], {}, v.channel_name)),
-      v.description ? el('p', {class: 'snip'}, v.description) : null,
+      v.description ? el('p', {class: 'snip'}, plainText(v.description)) : null,
       v.chapters?.length ? el('div', {class: 'chapstrip', 'data-chapter-strip': String(v.chapters.length)}, chapterPic(v, 0, 'strip'),
         el('strong', {}, plural(v.chapters.length, 'chapter')), el('span', {}, v.chapters.map(c => c.title).join(' | '))) : null));
 }
@@ -1276,9 +1723,9 @@ function searchRow(v) {
 function subscribeControls(c, box) {
   if (!writable()) return c.subscribed ? [el('span', {class: 'chip'}, 'Subscribed · notices: ' + NOTIFY[c.subscription.notify_level])] : [];
   if (!c.subscribed) return [button('Subscribe', {class: 'btn primary', 'data-action': 'subscribe'}, () => write(T.subscribe, {channel_id: c.channel_id, notify_level: 'personalized'},
-    {box, done: 'Subscribed to ' + c.name + '. Notices: Personalized.'}))];
+    {box, done: 'Subscribed to ' + c.name + '. Notices: Personalized.', focus: '[data-action=unsubscribe]'}))];
   const s = c.subscription, level = select('notify_level', Object.entries(NOTIFY), s.notify_level, {'aria-label': 'Notices from ' + c.name, 'data-write': ''});
-  level.onchange = () => write(T.updateSubscription, {id: s.subscription_id, patch: {notify_level: level.value}}, {box, done: 'Notices from ' + c.name + ': ' + NOTIFY[level.value] + '.'});
+  savesOnChange(level, () => write(T.updateSubscription, {id: s.subscription_id, patch: {notify_level: level.value}}, {box, done: 'Notices from ' + c.name + ': ' + NOTIFY[level.value] + '.'}));
   return [el('span', {class: 'chip'}, '🔔 ', level), unsubscribeButton(c.name, s.subscription_id, box)];
 }
 function unsubscribeButton(name, id, box) {
@@ -1308,7 +1755,7 @@ async function showChannel(r) {
   const range = (from, to) => part(channelRange(c.channel_id, from, to), error => { rangeError = error; return []; });
   const list = oldest ? (await range(Math.max(0, total - want), total)).reverse()
     : want <= 200 ? c.videos.slice(0, want) : [...c.videos, ...await range(200, Math.min(want, total))];
-  const box = errorBox();
+  const box = errorBox('channel');
   // The guide marks Subscriptions only for a channel the account subscribes to (only by the read that draws the page).
   stillLive(r);
   markNav(c.subscribed ? 'subscriptions' : null);
@@ -1342,50 +1789,94 @@ async function saveDialog(v) {
   try { ({playlists} = await readInPlace(page.querySelector('[data-action=save]')?.parentElement, () => call(T.playlists, {video_id: v.video_id}))); }
   catch (error) { if (here()) fail(error); return; }
   if (!here()) return;
-  const box = errorBox(), name = el('input', {name: 'name', maxlength: '150', placeholder: 'Playlist name', 'data-write': ''}), privacy = select('privacy', Object.entries(PRIVACY), 'private', {'data-write': ''});
+  const box = errorBox(), typed = 'save:' + v.video_id + ':',
+    name = draft(typed + 'name', el('input', {name: 'name', maxlength: '150', placeholder: 'Playlist name', 'data-write': ''})), privacy = draft(typed + 'privacy', select('privacy', Object.entries(PRIVACY), 'private', {'data-write': ''}));
+  // What the last tick saved, said in the dialog too: a tall dialog on a phone can cover the page's message.
+  const status = el('p', {class: 'muted', 'data-save-status': ''});
+  const backToSave = () => page.querySelector('[data-action=save]')?.focus();
+  // However it closes, the focus goes back to Save, which opened it; again once a change still out when it closed has drawn
+  // the page (Save is disabled, then replaced), unless the person has moved on.
+  const closedFocus = () => { const a = document.activeElement; if (here() && !dialog.open && (!a || a === document.body || dialog.contains(a))) backToSave(); };
+  const list = el('div', {class: 'save-list'});
+  const draw = playlists => list.replaceChildren(...playlists.map(p => {
+    const cb = el('input', {type: 'checkbox', 'data-write': '', 'data-playlist': p.playlist_id});
+    cb.checked = !!p.contains_video;
+    cb.onchange = () => toggle(p, cb.checked, cb);
+    return el('label', {}, cb, el('span', {}, p.name), el('small', {class: 'muted'}, PRIVACY[p.privacy]));
+  }));
   // A tick locks every choice of the dialog (its boxes, Create and its fields) with "Saving…" until the change is sent, so
   // a second tick cannot be made meanwhile; a box is never shown ticked unless that change was sent.
-  const lock = on => {
+  const lock = (on, words = 'Saving…') => {
     for (const c of dialog.querySelectorAll('[data-write]')) c.disabled = on;
-    const list = dialog.querySelector('.save-list');
     list.querySelector(':scope > [data-reading-label]')?.remove();
-    if (on) { list.dataset.reading = ''; list.prepend(el('p', {class: 'reading', role: 'status', 'data-reading-label': ''}, 'Saving…')); } else delete list.dataset.reading;
+    if (on) { list.dataset.reading = ''; list.prepend(el('p', {class: 'reading', role: 'status', 'data-reading-label': ''}, words)); } else delete list.dataset.reading;
   };
-  // The page stays busy from the tick until the change is sent (its read counts among the reads out, readInPlace), and on
-  // into the write, with no moment between them released.
+  // After any refusal the playlists are read again and the list is drawn from them (ticks, names, and which there are), so
+  // the dialog shows what is saved; what was typed below stays. Then the refusal is said in the dialog too (`since`: only a
+  // message shown since the change was sent counts), and never claims a current state that could not be read.
+  const refused = async (since, p) => {
+    const words = box.textContent || (toastSeq !== since && toast.dataset.code && !toast.hidden ? toastText.textContent : ''), code = box.dataset.code || toast.dataset.code;
+    lock(true, 'Loading…'); const last = readOut(); root.setAttribute('aria-busy', 'true');
+    let now = null;
+    try { ({playlists: now} = await call(T.playlists, {video_id: v.video_id})); } catch { /* said below */ }
+    finally { if (last() && !refreshing && !busy) root.setAttribute('aria-busy', 'false'); }
+    if (!dialog.open || !dialog.contains(list)) return;
+    if (now) draw(now);
+    lock(false);
+    const target = p ? list.querySelector('[data-playlist="' + p.playlist_id + '"]') || list.querySelector('input') : name, a = document.activeElement;
+    if (!a || a === document.body || a === dialog || a.disabled || a.matches('[data-write]')) target?.focus();
+    if (words) tell(box, !now ? (code === 'stale_version' ? MESSAGES.stale_lists : words + ' The playlists here may be out of date.')
+      : code === 'not_found' && p && !now.some(x => x.playlist_id === p.playlist_id) ? p.name + ' has been deleted, so it is no longer in the list.' : words, {code});
+  };
+  // A tick saves at once and the dialog stays open, as YouTube's does: the box shows the result, the dialog's status line
+  // and the page's message say what was saved, and a name typed under "+ Create new playlist" stays. After a refused change
+  // the boxes show what is saved (refused). The page stays busy from the tick until the change is sent (its read counts
+  // among the reads out, readInPlace), and on into the write, with no moment between them released.
   const toggle = async (p, on, cb) => {
-    lock(true); readsOut++; root.setAttribute('aria-busy', 'true');
-    let playlist;
+    const since = toastSeq;
+    box.textContent = ''; delete box.dataset.code; status.textContent = '';
+    lock(true); const last = readOut(); root.setAttribute('aria-busy', 'true');
+    let playlist, error;
     try { ({playlist} = await call(T.playlist, {playlist_id: p.playlist_id})); }
-    catch (error) { cb.checked = !on; lock(false); fail(error, box); return; }
-    finally { if (--readsOut === 0 && !refreshing && !busy && !playlist) root.setAttribute('aria-busy', 'false'); }
-    // Another change still being saved: nothing is sent, the box goes back, and the dialog stays open and says so.
-    if (busy) { cb.checked = !on; lock(false); fail(stillSaving(), box); return; }
+    catch (e) { error = e; }
+    finally { if (last() && !refreshing && !busy && !playlist) root.setAttribute('aria-busy', 'false'); }
+    // Another change still being saved: nothing is sent, and the dialog stays open and says so.
+    if (error || busy) { cb.checked = !on; fail(error || stillSaving(), box); if (dialog.open) await refused(since, p); return; }
     const ids = playlist.items.map(i => i.video.video_id), next = on ? [...ids, v.video_id] : ids.filter(id => id !== v.video_id);
-    dialog.close();
-    await write(T.updatePlaylist, {id: p.playlist_id, patch: {video_ids: next}}, {done: (on ? 'Saved to ' : 'Removed from ') + p.name + '.', focus: '[data-action=save]'});
+    const words = (on ? 'Saved to ' : 'Removed from ') + playlist.name + '.';
+    const saved = await write(T.updatePlaylist, {id: p.playlist_id, patch: {video_ids: next}}, {box, done: words});
+    if (!dialog.open) { closedFocus(); return; }   // closed meanwhile, by the person or by another page
+    if (!saved) { cb.checked = !on; await refused(since, p); return; }
+    tell(status, words);
+    lock(false); cb.focus();
   };
-  dialog.replaceChildren(el('form', {method: 'dialog', 'data-save-dialog': ''},
+  // "+ Create new playlist" is a form of its own, with Create as its button: Enter in the name creates the playlist, with
+  // Create's checks, and the dialog stays open when they refuse. Close is a plain button, so Enter in a field or on a box
+  // never presses it. The dialog closes once Kitewatch has made the playlist; a refused Create leaves it open with what was
+  // typed.
+  const create = async e => {
+    e.preventDefault();
+    if (noName(box, name)) return;
+    if (tooLong(box, name)) return;
+    const since = toastSeq;
+    if (busy) { fail(stillSaving(), box); await refused(since); return; }
+    status.textContent = '';
+    const words = 'Created ' + name.value.trim() + ' with this video.';
+    const made = await write(T.createPlaylist, {name: name.value.trim(), privacy: privacy.value, video_ids: [v.video_id]}, {box, forgets: [typed + 'name', typed + 'privacy', typed + 'open'], after: () => dialog.close(), done: words, focus: '[data-action=save]'});
+    if (!dialog.open) closedFocus(); else if (!made) await refused(since);
+  };
+  draw(playlists);
+  dialog.replaceChildren(el('div', {'data-save-dialog': ''},
     el('h2', {id: 'dialog-title'}, 'Save video to…'),
-    el('div', {class: 'save-list'}, ...playlists.map(p => {
-      const cb = el('input', {type: 'checkbox', 'data-write': '', 'data-playlist': p.playlist_id});
-      cb.checked = !!p.contains_video;
-      cb.onchange = () => toggle(p, cb.checked, cb);
-      return el('label', {}, cb, el('span', {}, p.name), el('small', {class: 'muted'}, PRIVACY[p.privacy]));
-    })),
-    el('details', {}, el('summary', {'aria-expanded': 'false'}, '+ Create new playlist'),
-      field('Name (required)', name), field('Privacy', privacy),
-      el('div', {class: 'form-actions'}, button('Create', {class: 'btn brand', 'data-action': 'create-playlist'}, () => {
-        if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
-        if (tooLong(box, name)) return;
-        if (busy) { fail(stillSaving(), box); return; }
-        dialog.close();
-        write(T.createPlaylist, {name: name.value.trim(), privacy: privacy.value, video_ids: [v.video_id]}, {done: 'Created ' + name.value.trim() + ' with this video.', focus: '[data-action=save]'});
-      }))),
-    box, el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'cancel', class: 'btn', 'data-action': 'dialog-cancel'}, 'Close'))));
+    list, status,
+    draftPanel(typed + 'open', el('details', {}, el('summary', {'aria-expanded': 'false'}, '+ Create new playlist'),
+      el('form', {'data-create-form': '', onsubmit: create}, field('Name (required)', name), field('Privacy', privacy),
+        el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn brand', 'data-write': '', 'data-action': 'create-playlist'}, 'Create'))))),
+    box, el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', 'data-action': 'dialog-cancel', onclick: () => { dialog.close('cancel'); backToSave(); }}, 'Close'))));
   // Opened while a change is still being saved: its choices wait, disabled, until that change is drawn.
   if (busy) for (const c of dialog.querySelectorAll('[data-write]')) c.disabled = true;
-  dialog.showModal();
+  dialog.onclose = () => { closeUntouched(); closedFocus(); };
+  openDialog();
 }
 // A moment of the video. There is no playback: a jump moves the position shown in the player bar, the current chapter
 // and the transcript's current line, and the position goes into the address (#/video/<id>/<seconds>), as YouTube's
@@ -1421,7 +1912,14 @@ function chapterList(v, at) {
     seekTo(v, c.start_s, {top: true, 'aria-label': 'Chapter ' + (i + 1) + ': ' + c.title + ', at ' + dur(c.start_s)},
       chapterPic(v, i, 'wide'), el('span', {class: 'at'}, dur(c.start_s)), el('span', {class: 't'}, c.title)))));
 }
-const openPanel = (v, tab) => restate(watchPath(v, {tab, q: tab === 'transcript' ? watch.q : ''}));
+const openPanel = async (v, tab) => {
+  await restate(watchPath(v, {tab, q: tab === 'transcript' ? watch.q : ''}));
+  // It is beside the player on a wide screen and far below on a phone: it comes on screen, under the top bar and the player.
+  const panel = page.querySelector('.transcript');
+  if (!panel || route().args[0] !== v.video_id) return;
+  const top = pageTop(), r = panel.getBoundingClientRect();
+  if (r.top < top || r.top > innerHeight - 240) { window.scrollBy({top: r.top - top - 8, behavior: 'instant'}); drawnAt = performance.now(); placeToast(); }
+};
 // "In this video": Chapters and Transcript tabs beside the player; the transcript's segments sit under their chapter headings.
 async function transcriptPanel(v, at) {
   const hasT = v.transcript === 'available', hasC = !!v.chapters?.length, upcoming = v.status === 'upcoming';
@@ -1439,8 +1937,13 @@ async function transcriptPanel(v, at) {
   // rest of the watch page stands.
   const t = q.length > QUERY_MAX ? {error: Object.assign(Error(MESSAGES.query_too_long), {code: 'query_too_long'})}
     : await part(call(T.transcript, q ? {video_id: v.video_id, query: q} : {video_id: v.video_id}), error => ({error}));
-  const input = el('input', {type: 'search', name: 'transcript-query', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Search transcript', 'aria-label': 'Search transcript', value: q.slice(0, QUERY_MAX)});
-  if (t.error) return section(el('div', {class: 'tbody'}, el('form', {class: 'tsearch', onsubmit: e => { e.preventDefault(); input.blur(); restate(watchPath(v, {tab: 'transcript', q: input.value.trim()})); }}, input,
+  // Words typed and not yet searched stay when the page is drawn again (another control's change, the 3-second check), as in
+  // the other search boxes. They belong to the search shown: searching or ✕ forgets them, and the box shows the address's words.
+  const typed = 'transcript:' + v.video_id + ':' + q;
+  const input = draft(typed, el('input', {type: 'search', name: 'transcript-query', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Search transcript', 'aria-label': 'Search transcript', value: q.slice(0, QUERY_MAX)}));
+  // The blur's change event keeps the words once more, so they are forgotten after it.
+  const find = e => { e.preventDefault(); input.blur(); forget(typed); restate(watchPath(v, {tab: 'transcript', q: input.value.trim()})); };
+  if (t.error) return section(el('div', {class: 'tbody'}, el('form', {class: 'tsearch', onsubmit: find}, input,
     el('button', {type: 'submit', class: 'icon', 'data-action': 'search-transcript', 'aria-label': 'Find in the transcript'}, '⌕')), el('div', {'data-transcript-error': t.error.code || 'error'}, partError(t.error, 'read the transcript'))));
   const items = [];
   let last;
@@ -1452,36 +1955,42 @@ async function transcriptPanel(v, at) {
       el('span', {class: 'at'}, dur(g.start_s)), el('span', {}, g.text)));
   }
   return section(el('div', {class: 'tbody'},
-    el('form', {class: 'tsearch', onsubmit: e => { e.preventDefault(); input.blur(); restate(watchPath(v, {tab: 'transcript', q: input.value.trim()})); }}, input,
+    el('form', {class: 'tsearch', onsubmit: find}, input,
       el('button', {type: 'submit', class: 'icon', 'data-action': 'search-transcript', 'aria-label': 'Find in the transcript'}, '⌕'),
-      q ? el('button', {type: 'button', class: 'icon', 'data-action': 'clear-transcript', 'aria-label': 'Clear the search', onclick: () => restate(watchPath(v, {q: ''}))}, '✕') : null),
+      q ? el('button', {type: 'button', class: 'icon', 'data-action': 'clear-transcript', 'aria-label': 'Clear the search', onclick: () => { forget(typed); restate(watchPath(v, {q: ''})); }}, '✕') : null),
     el('p', {class: 'muted count', 'data-count': ''}, q ? plural(t.segments.length, 'match', 'matches') + ' of ' + plural(t.segment_count, 'segment') : plural(t.segment_count, 'segment')),
     el('div', {class: 'segments'}, ...(items.length ? items : [el('p', {class: 'muted', 'data-no-match': ''}, 'No part of the transcript matches “' + q + '”.')]))));
 }
+// Words typed for a box that is gone once the page is drawn again (the video was removed, the comment it answers deleted)
+// stay readable: a note says that they were not posted, and why.
+const unsent = (key, why) => ui.drafts[key]?.trim() ? el('p', {class: 'changed', 'data-unsent': ''}, why + ' You typed: “' + ui.drafts[key] + '”') : null;
+let replyAgain = false;   // the watch page is being opened, not drawn again
 async function commentsSection(v) {
   // The first 50 threads, then 50 more at a time up to the read's limit of 200.
   const want = ui.comments?.video === v.video_id ? ui.comments.n : 50;
   const {comments, total} = await call(T.comments, {video_id: v.video_id, limit: want});
   // Each comment comes with its replies (comments.list), so the page reads nothing per thread.
   const threads = comments.map(c => c.replies || []);
-  const box = errorBox();
+  // A reply being written when the page was left is open again.
+  if (replyAgain) { ui.replyTo ??= comments.find(c => ui.drafts['reply:' + c.comment_id]?.trim())?.comment_id ?? null; replyAgain = false; }
+  const box = errorBox('comments');
   const one = (c, replies = []) => {
-    const rbox = errorBox(), open = ui.replyTo === c.comment_id;
+    const rbox = errorBox('comment:' + c.comment_id), open = ui.replyTo === c.comment_id;
     const acts = [];
     if (writable() && !c.parent_id) acts.push(el('button', {type: 'button', 'data-action': 'reply', onclick: () => { ui.replyTo = open ? null : c.comment_id; refresh(); }}, 'Reply'));
     if (writable() && c.own) acts.push(el('button', {type: 'button', 'data-write': '', 'data-action': 'delete-comment', onclick: async () => {
       const n = c.reply_count || 0;
       if (await confirmDialog({title: 'Delete your comment?', text: n ? 'Its ' + plural(n, 'reply', 'replies') + ' will be deleted with it.' : 'It has no replies. This cannot be undone.', ok: 'Delete'}))
         // The words count the replies Kitewatch removed (replies_removed), not the ones this page showed.
-        write(T.deleteComment, {id: c.comment_id}, {box: rbox, done: r => r.replies_removed ? 'Comment and ' + plural(r.replies_removed, 'reply', 'replies') + ' deleted.' : 'Comment deleted.'});
+        write(T.deleteComment, {id: c.comment_id}, {box: rbox, done: ['comment']});
     }}, 'Delete'));
     let replyForm = null;
     if (open) {
       const key = 'reply:' + c.comment_id;
       const text = draft(key, el('textarea', {name: 'reply', placeholder: 'Add a reply…', 'aria-label': 'Reply to ' + c.author.name, maxlength: '10000', 'data-write': ''}));
       replyForm = el('div', {class: 'comment-box'}, personPic(account.owner.name), el('form', {onsubmit: e => { e.preventDefault();
-        if (text.value.length > 10000) { rbox.textContent = MESSAGES.invalid_text; return; }
-        write(T.post, {video_id: v.video_id, text: text.value, parent_id: c.comment_id}, {box: rbox, then: async () => { ui.replyTo = null; forget(key); await refresh({keepStatus: true}); }, done: 'Reply posted.'}); }},
+        if (text.value.length > 10000) { tell(rbox, MESSAGES.invalid_text, {still: isStill(text, x => x.value.length > 10000)}); return; }
+        write(T.post, {video_id: v.video_id, text: text.value, parent_id: c.comment_id}, {box: rbox, forgets: [key], done: 'Reply posted.'}); }},
         text, el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', onclick: () => { ui.replyTo = null; forget(key); refresh(); }}, 'Cancel'),
           el('button', {type: 'submit', class: 'btn brand', 'data-write': '', 'data-action': 'post-reply'}, 'Reply'))));
     }
@@ -1494,11 +2003,15 @@ async function commentsSection(v) {
   };
   const key = 'comment:' + v.video_id;
   const text = draft(key, el('textarea', {name: 'comment', placeholder: 'Add a comment…', 'aria-label': 'Add a comment', maxlength: '10000', 'data-write': ''}));
+  const reply = ui.replyTo;
+  const lostReply = reply && !comments.some(c => c.comment_id === reply)
+    ? unsent('reply:' + reply, 'Your reply was not posted: the comment it answers ' + (total > comments.length ? 'is not among those shown.' : 'was deleted.'))
+    ?? el('p', {class: 'changed', 'data-unsent': ''}, 'The comment you were replying to ' + (total > comments.length ? 'is not among those shown.' : 'was deleted.')) : null;
   return el('section', {class: 'comments', 'data-comments': String(total)},
-    el('h3', {}, plural(total, 'Comment')),
+    el('h3', {}, plural(total, 'Comment')), lostReply,
     writable() && v.status === 'available' ? el('div', {class: 'comment-box'}, personPic(account.owner.name), el('form', {onsubmit: e => { e.preventDefault();
-      if (text.value.length > 10000) { box.textContent = MESSAGES.invalid_text; return; }
-      write(T.post, {video_id: v.video_id, text: text.value}, {box, then: async () => { forget(key); await refresh({keepStatus: true}); }, done: 'Comment posted.'}); }},
+      if (text.value.length > 10000) { tell(box, MESSAGES.invalid_text, {still: isStill(text, x => x.value.length > 10000)}); return; }
+      write(T.post, {video_id: v.video_id, text: text.value}, {box, forgets: [key], done: 'Comment posted.'}); }},
       text, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn brand', 'data-write': '', 'data-action': 'post-comment'}, 'Comment')))) : null,
     box, ...comments.map((c, i) => one(c, threads[i])),
     comments.length ? null : el('p', {class: 'muted', 'data-no-comments': ''}, 'No comments yet.'),
@@ -1540,7 +2053,7 @@ async function showVideo(r) {
   watch = {t: at, tab: tabArg, q: tabArg === 'transcript' ? (r.args[3] || '').trim() : ''};
   const state = gone ? 'No longer available' : v.status === 'upcoming' ? 'Premieres ' + when(v.premiere_at) : null;
   const [side, comments, chan] = await Promise.all([gone ? null : transcriptPanel(v, at),
-    gone ? null : part(commentsSection(v), error => el('section', {class: 'comments', 'data-comments-error': error.code || 'error'}, el('h3', {}, 'Comments'), partError(error, 'read the comments'))),
+    gone ? el('div', {}, unsent('comment:' + v.video_id, 'Your comment was not posted: the video is no longer available.'), unsent('reply:' + ui.replyTo, 'Your reply was not posted: the video is no longer available.')) : part(commentsSection(v), error => el('section', {class: 'comments', 'data-comments-error': error.code || 'error'}, el('h3', {}, 'Comments'), partError(error, 'read the comments'))),
     part(call(T.channel, {channel_id: v.channel_id, limit: 7}).then(x => x.channel), error => ({error}))]);
   // The channel's read gives the video count, the subscribe controls and "More from": when it fails, the channel line keeps
   // the video's own channel name and says so in place of the controls, and the rest of the watch page stands.
@@ -1548,7 +2061,8 @@ async function showVideo(r) {
   // "More from this channel": under the transcript on a wide screen, and after the description on a phone (one copy shows at a time).
   const moreFrom = cls => more.length ? el('section', {class: 'more-from ' + cls}, el('h3', {class: 'section-head'}, 'More from ' + v.channel_name),
     el('div', {class: 'grid', 'data-more-from': v.channel_id}, ...more.map(x => videoCard(x)))) : null;
-  const box = errorBox();
+  const box = errorBox('watch');
+  const keepLines = !r.acted && !!page.querySelector('.segments');   // drawn again by itself, the transcript stays where it was
   // Hashtags link to a search for the topic, as YouTube's hashtags link to the hashtag's page.
   const tags = v.topics.flatMap((t, i) => [i ? ' ' : null, link(['search', '#' + t], {'data-topic-link': ''}, '#' + topicName(t).toLowerCase().replace(/[^a-z0-9]+/g, ''))]);
   paint(r, readOnlyNote(),
@@ -1565,7 +2079,7 @@ async function showVideo(r) {
         el('div', {class: 'desc'},
           el('p', {class: 'first'}, el('strong', {}, gone ? 'Removed ' : v.status === 'upcoming' ? 'Premiere scheduled · ' : (v.kind === 'premiere' ? 'Premiered ' : 'Published '),
             gone && v.deleted_at ? timeEl(v.deleted_at) : published(v, true), ' · ', dur(v.duration_s), ' · ', levelText(v)), ' ', el('span', {class: 'tags'}, ...tags)),
-          v.description ? el('p', {}, v.description) : null,
+          v.description ? el('p', {}, plainText(v.description)) : null,
           v.chapters?.length ? el('section', {class: 'dsec'}, el('div', {class: 'dsec-head'}, el('h4', {}, 'Chapters'),
             gone ? null : el('button', {type: 'button', class: 'btn', 'data-action': 'view-all-chapters', onclick: () => openPanel(v, 'chapters')}, 'View all')), chapterList(v, at)) : null,
           v.transcript === 'available' ? el('section', {class: 'dsec'}, el('h4', {}, 'Transcript'), el('p', {class: 'muted'}, 'Follow along using the transcript.'),
@@ -1574,7 +2088,7 @@ async function showVideo(r) {
       el('div', {class: 'side'}, side, moreFrom('desk-more'))));
   // The transcript panel scrolls to the line at the position, as YouTube's does; the page itself does not move.
   const line = page.querySelector('.segments [aria-current]'), lines = line?.closest('.segments');
-  if (line && at) lines.scrollTop += line.getBoundingClientRect().top - lines.getBoundingClientRect().top - 8;
+  if (line && at && !keepLines) lines.scrollTop += line.getBoundingClientRect().top - lines.getBoundingClientRect().top - 8;
 }
 
 // ---------- Subscriptions: each channel with its date, a notice-level menu and Unsubscribe ----------
@@ -1583,11 +2097,11 @@ async function showSubscriptions(r) {
   paint(r, el('h2', {class: 'title'}, 'Subscriptions'), readOnlyNote(),
     el('p', {class: 'muted'}, 'Notices: All sends every new video; Personalized only from channels you watched at least twice in the last 30 days; None sends nothing.'),
     subscriptions.length ? el('div', {class: 'sub-list'}, ...subscriptions.map(s => {
-      const box = errorBox(), c = s.channel;
+      const box = errorBox('subscription:' + s.subscription_id), c = s.channel;
       let control = el('span', {class: 'chip'}, 'Notices: ' + NOTIFY[s.notify_level]);
       if (writable()) {
         control = select('notify_level', Object.entries(NOTIFY), s.notify_level, {'aria-label': 'Notices from ' + c.name, 'data-write': ''});
-        control.onchange = () => write(T.updateSubscription, {id: s.subscription_id, patch: {notify_level: control.value}}, {box, done: 'Notices from ' + c.name + ': ' + NOTIFY[control.value] + '.'});
+        savesOnChange(control, () => write(T.updateSubscription, {id: s.subscription_id, patch: {notify_level: control.value}}, {box, done: 'Notices from ' + c.name + ': ' + NOTIFY[control.value] + '.'}));
       }
       return el('div', {class: 'sub-row', 'data-subscription': s.subscription_id},
         link(['channel', c.channel_id], {'aria-label': c.name, tabindex: '-1'}, channelPic(c)),
@@ -1600,9 +2114,9 @@ async function showSubscriptions(r) {
 // A notification as YouTube's panel shows it: the channel's picture, the text, its age and the video's picture on the
 // right. The page and the bell's panel use the same row; the panel's rows are marked data-panel-notice.
 function noticeRow(n, inPanel = false) {
-  return el('div', {class: 'notice', [inPanel ? 'data-panel-notice' : 'data-notice']: n.notice_id, 'data-kind': n.kind},
+  return el('div', {class: 'notice', [inPanel ? 'data-panel-notice' : 'data-notice']: n.notice_id, 'data-kind': n.kind, 'data-gone': removed(n.video) ? '' : null},
     n.channel ? channelPic(n.channel) : el('span', {class: 'avatar'}, el('span', {class: 'ph', role: 'img', 'aria-label': 'Kitewatch'})),
-    el('div', {class: 'ntext'}, el('p', {}, n.video ? link(['video', n.video.video_id], {}, n.text) : n.text),
+    el('div', {class: 'ntext'}, el('p', {}, n.video ? link(['video', n.video.video_id], {}, n.text) : n.text), goneNote(n.video),
       el('div', {class: 'when'}, n.kind === 'comment_reply' ? 'Reply · ' : n.video?.kind === 'premiere' ? 'Premiere · ' : 'New video · ', agoEl(n.created_at))),
     n.video ? link(['video', n.video.video_id], {class: 'nthumb', tabindex: '-1', 'aria-label': n.video.title}, videoPic(n.video, 160, 90)) : null);
 }
@@ -1621,9 +2135,9 @@ async function showHistory(r) {
   const {rows, total} = await viewingRows(T.history, {}, argInt(r.args[0], PAGE, 100000, PAGE));
   const days = new Map();
   for (const row of rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
-  const box = errorBox(), w = writable();
+  const box = errorBox('history'), w = writable();
   const rowEl = row => {
-    const v = row.video, rbox = errorBox();
+    const v = row.video, rbox = errorBox('row:' + row.row_id);
     return el('div', {'data-row': row.row_id}, videoRow(v, [
       [el('span', {'aria-hidden': 'true'}, (DEVICE_ICON[row.device.kind] || '•') + ' '), row.device.name, ' · ', timeEl(row.watched_at)],
       ['Watched ' + dur(row.watched_s) + ' of ' + dur(v.duration_s) + ' (' + pct(row.progress) + '%)'],
@@ -1636,41 +2150,47 @@ async function showHistory(r) {
   const paused = account.history_paused;
   const autoDelete = select('auto_delete_months', [['3', 'After 3 months'], ['18', 'After 18 months'], ['36', 'After 36 months'], ['off', 'Don’t auto-delete']],
     account.auto_delete_months == null ? 'off' : String(account.auto_delete_months), {'aria-label': 'Auto-delete watch history', 'data-write': ''});
-  autoDelete.onchange = () => write(T.updateAccount, {id: account.account_id, patch: {auto_delete_months: autoDelete.value === 'off' ? null : Number(autoDelete.value)}},
-    {box, done: r => autoDelete.value === 'off' ? 'Watch history is kept until you delete it.' : 'Rows older than ' + autoDelete.value + ' months are deleted' + (r.removed_count ? ' (' + plural(r.removed_count, 'row') + ' removed now).' : '.')});
+  savesOnChange(autoDelete, () => write(T.updateAccount, {id: account.account_id, patch: {auto_delete_months: autoDelete.value === 'off' ? null : Number(autoDelete.value)}},
+    {box, done: ['months', autoDelete.value]}));
   // The pickers take whole days from 1 January 2000 to today in the account zone. A day outside them (typed, or set any
   // other way) gets Kitewatch's own words before any read: Preview submits no form, so the browser's own check never runs.
   const today = zdate(new Date(clockNow).toISOString()), dayOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= FIRST_DAY && d <= today;
   const from = el('input', {type: 'date', name: 'from', min: FIRST_DAY, max: today, 'data-write': ''}), to = el('input', {type: 'date', name: 'to', min: FIRST_DAY, max: today, 'data-write': ''});
   if (ui.range) { from.value = ui.range.from; to.value = ui.range.to; }
   draft('range:from', from); draft('range:to', to);
-  const preview = el('div', {'data-range-preview': ''}), rangeBox = errorBox();
+  const preview = el('div', {'data-range-preview': ''}), rangeBox = errorBox('range');
   // Whole days in the account zone: from the start of the first day to the start of the day after the last.
   const nextDay = d => new Date(Date.parse(d + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
   const readRange = () => { const a = instantOf(from.value + 'T00:00'), b = to.value ? instantOf(nextDay(to.value) + 'T00:00') : null; return a == null || b == null ? null : {from: zonedIso(a), to: zonedIso(b)}; };
-  const previews = latest();
-  const previewRange = async () => {
-    const k = previews.next();
-    rangeBox.textContent = ''; delete rangeBox.dataset.code;
-    if (!from.value || !to.value) { clearPart(preview); preview.replaceChildren(); rangeBox.textContent = 'Pick both a first and a last day.'; return; }
-    if (!dayOk(from.value) || !dayOk(to.value)) { clearPart(preview); preview.replaceChildren(); rangeBox.textContent = 'Pick days from January 1, 2000 to today.'; rangeBox.dataset.code = 'out_of_bounds'; return; }
+  const previews = latest(), noDay = isStill(from, x => !x.value), noLast = isStill(to, x => !x.value);
+  const wrongDay = x => !!x.value && !(/^\d{4}-\d{2}-\d{2}$/.test(x.value) && x.value >= x.min && x.value <= x.max);
+  // `again`: the page shows it again by itself (drawn again), so it says nothing; a read that fails is said in its place.
+  const previewRange = async (again = false) => {
+    const k = previews.next(), refuse = (text, more) => { clearPart(preview); preview.replaceChildren(); if (!again) tell(rangeBox, text, more); };
+    const noDays = () => refuse('Pick both a first and a last day.', {still: () => noDay() || noLast()});
+    if (!again) { unsay(rangeBox); if (spoken?.x === rangeBox) spoken = null; }
+    for (const [day, name] of [[from, 'First day'], [to, 'Last day']]) if (day.validity.badInput) return refuse(name + ' isn’t complete: it needs a month, a day and a year.', {code: 'incomplete', still: isStill(day, x => x.validity.badInput)});
+    if (!from.value || !to.value) return noDays();
+    if (!dayOk(from.value) || !dayOk(to.value)) return refuse('Pick days from January 1, 2000 to today.', {code: 'out_of_bounds', still: () => isStill(from, wrongDay)() || isStill(to, wrongDay)()});
     const range = readRange();
-    if (!range) { clearPart(preview); preview.replaceChildren(); rangeBox.textContent = 'Pick both a first and a last day.'; return; }
+    if (!range) return noDays();
     ui.range = {from: from.value, to: to.value};
     try {
       // The preview shown before stays, dimmed, while the new one is read.
       const found = await readInPlace(preview, () => call(T.history, {from: range.from, to: range.to, limit: 5}));
       if (!previews.current(k) || !preview.isConnected) return;
-      say('Preview: ' + plural(found.total, 'row') + ' in that range.');
+      if (!again) say('Preview: ' + plural(found.total, 'row') + ' in that range.');
       preview.replaceChildren(...[el('p', {}, el('strong', {}, plural(found.total, 'row')), ' from ', timeEl(range.from), ' up to ', timeEl(range.to), '.'),
-        ...found.rows.map(x => el('p', {class: 'muted'}, '• ', x.video.title, ' · ', timeEl(x.watched_at))),
+        ...found.rows.map(x => el('div', {'data-preview-row': x.row_id, 'data-gone': removed(x.video) ? '' : null}, el('p', {class: 'muted'}, '• ', x.video.title, ' · ', timeEl(x.watched_at)), goneNote(x.video))),
         found.total > 5 ? el('p', {class: 'muted'}, '… and ' + (found.total - 5) + ' more.') : null,
         found.total ? button('Delete ' + plural(found.total, 'row'), {class: 'btn danger', 'data-action': 'delete-range'}, async () => {
           if (await confirmDialog({title: 'Delete ' + plural(found.total, 'row') + '?', text: 'Everything watched from ' + when(range.from) + ' to ' + when(range.to) + ' is removed from your watch history.', ok: 'Delete'}))
-            write(T.deleteRange, {id: account.account_id, ...range}, {box: rangeBox, then: async () => { ui.range = null; forget('range:from', 'range:to'); await refresh({keepStatus: true}); },
-              done: r => plural(r.deleted_count, 'row') + ' deleted.'});
+            write(T.deleteRange, {id: account.account_id, ...range}, {box: rangeBox, forgets: ['range:from', 'range:to'], done: ['range']});
         }) : null].filter(Boolean));
-    } catch (error) { if (previews.current(k) && preview.isConnected) fail(error, rangeBox); }
+    } catch (error) {
+      if (!previews.current(k) || !preview.isConnected) return;
+      if (again) preview.replaceChildren(partError(error, 'read the rows in that range')); else fail(error, rangeBox);
+    }
   };
   paint(r, el('h2', {class: 'title'}, 'Watch history'), readOnlyNote(),
     el('div', {class: 'with-side'},
@@ -1692,19 +2212,23 @@ async function showHistory(r) {
         w ? el('div', {class: 'panel', 'data-range': ''}, el('h3', {}, 'Delete a range'),
           el('p', {class: 'muted'}, 'Whole days, in ' + ZONE.replace(/_/g, ' ').replace('/', ' / ') + ' time.'),
           field('First day (required)', from), field('Last day (required)', to),
-          el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', 'data-action': 'preview-range', onclick: previewRange}, 'Preview')),
+          el('div', {class: 'form-actions'}, el('button', {type: 'button', class: 'btn', 'data-action': 'preview-range', onclick: () => previewRange()}, 'Preview')),
           rangeBox, preview) : null)));
   // The preview shown before comes back for the days it was made for; days changed since wait for Preview.
-  if (ui.range && w && from.value === ui.range.from && to.value === ui.range.to) await previewRange();
+  if (ui.range && w && from.value === ui.range.from && to.value === ui.range.to) await previewRange(true);
 }
 
 // ---------- Playlists: Watch Later first; a playlist page with its items in order ----------
+// A playlist's cover: its first video that its channel has not removed.
+const coverOf = p => p.items.find(i => !removed(i.video))?.video ?? null;
 async function showPlaylists(r) {
   const {playlists} = await call(T.playlists);
   const ordered = [...playlists].sort((a, b) => (b.system === 'watch_later') - (a.system === 'watch_later'));
-  // Each card shows its first video's picture, as YouTube's playlist cards do; playlists.list gives it (cover_video).
-  const covers = new Map(ordered.map(p => [p.playlist_id, p.cover_video]));
-  const box = errorBox(), name = draft('new:name', el('input', {name: 'name', maxlength: '150', 'data-write': ''})),
+  // Each card shows its first video's picture, as YouTube's playlist cards do; playlists.list gives it (cover_video). When
+  // that video was removed, and only then, the playlist is read for the first one still available (none: the empty cover).
+  const covers = new Map(await Promise.all(ordered.map(async p => [p.playlist_id, !removed(p.cover_video) ? p.cover_video
+    : can(T.playlist) ? await call(T.playlist, {playlist_id: p.playlist_id}).then(x => coverOf(x.playlist), () => null) : null])));
+  const box = errorBox('new'), name = draft('new:name', el('input', {name: 'name', maxlength: '150', 'data-write': ''})),
     desc = draft('new:description', el('input', {name: 'description', maxlength: '5000', 'data-write': ''})), privacy = draft('new:privacy', select('privacy', Object.entries(PRIVACY), 'private', {'data-write': ''}));
   paint(r, el('h2', {class: 'title'}, 'Playlists'), readOnlyNote(),
     el('div', {class: 'grid', 'data-playlists': ''}, ...ordered.map(p => el('article', {class: 'card', 'data-playlist': p.playlist_id, 'data-system': p.system || null},
@@ -1715,55 +2239,56 @@ async function showPlaylists(r) {
     writable() ? draftPanel('new:open', el('details', {class: 'panel section', 'data-new-playlist': ''}, el('summary', {'aria-expanded': 'false'}, '+ New playlist'),
       field('Name (required)', name), field('Description', desc), field('Privacy', privacy),
       el('div', {class: 'form-actions'}, button('Create', {class: 'btn brand', 'data-action': 'create-playlist'}, () => {
-        if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
+        if (noName(box, name)) return;
         if (tooLong(box, name, desc)) return;
         const words = 'Created ' + name.value.trim() + '.';
         write(T.createPlaylist, {name: name.value.trim(), description: desc.value, privacy: privacy.value},
-          {box, done: () => { forget('new:name', 'new:description', 'new:privacy', 'new:open'); return words; }, focus: '[data-new-playlist] > summary'});
+          {box, forgets: ['new:name', 'new:description', 'new:privacy', 'new:open'], done: words, focus: '[data-new-playlist] > summary'});
       })), box)) : null);
 }
 async function showPlaylist(r) {
   const {playlist: p} = await own(call(T.playlist, {playlist_id: r.args[0]}));
-  const box = errorBox(), w = writable(), wl = p.system === 'watch_later', ids = p.items.map(i => i.video.video_id);
+  const box = errorBox('playlist'), w = writable(), wl = p.system === 'watch_later', ids = p.items.map(i => i.video.video_id), cover = coverOf(p);
   const reorder = next => write(T.updatePlaylist, {id: p.playlist_id, patch: {video_ids: next}}, {box, done: 'Playlist order saved.'});
   const move = (i, d) => { const next = [...ids]; [next[i], next[i + d]] = [next[i + d], next[i]]; reorder(next); };
   let edit = null;
   if (w && !wl) {
     const k = 'edit:' + p.playlist_id + ':', keys = ['name', 'description', 'privacy', 'open'].map(x => k + x);
-    const name = draft(k + 'name', el('input', {name: 'name', maxlength: '150', value: p.name, 'data-write': ''})),
-      desc = draft(k + 'description', el('input', {name: 'description', maxlength: '5000', value: p.description, 'data-write': ''})),
-      privacy = draft(k + 'privacy', select('privacy', Object.entries(PRIVACY), p.privacy, {'data-write': ''}));
-    edit = draftPanel(k + 'open', el('details', {class: 'panel', 'data-edit-playlist': ''}, el('summary', {'aria-expanded': 'false'}, 'Edit details'), field('Name (required)', name), field('Description', desc), field('Privacy', privacy),
+    const name = recordDraft(k + 'name', el('input', {name: 'name', maxlength: '150', value: p.name, 'data-write': ''})),
+      desc = recordDraft(k + 'description', el('input', {name: 'description', maxlength: '5000', value: p.description, 'data-write': ''})),
+      privacy = recordDraft(k + 'privacy', select('privacy', Object.entries(PRIVACY), p.privacy, {'data-write': ''}));
+    edit = draftPanel(k + 'open', el('details', {class: 'panel', 'data-edit-playlist': ''}, el('summary', {'aria-expanded': 'false'}, 'Edit details'),
+      field('Name (required)', name), changedNote(name), field('Description', desc), changedNote(desc), field('Privacy', privacy), changedNote(privacy),
       el('div', {class: 'form-actions'},
         button('Delete playlist', {class: 'btn danger', 'data-action': 'delete-playlist'}, async () => {
           if (await confirmDialog({title: 'Delete ' + p.name + '?', text: 'The playlist and its list of ' + plural(p.item_count, 'video') + ' are deleted. The videos stay on Kitewatch.', ok: 'Delete'}))
-            write(T.deletePlaylist, {id: p.playlist_id}, {box, then: () => navigate(['playlists']), done: 'Deleted ' + p.name + '.'});
+            write(T.deletePlaylist, {id: p.playlist_id}, {box, go: ['playlists'], done: 'Deleted ' + p.name + '.'});
         }),
         button('Save', {class: 'btn brand', 'data-action': 'save-playlist'}, () => {
           const patch = {};
-          if (!name.value.trim()) { box.textContent = 'Give the playlist a name.'; return; }
+          if (noName(box, name)) return;
         if (tooLong(box, name, desc)) return;
           if (name.value.trim() !== p.name) patch.name = name.value.trim();
           if (desc.value !== p.description) patch.description = desc.value;
           if (privacy.value !== p.privacy) patch.privacy = privacy.value;
-          if (!Object.keys(patch).length) { box.textContent = 'Nothing changed.'; return; }
-          write(T.updatePlaylist, {id: p.playlist_id, patch}, {box, done: () => { forget(...keys); return 'Playlist details saved.'; }, focus: '[data-edit-playlist] > summary'});
+          if (!Object.keys(patch).length) { tell(box, 'Nothing changed.', {still: () => [name, desc, privacy].every(f => isStill(f, x => (f === name ? x.value.trim() : x.value) === stored.get(x))())}); return; }
+          write(T.updatePlaylist, {id: p.playlist_id, patch}, {box, forgets: keys, done: 'Playlist details saved.', focus: '[data-edit-playlist] > summary'});
         }))));
   }
   paint(r, readOnlyNote(),
     el('div', {class: 'pl-head', 'data-playlist-page': p.playlist_id, 'data-system': p.system || null},
-      el('div', {class: 'pl-card'}, p.items[0] && PICS.videos.has(p.items[0].video.video_id) ? el('img', {class: 'pl-bg', src: '/img/v/' + encodeURIComponent(p.items[0].video.video_id) + '.jpg', alt: '', 'aria-hidden': 'true'}) : null,
-        el('span', {class: 'thumb'}, p.items[0] ? videoPic(p.items[0].video) : img(null, p.name, 320, 180)),
+      el('div', {class: 'pl-card'}, cover && PICS.videos.has(cover.video_id) ? el('img', {class: 'pl-bg', src: '/img/v/' + encodeURIComponent(cover.video_id) + '.jpg', alt: '', 'aria-hidden': 'true'}) : null,
+        el('span', {class: 'thumb'}, cover ? videoPic(cover) : img(null, p.name, 320, 180)),
         el('h2', {}, p.name), el('p', {}, account.owner.name), el('p', {}, PRIVACY[p.privacy] + ' · ' + plural(p.item_count, 'video')),
         el('p', {}, 'Updated ', agoEl(p.updated_at)), p.description ? el('p', {}, p.description) : null,
         wl ? el('p', {class: 'muted', 'data-watch-later-note': ''}, 'Watch Later is private and cannot be renamed or deleted.') : null),
       el('div', {}, edit, box,
         p.items.length ? el('div', {class: 'list', 'data-items': String(p.items.length)}, ...p.items.map((it, i) => {
           const v = it.video;
-          return el('div', {class: 'pl-item', 'data-item': v.video_id},
+          return el('div', {class: 'pl-item', 'data-item': v.video_id, 'data-gone': removed(v) ? '' : null},
             el('span', {class: 'pos'}, String(it.position)), thumb(v),
             el('div', {}, el('h3', {}, link(['video', v.video_id], {}, v.title)), el('p', {class: 'muted'}, v.channel_name + ' · ' + dur(v.duration_s)),
-              el('p', {class: 'muted'}, 'Added ', agoEl(it.added_at))),
+              goneNote(v), el('p', {class: 'muted'}, 'Added ', agoEl(it.added_at))),
             w ? el('div', {class: 'acts'},
               el('button', {type: 'button', 'data-write': '', 'data-action': 'move-up', ...(i === 0 ? {'data-off': '', disabled: '', title: 'Already first'} : {}), onclick: () => move(i, -1)}, '↑ Move up'),
               el('button', {type: 'button', 'data-write': '', 'data-action': 'move-down', ...(i === ids.length - 1 ? {'data-off': '', disabled: '', title: 'Already last'} : {}), onclick: () => move(i, 1)}, '↓ Move down'),
@@ -1783,15 +2308,15 @@ async function showSupervision(r) {
     // The approve and block menus list the channels one search returns (at most 50); past that they say how many.
     part(viewingRows(T.childHistory, {supervised_id: supervisedId}, argInt(r.args[1], PAGE, 100000, PAGE)), error => ({rows: [], total: 0, error})),
     part(call(T.channels, {limit: 50}), error => ({channels: [], total: 0, error}))]);
-  const box = errorBox(), w = writable(), name = s.display_name;
+  const box = errorBox('supervision'), w = writable(), name = s.display_name;
   // drafted: the menu whose chosen channel this change adds, forgotten once it is saved.
-  const update = (patch, done, drafted) => write(T.updateSupervision, {id: s.supervised_id, patch}, {box, done: () => { if (drafted) forget(drafted); return done; }});
+  const update = (patch, done, drafted) => write(T.updateSupervision, {id: s.supervised_id, patch}, {box, forgets: drafted ? [drafted] : [], done});
   // A supervised account takes all, 9+ or 13+; Kitewatch refuses 18+ with invalid_level, so the menu does not offer it.
   const level = select('content_level', Object.entries(LEVEL).filter(([k]) => k !== '18+'), s.content_level, {'aria-label': 'Content level for ' + name, 'data-write': ''});
-  level.onchange = () => update({content_level: level.value}, name + ' now sees videos for ' + LEVEL[level.value].toLowerCase() + '.');
+  savesOnChange(level, () => update({content_level: level.value}, name + ' now sees videos for ' + LEVEL[level.value].toLowerCase() + '.'));
   const approvedOnly = el('input', {type: 'checkbox', name: 'approved_only', 'data-write': ''});
   approvedOnly.checked = s.approved_only;
-  approvedOnly.onchange = () => update({approved_only: approvedOnly.checked}, approvedOnly.checked ? name + ' now sees approved channels only.' : name + ' can see any channel her level allows.');
+  savesOnChange(approvedOnly, () => update({approved_only: approvedOnly.checked}, approvedOnly.checked ? name + ' now sees approved channels only.' : name + ' can see any channel her level allows.'));
   // Two channels can share a display name (a channel and its mirror); then the handle tells them apart, as on YouTube.
   const chanLabel = c => channels.filter(x => x.name === c.name).length > 1 && c.handle ? c.name + ' (' + c.handle + ')' : c.name;
   const chanName = id => {const c = channels.find(x => x.channel_id === id); return c ? chanLabel(c) : 'A channel';};
@@ -1800,11 +2325,18 @@ async function showSupervision(r) {
   // channels of both lists, so a blocked channel can be approved once it is unblocked, and the other way round.
   const adder = (text, ids, key, done, otherIds) => {
     const drafted = 'pick:' + s.supervised_id + ':' + key;
-    const pick = draft(drafted, select(key, [['', channelTotal > channels.length ? 'Choose a channel (' + channels.length + ' of ' + channelTotal + ' listed)…' : 'Choose a channel…'], ...others([...ids, ...otherIds])], '', {'aria-label': text, 'data-write': ''}));
-    return el('div', {class: 'form-actions'}, pick, button(text, {'data-action': key}, () => {
+    const offers = others([...ids, ...otherIds]), menu = select(key, [['', channelTotal > channels.length ? 'Choose a channel (' + channels.length + ' of ' + channelTotal + ' listed)…' : 'Choose a channel…'], ...offers], '', {'aria-label': text, 'data-write': ''});
+    // When the channels could not be read, the menu offers none: the choice waits for the read that lists them again.
+    const waiting = channelError ? {id: ui.drafts[drafted], label: ui.drafts[drafted + ':label']} : null;
+    const note = channelError ? null : goneNoteFor(drafted, menu, id => offers.some(([x]) => x === id),
+      id => s.approved_channel_ids.includes(id) ? 'is approved now, so it can’t be chosen here.' : s.blocked_channel_ids.includes(id) ? 'is blocked now, so it can’t be chosen here.' : 'is no longer in this menu.');
+    const pick = draft(drafted, menu);
+    if (waiting?.id) { ui.drafts[drafted] = waiting.id; ui.drafts[drafted + ':label'] = waiting.label; }
+    const form = el('div', {class: 'form-actions'}, pick, button(text, {'data-action': key}, () => {
       if (pick.value) update({[key]: [...ids, pick.value]}, done(chanName(pick.value)), drafted);
-      else { box.textContent = 'Choose a channel in the menu first.'; box.dataset.code = 'choose_channel'; }
+      else tell(box, 'Choose a channel in the menu first.', {code: 'choose_channel', still: isStill(pick, x => !x.value)});
     }));
+    return note ? el('div', {}, form, note) : form;
   };
   const tagList = (list, key, ids, verb, done) => el('div', {class: 'tag-list', ['data-' + key]: String(list.length)}, ...list.map(c => el('span', {class: 'chip'}, chanName(c.channel_id) === 'A channel' ? c.name : chanName(c.channel_id),
     c.since ? el('small', {class: 'muted'}, ' since ', timeEl(c.since)) : null,
@@ -1812,13 +2344,14 @@ async function showSupervision(r) {
   list.length ? null : el('span', {class: 'muted'}, 'None.'));
   // The visibility check and search as the child.
   const checkInput = draft('check:' + s.supervised_id, el('input', {type: 'search', name: 'check-query', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Find a video to check', 'aria-label': 'Find a video to check', value: ui.checkQuery || ''}));
-  const checkOut = el('div', {class: 'check-out', 'data-check': ''});
+  const checkOut = Object.assign(el('div', {class: 'check-out', 'data-check': ''}), {says: 'check'});
   const checks = latest();
   const runCheck = async (query = checkInput.value.trim()) => {
     const k = checks.next();
-    ui.checkQuery = query;
-    if (!query) { clearPart(checkOut); checkOut.replaceChildren(el('p', {class: 'muted', 'data-check-empty': ''}, 'Type a few words of a video’s title, then Check.')); return; }
-    if (query.length > QUERY_MAX) { clearPart(checkOut); checkOut.replaceChildren(el('p', {class: 'inline-error', 'data-check-error': 'query_too_long'}, MESSAGES.query_too_long)); return; }
+    ui.checkQuery = query && query.length <= QUERY_MAX ? query : '';   // only words that were checked are checked again
+    if (!query) { tellIn(checkOut, el('p', {class: 'muted', 'data-check-empty': ''}, 'Type a few words of a video’s title, then Check.'), {key: 'check', still: isStill(checkInput, x => !x.value.trim())}); return; }
+    if (query.length > QUERY_MAX) { tellIn(checkOut, el('p', {class: 'inline-error', 'data-check-error': 'query_too_long'}, MESSAGES.query_too_long), {key: 'check', still: isStill(checkInput, x => x.value.trim().length > QUERY_MAX)}); return; }
+    if (spoken?.key === 'check') spoken = null;   // its place is read anew
     // What the check showed before stays, dimmed, while the new one is read; an answer to an earlier Check is dropped.
     let answer;
     try {
@@ -1836,14 +2369,15 @@ async function showSupervision(r) {
       : [el('p', {class: 'muted'}, 'No video matches “' + query + '”.')]));
   };
   const asChild = draft('as-child:' + s.supervised_id, el('input', {type: 'search', name: 'as-child', 'data-lock': '', maxlength: String(QUERY_MAX), placeholder: 'Search as ' + name, 'aria-label': 'Search as ' + name, value: ui.childQuery || ''}));
-  const childOut = el('div', {'data-child-search': ''});
+  const childOut = Object.assign(el('div', {'data-child-search': ''}), {says: 'child'});
   const childSearches = latest();
   const runChildSearch = async (query = asChild.value.trim()) => {
     const k = childSearches.next();
     if (ui.childQuery !== query) ui.childLimit = 10;
-    ui.childQuery = query;
-    if (!query) { clearPart(childOut); childOut.replaceChildren(el('p', {class: 'muted', 'data-child-empty': ''}, 'Type a few words to search as ' + name + '.')); return; }
-    if (query.length > QUERY_MAX) { clearPart(childOut); childOut.replaceChildren(el('p', {class: 'inline-error', 'data-child-error': 'query_too_long'}, MESSAGES.query_too_long)); return; }
+    ui.childQuery = query && query.length <= QUERY_MAX ? query : '';
+    if (!query) { tellIn(childOut, el('p', {class: 'muted', 'data-child-empty': ''}, 'Type a few words to search as ' + name + '.'), {key: 'child', still: isStill(asChild, x => !x.value.trim())}); return; }
+    if (query.length > QUERY_MAX) { tellIn(childOut, el('p', {class: 'inline-error', 'data-child-error': 'query_too_long'}, MESSAGES.query_too_long), {key: 'child', still: isStill(asChild, x => x.value.trim().length > QUERY_MAX)}); return; }
+    if (spoken?.key === 'child') spoken = null;
     const want = ui.childLimit || 10;
     // Read as the child, in the search's own order (the videos with the words in their title first), ten more at a time to the end.
     // The results shown before (a first page, before Show more) stay, dimmed, while the next are read; an answer to an
@@ -1858,7 +2392,7 @@ async function showSupervision(r) {
         ? plural(total, 'video') + ' that ' + name + ' can see' + (total > shown.length ? '; showing ' + shown.length + '.' : '.')
         : 'No video that ' + name + ' can see matches “' + query + '”.'),
       ...shown.map(row),
-      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch(query).catch(error => childOut.replaceChildren(partError(error, 'search as ' + name))); }}, 'Show more')] : []));
+      ...(total > shown.length ? [el('button', {type: 'button', class: 'btn', 'data-action': 'more-child-search', onclick: () => { ui.childLimit = want + 10; runChildSearch(query).catch(error => tellIn(childOut, partError(error, 'search as ' + name))); }}, 'Show more')] : []));
   };
   const days = new Map();
   for (const row of hist.rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
@@ -1886,13 +2420,14 @@ async function showSupervision(r) {
         showMore(hist.rows.length, hist.total, 'more-child-history', n => ['supervision', index, n])),
       el('aside', {class: 'controls'},
         el('div', {class: 'panel'}, el('h3', {}, 'Can ' + name + ' watch it?'),
-          el('form', {onsubmit: e => { e.preventDefault(); runCheck().catch(error => checkOut.replaceChildren(partError(error, 'check that video'))); }}, checkInput, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'check'}, 'Check'))),
+          el('form', {onsubmit: e => { e.preventDefault(); runCheck().catch(error => tellIn(checkOut, partError(error, 'check that video'))); }}, checkInput, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'check'}, 'Check'))),
           checkOut),
         el('div', {class: 'panel'}, el('h3', {}, 'Search as ' + name),
-          el('form', {onsubmit: e => { e.preventDefault(); runChildSearch().catch(error => childOut.replaceChildren(partError(error, 'search as ' + name))); }}, asChild, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'child-search'}, 'Search'))),
+          el('form', {onsubmit: e => { e.preventDefault(); runChildSearch().catch(error => tellIn(childOut, partError(error, 'search as ' + name))); }}, asChild, el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'btn', 'data-action': 'child-search'}, 'Search'))),
           childOut))));
   // The check and the search as the child are parts of the page: a read that fails says so in its own box, the page stays.
-  // Drawn again, they show the answers to the words last checked and searched, whatever has been typed since.
+  // Drawn again, they show the answers to the words last checked and searched, whatever has been typed since; the person did
+  // not ask this time, so a read that fails takes no message away and does not scroll the page.
   if (ui.checkQuery) await runCheck(ui.checkQuery).catch(error => checkOut.replaceChildren(partError(error, 'check that video')));
   if (ui.childQuery) await runChildSearch(ui.childQuery).catch(error => childOut.replaceChildren(partError(error, 'search as ' + name)));
 }
@@ -1906,13 +2441,18 @@ const VIEWS = {home: showHome, feedback: showFeedback, search: showSearch, chann
 // A quiet render (from the shared-state poll) re-renders in place: it does not count as a render, scroll or show
 // the loading state; #app[data-syncs] counts them.
 let ticket = 0, renders = 0, syncs = 0, lastView = '', lastRecord = null, refreshing = 0;
-let searchFor = null;   // the address whose drawing last set the top bar's search box
+let handed = null;   // the control the page gave the focus back to, until the person touches it
+let searchFor = null;   // the page or record whose drawing last set the top bar's search box
 function rendered(quiet) {
   root.dataset.rendered = location.hash;
   syncTop();
-  if (quiet) { root.dataset.syncs = String(++syncs); return; }
+  if (quiet) { root.dataset.syncs = String(++syncs); giveFocus(); return; }
   root.dataset.renders = String(++renders);
-  if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
+  if (scrollNext) {
+    scrollNext = false; window.scrollTo({top: arriving?.y ?? 0, behavior: 'instant'});
+    if (arriving?.lines != null && page.querySelector('.segments')) page.querySelector('.segments').scrollTop = arriving.lines;
+    arriving = null;
+  }
 }
 // While another page or record loads, placeholders stand where its content will be, so the old page never shows
 // under the new address. A change of view state (rows shown, a position, a filter) keeps the page as it is.
@@ -1945,11 +2485,14 @@ const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: '
 // (a version kept from an earlier page would make a write after a change made elsewhere fail as stale, though the page
 // shows the change).
 let toolsKnown = false;
-async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) {
+async function refresh({keepStatus = false, quiet = false, fresh = false, settling = false} = {}) {
   const mine = ++ticket, r = route(), record = r.view + '/' + (RECORD_VIEWS.includes(r.view) ? r.args[0] || '' : ''), shown = toastSeq;
   // This read draws the page only while it is the newest one and, for a quiet re-read, while no write has started since.
-  const writes = writesStarted;
-  r.live = () => mine === ticket && (!quiet || writesStarted === writes);
+  const writes = writesStarted, began = session;
+  // Asked for by the person (Refresh, Show more, a sort), it takes away what was said before it, once it has drawn the page.
+  r.acted = !keepStatus; r.said = spoken;
+  // A quiet re-read also draws nothing while the page is in use: the field that took the focus meanwhile is being typed in.
+  r.live = () => mine === ticket && (!quiet || writesStarted === writes && !inUse());
   // A page already standing: the same record, drawn from reads that succeeded (no placeholders, Not found or error view).
   // A read of it that fails (Show more, a sort, a position, a panel, Refresh, the background check) leaves it as drawn,
   // under the address and version it was drawn with.
@@ -1957,7 +2500,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
   const drawn = {hash: root.dataset.rendered, version: pageVersion};
   // Another page: placeholders, and a tab title that is no longer the page before (the new page's own title once it is
   // drawn). The same page in another view state: it dims under the loading bar until the read has redrawn it.
-  if (!quiet && record !== lastRecord) { lastRecord = record; ui.drafts = {}; paint(null, skeleton()); document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
+  if (!quiet && record !== lastRecord) { lastRecord = record; keepTyped(); if (lost?.inPage) lost = null; replyAgain = true; if (!arriving) ui.replyTo = null; spoken = null; paint(null, skeleton()); if (lost?.inPage) lost = null; document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
   else if (!quiet) root.dataset.loading = 'view';
   refreshing++;
   if (!quiet) loading(true);
@@ -1966,19 +2509,40 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
     if (!toolsKnown) { tools = await discoverTools(); toolsKnown = true; }
     const [acc, subs] = await Promise.all([call(T.account), can(T.subscriptions) ? call(T.subscriptions).catch(() => null) : null]);
     if (mine !== ticket) return false;
+    stillLive(r);
+    // What the tab kept belongs to one run, one account and one loaded state: another one starts with nothing.
+    const whose = [runName, acc.account.account_id, acc.version.epoch].join(' ');
+    if (keptFor && keptFor !== whose) dropKept();
+    keptFor = whose;
+    if (unsettled && unsettled.whose !== whose) { unsettled = null; strikeOut(); }
+    // A write whose answer was lost: what became of it, before the page is drawn. The write that lost it says so itself
+    // (`settling`); any other read says it once the page shows it.
+    if (unsettled && (settling || !busy)) {
+      const first = unsettled.reloaded && unsettled.outcome === undefined, known = await settle(acc.version);
+      if (known && !settling) toSay = known;
+      else if (first && !settling && unsettled?.outcome === 'unknown') toSay = {outcome: 'refused', error: refusal('connection_lost', MESSAGES.still_unknown)};
+      if (mine !== ticket) return false;
+      if (known?.outcome === 'saved' && known.go && location.hash === known.at) {
+        pushEntry(known.go);
+        return await refresh({keepStatus: true, settling});
+      }
+      // Made only now, by this request: the account just read is older than the page to draw.
+      if (known?.outcome === 'saved' && !known.result.duplicate) return await refresh({keepStatus: true, settling});
+    }
     if (subs) guideSubs = subs.subscriptions;
-    account = acc.account; pageVersion = acc.version; clockNow = Date.parse(acc.virtual_now);
+    account = acc.account; r.version = acc.version; clockNow = Date.parse(acc.virtual_now);
     setZone(account.time_zone);
     if (r.view !== lastView) { ui.replyTo = null; ui.comments = null; if (r.view !== 'history') ui.range = null; lastView = r.view; }
+    if (arriving) Object.assign(ui, arriving.parts);
     renderHeader(r);
     // An address that is no page (#/nonsense) shows Not found, with no guide item marked, never a real page.
     const known = Object.hasOwn(VIEWS, r.view);
     root.dataset.view = known ? r.view : 'not-found';
     if (guideDefault) { guideDefault = false; setGuide(r.view !== 'video' && !ui.railHidden && !PHONE.matches, r.view); setSearch(false); }
-    // The search box shows the search page's words and is emptied on another page; drawn again at the same address, the
-    // page keeps the words typed in it.
-    r.newAddress = location.hash !== searchFor; searchFor = location.hash;
-    if (r.newAddress && r.view !== 'search') searchBox.value = '';
+    // The search box shows the search page's words and is emptied on another page; drawn again for the same page or record
+    // (another address of it too: a filter, Show more, a sort, a position or a tab), it keeps the words typed in it.
+    r.newRecord = record !== searchFor; searchFor = record;
+    if (r.newRecord && r.view !== 'search') searchBox.value = '';
     try {
       if (r.malformed) throw notFound('This address isn’t valid.');
       if (!known) throw notFound('Kitewatch has no such page.');
@@ -2004,6 +2568,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
     if (!keepStatus && toast.dataset.error && toastSeq === shown) hideToast();
     rendered(quiet);
     syncState(true);
+    if (toSay) { const x = toSay; toSay = null; if (!unsettled && !busy) strikeOut(); if (x.outcome === 'saved') say(x.text); else fail(x.error.code === 'stale_version' ? refusal('stale_version', MESSAGES.not_saved) : x.error); }
     // A write refused as stale while this read was out: said now that the page shows the current state.
     if (staleAfterRedraw) { const e = staleAfterRedraw; staleAfterRedraw = null;
       fail(page.querySelector('[data-not-found]') ? Object.assign(Error(MESSAGES.stale_gone), {code: 'stale_version'}) : e); }
@@ -2020,7 +2585,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
       // The page stays as drawn: its address and the version its writes send go back to those it was drawn with, so a
       // reload opens what is shown and the background check reads it again. The message says why it was not read again.
       pageVersion = drawn.version;
-      if (drawn.hash && location.hash !== drawn.hash) history.replaceState(null, '', drawn.hash);
+      if (drawn.hash && location.hash !== drawn.hash) history.replaceState(history.state, '', drawn.hash);
       if (quiet) { syncState(false); return false; }
       fail(error);
       root.dataset.kept = String(Number(root.dataset.kept || 0) + 1);
@@ -2035,14 +2600,14 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
     if (inPage) {
       // The tab says what the page says, never the title of the page before it (a page kept on screen keeps its own).
       document.title = (error.code === 'busy' ? 'Kitewatch is busy' : 'This page couldn’t load') + ' - Kitewatch';
-      lastRecord = null; paint(null, loadFailed(error, () => refresh({fresh: true})));
+      lastRecord = null; pageVersion = r.version ?? pageVersion; paint(null, loadFailed(error, () => refresh({fresh: true})));
       if (!account) renderNav(r, r.view === 'supervision');   // nothing read yet: the static guide, with this section marked
       else markNav(Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view);
     }
     return false;
   }
   // The page is released by whichever finishes last: this read, or a write that is still out (it releases it itself).
-  finally { refreshing--; if (mine === ticket) { if (!busy) loading(false); delete root.dataset.loading; } }
+  finally { if (session === began) refreshing--; if (mine === ticket) { if (!busy) loading(false); delete root.dataset.loading; } }
 }
 
 // ---------- shared state, kept as Lyra keeps it ----------
@@ -2053,29 +2618,39 @@ const POLL_MS = 3000;
 let polling = false, sessionExpired = false;   // false, or how the session ended: 'session_expired' or 'link_invalid'
 const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
 const olderVersion = (a, b) => !!a && !!b && (a.epoch < b.epoch || (a.epoch === b.epoch && a.revision < b.revision));
-function idle() {
+// In use: a dialog, a menu or a panel is open, a field is being typed in, or a day is half typed. A menu or a tick box that
+// only got its focus back from the page (handed) is not in use until the person touches it.
+function inUse() {
   const a = document.activeElement;
-  return !busy && !refreshing && !document.hidden && !dialog.open && bellPanel.hidden && !page.querySelector('.popup:not([hidden]), details[open]')
-    && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+  return dialog.open || !bellPanel.hidden || !!page.querySelector('.popup:not([hidden]), details[open]')
+    || !!a && a !== handed && (/^(TEXTAREA|SELECT)$/.test(a.tagName) || a.tagName === 'INPUT' && a.type !== 'checkbox')
+    || [...page.querySelectorAll('input[type=date]')].some(x => x.validity.badInput);
 }
+const idle = () => !busy && !refreshing && !document.hidden && !inUse();
 async function poll() {
   if (sessionExpired || polling || !pageVersion || !idle()) return;
   polling = true;
+  const began = session;
   try {
     const writes = writesStarted;
     const {version} = await call(T.account);
     // An answer older than the page's version, or overtaken by a write that started after it was asked, is ignored: the
     // page's version never moves backwards.
     if (writesStarted !== writes || olderVersion(version, pageVersion)) return;
-    if (!sameVersion(version, pageVersion) && idle()) await refresh({keepStatus: true, quiet: true});
+    if ((!sameVersion(version, pageVersion) || unsettled?.outcome === 'unknown') && idle()) await refresh({keepStatus: true, quiet: true});
     else syncState(true);
   } catch (error) {
+    if (error.code === 'overtaken') return;
     // An expired session or an old access link stops the check (request() set sessionExpired); the page says so once,
-    // calmly, and never that it tries again.
-    if (['session_expired', 'link_invalid'].includes(error.code)) { showToast(error.message, error.code); root.dataset.sync = 'stopped'; return; }
+    // calmly, and never that it tries again. A refusal still on screen stays; the person's next action then says it.
+    if (['session_expired', 'link_invalid'].includes(error.code)) {
+      root.dataset.sync = 'stopped';
+      if (toast.hidden || !toast.dataset.error || toast.dataset.code === 'sync_failed') showToast(error.message, error.code, true);
+      return;
+    }
     syncState(false);
   }
-  finally { polling = false; }
+  finally { if (session === began) polling = false; }
 }
 setInterval(poll, POLL_MS);
 window.addEventListener('focus', poll);
@@ -2086,8 +2661,9 @@ window.addEventListener('focus', poll);
 (async () => {
   try {
     const token = accessToken();
-    if (token) await openSession(token);
-    else ({csrf} = await request('/session'));
+    takeKept(); takeSent(); takeEntry();
+    // A link opened meanwhile takes over: its own session is read there.
+    await (token ? openSession(token) : request('/session').then(x => { csrf = x.csrf; })).catch(error => { if (error.code !== 'overtaken') throw error; });
     renderNav(route(), route().view === 'supervision');   // the static guide, before any other read
     await loadPictures();
     await refresh({fresh: true});
