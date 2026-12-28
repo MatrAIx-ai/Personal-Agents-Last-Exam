@@ -29,7 +29,7 @@ Collected sources (dataset.json): cms-doctors-and-clinicians (2026-12-14), cms-f
 - fixtures/profiles/diabetes.json: 2026-11-18T09:00:00-08:00
 - fixtures/profiles/fracture.json: 2026-11-18T09:00:00-08:00
 
-## Examples: the saved original page (names masked) beside the stored record, one picture each
+## Examples: the saved page with personal data redacted beside the stored record
 
 - providers: prov-pemberton-oyelowo, prov-novakova, prov-vanterpool
 
