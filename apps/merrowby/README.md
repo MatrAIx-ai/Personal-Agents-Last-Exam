@@ -8,11 +8,11 @@ All records are synthetic. Every applicant, street, town, card number and email 
 
 ## Status
 
-Version 1 builds the approved plan: the 23 Agent tools, the seven Infra events with their selection rules, the exported rule functions with table tests at every boundary, the eight notice types delivered to the real Mail App through Infra's router, files read from the real Mail and Files Apps and attached to an application, the fifteen GUI pages served by the shared Web Host with browser tests and ordered screenshot sequences, the evaluation dataset of 24 accounts with its coverage report, and the [evidence index](evidence/README.md).
+Version 1 builds the approved plan: the 23 Agent tools, the seven Infra events with their selection rules, the exported rule functions with table tests at every boundary, the eight notice types delivered to the real Mail App through Infra's router, files read from the real Mail and Files Apps and attached to an application, the fifteen GUI pages served by the shared Web Host with browser tests, ordered screenshot sequences and a layout comparison with the State Department's pages, the evaluation dataset of 24 accounts with its coverage report, and the [evidence index](evidence/README.md).
 
-Not yet done, and named in the evidence index:
+Known gaps, named in the evidence index:
 
-- The layout comparison against the State Department's pages has not been run. The author saves the public reference pages herself, and the comparison needs the Python `playwright` package, which is not installed here.
+- The layout comparison against the State Department's pages passes at the pass mark only (average 0.5001 over ten pairs); it was measured on the live pages at the author's Chrome window size rather than at the planned 1440 by 900. See [evidence/layout/README.md](evidence/layout/README.md).
 - Applicant photos are illustrated synthetic portraits rather than the real CC0 portraits the plan names; downloading those waits for the author's approval.
 - Three published rules differ in kind from the plan and the plan's workflows are kept (see "Rule values and their sources").
 - The dataset's shipment, carrier-scan and notice counts are below the plan's figures, which conflict with its own document count and with the approved carrier event; [data/evaluation/README.md](data/evaluation/README.md) gives the counts and the reasons.
