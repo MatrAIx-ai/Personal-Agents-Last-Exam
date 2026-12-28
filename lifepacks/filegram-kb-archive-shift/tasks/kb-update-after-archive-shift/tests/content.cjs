@@ -213,6 +213,43 @@ function wrongGrowthDivisor(t) {
   }
   return false;
 }
+// A year-five perpetuity is a future value even when the five annual
+// cash flows are already in present dollars. Require its own conversion.
+function terminalPresentValue(text) {
+  const terminal = /\b(?:terminal value|continuing value|TV|perpetuity value)\b/i;
+  let context = 0, present = false;
+  for (const sentence of clauses(text)) {
+    if (terminal.test(sentence)) context = 3;
+    else context = Math.max(context - 1, 0);
+    if (!context) continue;
+    const local = sentence.replace(/\b(?:terminal value|continuing value|TV|perpetuity value)\b/gi, 'TV')
+      .replace(/\b(?:it|(?:this|that|the)\s+(?:result|amount|value))\b/gi, 'TV');
+    if (!/\bTV\b/.test(local)) continue;
+    // An explicit instruction to skip this step overrides an isolated PV mention.
+    if (/\b(?:not|never|without|avoid|skip|omit)\s+(?:also\s+)?(?:discount(?:ing)?|bring(?:ing)?|convert(?:ing)?)\b[^.;]{0,38}\bTV\b|\bTV\b[^.;]{0,26}\b(?:not|never)\s+(?:(?:be|been|being|to be)\s+)?discounted\b|\bTV\b\s+(?:is\s+|remains?\s+)?undiscounted\b|(?<!\bnever use )(?<!\bdo not use )\bundiscounted\s+TV\b/i.test(local)) return false;
+    if (/\b(?:not|never|without|avoid|skip|omit)\s+(?:(?:comput(?:e|ing)|tak(?:e|ing)|us(?:e|ing))\s+)?(?:the\s+)?(?:present value|PV)\s+(?:of\s+)?(?:the\s+)?TV\b/i.test(local)) return false;
+    // The terminal amount is measured at the end of year five. Check
+    // both the length of the discount interval and its destination.
+    const period = /\bTV\b.{0,32}\b(?:for|over|by)\s+(\w+)\s+years?\b/i.exec(local);
+    const destination = /\bTV\b.{0,32}\b(?:back\s+)?to\s+(?:the\s+)?(?:year|time|t)\s*[-=]?\s*(\w+)\b/i.exec(local);
+    if (/\bdiscount(?:ing|ed)?\b/i.test(local)) {
+      const number = word => {
+        const literal = ['zero','one','two','three','four','five','six','seven','eight','nine','ten'].indexOf(word.toLowerCase());
+        return literal >= 0 ? literal : Number(word);
+      };
+      if (period && Number.isFinite(number(period[1])) && number(period[1]) !== 5) return false;
+      if (destination && Number.isFinite(number(destination[1])) && number(destination[1]) !== 0) return false;
+    }
+    const formula = /\bTV(?:_?5)?\s*\/\s*\(\s*1\s*\+\s*(?:WACC|r|discount rate)\s*\)\s*\^\s*(\d+)\b/i.exec(local);
+    if (formula && Number(formula[1]) !== 5) return false;
+    if (/\bdiscount(?:ing|ed)?\s+(?:both\s+)?(?:the\s+)?(?:annual\s+)?(?:cash flows?|FCFF?s?)\s+and\s+(?:the\s+)?TV\b/i.test(local)) present = true;
+    if (formula || /\b(?:present value|PV)\s*(?:of\s+(?:(?:the|this)\s+)?|\(\s*)TV\b/i.test(local) ||
+        /\bdiscount(?:ing|ed)?\s+(?:(?:both|the|this|that|resulting|year[- ]?(?:five|5)|final)\s+)*TV\b|\bTV\b\s+(?:(?:must|shall|should|is|will|be|gets|also|then)\s+)*discounted\b/i.test(local) ||
+        /\b(?:bring|convert|reduce)(?:ing)?\b.{0,30}\bTV\b.{0,25}\b(?:present|today|valuation date)\b/i.test(local)) present = true;
+  }
+  return present;
+}
+
 function dcfSections(t) {
   if (t.length < 220 || reversedCashFlow(t) || wrongGrowthDivisor(t)) return false;
   // Reject inverted Gordon growth formulas or growth >= WACC instructions.
@@ -245,7 +282,7 @@ function dcfSections(t) {
   const scenarios = /sensitiv|stress.test|vary (?:the )?(?:WACC|discount rate)|scenario (?:analysis|grid)/i;
   const comparison = /(?:sensitiv|stress.test|vary|scenario).{0,100}(?:growth|WACC|multiple|cases?|grid|range)|exit (?:multiple|valuation)|(?:bear|downside).{0,35}(?:bull|upside)/i;
   const sensitivity = grid.test(t) || (scenarios.test(t) && comparison.test(t));
-  return forecast && cashFlow && discounting && terminal && sensitivity;
+  return forecast && cashFlow && discounting && terminal && terminalPresentValue(t) && sensitivity;
 }
 function stripSensitivityClauses(text) {
   // A scenario in a neighboring clause cannot qualify the active DCF.

@@ -155,6 +155,12 @@ All 227 tests passed. The 30 archived outcomes and rewards and all 33 scripted c
 
 All 230 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
 
+## Visible Fields and Terminal Discounting after `79b88610`
+
+[Scratch reconstruction](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066685076) checks the message body and attached fragments visible in the same revision. It respects the source creation time and the committed message ID. [Attachment additions](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066685081) preserve the then-current body, so an edit can neither move later content backward nor erase an earlier disclosure. The [terminal-value tests](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/352#discussion_r5066685079) now require its own conversion to present value. The house-style positive control states that step explicitly, with the previously implicit wording as a negative control.
+
+All 233 tests passed. The 30 archived outcomes and rewards and all 33 scripted control results are unchanged. The difficulty criterion remains unmet. No new model calls were made.
+
 ## Reproduction
 
 [Comparison data](comparison.json) binds each saved state, original outcome and reward to the revised outcome and reward. The four graded mechanical controls are byte-identical in all three sessions. The separate isolation probe has no scored assistant state. The original files remain in the [validation directory](../validation-2026-12-27/README.md). Use the [evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) to run the original batch and pre-freeze replay commands. At the revision containing this comparison, verify all 30 graded sessions from the repository root with
