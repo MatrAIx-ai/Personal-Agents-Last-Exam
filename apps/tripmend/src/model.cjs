@@ -49,7 +49,7 @@ function validateSeed(ctx, data) {
   const layers = data.policies.flatMap(p => p.layers), documents = [...data.policies, ...data.claims].flatMap(x => x.documents);
   unique(data.policies, 'policy');
   unique(layers, 'cost layer');
-  unique(data.policies.flatMap(p => p.disruptions), 'disruption');
+  unique(data.disruptions, 'disruption');
   unique(documents, 'document');
   for (const p of data.policies) {
     const where = 'Policy ' + p.id, plan = r.plans[p.plan], bought = rules.purchaseDate(p, zone), departs = time.startOfDate(p.departure_date, zone);
@@ -94,14 +94,19 @@ function validateSeed(ctx, data) {
       }
       if (!rules.within(p.cancelled_at, bought, r.free_look_days, zone) || ms(p.cancelled_at) >= departs) bad(where + ' was cancelled outside the free-look period.');
     } else if (refunds.length) bad(where + ' has a refund but was not cancelled.');
-    for (const x of p.disruptions) {
-      if (ms(x.ends_at) <= ms(x.starts_at) || ms(x.starts_at) < departs || ms(x.starts_at) >= time.endOfDate(p.return_date, zone)) {
-        bad(where + ' disruption ' + x.id + ' does not start during the trip, or ends before it starts.');
-      }
-      past(x.reported_at, where + ' disruption ' + x.id);
+    for (const x of rules.linkedDisruptions(data, p.id)) {
+      if (ms(x.starts_at) < departs || ms(x.starts_at) >= time.endOfDate(p.return_date, zone)) bad(where + ' disruption ' + x.id + ' does not start during the trip.');
     }
     for (const doc of p.documents) ordered(p.purchased_at, doc.issued_at, where + ' document ' + doc.id);
     history(p.history, p.purchased_at, where);
+  }
+
+  // Verified disruptions: stored once, linked to the policies their trip selector matched.
+  for (const x of data.disruptions) {
+    const where = 'Disruption ' + x.id;
+    if (!x.policy_ids.every(id => data.policies.some(p => p.id === id))) bad(where + ' is linked to a missing policy.');
+    if (ms(x.ends_at) <= ms(x.starts_at)) bad(where + ' ends before it starts.');
+    past(x.reported_at, where);
   }
 
   // Claims with their lines, documents, requests, decisions and appeals.
@@ -162,7 +167,9 @@ function validateSeed(ctx, data) {
     if (c.decision) {
       ordered(last, c.decision.at, where + ' decision');
       rule(where + ' decision', () => {
-        if (rules.checkDecision(c, data, c.decision, c.decision.at) !== c.decision.total_cents) fail('invalid_value', 'The total differs from its lines.');
+        const x = c.decision, result = rules.checkDecision(c, data, x.basis, x.payout_on, x.at);
+        if (JSON.stringify([result.categories, result.claimed_cents, result.total_cents, result.outcome]) !==
+            JSON.stringify([x.categories, x.claimed_cents, x.total_cents, x.outcome])) fail('invalid_value', 'The amounts differ from those its basis computes.');
       });
     }
     if (['appealed', 'appeal_decided'].includes(s) !== (c.appeal !== null)) bad(where + ' has a status and an appeal that disagree.');
@@ -174,9 +181,13 @@ function validateSeed(ctx, data) {
       if (a.decided_at !== null) {
         ordered(a.at, a.decided_at, where + ' appeal decision');
         rule(where + ' appeal decision', () => {
-          if (rules.checkRevision(c, data, a, a.decided_at) !== a.total_cents) fail('invalid_value', 'The total differs from its lines.');
+          const result = rules.checkRevision(c, data, {outcome:a.outcome, ...(a.basis || {}), payout_on:a.payout_on ?? undefined}, a.decided_at);
+          if (JSON.stringify(result && [result.categories, result.total_cents]) !== JSON.stringify(a.outcome === 'revised' ? [a.categories, a.total_cents] : null)) {
+            fail('invalid_value', 'The amounts differ from those its basis computes.');
+          }
+          if (a.outcome === 'affirmed' && (a.basis !== null || a.categories !== null || a.total_cents !== null)) fail('invalid_value', 'An affirmed decision stores no amounts.');
         });
-      } else if (a.outcome !== null || a.lines !== null || a.total_cents !== null || a.payout_on !== null) bad(where + ' has appeal results before the appeal was decided.');
+      } else if (a.outcome !== null || a.basis !== null || a.categories !== null || a.total_cents !== null || a.payout_on !== null) bad(where + ' has appeal results before the appeal was decided.');
     }
     history(c.history, c.created_at, where);
   }

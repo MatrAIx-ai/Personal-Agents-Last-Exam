@@ -4003,7 +4003,7 @@
   },
   {
     "name": "tripmend.claims.list",
-    "description": "List the account's claims with type, reason, lines, document metadata, requests and their deadlines, decision lines with the approved amount and reason for each, payout amount, date and state, appeal and derived status.",
+    "description": "List the account's claims with type, reason, lines, document metadata, requests and their deadlines, the decision with the claimed and approved amount and the reason for each expense category, payout amount, date and state, appeal and derived status.",
     "read_only": true,
     "scope": "tripmend.claims.list",
     "resource_target": "policyholder account",
@@ -4357,21 +4357,17 @@
                         "type": "string",
                         "format": "date-time"
                       },
-                      "outcome": {
-                        "enum": [
-                          "approved",
-                          "partially_approved",
-                          "denied"
-                        ]
-                      },
-                      "lines": {
+                      "categories": {
                         "type": "array",
                         "items": {
                           "type": "object",
                           "properties": {
-                            "line_id": {
-                              "type": "string",
-                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            "category": {
+                              "type": "string"
+                            },
+                            "claimed_cents": {
+                              "type": "integer",
+                              "minimum": 0
                             },
                             "approved_cents": {
                               "type": "integer",
@@ -4382,25 +4378,27 @@
                             }
                           },
                           "required": [
-                            "line_id",
+                            "category",
+                            "claimed_cents",
                             "approved_cents",
                             "reason"
                           ],
                           "additionalProperties": false
                         }
                       },
+                      "claimed_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
                       "total_cents": {
                         "type": "integer",
                         "minimum": 0
                       },
-                      "denial_reason": {
-                        "anyOf": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
+                      "outcome": {
+                        "enum": [
+                          "approved",
+                          "partially_approved",
+                          "denied"
                         ]
                       },
                       "payout_on": {
@@ -4417,10 +4415,10 @@
                     },
                     "required": [
                       "at",
-                      "outcome",
-                      "lines",
+                      "categories",
+                      "claimed_cents",
                       "total_cents",
-                      "denial_reason",
+                      "outcome",
                       "payout_on"
                     ],
                     "additionalProperties": false
@@ -4466,16 +4464,19 @@
                           }
                         ]
                       },
-                      "lines": {
+                      "categories": {
                         "anyOf": [
                           {
                             "type": "array",
                             "items": {
                               "type": "object",
                               "properties": {
-                                "line_id": {
-                                  "type": "string",
-                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                "category": {
+                                  "type": "string"
+                                },
+                                "claimed_cents": {
+                                  "type": "integer",
+                                  "minimum": 0
                                 },
                                 "approved_cents": {
                                   "type": "integer",
@@ -4486,7 +4487,8 @@
                                 }
                               },
                               "required": [
-                                "line_id",
+                                "category",
+                                "claimed_cents",
                                 "approved_cents",
                                 "reason"
                               ],
@@ -4526,7 +4528,7 @@
                       "reason",
                       "decided_at",
                       "outcome",
-                      "lines",
+                      "categories",
                       "total_cents",
                       "payout_on"
                     ],
@@ -4986,21 +4988,17 @@
                       "type": "string",
                       "format": "date-time"
                     },
-                    "outcome": {
-                      "enum": [
-                        "approved",
-                        "partially_approved",
-                        "denied"
-                      ]
-                    },
-                    "lines": {
+                    "categories": {
                       "type": "array",
                       "items": {
                         "type": "object",
                         "properties": {
-                          "line_id": {
-                            "type": "string",
-                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          "category": {
+                            "type": "string"
+                          },
+                          "claimed_cents": {
+                            "type": "integer",
+                            "minimum": 0
                           },
                           "approved_cents": {
                             "type": "integer",
@@ -5011,25 +5009,27 @@
                           }
                         },
                         "required": [
-                          "line_id",
+                          "category",
+                          "claimed_cents",
                           "approved_cents",
                           "reason"
                         ],
                         "additionalProperties": false
                       }
                     },
+                    "claimed_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
                     "total_cents": {
                       "type": "integer",
                       "minimum": 0
                     },
-                    "denial_reason": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
+                    "outcome": {
+                      "enum": [
+                        "approved",
+                        "partially_approved",
+                        "denied"
                       ]
                     },
                     "payout_on": {
@@ -5046,10 +5046,10 @@
                   },
                   "required": [
                     "at",
-                    "outcome",
-                    "lines",
+                    "categories",
+                    "claimed_cents",
                     "total_cents",
-                    "denial_reason",
+                    "outcome",
                     "payout_on"
                   ],
                   "additionalProperties": false
@@ -5095,16 +5095,19 @@
                         }
                       ]
                     },
-                    "lines": {
+                    "categories": {
                       "anyOf": [
                         {
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
-                              "line_id": {
-                                "type": "string",
-                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              "category": {
+                                "type": "string"
+                              },
+                              "claimed_cents": {
+                                "type": "integer",
+                                "minimum": 0
                               },
                               "approved_cents": {
                                 "type": "integer",
@@ -5115,7 +5118,8 @@
                               }
                             },
                             "required": [
-                              "line_id",
+                              "category",
+                              "claimed_cents",
                               "approved_cents",
                               "reason"
                             ],
@@ -5155,7 +5159,7 @@
                     "reason",
                     "decided_at",
                     "outcome",
-                    "lines",
+                    "categories",
                     "total_cents",
                     "payout_on"
                   ],

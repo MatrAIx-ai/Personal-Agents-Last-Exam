@@ -35,16 +35,21 @@ test('seed: premiums and coverage must equal the rules at their purchase time', 
 });
 
 test('seed: a line pointing to a missing document, a decision above payable() and dates out of order are refused', () => {
-  refused(s => { s.claims[1].lines[0].document_id = 'doc-7'; }, /points to a missing document/);
+  refused(s => { s.claims[1].lines[0].document_id = 'doc-9'; }, /points to a missing document/);
   refused(s => {
-    Object.assign(s.claims[1], {status:'decided', decision:{at:'2027-03-10T10:00:00-05:00', outcome:'partially_approved', lines:[
-      {line_id:'ln-1', approved_cents:25000, reason:'daily_cap'}, {line_id:'ln-2', approved_cents:0, reason:'daily_cap'}], total_cents:25000,
-      denial_reason:null, payout_on:'2027-03-17', cause:'seed'}});
+    Object.assign(s.claims[1], {status:'decided', decision:{at:'2027-03-10T10:00:00-05:00',
+      basis:{categories:[{category:'lodging', action:'pay_up_to', amount_cents:25000, reason:'daily_cap'}, {category:'meals', action:'deny', reason:'daily_cap'}]},
+      categories:[{category:'lodging', claimed_cents:26000, approved_cents:25000, reason:'daily_cap'}, {category:'meals', claimed_cents:4500, approved_cents:0, reason:'daily_cap'}],
+      claimed_cents:30500, total_cents:25000, outcome:'partially_approved', payout_on:'2027-03-17', cause:'seed'}});
   }, /decision: The decision pays more than the claim can pay/);
-  refused(s => { s.claims[2].decision.total_cents = 15000; }, /total differs/);
+  refused(s => { s.claims[2].decision.total_cents = 15000; }, /amounts differ/);
+  refused(s => { s.claims[2].decision.outcome = 'approved'; }, /amounts differ/);
+  refused(s => { s.claims[2].decision.categories[0].reason = 'paid_in_full'; }, /amounts differ/);
+  refused(s => { s.disruptions[0].policy_ids = ['pol-9']; }, /linked to a missing policy/);
+  refused(s => { s.disruptions[0].policy_ids = ['pol-1']; }, /disruption dr-1 does not start during the trip/);
   refused(s => { s.claims[1].submitted_at = '2027-03-06T20:00:00-05:00'; }, /out of order/);
   refused(s => { s.known_events[0].known_at = '2027-04-01T00:00:00-04:00'; }, /after the current time/);
-  refused(s => { s.policies[1].disruptions[0].ends_at = '2027-03-05T08:00:00-05:00'; }, /disruption dr-1/);
+  refused(s => { s.disruptions[0].ends_at = '2027-03-05T08:00:00-05:00'; }, /Disruption dr-1 ends before it starts/);
   refused(s => { s.policies[1].departure_date = '2027-01-20'; }, /purchase window|trip dates/);
   refused(s => { s.claims[1].delay_starts_at = '2027-03-04T08:10:00-05:00'; }, /outside the coverage period/);
   refused(s => { s.claims[2].history[1].at = '2027-03-06T08:05:00-05:00'; }, /history/);
@@ -56,7 +61,7 @@ test('seed: binding, time zone, travelers, statuses and bookkeeping are checked'
   refused(s => { s.account.travelers[2].person_id = 'person-zed'; }, /outside the binding/);
   refused(s => { s.account.travelers[1].relationship = 'self'; }, /relationship self/);
   refused(s => { s.counters.ln = 5; }, /Counter ln is behind/);
-  refused(s => { s.claims[2].documents[0].id = 'doc-2'; }, /Duplicate document/);
+  refused(s => { s.claims[2].documents[0].id = 'doc-1'; }, /Duplicate document/);
   refused(s => { s.claims[1].withdrawn_at = '2027-03-07T09:00:00-05:00'; }, /withdrawal time/);
   refused(s => { s.claims[1].status = 'info_requested'; }, /requests for information/);
   refused(s => { s.claims[1].reason = 'layoff'; }, /reason/);
@@ -82,7 +87,7 @@ test('seed: a seed with no claims, no known events and no disruptions is valid',
   const seed = seedWith(s => {
     s.claims = [];
     s.known_events = [];
-    s.policies[1].disruptions = [];
+    s.disruptions = [];
     s.policies[1].history.pop();
   });
   assert.ok(seedValid(seed));

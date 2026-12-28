@@ -198,7 +198,7 @@ function build(spec, trips) {
     travelers:people.map((p, i) => ({id:'trv-' + (i + 1), person_id:p.person_id, relationship:i ? p.relationship : 'self'})),
     payment_card:{label:'Personal card', masked_number:'9*** **** **** ' + spec.card, expires:String(r.int(1, 12)).padStart(2, '0') + '/' + r.int(28, 31)},
     payout_account:{label:'Checking account', masked_number:'******' + spec.payout}},
-    rules:structuredClone(RULES), known_events:[], policies:[], claims:[], notices:[], counters:{pol:0, lay:0, cl:0, ln:0, doc:0}};
+    rules:structuredClone(RULES), known_events:[], policies:[], disruptions:[], claims:[], notices:[], counters:{pol:0, lay:0, cl:0, ln:0, doc:0, pd:0}};
   const name = traveler => people[Number(traveler.slice(4)) - 1].name, stored = new Map();
   const assets = {add({object_type, object_id, files}) {
     return files.map(file => {
@@ -221,6 +221,21 @@ function build(spec, trips) {
   const plan = (ms, fn) => ops.push({ms, seq:ops.length, fn:() => fn(time.iso(ms, zone))});
   const day = ms => time.localDate(ms, zone), longDay = ms => new Date(Date.parse(day(ms) + 'T12:00:00Z')).toUTCString().slice(5, 16);
   const reference = () => 'Reference ' + spec.name.toUpperCase().slice(0, 3) + '-' + String(++referenceN).padStart(4, '0');
+  // Events find records by their contents. The trip selector names a traveler only when the
+  // date and region alone would match more than this policy, as a Task would.
+  function tripOf(policyId) {
+    const policy = data.policies.find(p => p.id === policyId), base = {departure_on:policy.departure_date, region:policy.regions[0]};
+    for (const selector of [base, ...policy.traveler_ids.map(traveler_id => ({...base, traveler_id}))]) {
+      const found = rules.matchTrip(data, selector);
+      if (found.length === 1 && found[0].id === policyId) return selector;
+    }
+    throw new Error(spec.name + ': no selector reaches only ' + policyId);
+  }
+  const claimOf = (claim, when) => {
+    const selector = {trip:tripOf(claim.policy_id), type:claim.type, incident_on:rules.incidentDate(claim, zone)}, found = rules.matchClaims(data, selector, when);
+    if (found.length !== 1 || found[0].id !== claim.id) throw new Error(spec.name + ': the selector of ' + claim.id + ' matches ' + found.map(c => c.id).join(', '));
+    return selector;
+  };
 
   // Documents by kind; every one names a fictional business and carries a unique reference.
   function document(kind, c, extra = {}) {
@@ -253,7 +268,7 @@ function build(spec, trips) {
     plan(bought + r.int(5, 40) * MINUTE, w => {
       const lines = [`Tripmend certificate of coverage. Policy ${trip.id}, plan ${RULES.plans[trip.plan].name}, trip ${trip.departure} to ${trip.ret}.`,
         `Destination ${trip.region}. Synthetic test document.`];
-      event(w, 'tripmend.policy.documents_issued', {policy_id:trip.id, files:[fileOf(trip.id + '-certificate.' + (r.chance(0.5) ? 'pdf' : 'txt'), lines)]});
+      event(w, 'tripmend.policy.documents_issued', {trip:tripOf(trip.id), files:[fileOf(trip.id + '-certificate.' + (r.chance(0.5) ? 'pdf' : 'txt'), lines)]});
     });
     if (trip.change?.kind === 'dates') plan(trip.change.at, w => tool(w, 'tripmend.policy.update', {id:trip.id, kind:'dates',
       departure_date:trip.change.departure, return_date:trip.change.ret}));
@@ -266,7 +281,7 @@ function build(spec, trips) {
     if (trip.cancelAt) plan(trip.cancelAt, w => tool(w, 'tripmend.policy.cancel', {id:trip.id}));
     for (const d of trip.disruptions) {
       const [carrier, code] = d.carrier || trip.claims.find(c => c.disruption === d).carrier, flight = d.flight || trip.claims.find(c => c.disruption === d).flight;
-      plan(d.reported, w => event(w, 'tripmend.carrier.disruption_reported', {disruption_id:'dr-' + (++disruptionN), policy_id:trip.id, carrier,
+      plan(d.reported, w => event(w, 'tripmend.carrier.disruption_reported', {disruption_id:'dr-' + (++disruptionN), trip:tripOf(trip.id), carrier,
         service_number:code + ' ' + flight, kind:d.kind, starts_at:time.iso(d.starts, zone), ends_at:time.iso(d.ends, zone)}));
     }
     for (const c of trip.claims) planClaim(trip, c);
@@ -298,7 +313,7 @@ function build(spec, trips) {
       let lines = c.lines.map((line, i) => ({...line, document_id:c.lineDocuments[i]}));
       // An approved claim asks for no more than it can pay: the largest line is lowered until it fits.
       for (let i = 0; script.final === 'approved' && i < 5; i++) {
-        const excess = lines.reduce((n, l) => n + l.amount_cents, 0) - plugin.payable({...current(), lines}, data).total_cents;
+        const asked = {...current(), lines}, excess = rules.claimedCategories(asked, RULES).reduce((n, x) => n + x.claimed_cents, 0) - plugin.payable(asked, data).total_cents;
         if (excess <= 0) break;
         const largest = lines.reduce((a, b) => b.amount_cents > a.amount_cents ? b : a);
         largest.amount_cents = Math.max(100, largest.amount_cents - excess);
@@ -308,7 +323,7 @@ function build(spec, trips) {
     if (t.submitted) plan(t.submitted, w => tool(w, 'tripmend.claim.submit', {id:c.id}));
     const kind = script.type === 'cancellation' ? (script.reason === 'sickness_injury' ? 'medical_statement' : 'invoice')
       : script.type === 'interruption' ? (script.reason === 'home_uninhabitable' ? 'damage_report' : 'medical_statement') : 'receipt';
-    if (t.request) plan(t.request, w => event(w, 'tripmend.insurer.info_requested', {info_request_id:'ir-' + (++infoN), claim_id:c.id, kinds:[kind],
+    if (t.request) plan(t.request, w => event(w, 'tripmend.insurer.info_requested', {info_request_id:'ir-' + (++infoN), claim:claimOf(current(), w), kinds:[kind],
       message:{receipt:'Please send an itemized receipt for each expense you claimed.', invoice:'Please send the supplier invoice that shows what was paid and what was refunded.',
         medical_statement:'Please send a statement from the treating doctor with the dates of treatment.', damage_report:'Please send the damage report for your home.'}[kind],
       respond_by:time.lastSecond(time.shiftDate(time.localDate(Date.parse(w), zone), RULES.info_response_days), zone)}));
@@ -316,44 +331,33 @@ function build(spec, trips) {
       tool(w, 'tripmend.claim.document.add', {id:c.id, files:[document(kind, c, {at:Date.parse(w)})]});
       tool(w, 'tripmend.claim.respond', {id:c.id, note:'The requested document is attached.'});
     });
+    // Decisions come in both forms of the plan: a rule, or an action per expense category.
     if (t.decision) plan(t.decision, w => {
-      const claimNow = current(), pay = plugin.payable(claimNow, data).total_cents, claimed = claimNow.lines.reduce((n, l) => n + l.amount_cents, 0);
-      let outcome = script.final === 'approved' ? 'approved' : script.final === 'denied' ? 'denied' : 'partially_approved', lines;
-      if (outcome === 'denied') lines = claimNow.lines.map(l => ({line_id:l.id, approved_cents:0, reason:'not_paid'}));
-      else {
-        let left = pay;
-        lines = claimNow.lines.map(l => {
-          const paid = l.category === 'refund_or_credit' ? 0 : Math.min(l.amount_cents, left);
-          left -= paid;
-          return {line_id:l.id, approved_cents:paid, reason:l.category === 'refund_or_credit' ? 'credit_deducted' : paid === l.amount_cents ? 'paid_in_full' : 'benefit_limit'};
-        });
-        // A partial decision that could pay everything holds back the last line for an itemized receipt.
-        if (outcome === 'partially_approved' && lines.every((l, i) => l.approved_cents === claimNow.lines[i].amount_cents)) {
-          const last = lines.at(-1), amount = claimNow.lines.at(-1).amount_cents;
-          Object.assign(last, {approved_cents:lines.length > 1 ? 0 : Math.floor(amount / 2), reason:'receipt_not_itemized'});
-        }
-      }
-      const total = lines.reduce((n, l) => n + l.approved_cents, 0);
-      if ((outcome === 'approved' && total !== claimed) || (outcome === 'partially_approved' && !(total > 0 && total < claimed))) {
-        throw new Error(spec.name + ' ' + c.id + ': cannot decide ' + outcome + ' with payable ' + pay + ' of ' + claimed);
-      }
-      event(w, 'tripmend.insurer.claim_decided', {claim_id:c.id, outcome, lines, ...(outcome === 'denied' ? {denial_reason:script.denial}
-        : {payout_on:time.shiftDate(time.localDate(Date.parse(w), zone), r.int(5, 10))})});
+      const claimNow = current(), claimed = rules.claimedCategories(claimNow, RULES), pay = plugin.payable(claimNow, data).total_cents;
+      const total = claimed.reduce((n, x) => n + x.claimed_cents, 0), want = ['approved', 'denied'].includes(script.final) ? script.final : 'partially_approved';
+      let basis;
+      if (want === 'denied') basis = {rule:'deny', denial_reason:script.denial};
+      else if (want === 'approved') basis = r.chance(0.5) ? {rule:'pay_up_to_limit', reduction_reason:'benefit_limit'}
+        : {categories:claimed.map(x => ({category:x.category, action:'pay', reason:'paid_in_full'}))};
+      else if (pay < total) basis = {rule:'pay_up_to_limit', reduction_reason:'benefit_limit'};
+      // A partial decision that could pay everything holds back the last category for an itemized receipt.
+      else basis = {categories:claimed.map((x, i) => i < claimed.length - 1 ? {category:x.category, action:'pay', reason:'paid_in_full'}
+        : claimed.length > 1 ? {category:x.category, action:'deny', reason:'receipt_not_itemized'}
+          : {category:x.category, action:'pay_up_to', amount_cents:Math.floor(x.claimed_cents / 2), reason:'receipt_not_itemized'})};
+      const result = rules.decide(claimNow, data, basis);
+      if (result.outcome !== want) throw new Error(spec.name + ' ' + c.id + ': cannot decide ' + want + ' with payable ' + pay + ' of ' + total);
+      event(w, 'tripmend.insurer.claim_decided', {claim:claimOf(claimNow, w), ...basis,
+        ...(result.total_cents ? {payout_on:time.shiftDate(time.localDate(Date.parse(w), zone), r.int(5, 10))} : {})});
     });
     if (t.appeal) plan(t.appeal, w => {
       tool(w, 'tripmend.claim.document.add', {id:c.id, files:[document(script.type === 'cancellation' ? 'invoice' : 'receipt', c, {at:Date.parse(w)})]});
       tool(w, 'tripmend.claim.appeal', {id:c.id, reason:'An itemized document for the reduced amount is attached. Please review the decision again.'});
     });
     if (t.appealDecision) plan(t.appealDecision, w => {
-      if (script.final === 'affirmed') return event(w, 'tripmend.insurer.appeal_decided', {claim_id:c.id, outcome:'affirmed'});
-      const claimNow = current();
-      let left = plugin.payable(claimNow, data).total_cents;
-      const lines = claimNow.lines.map(l => {
-        const paid = l.category === 'refund_or_credit' ? 0 : Math.min(l.amount_cents, left);
-        left -= paid;
-        return {line_id:l.id, approved_cents:paid, reason:l.category === 'refund_or_credit' ? 'credit_deducted' : 'paid_after_appeal'};
-      });
-      event(w, 'tripmend.insurer.appeal_decided', {claim_id:c.id, outcome:'revised', lines, payout_on:time.shiftDate(time.localDate(Date.parse(w), zone), r.int(5, 10))});
+      const selector = claimOf(current(), w);
+      if (script.final === 'affirmed') return event(w, 'tripmend.insurer.appeal_decided', {claim:selector, outcome:'affirmed'});
+      event(w, 'tripmend.insurer.appeal_decided', {claim:selector, outcome:'revised', rule:'pay_up_to_limit', reduction_reason:'benefit_limit',
+        payout_on:time.shiftDate(time.localDate(Date.parse(w), zone), r.int(5, 10))});
     });
     if (t.withdrawn) plan(t.withdrawn, w => tool(w, 'tripmend.claim.withdraw', {id:c.id}));
   }
@@ -417,9 +421,9 @@ function occurrences(data) {
     p.layers.forEach(l => { add('layer', l.insured_at); add('deposit', l.deposit_date, true); });
     p.charges.forEach(c => add('charge', c.at));
     add('cancellation', p.cancelled_at);
-    p.disruptions.forEach(d => { add('disruption', d.starts_at); add('disruption', d.ends_at); add('disruption_report', d.reported_at); });
     p.documents.forEach(d => add('document', d.issued_at));
   }
+  data.disruptions.forEach(d => { add('disruption', d.starts_at); add('disruption', d.ends_at); add('disruption_report', d.reported_at); });
   for (const c of data.claims) {
     add('incident', c.incident_at ?? c.delay_starts_at); add('incident_end', c.delay_ends_at); add('claim_created', c.created_at);
     add('submission', c.submitted_at); add('withdrawal', c.withdrawn_at);
@@ -459,7 +463,7 @@ function summary(b) {
   const d = plugin.derive(b.data, b.clock), data = b.data;
   return {policies:data.policies.length, layers:data.policies.reduce((n, p) => n + p.layers.length, 0), claims:data.claims.length,
     lines:data.claims.reduce((n, c) => n + c.lines.length, 0), documents:data.policies.reduce((n, p) => n + p.documents.length, 0) + data.claims.reduce((n, c) => n + c.documents.length, 0),
-    assets:b.catalog.assets.length, asset_bytes:b.asset_bytes, known_events:data.known_events.length, disruptions:data.policies.reduce((n, p) => n + p.disruptions.length, 0),
+    assets:b.catalog.assets.length, asset_bytes:b.asset_bytes, known_events:data.known_events.length, disruptions:data.disruptions.length,
     notices:data.notices.length, policy_status:tally(data.policies.map(p => p.status)), phase:tally([...d.policies.values()].map(x => x.phase)),
     claim_status:tally([...d.claims.values()].map(x => x.status)), decision_outcome:tally(data.claims.filter(c => c.decision).map(c => c.decision.outcome)),
     appeal_outcome:tally(data.claims.filter(c => c.appeal?.outcome).map(c => c.appeal.outcome))};

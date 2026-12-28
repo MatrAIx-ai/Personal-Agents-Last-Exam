@@ -56,7 +56,7 @@ function statements(r, zone) {
       'A delay shorter than the plan\'s threshold pays nothing.'],
     ['documents', 'Each claim type requires the document kinds in required_documents and documents_by_reason. Every expense line points to a ' +
       'document on the claim of the kind listed for its category in line_documents. A carrier disruption verified by the insurer for the same ' +
-      'policy, matching kind and an overlapping period satisfies the carrier notice. Files are PDF, UTF-8 text, PNG or JPEG, 1 to 8 per call.'],
+      'policy, matching kind and an overlapping period satisfies the carrier notice. One disruption can be verified for several policies on the same flight. Files are PDF, UTF-8 text, PNG or JPEG, 1 to 8 per call.'],
     ['deadlines', `A claim is submitted within ${r.claim_deadline_days} days after its incident date. A request for information is answered by ` +
       `its respond_by time, which the insurer sets within ${r.info_response_days} days; after that the claim reads closed_incomplete and is not ` +
       `reopened, though a new claim can be filed while the submission deadline allows. A decision can be appealed once, within ${r.appeal_days} ` +
@@ -65,6 +65,15 @@ function statements(r, zone) {
       'partially_approved or denied), appealed, appeal_decided and withdrawn. withdrawn and appeal_decided are final, and so is decided once the ' +
       'appeal period has ended. Derived and never stored: a policy\'s phase (before_departure, on_trip, ended), a claim\'s closed_incomplete, ' +
       'a payout\'s scheduled or paid state (paid from 00:00 local time on payout_on) and whether the appeal period is open.'],
+    ['decisions', 'The insurer decides a claim per expense category. The claimed amount of a category is the sum of its lines; refund_or_credit ' +
+      'lines are subtracted from prepaid_cost and are never paid themselves. A decision is given either as a rule or per category. The rule ' +
+      'pay_up_to_limit pays every claimed category in full, up to the most the claim can pay, in the order of categories in claim_types: ' +
+      Object.entries(r.claim_types).map(([type, t]) => `${type}: ${t.categories.filter(x => x !== 'refund_or_credit').join(', ')}`).join('; ') + '. ' +
+      'The first category that does not fit is paid in part with the reduction reason, and later ones get nothing. The rule deny pays nothing. ' +
+      'Per category, pay pays the claimed amount, pay_up_to pays the smaller of the claimed amount and a given amount, and deny pays nothing; a ' +
+      'claimed category the decision does not name is paid nothing, with the reason not_in_decision. The outcome follows from the amounts: ' +
+      'approved when every claimed category is paid in full, denied when nothing is paid, and partially_approved otherwise. A revised appeal ' +
+      'decision replaces the amounts and the payout and never pays less than the first decision.'],
     ['money', 'No money moves. Premium charges, refunds and payouts are records only.']
   ].map(([rule, text]) => ({rule, text}));
 }

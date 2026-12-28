@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {compile} = require('./schema-validator.cjs');
 const notices = require('../src/notices.cjs');
-const {fixture, rejects, event, file, EXAMPLES, beforeTrip, buyTrip} = require('./support.cjs');
+const {fixture, rejects, event, file, EXAMPLES, beforeTrip, buyTrip, PT, onTrip} = require('./support.cjs');
 const wireValid = compile(require('../schemas/router-message.schema.json'), path.resolve(__dirname, '../schemas'));
 const EXAMPLE_FILE = path.join(__dirname, '../examples/notices.json');
 const added = (f, run) => { const before = f.data.notices.length; run(); return f.data.notices.slice(before); };
@@ -62,29 +62,28 @@ test('notices: each policy change, decision and declared event records its notic
   const g = fixture();
   const [decided] = added(g, () => g.event(EXAMPLES['evt-cd-2']));
   assert.deepEqual([decided.type, decided.text], ['claim_decided', 'Your trip delay claim was partially approved. The insurer will pay $200.00 on April 9, 2027. ' +
-    'Please sign in to Tripmend to see the decision on each expense line.']);
+    'Please sign in to Tripmend to see the decision on each expense category.']);
   g.call('tripmend.claim.appeal', {id:'cl-3', reason:'Please look again.'});
-  const [affirmed] = added(g, () => g.event(event('evt-ad-5', '2027-04-05T09:00:00-04:00', 'tripmend.insurer.appeal_decided', {claim_id:'cl-3', outcome:'affirmed'})));
+  const [affirmed] = added(g, () => g.event(event('evt-ad-5', '2027-04-05T09:00:00-04:00', 'tripmend.insurer.appeal_decided', {claim:onTrip('baggage_delay'), outcome:'affirmed'})));
   assert.deepEqual([affirmed.type, affirmed.seq, affirmed.text], ['appeal_decided', 2,
     'The insurer confirmed its first decision on your baggage delay claim. Please sign in to Tripmend to read the appeal decision.']);
   const h = fixture();
-  const [denied] = added(h, () => h.event({...EXAMPLES['evt-cd-2'], payload:{claim_id:'cl-2', outcome:'denied', denial_reason:'delay_not_verified',
-    lines:[{line_id:'ln-1', approved_cents:0, reason:'not_covered'}, {line_id:'ln-2', approved_cents:0, reason:'not_covered'}]}}));
+  const [denied] = added(h, () => h.event({...EXAMPLES['evt-cd-2'], payload:{claim:onTrip('trip_delay'), rule:'deny', denial_reason:'delay_not_verified'}}));
   assert.equal(denied.text, 'Your trip delay claim was denied. Please sign in to Tripmend to see the reason and how to appeal.');
 });
 
 test('notices: a declared known event is told only to active policies whose trip has not ended and that go to one of its regions', () => {
   const f = fixture();
   const told = added(f, () => f.event(event('evt-ke-3', '2027-03-12T10:00:00-05:00', 'tripmend.insurer.event_declared', {known_event_id:'ke-3',
-    name:'Nassau port strike', kind:'labor_strike', regions:['BS', 'CA-ON'], known_at:'2027-03-12T08:00:00-05:00'})));
+    name:'Lisbon port strike', kind:'labor_strike', regions:['PT', 'CA-ON'], known_at:'2027-03-12T08:00:00-05:00'})));
   // pol-1 also goes to CA-ON, but its trip ended in November 2026.
   assert.deepEqual(told.map(n => [n.type, n.object_id]), [['known_event_declared', 'pol-3']]);
-  assert.equal(told[0].text, 'The insurer declared Nassau port strike, a labor strike, for a destination of the trip from March 5, 2027 to March 14, 2027. ' +
+  assert.equal(told[0].text, 'The insurer declared Lisbon port strike, a labor strike, for a destination of the trip from March 5, 2027 to March 14, 2027. ' +
     'Losses it causes are not covered for trip costs insured after March 12, 2027. Please sign in to Tripmend to review your policy.');
   assert.deepEqual(added(f, () => f.event(EXAMPLES['evt-ke-2'])), []);
   const g = beforeTrip();
   buyTrip(g);
-  const [issued] = added(g, () => g.event({...EXAMPLES['evt-di-3'], payload:{policy_id:'pol-3', files:[...EXAMPLES['evt-di-3'].payload.files, file('pol-3-wording.pdf')]}}));
+  const [issued] = added(g, () => g.event({...EXAMPLES['evt-di-3'], payload:{trip:PT, files:[...EXAMPLES['evt-di-3'].payload.files, file('pol-3-wording.pdf')]}}));
   assert.equal(issued.text, 'Tripmend issued 2 documents for your Plus policy for the trip from March 5, 2027 to March 14, 2027. Please sign in to Tripmend to read them.');
 });
 
@@ -92,23 +91,22 @@ test('notices: a declared known event is told only to active policies whose trip
 function exampleNotices() {
   const f = fixture(), by = {};
   const step = (label, run) => { for (const n of added(f, run)) by[n.type] = by[n.type] || {type:n.type, produced_by:label, id:n.id}; };
-  step('tripmend.policy.purchase', () => f.call('tripmend.policy.purchase', {plan:'premier', regions:['BS'], departure_date:'2027-04-15',
+  step('tripmend.policy.purchase', () => f.call('tripmend.policy.purchase', {plan:'premier', regions:['PT'], departure_date:'2027-04-15',
     return_date:'2027-04-22', travelers:[{traveler_id:'trv-1', insured_cents:180000}, {traveler_id:'trv-3', insured_cents:180000}],
     first_deposit_date:'2027-03-05', addon:true, confirm_premium_cents:42840}));
   step('tripmend.policy.documents_issued', () => f.event(event('evt-di-4', '2027-03-12T09:30:00-05:00', 'tripmend.policy.documents_issued',
-    {policy_id:'pol-4', files:[file('pol-4-certificate.txt', 'text/plain', 'Tripmend certificate of coverage. Policy pol-4. Synthetic test document.')]})));
+    {trip:{departure_on:'2027-04-15', region:'PT'}, files:[file('pol-4-certificate.txt', 'text/plain', 'Tripmend certificate of coverage. Policy pol-4. Synthetic test document.')]})));
   step('tripmend.policy.update', () => f.call('tripmend.policy.update', {id:'pol-4', kind:'dates', departure_date:'2027-04-16', return_date:'2027-04-23'}));
   step('tripmend.insurer.info_requested', () => f.event(EXAMPLES['evt-ir-1']));
   step('tripmend.insurer.event_declared', () => f.event(event('evt-ke-3', '2027-03-12T10:30:00-05:00', 'tripmend.insurer.event_declared',
-    {known_event_id:'ke-3', name:'Nassau port strike', kind:'labor_strike', regions:['BS'], known_at:'2027-03-12T10:30:00-05:00'})));
+    {known_event_id:'ke-3', name:'Lisbon port strike', kind:'labor_strike', regions:['PT'], known_at:'2027-03-12T10:30:00-05:00'})));
   step('tripmend.policy.cancel', () => f.call('tripmend.policy.cancel', {id:'pol-4'}));
   f.call('tripmend.claim.document.add', {id:'cl-2', files:[{kind:'receipt', file:file('hotel-itemized.pdf')}]});
   f.call('tripmend.claim.respond', {id:'cl-2', note:'The itemized hotel receipt is attached.'});
   f.call('tripmend.claim.appeal', {id:'cl-3', reason:'The itemized receipt for the swimsuit is attached.'});
   step('tripmend.insurer.claim_decided', () => f.event(EXAMPLES['evt-cd-2']));
   step('tripmend.insurer.appeal_decided', () => f.event(event('evt-ad-3', '2027-04-05T09:00:00-04:00', 'tripmend.insurer.appeal_decided',
-    {claim_id:'cl-3', outcome:'revised', lines:['ln-3', 'ln-4', 'ln-5', 'ln-6'].map((line_id, i) => ({line_id, approved_cents:[2400, 9800, 1800, 4000][i],
-      reason:'paid_in_full'})), payout_on:'2027-04-12'})));
+    {claim:onTrip('baggage_delay'), outcome:'revised', categories:[{category:'essentials', action:'pay', reason:'paid_in_full'}], payout_on:'2027-04-12'})));
   const cloud = new Map(f.call('tripmend.outbound').notices.map(n => [n.id, n]));
   return {note:'One notice of each type, built by tests/suite-notices.cjs from a scenario on the smoke fixture. Each notice is valid against Mail\'s wire schema.',
     notices:notices.TYPES.map(type => ({type, produced_by:by[type].produced_by, notice:cloud.get(by[type].id)}))};

@@ -10,6 +10,8 @@ const readSchema = file => JSON.parse(fs.readFileSync(path.join(root, 'schemas',
 
 const ID = {type:'string', pattern:'^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$'};
 const kindId = kind => ({type:'string', pattern:'^' + kind + '-[1-9][0-9]{0,8}$'});
+// IDs that events carry: a fixed prefix, which no tool counter uses.
+const eventId = prefix => ({type:'string', pattern:'^' + prefix + '-[A-Za-z0-9_.:-]{1,96}$'});
 const str = (min = 1, max = 200) => ({type:'string', minLength:min, maxLength:max});
 const text = {type:'string'};
 const dt = {type:'string', format:'date-time'};
@@ -54,22 +56,28 @@ const history = arr(obj({at:dt, operation:{type:'string', pattern:'^tripmend\\.[
 const layer = obj({id:kindId('lay'), traveler_id:kindId('trv'), amount_cents:int(1), deposit_date:date, insured_at:dt, base_premium_cents:int(0),
   addon_premium_cents:int(0), waiver:bool, addon:bool, cause});
 const charge = obj({at:dt, kind:en('premium', 'refund'), amount_cents:int(1), layer_ids:arr(kindId('lay'), {minItems:1, uniqueItems:true}), cause});
-const disruption = obj({id:ID, carrier:str(1, 100), service_number:str(1, 20), kind:en(...DISRUPTIONS), starts_at:dt, ends_at:dt, reported_at:dt, cause});
-const policyDoc = obj({id:kindId('doc'), filename:transfer.properties.filename, mime_type:en(...POLICY_FILE_TYPES), size:int(0), sha256:sha,
+const disruption = obj({id:eventId('dr'), carrier:str(1, 100), service_number:str(1, 20), kind:en(...DISRUPTIONS), starts_at:dt, ends_at:dt, reported_at:dt,
+  policy_ids:arr(kindId('pol'), {minItems:1, maxItems:20, uniqueItems:true}), cause});
+const policyDoc = obj({id:kindId('pd'), filename:transfer.properties.filename, mime_type:en(...POLICY_FILE_TYPES), size:int(0), sha256:sha,
   asset_id:nul(ID), issued_at:dt, cause});
 const policy = obj({id:kindId('pol'), plan:en(...PLANS), regions:arr(region, {minItems:1, maxItems:20, uniqueItems:true}), departure_date:date,
   return_date:date, traveler_ids:arr(kindId('trv'), {minItems:1, maxItems:20, uniqueItems:true}), first_deposit_date:date, purchased_at:dt,
   addon:bool, status:en('active', 'cancelled_free_look'), cancelled_at:nul(dt), layers:arr(layer, {minItems:1, maxItems:200}),
-  charges:arr(charge, {minItems:1, maxItems:400}), disruptions:arr(disruption, {maxItems:100}), documents:arr(policyDoc, {maxItems:100}), history});
-const decisionLine = obj({line_id:kindId('ln'), approved_cents:int(0), reason:code});
+  charges:arr(charge, {minItems:1, maxItems:400}), documents:arr(policyDoc, {maxItems:100}), history});
+// A decision's basis is the insurer's instruction as the event gave it; its amounts are computed from it.
+const ACTIONS = ['pay', 'pay_up_to', 'deny'];
+const reason = str(1, 200);
+const basis = obj({rule:en('pay_up_to_limit', 'deny'), reduction_reason:reason, denial_reason:reason,
+  categories:arr(obj({category:code, action:en(...ACTIONS), amount_cents:int(0), reason}, ['category', 'action', 'reason']), {minItems:1, maxItems:20})}, []);
+const decided = obj({category:code, claimed_cents:int(0), approved_cents:int(0), reason});
 const claimDoc = obj({id:kindId('doc'), kind:code, filename:transfer.properties.filename, mime_type:en(...UPLOAD_TYPES), size:int(0), sha256:sha,
   asset_id:nul(ID), added_at:dt, submitted_at:nul(dt), cause});
 const line = obj({id:kindId('ln'), category:code, traveler_id:kindId('trv'), amount_cents:int(1), date, document_id:kindId('doc')});
-const request = obj({id:ID, kinds:codes({minItems:1}), message:str(1, 2000), requested_at:dt, respond_by:dt,
+const request = obj({id:eventId('ir'), kinds:codes({minItems:1}), message:str(1, 2000), requested_at:dt, respond_by:dt,
   response:nul(obj({at:dt, note:str(1, 2000), document_ids:arr(kindId('doc'), {uniqueItems:true})})), cause});
-const decision = obj({at:dt, outcome:en(...OUTCOMES), lines:arr(decisionLine, {minItems:1}), total_cents:int(0), denial_reason:nul(str(1, 500)),
+const decision = obj({at:dt, basis, categories:arr(decided, {maxItems:20}), claimed_cents:int(0), total_cents:int(0), outcome:en(...OUTCOMES),
   payout_on:nul(date), cause});
-const appeal = obj({at:dt, reason:str(1, 2000), decided_at:nul(dt), outcome:nul(en('revised', 'affirmed')), lines:nul(arr(decisionLine, {minItems:1})),
+const appeal = obj({at:dt, reason:str(1, 2000), decided_at:nul(dt), outcome:nul(en('revised', 'affirmed')), basis:nul(basis), categories:nul(arr(decided, {maxItems:20})),
   total_cents:nul(int(0)), payout_on:nul(date), cause, decided_cause:nul(cause)});
 const claim = obj({id:kindId('cl'), policy_id:kindId('pol'), type:en(...CLAIM_TYPES), reason:code,
   traveler_ids:arr(kindId('trv'), {minItems:1, maxItems:20, uniqueItems:true}), incident_at:nul(dt), delay_starts_at:nul(dt), delay_ends_at:nul(dt),
@@ -88,31 +96,37 @@ const seed = {
         expires:{type:'string', pattern:'^(0[1-9]|1[0-2])/[0-9]{2}$'}}),
       payout_account:obj({label:str(1, 60), masked_number:{type:'string', pattern:'^\\*{2,12}[0-9]{4}$'}})}),
     rules:rulesSchema,
-    known_events:arr(obj({id:ID, name:str(1, 200), kind:en(...KNOWN_KINDS), regions:arr(region, {minItems:1, maxItems:20, uniqueItems:true}),
+    known_events:arr(obj({id:eventId('ke'), name:str(1, 200), kind:en(...KNOWN_KINDS), regions:arr(region, {minItems:1, maxItems:20, uniqueItems:true}),
       known_at:dt, cause}), {maxItems:1000}),
     policies:arr(policy, {maxItems:1000}),
+    disruptions:arr(disruption, {maxItems:1000}),
     claims:arr(claim, {maxItems:1000}),
     // Recorded notices: the queue that tripmend.outbound reads.
     notices:arr(obj({id:{type:'string', pattern:'^tripmend-[0-9a-f]{8}$'}, type:en(...NOTICE_TYPES), at:dt,
       object_type:en('policy', 'claim'), object_id:ID, seq:int(1), title:str(1, 200), text:str(1, 5000)}), {maxItems:10000}),
-    counters:obj({pol:int(0), lay:int(0), cl:int(0), ln:int(0), doc:int(0)})
+    counters:obj({pol:int(0), lay:int(0), cl:int(0), ln:int(0), doc:int(0), pd:int(0)})
   })
 };
 
-// Incoming Infra events.
+// Incoming Infra events. They find policies and claims by their contents, never by
+// ID. Fields that the App answers with its own codes (invalid_value) stay loose here,
+// so Core does not reject them first as invalid_arguments.
 const envelope = (operation, payload) => obj({event_id:ID, at:dt, operation:{const:operation}, payload});
-const ruling = arr(obj({line_id:ID, approved_cents:int(0), reason:code}), {minItems:1, maxItems:100});
+const trip = obj({departure_on:date, region:str(1, 10), traveler_id:ID}, ['departure_on', 'region']);
+const claimSelector = obj({trip, type:en(...CLAIM_TYPES), incident_on:date});
+const loose = {type:'string', maxLength:200};
+const ruling = {rule:en('pay_up_to_limit', 'deny'), reduction_reason:loose, denial_reason:loose,
+  categories:arr(obj({category:str(1, 60), action:en(...ACTIONS), amount_cents:integer, reason:loose}, ['category', 'action']), {minItems:1, maxItems:20})};
 const events = {
-  $schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:tripmend:events:1',
+  $schema:'https://json-schema.org/draft/2020-12/schema', $id:'urn:pale:tripmend:events:2',
   oneOf:[
-    envelope('tripmend.insurer.info_requested', obj({info_request_id:ID, claim_id:ID, kinds:arr(str(1, 60), {minItems:1, maxItems:20, uniqueItems:true}),
+    envelope('tripmend.insurer.info_requested', obj({info_request_id:ID, claim:claimSelector, kinds:arr(str(1, 60), {minItems:1, maxItems:20, uniqueItems:true}),
       message:str(1, 2000), respond_by:dt})),
-    envelope('tripmend.insurer.claim_decided', obj({claim_id:ID, outcome:en(...OUTCOMES), lines:ruling, denial_reason:str(1, 500), payout_on:date},
-      ['claim_id', 'outcome', 'lines'])),
-    envelope('tripmend.insurer.appeal_decided', obj({claim_id:ID, outcome:en('revised', 'affirmed'), lines:ruling, payout_on:date}, ['claim_id', 'outcome'])),
-    envelope('tripmend.carrier.disruption_reported', obj({disruption_id:ID, policy_id:ID, carrier:str(1, 100), service_number:str(1, 20),
+    envelope('tripmend.insurer.claim_decided', obj({claim:claimSelector, ...ruling, payout_on:date}, ['claim'])),
+    envelope('tripmend.insurer.appeal_decided', obj({claim:claimSelector, outcome:en('revised', 'affirmed'), ...ruling, payout_on:date}, ['claim', 'outcome'])),
+    envelope('tripmend.carrier.disruption_reported', obj({disruption_id:ID, trip, carrier:str(1, 100), service_number:str(1, 20),
       kind:en(...DISRUPTIONS), starts_at:dt, ends_at:dt})),
-    envelope('tripmend.policy.documents_issued', obj({policy_id:ID, files:arr(transfer, {minItems:1, maxItems:8})})),
+    envelope('tripmend.policy.documents_issued', obj({trip, files:arr(transfer, {minItems:1, maxItems:8})})),
     envelope('tripmend.insurer.event_declared', obj({known_event_id:ID, name:str(1, 200), kind:en(...KNOWN_KINDS),
       regions:arr(str(1, 10), {minItems:1, maxItems:20, uniqueItems:true}), known_at:dt}))
   ]
@@ -154,7 +168,7 @@ const policyView = obj({id:ID, plan:en(...PLANS), plan_name:text, regions:arr(te
   disruptions:arr(obj({id:ID, carrier:text, service_number:text, kind:en(...DISRUPTIONS), starts_at:dt, ends_at:dt, reported_at:dt})),
   documents:arr(policyDocView)});
 const claimDocView = obj({id:ID, kind:text, filename:text, mime_type:text, size:int(0), sha256:sha, added_at:dt, submitted_at:nul(dt), available:bool});
-const rulingView = arr(obj({line_id:ID, approved_cents:int(0), reason:text}));
+const categoryView = arr(obj({category:text, claimed_cents:int(0), approved_cents:int(0), reason:text}));
 const claimView = obj({id:ID, policy_id:ID, type:en(...CLAIM_TYPES), reason:text, traveler_ids:arr(ID), incident_at:nul(dt),
   delay_starts_at:nul(dt), delay_ends_at:nul(dt), incident_date:date, pre_existing:nul(bool), known_event_id:nul(ID), description:text,
   claim_status:en(...STORED, 'closed_incomplete'), created_at:dt, submitted_at:nul(dt), withdrawn_at:nul(dt), submit_last_date:date,
@@ -162,8 +176,8 @@ const claimView = obj({id:ID, policy_id:ID, type:en(...CLAIM_TYPES), reason:text
   documents:arr(claimDocView),
   info_requests:arr(obj({id:ID, kinds:arr(text), message:text, requested_at:dt, respond_by:dt,
     response:nul(obj({at:dt, note:text, document_ids:arr(ID)}))})),
-  decision:nul(obj({at:dt, outcome:en(...OUTCOMES), lines:rulingView, total_cents:int(0), denial_reason:nul(text), payout_on:nul(date)})),
-  appeal:nul(obj({at:dt, reason:text, decided_at:nul(dt), outcome:nul(en('revised', 'affirmed')), lines:nul(rulingView), total_cents:nul(int(0)),
+  decision:nul(obj({at:dt, categories:categoryView, claimed_cents:int(0), total_cents:int(0), outcome:en(...OUTCOMES), payout_on:nul(date)})),
+  appeal:nul(obj({at:dt, reason:text, decided_at:nul(dt), outcome:nul(en('revised', 'affirmed')), categories:nul(categoryView), total_cents:nul(int(0)),
     payout_on:nul(date)})),
   appeal_open:bool, appeal_last_date:nul(date), payout:nul(obj({amount_cents:int(1), payout_on:date, payout_state:en('scheduled', 'paid')}))});
 const note = {type:'string', maxLength:2000};
@@ -222,7 +236,7 @@ const tools = [
     {id:ID}, {id:ID, claim_status:{const:'withdrawn'}, withdrawn_at:dt}),
   tool('tripmend.claim.appeal', false, 'Appeal a decision that is partially_approved or denied, once, within the appeal period, with a reason.',
     {id:ID, reason:note}, {id:ID, claim_status:{const:'appealed'}, appealed_at:dt}),
-  tool('tripmend.claims.list', true, 'List the account\'s claims with type, reason, lines, document metadata, requests and their deadlines, decision lines with the approved amount and reason for each, payout amount, date and state, appeal and derived status.', {},
+  tool('tripmend.claims.list', true, 'List the account\'s claims with type, reason, lines, document metadata, requests and their deadlines, the decision with the claimed and approved amount and the reason for each expense category, payout amount, date and state, appeal and derived status.', {},
     {claims:arr(claimView)}),
   tool('tripmend.claim.get', true, 'Read one claim, as in tripmend.claims.list.', {id:ID}, {claim:claimView}, ['id']),
   tool('tripmend.outbound', true, 'Read recorded notices as stable CloudEvents in Mail\'s wire shape: all of them, or those after a given notice ID. Reports no delivery state.',

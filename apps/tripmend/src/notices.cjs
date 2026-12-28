@@ -68,7 +68,7 @@ function infoRequested(data, claim, request) {
 function claimDecided(claim, decision) {
   const pays = decision.total_cents ? `The insurer will pay ${money(decision.total_cents)} on ${longDate(decision.payout_on)}.` : '';
   const text = {approved:`Your ${CLAIM_WORDS[claim.type]} claim was approved. ${pays}`,
-    partially_approved:`Your ${CLAIM_WORDS[claim.type]} claim was partially approved. ${pays} Please sign in to Tripmend to see the decision on each expense line.`,
+    partially_approved:`Your ${CLAIM_WORDS[claim.type]} claim was partially approved. ${pays} Please sign in to Tripmend to see the decision on each expense category.`,
     denied:`Your ${CLAIM_WORDS[claim.type]} claim was denied. Please sign in to Tripmend to see the reason and how to appeal.`}[decision.outcome];
   return forClaim('claim_decided', claim, 'A decision on your claim ' + label(claim.id), text);
 }

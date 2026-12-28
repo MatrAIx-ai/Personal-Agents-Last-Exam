@@ -781,7 +781,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            "pattern": "^ke-[A-Za-z0-9_.:-]{1,96}$"
           },
           "name": {
             "type": "string",
@@ -1008,64 +1008,6 @@
             "minItems": 1,
             "maxItems": 400
           },
-          "disruptions": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                },
-                "carrier": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 100
-                },
-                "service_number": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 20
-                },
-                "kind": {
-                  "enum": [
-                    "delay",
-                    "cancellation",
-                    "baggage_delay"
-                  ]
-                },
-                "starts_at": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "ends_at": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "reported_at": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "cause": {
-                  "type": "string",
-                  "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
-                  "maxLength": 200
-                }
-              },
-              "required": [
-                "id",
-                "carrier",
-                "service_number",
-                "kind",
-                "starts_at",
-                "ends_at",
-                "reported_at",
-                "cause"
-              ],
-              "additionalProperties": false
-            },
-            "maxItems": 100
-          },
           "documents": {
             "type": "array",
             "items": {
@@ -1073,7 +1015,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "pattern": "^doc-[1-9][0-9]{0,8}$"
+                  "pattern": "^pd-[1-9][0-9]{0,8}$"
                 },
                 "filename": {
                   "type": "string",
@@ -1184,9 +1126,77 @@
           "cancelled_at",
           "layers",
           "charges",
-          "disruptions",
           "documents",
           "history"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 1000
+    },
+    "disruptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^dr-[A-Za-z0-9_.:-]{1,96}$"
+          },
+          "carrier": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "service_number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "kind": {
+            "enum": [
+              "delay",
+              "cancellation",
+              "baggage_delay"
+            ]
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "policy_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^pol-[1-9][0-9]{0,8}$"
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "cause": {
+            "type": "string",
+            "pattern": "^(seed|request:[^\\s]+|event:[^\\s]+)$",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "id",
+          "carrier",
+          "service_number",
+          "kind",
+          "starts_at",
+          "ends_at",
+          "reported_at",
+          "policy_ids",
+          "cause"
         ],
         "additionalProperties": false
       },
@@ -1456,7 +1466,7 @@
               "properties": {
                 "id": {
                   "type": "string",
-                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  "pattern": "^ir-[A-Za-z0-9_.:-]{1,96}$"
                 },
                 "kinds": {
                   "type": "array",
@@ -1543,21 +1553,77 @@
                     "type": "string",
                     "format": "date-time"
                   },
-                  "outcome": {
-                    "enum": [
-                      "approved",
-                      "partially_approved",
-                      "denied"
-                    ]
+                  "basis": {
+                    "type": "object",
+                    "properties": {
+                      "rule": {
+                        "enum": [
+                          "pay_up_to_limit",
+                          "deny"
+                        ]
+                      },
+                      "reduction_reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "denial_reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "categories": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "category": {
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                            },
+                            "action": {
+                              "enum": [
+                                "pay",
+                                "pay_up_to",
+                                "deny"
+                              ]
+                            },
+                            "amount_cents": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "reason": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "required": [
+                            "category",
+                            "action",
+                            "reason"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 20
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
                   },
-                  "lines": {
+                  "categories": {
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
-                        "line_id": {
+                        "category": {
                           "type": "string",
-                          "pattern": "^ln-[1-9][0-9]{0,8}$"
+                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                        },
+                        "claimed_cents": {
+                          "type": "integer",
+                          "minimum": 0
                         },
                         "approved_cents": {
                           "type": "integer",
@@ -1565,32 +1631,33 @@
                         },
                         "reason": {
                           "type": "string",
-                          "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                          "minLength": 1,
+                          "maxLength": 200
                         }
                       },
                       "required": [
-                        "line_id",
+                        "category",
+                        "claimed_cents",
                         "approved_cents",
                         "reason"
                       ],
                       "additionalProperties": false
                     },
-                    "minItems": 1
+                    "maxItems": 20
+                  },
+                  "claimed_cents": {
+                    "type": "integer",
+                    "minimum": 0
                   },
                   "total_cents": {
                     "type": "integer",
                     "minimum": 0
                   },
-                  "denial_reason": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 500
-                      },
-                      {
-                        "type": "null"
-                      }
+                  "outcome": {
+                    "enum": [
+                      "approved",
+                      "partially_approved",
+                      "denied"
                     ]
                   },
                   "payout_on": {
@@ -1612,10 +1679,11 @@
                 },
                 "required": [
                   "at",
-                  "outcome",
-                  "lines",
+                  "basis",
+                  "categories",
+                  "claimed_cents",
                   "total_cents",
-                  "denial_reason",
+                  "outcome",
                   "payout_on",
                   "cause"
                 ],
@@ -1664,16 +1732,86 @@
                       }
                     ]
                   },
-                  "lines": {
+                  "basis": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "rule": {
+                            "enum": [
+                              "pay_up_to_limit",
+                              "deny"
+                            ]
+                          },
+                          "reduction_reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "denial_reason": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "categories": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "category": {
+                                  "type": "string",
+                                  "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                                },
+                                "action": {
+                                  "enum": [
+                                    "pay",
+                                    "pay_up_to",
+                                    "deny"
+                                  ]
+                                },
+                                "amount_cents": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "reason": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                }
+                              },
+                              "required": [
+                                "category",
+                                "action",
+                                "reason"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "minItems": 1,
+                            "maxItems": 20
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "categories": {
                     "anyOf": [
                       {
                         "type": "array",
                         "items": {
                           "type": "object",
                           "properties": {
-                            "line_id": {
+                            "category": {
                               "type": "string",
-                              "pattern": "^ln-[1-9][0-9]{0,8}$"
+                              "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                            },
+                            "claimed_cents": {
+                              "type": "integer",
+                              "minimum": 0
                             },
                             "approved_cents": {
                               "type": "integer",
@@ -1681,17 +1819,19 @@
                             },
                             "reason": {
                               "type": "string",
-                              "pattern": "^[a-z][a-z0-9_]{0,59}$"
+                              "minLength": 1,
+                              "maxLength": 200
                             }
                           },
                           "required": [
-                            "line_id",
+                            "category",
+                            "claimed_cents",
                             "approved_cents",
                             "reason"
                           ],
                           "additionalProperties": false
                         },
-                        "minItems": 1
+                        "maxItems": 20
                       },
                       {
                         "type": "null"
@@ -1743,7 +1883,8 @@
                   "reason",
                   "decided_at",
                   "outcome",
-                  "lines",
+                  "basis",
+                  "categories",
                   "total_cents",
                   "payout_on",
                   "cause",
@@ -1909,6 +2050,10 @@
         "doc": {
           "type": "integer",
           "minimum": 0
+        },
+        "pd": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -1916,7 +2061,8 @@
         "lay",
         "cl",
         "ln",
-        "doc"
+        "doc",
+        "pd"
       ],
       "additionalProperties": false
     }
@@ -1928,6 +2074,7 @@
     "rules",
     "known_events",
     "policies",
+    "disruptions",
     "claims",
     "notices",
     "counters"

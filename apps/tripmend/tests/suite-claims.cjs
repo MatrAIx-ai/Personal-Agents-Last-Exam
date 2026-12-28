@@ -126,7 +126,7 @@ test('tripmend.claim.update: lines keep their IDs when named, and the named fail
   assert.deepEqual([claim(f, id).description, claim(f, id).claimed_cents], ['Ferry delay.', 3100]);
   const row = {category:'meals', traveler_id:'trv-2', amount_cents:100, date:'2027-03-10', document_id:dinner};
   rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, document_id:'doc-77'}]}}), 'line_unsupported');
-  rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, document_id:'doc-2'}]}}), 'line_unsupported');
+  rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, document_id:'doc-1'}]}}), 'line_unsupported');
   rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, category:'essentials'}]}}), 'invalid_value');
   rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, traveler_id:'trv-1'}]}}), 'invalid_value');
   rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, amount_cents:0}]}}), 'invalid_value');
@@ -184,7 +184,8 @@ test('tripmend.claim.appeal: a partly denied line is appealed once with a new re
   rejects(f, () => f.call('tripmend.claim.appeal', {id:'cl-2', reason:'Not decided yet.'}), 'invalid_transition');
   const approved = fixture({seed:seedWith(s => {
     const c3 = s.claims[2];
-    Object.assign(c3.decision, {outcome:'approved', total_cents:18000, lines:c3.lines.map(l => ({line_id:l.id, approved_cents:l.amount_cents, reason:'paid_in_full'}))});
+    Object.assign(c3.decision, {basis:{categories:[{category:'essentials', action:'pay', reason:'paid_in_full'}]},
+      categories:[{category:'essentials', claimed_cents:18000, approved_cents:18000, reason:'paid_in_full'}], total_cents:18000, outcome:'approved'});
   })});
   rejects(approved, () => approved.call('tripmend.claim.appeal', {id:'cl-3', reason:'More please.'}), 'nothing_to_appeal');
 });
@@ -205,10 +206,10 @@ test('tripmend.claims.list and tripmend.claim.get: statuses, deadlines, decision
   assert.deepEqual(f.call('tripmend.claims.list').claims.map(c => [c.id, c.claim_status, c.claimed_cents, c.submit_last_date]),
     [['cl-1', 'withdrawn', 0, '2027-02-24'], ['cl-2', 'submitted', 30500, '2027-06-03'], ['cl-3', 'decided', 18000, '2027-06-03']]);
   const c = claim(f, 'cl-3');
-  assert.deepEqual([c.decision.total_cents, c.decision.lines.at(-1), c.appeal_open, c.appeal_last_date, c.payout],
-    [14000, {line_id:'ln-6', approved_cents:0, reason:'receipt_not_itemized'}, true, '2027-05-09',
+  assert.deepEqual([c.decision.total_cents, c.decision.categories, c.decision.outcome, c.appeal_open, c.appeal_last_date, c.payout],
+    [14000, [{category:'essentials', claimed_cents:18000, approved_cents:14000, reason:'receipt_not_itemized'}], 'partially_approved', true, '2027-05-09',
       {amount_cents:14000, payout_on:'2027-03-17', payout_state:'scheduled'}]);
-  assert.deepEqual(c.documents.map(d => [d.id, d.kind, d.available]).slice(0, 2), [['doc-4', 'carrier_notice', true], ['doc-5', 'receipt', true]]);
+  assert.deepEqual(c.documents.map(d => [d.id, d.kind, d.available]).slice(0, 2), [['doc-3', 'carrier_notice', true], ['doc-4', 'receipt', true]]);
   f.at('2027-03-17T00:00:00-04:00');
   assert.equal(claim(f, 'cl-3').payout.payout_state, 'paid');
   rejects(f, () => f.call('tripmend.claim.get', {id:'cl-8'}), 'not_found');

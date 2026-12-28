@@ -52,9 +52,14 @@ test('runtime: Tripmend under the real Core', {skip:!available && 'the public ru
 
   // A rejected event changes neither data nor clock; an accepted one is replayed once.
   const before = structuredClone({data:s.data, now:s.virtual_now});
-  const over = {...EXAMPLES['evt-cd-2'], payload:{...EXAMPLES['evt-cd-2'].payload,
-    lines:[{line_id:'ln-1', approved_cents:25000, reason:'daily_cap'}, {line_id:'ln-2', approved_cents:0, reason:'daily_cap'}]}};
+  const {claim, payout_on} = EXAMPLES['evt-cd-2'].payload;
+  const over = {...EXAMPLES['evt-cd-2'], payload:{claim, payout_on, categories:[{category:'lodging', action:'pay_up_to', amount_cents:25000, reason:'daily_cap'},
+    {category:'meals', action:'deny', reason:'daily_cap'}]}};
   assert.equal(run('infra', 'env.apply_event', {expected_version:model.version(s), event:over}).status, 'over_limit');
+  // Events find claims by their contents: an incident date with no open claim matches nothing.
+  const elsewhere = {...EXAMPLES['evt-cd-2'], event_id:'evt-cd-none', payload:{...EXAMPLES['evt-cd-2'].payload, claim:{...claim, incident_on:'2027-03-07'}}};
+  const none = run('infra', 'env.apply_event', {expected_version:model.version(s), event:elsewhere});
+  assert.deepEqual([none.status, /"incident_on":"2027-03-07"/.test(none.message)], ['no_match', true]);
   assert.deepEqual({data:s.data, now:s.virtual_now}, before);
   const event = EXAMPLES['evt-ir-1'];
   assert.equal(run('infra', 'env.apply_event', {expected_version:model.version(s), event}).status, 'committed');

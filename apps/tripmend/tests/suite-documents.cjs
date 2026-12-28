@@ -17,7 +17,7 @@ test('tripmend.claim.document.add: files are stored through Core with kind, name
     file('snack.jpg', 'image/jpeg')];
   const r = f.call('tripmend.claim.document.add', {id, files:[{kind:'carrier_notice', file:files[0]}, {kind:'receipt', file:files[1]},
     {kind:'other', file:files[2]}, {kind:'receipt', file:files[3]}]});
-  assert.deepEqual(r.document_ids, ['doc-9', 'doc-10', 'doc-11', 'doc-12']);
+  assert.deepEqual(r.document_ids, ['doc-8', 'doc-9', 'doc-10', 'doc-11']);
   const stored = f.data.claims.find(c => c.id === id).documents;
   assert.deepEqual(stored.map(d => [d.kind, d.filename, d.mime_type, d.size, d.sha256]),
     files.map((x, i) => [['carrier_notice', 'receipt', 'other', 'receipt'][i], x.filename, x.mime_type, Buffer.from(x.base64, 'base64').length, x.sha256]));
@@ -66,8 +66,8 @@ test('tripmend.claim.document.remove: an unused, unsubmitted document is detache
   rejects(f, () => f.call('tripmend.claim.document.remove', {id, document_id:kept}), 'document_in_use');
   rejects(f, () => f.call('tripmend.claim.document.remove', {id, document_id:spare}), 'not_found');
   // cl-3 accepts documents for an appeal, but the ones submitted with the claim stay.
-  rejects(f, () => f.call('tripmend.claim.document.remove', {id:'cl-3', document_id:'doc-4'}), 'document_locked');
-  rejects(f, () => f.call('tripmend.claim.document.remove', {id:'cl-2', document_id:'doc-2'}), 'claim_closed');
+  rejects(f, () => f.call('tripmend.claim.document.remove', {id:'cl-3', document_id:'doc-3'}), 'document_locked');
+  rejects(f, () => f.call('tripmend.claim.document.remove', {id:'cl-2', document_id:'doc-1'}), 'claim_closed');
 });
 
 test('tripmend.claim.document.get: stored bytes come back unchanged; metadata-only documents are unavailable', () => {
@@ -76,10 +76,10 @@ test('tripmend.claim.document.get: stored bytes come back unchanged; metadata-on
   const r = f.call('tripmend.claim.document.get', {id, document_id:doc});
   assert.deepEqual([r.file.base64, r.file.sha256, r.file.filename, r.document.kind, r.document.available], [sent.base64, sent.sha256, sent.filename,
     'carrier_notice', true]);
-  assert.equal(f.call('tripmend.claim.document.get', {id:'cl-2', document_id:'doc-2'}).file.filename, 'airport-hotel-receipt.pdf');
+  assert.equal(f.call('tripmend.claim.document.get', {id:'cl-2', document_id:'doc-1'}).file.filename, 'airport-hotel-receipt.pdf');
   const old = fixture({seed:seedWith(s => { s.claims[1].documents[0].asset_id = null; })});
-  rejects(old, () => old.call('tripmend.claim.document.get', {id:'cl-2', document_id:'doc-2'}), 'document_unavailable');
-  rejects(f, () => f.call('tripmend.claim.document.get', {id:'cl-3', document_id:'doc-2'}), 'not_found');
+  rejects(old, () => old.call('tripmend.claim.document.get', {id:'cl-2', document_id:'doc-1'}), 'document_unavailable');
+  rejects(f, () => f.call('tripmend.claim.document.get', {id:'cl-3', document_id:'doc-1'}), 'not_found');
 });
 
 test('documents: the fixture\'s documents match their files under assets/fixture/ and the package catalog', () => {

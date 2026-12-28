@@ -108,20 +108,22 @@ function inCoverage(claim, policy, zone) {
   return start >= departs && start < time.endOfDate(policy.return_date, zone);
 }
 
-// Verified disruptions and documents.
-function matchingDisruption(claim, policy) {
+// Verified disruptions and documents. A disruption is stored once, in
+// data.disruptions, and linked to every policy its trip selector matched.
+const linkedDisruptions = (data, policyId) => (data.disruptions || []).filter(x => x.policy_ids.includes(policyId));
+function matchingDisruption(claim, disruptions) {
   const kind = DISRUPTION_KIND[claim.type], [from, to] = claimPeriod(claim);
-  return policy.disruptions.find(d => d.kind === kind && ms(d.starts_at) <= to && from <= ms(d.ends_at)) || null;
+  return disruptions.find(d => d.kind === kind && ms(d.starts_at) <= to && from <= ms(d.ends_at)) || null;
 }
 // A verified disruption limits the delay period to its own.
-function delayPeriod(claim, policy) {
-  const [from, to] = claimPeriod(claim), d = matchingDisruption(claim, policy);
+function delayPeriod(claim, disruptions) {
+  const [from, to] = claimPeriod(claim), d = matchingDisruption(claim, disruptions);
   return d ? [Math.max(from, ms(d.starts_at)), Math.min(to, ms(d.ends_at))] : [from, to];
 }
-function missingDocuments(claim, policy, rules) {
+function missingDocuments(claim, disruptions, rules) {
   const type = rules.claim_types[claim.type], kinds = new Set(claim.documents.map(d => d.kind));
   const needed = [...type.required_documents, ...(type.documents_by_reason[claim.reason] || [])];
-  const missing = needed.filter(kind => !kinds.has(kind) && !(kind === 'carrier_notice' && matchingDisruption(claim, policy)));
+  const missing = needed.filter(kind => !kinds.has(kind) && !(kind === 'carrier_notice' && matchingDisruption(claim, disruptions)));
   for (const line of claim.lines) {
     const kind = type.line_documents[line.category];
     if (claim.documents.find(d => d.id === line.document_id)?.kind !== kind) missing.push(kind);
@@ -153,7 +155,7 @@ function payable(claim, data) {
     } else if (claim.type === 'interruption') {
       cents = Math.min(Math.floor(insured * plan.interruption_percent / 100), spent(['unused_prepaid_cost', 'return_transport']));
     } else {
-      const [from, to] = delayPeriod(claim, policy), benefit = plan[claim.type];
+      const [from, to] = delayPeriod(claim, linkedDisruptions(data, policy.id)), benefit = plan[claim.type];
       if (to - from >= benefit.threshold_minutes * 60000) {
         const first = time.localDate(from, zone), last = time.localDate(to, zone);
         const receipts = sum(lines.filter(l => l.date >= first && l.date <= last), l => l.amount_cents);
@@ -167,45 +169,113 @@ function payable(claim, data) {
   return {total_cents:sum(Object.values(by_traveler)), by_traveler};
 }
 
+// Event selectors. Insurer and carrier events never name a policy or a claim by
+// its ID, because those IDs shift when the Agent discards a draft and starts again.
+// A trip selector matches every active policy that departs on its date, lists its
+// region and, when it names one, insures its traveler.
+function matchTrip(data, trip) {
+  return data.policies.filter(p => p.status === 'active' && p.departure_date === trip.departure_on && p.regions.includes(trip.region) &&
+    (trip.traveler_id === undefined || p.traveler_ids.includes(trip.traveler_id)));
+}
+// A claim selector matches the open claims of its type and incident date on the
+// policies its trip matches. A withdrawn draft is skipped, so its replacement is found.
+function matchClaims(data, selector, now) {
+  const zone = data.account.time_zone, policies = new Set(matchTrip(data, selector.trip).map(p => p.id));
+  return data.claims.filter(c => policies.has(c.policy_id) && c.type === selector.type && incidentDate(c, zone) === selector.incident_on &&
+    !['withdrawn', 'closed_incomplete'].includes(claimStatus(c, now)));
+}
+
+// Decisions work on category totals, so they depend neither on line IDs nor on
+// how the Agent ordered or split the lines. A refund or credit is not paid: it is
+// subtracted from the category it reduces.
+const DEDUCTIONS = {refund_or_credit:'prepaid_cost'};
+function claimedCategories(claim, rules) {
+  const out = [];
+  for (const category of rules.claim_types[claim.type].categories) {
+    const lines = claim.lines.filter(l => l.category === category);
+    if (DEDUCTIONS[category] || !lines.length) continue;
+    const deducted = sum(claim.lines.filter(l => DEDUCTIONS[l.category] === category), l => l.amount_cents);
+    out.push({category, claimed_cents:Math.max(0, sum(lines, l => l.amount_cents) - deducted)});
+  }
+  return out;
+}
+const ACTIONS = ['pay', 'pay_up_to', 'deny'];
+const given = value => typeof value === 'string' && value.trim() !== '';
+// Computes a decision from its basis: either a rule (pay_up_to_limit, deny) or an
+// action per expense category. Returns the amount and reason per claimed category,
+// the totals and the outcome that follows from the amounts.
+function decide(claim, data, basis) {
+  const rules = data.rules, type = rules.claim_types[claim.type], claimed = claimedCategories(claim, rules);
+  if ((basis.rule === undefined) === (basis.categories === undefined)) fail('invalid_value', 'A decision gives either rule or categories, not both.');
+  let rows;
+  if (basis.rule !== undefined) {
+    if (basis.categories !== undefined) fail('invalid_value', 'A decision gives either rule or categories, not both.');
+    if (basis.rule === 'pay_up_to_limit') {
+      if (!given(basis.reduction_reason) || basis.denial_reason !== undefined) fail('invalid_value', 'pay_up_to_limit gives a reduction_reason and no denial_reason.');
+      // Categories are paid in the order the rules state; the first that does not fit is paid in part.
+      let left = payable(claim, data).total_cents;
+      rows = claimed.map(x => {
+        const paid = Math.min(x.claimed_cents, left);
+        left -= paid;
+        return {...x, approved_cents:paid, reason:paid === x.claimed_cents ? 'paid_in_full' : basis.reduction_reason};
+      });
+    } else if (basis.rule === 'deny') {
+      if (!given(basis.denial_reason) || basis.reduction_reason !== undefined) fail('invalid_value', 'deny gives a denial_reason and no reduction_reason.');
+      rows = claimed.map(x => ({...x, approved_cents:0, reason:basis.denial_reason}));
+    } else fail('invalid_value', 'The rule is pay_up_to_limit or deny.');
+  } else {
+    if (basis.reduction_reason !== undefined || basis.denial_reason !== undefined) fail('invalid_value', 'A decision by category gives its reasons per category.');
+    const named = new Set();
+    for (const item of basis.categories) {
+      if (!type.categories.includes(item.category)) fail('invalid_value', `A ${claim.type} claim has these categories: ${type.categories.join(', ')}.`);
+      if (named.has(item.category)) fail('invalid_value', 'Category ' + item.category + ' is named twice.');
+      named.add(item.category);
+      if (!ACTIONS.includes(item.action)) fail('invalid_value', 'The action is pay, pay_up_to or deny.');
+      if (!given(item.reason)) fail('invalid_value', 'Category ' + item.category + ' needs a reason.');
+      if ((item.action === 'pay_up_to') !== (item.amount_cents !== undefined) || (item.amount_cents !== undefined && !(Number.isInteger(item.amount_cents) && item.amount_cents >= 0))) {
+        fail('invalid_value', 'pay_up_to, and only pay_up_to, gives amount_cents.');
+      }
+    }
+    rows = claimed.map(x => {
+      const item = basis.categories.find(i => i.category === x.category);
+      if (!item) return {...x, approved_cents:0, reason:'not_in_decision'};
+      const paid = item.action === 'pay' ? x.claimed_cents : item.action === 'pay_up_to' ? Math.min(x.claimed_cents, item.amount_cents) : 0;
+      return {...x, approved_cents:paid, reason:item.reason};
+    });
+  }
+  const total = sum(rows, r => r.approved_cents);
+  const outcome = total === 0 ? 'denied' : rows.every(r => r.approved_cents === r.claimed_cents) ? 'approved' : 'partially_approved';
+  return {categories:rows, claimed_cents:sum(claimed, x => x.claimed_cents), total_cents:total, outcome};
+}
+// The basis of a decision, as stored: the event's own fields, without the selector and the payout date.
+const basisOf = p => Object.fromEntries(['rule', 'reduction_reason', 'denial_reason', 'categories'].filter(k => p[k] !== undefined).map(k => [k, p[k]]));
+
 // Decision checks shared by the event handlers and the seed check.
-function checkLines(claim, lines) {
-  for (const row of lines) {
-    const line = claim.lines.find(l => l.id === row.line_id);
-    if (!line) fail('not_found', 'Line ' + row.line_id + ' is not on claim ' + claim.id + '.');
-    if (row.approved_cents > line.amount_cents) fail('over_limit', 'Line ' + row.line_id + ' is approved above its claimed amount.');
-  }
-  if (lines.length !== claim.lines.length || new Set(lines.map(r => r.line_id)).size !== lines.length) {
-    fail('invalid_value', 'A decision names every line of the claim exactly once.');
-  }
-  return sum(lines, r => r.approved_cents);
+function checkDecision(claim, data, basis, payoutOn, at) {
+  const result = decide(claim, data, basis);
+  if (result.total_cents > payable(claim, data).total_cents) fail('over_limit', 'The decision pays more than the claim can pay.');
+  checkPayoutDate(payoutOn, result.total_cents, at, data.account.time_zone);
+  return result;
 }
-function checkDecision(claim, data, decision, at) {
-  const total = checkLines(claim, decision.lines), claimed = sum(claim.lines, l => l.amount_cents);
-  if (total > payable(claim, data).total_cents) fail('over_limit', 'The decision pays more than the claim can pay.');
-  const matches = decision.outcome === 'approved' ? total === claimed : decision.outcome === 'partially_approved' ? total > 0 && total < claimed : total === 0;
-  if (!matches) fail('invalid_value', 'The outcome ' + decision.outcome + ' does not match the approved amounts.');
-  if ((decision.outcome === 'denied') !== Boolean(decision.denial_reason)) fail('invalid_value', 'A denial, and only a denial, states a denial reason.');
-  checkPayoutDate(decision.payout_on, total, at, data.account.time_zone);
-  return total;
-}
+// A revision can only restore amounts already claimed, never below the first decision.
 function checkRevision(claim, data, revision, at) {
   if (revision.outcome === 'affirmed') {
-    if (revision.lines != null || revision.payout_on != null) fail('invalid_value', 'An affirmed decision carries no lines and no payout date.');
+    if (Object.keys(basisOf(revision)).length || revision.payout_on != null) fail('invalid_value', 'An affirmed decision carries no amounts and no payout date.');
     return null;
   }
-  if (revision.lines == null || revision.payout_on == null) fail('invalid_value', 'A revised decision carries lines and a payout date.');
-  const total = checkLines(claim, revision.lines);
-  if (total < claim.decision.total_cents) fail('invalid_value', 'A revised decision cannot pay less than the first decision.');
-  if (total > payable(claim, data).total_cents) fail('over_limit', 'The revised decision pays more than the claim can pay.');
+  if (revision.payout_on == null) fail('invalid_value', 'A revised decision carries a payout date.');
+  const result = decide(claim, data, basisOf(revision));
+  if (result.total_cents < claim.decision.total_cents) fail('invalid_value', 'A revised decision cannot pay less than the first decision.');
+  if (result.total_cents > payable(claim, data).total_cents) fail('over_limit', 'The revised decision pays more than the claim can pay.');
   checkPayoutDate(revision.payout_on, null, at, data.account.time_zone);
-  return total;
+  return result;
 }
 function checkPayoutDate(date, total, at, zone) {
   if (total !== null && (total > 0) !== (date != null)) fail('invalid_value', 'A payout date is given exactly when something is paid.');
   if (date != null && (!time.validDate(date) || date < time.localDate(at, zone))) fail('invalid_value', 'The payout date is a date on or after the decision.');
 }
 
-module.exports = {PLANS, CLAIM_TYPES, REGION, UPLOAD_TYPES, POLICY_FILE_TYPES, lastDate, within, tripDays, basePremium, addonPremium,
+module.exports = {PLANS, CLAIM_TYPES, REGION, UPLOAD_TYPES, POLICY_FILE_TYPES, DEDUCTIONS, lastDate, within, tripDays, basePremium, addonPremium,
   layerCoverage, layerPremiums, quote, phase, purchaseDate, freeLookLastDate, freeLookOpen, openRequest, claimStatus, claimPeriod,
-  incidentDate, submitLastDate, appealLastDate, appealOpen, payout, inCoverage, matchingDisruption, delayPeriod, missingDocuments,
-  coveringLayers, payable, checkDecision, checkRevision};
+  incidentDate, submitLastDate, appealLastDate, appealOpen, payout, inCoverage, linkedDisruptions, matchingDisruption, delayPeriod, missingDocuments,
+  coveringLayers, payable, matchTrip, matchClaims, claimedCategories, decide, basisOf, checkDecision, checkRevision};

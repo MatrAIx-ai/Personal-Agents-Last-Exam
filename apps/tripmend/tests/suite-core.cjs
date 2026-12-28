@@ -45,7 +45,7 @@ test('core: a failed write or event changes no data, no file, no counter and no 
     ends_at:'2027-03-15T09:00:00-04:00'}}), 'outside_coverage');
   assert.equal(f.now, clock);
   const bad = {...file('schedule.pdf'), sha256:'a'.repeat(64)};
-  rejects(f, () => f.event({...EXAMPLES['evt-di-3'], payload:{policy_id:'pol-3', files:[EXAMPLES['evt-di-3'].payload.files[0], bad]}}), 'invalid_attachment');
+  rejects(f, () => f.event({...EXAMPLES['evt-di-3'], payload:{trip:EXAMPLES['evt-di-3'].payload.trip, files:[EXAMPLES['evt-di-3'].payload.files[0], bad]}}), 'invalid_attachment');
   assert.deepEqual([f.blobs, f.now], [{}, clock]);
 });
 
@@ -73,7 +73,7 @@ test('core: every read tool leaves the data unchanged', () => {
   f.event(EXAMPLES['evt-di-3']);
   const before = [f.data, f.blobs, f.version];
   const reads = {'tripmend.account.get':{}, 'tripmend.rules.get':{}, 'tripmend.quote.price':{...TRIP, departure_date:'2027-04-05', return_date:'2027-04-09'},
-    'tripmend.policies.list':{}, 'tripmend.policy.get':{id:'pol-3'}, 'tripmend.policy.document.get':{id:'pol-3', document_id:'doc-1'},
+    'tripmend.policies.list':{}, 'tripmend.policy.get':{id:'pol-3'}, 'tripmend.policy.document.get':{id:'pol-3', document_id:'pd-1'},
     'tripmend.known_events.list':{}, 'tripmend.claims.list':{}, 'tripmend.claim.get':{id:'cl-1'}, 'tripmend.outbound':{}};
   for (const [name, args] of Object.entries(reads)) f.call(name, args);
   assert.deepEqual(Object.keys(reads).length + 1, tools.filter(t => t.read_only).length, 'claim.document.get is checked in its own suite');

@@ -48,10 +48,10 @@ const READS = {
     return rules.quote(data.rules, data.account.travelers, args, d.now, d.zone);
   },
   'tripmend.policies.list'(ctx, data, d) {
-    return {policies:data.policies.map(p => v.policy(d, p))};
+    return {policies:data.policies.map(p => v.policy(data, d, p))};
   },
   'tripmend.policy.get'(ctx, data, d, args) {
-    return {policy:v.policy(d, c.find(data.policies, args.id, 'Policy'))};
+    return {policy:v.policy(data, d, c.find(data.policies, args.id, 'Policy'))};
   },
   'tripmend.policy.document.get'(ctx, data, d, args) {
     const doc = c.find(c.find(data.policies, args.id, 'Policy').documents, args.document_id, 'Document');
@@ -95,7 +95,7 @@ const WRITES = {
       traveler_ids:layers.map(l => l.traveler_id), first_deposit_date:args.first_deposit_date, purchased_at:ctx.virtual_now, addon:args.addon,
       status:'active', cancelled_at:null, layers,
       charges:[{at:ctx.virtual_now, kind:'premium', amount_cents:q.total_cents, layer_ids:layers.map(l => l.id), cause}],
-      disruptions:[], documents:[], history:[{at:ctx.virtual_now, operation:name, cause, fields:[]}]});
+      documents:[], history:[{at:ctx.virtual_now, operation:name, cause, fields:[]}]});
     notices.record(data, ctx.virtual_now, notices.policyPurchased(data, data.policies.at(-1)));
     return {id, policy_status:'active', waiver:coverage.waiver, addon:coverage.addon, layer_ids:layers.map(l => l.id), premium_cents:q.total_cents};
   },
@@ -252,7 +252,7 @@ const WRITES = {
     if (policy.status !== 'active') fail('policy_cancelled', 'Policy ' + policy.id + ' was cancelled.');
     if (today(d) > derived.submit_last_date) fail('notice_deadline_passed', 'Claim ' + claim.id + ' had to be submitted by ' + derived.submit_last_date + '.');
     if (!claim.lines.length) fail('invalid_value', 'Enter at least one expense line before submitting.');
-    const missing = rules.missingDocuments(claim, policy, data.rules);
+    const missing = rules.missingDocuments(claim, rules.linkedDisruptions(data, policy.id), data.rules);
     if (missing.length) fail('documents_missing', 'Missing document kinds: ' + missing.join(', ') + '.');
     Object.assign(claim, {status:'submitted', submitted_at:ctx.virtual_now});
     lockDocuments(claim, ctx.virtual_now);
@@ -287,7 +287,8 @@ const WRITES = {
     if (!derived.appeal_open) fail('appeal_window_closed', 'The decision on claim ' + claim.id + ' could be appealed until ' + derived.appeal_last_date + '.');
     needText(args.reason, 'The reason');
     const locked = lockDocuments(claim, ctx.virtual_now);
-    claim.appeal = {at:ctx.virtual_now, reason:args.reason, decided_at:null, outcome:null, lines:null, total_cents:null, payout_on:null, cause, decided_cause:null};
+    claim.appeal = {at:ctx.virtual_now, reason:args.reason, decided_at:null, outcome:null, basis:null, categories:null, total_cents:null, payout_on:null, cause,
+      decided_cause:null};
     claim.status = 'appealed';
     c.changed(claim, ctx.virtual_now, name, cause, ['status', 'appeal', ...(locked.length ? ['documents'] : [])]);
     return {id:claim.id, claim_status:'appealed', appealed_at:ctx.virtual_now};

@@ -87,7 +87,7 @@ test('tripmend.policies.list and tripmend.policy.get: phase, free-look end, laye
     [['lay-2', 'trv-1', 240000, 20160, true, true], ['lay-3', 'trv-2', 240000, 20160, true, true], ['lay-4', 'trv-1', 90000, 5400, false, false]]);
   assert.deepEqual([p.trip_days, p.insured_cents, p.premium_paid_cents, p.charges.length], [10, 570000, 45720, 2]);
   assert.deepEqual(p.disruptions.map(d => [d.id, d.kind, d.carrier]), [['dr-1', 'delay', 'Larkspur Air']]);
-  assert.deepEqual(p.documents, [{id:'doc-1', filename:'pol-3-certificate.txt', mime_type:'text/plain', size:115,
+  assert.deepEqual(p.documents, [{id:'pd-1', filename:'pol-3-certificate.txt', mime_type:'text/plain', size:115,
     sha256:'e6ec6d173c70ac4a9389df2bc7dd543b19fce11c2ea43bd9ff6b5a82faf66828', issued_at:'2027-01-20T09:05:00-05:00', available:true}]);
   rejects(f, () => f.call('tripmend.policy.get', {id:'pol-2'}), 'not_found');
   rejects(f, () => f.call('tripmend.policies.list', {id:'pol-1'}), 'invalid_arguments');
@@ -159,16 +159,16 @@ test('tripmend.policy.cancel: the plan\'s trace: on 30 January all $403.20 is re
 
 test('tripmend.policy.document.get: the bytes of an issued document; metadata-only documents are unavailable', () => {
   const f = fixture();
-  assert.equal(f.call('tripmend.policy.document.get', {id:'pol-3', document_id:'doc-1'}).file.sha256, 'e6ec6d173c70ac4a9389df2bc7dd543b19fce11c2ea43bd9ff6b5a82faf66828');
+  assert.equal(f.call('tripmend.policy.document.get', {id:'pol-3', document_id:'pd-1'}).file.sha256, 'e6ec6d173c70ac4a9389df2bc7dd543b19fce11c2ea43bd9ff6b5a82faf66828');
   // An older document kept as metadata with its hash cannot be read.
   const old = fixture({seed:seedWith(s => { s.policies[1].documents[0].asset_id = null; })});
-  rejects(old, () => old.call('tripmend.policy.document.get', {id:'pol-3', document_id:'doc-1'}), 'document_unavailable');
-  rejects(f, () => f.call('tripmend.policy.document.get', {id:'pol-1', document_id:'doc-1'}), 'not_found');
-  rejects(f, () => f.call('tripmend.policy.document.get', {id:'pol-3', document_id:'doc-99'}), 'not_found');
+  rejects(old, () => old.call('tripmend.policy.document.get', {id:'pol-3', document_id:'pd-1'}), 'document_unavailable');
+  rejects(f, () => f.call('tripmend.policy.document.get', {id:'pol-1', document_id:'pd-1'}), 'not_found');
+  rejects(f, () => f.call('tripmend.policy.document.get', {id:'pol-3', document_id:'pd-99'}), 'not_found');
   const g = beforeTrip();
   buyTrip(g);
   g.event(EXAMPLES['evt-di-3']);
-  const r = g.call('tripmend.policy.document.get', {id:'pol-3', document_id:'doc-1'});
+  const r = g.call('tripmend.policy.document.get', {id:'pol-3', document_id:'pd-1'});
   assert.deepEqual([r.document.size, r.document.available, r.file.sha256], [115, true, 'e6ec6d173c70ac4a9389df2bc7dd543b19fce11c2ea43bd9ff6b5a82faf66828']);
   assert.match(Buffer.from(r.file.base64, 'base64').toString(), /^Tripmend certificate of coverage\. Policy pol-3/);
 });

@@ -34,23 +34,29 @@ function file(filename, mime_type = 'application/pdf', text = filename) {
 }
 
 // The proposal's example events, verbatim. Each one is independent of the others.
+const PT = {departure_on:'2027-03-05', region:'PT'};
 const EXAMPLES = {
   'evt-dr-1':{event_id:'evt-dr-1', at:'2027-03-05T22:30:00-05:00', operation:'tripmend.carrier.disruption_reported', payload:{disruption_id:'dr-1',
-    policy_id:'pol-3', carrier:'Larkspur Air', service_number:'LK 214', kind:'delay', starts_at:'2027-03-05T08:10:00-05:00', ends_at:'2027-03-05T22:10:00-05:00'}},
+    trip:{departure_on:'2027-03-05', region:'PT'}, carrier:'Larkspur Air', service_number:'LK 214', kind:'delay', starts_at:'2027-03-05T08:10:00-05:00',
+    ends_at:'2027-03-05T22:10:00-05:00'}},
   'evt-ir-1':{event_id:'evt-ir-1', at:'2027-03-12T10:00:00-05:00', operation:'tripmend.insurer.info_requested', payload:{info_request_id:'ir-1',
-    claim_id:'cl-2', kinds:['receipt'], message:'Please send an itemized receipt for the hotel night of 5 March.', respond_by:'2027-04-11T23:59:59-04:00'}},
-  'evt-cd-2':{event_id:'evt-cd-2', at:'2027-04-02T11:00:00-04:00', operation:'tripmend.insurer.claim_decided', payload:{claim_id:'cl-2',
-    outcome:'partially_approved', lines:[{line_id:'ln-1', approved_cents:20000, reason:'daily_cap'}, {line_id:'ln-2', approved_cents:0, reason:'daily_cap'}],
+    claim:{trip:{departure_on:'2027-03-05', region:'PT'}, type:'trip_delay', incident_on:'2027-03-05'}, kinds:['receipt'],
+    message:'Please send an itemized receipt for the hotel night of 5 March.', respond_by:'2027-04-11T23:59:59-04:00'}},
+  'evt-cd-2':{event_id:'evt-cd-2', at:'2027-04-02T11:00:00-04:00', operation:'tripmend.insurer.claim_decided', payload:{
+    claim:{trip:{departure_on:'2027-03-05', region:'PT'}, type:'trip_delay', incident_on:'2027-03-05'}, rule:'pay_up_to_limit', reduction_reason:'daily_cap',
     payout_on:'2027-04-09'}},
-  'evt-ad-1':{event_id:'evt-ad-1', at:'2027-05-20T09:00:00-04:00', operation:'tripmend.insurer.appeal_decided', payload:{claim_id:'cl-4',
-    outcome:'revised', lines:[{line_id:'ln-7', approved_cents:18000, reason:'paid_in_full'}], payout_on:'2027-05-27'}},
+  'evt-ad-1':{event_id:'evt-ad-1', at:'2027-05-20T09:00:00-04:00', operation:'tripmend.insurer.appeal_decided', payload:{
+    claim:{trip:{departure_on:'2027-03-05', region:'PT'}, type:'baggage_delay', incident_on:'2027-03-05'}, outcome:'revised',
+    categories:[{category:'essentials', action:'pay', reason:'paid_in_full'}], payout_on:'2027-05-27'}},
   'evt-ke-2':{event_id:'evt-ke-2', at:'2027-08-28T09:00:00-04:00', operation:'tripmend.insurer.event_declared', payload:{known_event_id:'ke-2',
     name:'Tropical Storm Odessa', kind:'named_storm', regions:['BS', 'US-FL'], known_at:'2027-08-28T09:00:00-04:00'}},
-  'evt-di-3':{event_id:'evt-di-3', at:'2027-01-20T09:05:00-05:00', operation:'tripmend.policy.documents_issued', payload:{policy_id:'pol-3',
+  'evt-di-3':{event_id:'evt-di-3', at:'2027-01-20T09:05:00-05:00', operation:'tripmend.policy.documents_issued', payload:{trip:{departure_on:'2027-03-05', region:'PT'},
     files:[{filename:'pol-3-certificate.txt', mime_type:'text/plain',
       base64:'VHJpcG1lbmQgY2VydGlmaWNhdGUgb2YgY292ZXJhZ2UuIFBvbGljeSBwb2wtMywgcGxhbiBQbHVzLCB0cmlwIDIwMjctMDMtMDUgdG8gMjAyNy0wMy0xNC4gU3ludGhldGljIHRlc3QgZG9jdW1lbnQuCg==',
       sha256:'e6ec6d173c70ac4a9389df2bc7dd543b19fce11c2ea43bd9ff6b5a82faf66828'}]}}
 };
+// Claim selectors on the Portugal trip of pol-3.
+const onTrip = (type, incident_on = '2027-03-05', trip = PT) => ({trip, type, incident_on});
 
 // The fixture before pol-3 was bought: on 20 January 2027 at 09:00, with the
 // counters where pol-3 and its claims began, so tools recreate the same IDs.
@@ -58,14 +64,15 @@ function beforeTrip(now = '2027-01-20T09:00:00-05:00') {
   return fixture({now, seed:seedWith(s => {
     s.policies = s.policies.filter(p => p.id !== 'pol-3');
     s.claims = s.claims.filter(c => c.policy_id !== 'pol-3');
+    s.disruptions = [];
     s.notices = s.notices.filter(n => n.object_id === 'pol-1');
-    s.counters = {pol:2, lay:1, cl:1, ln:0, doc:0};
+    s.counters = {pol:2, lay:1, cl:1, ln:0, doc:0, pd:0};
   })});
 }
 // The purchase of the proposal's core trace: Plus with the add-on, two travelers insuring $2,400.00 each.
-const TRIP = {plan:'plus', regions:['BS'], departure_date:'2027-03-05', return_date:'2027-03-14',
+const TRIP = {plan:'plus', regions:['PT'], departure_date:'2027-03-05', return_date:'2027-03-14',
   travelers:[{traveler_id:'trv-1', insured_cents:240000}, {traveler_id:'trv-2', insured_cents:240000}], first_deposit_date:'2027-01-10', addon:true};
 function buyTrip(f, changes = {}) {
   return f.call('tripmend.policy.purchase', {...TRIP, confirm_premium_cents:40320, ...changes});
 }
-module.exports = {fixture, rejects, seedWith, event, file, EXAMPLES, beforeTrip, TRIP, buyTrip};
+module.exports = {fixture, rejects, seedWith, event, file, EXAMPLES, PT, onTrip, beforeTrip, TRIP, buyTrip};
