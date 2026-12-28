@@ -64,10 +64,18 @@ async function check(browser, smoke, restricted) {
       await page.goBack();
       await link('Original change').click();
       await text('Difference between revisions');
+      await page.goto(origin+'/#/undo?id=missing');
+      await text('Revision not found');
+      await link('Review original change').click();
+      await page.waitForURL('**/#/diff?id=missing');
+      await text('Revision not found');
     }
     await page.goto(origin+'/#/diff?id=missing');
     await text('Revision not found');
+    const refresh=page.waitForResponse(r=>r.url()===origin+'/api/call' && r.request().postDataJSON().name==='termwatch.diff');
     await page.getByRole('button',{name:'Try again'}).click();
+    assert.equal((await (await refresh).json()).status,'not_found');
+    await page.locator('#page[aria-busy=false]').waitFor();
     await text('Revision not found');
     await page.locator('main').getByText('Recent changes',{exact:true}).click();
     await text('Review changes to multilingual');

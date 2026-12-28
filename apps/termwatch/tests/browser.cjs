@@ -61,6 +61,9 @@ async function flow(browser,full) {
   }
   async function step(id,description,expected) {
     stage=id;
+    await page.locator('#page[aria-busy=false]').waitFor();
+    const heading=await page.locator('h1').innerText();
+    assert.equal(await page.title(),heading+' · Termwatch',id);
     await Promise.all([...pending]);
     const state=await status();
     const image=full && shots ? id+'.jpg' : null;
@@ -334,6 +337,8 @@ async function flow(browser,full) {
     await link('View latest revision').click();
     await text('Local undo');
     await button('Mark as patrolled').click();
+    await button('Confirm patrol').waitFor();
+    await step('16b-local-dialog','Open the latest revision and choose Mark as patrolled.','The confirmation identifies the new edit and its two values.');
     await button('Confirm patrol').click();
     await text('Review recorded');
     assert.equal((await get('diff',{id})).change.patrol.actor,'owner');
@@ -429,6 +434,7 @@ async function flow(browser,full) {
     assert.equal(await page.locator('tbody').getByText('Paris (Q90)',{exact:true}).count(),full?4:3);
     await step('28-watch-history','Filter watch history to Paris.','Expiry preserves the earlier actions and the place name.');
     await link('Watched changes').click();
+    await text('Activity on watched items');
     await link('Find places').click();
     await waitView('Places');
     await search('Paris');
@@ -458,10 +464,12 @@ async function flow(browser,full) {
     await button('Refresh').click();
     await text(html);
     assert.equal(await page.locator('[data-test=term]').count(),0);
+    await step('31-plain','Inject a peer edit containing literal markup and refresh.','The first item in history displays the markup as text.');
     await page.locator('.revision').first().getByText('diff',{exact:true}).click();
-    await text(html);
+    await waitView('Difference between revisions');
+    assert.equal(await page.locator('.new .termtext').innerText(),html);
     assert.equal(await page.locator('[data-test=term]').count(),0);
-    await step('31-plain','Inject a peer edit containing literal markup and refresh.','The new text is inert in the list and diff.');
+    await step('31b-plain-diff','Open that peer edit from the top row.','The right-hand diff cell also contains the literal markup.');
     await page.locator('[name=theme][value=dark]').check();
     await page.locator('[name=width][value=wide]').check();
     await page.locator('[name=size][value=large]').check();
@@ -504,7 +512,8 @@ async function flow(browser,full) {
     // A second path through response loss. Reread the actual diff rather than replaying.
     await open('diff?id='+id,'Difference between revisions');
     await link('View latest revision').click();
-    await text(html);
+    await page.locator('.new .termtext').getByText(html,{exact:true}).waitFor();
+    assert.equal(await page.locator('.new .termtext').innerText(),html);
     const peer=(await snap()).data.revisions.at(-1);
     await link('Preview undo').click();
     await waitView('Undo change');
@@ -517,6 +526,7 @@ async function flow(browser,full) {
     await button('Close and check state').click();
     await text('Outcome unknown');
     await text('A later revision wrote this term');
+    await step('32b-lost-check','Undo the peer markup, drop the reply and choose Close and check state.','The original diff is superseded and offers a link to the latest edit.');
     await link('View latest revision').click();
     await text('Remove the test markup');
     await unchanged(recovered);
@@ -526,7 +536,7 @@ async function flow(browser,full) {
     assert.equal((await get('diff',{id:clean.id})).change.target,peer.id);
     await sleep(120);
     fault=false;
-    await step('33-reconcile','Undo the peer markup, drop the reply and choose Close and check state. Follow the latest revision.','One saved inverse appears even without a retry.');
+    await step('33-reconcile','Follow the latest revision.','One saved inverse appears even without a retry.');
     await link('Preview undo').click();
     await waitView('Undo change');
     await fill('Restore the peer edit for the test');

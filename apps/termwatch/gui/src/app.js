@@ -26,7 +26,9 @@ function controls(s,view,p,epoch) {
     if (epoch!==serial) return;
     if (view==='undo' && reason!==undefined) {
       page.replaceChildren(stalePreview(p.id,problem,reason,go));
-      page.focus();
+      document.title='Review required · Termwatch';
+      $('#workspace').focus();
+      window.scrollTo(0,0);
     } else void render(problem,undefined,!!problem);
   };
   const watch=item=>{
