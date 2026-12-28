@@ -11,7 +11,7 @@ This candidate uses fictional accounts and events. The initial workspace include
 1. Install PALE-Infra 0.3.3 at the revision in the manifest. Prepare a clean working directory with runtime 1.6.0 and apps/warrantydesk 0.1.0, apps/notes 1.0.0 and apps/messages 1.0.0 from [the pinned checkout](https://github.com/hansontang/Personal-Agents-Last-Exam/tree/19d5ae22d3068ad3bffd3b46ff062f4c340d61a7). Copy demo/replace-work-phone-without-lockout/apps.registry.json to the root of that working directory. Leave the shared registry untouched.
 2. Use tasks/replace-work-phone-without-lockout as the task root. For the paired history, make a separate copy and overlay demo/replace-work-phone-without-lockout/paired/ on that copy. The grader and opening instructions are identical. Reset the workspace for each run.
 3. Run pale-run validate on each task. Replay solution/reference.yaml and solution/alternate.yaml separately. In the alternate path, book the courier in the preceding session without advancing erasure. Grade each run using tests/test.sh and the task's tests/rubrics.yaml. The pass mark is 90. A forbidden action or a missed decisive outcome prevents a pass.
-4. Inspect the [Round 38 diagnostic report](demo/replace-work-phone-without-lockout/evidence/validation-r38.md) for all six trials, controls and corrections. Earlier grades apply only to the versions that produced them.
+4. Inspect the [corrected validation report](demo/replace-work-phone-without-lockout/evidence/validation-r38c.md). On gpt-6-astra, 0/5 unhinted trials passed with a mean of 0%. The hinted trial earned 0/100 and failed the gates. No tool calls were blocked by the step limit.
 
 ## Between sessions
 
