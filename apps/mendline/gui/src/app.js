@@ -72,7 +72,7 @@ function partIdentities(item,ids=item.parts.map(p=>p.id)){
 }
 
 async function request(url,body){const r=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json','x-pale-csrf':csrf}:{},body:body?JSON.stringify(body):undefined});const data=await r.json();if(!r.ok)throw Error(data.error||'Connection failed');return data;}
-async function call(name,args={}){const r=await request('/api/call',{name:'mendline.'+name,arguments:args});if(!['ok','committed'].includes(r.status)){const e=Error(r.message||human(r.status));e.business=true;throw e;}return r;}
+async function call(name,args={}){const r=await request('/api/call',{name:'mendline.'+name,arguments:args});if(!['ok','committed'].includes(r.status)){const e=Error(r.status==='invalid_bundle'&&r.message?.includes('bundle_size')?'There is no space for this photo. Remove it to send the request without a photo.':r.message||human(r.status));e.business=true;throw e;}return r;}
 let writes=0,submitting=null;
 async function action(fn,form=null){if(busy)return;const before=writes;submitting=form;busy=true;root.setAttribute('aria-busy','true');try{await fn();status.textContent=writes>before?'Saved. Records refreshed.':'';status.setAttribute('role','status');status.removeAttribute('data-error');}catch(e){status.textContent=e.message;status.setAttribute('role','alert');status.setAttribute('data-error','true');}finally{submitting=null;busy=false;root.setAttribute('aria-busy','false');}}
 async function write(name,args){
@@ -110,9 +110,11 @@ function quoteState(job,quote,available){
  return Date.parse(quote.expires_at)<=Date.parse(clock)?'Expired offer':'Historical offer';
 }
 
-function diagrams(item){
+function diagrams(item,job){
   const area=el('div',{class:'item-media'});
-  for(const a of item.attachments||[]){
+  const images=[...(item.attachments||[])];
+  if(job?.damage_asset_id)images.unshift({asset_id:job.damage_asset_id,submitted:true});
+  for(const a of images){
     let figure;
     const show=async()=>{
       if(figure)return;
@@ -120,11 +122,11 @@ function diagrams(item){
       if(!area.isConnected)return;
       const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));
       const url=URL.createObjectURL(new Blob([bytes],{type:r.mime_type}));diagramUrls.push(url);
-      const caption=a.asset_id.endsWith('-photo')?r.description.replace(/^Original synthetic intake image, not a real customer photograph\. /,'Textile illustration · '):item.name+' · Original parts (not to scale): '+item.parts.filter(p=>!p.replaces_part_id).map(p=>partLabel(item,p.id)).join(', ');
+      const caption=a.submitted?'Damage photo · '+repairReference(job):a.asset_id.endsWith('-photo')?r.description.replace(/^Original synthetic intake image, not a real customer photograph\. /,'Textile illustration · '):item.name+' · Original parts (not to scale): '+item.parts.filter(p=>!p.replaces_part_id).map(p=>partLabel(item,p.id)).join(', ');
       const picture=el('img',{src:url,alt:caption,width:'720'});
       figure=el('figure',{},picture,el('figcaption',{},caption));area.append(figure);
     };
-    if(a.asset_id.endsWith('-photo'))queueMicrotask(()=>show().catch(e=>{if(area.isConnected)area.append(text('Image unavailable. '+e.message));}));
+    if(a.submitted||a.asset_id.endsWith('-photo'))queueMicrotask(()=>show().catch(e=>{if(area.isConnected)area.append(text('Image unavailable. '+e.message));}));
     else area.append(button(a.asset_id.endsWith('-locator')?'View original-part map':'View part descriptions',show));
   }
   return area;
@@ -153,7 +155,71 @@ function requestEditForm(job,item){
     await write('intake.update',{job_id:job.id,brief:a.brief,requirements});
   });
 }
+// Re-encode the selected frame before transfer. No source path, original
+// filename, location metadata or full-size file leaves the browser.
+async function prepareDamage(file){
+  if(!['image/png','image/jpeg'].includes(file.type)||!file.size||file.size>12*1024*1024)
+    throw Error('Choose a JPEG or PNG up to 12 MB.');
+  const bitmap=await createImageBitmap(file).catch(()=>null);
+  if(!bitmap)throw Error('This image cannot be opened. Choose a different JPEG or PNG.');
+  try{
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+    for(const side of [960,720,540,400,300,220,160]){
+      const scale=Math.min(1,side/Math.max(bitmap.width,bitmap.height));
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      for(const quality of [0.84,0.66]){
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+        if(!blob||blob.size>12288)continue;
+        const bytes=await blob.arrayBuffer();
+        const digest=await crypto.subtle.digest('SHA-256',bytes);
+        const sha256=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+        return {blob,transfer:{sha256,base64:btoa(String.fromCharCode(...new Uint8Array(bytes)))}};
+      }
+    }
+    throw Error('Try a closer view of the damage.');
+  }finally{bitmap.close();}
+}
+function damagePicker(){
+  const upload=el('input',{type:'file',accept:'image/jpeg,image/png','aria-label':'Damage photo (optional)'});
+  const preview=el('div',{class:'damage-preview','aria-live':'polite'});
+  const remove=el('button',{type:'button',hidden:true},'Remove photo');
+  let photo=null,url,serial=0;
+  function clear(){
+    serial++;photo=null;
+    if(url)URL.revokeObjectURL(url);
+    url=null;preview.replaceChildren();remove.hidden=true;
+    upload.setCustomValidity('');
+  }
+  remove.addEventListener('click',()=>{clear();upload.value='';upload.focus();});
+  upload.addEventListener('change',async()=>{
+    clear();
+    const file=upload.files[0],current=serial;
+    if(!file)return;
+    remove.hidden=false;
+    upload.setCustomValidity('Please wait for the preview.');
+    preview.textContent='Preparing preview…';
+    try{
+      const result=await prepareDamage(file);
+      if(current!==serial||!upload.isConnected)return;
+      photo=result.transfer;
+      url=URL.createObjectURL(result.blob);diagramUrls.push(url);
+      preview.replaceChildren(el('img',{src:url,alt:'Damage photo preview'}),text('This compressed copy will be saved with this request.'));
+      upload.setCustomValidity('');
+    }catch(e){
+      if(current!==serial)return;
+      preview.textContent=e.message;
+      upload.setCustomValidity(e.message);
+    }
+  });
+  return {node:el('div',{class:'damage-picker'},el('label',{},'Damage photo (optional)',upload),
+    text('Choose one JPEG or PNG up to 12 MB. Check that the damage is clear in the preview.'),preview,remove),
+    value:()=>photo};
+}
 function intakeForm(showEvidence=true){
+  const damagePhoto=damagePicker();
   const textile=options('Textile','item_id',items.map(i=>[i.id,i.name]));
   const mode=options('Request type','request_type',[['assessment','Assessment only'],['scoped','Quote within my conditions']],'assessment');
   const damage=el('textarea',{name:'brief',required:true,rows:4,'aria-label':'What would you like repaired?',placeholder:'Describe the damage, where it is, and how you use this textile.'});
@@ -162,7 +228,7 @@ function intakeForm(showEvidence=true){
   const disposition=options('Removed material condition','disposition',[['','No quote filter'],['return','Return removed material'],['hold','Hold removed material'],['discard','Allow disposal of removed material']],'');
   const parts=el('select',{name:'part_ids',multiple:true,size:4,'aria-label':'Exact repair parts (optional)'});
   const preview=el('div',{class:'intake-preview'}),owner=el('div',{class:'intake-facts'},el('div',{class:'intake-row'},textile,mode)),scope=el('fieldset',{class:'intake-scope'},el('legend',{},'Quote conditions'),text('These conditions filter the workshop’s offers. They do not authorize work, disposal or payment.'),el('div',{class:'intake-row'},el('label',{},'Maximum quoted total (USD, optional)',budget),disposition),el('label',{},'Exact repair parts (optional)',parts),text('Leave parts unselected to request an assessment of the textile. Selecting parts requires an exact matching quote; it does not add other parts automatically.'));
-  const f=el('form',{class:'intake-form'},el('fieldset',{},el('legend',{},'Textile and request'),owner),el('fieldset',{},el('legend',{},'Damage and material preferences'),el('label',{},'What would you like repaired?',damage),el('label',{},'Material or fit requirements (optional)',retention)),scope,el('section',{class:'intake-evidence'},el('h3',{},'Saved item pictures and identity'),text('Review the existing item evidence below. These are saved initial-condition views, not new uploads. Uploading additional damage photos is not yet supported.'),preview),text('Submitting creates a request for review. A quote and separate current work-ticket approval are still required before production.'),el('button',{type:'submit',class:'primary'},'Create repair'));
+  const f=el('form',{class:'intake-form'},el('fieldset',{},el('legend',{},'Textile and request'),owner),el('fieldset',{},el('legend',{},'Damage and material preferences'),el('label',{},'What would you like repaired?',damage),el('label',{},'Material or fit requirements (optional)',retention),damagePhoto.node),scope,el('section',{class:'intake-evidence'},el('h3',{},'Saved item pictures and identity'),text('These pictures show the textile before this request.'),preview),text('Submitting creates a request for review. A quote and separate current work-ticket approval are still required before production.'),el('button',{type:'submit',class:'primary'},'Create repair'));
   if(!showEvidence)f.querySelector('.intake-evidence').remove();
   const updateItem=()=>{
     const item=items.find(i=>i.id===textile.querySelector('select').value);if(!item)return;
@@ -187,7 +253,8 @@ function intakeForm(showEvidence=true){
       const chosen=[...parts.selectedOptions].map(o=>o.value);if(chosen.length)requirements.part_ids=chosen;
     }
     const brief=(a.request_type==='scoped'?'Scoped quote request':'Assessment only')+' — no work authorized.\n'+a.brief+(a.material_notes?.trim()?'\nMaterial or fit requirements: '+a.material_notes.trim():'');
-    await write('intake.create',{item_id:a.item_id,brief,requirements});selected=jobs.at(-1)?.id;sessionStorage.setItem('mendline-job',selected);navigate('overview',selected);
+    const photo=damagePhoto.value();
+    await write('intake.create',{item_id:a.item_id,brief,requirements,...(photo?{damage_photo:photo}:{})});selected=jobs.at(-1)?.id;sessionStorage.setItem('mendline-job',selected);navigate('overview',selected);
   });});
   return f;
 }
@@ -326,7 +393,7 @@ function draw(){
   const partNames=ids=>ids.map(id=>partLabel(i,id)).join(', ');
   const active=!['cancelled','closed','complete','in_production','production_held'].includes(j.status);
   const inventory=section('Item and original parts',text(i.name),text(`Owner: ${i.owner_kind==='organization'?'Rental organization':'Your household'} · Location: ${human(i.custody)}`),...i.parts.map(p=>text(`${partLabel(i,p.id)} · ${human(p.origin)} · ${human(p.state)}`)));
-  inventory.append(partIdentities(i));if(['item','record'].includes(route))inventory.append(diagrams(i));
+  inventory.append(partIdentities(i));if(['item','record'].includes(route))inventory.append(diagrams(i,j));
   const inbound=(i.inbound_receipts||[]).find(r=>r.service_episode===j.service_episode);
   if(inbound)inventory.append(text(`Inbound handover: ${human(inbound.mode)} · Collected: ${inbound.collected_at?when(inbound.collected_at):'Not applicable'} · Workshop received: ${inbound.received_at?when(inbound.received_at):'Awaiting receipt'}`));
   const brief=section('Repair request',text(j.brief));
@@ -428,7 +495,7 @@ function draw(){
       el('div',{},el('h3',{},'Your request'),text(j.brief),
         facts([['Last update',when(j.updated_at)],['Latest activity',human(j.history.at(-1)?.action)]]),
         action,button('Full service record',async()=>navigate('record',j.id))),
-      diagrams(i));
+      diagrams(i,j));
     sections=[current,historyList];
   }
   content.replaceChildren(el('header',{class:'repair-heading'},el('span',{class:'badge'},repairStatus(j)),el('h2',{},i.name),text(repairReference(j)+' · Requested '+when(j.history[0]?.at))),tabs,el('article',{class:'people'},...sections));

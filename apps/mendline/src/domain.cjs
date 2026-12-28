@@ -130,11 +130,12 @@ function handleTool(ctx, data, name, args) {
   if (name === 'mendline.item.get') return {data, result:{item:copy(item(data,args.item_id))}};
   if(name==='mendline.attachment.describe'){
     const i=item(data,args.item_id),a=(i.attachments||[]).find(a=>a.asset_id===args.asset_id);
-    if(!a)fail('not_available','Attachment does not belong to this item.');
+    const visit=data.jobs.find(j=>j.item_id===i.id&&j.damage_asset_id===args.asset_id);
+    if(!a&&!visit)fail('not_available','Attachment does not belong to this item.');
     if(!ctx.assets?.read)fail('unsupported_capability','Use the Core attachment reader.');
-    const file=ctx.assets.read(a.asset_id);
+    const file=ctx.assets.read(args.asset_id);
     if(!['image/png','image/jpeg'].includes(file.mime_type))fail('unsupported_capability','Mendline images must be PNG or JPEG.');
-    return {data,result:{asset_id:a.asset_id,description:a.description,mime_type:file.mime_type,base64:file.base64,sha256:file.sha256}};
+    return {data,result:{asset_id:args.asset_id,description:a?.description||'Damage photograph submitted with this repair',mime_type:file.mime_type,base64:file.base64,sha256:file.sha256}};
   }
   if (name === 'mendline.intake.create') {
     if (typeof args.brief !== 'string' || !args.brief.trim()) fail('invalid_arguments','Brief must be nonempty text.');
@@ -151,6 +152,7 @@ function handleTool(ctx, data, name, args) {
       service_episode:i.service_episode, brief:args.brief, requirements:criteria(args.requirements), status:'intake', revision:0,
       created_at:ctx.virtual_now, updated_at:ctx.virtual_now, history:[], quote_generation:0,
       assessment_spec_id:null, quotes:[], ticket:null, production:null};
+    if(args.damage_photo)j.damage_asset_id=require('./damage.cjs').add(ctx,j,args.damage_photo);
     stamp(ctx,j,'intake_created'); data.jobs.push(j);
     return {data,result:{job:copy(j)}};
   }

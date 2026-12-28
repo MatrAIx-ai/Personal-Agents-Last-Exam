@@ -130,4 +130,10 @@ function validateSeed(ctx,data){
     }
   }
 }
-module.exports={validateSeed,records:d=>[...d.items,...d.jobs],objects:d=>[...d.items,...d.jobs].map(r=>r.id),references:()=>[],assetReferences:d=>d.items.flatMap(i=>(i.attachments||[]).map(a=>({asset_id:a.asset_id,object_id:i.id,object_type:'item'})))};
+function assetReferences(d){
+  return [
+    ...d.items.flatMap(i=>(i.attachments||[]).map(a=>({asset_id:a.asset_id,object_id:i.id,object_type:'item'}))),
+    ...d.jobs.filter(j=>j.damage_asset_id).map(j=>({asset_id:j.damage_asset_id,object_id:j.item_id,object_type:'item'}))
+  ];
+}
+module.exports={validateSeed,records:d=>[...d.items,...d.jobs],objects:d=>[...d.items,...d.jobs].map(r=>r.id),references:()=>[],assetReferences};

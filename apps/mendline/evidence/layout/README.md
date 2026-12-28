@@ -110,7 +110,9 @@ The launcher is the documented App-only historical mode: these views do not
 claim delivered Mail or populated Notes/Calendar. Integration replays remain
 separate evidence.
 
-## Current intake result
+## Previously measured intake result
+
+The [new damage photo control](../damage-upload/README.md) was added after this measurement. The score below applies to the earlier capture.
 
 **1 of 7 scored, 0.7737, incomplete.** The six expected original pairs remain
 unscored. The reference set, threshold, ceiling and comparator are unchanged.

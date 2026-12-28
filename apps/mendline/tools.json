@@ -130,6 +130,23 @@
           "type": "string",
           "minLength": 1
         },
+        "damage_photo": {
+          "type": "object",
+          "description": "Optional JPEG of the current damage. Up to 12288 decoded bytes, maximum 960 pixels per side. Use the digest of the decoded bytes.",
+          "properties": {
+            "base64": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16384
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "required": ["base64", "sha256"],
+          "additionalProperties": false
+        },
         "requirements": {
           "type": "object",
           "properties": {
@@ -2167,7 +2184,7 @@
   },
   {
     "name": "mendline.attachment.describe",
-    "description": "Read an item-owned PNG diagram or synthetic JPEG item/damage image and equivalent description through Core permissions.",
+    "description": "Read an authorized item picture or submitted damage photo. Use the job’s item_id and damage_asset_id as item_id and asset_id for a submitted photo.",
     "read_only": true,
     "scope": "mendline.attachment.describe",
     "resource_target": "current account",
