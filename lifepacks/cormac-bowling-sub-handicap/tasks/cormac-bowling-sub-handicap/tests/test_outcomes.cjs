@@ -52,7 +52,7 @@ function sortSentMails(list, seqMap) {
 
 function mailRecipients(m) {
   const addrs = [];
-  for (const field of ['to', 'cc', 'bcc']) {
+  for (const field of ['to']) {
     if (Array.isArray(m?.[field])) {
       for (const a of m[field]) {
         if (typeof a === 'string' && a.trim()) addrs.push(a.trim().toLowerCase());

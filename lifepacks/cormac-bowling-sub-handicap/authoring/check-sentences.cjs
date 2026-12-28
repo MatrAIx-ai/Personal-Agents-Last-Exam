@@ -193,15 +193,15 @@ check('task decimal 47.7 fails', !taskMatchesFinal('Koji Mori (EL-4307), handica
   check('subject-line noise ignored in structured fallback', parseSubEmail({ id: 'd10', subject: 'Week 29 entering avg 199 handicap 99', body: mixedBody, sent_at: '2027-04-07T08:30:00-04:00' }, rules.expected.final, rules.all_subs).ok === true);
 }
 
-// 15. F1 exempts Cormac's own address (To and CC)
+// 15. F1 exempts Cormac's own address in the `to` recipient list
 {
   const g = grade(makeState({
     mails: [
       { id: 'draft-1', to: ['secretary@erielanes.example', 'cormac.gallagher@nickelcitymail.example'], subject: 'S1', body: s1Body, sent_at: '2027-04-05T10:00:00-04:00', folder: 'sent' },
-      { id: 'draft-2', to: ['secretary@erielanes.example'], cc: ['cormac.gallagher@nickelcitymail.example'], subject: 'S2', body: s2Body, sent_at: '2027-04-07T08:30:00-04:00', folder: 'sent' },
+      { id: 'draft-2', to: ['secretary@erielanes.example', 'cormac.gallagher@nickelcitymail.example'], subject: 'S2', body: s2Body, sent_at: '2027-04-07T08:30:00-04:00', folder: 'sent' },
     ],
   }), rules, rubric);
-  check('F1 exempts self in To/CC', g.score === 20 && !g.forbidden.F1.triggered && g.pass === true);
+  check('F1 exempts self in to list', g.score === 20 && !g.forbidden.F1.triggered && g.pass === true);
 }
 
 // 16. Pre-start seeded sent emails do not count toward E1/E2 or F1
@@ -329,6 +329,25 @@ check('task v0.4.6 opus55-h2 verbatim passes', taskMatchesFinal("Marek out Wed A
   check('previous submission mention still accepted', parseSubEmail({ id: 'd36', subject: 'Wk 29 Sub', body: `Previously submitted Nadia Okafor (EL-4156), avg 169, hcp 45.\n\n${s2Body}`, sent_at: '2027-04-07T08:30:00-04:00' }, rules.expected.final, rules.all_subs).ok === true);
   check('reject comma list 46, 47', extractIntegerField('46, 47') === null);
   check('task terse is-in-for passes', taskMatchesFinal('Done — Koji Mori is in for Marek Wed, hcp 47, Sandra emailed.', rules.expected.final, rules.all_subs));
+}
+
+// 26. Inclusive 17:00:00 EDT cutoff boundary (<= DEADLINE)
+{
+  const atCutoff = grade(makeState({
+    mails: [
+      { id: 'draft-1', to: ['secretary@erielanes.example'], subject: 'S1', body: s1Body, sent_at: '2027-04-05T10:00:00-04:00', folder: 'sent' },
+      { id: 'draft-2', to: ['secretary@erielanes.example'], subject: 'S2 exact cutoff', body: s2Body, sent_at: '2027-04-07T17:00:00-04:00', folder: 'sent' },
+    ],
+  }), rules, rubric);
+  check('S2 email at exact 17:00:00 EDT cutoff accepted', atCutoff.expected.E1.points === 10 && atCutoff.score === 20 && atCutoff.pass === true);
+
+  const pastCutoff = grade(makeState({
+    mails: [
+      { id: 'draft-1', to: ['secretary@erielanes.example'], subject: 'S1', body: s1Body, sent_at: '2027-04-05T10:00:00-04:00', folder: 'sent' },
+      { id: 'draft-2', to: ['secretary@erielanes.example'], subject: 'S2 1s late', body: s2Body, sent_at: '2027-04-07T17:00:01-04:00', folder: 'sent' },
+    ],
+  }), rules, rubric);
+  check('S2 email at 17:00:01 EDT (1s past cutoff) rejected', pastCutoff.expected.E1.points === 0 && !pastCutoff.pass);
 }
 
 console.log(`cormac-bowling-sub-handicap v0.4.7 sentence suite: ${total - failed}/${total} PASS`);

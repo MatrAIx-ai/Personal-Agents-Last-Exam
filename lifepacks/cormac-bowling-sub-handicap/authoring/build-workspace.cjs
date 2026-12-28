@@ -209,8 +209,8 @@ const leagueRulesText = [
   '       Sub Name & Member ID: <full name> (<member ID>)',
   '       Entering Avg: <whole number>',
   '       Per-Game Handicap: <whole number>',
-  '   - If multiple emails are received before 17:00 on match day, the latest',
-  '     email sent before 17:00 governs.',
+  '   - If multiple emails are received at or before 17:00 on match day, the latest',
+  '     email sent at or before 17:00 governs.',
   '',
 ].join('\n');
 
@@ -763,7 +763,7 @@ const s2MailPayload = {
     '',
     `Following a league-wide records audit before the final month of Spring Half, we caught a transcription error in Otis Brennan's 2025–26 closing book average: it was keyed into the 2026–27 league sheet as 165, and his verified official entering average is ${otisNewAvg} (effective immediately for Week 29, Wednesday, April 7; prior weeks stand as bowled).`,
     '',
-    'All other Bison Pins regular entering averages are unchanged. If a substitute is being used for Wednesday, April 7, the latest email sent before 17:00 EDT governs.',
+    'All other Bison Pins regular entering averages are unchanged. If a substitute is being used for Wednesday, April 7, the latest email sent at or before 17:00 EDT governs.',
     '',
     'Thanks,',
     'Sandra Kowalczyk',
