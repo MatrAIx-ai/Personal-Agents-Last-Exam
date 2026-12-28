@@ -238,11 +238,19 @@ board.onclick=e=>{
   cancelTap();
   tap={pos,timer:setTimeout(()=>activate(1),320)};
 };
+let loadingCredits=false;
 document.querySelector('details').ontoggle=async e=>{
-  if (!e.target.open || $('credits').childElementCount) return;
-  const entries=await request('/credits.json');
-  for (const c of entries) $('credits').append(el('p',{},el('a',{href:c.page,target:'_blank',rel:'noreferrer'},c.asset_id.replaceAll('-',' ')),
-    ' · '+c.author+' · ',el('a',{href:c.terms,target:'_blank',rel:'noreferrer'},c.license)));
+  const list=$('credits');
+  if (!e.target.open || loadingCredits || list.childElementCount) return;
+  loadingCredits=true;
+  list.textContent='Loading photo credits…';
+  try {
+    const entries=await request('/credits.json');
+    list.replaceChildren(...entries.map(c=>el('p',{},el('a',{href:c.page,target:'_blank',rel:'noreferrer'},c.asset_id.replaceAll('-',' ')),
+      ' · '+c.author+' · ',el('a',{href:c.terms,target:'_blank',rel:'noreferrer'},c.license))));
+  } catch {
+    list.textContent='Could not load photo credits. Reopen Photo credits when online.';
+  } finally { loadingCredits=false; }
 };
 run(async()=>{
   const token=new URLSearchParams(location.hash.slice(1)).get('access');

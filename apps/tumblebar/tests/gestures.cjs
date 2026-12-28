@@ -17,7 +17,7 @@ instance(async({host,agent,admin,load,snapshot})=>{
     const capture=async name=>{
       if (!output) return;
       await page.evaluate(()=>Promise.all(Array.from(document.images,img=>img.decode())));
-      await page.screenshot({path:require('node:path').join(output,name+'.png'),fullPage:!['mobile-repeat','move-denied','offline-refresh','offline-crate'].includes(name)});
+      await page.screenshot({path:require('node:path').join(output,name+'.png'),fullPage:!name.startsWith('move-denied') && !['mobile-repeat','offline-refresh','offline-crate','offline-credits'].includes(name)});
     };
     const errors=[],charges=[];
     page.on('pageerror',e=>errors.push(e.message));
@@ -265,10 +265,14 @@ instance(async({host,agent,admin,load,snapshot})=>{
       }),text+' must fit without scrolling');
     };
     const initial=await read();
-    await tile(6,8).dragTo(tile(6,7));
-    await visibleStatus('Top-level equipment stays in place.');
-    assert.deepEqual(await read(),initial);
-    await capture('move-denied');
+    for (const [width,height] of [[1280,720],[1366,650],[360,640],[320,568],[1280,900]]) {
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>window.scrollTo(0,0));
+      await tile(6,8).dragTo(tile(6,7));
+      await visibleStatus('Top-level equipment stays in place.');
+      assert.deepEqual(await read(),initial);
+      await capture(height===900?'move-denied':'move-denied-'+width+'x'+height);
+    }
     await page.context().setOffline(true);
     try {
       await page.locator('#refresh').click();
@@ -289,6 +293,23 @@ instance(async({host,agent,admin,load,snapshot})=>{
     assert.equal((await snapshot()).snapshot.data.accounts[0].event_log.length,1);
     assert.ok(await page.locator('#retry').isHidden());
     console.log('desktop denial visible, offline refresh and crate, one successful retry');
+    const credits=page.locator('#credits'),summary=page.locator('summary');
+    await page.context().setOffline(true);
+    try {
+      await summary.click();
+      await credits.filter({hasText:'Could not load photo credits. Reopen Photo credits when online.'}).waitFor();
+      await credits.scrollIntoViewIfNeeded();
+      await capture('offline-credits');
+    } finally {
+      await page.context().setOffline(false);
+    }
+    await summary.click();
+    await summary.click();
+    await credits.locator('p').first().waitFor();
+    assert.equal(await credits.locator('p').count(),52);
+    assert.ok(!(await credits.innerText()).includes('Could not load'));
+    assert.equal((await snapshot()).snapshot.data.accounts[0].event_log.length,1);
+    console.log('five initial viewports, offline photo credits and all 52 entries after reopening');
     assert.deepEqual(errors,[]);
   } finally {await browser.close();}
 }).catch(error=>{console.error(error);process.exitCode=1;});

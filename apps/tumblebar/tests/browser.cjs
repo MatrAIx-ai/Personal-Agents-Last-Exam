@@ -9,7 +9,8 @@ fs.mkdirSync(output,{recursive:true});
 instance(async({host,snapshot,agent,admin,load})=>{
   const web=await host(), browser=await chromium.launch();
   try {
-    const viewport={width:1360,height:980},locale='en-US';
+    const comparison=process.argv[3]==='--comparison';
+    const viewport=comparison?{width:760,height:660}:{width:1360,height:980},locale='en-US';
     const page=await browser.newPage({viewport,locale,hasTouch:true});
     page.setDefaultTimeout(14000);
     const errors=[],steps=[],requests=[];
@@ -28,7 +29,11 @@ instance(async({host,snapshot,agent,admin,load})=>{
       await ready();
       const snap=await snapshot();
       const file=String(steps.length+1).padStart(2,'0')+'-'+label+'.png';
-      await page.screenshot({path:path.join(output,file),fullPage:true});
+      if (comparison) {
+        await page.evaluate(()=>window.scrollTo(0,0));
+        await page.evaluate(()=>Promise.all(Array.from(document.images,img=>img.decode())));
+      }
+      await page.screenshot({path:path.join(output,file),fullPage:!comparison});
       assert.equal(await page.locator('.tile').count(),63);
       const joined=requests.splice(0).map(p=>{
         const id=p.arguments.request_id;
@@ -92,6 +97,10 @@ instance(async({host,snapshot,agent,admin,load})=>{
     await refresh();
     assert.match(await page.locator('#meters').innerText(),/1 \/ 12/);
     await capture('refill');
+    if (comparison) {
+      assert.deepEqual(errors,[]);
+      return;
+    }
     assert.equal((await admin('apply_event',{event:phone('2026-05-16T13:26:00Z')})).status,'committed');
     await action(()=>tile(4,5).dragTo(tile(4,6)),'Board changed','stale');
     await refresh();

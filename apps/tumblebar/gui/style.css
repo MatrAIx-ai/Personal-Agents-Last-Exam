@@ -103,3 +103,32 @@ dialog p{margin:16px 0}
   dialog{padding:18px}
   #options{gap:8px}
 }
+/* In short windows reserve the first viewport for play and its result. */
+@media(max-height:780px){
+  header{padding-block:3px}
+  main{margin-top:5px}
+  h1{font-size:25px;letter-spacing:-1px}
+  #meters{margin:5px 0}
+  output{padding-block:3px;gap:0}
+  .strip{padding-block:4px;min-height:0}
+  #tools{margin:5px 0}
+}
+@media(min-width:701px) and (max-height:780px){
+  #board{row-gap:3px}
+  .tile{height:clamp(40px,calc((100vh - 324px) / 7),65px)}
+}
+@media(max-width:700px) and (max-height:780px){
+  .tile{height:clamp(35px,calc((100vh - 346px) / 7),min(13.5vw,62px))}
+  #tools{grid-template-rows:50px}
+  #crate img{height:34px}
+  .message{font-size:14px}
+}
+@media(max-width:360px){
+  header{gap:8px}
+  header span+span{padding-left:8px}
+}
+@media(max-height:600px) and (max-width:700px){
+  output{flex-direction:row;font-size:12px;flex-wrap:wrap;justify-content:center;gap:3px}
+  output b{font-size:14px}
+  .message{min-height:24px}
+}

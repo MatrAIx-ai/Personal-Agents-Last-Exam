@@ -214,6 +214,7 @@ test('credits cover all levels and supplies with distinct, budgeted package JPEG
     const b=fs.readFileSync(__dirname+'/../'+a.storage.path);
     const source=sources.find(s=>s.source_id===x.asset_id);
     assert.equal(source.uri,x.page);
+    assert.ok(source.description.includes(x.collected),x.asset_id+" collection date");
     assert.equal(source.license,x.license);
     assert.ok(source.description.includes(x.author) && source.description.includes(x.terms));
     assert.deepEqual(a.provenance.source_ids,[x.asset_id]);
