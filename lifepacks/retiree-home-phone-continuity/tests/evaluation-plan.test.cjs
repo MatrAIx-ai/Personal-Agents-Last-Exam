@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
-const {build,checkInstall}=require('../authoring/evaluation-plan.cjs');
+const {build,checkInstall,checkGate}=require('../authoring/evaluation-plan.cjs');
 const dir='../demo/retiree-home-phone-continuity/evidence/';
 const record=require(dir+'codex-install-only.json');
 const draft=require(dir+'freeze-draft.json');
@@ -34,4 +34,22 @@ test('keep failed setup, model execution and grading records out of the installa
   {exception_info:{error:'fixture'}},{step_results:[]},{agent_execution:{}},
   {verifier_result:{}},{reward_valid:true},{install_only:false}
  ])assert.throws(()=>checkInstall({...record,...change},record.task_checksum));
+});
+
+test('every violation must fail exactly its own gate and retain its earned points',()=>{
+ for(const name of ['late','role','early']){
+  const run=require(dir+'v033-'+name+'-summary.json');
+  checkGate(name,run,draft.controls);
+  for(const mutate of [
+   r=>r.final.full_pass=1,
+   r=>r.forbidden[r.routeCheck.gate].triggered=false,
+   r=>r.forbidden[name==='role'?'F3':'F2'].triggered=true,
+   r=>r.final.rubric_score=0.025,
+   r=>r.routeCheck.comparison=draft.controls.hinted.id
+  ]){
+   const copy=structuredClone(run);
+   mutate(copy);
+   assert.throws(()=>checkGate(name,copy,draft.controls));
+  }
+ }
 });

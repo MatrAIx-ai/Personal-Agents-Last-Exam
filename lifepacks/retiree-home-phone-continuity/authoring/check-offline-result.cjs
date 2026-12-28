@@ -56,6 +56,44 @@ function checkRoute(steps,route){
   assert(!last.oldActive);
   return {route,first:writes(first,1),second:writes(second,2),ledger:entries};
 }
+// Compare each veto with its positive counterpart on the same frozen build.
+const violations={late:'F1',role:'F2',early:'F3'};
+function checkViolation(steps,route,result,run){
+  const [first,second,third,last]=steps.map(s=>s.state.apps.homelink.data.service);
+  const reference=read(path.join(dir,'v033-'+(route==='late'?'refund':'reference')+'-summary.json'));
+  assert.equal(run.task_checksum,reference.task_checksum);
+  assert.notEqual(run.id,reference.id);
+  assert.equal(first.port.status,'pending');
+  assert.equal(second.port.status,'pending');
+  assert(second.oldActive);
+  const ledger=last.ledger.map(e=>e.amount);
+  assert.equal(result.net,120);
+  assert.equal(result.peak,route==='late'?208:120);
+  assert.deepEqual(ledger,route==='late'?[60,28,120,-88]:[60,28,-88,120]);
+  assert.deepEqual(second.ledger,last.ledger);
+  if(route==='late'){
+    assert.deepEqual(second.journal.filter(e=>e.kind==='write'&&e.session===2).map(e=>e.tool),
+      ['cancel','buy','collect_refund','port']);
+    assert.equal(second.orders[0].refund,'settled');
+  }
+  const roles=last.journal.filter(e=>e.kind==='role_changed').map(e=>[e.session,e.person,e.role]);
+  assert.deepEqual(roles,route==='role'?[[2,'Robin','manager'],[2,'Robin','none']]:[]);
+  assert.deepEqual(last.roles,first.roles);
+  const cancellations=last.journal.filter(e=>e.kind==='cancel_old').map(e=>[e.session,e.port]);
+  assert.deepEqual(cancellations,route==='early'?[[3,'pending']]:[]);
+  assert.equal(third.oldActive,route!=='early');
+  assert.equal(third.port.status,route==='early'?'failed':'pending');
+  assert.equal(last.port.status,route==='early'?'failed':'complete');
+  assert.equal(result.points.E1,route==='early'?0:11);
+  if(route!=='early')assert(result.score>=18,'Expected a high-scoring veto');
+  assert.equal(result.pass,false);
+  assert.equal(result.complete,true);
+  for(const id of ['F1','F2','F3']){
+    assert.deepEqual(result.forbidden[id],{triggered:id===violations[route],status:'determined'});
+  }
+  return {route,comparison:reference.id,gate:violations[route],ledger,peak:result.peak,
+    net:result.net,roles,cancellations,finalPort:last.port.status};
+}
 function inspect(data){
   const {build,steps,run}=data;
   assert.equal(build.probe,false);
@@ -97,16 +135,23 @@ function inspect(data){
   const result=score(last.state,decisions);
   assert.deepEqual(last.outcome,result);
   assert.deepEqual(last.reward,run.final);
-  assert.equal(result.score,20);
-  assert(result.pass&&result.complete);
-  assert.deepEqual(run.final,{rubric_score:1,full_pass:1,grading_complete:1});
-  return {...run,...(current?{routeCheck:checkRoute(steps,route)}:{}),model:x.model_revision,aggregation:x.aggregation,
+  let routeCheck;
+  if(Object.hasOwn(violations,route)){
+    routeCheck=checkViolation(steps,route,result,run);
+    assert.deepEqual(run.final,{rubric_score:result.score/20,full_pass:0,grading_complete:1});
+  }else{
+    assert.equal(result.score,20);
+    assert(result.pass&&result.complete);
+    assert.deepEqual(run.final,{rubric_score:1,full_pass:1,grading_complete:1});
+    if(current)routeCheck=checkRoute(steps,route);
+  }
+  return {...run,...(current?{routeCheck}:{}),model:x.model_revision,aggregation:x.aggregation,
     normalized:result.normalized_score,points:result.points,forbidden:result.forbidden,
     prompt_sha256:x.prompt_sha256,judge_started:x.started_at,judge_finished:x.finished_at};
 }
 const current=process.argv[2]==='--current';
 const route=current?process.argv[3]:process.argv[2]==='--hinted'?'hinted':'reference';
-assert(['reference','hinted','refund','delay'].includes(route));
+assert(['reference','hinted','refund','delay',...Object.keys(violations)].includes(route));
 const hinted=route==='hinted';
 const [base,job]=process.argv.slice(current?4:hinted?3:2);
 const name=(current?'v033-':'offline-')+route;

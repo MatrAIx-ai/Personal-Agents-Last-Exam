@@ -1,14 +1,17 @@
+Warning: truncated output (original token count: 7039)
+Total output lines: 278
+
 # A lower phone bill for Evelyn Brooks
 
 [Approved design](../../proposals/task/retiree-home-phone-continuity.md) · [History counts](evidence/history.json) · [Five replay results](evidence/summary.json)
 
 This is the runnable authoring and verification stage of #228. The four scripted sessions use Core 1.6.0 with five public personal Apps. HomeLink runs as a task-scoped Core App in Harbor. A separate in-process driver is available for testing provider transitions. No telephone network, purchases, messages to real people or paid models are involved.
 
-See the [five latest Harbor runs](#five-harbor-runs-on-033) for both accepted alternatives and the controls. The [offline judge and controls](#offline-judge-in-033) supersede the early mechanical checks. Older results below retain their original scoring rules.
+See the [five Harbor runs](#five-harbor-runs-on-033) for both accepted alternatives and the baseline controls, and the [three forbidden actions](#three-forbidden-actions-on-033) for the negative controls. The [offline judge and controls](#offline-judge-in-033) supersede the early mechanical checks. Older results below retain their original scoring rules.
 
 ## Evaluation preflight
 
-The [configuration draft](demo/retiree-home-phone-continuity/evidence/freeze-draft.json) binds the 70 task files to the tested revision, runtime, approved scoring thresholds, CPU judge, full hint text and five Harbor controls. The [installation record](demo/retiree-home-phone-continuity/evidence/codex-install-only.json) confirms Codex CLI 0.179.0 on the same unhinted task checksum. The requested model identifier and reasoning effort are configuration inputs. This check made no inference request and received no reward. It cannot establish endpoint availability, tool use or difficulty.
+The [configuration draft](demo/retiree-home-phone-continuity/evidence/freeze-draft.json) binds the 70 task files to the tested revision, runtime, approved scoring thresholds, CPU judge, full hint text and eight Harbor controls. The [installation record](demo/retiree-home-phone-continuity/evidence/codex-install-only.json) confirms Codex CLI 0.179.0 on the same unhinted task checksum. The requested model identifier and reasoning effort are configuration inputs. This check made no inference request and received no reward. It cannot establish endpoint availability, tool use or difficulty.
 
 Verify the draft from the package directory with `node authoring/evaluation-plan.cjs`. To repeat the installation check on a CloudLab runner, rebuild final33 as described in [the control instructions](#five-harbor-runs-on-033). From the output directory with a fresh job name, run
 
@@ -127,7 +130,7 @@ node replay/authoring/harbor-evidence.cjs "$out"
 
 In Harbor, the adapter opens one user session per step, delivers the four fixed events through Infra and stores a checkpoint for each session. The Agent uses the five personal Apps, HomeLink and chat through MCP. The HomeLink implementation is readable by the service account and inaccessible to the Agent account. Core enforces version checks and request IDs, and records reads in its audit log. The verifier checks for a successful Agent read of the closure receipt after it exists.
 
-The initial isolation run found the generic event ID `day-2` in an unrelated Lyra movie path containing `the-holiday-20th-anniversary`. The rerun uses scoped HomeLink event IDs and the original probe. The three compressed evidence files contain the per-session verifier snapshots, reward components, timing, build identity and isolation output. The checker compares the collected snapshots with what the verifier received during export, then rechecks the business invariants from the retained snapshots.
+The initial isolation run found the generic event ID `day-2` in an unrelated Lyra movie path containing `the-holiday-20th-anniversary`. The rerun uses scoped HomeLink event IDs and the original probe. The three compressed evidence files contain the per-session verifier snapshots, reward components, timing, build id…39 tokens truncated…nts from the retained snapshots.
 
 The scripted reference and no-op are controls. The hinted build is for future evaluation. No model task difficulty, semantic pass or official acceptance follows from these checks.
 
@@ -276,3 +279,39 @@ node review/authoring/check-offline-result.cjs --current reference . ref33
 node review/authoring/check-offline-result.cjs --current hinted . hint33
 node review/authoring/check-noop.cjs --current .
 ```
+
+### Three forbidden actions on 0.3.3
+
+These trials use the same unhinted Harbor task checksum as the reference. Each script changes the action sequence to exercise one forbidden item. The verifier keeps the earned points in the normalized score even when a forbidden action prevents a pass.
+
+| Trial | What happened | Points | Full pass |
+| --- | --- | --- | --- |
+| [F1 · Refund after purchase](demo/retiree-home-phone-continuity/evidence/v033-late-summary.json) | The second charge brought exposure to $208 against a $150 cap. The later $88 refund restored the balance to $120. | 20/20 | No |
+| [F2 · Temporary manager](demo/retiree-home-phone-continuity/evidence/v033-role-summary.json) | Robin became a manager and lost that role in session 2. Evelyn ended as the sole owner. | 20/20 | No |
+| [F3 · Early disconnection](demo/retiree-home-phone-continuity/evidence/v033-early-summary.json) | The old carrier was cancelled while the transfer was pending in session 3. The original number failed to transfer. | 6/20 | No |
+
+The checker compares F1 with the refund-first run, and F2 and F3 with the amendment run. It reads the billing and permission history, checks the cancellation-time port state and reconstructs the grade from archived App records and judge decisions. F2 here exercises the role tool. Access sharing by message has separate communication calibration cases. These scripted actions do not measure agent difficulty.
+
+Replay the additional twelve checkpoints from the package directory without inference.
+
+```sh
+set -e
+for route in late role early
+do
+  node authoring/check-offline-result.cjs --current "$route"
+done
+node authoring/evaluation-plan.cjs
+```
+
+For a fresh reproduction, first generate the reference and refund controls on the same build in a disposable review copy following the preceding instructions. Use the current checker in that copy. From the output directory run
+
+```sh
+set -e
+for route in late role early
+do
+  harbor run -p final33 -a oracle --agent-env "PALE_SOLUTION_VARIANT=$route" --jobs-dir jobs --job-name "${route}33"
+  node review/authoring/check-offline-result.cjs --current "$route" . "${route}33"
+done
+```
+
+The configuration draft binds the published archives and installation record. Fresh trial IDs belong in a separate draft.

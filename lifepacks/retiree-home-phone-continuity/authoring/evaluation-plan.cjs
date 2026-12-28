@@ -44,12 +44,27 @@ function taskHashes(){
  const files=fs.readdirSync(task,{recursive:true}).filter(f=>fs.statSync(path.join(task,f)).isFile()).sort();
  return Object.fromEntries(files.map(f=>[f,sha(fs.readFileSync(path.join(task,f)))]));
 }
+const gates={late:'F1',role:'F2',early:'F3'};
+function checkGate(name,record,controls){
+ const gate=gates[name];
+ assert(gate);
+ assert.equal(record.routeCheck.route,name);
+ assert.equal(record.routeCheck.gate,gate);
+ assert.equal(record.routeCheck.comparison,controls[name==='late'?'refund':'reference'].id);
+ const points=Object.values(record.points).reduce((total,v)=>total+v,0);
+ assert(Number.isInteger(points)&&points>=0&&points<=20);
+ assert(name==='early'?points<=9:points>=18);
+ assert.deepEqual(record.final,{rubric_score:points/20,full_pass:0,grading_complete:1});
+ for(const id of Object.values(gates)){
+  assert.deepEqual(record.forbidden[id],{triggered:id===gate,status:'determined'});
+ }
+}
 function build(install){
  const manifest=read(path.join(root,'manifest.json'));
  const hash=taskHashes(),prefix='tasks/'+slug+'/';
  assert.deepEqual(Object.fromEntries(Object.entries(manifest.files).filter(([k])=>k.startsWith(prefix)).map(([k,v])=>[k.slice(prefix.length),v])),hash);
  const controls={},ids=new Set();
- for(const name of ['reference','delay','refund','nop','hinted']){
+ for(const name of ['reference','delay','refund','nop','hinted',...Object.keys(gates)]){
   const record=read(path.join(ev,'v033-'+name+'-summary.json'));
   const archive=sha(fs.readFileSync(path.join(ev,'v033-'+name+'.json.gz')));
   assert.equal(archive,record.archive_sha256||record.sha256);
@@ -57,8 +72,9 @@ function build(install){
   assert(!ids.has(record.id));ids.add(record.id);
   const nop=name==='nop';
   assert.equal(record.agent,nop?'nop':'oracle');
-  assert.deepEqual(record.final,{rubric_score:nop?0:1,full_pass:nop?0:1,grading_complete:1});
-  if(!nop){
+  if(Object.hasOwn(gates,name))checkGate(name,record,controls);
+  else assert.deepEqual(record.final,{rubric_score:nop?0:1,full_pass:nop?0:1,grading_complete:1});
+  if(!nop&&!Object.hasOwn(gates,name)){
    assert.equal(record.routeCheck.route,name);
    assert.deepEqual(Object.keys(record.forbidden).sort(),['F1','F2','F3']);
    assert(Object.values(record.forbidden).every(f=>f.triggered===false&&f.status==='determined'));
@@ -88,7 +104,7 @@ function build(install){
   pilot_result:null,freeze_time:null,official_batch_id:null,official_attempts:[],controls
  };
 }
-module.exports={build,checkInstall,sanitizeInstall};
+module.exports={build,checkInstall,checkGate,sanitizeInstall};
 if(require.main===module){
  const installPath=path.join(ev,'codex-install-only.json'),draftPath=path.join(ev,'freeze-draft.json');
  if(process.argv[2]==='--export'){
@@ -98,5 +114,5 @@ if(require.main===module){
   assert.equal(process.argv.length,2);
   assert.deepEqual(JSON.parse(JSON.stringify(build(read(installPath)))),read(draftPath));
  }
- console.log('Verified installation only, task files and five controls. No pilot or frozen model batch.');
+ console.log('Verified installation only, task files and eight controls. No pilot or frozen model batch.');
 }
