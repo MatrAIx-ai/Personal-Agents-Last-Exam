@@ -137,7 +137,7 @@
           "step": 5,
           "screenshot": "purchase-05.jpg",
           "route": "#/buy/complete/pol-15",
-          "action": "Click \"Buy now\".",
+          "action": "Tick the confirmation box and click \"Buy now\".",
           "expected": "The confirmation with the policy number; the same policy reads back over MCP.",
           "observed": "POL-15: plus, add-on, waiver, 40320 cents",
           "state": {
@@ -178,7 +178,7 @@
           "screenshot": "change-02.jpg",
           "route": "#/policies/pol-15",
           "action": "Change the dates to 16 to 25 January 2027 and save.",
-          "expected": "The policy shows the new dates; MCP reads the same.",
+          "expected": "The policy shows the new dates and a confirmation; MCP reads the same.",
           "observed": "01/16/2027 to 01/25/2027",
           "state": {
             "mcp": "tripmend.policy.get",
@@ -278,8 +278,8 @@
           "screenshot": "stale-04.jpg",
           "route": "#/policies/pol-15",
           "action": "Click \"Reload this page\".",
-          "expected": "The page shows the cost added over MCP.",
-          "observed": "4 cost layers",
+          "expected": "The page shows the cost added over MCP, and the typed departure stays in the form.",
+          "observed": "4 cost layers, departure 2027-01-17 kept",
           "state": null
         }
       ]
@@ -453,7 +453,7 @@
           "step": 7,
           "screenshot": "claim-07.jpg",
           "route": "#/claims/cl-9",
-          "action": "Click \"Submit claim\".",
+          "action": "Tick the statement and click \"Submit claim\".",
           "expected": "The claim page reads Submitted; MCP reads submitted.",
           "observed": "Submitted",
           "state": {
@@ -474,7 +474,7 @@
           "step": 9,
           "screenshot": "claim-09.jpg",
           "route": "#/claims/cl-9",
-          "action": "Upload the itemized receipt, write a note and click \"Send response\".",
+          "action": "Write a note, upload the itemized receipt and click \"Send response\".",
           "expected": "The claim reads In review; MCP reads under_review.",
           "observed": "In review",
           "state": {
@@ -502,7 +502,7 @@
           "step": 2,
           "screenshot": "missing-document-02.jpg",
           "route": "#/claims/cl-10/edit?step=review",
-          "action": "Click \"Submit claim\".",
+          "action": "Tick the statement and click \"Submit claim\".",
           "expected": "The App refuses with documents_missing; the claim stays a draft.",
           "observed": "documents_missing: carrier_notice",
           "state": null
@@ -539,7 +539,7 @@
           "step": 2,
           "screenshot": "decision-02.jpg",
           "route": "#/claims/cl-9",
-          "action": "Write a reason and click \"Submit appeal\".",
+          "action": "Write a reason, add a copy of the receipt and click \"Submit appeal\".",
           "expected": "The claim reads Appeal in review; MCP reads appealed.",
           "observed": "Appeal in review",
           "state": {

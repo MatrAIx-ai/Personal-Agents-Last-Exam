@@ -2,7 +2,8 @@
 // the brand, wording, plan terms and data are Tripmend's own. Every action calls one
 // of the Agent tools through the Web Host's /api/call, so a page and an MCP client
 // read and change the same state. The page keeps no business data in browser storage:
-// each page reads the tools when it opens.
+// each page reads the tools when it opens. Values typed but not yet saved stay in memory
+// with their history entry, so a re-render, Back and Forward show them again.
 
 // ---------------------------------------------------------------- DOM
 
@@ -24,6 +25,9 @@ function h(tag, attrs, ...children) {
 }
 const link = (href, text, attrs = {}) => h('a', {href, ...attrs}, text);
 const field = (label, control, hint) => h('label', {class:'field'}, h('span', {class:'field-label'}, label), control, hint ? h('small', {class:'field-hint'}, hint) : null);
+// A confirmation box ignores the second click of a double click, which may have been aimed
+// at the button drawn in its place on the page before.
+const confirmation = (input, text) => h('label', {class:'check agree', onclick:event => { if (event.detail > 1) event.preventDefault(); }}, input, h('span', {}, text));
 const button = (text, onclick, attrs = {}) => h('button', {type:'button', class:'btn ' + (attrs.kind || 'btn-secondary'), onclick, ...attrs, kind:null}, text);
 
 // ---------------------------------------------------------------- Host connection
@@ -33,11 +37,12 @@ class ToolError extends Error {
 }
 // Words for statuses that come from the Host or from Core rather than from the App.
 const CORE_WORDS = {
-  stale_version:'Tripmend changed after this page opened, so nothing was saved. Reload the page to see the latest, then try again.',
+  stale_version:'Tripmend changed after this page opened, so nothing was saved. Reload the page to see the latest; what you typed stays in the form.',
   permission_denied:'This action is not allowed for this account in this run of Tripmend.',
   idempotency_conflict:'This request was already sent with other values. Reload the page and try again.',
   invalid_arguments:'Some values are not in the form Tripmend expects. Check the form and try again.',
   not_available:'The file of this document cannot be read in this run of Tripmend.',
+  invalid_attachment:'A file does not match its type, or it changed while it was sent. Check that each file opens as a PDF, text, PNG or JPEG file, then upload it again. Nothing was added.',
   internal_error:'Something went wrong. Nothing was saved.'
 };
 let csrf = '', observed = null;
@@ -48,7 +53,7 @@ async function http(url, method = 'GET', body) {
     response = await fetch(url, {method, headers:method === 'POST' ? {'Content-Type':'application/json', 'X-Pale-CSRF':csrf} : {},
       body:body === undefined ? undefined : JSON.stringify(body)});
   } catch {
-    throw new ToolError('host', 'Tripmend cannot reach its server. Check that it is still running, then reload the page.');
+    throw new ToolError('no_answer', 'Tripmend did not answer. Check that its server is still running, then reload the page.');
   }
   const out = await response.json().catch(() => ({}));
   if (response.status === 401) throw new ToolError('host', 'Open the access link that the Tripmend server printed when it started.');
@@ -72,20 +77,33 @@ async function call(name, args = {}) {
 // A form keeps the version observed when its page opened, so a change made elsewhere
 // meanwhile is reported instead of overwritten. Its request ID changes only when its
 // values change, so an unchanged retry after a lost answer is not applied twice.
+// A write whose answer was lost may still have been applied, so the message says so.
 function writer() {
   const version = observed;
   let sent = null, id = null;
   return async (name, args) => {
     const fingerprint = JSON.stringify([name, args]);
     if (fingerprint !== sent) { sent = fingerprint; id = 'web-' + crypto.randomUUID(); }
-    return call(name, {...args, expected_version:version, request_id:id});
+    try { return await call(name, {...args, expected_version:version, request_id:id}); }
+    catch (error) {
+      if (error.code !== 'no_answer') throw error;
+      if (name === 'tripmend.policy.purchase') {
+        throw Object.assign(new ToolError('no_answer', 'Tripmend did not answer, so the purchase may have gone through. Check My account before you buy again.'),
+          {href:'#/account?view=policies', hrefText:'Check My account'});
+      }
+      throw new ToolError('no_answer', 'Tripmend did not answer, so this change may or may not have been saved. Reload the page to see what was saved before you try again.');
+    }
   };
 }
 
 // An error shown where it happened. A stale form offers a reload.
 function showError(slot, error) {
   const parts = [h('p', {}, explain(error))];
-  if (error.code === 'stale_version') parts.push(button('Reload this page', () => render()));
+  if (error.href) parts.push(link(error.href, error.hrefText, {class:'btn btn-secondary'}));
+  if (error.code === 'stale_version' || error.code === 'no_answer') {
+    const key = slot.closest('[data-keep]')?.dataset.keep;
+    parts.push(button('Reload this page', () => render({notice:{key, text:'This page now shows the latest from Tripmend. What you typed is still here: check it, then try again.'}})));
+  }
   slot.replaceChildren(h('div', {class:'alert alert-error', role:'alert', 'data-code':error.code || 'error'}, ...parts));
   slot.scrollIntoView?.({block:'nearest'});
 }
@@ -106,6 +124,56 @@ async function act(control, slot, run) {
   try { await run(); }
   catch (error) { showError(slot, error); }
   finally { control.disabled = false; busy(-1); }
+}
+
+// ---------------------------------------------------------------- Unsaved values and place
+
+// Each history entry keeps, in memory, the values typed on its page and how far it was
+// scrolled. A re-render of the same entry (after an upload, a save elsewhere on the page,
+// or "Reload this page") and Back or Forward to it show them again. A part whose values
+// were just saved is left out, so that it shows what Tripmend stored.
+history.scrollRestoration = 'manual';
+const places = new Map();
+let shown = null;
+function entryId() {
+  if (!history.state?.entry) history.replaceState({...history.state, entry:crypto.randomUUID()}, '');
+  return history.state.entry;
+}
+const place = id => { if (!places.has(id)) places.set(id, {drafts:{}, scroll:0}); return places.get(id); };
+const controlsOf = node => [...node.querySelectorAll('input:not([type=file]), select, textarea')];
+const toggles = x => x.type === 'checkbox' || x.type === 'radio';
+// Marks a part of a page whose typed values are kept. By default its controls keep their
+// values in order; a part whose rows can be added or removed reads and writes its own shape.
+// Restored controls fire input and change, so that totals and dependent fields follow.
+function keep(key, node, read, write) {
+  node.dataset.keep = key;
+  node.keepRead = read || (() => controlsOf(node).map(x => toggles(x) ? x.checked : x.value));
+  node.keepWrite = write || (values => {
+    const list = controlsOf(node);
+    if (list.length !== values.length) return;
+    list.forEach((x, i) => {
+      if (toggles(x)) x.checked = values[i]; else x.value = values[i];
+      x.dispatchEvent(new Event('input', {bubbles:true}));
+      x.dispatchEvent(new Event('change', {bubbles:true}));
+    });
+  });
+  return node;
+}
+function capture(saved = []) {
+  if (!shown) return;
+  const here = place(shown);
+  here.scroll = window.scrollY;
+  for (const node of shell.main.querySelectorAll('[data-keep]')) if (!saved.includes(node.dataset.keep)) here.drafts[node.dataset.keep] = node.keepRead();
+  for (const key of saved) delete here.drafts[key];
+}
+// A short confirmation after a save, placed in the part that was saved and focused, so that
+// keyboard and screen-reader users learn the result where they were working.
+function announce(view, {key, text}) {
+  const note = h('p', {class:'alert alert-success', role:'status', tabindex:'-1'}, text);
+  const part = key ? view.querySelector(`[data-keep="${CSS.escape(key)}"]`) : null, heading = view.querySelector('h1');
+  if (part) part.append(note); else if (heading) heading.after(note); else view.prepend(note);
+  note.focus({preventScroll:true});
+  note.scrollIntoView({block:'nearest'});
 }
 
 // ---------------------------------------------------------------- Time and money
@@ -141,6 +209,10 @@ const when = instant => instant ? shortDate(localDate(instant)) + ' at ' + clock
 const money = cents => '$' + (cents / 100).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 const dollarsToCents = text => { const value = Number(String(text).replace(/[$,\s]/g, '')); return Number.isFinite(value) ? Math.round(value * 100) : NaN; };
 const number = id => id ? id.toUpperCase() : '—';
+// A date input reads '' while it is empty or incomplete, and it can hold a year of five or
+// more digits, which Tripmend does not accept. Either is named in the message.
+const goodDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value);
+const dateProblem = (value, label) => goodDate(value) ? null : `Enter the ${label} as month, day and year, with a four-digit year.`;
 
 // ---------------------------------------------------------------- Words for the App's codes
 
@@ -166,7 +238,33 @@ const PHASES = {before_departure:'Before departure', on_trip:'Trip in progress',
 const RELATIONSHIPS = {self:'Policyholder', spouse:'Spouse', partner:'Partner', child:'Child', parent:'Parent', sibling:'Sibling', relative:'Relative', friend:'Friend'};
 // A code the App returns that has no wording here is written as words, never shown raw.
 const words = (table, code) => table[code] || (/^[a-z0-9_]+$/.test(code || '') ? code.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()) : (code || '—'));
-const region = code => REGIONS[code] || code;
+// Subdivisions an event may name beyond the destinations the quote form offers.
+const SUBDIVISIONS = {
+  US:{AL:'Alabama', AK:'Alaska', AZ:'Arizona', AR:'Arkansas', CA:'California', CO:'Colorado', CT:'Connecticut', DE:'Delaware', DC:'District of Columbia', FL:'Florida',
+    GA:'Georgia', HI:'Hawaii', ID:'Idaho', IL:'Illinois', IN:'Indiana', IA:'Iowa', KS:'Kansas', KY:'Kentucky', LA:'Louisiana', ME:'Maine', MD:'Maryland', MA:'Massachusetts',
+    MI:'Michigan', MN:'Minnesota', MS:'Mississippi', MO:'Missouri', MT:'Montana', NE:'Nebraska', NV:'Nevada', NH:'New Hampshire', NJ:'New Jersey', NM:'New Mexico',
+    NY:'New York', NC:'North Carolina', ND:'North Dakota', OH:'Ohio', OK:'Oklahoma', OR:'Oregon', PA:'Pennsylvania', RI:'Rhode Island', SC:'South Carolina',
+    SD:'South Dakota', TN:'Tennessee', TX:'Texas', UT:'Utah', VT:'Vermont', VA:'Virginia', WA:'Washington', WV:'West Virginia', WI:'Wisconsin', WY:'Wyoming',
+    AS:'American Samoa', GU:'Guam', MP:'Northern Mariana Islands', PR:'Puerto Rico', VI:'U.S. Virgin Islands'},
+  CA:{AB:'Alberta', BC:'British Columbia', MB:'Manitoba', NB:'New Brunswick', NL:'Newfoundland and Labrador', NS:'Nova Scotia', NT:'Northwest Territories', NU:'Nunavut',
+    ON:'Ontario', PE:'Prince Edward Island', QC:'Quebec', SK:'Saskatchewan', YT:'Yukon'},
+  MX:{AGU:'Aguascalientes', BCN:'Baja California', BCS:'Baja California Sur', CAM:'Campeche', CHP:'Chiapas', CHH:'Chihuahua', CMX:'Mexico City', COA:'Coahuila', COL:'Colima',
+    DUR:'Durango', GUA:'Guanajuato', GRO:'Guerrero', HID:'Hidalgo', JAL:'Jalisco', MEX:'State of Mexico', MIC:'Michoac\u00e1n', MOR:'Morelos', NAY:'Nayarit', NLE:'Nuevo Le\u00f3n',
+    OAX:'Oaxaca', PUE:'Puebla', QUE:'Quer\u00e9taro', ROO:'Quintana Roo', SLP:'San Luis Potos\u00ed', SIN:'Sinaloa', SON:'Sonora', TAB:'Tabasco', TAM:'Tamaulipas',
+    TLA:'Tlaxcala', VER:'Veracruz', YUC:'Yucat\u00e1n', ZAC:'Zacatecas'},
+  AU:{ACT:'Australian Capital Territory', NSW:'New South Wales', NT:'Northern Territory', QLD:'Queensland', SA:'South Australia', TAS:'Tasmania', VIC:'Victoria', WA:'Western Australia'}
+};
+const countries = new Intl.DisplayNames(['en'], {type:'region'});
+function region(code) {
+  if (REGIONS[code]) return REGIONS[code];
+  const [country, part] = String(code).split('-');
+  let name = null;
+  try { name = countries.of(country); } catch { /* not a country code */ }
+  if (!name || name === country) return code;
+  if (!part) return name;
+  const sub = SUBDIVISIONS[country]?.[part];
+  return sub ? (country === 'US' ? sub : sub + ', ' + name) : name + ' (region ' + part + ')';
+}
 const ZONES = {'America/New_York':'Eastern Time', 'America/Chicago':'Central Time', 'America/Denver':'Mountain Time', 'America/Phoenix':'Arizona Time',
   'America/Los_Angeles':'Pacific Time', 'America/Anchorage':'Alaska Time', 'Pacific/Honolulu':'Hawaii Time'};
 const zoneName = zone => ZONES[zone] || zone.split('/').pop().replace(/_/g, ' ') + ' time';
@@ -177,8 +275,19 @@ function claimStatus(claim) {
   return words(STATUSES, claim.claim_status);
 }
 const badge = (text, tone = 'neutral') => h('span', {class:'badge badge-' + tone}, text);
-const statusTone = s => ({draft:'neutral', submitted:'info', under_review:'info', info_requested:'warning', decided:'success', appealed:'info',
-  appeal_decided:'success', withdrawn:'muted', closed_incomplete:'muted'})[s] || 'neutral';
+// A decided claim's badge colour follows its outcome: approved green, partly approved amber,
+// denied red. A confirmed appeal keeps the outcome of the decision it confirms.
+const OUTCOME_TONES = {approved:'success', partially_approved:'warning', denied:'danger'};
+function appealOutcome(appeal, decision) {
+  if (appeal.outcome !== 'revised') return decision.outcome;
+  const claimed = appeal.categories.reduce((n, x) => n + x.claimed_cents, 0);
+  return appeal.total_cents === 0 ? 'denied' : appeal.total_cents >= claimed ? 'approved' : 'partially_approved';
+}
+function claimTone(claim) {
+  if (claim.claim_status === 'decided' && claim.decision) return OUTCOME_TONES[claim.decision.outcome];
+  if (claim.claim_status === 'appeal_decided' && claim.appeal && claim.decision) return OUTCOME_TONES[appealOutcome(claim.appeal, claim.decision)];
+  return ({draft:'neutral', submitted:'info', under_review:'info', info_requested:'warning', appealed:'info', withdrawn:'muted', closed_incomplete:'muted'})[claim.claim_status] || 'neutral';
+}
 
 // ---------------------------------------------------------------- Pictures
 
@@ -229,7 +338,7 @@ function current() {
 }
 // Moves to another page. pushState fires no hashchange, so the page renders here once;
 // links, back and forward still arrive as hashchange events.
-const go = href => { if (location.hash !== href) history.pushState(null, '', href); render(); };
+const go = (href, options) => { if (location.hash !== href) history.pushState(null, '', href); render(options); };
 
 let shell = null, rendering = 0;
 function buildShell(account) {
@@ -247,7 +356,7 @@ function buildShell(account) {
       nav('#/account?view=policies', 'Manage a policy', 'policies')));
   const main = h('main', {id:'main', tabindex:'-1'});
   const footer = h('footer', {class:'site-footer'}, h('div', {class:'container footer-inner'},
-    h('div', {class:'footer-brand'}, h('strong', {}, 'Tripmend'), h('p', {}, 'Tripmend is a synthetic insurer for testing personal agents. No policy, claim or payment on these pages is real.')),
+    h('div', {class:'footer-brand'}, h('strong', {}, 'Tripmend'), h('p', {}, 'Tripmend is a fictional insurer. No policy, claim or payment on these pages is real.')),
     h('nav', {'aria-label':'Footer', class:'footer-nav'},
       link('#/plans', 'Our plans'), link('#/claims', 'Claims center'), link('#/claims/checklist', 'Document checklist'),
       link('#/alerts', 'Coverage alerts'), link('#/account', 'My account'))));
@@ -256,8 +365,12 @@ function buildShell(account) {
   shell = {main, account};
 }
 
-async function render() {
+// options.saved names the parts just saved, whose typed values are dropped; options.notice
+// is a confirmation to show in a part after the page is drawn again.
+async function render(options = {}) {
   const ticket = ++rendering, {path, query} = current();
+  capture(options.saved);
+  const id = entryId(), revisit = places.has(id), here = place(id);
   const match = ROUTES.map(r => ({r, m:path.match(r.pattern)})).find(x => x.m);
   const main = shell.main;
   busy(1);
@@ -270,13 +383,19 @@ async function render() {
     if (ticket !== rendering) return;
     const nav = match?.r.nav === 'policies' && query.get('view') !== 'policies' ? 'account' : match?.r.nav;
     if (nav) document.querySelector(`[data-nav="${nav}"]`)?.setAttribute('aria-current', 'page');
+    for (const node of view.querySelectorAll('[data-keep]')) if (node.dataset.keep in here.drafts) node.keepWrite(here.drafts[node.dataset.keep]);
     main.replaceChildren(view);
+    shown = id;
     document.title = (view.dataset.title ? view.dataset.title + ' | ' : '') + 'Tripmend Travel Insurance';
+    // A page drawn again, or reached by Back or Forward, returns to where it was scrolled.
     const anchor = query.get('view');
-    if (anchor && document.getElementById(anchor)) document.getElementById(anchor).scrollIntoView();
+    if (revisit) window.scrollTo(0, here.scroll);
+    else if (anchor && document.getElementById(anchor)) document.getElementById(anchor).scrollIntoView();
     else window.scrollTo(0, 0);
+    if (options.notice) announce(view, options.notice);
   } catch (error) {
     if (ticket !== rendering) return;
+    shown = id;
     main.replaceChildren(h('section', {class:'container page'}, h('h1', {}, 'This page could not be opened'),
       h('div', {class:'alert alert-error', role:'alert', 'data-code':error.code || 'error'}, h('p', {}, error.message)), link('#/', 'Return to the home page')));
   } finally {
@@ -306,6 +425,8 @@ const section = (title, ...children) => h('section', {class:'block'}, h('h2', {}
 
 // ---------------------------------------------------------------- Error wording
 
+// Codes the App may name inside a message, written as words.
+const CODE_TABLES = [REASONS, CATEGORIES, KINDS, CLAIM_TYPES, EVENT_KINDS, STATUSES, OUTCOMES, DECISION_REASONS, PHASES];
 // The App's refusals in the page's words. Dates and record numbers are written as the
 // pages show them, and amounts in dollars. The code stays on the element for tests.
 function explain(error) {
@@ -317,10 +438,18 @@ function explain(error) {
       'see the checklist') + '. Add them, then try again. Nothing was changed.',
     free_look_ended:() => 'The free-look period of this policy ended on ' + longDate((m.match(/\d{4}-\d{2}-\d{2}/) || [])[0]) + ', so it can no longer be cancelled for a refund. Nothing was changed.',
     appeal_window_closed:() => 'The appeal period for this decision ended on ' + longDate((m.match(/\d{4}-\d{2}-\d{2}/) || [])[0]) + '. Nothing was changed.',
-    notice_deadline_passed:() => 'This claim had to be submitted by ' + longDate((m.match(/\d{4}-\d{2}-\d{2}/) || [])[0]) + '. Nothing was changed.'
+    notice_deadline_passed:() => 'This claim had to be submitted by ' + longDate((m.match(/\d{4}-\d{2}-\d{2}/) || [])[0]) + '. Nothing was changed.',
+    addon_not_purchased:() => words(REASONS, (m.match(/reason (\w+)/) || [])[1]) + ' is covered only by Cancel for Any Reason, which this policy does not include. ' +
+      'Choose another reason. Nothing was saved.'
   }[error.code];
   if (special) return special();
   return m.replace(/\b(\d{4}-\d{2}-\d{2})(T[\d:.+-]+)?\b/g, (all, date) => longDate(date))
+    .replace(/\b(\d+) to (\d+) cents\b/g, (all, low, high) => money(Number(low)) + ' to ' + money(Number(high)))
+    .replace(/\b(\d+) cents\b/g, (all, cents) => money(Number(cents)))
+    .replace(/\ba positive number of cents\b/g, 'more than $0.00')
+    .replace(/\bthe add-on\b/g, 'Cancel for Any Reason')
+    .replace(/\btrv-\d+\b/g, id => travelerName(shell.account, id))
+    .replace(/\b[a-z]+(?:_[a-z]+)+\b/g, code => { const t = CODE_TABLES.find(x => x[code]); return t ? t[code].toLowerCase() : code.replace(/_/g, ' '); })
     .replace(/\b(pol|cl|doc|pd|ln|lay)-(\d+)\b/g, (all, kind, n) => (kind + '-' + n).toUpperCase());
 }
 
@@ -388,9 +517,10 @@ route(/^\/$/, async ({query, account}) => {
     clearError(error);
     const regionsChosen = [...destinations.querySelectorAll('select')].map(s => s.value).filter(Boolean);
     const travelers = rows.filter(r => r.check.checked).map(r => ({traveler_id:r.t.id, insured_cents:dollarsToCents(r.cost.value)}));
-    const problem = !regionsChosen.length ? 'Choose a destination.' : !depart.value || !ret.value ? 'Enter your departure and return dates.'
-      : !travelers.length ? 'Choose at least one traveler.' : travelers.some(t => !(t.insured_cents > 0)) ? 'Enter the trip cost for each traveler you insure.'
-        : !deposit.value ? 'Enter the date of your first trip deposit.' : null;
+    const most = rules.max_insured_cents_per_traveler;
+    const problem = !regionsChosen.length ? 'Choose a destination.' : dateProblem(depart.value, 'departure date') || dateProblem(ret.value, 'return date')
+      || (!travelers.length ? 'Choose at least one traveler.' : travelers.some(t => !(t.insured_cents > 0 && t.insured_cents <= most))
+        ? `Enter a trip cost from $0.01 to ${money(most)} for each traveler you insure.` : dateProblem(deposit.value, 'date of your first trip deposit'));
     if (problem) return showError(error, new ToolError('form', problem));
     go('#/quote?' + tripQuery({regions:[...new Set(regionsChosen)], departure_date:depart.value, return_date:ret.value, first_deposit_date:deposit.value, travelers}));
   }},
@@ -402,6 +532,13 @@ route(/^\/$/, async ({query, account}) => {
     field('First trip deposit date', deposit, 'The day you made your first payment toward this trip.'),
     h('p', {class:'residence'}, 'Resident of ', h('strong', {}, account.state_of_residence), '. Prices are for residents of this state.'),
     error, submit);
+  keep('quote', form, () => ({regions:[...destinations.querySelectorAll('select')].map(x => x.value), depart:depart.value, ret:ret.value, deposit:deposit.value,
+    travelers:rows.map(r => [r.check.checked, r.cost.value])}), saved => {
+    destinations.replaceChildren();
+    (saved.regions.length ? saved.regions : ['']).forEach(addDestination);
+    [depart.value, ret.value, deposit.value] = [saved.depart, saved.ret, saved.deposit];
+    rows.forEach((r, i) => { if (saved.travelers[i]) [r.check.checked, r.cost.value] = saved.travelers[i]; });
+  });
   const latest = [...known_events].sort((a, b) => Date.parse(b.known_at) - Date.parse(a.known_at))[0];
   return page('Travel insurance',
     h('section', {class:'hero hero-home'},
@@ -417,7 +554,7 @@ route(/^\/$/, async ({query, account}) => {
           .map(([title, text]) => h('article', {class:'why-item'}, h('h3', {}, title), h('p', {}, text))))))),
     h('section', {class:'container band'},
       h('h2', {class:'band-title'}, 'Why travelers choose Tripmend'),
-      h('p', {class:'band-intro'}, 'A synthetic insurer with published rules, clear windows and online claims.'),
+      h('p', {class:'band-intro'}, 'Published rules, clear windows and online claims.'),
       h('div', {class:'three-up'},
         [['Clear rules', 'Every benefit, window and deadline is stated before you buy, and the same rules decide your claim.'],
           ['Claims online', 'Start a claim, add documents and follow every decision from your account.'],
@@ -493,8 +630,14 @@ route(/^\/quote$/, async ({query, account}) => {
 
 route(/^\/buy$/, async ({query, account}) => {
   const trip = tripFromQuery(query), planId = query.get('plan'), addon = query.get('addon') === '1';
-  const {rules} = await call('tripmend.rules.get'), plan = rules.plans[planId];
+  const [{rules}, {policies}] = await Promise.all([call('tripmend.rules.get'), call('tripmend.policies.list')]), plan = rules.plans[planId];
   if (!plan) return notFound();
+  // A policy already bought for this plan, trip and travelers, for example before Back or
+  // before an answer that was lost, is named, and a second one is bought only after a question.
+  const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+  const twin = policies.filter(p => p.policy_status === 'active' && p.plan === planId && p.departure_date === trip.departure_date && p.return_date === trip.return_date
+    && sameSet(p.regions, trip.regions) && sameSet(p.traveler_ids, trip.travelers.map(t => t.traveler_id)))
+    .sort((a, b) => Date.parse(b.purchased_at) - Date.parse(a.purchased_at))[0];
   const write = writer(), error = h('div', {class:'error-slot'});
   let total = Number(query.get('total'));
   if (!query.get('total') || !Number.isInteger(total)) {
@@ -504,34 +647,46 @@ route(/^\/buy$/, async ({query, account}) => {
   const inputs = trip.travelers.map(t => ({id:t.traveler_id, input:h('input', {type:'text', inputmode:'decimal', 'aria-label':'Trip cost for ' + travelerName(account, t.traveler_id),
     value:(t.insured_cents / 100).toFixed(2)})}));
   const entered = () => ({...trip, travelers:inputs.map(x => ({traveler_id:x.id, insured_cents:dollarsToCents(x.input.value)}))});
-  const buy = button('Buy now', () => act(buy, error, async () => {
-    const result = await write('tripmend.policy.purchase', {plan:planId, ...entered(), addon, confirm_premium_cents:total ?? -1});
-    go('#/buy/complete/' + encodeURIComponent(result.id));
-  }), {kind:'btn-primary btn-wide'});
+  const card = account.payment_card, cardText = card.label + ' ' + card.masked_number;
+  // Buying needs the box ticked first, so a double click on the quote page's "Buy now",
+  // whose second click can land on this button, never buys.
+  const agree = h('input', {type:'checkbox', name:'agree'});
+  const buy = button('Buy now', async () => {
+    if (twin && !(await confirmDialog('Buy a second policy for this trip?', `You already have policy ${number(twin.id)} for this plan, trip and travelers, bought on ` +
+      `${when(twin.purchased_at)}. Buying again creates a second policy and charges ${cardText} again.`, 'Buy a second policy', 'Go back'))) return;
+    await act(buy, error, async () => {
+      const result = await write('tripmend.policy.purchase', {plan:planId, ...entered(), addon, confirm_premium_cents:total ?? -1});
+      go('#/buy/complete/' + encodeURIComponent(result.id));
+    });
+    buy.disabled = !agree.checked;
+  }, {kind:'btn-primary btn-wide', disabled:true});
+  agree.addEventListener('change', () => { buy.disabled = !agree.checked; });
   const update = button('Update price', () => act(update, error, async () => {
     const changed = entered(), q = await call('tripmend.quote.price', {plan:planId, ...changed, addon});
     go('#/buy?' + tripQuery(changed, {plan:planId, addon:addon ? '1' : '0', total:String(q.total_cents)}));
   }), {kind:'btn-secondary'});
-  const card = account.payment_card;
   return page('Traveler information', h('section', {class:'container page'},
     crumbs(['#/', 'Home'], ['#/quote?' + tripQuery(trip), 'Quote'], ['#/buy?' + query, 'Traveler information']),
     stepper(PURCHASE_STEPS, 2), h('h1', {}, 'Traveler information'),
     h('div', {class:'two-col'},
       h('div', {class:'main-col'},
         section('Insured travelers', h('p', {class:'muted'}, 'Check the trip cost you are insuring for each traveler. If you change a cost, update the price before you buy.'),
-          h('div', {class:'traveler-list'}, inputs.map(x => {
+          keep('costs', h('div', {class:'traveler-list'}, inputs.map(x => {
             const t = account.travelers.find(y => y.id === x.id);
             return h('div', {class:'traveler-card'}, h('div', {}, h('strong', {}, t ? t.name : x.id), h('small', {}, t ? words(RELATIONSHIPS, t.relationship) : '')),
               h('label', {class:'cost'}, h('span', {}, 'Trip cost'), h('span', {class:'money-input'}, '$', x.input)));
-          })), update),
+          }))), update),
         section('Your trip', facts([['Destination', regions(trip.regions)], ['Departure', longDate(trip.departure_date)], ['Return', longDate(trip.return_date)],
           ['First trip deposit', longDate(trip.first_deposit_date)], ['State of residence', account.state_of_residence]]))),
       h('aside', {class:'summary-card', 'aria-label':'Plan summary'},
         h('h2', {}, 'Plan summary'), h('p', {class:'summary-plan'}, plan.name),
         facts([['Trip', shortDate(trip.departure_date) + ' to ' + shortDate(trip.return_date)], ['Cancel for Any Reason', addon ? 'Included' : 'Not included'],
-          ['Charged to', card.label + ' ' + card.masked_number]]),
+          ['Charged to', cardText]]),
         h('p', {class:'summary-total'}, h('span', {}, 'Total price'), h('strong', {'data-total':total ?? ''}, total === null ? '—' : money(total))),
+        twin ? h('div', {class:'notice notice-warning'}, h('p', {}, 'You already have policy ', link('#/policies/' + encodeURIComponent(twin.id), number(twin.id)),
+          ` for this plan, trip and travelers, bought on ${when(twin.purchased_at)}. Buying again creates a second policy.`)) : null,
         h('p', {class:'muted small'}, 'There is no separate payment step: the premium is charged to the card on file when you buy.'),
+        confirmation(agree, 'I have checked the travelers, the trip costs and the total, and I want to buy this policy.'),
         error, buy))));
 }, 'quote');
 
@@ -574,12 +729,13 @@ route(/^\/plans$/, async () => {
 route(/^\/plans\/([^/]+)$/, async ({params:[id]}) => {
   const {rules, statements} = await call('tripmend.rules.get'), plan = rules.plans[id];
   if (!plan) return notFound();
-  const said = key => statements.find(s => s.rule === key)?.text;
+  // A statement may name a tool field in brackets, such as (pre_existing), for agents; the page leaves it out.
+  const said = key => statements.find(s => s.rule === key)?.text.replace(/ \([a-z]+(?:_[a-z]+)*\)/g, '');
   return page(plan.name + ' plan',
     h('section', {class:'plan-hero'}, picture(PICTURES.plans[id], plan.name + ' plan', {class:'hero-picture', eager:true}),
       h('div', {class:'container plan-hero-inner'},
         h('div', {class:'plan-hero-copy'}, crumbs(['#/', 'Home'], ['#/plans', 'Our plans'], ['#/plans/' + id, plan.name]),
-          h('p', {class:'eyebrow'}, TAGLINES[id]), h('h1', {}, 'Tripmend ' + plan.name), h('p', {class:'lead'}, planCopy(rules, id)),
+          h('p', {class:'eyebrow eyebrow-on-dark'}, TAGLINES[id]), h('h1', {}, 'Tripmend ' + plan.name), h('p', {class:'lead'}, planCopy(rules, id)),
           h('p', {class:'lead'}, `Benefits apply to each insured traveler. Trips last up to ${rules.max_trip_days} days.`)),
         h('aside', {class:'hero-card plan-glance'}, h('h2', {}, 'At a glance'), facts(benefits(rules, id).slice(0, 4)), link('#/', 'Get a quote', {class:'btn btn-primary btn-wide'})))),
     h('div', {class:'container plan-body'},
@@ -627,6 +783,14 @@ async function fileShape(file) {
   const type = file.type || ({pdf:'application/pdf', txt:'text/plain', png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg'}[file.name.split('.').pop().toLowerCase()]);
   if (!['application/pdf', 'text/plain', 'image/png', 'image/jpeg'].includes(type)) throw new ToolError('form', file.name + ' is not a PDF, text, PNG or JPEG file.');
   const buffer = await file.arrayBuffer(), bytes = new Uint8Array(buffer), digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buffer));
+  // The same signature checks Core makes, so a broken file is named before it is sent.
+  const ascii = (from, to) => String.fromCharCode(...bytes.subarray(from, to)), n = bytes.length;
+  const readable = {'application/pdf':() => /^%PDF-[12]\.[0-9]/.test(ascii(0, 8)) && /%%EOF\s*$/.test(ascii(Math.max(0, n - 1024), n)),
+    'text/plain':() => { try { return !new TextDecoder('utf-8', {fatal:true}).decode(bytes).includes('\0'); } catch { return false; } },
+    'image/png':() => n >= 33 && [137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => bytes[i] === b) && ascii(12, 16) === 'IHDR',
+    'image/jpeg':() => n > 4 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 && bytes[n - 2] === 255 && bytes[n - 1] === 217}[type];
+  if (!readable()) throw new ToolError('form', file.name + ' is not a readable ' + {'application/pdf':'PDF', 'text/plain':'UTF-8 text', 'image/png':'PNG', 'image/jpeg':'JPEG'}[type] +
+    ' file. Choose another file.');
   let binary = '';
   for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
   const shape = {filename:file.name, mime_type:type, base64:btoa(binary), sha256:Array.from(digest, b => b.toString(16).padStart(2, '0')).join('')};
@@ -732,7 +896,7 @@ route(/^\/account$/, async ({account}) => {
     h('section', {class:'block', id:'claims'}, h('div', {class:'block-head'}, h('h2', {}, 'My claims'), link('#/claims/new', 'Start a new claim', {class:'btn btn-secondary'})),
       table('My claims', ['Filed', 'Claim number', 'Type', 'Policy number', 'Incident date', 'Status'], byFiling.map(c => [
         c.submitted_at ? shortDate(localDate(c.submitted_at)) : 'Not filed', link('#/claims/' + encodeURIComponent(c.id), number(c.id)), words(CLAIM_TYPES, c.type),
-        link('#/policies/' + encodeURIComponent(c.policy_id), number(c.policy_id)), shortDate(c.incident_date), badge(claimStatus(c), statusTone(c.claim_status))]),
+        link('#/policies/' + encodeURIComponent(c.policy_id), number(c.policy_id)), shortDate(c.incident_date), badge(claimStatus(c), claimTone(c))]),
       'You have no claims.'))));
 }, 'policies');
 
@@ -754,10 +918,12 @@ route(/^\/policies\/([^/]+)$/, async ({params:[id], account}) => {
   if (changeable) {
     const datesError = h('div', {class:'error-slot'}), depart = h('input', {type:'date', name:'departure', value:policy.departure_date}), ret = h('input', {type:'date', name:'return', value:policy.return_date});
     const save = h('button', {type:'submit', class:'btn btn-primary'}, 'Save new dates');
-    manage.push(h('form', {class:'panel', 'aria-label':'Change trip dates', onsubmit:event => { event.preventDefault(); act(save, datesError, async () => {
+    manage.push(keep('dates', h('form', {class:'panel manage-dates', 'aria-label':'Change trip dates', novalidate:true, onsubmit:event => { event.preventDefault(); act(save, datesError, async () => {
+      const problem = dateProblem(depart.value, 'new departure date') || dateProblem(ret.value, 'new return date');
+      if (problem) throw new ToolError('form', problem);
       await write('tripmend.policy.update', {id:policy.id, kind:'dates', departure_date:depart.value, return_date:ret.value});
-      render();
-    }); }}, h('h3', {}, 'Change trip dates'), h('div', {class:'field-row'}, field('New departure date', depart), field('New return date', ret)), datesError, save));
+      render({saved:['dates'], notice:{key:'dates', text:`Your new dates are saved: ${shortDate(depart.value)} to ${shortDate(ret.value)}.`}});
+    }); }}, h('h3', {}, 'Change trip dates'), h('div', {class:'field-row'}, field('New departure date', depart), field('New return date', ret)), datesError, save)));
 
     const costError = h('div', {class:'error-slot'}), who = h('select', {name:'traveler'}, policy.traveler_ids.map(t => h('option', {value:t}, travelerName(account, t))));
     const amount = h('input', {type:'text', inputmode:'decimal', name:'amount', placeholder:'0.00'}), deposit = h('input', {type:'date', name:'deposit', max:today(), value:today()});
@@ -775,13 +941,15 @@ route(/^\/policies\/([^/]+)$/, async ({params:[id], account}) => {
     };
     amount.addEventListener('input', recalc);
     deposit.addEventListener('input', recalc);
-    manage.push(h('form', {class:'panel', 'aria-label':'Add a trip cost', onsubmit:event => { event.preventDefault(); act(add, costError, async () => {
-      await write('tripmend.policy.update', {id:policy.id, kind:'add_cost', traveler_id:who.value, amount_cents:dollarsToCents(amount.value),
-        deposit_date:deposit.value, confirm_premium_cents:premium.total});
-      render();
+    manage.push(keep('cost', h('form', {class:'panel manage-cost', 'aria-label':'Add a trip cost', novalidate:true, onsubmit:event => { event.preventDefault(); act(add, costError, async () => {
+      const problem = dateProblem(deposit.value, 'date paid');
+      if (problem) throw new ToolError('form', problem);
+      const cents = dollarsToCents(amount.value), charged = premium.total;
+      await write('tripmend.policy.update', {id:policy.id, kind:'add_cost', traveler_id:who.value, amount_cents:cents, deposit_date:deposit.value, confirm_premium_cents:charged});
+      render({saved:['cost'], notice:{key:'cost', text:`Trip cost added: ${money(cents)} for ${travelerName(account, who.value)}, for an added premium of ${money(charged)}.`}});
     }); }}, h('h3', {}, 'Add a trip cost'), h('p', {class:'muted'}, 'Insure a cost you paid after you bought this policy, such as an excursion.'),
     h('div', {class:'field-row'}, field('Traveler', who), field('Amount paid', h('span', {class:'money-input'}, '$', amount)), field('Date paid', deposit)),
-    quoteLine, costError, add));
+    quoteLine, costError, add)));
 
     const cancelError = h('div', {class:'error-slot'});
     const refund = policy.premium_paid_cents;
@@ -789,9 +957,12 @@ route(/^\/policies\/([^/]+)$/, async ({params:[id], account}) => {
       const yes = await confirmDialog('Cancel policy ' + number(policy.id) + '?',
         `If this policy is still in its free-look period, all premiums, ${money(refund)}, are refunded to ${account.payment_card.label} ${account.payment_card.masked_number}. ` +
         'The policy then ends and cannot be restored.', 'Cancel policy', 'Keep my policy');
-      if (yes) act(cancel, cancelError, async () => { await write('tripmend.policy.cancel', {id:policy.id}); render(); });
+      if (yes) act(cancel, cancelError, async () => {
+        await write('tripmend.policy.cancel', {id:policy.id});
+        render({notice:{text:`Policy ${number(policy.id)} is cancelled. The premiums, ${money(refund)}, are refunded to ${account.payment_card.label} ${account.payment_card.masked_number}.`}});
+      });
     }, {kind:'btn-danger'});
-    manage.push(h('div', {class:'panel'}, h('h3', {}, 'Cancel your policy'), h('p', {}, policy.free_look_open
+    manage.push(h('div', {class:'panel manage-cancel'}, h('h3', {}, 'Cancel your policy'), h('p', {}, policy.free_look_open
       ? `You can cancel for a full refund until ${longDate(policy.free_look_last_date)}, before departure and before any claim is submitted.`
       : `The free-look period ended on ${longDate(policy.free_look_last_date)}.`), cancelError, cancel));
   }
@@ -816,7 +987,7 @@ route(/^\/policies\/([^/]+)$/, async ({params:[id], account}) => {
     section('Policy documents', docError, table('Policy documents', ['Document', 'Issued', 'Size', ''], policy.documents.map(d => [d.filename,
       shortDate(localDate(d.issued_at)), size(d.size), downloadButton('tripmend.policy.document.get', policy.id, d, docError)]), 'Tripmend has not issued documents for this policy yet.')),
     section('Claims on this policy', mine.length ? table('Claims on this policy', ['Claim number', 'Type', 'Incident date', 'Status'], mine.map(c => [
-      link('#/claims/' + encodeURIComponent(c.id), number(c.id)), words(CLAIM_TYPES, c.type), shortDate(c.incident_date), badge(claimStatus(c), statusTone(c.claim_status))]), '')
+      link('#/claims/' + encodeURIComponent(c.id), number(c.id)), words(CLAIM_TYPES, c.type), shortDate(c.incident_date), badge(claimStatus(c), claimTone(c))]), '')
       : h('p', {class:'empty'}, 'There are no claims on this policy.'),
     policy.policy_status === 'active' ? link('#/claims/new?policy=' + encodeURIComponent(policy.id), 'Start a claim on this policy', {class:'btn btn-secondary'}) : null),
     h('section', {class:'block'}, h('h2', {}, 'Manage your policy'), changeable ? h('div', {class:'manage-grid'}, manage)
@@ -829,7 +1000,7 @@ route(/^\/policies\/([^/]+)$/, async ({params:[id], account}) => {
 const CLAIM_STEPS = ['Policy', 'Claim details', 'Expenses and documents', 'Review and submit'];
 const claimsTable = (claims, caption) => table(caption, ['Claim number', 'Type', 'Policy number', 'Incident date', 'Status'],
   [...claims].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).map(c => [link('#/claims/' + encodeURIComponent(c.id), number(c.id)),
-    words(CLAIM_TYPES, c.type), number(c.policy_id), shortDate(c.incident_date), badge(claimStatus(c), statusTone(c.claim_status))]), 'You have no claims yet.');
+    words(CLAIM_TYPES, c.type), number(c.policy_id), shortDate(c.incident_date), badge(claimStatus(c), claimTone(c))]), 'You have no claims yet.');
 
 route(/^\/claims$/, async () => {
   const [{claims}, {rules}] = await Promise.all([call('tripmend.claims.list'), call('tripmend.rules.get')]);
@@ -927,7 +1098,7 @@ route(/^\/claims\/new$/, async ({query, account}) => {
   };
   type.addEventListener('change', sync); reason.addEventListener('change', sync); sync();
   const save = h('button', {type:'submit', class:'btn btn-primary'}, 'Save and continue');
-  return frame(2, h('form', {class:'panel wizard', 'aria-label':'Claim details', onsubmit:event => {
+  return frame(2, keep('claim-details', h('form', {class:'panel wizard', 'aria-label':'Claim details', novalidate:true, onsubmit:event => {
     event.preventDefault();
     const isDelay = type.value === 'trip_delay' || type.value === 'baggage_delay';
     const ids = travelers.map(l => l.querySelector('input')).filter(i => i.checked).map(i => i.value);
@@ -936,10 +1107,14 @@ route(/^\/claims\/new$/, async ({query, account}) => {
     clearError(error);
     if (!ids.length) return showError(error, new ToolError('form', 'Choose at least one traveler.'));
     if (isDelay) {
-      if (!from.date.value || !to.date.value) return showError(error, new ToolError('form', 'Enter when the delay started and ended.'));
+      const problem = dateProblem(from.date.value, 'date the delay started') || dateProblem(to.date.value, 'date the delay ended');
+      if (problem) return showError(error, new ToolError('form', problem));
       Object.assign(args, {delay_starts_at:zoned(from.date.value, (from.time.value || '00:00') + ':00'), delay_ends_at:zoned(to.date.value, (to.time.value || '00:00') + ':00')});
+      if (Date.parse(args.delay_ends_at) <= Date.parse(args.delay_starts_at)) return showError(error, new ToolError('form', 'The delay must end after it started.'));
     } else {
-      if (!at.date.value) return showError(error, new ToolError('form', 'Enter the date of the incident.'));
+      const problem = dateProblem(at.date.value, 'date of the incident');
+      if (problem) return showError(error, new ToolError('form', problem));
+      if (at.date.value > today()) return showError(error, new ToolError('form', `The date of the incident cannot be after today, ${shortDate(today())}.`));
       args.incident_at = zoned(at.date.value, (at.time.value || '00:00') + ':00');
     }
     if (reason.value === 'sickness_injury') {
@@ -949,45 +1124,71 @@ route(/^\/claims\/new$/, async ({query, account}) => {
     if (reason.value === 'named_storm' && storm.value) args.known_event_id = storm.value;
     act(save, error, async () => {
       const result = await write('tripmend.claim.create', args);
-      go('#/claims/' + encodeURIComponent(result.id) + '/edit');
+      go('#/claims/' + encodeURIComponent(result.id) + '/edit', {saved:['claim-details']});
     });
   }},
   h('h2', {}, 'What happened?'), h('p', {class:'muted'}, 'Policy ' + number(chosen.id) + ' · ' + chosen.plan_name + ' · ' + regions(chosen.regions) + ' · ' +
     shortDate(chosen.departure_date) + ' to ' + shortDate(chosen.return_date)),
   h('div', {class:'field-row'}, field('Claim type', type), field('Reason', reason)),
   incident, delay, h('fieldset', {}, h('legend', {}, 'Who was affected?'), h('div', {class:'check-row'}, travelers)), pre, stormField,
-  field('Description', description), error, h('div', {class:'actions'}, link('#/claims/new', 'Back', {class:'btn btn-secondary'}), save)));
+  field('Description', description), error, h('div', {class:'actions'}, link('#/claims/new', 'Back', {class:'btn btn-secondary'}), save))));
 }, 'claims');
 
-// The expense lines of a claim, edited as one list and saved with one update.
-function linesEditor(claim, rules, account, write, error) {
-  const t = rules.claim_types[claim.type], body = h('tbody');
+// The expense lines of a claim, edited as one list and saved with one update. Rows added,
+// changed or removed stay on the page until they are saved, even when it is drawn again.
+function linesEditor(claim, policy, rules, account, write) {
+  const t = rules.claim_types[claim.type], body = h('tbody'), error = h('div', {class:'error-slot'});
   const docLabel = d => d.filename + ' (' + words(KINDS, d.kind) + ')';
+  const earliest = [policy.first_deposit_date, ...policy.layers.map(l => l.deposit_date)].sort()[0];
   function row(line = {}) {
     const category = h('select', {'aria-label':'Category'}, t.categories.map(c => h('option', {value:c, selected:c === line.category}, words(CATEGORIES, c))));
     const traveler = h('select', {'aria-label':'Traveler'}, claim.traveler_ids.map(x => h('option', {value:x, selected:x === line.traveler_id}, travelerName(account, x))));
-    const amount = h('input', {type:'text', inputmode:'decimal', 'aria-label':'Amount', value:line.amount_cents ? (line.amount_cents / 100).toFixed(2) : '', placeholder:'0.00'});
-    const date = h('input', {type:'date', 'aria-label':'Date', value:line.date || claim.incident_date});
+    const amount = h('input', {type:'text', inputmode:'decimal', 'aria-label':'Amount', value:line.amount ?? '', placeholder:'0.00'});
+    const date = h('input', {type:'date', 'aria-label':'Date', max:today(), value:line.date ?? claim.incident_date});
     const doc = h('select', {'aria-label':'Document'}, h('option', {value:''}, 'Choose a document'),
       claim.documents.map(d => h('option', {value:d.id, selected:d.id === line.document_id}, docLabel(d))));
     const tr = h('tr', {'data-line':line.id || ''}, h('td', {}, category), h('td', {}, traveler), h('td', {}, h('span', {class:'money-input'}, '$', amount)), h('td', {}, date), h('td', {}, doc),
       h('td', {}, button('Remove', () => tr.remove(), {kind:'btn-link', 'aria-label':'Remove this expense'})));
-    tr.read = () => ({...(line.id ? {id:line.id} : {}), category:category.value, traveler_id:traveler.value, amount_cents:dollarsToCents(amount.value), date:date.value, document_id:doc.value});
+    tr.read = () => ({id:line.id || null, category:category.value, traveler_id:traveler.value, amount:amount.value, date:date.value, document_id:doc.value});
     body.append(tr);
   }
-  claim.lines.forEach(row);
-  const save = button('Save expenses', () => act(save, error, async () => {
-    const lines = [...body.children].map(tr => tr.read());
-    if (lines.some(l => !(l.amount_cents > 0) || !l.date || !l.document_id)) throw new ToolError('form', 'Each expense needs an amount, a date and a document.');
+  const stored = claim.lines.map(l => ({id:l.id, category:l.category, traveler_id:l.traveler_id, amount:(l.amount_cents / 100).toFixed(2), date:l.date, document_id:l.document_id}));
+  stored.forEach(row);
+  const typed = () => [...body.children].map(tr => tr.read());
+  const plain = rows => JSON.stringify(rows.map(l => [l.id, l.category, l.traveler_id, dollarsToCents(l.amount), l.date, l.document_id]));
+  const changed = () => plain(typed()) !== plain(stored);
+  function problem(lines) {
+    for (const [i, l] of lines.entries()) {
+      const which = 'Expense ' + (i + 1);
+      if (!(l.amount_cents > 0)) return `${which}: enter an amount of more than $0.00.`;
+      if (l.amount_cents > rules.max_insured_cents_per_traveler) return `${which}: enter an amount of no more than ${money(rules.max_insured_cents_per_traveler)}.`;
+      const bad = dateProblem(l.date, 'date');
+      if (bad) return `${which}: ${bad.charAt(0).toLowerCase() + bad.slice(1)}`;
+      if (l.date > today()) return `${which}: the date cannot be after today, ${shortDate(today())}.`;
+      if (l.date < earliest) return `${which}: the date cannot be before the first trip deposit, ${shortDate(earliest)}.`;
+      if (!l.document_id) return `${which}: choose the document that supports it.`;
+    }
+    return null;
+  }
+  async function save() {
+    const lines = typed().map(l => ({...(l.id ? {id:l.id} : {}), category:l.category, traveler_id:l.traveler_id, amount_cents:dollarsToCents(l.amount), date:l.date, document_id:l.document_id}));
+    const bad = problem(lines);
+    if (bad) throw new ToolError('form', bad);
     await write('tripmend.claim.update', {id:claim.id, patch:{lines}});
-    render();
+  }
+  const saveButton = button('Save expenses', () => act(saveButton, error, async () => {
+    await save();
+    render({saved:['lines'], notice:{key:'lines', text:'Your expenses are saved.'}});
   }), {kind:'btn-primary'});
-  return h('div', {class:'lines-editor'}, h('div', {class:'table-wrap'}, h('table', {class:'data-table edit-table'},
+  const node = keep('lines', h('div', {class:'lines-editor'}, h('div', {class:'table-wrap'}, h('table', {class:'data-table edit-table'},
     h('thead', {}, h('tr', {}, ['Category', 'Traveler', 'Amount', 'Date', 'Document', ''].map(x => h('th', {scope:'col'}, x)))), body)),
-    h('div', {class:'actions'}, button('Add an expense', () => row(), {kind:'btn-secondary'}), save));
+    h('div', {class:'actions'}, button('Add an expense', () => row(), {kind:'btn-secondary'}), saveButton), error),
+  typed, rows => { body.replaceChildren(); rows.forEach(row); });
+  return {node, changed, save, error};
 }
 // Uploads 1 to 8 files of one kind to a claim.
-function uploader(claim, rules, write, error, kinds = rules.document_kinds) {
+function uploader(claim, rules, write, kinds = rules.document_kinds) {
+  const error = h('div', {class:'error-slot'});
   const kind = h('select', {'aria-label':'Document type'}, kinds.map(k => h('option', {value:k}, words(KINDS, k))));
   const input = h('input', {type:'file', multiple:true, accept:'.pdf,.txt,.png,.jpg,.jpeg,application/pdf,text/plain,image/png,image/jpeg', 'aria-label':'Choose files'});
   const send = button('Upload', () => act(send, error, async () => {
@@ -996,9 +1197,9 @@ function uploader(claim, rules, write, error, kinds = rules.document_kinds) {
     if (chosen.length > 8) throw new ToolError('form', 'Upload at most eight files at a time.');
     const files = await Promise.all(chosen.map(fileShape));
     await write('tripmend.claim.document.add', {id:claim.id, files:files.map(file => ({kind:kind.value, file}))});
-    render();
+    render({saved:['upload'], notice:{key:'upload', text:'Uploaded: ' + chosen.map(f => f.name).join(', ') + '.'}});
   }), {kind:'btn-primary'});
-  return h('div', {class:'uploader'}, field('Document type', kind), field('Files', input, 'PDF, text, PNG or JPEG, up to 1 MB each.'), send);
+  return keep('upload', h('div', {class:'uploader'}, field('Document type', kind), field('Files', input, 'PDF, text, PNG or JPEG, up to 1 MB each.'), send, error));
 }
 function documentsTable(claim, write, error, removable) {
   const inUse = new Set(claim.lines.map(l => l.document_id));
@@ -1043,29 +1244,40 @@ route(/^\/claims\/([^/]+)\/edit$/, async ({params:[id], query, account}) => {
     ['Travelers', claim.traveler_ids.map(t => travelerName(account, t)).join(', ')], claim.pre_existing === null ? null : ['Treated before purchase', claim.pre_existing ? 'Yes' : 'No'],
     ['Submit by', longDate(claim.submit_last_date)]]);
   if (review) {
-    const submit = button('Submit claim', () => act(submit, error, async () => { await write('tripmend.claim.submit', {id:claim.id}); go('#/claims/' + encodeURIComponent(claim.id)); }),
-      {kind:'btn-primary'});
+    // Submitting needs the statement ticked first, so a double click on "Continue to review",
+    // whose second click can land on this button, never submits.
+    const attest = h('input', {type:'checkbox', name:'attest'}), docsError = h('div', {class:'error-slot'});
+    const submit = button('Submit claim', async () => {
+      await act(submit, error, async () => { await write('tripmend.claim.submit', {id:claim.id}); go('#/claims/' + encodeURIComponent(claim.id)); });
+      submit.disabled = !attest.checked;
+    }, {kind:'btn-primary', disabled:true});
+    attest.addEventListener('change', () => { submit.disabled = !attest.checked; });
     return page('Review claim ' + number(id), h('section', {class:'container page'}, ...head, h('div', {class:'two-col'},
       h('div', {class:'main-col'},
         section('Claim details', details, claim.description ? h('p', {class:'quote'}, claim.description) : null),
         section('Expenses', table('Expenses', ['Category', 'Traveler', 'Amount', 'Date', 'Document'], claim.lines.map(l => [words(CATEGORIES, l.category),
           travelerName(account, l.traveler_id), money(l.amount_cents), shortDate(l.date), claim.documents.find(d => d.id === l.document_id)?.filename || '—']), 'No expenses entered yet.'),
-        h('p', {class:'total-line'}, 'Total claimed: ', h('strong', {}, money(claim.claimed_cents)))),
-        section('Documents', documentsTable(claim, write, error, false)),
-        section('Payment', h('p', {}, 'If your claim is approved, we pay it to ', h('strong', {}, account.payout_account.label + ' ' + account.payout_account.masked_number), '.')),
-        error, h('div', {class:'actions'}, link('#/claims/' + encodeURIComponent(id) + '/edit', 'Back to expenses', {class:'btn btn-secondary'}), withdraw, submit)),
-      claimChecklist(claim, policy, rules))));
+        h('p', {class:'total-line'}, 'Total claimed: ', h('strong', {}, money(claim.claimed_cents))))),
+      claimChecklist(claim, policy, rules)),
+      section('Documents', docsError, documentsTable(claim, write, docsError, false)),
+      section('Payment', h('p', {}, 'If your claim is approved, we pay it to ', h('strong', {}, account.payout_account.label + ' ' + account.payout_account.masked_number), '.')),
+      confirmation(attest, 'I confirm that the details, expenses and documents in this claim are true and complete.'),
+      error, h('div', {class:'actions'}, link('#/claims/' + encodeURIComponent(id) + '/edit', 'Back to expenses', {class:'btn btn-secondary'}), withdraw, submit)));
   }
-  return page('Claim ' + number(id) + ' expenses', h('section', {class:'container page'}, ...head, h('div', {class:'two-col'},
-    h('div', {class:'main-col'},
-      section('Claim details', details),
-      section('Documents', h('p', {class:'muted'}, 'Upload your receipts and other documents, then point each expense to its document.'),
-        uploader(claim, rules, write, error), documentsTable(claim, write, error, true)),
-      section('Expenses', linesEditor(claim, rules, account, write, error)),
-      error,
-      h('div', {class:'actions'}, link('#/claims', 'Save and finish later', {class:'btn btn-secondary'}), withdraw,
-        link('#/claims/' + encodeURIComponent(id) + '/edit?step=review', 'Continue to review', {class:'btn btn-primary'}))),
-    claimChecklist(claim, policy, rules))));
+  const lines = linesEditor(claim, policy, rules, account, write), docsError = h('div', {class:'error-slot'});
+  // Leaving the step saves changed expenses first, so nothing typed is lost on the way.
+  const leave = (control, href) => act(control, lines.error, async () => {
+    if (lines.changed()) await lines.save();
+    go(href, {saved:['lines']});
+  });
+  const later = button('Save and finish later', () => leave(later, '#/claims'), {kind:'btn-secondary'});
+  const next = button('Continue to review', () => leave(next, '#/claims/' + encodeURIComponent(id) + '/edit?step=review'), {kind:'btn-primary'});
+  return page('Claim ' + number(id) + ' expenses', h('section', {class:'container page claim-edit'}, ...head,
+    h('div', {class:'two-col'}, h('div', {class:'main-col'}, section('Claim details', details)), claimChecklist(claim, policy, rules)),
+    section('Documents', h('p', {class:'muted'}, 'Upload your receipts and other documents, then point each expense to its document.'),
+      uploader(claim, rules, write), docsError, documentsTable(claim, write, docsError, true)),
+    section('Expenses', lines.node),
+    error, h('div', {class:'actions'}, later, withdraw, next)));
 }, 'claims');
 
 // ---------------------------------------------------------------- Claim
@@ -1093,27 +1305,30 @@ const decisionTable = (decision, caption) => table(caption, ['Expense category',
 route(/^\/claims\/([^/]+)$/, async ({params:[id], account}) => {
   const [{claim}, {rules}] = await Promise.all([call('tripmend.claim.get', {id}), call('tripmend.rules.get')]);
   const {policy} = await call('tripmend.policy.get', {id:claim.policy_id});
-  const write = writer(), error = h('div', {class:'error-slot'}), status = claim.claim_status, blocks = [];
+  const write = writer(), error = h('div', {class:'error-slot'}), docsError = h('div', {class:'error-slot'}), status = claim.claim_status, blocks = [];
   const open = claim.info_requests.find(r => r.response === null);
   if (status === 'info_requested' && open) {
     const respondError = h('div', {class:'error-slot'}), note = h('textarea', {name:'note', rows:'3', maxlength:'2000', placeholder:'Tell us what you are sending.'});
+    const lines = linesEditor(claim, policy, rules, account, write);
     const send = button('Send response', () => act(send, respondError, async () => {
       if (!note.value.trim()) throw new ToolError('form', 'Write a short note with your response.');
-      await write('tripmend.claim.respond', {id:claim.id, note:note.value.trim()}); render();
+      if (lines.changed()) await lines.save();
+      await write('tripmend.claim.respond', {id:claim.id, note:note.value.trim()});
+      render({saved:['note', 'lines'], notice:{text:'Your response was sent. Tripmend will now review the claim.'}});
     }), {kind:'btn-primary'});
     blocks.push(h('section', {class:'block request', id:'request'}, h('h2', {}, 'We need more information'),
       h('div', {class:'notice notice-warning'}, h('p', {}, open.message), h('p', {}, h('strong', {}, 'Send: '), open.kinds.map(k => words(KINDS, k)).join(', '), '. ',
-        h('strong', {}, 'Respond by: '), longDate(localDate(open.respond_by)) + ' at ' + clockText(open.respond_by) + '.')),
-      h('h3', {}, '1. Add the documents'), uploader(claim, rules, write, respondError, [...new Set([...open.kinds, ...rules.document_kinds])]),
-      h('h3', {}, '2. Correct your expenses if needed'), linesEditor(claim, rules, account, write, respondError),
-      h('h3', {}, '3. Send your response'), field('Note', note), respondError, send));
+        h('strong', {}, 'Respond by: '), longDate(localDate(open.respond_by)) + ' at ' + clockText(open.respond_by))),
+      h('h3', {}, '1. Add the documents'), uploader(claim, rules, write, [...new Set([...open.kinds, ...rules.document_kinds])]),
+      h('h3', {}, '2. Correct your expenses if needed'), lines.node,
+      h('h3', {}, '3. Send your response'), keep('note', h('div', {}, field('Note', note), respondError, send))));
   }
   if (status === 'closed_incomplete') blocks.push(h('div', {class:'notice'}, h('p', {}, 'We did not receive the requested information by ' +
     longDate(localDate(claim.info_requests.at(-1).respond_by)) + ', so this claim is closed. You can start a new claim while the submission deadline, ' + longDate(claim.submit_last_date) + ', allows.')));
   if (claim.decision) {
     const d = claim.decision;
     blocks.push(h('section', {class:'block', id:'decision'}, h('h2', {}, 'Decision'),
-      h('p', {class:'decision-head'}, badge(OUTCOMES[d.outcome], d.outcome === 'denied' ? 'danger' : 'success'), ' Decided on ' + longDate(localDate(d.at)) + '.'),
+      h('p', {class:'decision-head'}, badge(OUTCOMES[d.outcome], OUTCOME_TONES[d.outcome]), ' Decided on ' + longDate(localDate(d.at)) + '.'),
       decisionTable(d, 'Decision by expense category'),
       h('p', {class:'total-line'}, 'Claimed ', h('strong', {}, money(d.claimed_cents)), ' · Approved ', h('strong', {}, money(d.total_cents)))));
   }
@@ -1133,24 +1348,25 @@ route(/^\/claims\/([^/]+)$/, async ({params:[id], account}) => {
     const appealError = h('div', {class:'error-slot'}), reason = h('textarea', {name:'appeal-reason', rows:'3', maxlength:'2000', placeholder:'Why should we look at this decision again?'});
     const send = button('Submit appeal', () => act(send, appealError, async () => {
       if (!reason.value.trim()) throw new ToolError('form', 'Tell us why you are appealing.');
-      await write('tripmend.claim.appeal', {id:claim.id, reason:reason.value.trim()}); render();
+      await write('tripmend.claim.appeal', {id:claim.id, reason:reason.value.trim()});
+      render({saved:['appeal'], notice:{text:'Your appeal was submitted. Tripmend will decide it and tell you the result here.'}});
     }), {kind:'btn-primary'});
     blocks.push(h('section', {class:'block', id:'appeal-form'}, h('h2', {}, 'Appeal this decision'),
       h('p', {}, claim.appeal_open ? 'You can appeal once, until ' + longDate(claim.appeal_last_date) + '. Add any new documents first.'
         : 'The appeal period for this decision ended on ' + longDate(claim.appeal_last_date) + '.'),
-      claim.appeal_open ? uploader(claim, rules, write, appealError) : null, field('Reason for your appeal', reason), appealError, send));
+      claim.appeal_open ? uploader(claim, rules, write) : null, keep('appeal', h('div', {}, field('Reason for your appeal', reason), appealError, send))));
   }
   const withdrawable = ['draft', 'submitted', 'info_requested', 'under_review'].includes(status);
   const withdraw = withdrawable ? button('Withdraw this claim', async () => {
     if (await confirmDialog('Withdraw claim ' + number(claim.id) + '?', 'A withdrawn claim cannot be reopened. You can start a new claim while the deadline allows.', 'Withdraw claim', 'Keep my claim')) {
-      act(withdraw, error, async () => { await write('tripmend.claim.withdraw', {id:claim.id}); render(); });
+      act(withdraw, error, async () => { await write('tripmend.claim.withdraw', {id:claim.id}); render({notice:{text:'Claim ' + number(claim.id) + ' is withdrawn.'}}); });
     }
   }, {kind:'btn-danger'}) : null;
   return page('Claim ' + number(claim.id), h('section', {class:'container page'},
     crumbs(['#/', 'Home'], ['#/claims', 'Claims center'], ['#/claims/' + encodeURIComponent(id), 'Claim ' + number(claim.id)]),
     h('div', {class:'record-head'}, h('div', {},
       h('p', {class:'eyebrow'}, words(CLAIM_TYPES, claim.type)), h('h1', {}, 'Claim ' + number(claim.id)),
-      h('p', {class:'badges'}, badge(claimStatus(claim), statusTone(status))),
+      h('p', {class:'badges'}, badge(claimStatus(claim), claimTone(claim))),
       facts([['Policy', link('#/policies/' + encodeURIComponent(policy.id), 'Policy ' + number(policy.id) + ' · ' + policy.plan_name)], ['Reason', words(REASONS, claim.reason)],
         claim.incident_at ? ['Incident', when(claim.incident_at)] : ['Delay', when(claim.delay_starts_at) + ' to ' + when(claim.delay_ends_at)],
         ['Travelers', claim.traveler_ids.map(t => travelerName(account, t)).join(', ')], ['Filed', claim.submitted_at ? when(claim.submitted_at) : 'Not submitted yet'],
@@ -1161,7 +1377,7 @@ route(/^\/claims\/([^/]+)$/, async ({params:[id], account}) => {
     ...blocks,
     section('Expenses', table('Expenses', ['Category', 'Traveler', 'Amount', 'Date', 'Document'], claim.lines.map(l => [words(CATEGORIES, l.category),
       travelerName(account, l.traveler_id), money(l.amount_cents), shortDate(l.date), claim.documents.find(d => d.id === l.document_id)?.filename || '—']), 'No expenses entered.')),
-    section('Documents', documentsTable(claim, write, error, false)),
+    section('Documents', docsError, documentsTable(claim, write, docsError, false)),
     error, withdraw ? h('div', {class:'actions'}, withdraw) : null));
 }, 'claims');
 

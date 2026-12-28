@@ -131,6 +131,11 @@ test('tripmend.claim.update: lines keep their IDs when named, and the named fail
   rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, traveler_id:'trv-1'}]}}), 'invalid_value');
   rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, amount_cents:0}]}}), 'invalid_value');
   rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, date:'2027-02-30'}]}}), 'invalid_value');
+  // An expense date lies between the first trip deposit and today.
+  rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, date:'2028-05-01'}]}}), 'invalid_value');
+  rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, date:'1900-01-01'}]}}), 'invalid_value');
+  rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, date:'2027-01-09'}]}}), 'invalid_value');
+  assert.deepEqual(f.call('tripmend.claim.update', {id, patch:{lines:[{...row, date:'2027-01-10'}]}}).line_ids.length, 1);
   rejects(f, () => f.call('tripmend.claim.update', {id, patch:{}}), 'invalid_value');
   rejects(f, () => f.call('tripmend.claim.update', {id, patch:{lines:[{...row, id:'ln-1'}]}}), 'not_found');
   rejects(f, () => f.call('tripmend.claim.update', {id:'cl-2', patch:{description:'Late edit.'}}), 'claim_closed');

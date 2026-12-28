@@ -195,7 +195,9 @@ const WRITES = {
       fields.push('description');
     }
     if (patch.lines !== undefined) {
-      const type = data.rules.claim_types[claim.type], kept = new Set();
+      const type = data.rules.claim_types[claim.type], kept = new Set(), policy = c.find(data.policies, claim.policy_id, 'Policy');
+      // An expense is paid on or after the trip's first deposit, and not after today.
+      const earliest = [policy.first_deposit_date, ...policy.layers.map(l => l.deposit_date)].sort()[0], latest = today(d);
       const lines = patch.lines.map(row => {
         if (row.id !== undefined) {
           if (!claim.lines.some(l => l.id === row.id)) fail('not_found', 'Line ' + row.id + ' is not on claim ' + claim.id + '.');
@@ -208,6 +210,7 @@ const WRITES = {
           fail('invalid_value', 'A line amount is a positive number of cents.');
         }
         if (!time.validDate(row.date)) fail('invalid_value', row.date + ' is not a calendar date.');
+        if (row.date < earliest || row.date > latest) fail('invalid_value', `An expense date is from ${earliest}, the first trip deposit, to today, ${latest}.`);
         if (!claim.documents.some(doc => doc.id === row.document_id)) {
           fail('line_unsupported', 'Document ' + row.document_id + ' is not attached to claim ' + claim.id + '.');
         }

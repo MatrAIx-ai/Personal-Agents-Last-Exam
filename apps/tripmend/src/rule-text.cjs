@@ -55,7 +55,7 @@ function statements(r, zone) {
     ['baggage_delay', 'Baggage delay pays receipted essentials dated on the local dates of the delay, up to the plan maximum for each traveler. ' +
       'A delay shorter than the plan\'s threshold pays nothing.'],
     ['documents', 'Each claim type requires the document kinds in required_documents and documents_by_reason. Every expense line points to a ' +
-      'document on the claim of the kind listed for its category in line_documents. A carrier disruption verified by the insurer for the same ' +
+      'document on the claim of the kind listed for its category in line_documents. An expense line is dated from the first trip deposit of its policy to today. A carrier disruption verified by the insurer for the same ' +
       'policy, matching kind and an overlapping period satisfies the carrier notice. One disruption can be verified for several policies on the same flight. Files are PDF, UTF-8 text, PNG or JPEG, 1 to 8 per call.'],
     ['deadlines', `A claim is submitted within ${r.claim_deadline_days} days after its incident date. A request for information is answered by ` +
       `its respond_by time, which the insurer sets within ${r.info_response_days} days; after that the claim reads closed_incomplete and is not ` +

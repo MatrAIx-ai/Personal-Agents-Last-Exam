@@ -17,7 +17,9 @@ Built and tested against the approved plan:
 
 The layout comparison with Allianz passes: nine scored pairs average 0.81 against a pass mark of 0.50, and six pairs are not applicable, one of them, the claim tool's first step, by the author's decision because the measure cannot score it. [evidence/layout/README.md](evidence/layout/README.md) gives every pair, its score and what still differs.
 
-One question stays with the reviewer. Reading stored document bytes through the real runtime needs the resource-access registration that the plan proposes at `runtime/registrations/tripmend.json`. This package does not add it, because an Infra maintainer decides on it. Until then the real Core answers `tripmend.claim.document.get` and `tripmend.policy.document.get` with `not_available` for a stored file, and the tests and the pages show that answer.
+The implementation review of 28 December 2026 asked for 19 changes. [evidence/README.md](evidence/README.md#review-of-28-december-2026) lists each point with its change and the check that covers it.
+
+At the reviewer's request, this change now includes the resource-access registration that the plan proposes, at `runtime/registrations/tripmend.json`, for an Infra maintainer to review. With it, the real Core reads stored document bytes through `tripmend.claim.document.get` and `tripmend.policy.document.get`, and the pages' Download buttons work. It is the only file of this change outside `apps/tripmend/`.
 
 ## Run it
 
@@ -65,7 +67,7 @@ node runtime/mcp-server.cjs --app tripmend --role agent --registry apps/tripmend
 
 ## Web pages
 
-`gui/index.html` and its controller `gui/src/app.js`, with `gui/style.css` and `gui/icon.svg`, are declared in [`contribution/gui.json`](contribution/gui.json) with the `pale.web` extension and served by the shared Web Host, `runtime/web/server.cjs`, over its Agent MCP bridge, as `apps/messages` is. The legacy reviewer profile of that file reads `declared`, because Tripmend has no reviewer renderer and no reviewer console. `dev/serve.cjs` starts the Host with the package's own registry, so no file outside `apps/tripmend/` changes. It creates the run with the smoke fixture, then loads an evaluation account through Infra (`--dataset okonjo` by default, any account in `data/evaluation/index.json`, or `fixture`), and only into a run that is still new.
+`gui/index.html` and its controller `gui/src/app.js`, with `gui/style.css` and `gui/icon.svg`, are declared in [`contribution/gui.json`](contribution/gui.json) with the `pale.web` extension and served by the shared Web Host, `runtime/web/server.cjs`, over its Agent MCP bridge, as `apps/messages` is. The legacy reviewer profile of that file reads `declared`, because Tripmend has no reviewer renderer and no reviewer console. `dev/serve.cjs` starts the Host with the package's own registry, so the Host itself needs no change. It creates the run with the smoke fixture, then loads an evaluation account through Infra (`--dataset okonjo` by default, any account in `data/evaluation/index.json`, or `fixture`), and only into a run that is still new.
 
 | Page | Route | Main tools |
 | :--- | :--- | :--- |
@@ -82,9 +84,13 @@ node runtime/mcp-server.cjs --app tripmend --role agent --registry apps/tripmend
 
 The navigation follows Allianz's: Coverage alerts and My account in the top row, then Get a quote, Our plans, Claims center and Manage a policy, which opens the policy table on My account. Each page has its own hash route, so a direct visit, a reload, back and forward return the same page. The trip of a quote is part of its route.
 
-Every action calls one Agent tool through the Host's `/api/call`. A form keeps the version it opened with, so a change made elsewhere meanwhile is reported, not overwritten, and nothing is saved. An unchanged retry reuses its request ID, so a lost answer is not applied twice. The page keeps no business data in browser storage; each page reads the tools when it opens. An upload reads the chosen file into the shared file shape, with an image's size, and a download reads the bytes through the document tool. Until Infra adds the resource-access registration described below, the real Core answers a download with `not_available`, and the page says so. The traveler information page lets the policyholder check each traveler's insured cost; "Buy now" confirms the total that the summary shows, so a changed cost with the old total is refused with `premium_mismatch` until the price is updated.
+Every action calls one Agent tool through the Host's `/api/call`. A form keeps the version it opened with, so a change made elsewhere meanwhile is reported, not overwritten, and nothing is saved. An unchanged retry reuses its request ID, so a lost answer is not applied twice. The page keeps no business data in browser storage; each page reads the tools when it opens. An upload reads the chosen file into the shared file shape, with an image's size, after the same signature checks that Core makes, and a download reads the bytes through the document tool.
 
-Errors appear on the page where they happen, in the page's words, with the App's code on the element. Dates are shown as 03/05/2027 in tables and as March 5, 2027 in sentences, amounts in dollars, and policy and claim numbers as POL-3 and CL-2. No internal status name is shown. While a page loads or a write is in flight, the main area reads `aria-busy`, and `document.body.dataset.renders` counts finished renders, so a test or a computer-use agent can tell when a page has settled.
+Values typed but not yet saved stay with their page. Each history entry keeps them in memory, with its scroll position, so they survive an upload, a save elsewhere on the same page, "Reload this page" after a stale-form refusal, and Back and Forward. A part that was just saved shows what Tripmend stored and a short confirmation, which takes the keyboard focus. Leaving the expenses step with "Continue to review" or "Save and finish later" saves changed expenses first, and sending a response does the same. A write whose answer is lost says that it may have been saved; for a purchase, the page points to My account.
+
+The traveler information page lets the policyholder check each traveler's insured cost; "Buy now" confirms the total that the summary shows, so a changed cost with the old total is refused with `premium_mismatch` until the price is updated. "Buy now" stays disabled until a box confirming the travelers, costs and total is ticked, and "Submit claim" until a statement that the claim is true and complete is ticked. A double click on the previous page's button therefore never buys or submits; the box also ignores the second click of a double click. If the account already has an active policy for the same plan, trip and travelers, for example after Back or after a lost answer, the page names it and asks before a second purchase.
+
+Errors appear on the page where they happen, in the page's words, with the App's code on the element. Forms check dates, amounts and required choices before they send anything, and name the field. Dates are shown as 03/05/2027 in tables and as March 5, 2027 in sentences, amounts in dollars, and policy and claim numbers as POL-3 and CL-2. No internal status, reason or field name is shown: codes in the App's messages are written as words, and a region code outside the quote form's list is written as its country or state name. A decided claim's badge is green when approved, amber when partly approved and red when denied. While a page loads or a write is in flight, the main area reads `aria-busy`, and `document.body.dataset.renders` counts finished renders, so a test or a computer-use agent can tell when a page has settled.
 
 ### Pictures
 
@@ -143,7 +149,7 @@ Write tools take `expected_version` and `request_id`. Core checks the version an
 | `tripmend.policy.document.get` | Read an issued document's file. | `document_unavailable`, `not_found` |
 | `tripmend.known_events.list` | List declared known events. | none |
 | `tripmend.claim.create` | Start a `draft` claim. | `policy_cancelled`, `outside_coverage`, `addon_not_purchased`, `duplicate_claim`, `traveler_unknown`, `invalid_value` |
-| `tripmend.claim.update` | Change the description and the full list of expense lines. | `line_unsupported`, `invalid_value`, `claim_closed` |
+| `tripmend.claim.update` | Change the description and the full list of expense lines. Each line's date lies between the trip's first deposit and today. | `line_unsupported`, `invalid_value` (also for a line date outside that span), `claim_closed` |
 | `tripmend.claim.document.add` | Attach 1 to 8 files, each with a kind, through `ctx.assets.add`. | `invalid_value`, `claim_closed`, and Core's `invalid_attachment` and `invalid_bundle` |
 | `tripmend.claim.document.remove` | Detach a document. | `document_in_use`, `document_locked`, `claim_closed` |
 | `tripmend.claim.document.get` | Read a claim document's file. | `document_unavailable`, `not_found` |
@@ -256,6 +262,18 @@ Five tests need the public checkout and run the real runtime; the last also need
 | `tests/evaluation.integration.cjs` | Every evaluation seed loaded with `env.load_seed` and its files, and read back through the Agent tools. |
 | `tests/web.browser.cjs` | The ten web pages in Chromium through the public Web Host: workflows 1 to 5 and the five error cases with the pages' own controls, each write read back through a separate MCP connection, Infra events and time applied before a reload, every route opened directly, after a reload and through back and forward, every link followed, Infra operations refused when sent from the page, and no console errors. |
 
+### Plan terms, storms, delays and carriers
+
+The plan asks that storms, flight delays and plan terms rest on public sources, each with its URL and access date, or that this README give the reason where a kind stays invented. The four kinds are below.
+
+**Plan terms: compared with one insurer's published terms.** The approved plan sets every Tripmend term, and its worked examples use them. Allianz Travel Insurance's OneTrip Prime page (<https://www.allianztravelinsurance.com/find-a-plan/onetrip-prime.htm>), read on 28 December 2026, gives a travel delay benefit of $200 a day, up to $800, after five hours; a baggage delay benefit of $300 after 12 hours; the pre-existing condition waiver when the plan is bought within 14 days of the first trip payment or deposit; and a Cancel Anytime upgrade that reimburses 80%. Tripmend Plus pays the same delay amounts, the same baggage delay and the same 14-day waiver. It differs in three places. Its trip delay starts after 6 hours, not 5. Its Cancel for Any Reason add-on pays 75%, not 80%, which gives the plan's example of $1,350.00. And it limits cancellation and interruption to 100% and 150% of the insured trip cost rather than to dollar amounts ($100,000 and $150,000 on Allianz's page), so that each traveler's limit follows from that traveler's own insured cost. Basic and Premier are a lower and a higher tier around Plus, invented so that each threshold and limit can be tested on both sides. Tripmend is a fictional insurer, so it does not copy one insurer's whole plan.
+
+**Storms and other known events: invented.** The four named storms (Tropical Storm Lisandra, Hurricane Corvin, Tropical Storm Odalys and Hurricane Tarrant) and the six strikes, ash cloud and protests are invented. The known-event rule needs each event to become known between the purchases of the dataset's synthetic trips, so that some trip costs are insured before it and some after it. A real storm's dates and regions are fixed and would not fall on these trips, and a real storm's name would tie invented claims to a real disaster.
+
+**Flight delays: invented, with a public reference for their size.** The 30 verified disruptions (16 delays, 11 baggage delays and 3 cancellations) last from 66 minutes to about 37 hours, chosen so that delays fall on both sides of each plan's thresholds, such as 3, 6 and 12 hours for trip delay. They belong to synthetic trips and flights, so no public record can describe them. For scale, the Bureau of Transportation Statistics reports for October 2026 that 79.80% of U.S. flights arrived on time, 0.49% were cancelled and 0.19% diverted, and it counts a flight as delayed when it arrives 15 or more minutes late (<https://www.transtats.bts.gov/OT_Delay/OT_DelayCause1.asp>, read on 28 December 2026). The dataset does not claim these rates: it has more disruptions than a random sample of trips would, because each one tests a rule.
+
+**Carriers: invented.** Larkspur Air, Bluewren Airways, Northgale Airlines and Cinder Coast Air are invented, and their letters use `.example` addresses. A real airline's name would attach invented delays, cancellations and letters to a real company.
+
 ## Readings of the proposal
 
 Where the plan left a rule open, the App applies the readings below. The reviewer accepted the first sixteen after the first build stage.
@@ -301,7 +319,6 @@ The plan does not name reason codes, expense categories or document kinds, so th
 
 - The web pages have no mobile layout, no payment step, no sign-in and no reviewer console, as the plan excludes. Notices have no page.
 - A runner must call `infra/sender.cjs` to publish notices; Tripmend itself never publishes.
-- Document reads through the real runtime wait for the platform registration described under Status.
 - Tripmend does not read text from PDFs or images; the rules use the document kind and the expense lines.
 - Medical expense, evacuation, baggage loss and rental car benefits, annual and group plans, pricing by age, foreign currencies, and more than one account per instance are outside version 1.
 

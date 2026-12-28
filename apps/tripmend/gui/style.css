@@ -15,12 +15,16 @@ h1 { font-size: 2.25rem; }
 h2 { font-size: 1.5rem; }
 h3 { font-size: 1.15rem; }
 p { margin: 0 0 1em; }
+/* A long word or address typed by the policyholder wraps instead of running off the page. */
+p, dd, li, td, th, .quote { overflow-wrap: break-word; }
 .container { width: 100%; max-width: var(--width); margin: 0 auto; padding: 0 24px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .boot { padding: 48px; color: var(--muted); }
 .muted { color: var(--muted); }
 .small { font-size: .875rem; }
 .eyebrow { text-transform: uppercase; letter-spacing: .06em; font-size: .8rem; font-weight: 700; color: var(--teal); margin-bottom: .4em; }
+/* On a photograph the tagline sits on a solid label, so it reads on light and dark parts alike. */
+.eyebrow-on-dark { display: inline-block; color: var(--white); background: var(--navy); padding: 3px 12px; border-radius: 999px; }
 .lead { font-size: 1.15rem; color: var(--muted); }
 .empty { color: var(--muted); font-style: italic; }
 
@@ -127,7 +131,9 @@ p { margin: 0 0 1em; }
 .summary-total strong { font-size: 1.6rem; color: var(--navy); }
 .panel { border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; background: var(--white); }
 .account-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
-.manage-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+/* Dates and cancellation side by side; the trip cost form, with three fields, takes the full width. */
+.manage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 24px; }
+.manage-grid .manage-cost { grid-column: 1 / -1; }
 .notice { border-left: 4px solid var(--blue); background: var(--soft); padding: 16px 20px; margin: 24px 0; border-radius: 0 var(--radius) var(--radius) 0; }
 .notice-warning { border-left-color: var(--orange); background: #fff7ec; }
 
@@ -185,7 +191,18 @@ p { margin: 0 0 1em; }
 .data-table tbody tr:last-child th, .data-table tbody tr:last-child td { border-bottom: none; }
 .data-table tbody th { font-weight: 600; }
 .data-table ul { margin: 0; padding-left: 18px; }
-.edit-table select, .edit-table input { width: 100%; min-width: 90px; }
+/* The expenses editor spans the page, with fixed column shares, so every control stays in view. */
+.edit-table { table-layout: fixed; font-size: .9rem; }
+.edit-table th, .edit-table td { padding: 8px 6px; }
+.edit-table th:nth-child(1) { width: 21%; }
+.edit-table th:nth-child(2) { width: 17%; }
+.edit-table th:nth-child(3) { width: 14%; }
+.edit-table th:nth-child(4) { width: 17%; }
+.edit-table th:nth-child(5) { width: 23%; }
+.edit-table th:nth-child(6) { width: 8%; }
+.edit-table select, .edit-table input { width: 100%; min-width: 0; padding: 8px; font-size: .9rem; }
+.edit-table .money-input { display: flex; }
+.edit-table .money-input input { width: 100%; }
 
 /* Lists */
 .alert-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
@@ -213,7 +230,8 @@ p { margin: 0 0 1em; }
 .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; flex: 1; }
 .field-label { font-weight: 600; font-size: .9rem; color: var(--navy); }
 .field-hint { color: var(--muted); font-size: .8rem; }
-.field-row { display: flex; gap: 16px; }
+.field-row { display: flex; flex-wrap: wrap; gap: 16px; }
+.field-row .field { min-width: 180px; }
 input[type="text"], input[type="date"], input[type="time"], select, textarea { font: inherit; padding: 10px 12px; border: 1px solid #a9b4c0; border-radius: 6px; background: var(--white); color: var(--text); }
 textarea { width: 100%; resize: vertical; }
 .money-input { display: inline-flex; align-items: center; gap: 4px; }
@@ -232,13 +250,21 @@ legend { font-weight: 600; color: var(--navy); }
 .wizard { max-width: 860px; }
 .uploader { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; padding: 16px; background: var(--soft); border-radius: var(--radius); margin-bottom: 16px; }
 .uploader .field { margin: 0; }
+.uploader .error-slot, .uploader .alert { flex-basis: 100%; margin: 0; }
+.uploader .error-slot:empty { display: none; }
 .traveler-list { display: grid; gap: 12px; margin-bottom: 16px; }
 .traveler-card { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .premium-line { font-weight: 600; color: var(--navy); }
+.lines-editor { margin-bottom: 24px; }
 .alert { border-radius: var(--radius); padding: 12px 16px; margin: 12px 0; }
+/* A message scrolled into view keeps some space from the window's edge. */
+.error-slot, .alert { scroll-margin: 32px; }
 .alert p { margin: 0 0 8px; }
 .alert p:last-child { margin: 0; }
 .alert-error { background: #fbe7e6; border: 1px solid #f1b8b4; color: var(--danger); }
+.alert-success { background: #e3f3ea; border: 1px solid #a9d8bd; color: var(--success); font-weight: 600; }
+.agree { align-items: flex-start; margin: 16px 0 8px; font-size: .95rem; }
+.agree input { margin-top: 4px; flex: none; }
 .confirmation { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: start; }
 .confirmation-picture { height: 280px; border-radius: var(--radius); }
 .article .meta { color: var(--muted); }

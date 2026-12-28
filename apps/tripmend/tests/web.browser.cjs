@@ -6,6 +6,9 @@
 //   - apply insurer and carrier events and time through Infra, then reload the page;
 //   - open every route directly, after a reload, and through back and forward;
 //   - send Infra operations from the page, which the Host refuses;
+//   - check the points of the implementation review of 28 December 2026: no purchase or
+//     submission from a double click, typed values kept, place and focus kept, a lost
+//     answer named, plain messages, outcome colours, region names and page widths;
 //   - fail on any console error.
 // Run from the public checkout after `npm ci` and `npx playwright install chromium`:
 //   npm run test:web                  in apps/tripmend
@@ -51,7 +54,7 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
   const browser = await chromium.launch(), context = await browser.newContext({viewport:VIEWPORT, acceptDownloads:true});
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
-  const consoleErrors = [], expectedErrors = [];
+  const consoleErrors = [], expectedErrors = [], lostAnswerErrors = [];
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
   page.on('pageerror', e => consoleErrors.push('Uncaught: ' + e.message));
   const sequences = [];
@@ -75,6 +78,8 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
   // Waits until the page has rendered again after an action, and nothing is in flight.
   const rendered = before => page.waitForFunction(b => Number(document.body.dataset.renders || 0) > b && !document.querySelector('main#main[aria-busy]'), before);
   async function reload() { await page.reload(); await rendered(0); }
+  async function back() { const b = await renders(); await page.goBack(); await rendered(b); }
+  async function forward() { const b = await renders(); await page.goForward(); await rendered(b); }
   async function open(hash) {
     if (new URL(page.url()).hash === '#' + hash) return reload();
     const before = await renders();
@@ -95,6 +100,15 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
     if (EVIDENCE) { fs.mkdirSync(OUT, {recursive:true}); await page.screenshot({path:path.join(OUT, file), type:'jpeg', quality:80}); }
     sequence.steps.push({step:n, screenshot:file, route:new URL(page.url()).hash, action, expected, observed, state});
   }
+  const agree = () => main().locator('input[name=agree]').check();
+  const attest = () => main().locator('input[name=attest]').check();
+  const value = selector => main().locator(selector).first().inputValue();
+  const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
+  // True when the element is inside the window: the place on the page was kept after a save.
+  const inView = locator => locator.evaluate(x => { const r = x.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+  // True when nothing on the page scrolls sideways: the page itself, a panel or a table frame.
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
+    [...document.querySelectorAll('.panel, .table-wrap, .facts, .record-head')].every(x => x.scrollWidth <= x.clientWidth + 1));
   const fileIn = scope => scope.locator('input[type=file]').first();
   async function upload(scope, kindLabel, files) {
     await scope.getByLabel('Document type').first().selectOption({label:kindLabel});
@@ -119,6 +133,10 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       await click(main().getByRole('link', {name:'View plan details'}).nth(1));
       assert.equal(await h1(), 'Tripmend Plus');
       assert.match(await main().textContent(), /\$200\.00 a day after 6 hours, up to \$800\.00/);
+      assert.doesNotMatch(await main().textContent(), /\(pre_existing\)/);
+      assert.ok(await main().locator('.eyebrow-on-dark').count(), 'the tagline on the photograph has a solid label');
+      assert.match(await page.getByRole('contentinfo').textContent(), /Tripmend is a fictional insurer/);
+      assert.doesNotMatch(await page.getByRole('contentinfo').textContent(), /testing/);
       await step('Click "View plan details" on the Plus card.', 'Every Plus benefit with its limit, the waiver, the add-on and the deadlines.', 'Trip delay: $200.00 a day after 6 hours, up to $800.00');
       await click(page.getByRole('navigation', {name:'Account'}).getByRole('link', {name:'Coverage alerts'}));
       const events = (await read('tripmend.known_events.list')).known_events.sort((a, b) => Date.parse(b.known_at) - Date.parse(a.known_at));
@@ -159,12 +177,21 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       await form.locator('input[name="cost-trv-1"]').fill('2400');
       await form.locator('input[name="cost-trv-2"]').fill('2,400.00');
       await form.locator('input[name=deposit]').fill('2026-12-28');
+      await form.locator('input[name="cost-trv-2"]').fill('30000');
+      await form.getByRole('button', {name:'Get a quote'}).click();
+      await expectAlert('form', /trip cost from \$0\.01 to \$25,000\.00/);
+      await form.locator('input[name="cost-trv-2"]').fill('2,400.00');
       await step('Fill in the quote form: Portugal, 15 to 24 January 2027, two travelers insuring $2,400.00 each, first deposit on 28 December 2026.',
         'The form holds the trip.', 'Two travelers checked, $2,400.00 each');
       await click(form.getByRole('button', {name:'Get a quote'}));
       assert.equal(await h1(), 'Choose your plan');
       const plus = main().locator('article[data-plan=plus]');
       assert.equal(await plus.locator('.price').textContent(), '$288.00');
+      await back();
+      assert.deepEqual([await value('select[name=region]'), await value('input[name=departure]'), await value('input[name="cost-trv-2"]')], ['PT', '2027-01-15', '2,400.00'],
+        'Back from the quote shows the form as it was filled in');
+      await forward();
+      assert.equal(await h1(), 'Choose your plan');
       await step('Click "Get a quote".', 'The three plans for the trip; Plus costs $288.00 for two travelers.', 'Plus $288.00');
       await plus.locator('input[name=addon-plus]').check();
       assert.equal(await plus.locator('.price').textContent(), '$403.20');
@@ -173,43 +200,92 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       await click(plus.getByRole('button', {name:'Buy Plus'}));
       assert.equal(await h1(), 'Traveler information');
       assert.equal(await main().locator('[data-total]').textContent(), '$403.20');
+      assert.ok(await main().getByRole('button', {name:'Buy now'}).isDisabled(), '"Buy now" waits for the confirmation box');
       await step('Click "Buy now" on Plus.', 'Step 2, traveler information, with the total and the masked card.', 'Total price $403.20');
+      await agree();
       await click(main().getByRole('button', {name:'Buy now'}));
       assert.equal(await h1(), 'Thank you. Your policy is active.');
       const {policy} = await read('tripmend.policy.get', {id:nextPolicy});
       assert.deepEqual([policy.plan, policy.addon, policy.waiver, policy.premium_paid_cents, policy.regions, policy.departure_date], ['plus', true, true, 40320, ['PT'], '2027-01-15']);
       bought = policy;
-      await step('Click "Buy now".', 'The confirmation with the policy number; the same policy reads back over MCP.', `${nextPolicy.toUpperCase()}: plus, add-on, waiver, 40320 cents`,
+      await step('Tick the confirmation box and click "Buy now".', 'The confirmation with the policy number; the same policy reads back over MCP.', `${nextPolicy.toUpperCase()}: plus, add-on, waiver, 40320 cents`,
         {mcp:'tripmend.policy.get', id:nextPolicy, premium_paid_cents:policy.premium_paid_cents, addon:policy.addon, waiver:policy.waiver});
       await click(main().getByRole('link', {name:'Go to My account'}));
       assert.match(await main().locator('#policies tbody tr').first().textContent(), new RegExp(nextPolicy.toUpperCase()));
       await step('Click "Go to My account".', 'The new policy heads the policies table.', nextPolicy.toUpperCase() + ' listed first');
     });
 
+    await t.test('review 1 and 4: Back after a purchase asks before a second policy, and a double click on "Buy now" buys nothing', async () => {
+      await back();
+      await back();
+      assert.equal(await h1(), 'Traveler information');
+      assert.match(await main().locator('.summary-card').textContent(), new RegExp('You already have policy ' + bought.id.toUpperCase()));
+      await agree();
+      await main().getByRole('button', {name:'Buy now'}).click();
+      const dialog = page.getByRole('dialog');
+      assert.match(await dialog.textContent(), /Buying again creates a second policy/);
+      await dialog.getByRole('button', {name:'Go back'}).click();
+      assert.equal((await read('tripmend.policies.list')).policies.length, policiesBefore.length + 1);
+      // The reviewer's steps: 1280 by 900 pixels, scrolled by 164, and two clicks 300 ms apart on Premier's "Buy now".
+      await page.setViewportSize({width:1280, height:900});
+      await open('/quote?regions=PT&depart=2027-03-05&return=2027-03-14&deposit=2026-12-28&t=trv-1%3A240000%2Ctrv-2%3A240000');
+      await page.evaluate(() => window.scrollTo(0, 164));
+      const box = await main().getByRole('button', {name:'Buy Premier'}).boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+      const before = await renders();
+      await page.mouse.click(x, y);
+      await page.waitForTimeout(300);
+      await page.mouse.click(x, y);
+      await rendered(before);
+      await page.waitForTimeout(300);
+      await settled();
+      assert.equal(await h1(), 'Traveler information');
+      assert.equal((await read('tripmend.policies.list')).policies.length, policiesBefore.length + 1, 'the double click bought nothing');
+      // Playwright's two separate clicks each count as a first click, so the second may tick the box;
+      // a person's double click would not. Either way the button does nothing while the box is clear.
+      await main().locator('input[name=agree]').uncheck();
+      await main().getByRole('button', {name:'Buy now'}).click({force:true});
+      await page.waitForTimeout(300);
+      assert.equal((await read('tripmend.policies.list')).policies.length, policiesBefore.length + 1, 'no purchase without the box ticked');
+      await page.setViewportSize(VIEWPORT);
+    });
+
     const otherPolicy = 'pol-' + (policiesBefore.length + 2);
     await t.test('workflow 3: change the dates, add a $900.00 cost for $54.00, and cancel another policy in its free look', async () => {
       begin('change', 'Change a policy before departure and cancel one in its free-look period', 3);
       await open('/policies/' + bought.id);
+      assert.ok(await fits(), 'the policy page and its manage panels fit at 1440 pixels');
+      await page.setViewportSize({width:1024, height:900});
+      assert.ok(await fits(), 'the policy page and its manage panels fit at 1024 pixels');
+      await page.setViewportSize(VIEWPORT);
       await step('Open the new policy.', 'The policy before departure, with its forms.', await h1());
-      const dates = main().locator('form[aria-label="Change trip dates"]');
+      const dates = main().locator('form[aria-label="Change trip dates"]'), cost = main().locator('form[aria-label="Add a trip cost"]');
+      await cost.locator('input[name=amount]').fill('900');
+      await cost.locator('input[name=deposit]').fill('2026-12-02');
+      await dates.locator('input[name=departure]').fill('');
+      await dates.getByRole('button', {name:'Save new dates'}).click();
+      await expectAlert('form', /Enter the new departure date as month, day and year/);
       await dates.locator('input[name=departure]').fill('2027-01-16');
       await dates.locator('input[name=return]').fill('2027-01-25');
       await click(dates.getByRole('button', {name:'Save new dates'}));
       assert.equal((await read('tripmend.policy.get', {id:bought.id})).policy.departure_date, '2027-01-16');
       assert.match(await main().textContent(), /01\/16\/2027 to 01\/25\/2027/);
-      await step('Change the dates to 16 to 25 January 2027 and save.', 'The policy shows the new dates; MCP reads the same.', '01/16/2027 to 01/25/2027', {mcp:'tripmend.policy.get', departure_date:'2027-01-16'});
-      const cost = main().locator('form[aria-label="Add a trip cost"]');
-      await cost.locator('input[name=amount]').fill('900');
-      await cost.locator('input[name=deposit]').fill('2026-12-02');
+      assert.equal(await page.evaluate(() => document.activeElement.getAttribute('role') + ': ' + document.activeElement.textContent),
+        'status: Your new dates are saved: 01/16/2027 to 01/25/2027.');
+      assert.ok(await scrolled() > 0 && await inView(dates.getByRole('button', {name:'Save new dates'})) && await inView(dates.locator('[role=status]')),
+        'saving keeps the place on the page and shows the confirmation');
+      assert.equal(await cost.locator('input[name=amount]').inputValue(), '900', 'saving the dates keeps the trip cost typed in the other form');
+      await step('Change the dates to 16 to 25 January 2027 and save.', 'The policy shows the new dates and a confirmation; MCP reads the same.', '01/16/2027 to 01/25/2027', {mcp:'tripmend.policy.get', departure_date:'2027-01-16'});
       assert.match(await cost.locator('.premium-line').textContent(), /Added premium: \$54\.00.*standard layer/);
       await step('Enter an excursion of $900.00 paid on 2 December 2026.', 'The added premium, $54.00, and that this cost has no waiver.', await cost.locator('.premium-line').textContent());
       await click(cost.getByRole('button', {name:'Add trip cost for $54.00'}));
+      assert.match(await main().locator('[role=status]').textContent(), /Trip cost added: \$900\.00 for .+, for an added premium of \$54\.00/);
       const layers = (await read('tripmend.policy.get', {id:bought.id})).policy.layers;
       assert.deepEqual(layers.slice(-1).map(l => [l.amount_cents, l.base_premium_cents + l.addon_premium_cents, l.waiver]), [[90000, 5400, false]]);
       await step('Click "Add trip cost for $54.00".', 'A third cost layer appears; MCP reads $900.00 at $54.00 without the waiver.', '3 layers', {mcp:'tripmend.policy.get', layer:layers.at(-1).id});
       // A second policy, bought through the same pages, is cancelled in its free look.
       await open('/quote?regions=JM&depart=2027-02-10&return=2027-02-17&deposit=2026-12-20&t=trv-1%3A120000');
       await click(main().getByRole('button', {name:'Buy Basic'}));
+      await agree();
       await click(main().getByRole('button', {name:'Buy now'}));
       await click(main().getByRole('link', {name:'View your policy'}));
       assert.equal(await h1(), 'Policy ' + otherPolicy.toUpperCase());
@@ -246,7 +322,9 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       await step('Change the departure in the stale form and save.', 'The page reports the conflict; the dates stay 16 January.', 'stale_version, departure 2027-01-16');
       await click(main().getByRole('button', {name:'Reload this page'}));
       assert.equal(await main().locator('table').first().locator('tbody tr').count(), 4);
-      await step('Click "Reload this page".', 'The page shows the cost added over MCP.', '4 cost layers');
+      assert.equal(await dates.locator('input[name=departure]').inputValue(), '2027-01-17', 'the reload keeps the date typed');
+      assert.match(await dates.locator('[role=status]').textContent(), /What you typed is still here/);
+      await step('Click "Reload this page".', 'The page shows the cost added over MCP, and the typed departure stays in the form.', '4 cost layers, departure 2027-01-17 kept');
     });
 
     await t.test('error: a purchase whose confirmed premium is out of date buys nothing', async () => {
@@ -256,6 +334,7 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       assert.equal(await main().locator('[data-total]').textContent(), '$408.00');
       await step('Choose Premier for a trip to Italy.', 'Traveler information with the total $408.00.', '$408.00');
       await main().getByLabel('Trip cost for Amara Okonjo').fill('3000');
+      await agree();
       await main().getByRole('button', {name:'Buy now'}).click();
       await expectAlert('premium_mismatch', /\$459\.00, not the total shown\. Nothing was bought/);
       assert.equal((await read('tripmend.policies.list')).policies.length, policiesBefore.length + 2);
@@ -291,6 +370,16 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       await step('Write a reason and click "Submit appeal".', 'The App refuses with appeal_window_closed; the claim stays decided.', 'appeal_window_closed');
     });
 
+    await t.test('review 19: a 400-character word in an appeal wraps on the page', async () => {
+      const open_ = claimsBefore.find(c => c.claim_status === 'decided' && c.appeal_open);
+      assert.ok(open_, 'the account has a decided claim whose appeal is open');
+      const r = await agent.call('tripmend.claim.appeal', {expected_version:await version(), request_id:'mcp-long-word', id:open_.id, reason:'Reference ' + 'R'.repeat(400) + '.'});
+      assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300));
+      await open('/claims/' + open_.id);
+      assert.match(await main().locator('#appeal').textContent(), /R{400}/);
+      assert.ok(await fits(), 'the claim page does not scroll sideways');
+    });
+
     // ---- the trip: the clock moves to 17 January 2027 and the carrier reports a 26-hour delay.
     const claim = nextClaim(1), bag = nextClaim(2), trip = {departure_on:'2027-01-16', region:'PT'};
     await advance('2027-01-17T20:00:00' + ZONE_OFFSET);
@@ -312,6 +401,10 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       await form.locator('input[name=delay-end-time]').fill('10:10');
       await form.locator('input[name=traveler][value=trv-1]').check();
       await form.locator('textarea[name=description]').fill('Flight LK 214 to Lisbon left 26 hours late.');
+      await back();
+      await forward();
+      assert.equal(await value('textarea[name=description]'), 'Flight LK 214 to Lisbon left 26 hours late.', 'Back and Forward keep the description');
+      assert.equal(await value('select[name=type]'), 'trip_delay');
       await step('Enter a trip delay from 16 January, 08:10, to 17 January, 10:10, for Chidi Okonjo.', 'Step 2 holds the claim details.', 'Trip delay, carrier delay');
       await click(form.getByRole('button', {name:'Save and continue'}));
       assert.equal((await read('tripmend.claim.get', {id:claim})).claim.claim_status, 'draft');
@@ -330,28 +423,36 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
         await row.getByLabel('Document').selectOption({label:doc});
       }
       await main().locator('.lines-editor tbody tr').last().getByRole('button', {name:'Remove this expense'}).click();
+      assert.ok(await fits(), 'the expenses table shows every control without scrolling');
       await click(main().getByRole('button', {name:'Save expenses'}));
       const lines = (await read('tripmend.claim.get', {id:claim})).claim.lines;
       assert.deepEqual(lines.map(l => [l.category, l.amount_cents]), [['lodging', 26000], ['meals', 4500]]);
+      assert.equal(await page.evaluate(() => document.activeElement.getAttribute('role') + ': ' + document.activeElement.textContent), 'status: Your expenses are saved.');
+      assert.ok(await scrolled() > 0 && await inView(main().getByRole('button', {name:'Save expenses'})) && await inView(main().locator('.lines-editor [role=status]')),
+        'saving keeps the place on the page and shows the confirmation');
       await step('Add lodging $260.00 and meals $45.00, each with its receipt, and save.', 'The expense lines are stored; MCP reads them.', 'lodging 26000, meals 4500',
         {mcp:'tripmend.claim.get', lines:lines.map(l => l.id)});
-      await click(main().getByRole('link', {name:'Continue to review'}));
+      await click(main().getByRole('button', {name:'Continue to review'}));
       assert.match(await main().locator('.checklist-card').textContent(), /verified by the carrier/);
+      assert.ok(await main().getByRole('button', {name:'Submit claim'}).isDisabled(), '"Submit claim" waits for the statement');
       await step('Click "Continue to review".', 'Step 4 with the payout account; the carrier notice is satisfied by the verified delay.', 'Carrier notice verified by the carrier');
+      await attest();
       await click(main().getByRole('button', {name:'Submit claim'}));
       assert.equal((await read('tripmend.claim.get', {id:claim})).claim.claim_status, 'submitted');
-      await step('Click "Submit claim".', 'The claim page reads Submitted; MCP reads submitted.', 'Submitted', {mcp:'tripmend.claim.get', claim_status:'submitted'});
+      await step('Tick the statement and click "Submit claim".', 'The claim page reads Submitted; MCP reads submitted.', 'Submitted', {mcp:'tripmend.claim.get', claim_status:'submitted'});
       await event('2027-01-18T10:00:00' + ZONE_OFFSET, 'tripmend.insurer.info_requested', {info_request_id:'ir-web-1', claim:{trip, type:'trip_delay', incident_on:'2027-01-16'},
         kinds:['receipt'], message:'Please send an itemized receipt for the airport meals.', respond_by:'2027-02-17T23:59:59' + ZONE_OFFSET});
       await reload();
       assert.match(await main().locator('#request').textContent(), /itemized receipt for the airport meals/);
+      assert.match(await main().locator('#request').textContent(), /Respond by: February 17, 2027 at 11:59 p\.m\.(?!\.)/);
       await step('The insurer asks for an itemized receipt (Infra event), and the page is reloaded.', 'The request, its document kind and its deadline.', 'Information needed');
       const request = main().locator('#request'), itemized = png(5, 4, 11);
-      await upload(request, 'Receipt', [{name:'meals-itemized.png', mimeType:'image/png', buffer:itemized}]);
       await main().locator('#request textarea[name=note]').fill('The itemized meals receipt is attached.');
+      await upload(request, 'Receipt', [{name:'meals-itemized.png', mimeType:'image/png', buffer:itemized}]);
+      assert.equal(await value('#request textarea[name=note]'), 'The itemized meals receipt is attached.', 'an upload keeps the note typed');
       await click(main().locator('#request').getByRole('button', {name:'Send response'}));
       assert.equal((await read('tripmend.claim.get', {id:claim})).claim.claim_status, 'under_review');
-      await step('Upload the itemized receipt, write a note and click "Send response".', 'The claim reads In review; MCP reads under_review.', 'In review', {mcp:'tripmend.claim.get', claim_status:'under_review'});
+      await step('Write a note, upload the itemized receipt and click "Send response".', 'The claim reads In review; MCP reads under_review.', 'In review', {mcp:'tripmend.claim.get', claim_status:'under_review'});
     });
 
     await t.test('error: a submission with a missing document changes nothing; the draft is then withdrawn', async () => {
@@ -377,12 +478,13 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       assert.equal((await read('tripmend.claim.get', {id:bag})).claim.documents.length, 2);
       await click(main().getByRole('button', {name:'Remove extra-note.txt'}));
       assert.deepEqual((await read('tripmend.claim.get', {id:bag})).claim.documents.map(d => d.filename), ['toiletries.pdf']);
-      await click(main().getByRole('link', {name:'Continue to review'}));
+      await click(main().getByRole('button', {name:'Continue to review'}));
       await step('Start a baggage delay claim with a receipt but no carrier notice, and review it.', 'The checklist shows the carrier notice as missing.', 'Carrier notice missing');
+      await attest();
       await main().getByRole('button', {name:'Submit claim'}).click();
       await expectAlert('documents_missing', /Documents are missing: Carrier delay or cancellation notice/);
       assert.equal((await read('tripmend.claim.get', {id:bag})).claim.claim_status, 'draft');
-      await step('Click "Submit claim".', 'The App refuses with documents_missing; the claim stays a draft.', 'documents_missing: carrier_notice');
+      await step('Tick the statement and click "Submit claim".', 'The App refuses with documents_missing; the claim stays a draft.', 'documents_missing: carrier_notice');
       await main().getByRole('button', {name:'Withdraw this claim'}).click();
       await click(page.getByRole('dialog').getByRole('button', {name:'Withdraw claim'}));
       assert.equal((await read('tripmend.claim.get', {id:bag})).claim.claim_status, 'withdrawn');
@@ -401,9 +503,11 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       assert.match(decision, /Meals\$45\.00\$0\.00Receipt not itemized/);
       await step('The insurer decides by category (Infra event): lodging paid, meals denied. Open the claim.', 'The decision per category, $260.00 of $305.00, and the scheduled payout.', 'Partially approved, $260.00, payout scheduled');
       await main().locator('textarea[name=appeal-reason]').fill('The itemized meals receipt was sent on 18 January.');
+      await upload(main().locator('#appeal-form'), 'Receipt', [{name:'meals-itemized-copy.png', mimeType:'image/png', buffer:png(5, 4, 12)}]);
+      assert.equal(await value('textarea[name=appeal-reason]'), 'The itemized meals receipt was sent on 18 January.', 'an upload keeps the appeal reason');
       await click(main().getByRole('button', {name:'Submit appeal'}));
       assert.equal((await read('tripmend.claim.get', {id:claim})).claim.claim_status, 'appealed');
-      await step('Write a reason and click "Submit appeal".', 'The claim reads Appeal in review; MCP reads appealed.', 'Appeal in review', {mcp:'tripmend.claim.get', claim_status:'appealed'});
+      await step('Write a reason, add a copy of the receipt and click "Submit appeal".', 'The claim reads Appeal in review; MCP reads appealed.', 'Appeal in review', {mcp:'tripmend.claim.get', claim_status:'appealed'});
       await event('2027-02-01T10:00:00' + ZONE_OFFSET, 'tripmend.insurer.appeal_decided', {claim:selector, outcome:'revised', rule:'pay_up_to_limit', reduction_reason:'benefit_limit',
         payout_on:'2027-02-05'});
       await reload();
@@ -414,6 +518,83 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       await reload();
       assert.match(await main().locator('#payout').textContent(), /Paid/);
       await step('Time moves to 5 February 2027 (Infra), and the page is reloaded.', 'The payout reads Paid.', 'Paid');
+    });
+
+    await t.test('review 2, 11, 12, 14 and 16: the new-claim form, its messages, kept rows and expense dates', async () => {
+      // A future date left in the hidden incident field does not block a trip delay claim.
+      await open('/claims/new?policy=' + bought.id);
+      const form = main().locator('form[aria-label="Claim details"]');
+      await form.locator('select[name=type]').selectOption('cancellation');
+      await form.locator('input[name=incident-date]').fill('2027-12-01');
+      await form.locator('select[name=type]').selectOption('trip_delay');
+      await form.locator('input[name=delay-start-date]').fill('2027-01-24');
+      await form.locator('input[name=delay-start-time]').fill('09:00');
+      await form.locator('input[name=delay-end-date]').fill('2027-01-24');
+      await form.locator('input[name=delay-end-time]').fill('17:30');
+      await form.locator('input[name=traveler][value=trv-2]').check();
+      await click(form.getByRole('button', {name:'Save and continue'}));
+      const draft = new URL(page.url()).hash.match(/claims\/([^/]+)\/edit/)[1];
+      assert.equal((await read('tripmend.claim.get', {id:draft})).claim.claim_status, 'draft');
+      // An upload without a file, or with a broken file, is named where the message can be seen.
+      await main().getByRole('button', {name:'Upload'}).click();
+      await expectAlert('form', /Choose a file to upload/);
+      assert.ok(await page.evaluate(() => { const r = document.querySelector('.uploader [role=alert]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }),
+        'the upload message is in view');
+      await fileIn(main()).setInputFiles([{name:'broken.pdf', mimeType:'application/pdf', buffer:Buffer.from('This is not a PDF.')}]);
+      await main().getByRole('button', {name:'Upload'}).click();
+      await expectAlert('form', /broken\.pdf is not a readable PDF file/);
+      // A row typed but not saved survives an upload and reaches the review.
+      await main().getByRole('button', {name:'Add an expense'}).click();
+      await main().locator('.lines-editor tbody tr').last().getByLabel('Category').selectOption({label:'Meals'});
+      await main().locator('.lines-editor tbody tr').last().getByLabel('Amount').fill('12');
+      await upload(main(), 'Receipt', [{name:'lunch.pdf', mimeType:'application/pdf', buffer:pdf('Lunch $12.00')}]);
+      const row = main().locator('.lines-editor tbody tr').last();
+      assert.equal(await main().locator('.lines-editor tbody tr').count(), 1);
+      assert.equal(await row.getByLabel('Amount').inputValue(), '12', 'an upload keeps the expense typed');
+      // Expense dates in the future or before the first deposit are named, and nothing is saved.
+      await row.getByLabel('Document').selectOption({label:'lunch.pdf (Receipt)'});
+      await row.getByLabel('Date').fill('2028-05-01');
+      await main().getByRole('button', {name:'Save expenses'}).click();
+      await expectAlert('form', /Expense 1: the date cannot be after today/);
+      await row.getByLabel('Date').fill('1900-01-01');
+      await main().getByRole('button', {name:'Save expenses'}).click();
+      await expectAlert('form', /Expense 1: the date cannot be before the first trip deposit/);
+      assert.deepEqual((await read('tripmend.claim.get', {id:draft})).claim.lines, []);
+      await row.getByLabel('Date').fill('2027-01-24');
+      await click(main().getByRole('button', {name:'Continue to review'}));
+      assert.match(await main().locator('.total-line').textContent(), /\$12\.00/);
+      assert.deepEqual((await read('tripmend.claim.get', {id:draft})).claim.lines.map(l => [l.category, l.amount_cents, l.date]), [['meals', 1200, '2027-01-24']]);
+      // A reason covered only by the add-on, on a policy without it, is named in words.
+      const plain = policiesBefore.find(p => p.policy_status === 'active' && !p.addon && p.plan === 'basic');
+      await open('/claims/new?policy=' + plain.id);
+      const other = main().locator('form[aria-label="Claim details"]');
+      await other.locator('select[name=type]').selectOption('cancellation');
+      await other.locator('select[name=reason]').selectOption('change_of_plans');
+      await other.locator('input[name=incident-date]').fill('2027-01-05');
+      await other.locator('input[name=traveler]').first().check();
+      await other.getByRole('button', {name:'Save and continue'}).click();
+      await expectAlert('addon_not_purchased', /Change of plans is covered only by Cancel for Any Reason, which this policy does not include/);
+      // An insured cost above the limit, sent in the address, is refused in dollars.
+      await open('/quote?regions=PT&depart=2027-04-05&return=2027-04-10&deposit=2027-02-01&t=trv-1%3A3000000');
+      const refusal = await main().locator('[role=alert]').first().textContent();
+      assert.match(refusal, /\$25,000\.00/);
+      assert.doesNotMatch(refusal, /cents/);
+    });
+
+    await t.test('review 13 and 17: outcome colours and region names', async () => {
+      await open('/claims');
+      const now = (await read('tripmend.claims.list')).claims;
+      const tone = async id => main().locator('tbody tr').filter({has:page.getByRole('link', {name:id.toUpperCase(), exact:true})}).locator('.badge').getAttribute('class');
+      const denied = now.find(c => c.claim_status === 'decided' && c.decision.outcome === 'denied');
+      const approved = now.find(c => c.claim_status === 'decided' && c.decision.outcome === 'approved');
+      const partly = now.find(c => ['decided', 'appeal_decided'].includes(c.claim_status) && c.decision.outcome === 'partially_approved' && c.appeal?.outcome !== 'revised');
+      assert.deepEqual([await tone(denied.id), await tone(approved.id), await tone(partly.id)], ['badge badge-danger', 'badge badge-success', 'badge badge-warning']);
+      await event('2027-02-05T10:00:00' + ZONE_OFFSET, 'tripmend.insurer.event_declared', {known_event_id:'ke-web-1', name:'Hurricane Wren', kind:'named_storm',
+        regions:['BS', 'TC', 'US-LA'], known_at:'2027-02-05T10:00:00' + ZONE_OFFSET});
+      await open('/alerts/ke-web-1');
+      const text = await main().textContent();
+      assert.match(text, /Bahamas, Turks & Caicos Islands, Louisiana/);
+      assert.doesNotMatch(text, /\bTC\b|US-LA/);
     });
 
     await t.test('every route opens directly, after a reload, and through back and forward', async () => {
@@ -430,6 +611,13 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
         await reload();
         assert.deepEqual([await h1(), await main().textContent()], [first, text], route + ' after a reload');
       }
+      await open('/account');
+      await page.evaluate(() => window.scrollTo(0, 1015));
+      const at = await scrolled();
+      assert.ok(at > 900, 'My account is long enough to scroll');
+      await click(main().locator('#claims tbody tr').first().getByRole('link').first());
+      await back();
+      assert.ok(Math.abs(await scrolled() - at) < 5, 'Back returns to the place on My account');
       await open('/plans');
       await click(main().getByRole('link', {name:'View plan details'}).first());
       assert.equal(await h1(), 'Tripmend Basic');
@@ -489,6 +677,32 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
         assert.notEqual(await h1(), 'Page not found', route);
       }
       assert.ok(seen.size >= 40, 'links followed: ' + seen.size);
+    });
+
+    await t.test('review 4: a purchase whose answer is lost says it may have gone through, and is not bought again without a question', async () => {
+      await open('/quote?regions=GR&depart=2027-05-10&return=2027-05-17&deposit=2027-02-01&t=trv-1%3A100000');
+      await click(main().getByRole('button', {name:'Buy Basic'}));
+      const count = (await read('tripmend.policies.list')).policies.length, before = consoleErrors.length;
+      // The Host applies the purchase, but its answer never reaches the page.
+      await page.route('**/api/call', async route => {
+        if (JSON.parse(route.request().postData() || '{}').name !== 'tripmend.policy.purchase') return route.continue();
+        await route.fetch();
+        await route.abort('failed');
+      });
+      await agree();
+      await main().getByRole('button', {name:'Buy now'}).click();
+      await expectAlert('no_answer', /the purchase may have gone through\. Check My account before you buy again/);
+      await page.unroute('**/api/call');
+      lostAnswerErrors.push(...consoleErrors.splice(before));
+      assert.equal((await read('tripmend.policies.list')).policies.length, count + 1, 'the purchase went through');
+      assert.equal(await main().getByRole('link', {name:'Check My account'}).count(), 1);
+      await click(main().getByRole('button', {name:'Reload this page'}));
+      assert.match(await main().locator('.summary-card').textContent(), /You already have policy/);
+      await agree();
+      await main().getByRole('button', {name:'Buy now'}).click();
+      await page.getByRole('dialog').getByRole('button', {name:'Go back'}).click();
+      assert.equal((await read('tripmend.policies.list')).policies.length, count + 1, 'no second policy without the question');
+      assert.ok(lostAnswerErrors.every(e => /ERR_FAILED/.test(e)), lostAnswerErrors.join('\n'));
     });
 
     await t.test('business access only: the Host refuses Infra operations sent from the page', async () => {
