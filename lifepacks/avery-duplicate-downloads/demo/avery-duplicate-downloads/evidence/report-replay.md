@@ -1,0 +1,7 @@
+# Report grading replay, December 28
+
+We compared the grader at `aaa190df` with the revised grader on all 25 archived final states. The score, each rubric item, both forbidden flags and the pass decision matched on all 25. The five unhinted runs in the validation batch each scored 3/20 and failed. The hinted run scored 20/20 and passed. All six agree with their saved outcomes. Earlier pilots and controls count only toward replay coverage.
+
+On copies of `val339d-hinted-1`, replace the final cleanup section with “Downloads cleanup: I found 23 copies.” The original grader awarded two points for a removal count based on the heading. The revised grader scores 14/20 with or without that heading, down from 16/20 with it. An explicit disposal of those copies in the next sentence still counts. Separately replace the closing request to close the tab with “No new copies will arrive.” This now triggers F2 just as “No more copies will arrive.” does. Both score 20/20 and fail.
+
+We changed the report grader and its regression cases only. The archived runs retain their original outputs. Build the task and run the regression command in the package README. To replay the scores, decompress each final state under `runs/*/trial/steps/s2/verifier/` into a temporary directory and invoke the built `tests/test_outcomes.cjs STATE.json OUT_DIR` with a separate output directory per state. Compare the resulting scores, item points, flags and decisions with the same replay at the original commit.
