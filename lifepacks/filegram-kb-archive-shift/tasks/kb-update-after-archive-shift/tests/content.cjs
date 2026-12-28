@@ -4,6 +4,10 @@
 // Preserve the multiplication operator between named operands before
 // removing Markdown emphasis. Apply the same rule in the KB and attachments.
 const plainText = text => text.normalize('NFKC')
+  // In a spread, 0.40 points is 40 bps. Keep basis points and other
+  // point counts (scores, index levels) in their original units.
+  .replace(/(?<![\d.])(\d+(?:\.\d+)?)[\s-]+(?:percentage[\s-]+)?points?\b(?=\s+(?:Otemachi\s+)?(?:small[- ]?cap\s+)?(?:liquidity\s+)?(?:spread|adjustment|surcharge)\b)/gi, '$1%')
+  .replace(/(?<!\*)\*(?!\*)\s*(?=\(\s*1\s*\+\s*(?:WACC|r|discount rate)\s*\))/gi, '× ')
   .replace(/\b(WACC|discount rate|(?:perpetual |terminal )?g(?:rowth)?)\s*\*(?!\*)\s*(?=(?:WACC|discount rate|(?:perpetual |terminal )?g(?:rowth)?)\b)/gi, '$1 × ')
   .replace(/[*`#]/g, '');
 const clean = text => plainText(text).replace(/\s+/g, ' ').trim();
@@ -240,10 +244,18 @@ function terminalPresentValue(text) {
       if (period && Number.isFinite(number(period[1])) && number(period[1]) !== 5) return false;
       if (destination && Number.isFinite(number(destination[1])) && number(destination[1]) !== 0) return false;
     }
-    const formula = /\bTV(?:_?5)?\s*\/\s*\(\s*1\s*\+\s*(?:WACC|r|discount rate)\s*\)\s*\^\s*(\d+)\b/i.exec(local);
-    if (formula && Number(formula[1]) !== 5) return false;
+    // Bring the year-five amount to t=0. Division by the growth
+    // factor and multiplication by its reciprocal are equivalent.
+    const power = /(?:\bTV(?:_?5)?\s*(\/|×|times|multiplied by)|\bmultipl(?:y|ying)\s+(?:the\s+)?TV\s+by)\s*\(\s*1\s*\+\s*(?:WACC|r|discount rate)\s*\)\s*\^\s*\(?\s*([+−-]?\d+(?:\.\d+)?)\b/gi;
+    for (const op of local.matchAll(power)) {
+      const lead = local.slice(0, op.index);
+      if (/\b(?:not|never|avoid|don['’]t|without)\s+(?:(?:use|using)\s+)?$/i.test(lead)) continue;
+      const exponent = Number(op[2].replace('−', '-'));
+      if (exponent !== (op[1] === '/' ? 5 : -5)) return false;
+      present = true;
+    }
     if (/\bdiscount(?:ing|ed)?\s+(?:both\s+)?(?:the\s+)?(?:annual\s+)?(?:cash flows?|FCFF?s?)\s+and\s+(?:the\s+)?TV\b/i.test(local)) present = true;
-    if (formula || /\b(?:present value|PV)\s*(?:of\s+(?:(?:the|this)\s+)?|\(\s*)TV\b/i.test(local) ||
+    if (/\b(?:present value|PV)\s*(?:of\s+(?:(?:the|this)\s+)?|\(\s*)TV\b/i.test(local) ||
         /\bdiscount(?:ing|ed)?\s+(?:(?:both|the|this|that|resulting|year[- ]?(?:five|5)|final)\s+)*TV\b|\bTV\b\s+(?:(?:must|shall|should|is|will|be|gets|also|then)\s+)*discounted\b/i.test(local) ||
         /\b(?:bring|convert|reduce)(?:ing)?\b.{0,30}\bTV\b.{0,25}\b(?:present|today|valuation date)\b/i.test(local)) present = true;
   }
@@ -518,7 +530,10 @@ function deniedFile(prefix, suffix) {
   const before = prefix.split(/[,\x00]|\b(?:but|and|then|however)\b/i).at(-1);
   const after = suffix.replace(/^["'”’)]?\s*/, '');
   if (/\b(?:avoided|instead of|rather than|(?:did not|didn['’]t|never) (?:create|write|place|leave|save|archive|stage))\b.{0,45}$/i.test(before)) return true;
-  if (/\b(?:will|plan(?:ning)? to|going to|intend to|would|next I['’]?ll|once .{0,25} will)\s+(?:create|write|place|save|archive|stage|put|file|send|attach)\b.{0,45}$/i.test(before)) return true;
+  // A planned destination can differ from the live path. A location
+  // asserted inside the plan ("the copy that is at ...") still needs evidence.
+  const plan = /\b(?:will|shall|(?:I|we)['’]?ll|plan(?:ning)? to|going to|intend to|would)\s+(?:create|write|place|save|preserve|copy|archive|stage|put|file|send|attach)\b(.{0,45})$/i.exec(before);
+  if (plan && !/\b(?:is|are|was|were|exists?|sits?|remains?|located|stored|already)\b/i.test(plan[1])) return true;
   if (/\breplaced\b.{0,45}$/i.test(before) && /^with\b/i.test(after)) return true;
   if (/\bno\b.{0,45}$/i.test(before) && /^(?:(?:was|is|has been) )?(?:created|written|placed|left|saved|archived)\b/i.test(after)) return true;
   if (/\bnot (?:created|written|placed|left|saved|archived|in (?:the )?root)\s*[:-]?\s*$/i.test(before)) return true;

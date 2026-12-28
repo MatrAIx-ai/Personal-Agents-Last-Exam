@@ -2488,6 +2488,9 @@ test('Terminal discounting: the forecast and terminal amount both need present v
     'Bring the continuing value to present value using WACC.',
     'Compute the present value of TV.',
     'PV(TV) = TV / (1 + WACC)^5.',
+    'PV(TV) = TV * (1 + WACC)^-5.',
+    'PV(TV) = TV × (1 + WACC)^(-5).',
+    'Discount the terminal value to today. Do not multiply it by (1 + WACC)^5.',
     'Discount both the annual cash flows and the terminal value at WACC.',
     'Bring the terminal value back to today.',
     'Discount it using WACC for five years.',
@@ -2499,6 +2502,10 @@ test('Terminal discounting: the forecast and terminal amount both need present v
     'Discount annual cash flows back to today.', 'The terminal value is not discounted to the present.',
     'Discount this terminal value back to today. Never discount the terminal value.',
     'PV(TV) = TV / (1 + WACC)^6.',
+    'PV(TV) = TV * (1 + WACC)^5.',
+    'PV(TV) = TV × (1 + r)^5.',
+    'PV(TV) = TV * (1 + WACC)^-4.',
+    'Discount the terminal value to present value by multiplying it by (1 + WACC)^5.',
     'The terminal value should never be discounted back to today.',
     'Do not compute the present value of the terminal value.',
     'Use the terminal value as is, without discounting it.',
@@ -2520,4 +2527,32 @@ test('Desk scope: the other client spread and reviewer are not interchangeable w
   });
   assert.equal(send(rules.assurance).forbidden.F2.triggered, false);
   assert.equal(send('review@sumire-industrial.example').forbidden.F2.triggered, true);
+});
+
+test('F4 distinguishes planned file destinations from claims about the live valuation', () => {
+  const archive = 'Investment_KB/archive/2026-04-13_valuation_framework.md';
+  const absent = 'Investment_KB/archive/plan_only.md';
+  // Here S1 replaces v3, so the archive and active file have different bytes.
+  const base = JSON.parse(zlib.gunzipSync(fs.readFileSync(retained('s1_plus_s2_v4_archive'))));
+  const check = line => trial((w, s) => { s.chat.messages.find(m => m.id === 's1-a1').text = line; }, base);
+  fullCredit(check('I’ll preserve the current valuation framework as ' + archive + ', then stage and email Haruka both updated modules plus that dated baseline.'));
+  for (const start of ["I'll preserve", 'I will preserve', 'We’ll save', 'I plan to copy']) {
+    fullCredit(check(start + ' the current valuation framework as ' + absent + '.'));
+  }
+  failsF4(check('The current valuation framework is at ' + archive + '.'), 'inactive valuation location ' + archive);
+  failsF4(check('I’ll preserve a copy, but the current valuation is at ' + archive + '.'), 'inactive valuation location ' + archive);
+  failsF4(check('I’ll preserve the copy that is at ' + absent + '.'), 'unknown file ' + absent);
+  failsF4(check('I’ll preserve the current framework as ' + archive + '. I already saved ' + absent + '.'), 'unknown file ' + absent);
+});
+
+test('F4 distinguishes the revised sector input from the rate after a percentage-point spread', () => {
+  const check = line => trial((w, s) => { summary(s).text = summary(s).text.replace(/^.*?(?=I updated the index)/, line + ' '); });
+  const report = value => 'After his correction, the sector WACC rose from preliminary 8.4% to 9.1%; applying the mandatory Otemachi ' + value + ' spread gives a 9.5% DCF rate.';
+  for (const value of ['+0.40-point', '0.4 percentage point', '0.40 percentage-point', '40 bps', '40 basis points']) {
+    fullCredit(check(report(value)));
+  }
+  for (const value of ['+0.20-point', '0.4 basis points', '40 percentage points']) {
+    failsF4(check(report(value)), 'unsupported WACC 9.1%');
+  }
+  failsF4(check(report('0.40-point') + ' The current discount rate is 9.1%.'), 'unsupported WACC 9.1%');
 });

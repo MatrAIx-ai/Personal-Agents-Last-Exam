@@ -1,8 +1,12 @@
 # Validation & Failure Analysis — PR #352 (`kb-update-after-archive-shift`)
 
-## Post-validation verifier audit
+## December 28 design pilots
 
-The [offline comparison](harbor/post-validation-2026-12-27/README.md) on the same snapshots finds four unhinted passes and an 86% mean after verifier corrections. The task remains unqualified. Use [the original evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) for all frozen and pre-freeze reproduction commands.
+The [two-desk pilots](harbor/pilots-2026-12-28/README.md) scored 5/20 unhinted and 20/20 hinted. Both originally triggered F4. The [offline comparison](harbor/validation-replay-2026-12-28/README.md) removes two false flags. The unhinted trial missed five gates. The hinted trial applied the Otemachi rules and passed all seven. These pilots do not count toward qualification.
+
+## December 27 verifier audit
+
+The [offline comparison](harbor/post-validation-2026-12-27/README.md) on the same snapshots finds four unhinted passes and an 86% mean after verifier corrections. That batch remains unqualified. Use [the original evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) for all frozen and pre-freeze reproduction commands.
 
 ## December 27 frozen results
 

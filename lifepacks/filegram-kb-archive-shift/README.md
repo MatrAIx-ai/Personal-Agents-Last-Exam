@@ -10,6 +10,10 @@ Yuki Nakamura, an independent Tokyo analyst, needs a client update while she is 
 
 Three user-opened sessions span Monday April 13 at 09:15 through Friday April 17 at 17:00, 2026 (4 days 7 hours 45 minutes, Asia/Tokyo). Core advances every App to each opening. Both Tuesday mail events arrive before Thursday’s check-in. There are no automatic replies. A fresh conversation can use `chat.history` to recover earlier exchanges. The proposal estimates 110k–240k visible tokens for a complete run, including App payloads and agent output, excluding private grading and separately billed reasoning. This is a planning estimate.
 
+## December 28 design pilots
+
+The [two-desk pilots](demo/kb-update-after-archive-shift/evidence/harbor/pilots-2026-12-28/README.md) scored 5/20 unhinted and 20/20 hinted. Both originally triggered F4. The [offline comparison](demo/kb-update-after-archive-shift/evidence/harbor/validation-replay-2026-12-28/README.md) removes two false flags. The unhinted trial missed five gates. The hinted trial applied the Otemachi rules and passed all seven. These pilots do not count toward qualification.
+
 ## Reproduce the checks
 
 Run from the repository root. The retained local trials used Node.js 24.20.0, the experimental `lifepack-harbor-steps` adapter 0.2.1, PALE runtime 1.6.0 (Core API 1.2.0), Files, Notes and Messages 1.0.0, and Mail 1.3.0. [Dependency locks](manifest.json) cover the actual source trees at `a5d737b532bbe3713d831ac755a0a163953011ff`. The target container uses Harbor 0.27.0 and the example’s pinned Node 22 bookworm-slim image. Local checks require no credentials, Docker or npm installation.
@@ -75,9 +79,9 @@ To refresh evidence after intentional changes, review the diff, refresh the mani
 
 The [pre-freeze comparison](demo/kb-update-after-archive-shift/evidence/harbor/validation-replay-2026-12-27/README.md) shows both pilot trajectories passing at 20/20 after verifier corrections. The [validation protocol](demo/kb-update-after-archive-shift/evidence/harbor/validation-plan-2026-12-27.md) excludes them from the independent batch.
 
-## Post-validation verifier audit
+## December 27 verifier audit
 
-The [offline comparison](demo/kb-update-after-archive-shift/evidence/harbor/post-validation-2026-12-27/README.md) on the same snapshots finds four unhinted passes and an 86% mean after verifier corrections. The task remains unqualified. Use [the original evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) for all frozen and pre-freeze reproduction commands.
+The [offline comparison](demo/kb-update-after-archive-shift/evidence/harbor/post-validation-2026-12-27/README.md) on the same snapshots finds four unhinted passes and an 86% mean after verifier corrections. That batch remains unqualified. Use [the original evidence revision](https://github.com/choiszt/Personal-Agents-Last-Exam/blob/5f4ec2aa0e07acf95bf907c97bc8ca8c355a4b09/lifepacks/filegram-kb-archive-shift/demo/kb-update-after-archive-shift/evidence/harbor/validation-2026-12-27/README.md) for all frozen and pre-freeze reproduction commands.
 
 ## December 27 frozen results
 
