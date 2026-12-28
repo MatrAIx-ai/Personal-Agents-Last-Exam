@@ -21,7 +21,7 @@ Eight synthetic consumer accounts of the fictional state of Norhaven, each a sep
 node apps/hushgrove/scripts/generate-dataset.cjs --as-of 2026-03-02T09:00:00-08:00 --out /tmp/hushgrove-before-submission
 ```
 
-The broker registry of 44 brokers is shared by all accounts: 36 register in January 2025, eight register during the window and four deregister. Their names and contacts are invented, so invented outcomes never touch a real company. In this version every registry row is labelled `synthetic`; see the README of the App for the registry file that is still to be read.
+The broker registry of 44 brokers is shared by all accounts: 36 register in January 2025, eight register during the window and four deregister. Each broker takes one row of the agency's published 2026 Data Broker Registry file, which confirms its kind and adds the data categories and identifier kinds its answers imply; `scripts/registry-rows.json` records the derived values and the file's hash. Names, contacts and required kinds are invented, so invented outcomes never touch a real company, and every registry row is labelled `mixed`.
 
 ## How to load a seed
 

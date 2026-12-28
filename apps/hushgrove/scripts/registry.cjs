@@ -3,7 +3,9 @@
 // them registered in January 2025, 8 registering during the window and 4
 // deregistering. Names and contacts are invented, so invented outcomes never
 // touch a real company. Brokers br-07, br-12, br-19, br-21, br-30 and br-41
-// carry the values that the approved plan's traces state.
+// carry the values that the approved plan's traces state. Each broker's kind
+// is confirmed, and categories and identifier kinds added, by one row of the
+// agency's published registry file (see registry-rows.json).
 const P = 'people_search', M = 'marketing', S = 'screening', I = 'identity_risk', L = 'location', O = 'other';
 const N = 'name', E = 'email', T = 'phone', A = 'postal_address', D = 'date_of_birth';
 // [id, name, kind, match kinds, required kinds, categories, registered (local date), deregistered (local date) or null]
@@ -56,8 +58,19 @@ const ROWS = [
 const slug = name => name.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
 // The plan's registration example names this contact address.
 const CONTACTS = {'br-41':'privacy@fallowby-graph.example'};
-const BROKERS = ROWS.map(([id, name, kind, match, required, categories, registered, deregistered]) =>
-  ({id, name, kind, match_kinds:match, required_kinds:required, categories, contact:CONTACTS[id] || 'privacy@' + slug(name) + '.example', registered, deregistered}));
+// Each broker's row of the agency's published registry file, derived by scripts/registry_source.py:
+// the row confirms the kind and adds the categories and identifier kinds its answers imply.
+const SOURCED = require('./registry-rows.json');
+// The plan states these brokers' identifier kinds, and br-41's whole registration, so the row adds nothing there.
+const FIXED_KINDS = new Set(['br-07', 'br-12', 'br-19', 'br-21', 'br-30', 'br-41']), FIXED_CATEGORIES = new Set(['br-41']);
+const union = (designed, added) => [...designed, ...added.filter(x => !designed.includes(x))];
+const BROKERS = ROWS.map(([id, name, kind, match, required, categories, registered, deregistered]) => {
+  const row = SOURCED.brokers[id];
+  if (!row || row.kind !== kind) throw Error('Registry row for ' + id + ' does not have the kind ' + kind + '.');
+  return {id, name, kind, match_kinds:FIXED_KINDS.has(id) ? match : union(match, row.adds_match_kinds), required_kinds:required,
+    categories:FIXED_CATEGORIES.has(id) ? categories : union(categories, row.adds_categories),
+    contact:CONTACTS[id] || 'privacy@' + slug(name) + '.example', registered, deregistered};
+});
 
 // Registry events in time order: registrations at 09:00 local, the annual
 // renewal of every registered broker in January 2026 (an update that adds a
@@ -72,23 +85,22 @@ function registryEvents() {
       match_kinds:b.match_kinds, required_kinds:b.required_kinds, categories:b.categories, contact:b.contact}});
     const renewal = '2026-01-' + String(5 + (n % 20)).padStart(2, '0');
     if (b.registered < '2026-01-01' && (!b.deregistered || b.deregistered > renewal)) {
-      const categories = RENEWAL_ADDS[b.id] ? [...b.categories, RENEWAL_ADDS[b.id]] : b.categories;
+      const categories = RENEWAL_ADDS[b.id] ? union(b.categories, [RENEWAL_ADDS[b.id]]) : b.categories;
       out.push({at:at(renewal, '10:00:00'), id:'renew-2026-' + b.id, payload:{action:'update', broker_id:b.id, categories}});
     }
     if (b.deregistered) out.push({at:at(b.deregistered, '17:00:00'), id:'dereg-' + b.id, payload:{action:'deregister', broker_id:b.id}});
   });
   return out.sort((x, y) => Date.parse(x.at) - Date.parse(y.at) || x.id.localeCompare(y.id));
 }
-// Brokers registered at an instant, for checks.
-const registeredAt = instant => BROKERS.filter(b => Date.parse(at(b.registered, '09:00:00')) <= Date.parse(instant) &&
-  (!b.deregistered || Date.parse(at(b.deregistered, '17:00:00')) > Date.parse(instant))).map(b => b.id);
-// After a seed is built, the renewal categories are the broker's current ones.
-const renewedCategories = id => RENEWAL_ADDS[id];
-module.exports = {BROKERS, registryEvents, registeredAt, renewedCategories, at};
-// Provenance of each registry row: synthetic until rows are matched to the
-// agency's published registry file, then mixed (real kinds, invented names).
-const PROVENANCE = {};
-// The registry file's source record, once it is read; null while every row is invented.
-const SOURCE = null;
-module.exports.PROVENANCE = PROVENANCE;
-module.exports.SOURCE = SOURCE;
+// Every row is mixed: its kind and added attributes come from a registry row, and its name, contact and required kinds are invented.
+const PROVENANCE = Object.fromEntries(BROKERS.map(b => [b.id, 'mixed']));
+// The registry file as a dataset source.
+const src = SOURCED.source;
+const SOURCE = {source_id:src.source_id, kind:'collected', description:'The 2026 California Data Broker Registry file, published by the California ' +
+  'Privacy Protection Agency, read once with scripts/registry_source.py (' + src.rows + ' rows, ' + src.bytes + ' bytes, SHA-256 ' + src.sha256 + '). ' +
+  'Each of the 44 brokers takes one row of its kind; the row confirms the kind and adds data categories and identifier kinds. ' + SOURCED.rule +
+  ' No real name, contact, address or registry ID is kept, and the file itself is not in the repository.', uri:src.url,
+  license:'Public government record published by the California Privacy Protection Agency; reuse terms not reviewed', usage:'review_required',
+  collection:{method:'One download of the public registry file, approved by the author, read as data with isolated Python', collected_at:src.accessed_at},
+  generation:null};
+module.exports = {BROKERS, registryEvents, at, PROVENANCE, SOURCE};

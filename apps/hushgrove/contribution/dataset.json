@@ -4,7 +4,8 @@
   "version": "1.0.0",
   "description": "The default seed that app.json names: the evaluation account hushgrove-nell, whose story follows the approved plan's core traces, for 2025-01-01 to 2026-12-31 in America/Los_Angeles, loaded at 2026-12-31T18:00:00-08:00. The other seven accounts are listed in data/evaluation/index.json and use the same sources.",
   "record_source_ids": [
-    "generated"
+    "generated",
+    "cppa-registry-2026"
   ],
   "sources": [
     {
@@ -38,17 +39,30 @@
             "sunniva"
           ],
           "output_sha256": {
-            "nell/seed.json": "86b003f16f29fd8a9a07fb721e0ae18a819ddb86f083347718372c3ef39749af",
-            "priya/seed.json": "40287a12eef24754bfb963b0571434555b29b3a23ae84eb25a1d635de419f218",
-            "marcus/seed.json": "5c1e474cf2f3941ddf971b76582c2fe155ed61f3b8b0b62cb3bce2df623c61c2",
-            "ruth/seed.json": "2dad69d17c1f107646fba02e0f3930a5ab7acf354c40fa5a90863d36eb3958eb",
-            "jonah/seed.json": "e235008d7e64f3dcc26ba0861bcd54c3a1a685453a4c1a939440d898a1050144",
-            "imogen/seed.json": "ec1866d02032e941030bf13f1b3471b6578aef699cd4bcdb0650265bfd5ba7ef",
-            "wendell/seed.json": "f5b03f67b8e0fcd9bf43be78f994b7fffdff9eaf90b62fe4c39e4037d82e617b",
-            "sunniva/seed.json": "bee7a47bfcca0bd160a1b7b50918b2dbc6dc1ae340655a7ce80a12c4d900da8c"
+            "nell/seed.json": "985670ae722b103d613f82baa1b1b0626783328f87a2e31968166864fb4c534d",
+            "priya/seed.json": "3093ddeecc5b1e163e98c225fbb7fe0d028fa704c8cd409655b2c4534dfdebcc",
+            "marcus/seed.json": "c4549cc9f20e1922373cd87b5966597c1012daf2eae9c82f2c99cd51b726a7a8",
+            "ruth/seed.json": "204852df5de01519c0fd1a749788dc40a5fdca3ddc1c8f8f2f7ed5b7903192e8",
+            "jonah/seed.json": "99de33106ed69d73c79dcb40b1a19e7d62be7848e6205a4fc0445977082b4278",
+            "imogen/seed.json": "e4f676442ead9f890be5dc089fb5bb9cd3cd685b74abb003f0f7f083438102ca",
+            "wendell/seed.json": "1191ae3fbf18961ff3741e649f65cf6761484358e0421b16988c55379aae0574",
+            "sunniva/seed.json": "a7f814ad29118b8db7a647b0da9c3df38b95362fa1dd6a9aafb8803595b3ebf8"
           }
         }
       }
+    },
+    {
+      "source_id": "cppa-registry-2026",
+      "kind": "collected",
+      "description": "The 2026 California Data Broker Registry file, published by the California Privacy Protection Agency, read once with scripts/registry_source.py (625 rows, 348062 bytes, SHA-256 9a465f1104a55eec20fd733d7f7fa395b10f87d8c974ef7f291e553a567b870d). Each of the 44 brokers takes one row of its kind; the row confirms the kind and adds data categories and identifier kinds. A row is screening when the broker is regulated by the FCRA; identity_risk when regulated by the GLBA; location when it collects precise geolocation; other when its name or website names vehicles; people_search when its name or website names people search, lookup, background, records, directory or phone; and marketing otherwise, tested in that order. Yes answers add data categories: precise geolocation adds location_history; gender identity or sexual orientation adds demographics; minors adds household; reproductive health, HIPAA or CMIA adds health_interests; government identification adds financial_indicators; account logins adds online_identifiers; FCRA adds court_records and financial_indicators; GLBA adds financial_indicators. The FCRA, GLBA and IIPPA descriptions add each identifier kind they name. Each Hushgrove broker takes the first unused row of its kind in the order of the registry's broker IDs. Names, contacts and required kinds stay invented, because the registry does not state required kinds. No real name, contact, address or registry ID is kept, and the file itself is not in the repository.",
+      "uri": "https://cppa.ca.gov/data_broker_registry/registry.csv",
+      "license": "Public government record published by the California Privacy Protection Agency; reuse terms not reviewed",
+      "usage": "review_required",
+      "collection": {
+        "method": "One download of the public registry file, approved by the author, read as data with isolated Python",
+        "collected_at": "2026-12-28T07:51:34Z"
+      },
+      "generation": null
     }
   ],
   "transformations": [

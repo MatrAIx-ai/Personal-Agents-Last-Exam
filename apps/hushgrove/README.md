@@ -2,7 +2,7 @@
 
 Hushgrove is the resettable privacy request portal of the Privacy Office of Norhaven, a fictional state agency. It is seen from the account of one consumer. The consumer verifies their identity, lists the identifiers that data brokers match on, sends one deletion request to every registered broker, and follows each broker's answer. The consumer can also ask one broker what it holds or ask it to correct a record, authorize an outside party within a recorded scope, and complain to the agency when a broker misses a deadline. Hushgrove follows the steps and layout of California's Delete Request and Opt-out Platform (DROP), but it keeps its own brand, wording and data. Every person, broker and record in it is synthetic.
 
-This is version 1.0.0, the first version of the plan approved in PALE pull request 515 at commit `c6fbd7b92ef6f7a200cbd8ae0d733a14c886783b`. The evidence index is [evidence/README.md](evidence/README.md). The work that remains is listed at the end of this file.
+This is version 1.0.0, the first version of the plan approved in PALE pull request 515 at commit `c6fbd7b92ef6f7a200cbd8ae0d733a14c886783b`. The evidence index is [evidence/README.md](evidence/README.md). The one piece of work that remains, the layout comparison, is described at the end of this file.
 
 ## Start it
 
@@ -50,13 +50,13 @@ Infra loads a seed with `env.load_seed`, applies outside actions with `env.apply
 - `gui/`: the page, the controller, the stylesheet and, in `gui/public/`, one invented logo and three step icons, under 2 KB in all.
 - `fixtures/`: the smoke fixture (one account, four brokers, items at four stages), its binding and clock, and the `scenario` and `sandbox` policies.
 - `data/evaluation/`: the eight evaluation accounts. See [data/evaluation/README.md](data/evaluation/README.md).
-- `scripts/`: the simulation used to build seeds, the account stories, the registry rows, the dataset generator, the coverage report and the GUI evidence writer.
+- `scripts/`: the simulation used to build seeds, the account stories, the registry rows and their derivation from the agency's registry file (`registry_source.py`, `registry-rows.json`), the dataset generator, the coverage report and the GUI evidence writer.
 - `infra/`: the host-side notice sender, the delivery workflow script and router configurations.
 - `tests/`, `examples/`, `evidence/`.
 
 ## Data
 
-The evaluation dataset has eight accounts, each a separate seed under 1 MiB with zero assets, built by running each account's story through the App's own handlers. Together they hold about 4,100 records on about 690 distinct local dates from January 2025 to December 2026, and every month has records. Every consumer record carries `provenance: "synthetic"`, every email address ends in `.example`, and every phone number is in the 555-01XX range. The registry of 44 brokers is shared by all accounts. The exact counts and hashes are in `data/evaluation/index.json`, and the coverage report is `data/evaluation/coverage.md`.
+The evaluation dataset has eight accounts, each a separate seed under 1 MiB with zero assets, built by running each account's story through the App's own handlers. Together they hold about 4,100 records on about 690 distinct local dates from January 2025 to December 2026, and every month has records. Every consumer record carries `provenance: "synthetic"`, every email address ends in `.example`, and every phone number is in the 555-01XX range. The registry of 44 brokers is shared by all accounts. Each broker takes one row of the agency's published 2026 Data Broker Registry file, read once on 28 December 2026: the row confirms the broker's kind and adds the data categories and identifier kinds its answers imply. Names, contacts and required kinds stay invented, so no real company is tied to an invented outcome, and every broker row is labelled `mixed`. The file stays outside the repository; its address, access time and SHA-256 are in `contribution/dataset.json` and `scripts/registry-rows.json`, and `python3 -I apps/hushgrove/scripts/registry_source.py <file> <access time>` reproduces the rows from it. The exact counts and hashes are in `data/evaluation/index.json`, and the coverage report is `data/evaluation/coverage.md`.
 
 ## Connections
 
@@ -82,7 +82,7 @@ From `apps/hushgrove`, `npm test` runs the business tests without the runtime. F
 ## Limitations and remaining work
 
 - **Layout comparison not run.** The three scored reference pages are public agency pages that the author saves in her own browser. They have not been saved for this version, so the comparison report is not yet written. The implementation screenshots of all eleven pages are ready in `evidence/gui/`.
-- **Registry rows not yet from the registry file.** The plan builds the 44 broker rows from the agency's published Data Broker Registry file, with names and contacts changed and each row labelled `mixed`. That file has not been read yet. The rows in `scripts/registry.cjs` are invented, follow the plan's stated values for brokers br-07, br-12, br-19, br-21, br-30 and br-41, and are labelled `synthetic`.
+- **Reuse terms of the registry file not reviewed.** The registry source is recorded with usage `review_required`, because the agency's terms for reusing the file have not been checked. Only derived kinds, categories and identifier kinds are kept, never a real name or contact.
 - Opt-out of sale as a separate request, a mobile layout, translated pages, status lookup by request number, document-based identity checks, broker fees and penalties, appeals, several consumers or states in one instance, and business days are out of scope, as the plan says.
 - The realism of the generated text, the wording of every notice and each page's likeness to the agency's pages still need human review.
 

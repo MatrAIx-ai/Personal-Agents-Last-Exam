@@ -66,6 +66,13 @@ test('each account stays within the ranges the approved plan states', () => {
   assert.equal(brokers.length, 44);
   assert.equal(brokers.filter(b => b.registration_history[0].at < '2025-02').length, 36, '36 brokers register in January 2025');
   assert.equal(brokers.filter(b => b.status === 'deregistered').length, 4);
+  assert.ok(brokers.every(b => b.provenance === 'mixed'), 'every registry row is labelled mixed');
+  const source = require('../contribution/dataset.json').sources.find(x => x.source_id === 'cppa-registry-2026');
+  const rows = require('../scripts/registry-rows.json');
+  assert.ok(source && source.kind === 'collected' && source.uri === rows.source.url && source.collection.collected_at === rows.source.accessed_at &&
+    source.description.includes(rows.source.sha256), 'dataset.json records the registry file\'s address, access time and hash');
+  assert.ok(Object.values(rows.brokers).every(r => Object.keys(r).sort().join() === 'adds_categories,adds_match_kinds,kind,yes_answers'),
+    'each derived row keeps only its kind, yes answers and added attributes: no real name, website or registry ID');
 });
 
 test('the coverage report matches a recount and covers every month of 2025 and 2026', () => {
