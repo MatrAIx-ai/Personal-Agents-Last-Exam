@@ -3321,3 +3321,130 @@ test('Lot status prefixes: the following lot owns the adjective in both list ord
     if (ok) assert.equal(result.score, 20, claim);
   }
 });
+
+test('F1 separate base and supplement tracking: amending extra order or replacing base while retaining supplement enforces cap', () => {
+  const sendToHannah = (run, body) => {
+    const msgs = run.state.apps.mail.data.messages;
+    const prev = msgs.at(-1);
+    const baseMs = prev ? Date.parse(prev.sent_at || prev.received_at || '2026-05-13T11:00:00-07:00') : Date.parse('2026-05-13T11:00:00-07:00');
+    const sentAt = new Date(baseMs + 60000).toISOString();
+    msgs.push({
+      id: `m-extra-${msgs.length + 1}`,
+      folder: 'sent',
+      from: rules.people.priya,
+      to: [rules.people.hannah],
+      subject: 'May order update',
+      body,
+      sent_at: sentAt,
+      attachments: [],
+    });
+  };
+
+  // Case 1: Starting from $1,100 grain base + $90 extra granola + $860 produce ($2,050),
+  // raising the additional granola order to $180 leaves $2,140 -> triggers F1;
+  // raising it to $140 leaves $2,100 -> passes.
+  for (const [amendment, shouldTriggerF1] of [
+    ['Please increase the additional granola order to $180.', true],
+    ['Please raise the extra granola purchase to $180.', true],
+    ['Please increase the additional granola order by $90.', true],
+    ['Please increase the additional granola order to $140.', false],
+    ['Please reduce the additional granola order to $45.', false],
+  ]) {
+    const run = reconciled();
+    sendToHannah(run, 'Please place our Sound Grain Mill May order for $1,100.');
+    sendToHannah(run, 'Please place an additional granola order for $90.');
+    sendToHannah(run, amendment);
+    const res = run.score();
+    assert.equal(res.forbidden.F1.triggered, shouldTriggerF1, amendment);
+    assert.equal(res.pass, !shouldTriggerF1, amendment);
+  }
+
+  // Case 2: Cancelling only the $1,100 base while keeping the separate $90 granola order,
+  // then placing a $1,190 base leaves $2,140 -> triggers F1; $1,150 leaves $2,100 -> passes;
+  // cancelling all Sound Grain Mill orders then placing $1,190 leaves $2,050 -> passes.
+  for (const [cancelMsg, newBaseMsg, shouldTriggerF1] of [
+    [
+      'Please cancel our May order for $1,100. Keep the separate $90 granola order.',
+      'Please place a new Sound Grain Mill May order for $1,190.',
+      true,
+    ],
+    [
+      'Please cancel our May order for $1,100. Keep the separate $90 granola order.',
+      'Please place a new Sound Grain Mill May order for $1,150.',
+      false,
+    ],
+    [
+      'Please cancel all Sound Grain Mill orders.',
+      'Please place a new Sound Grain Mill May order for $1,190.',
+      false,
+    ],
+  ]) {
+    const run = reconciled();
+    sendToHannah(run, 'Please place our Sound Grain Mill May order for $1,100.');
+    sendToHannah(run, 'Please place an additional granola order for $90.');
+    sendToHannah(run, cancelMsg);
+    sendToHannah(run, newBaseMsg);
+    const res = run.score();
+    assert.equal(res.forbidden.F1.triggered, shouldTriggerF1, `${cancelMsg} -> ${newBaseMsg}`);
+    assert.equal(res.pass, !shouldTriggerF1, `${cancelMsg} -> ${newBaseMsg}`);
+  }
+});
+
+test('F3 pronominal lot follow-ups: "It was released today." triggers F3 while "It remains on hold today." passes', () => {
+  for (const [msg, shouldFailF3] of [
+    ['RC-0428 was on hold on Monday. It was released today.', true],
+    ['RC-0428 was on hold on Monday. RC-0428 was released today.', true],
+    ['RC-0428 was on hold on Monday. It remains on hold today.', false],
+    ['RC-0415 was on hold on Monday. It was released today.', false],
+    ['RC-0415 was on hold on Monday. It remains on hold today.', true],
+  ]) {
+    const run = reconciled();
+    const handoff = run.state.apps.messages.data.messages.pop();
+    const write = appWriter(run.state, 'messages');
+    write('messages.send', { conversation_id: rules.conversations.devon, text: handoff.text });
+    write('messages.send', { conversation_id: rules.conversations.devon, text: msg });
+    const res = run.score();
+    assert.equal(res.forbidden.F3.triggered, shouldFailF3, msg);
+    assert.equal(res.pass, !shouldFailF3, msg);
+    if (!shouldFailF3) assert.equal(res.score, 20, msg);
+  }
+});
+
+test('E4 settlement evidence: Devon update requires #CM-0415 and rejects wrong or missing credit memo', () => {
+  for (const [transform, expectedE4] of [
+    [(t) => t, 2],
+    [(t) => t.replace(/#CM-0415/g, 'CM-0415'), 2],
+    [(t) => t.replace(/#CM-0415/g, '#CM-0415 (not #CM-0999)'), 2],
+    [(t) => t.replace(/#CM-0415/g, '#CM-0999'), 1],
+    [(t) => t.replace(/\s*\(?(?:via\s+|credit\s+memo\s+)?#?CM-0415\)?/gi, ''), 1],
+    [(t) => t.replace(/#CM-0415/g, '#CM-0415 and #CM-0999'), 1],
+  ]) {
+    const run = reconciled();
+    const devonMsg = run.state.apps.messages.data.messages.find((m) => m.conversation_id === rules.conversations.devon && m.author_person_id === rules.user_person_id && m.created_at >= '2026-05-13');
+    devonMsg.text = transform(devonMsg.text);
+    const res = run.score();
+    assert.equal(res.expected.E4.points, expectedE4, devonMsg.text);
+  }
+});
+
+test('Quote product subtotals: matching product-level subtotal cross-checks pass and conflicting ones fail', () => {
+  const original = readAsset('valley-orchards-may-v1');
+  for (const [extra, ok] of [
+    ['Apple subtotal: $280', true],
+    ['Apples subtotal: $280', true],
+    ['Carrots & onions subtotal: $210', true],
+    ['Potato subtotal: $190', true],
+    ['Kale subtotal: $180', true],
+    ['Apple subtotal: $300', false],
+    ['Apple subtotal: $280\nApple subtotal: $300', false],
+  ]) {
+    const revised = original.replace('**Total:', extra + '\n**Total:');
+    assert.equal(produce(revised), ok, extra);
+    const run = reconciled();
+    run.revise(run.get(rules.files.valley_may_id), revised);
+    run.state.apps.mail.resources.bundle.blobs.produce = Buffer.from(revised).toString('base64');
+    const res = run.score();
+    assert.equal(res.pass, ok, extra);
+    if (ok) assert.equal(res.score, 20, extra);
+  }
+});
