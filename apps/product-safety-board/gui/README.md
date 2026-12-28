@@ -48,11 +48,22 @@ destructive actions (withdraw a claim, remove a product) sit in their own panel 
 out of date shows the conflict and a Refresh button instead of overwriting. A remedy can be requested only from an exact match;
 a direct visit to the claim form for any other pair is refused by the App (`match_not_exact`) and the message shown.
 
+Messages and typed text: the result of an action sits in a status bar that stays at the top of the window, and a
+refusal is also written beside the form or control that caused it. A new page opens at its top; "All recalls"
+returns to the last search, filters, sort and page. Text typed into a write form is kept (in the tab's session
+storage) through redraws, Refresh after a conflict, and a link and Back, until it is saved. Recall filters are
+checked in the page first, so a short UPC, a from-date after the to-date, a year that is not four digits or an
+overlong field is explained in words beside the filters, with the typed values kept; a request that cannot reach
+the site says so instead of showing the browser's error. Recall numbers always read 27-112. Where the source record
+is odd (no hazard statement, a remedy option of one letter, remedy text filed as an option), the page shows it as
+filed with a short neutral note. A claim whose product was removed names the product without a link.
+
 ## Pictures
 
 The Host serves `../dataset/images/` as the `pale.web` `root`, so the 13 recall photos in the image pool load from
-the same origin. Every other recall shows a "Photo not included" box with the reason from the record (the photo was
-not sampled into the package's image pool); the source photo URL stays in the MCP data.
+the same origin. Every other recall shows a "Photo not included" box; the source photo URL stays in the MCP data. The
+missing photos are listed in `../evidence/data/missing-photos.json`, and `../scripts/import-images.cjs` adds photos
+downloaded by hand.
 
 ## Name and text
 

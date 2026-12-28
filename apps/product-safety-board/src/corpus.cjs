@@ -29,7 +29,9 @@ function corpus() {
   if (cache) return cache;
   const bytes = fs.readFileSync(FILE);
   const raw = JSON.parse(bytes.toString('utf8'));
-  const pool = new Map(JSON.parse(fs.readFileSync(POOL, 'utf8')).images.map(i => [i.poolKey, i]));
+  // Photos are found by pool key, or by the URL they were served at (scripts/import-images.cjs adds by URL).
+  const entries = JSON.parse(fs.readFileSync(POOL, 'utf8')).images;
+  const pool = new Map([...entries.map(i => [i.poolKey, i]), ...entries.map(i => ['url:' + i.sourceUrl, i])]);
   // Model numbers parsed from each record's text at build time (scripts/build-models.cjs).
   const parsed = new Map(JSON.parse(fs.readFileSync(MODELS, 'utf8')).recalls.map(m => [m.recall_id, m]));
   const records = raw.recalls.map(r => {
@@ -73,7 +75,7 @@ function find(id, content, now) {
   return x;
 }
 function image(im) {
-  const entry = im.poolKey ? corpus().pool.get(im.poolKey) : null;
+  const entry = (im.poolKey && corpus().pool.get(im.poolKey)) || (im.sourceUrl && corpus().pool.get('url:' + im.sourceUrl)) || null;
   return { caption: im.caption, source_url: im.sourceUrl, pool_key: im.poolKey || null, available: !!entry,
     file: entry ? 'dataset/' + entry.file : null, unavailable_reason: entry ? null : im.placeholderReason || 'Photo file not in the image pool.' };
 }
@@ -102,6 +104,21 @@ function summary(x, content, now) {
   };
 }
 const UNAVAILABLE = 'Only the version last published on %s was captured; the text in effect at the current time was not captured, so it is not shown.';
+// Oddities of the source record, shown as filed with a neutral note (review #24): nothing is moved or filled in.
+const HAZARD_WORDS = /\b(?:posing|pose|poses|hazard|risk of)\b/i;
+function sourceNotes(r, e) {
+  const notes = [];
+  if (!String(r.hazard || '').trim()) {
+    notes.push(HAZARD_WORDS.test(e.remedy || '')
+      ? { field: 'hazard', note: 'The source record has no separate hazard statement; the hazard is described in the text filed under remedy details.' }
+      : { field: 'hazard', note: 'The source record has no separate hazard statement.' });
+  }
+  for (const o of e.remedy_options) {
+    if (o.length < 3) notes.push({ field: 'remedy_options', note: `The source record lists this remedy option only as "${o}". See the remedy details.` });
+    else if (o.length > 60) notes.push({ field: 'remedy_options', note: 'The source record files the remedy text as its remedy option; it is shown under remedy options as filed.' });
+  }
+  return notes;
+}
 function detail(x, content, now) {
   const r = x.r, text = textAvailable(x, now), e = effective(x, content, now);
   const gated = value => text ? value : null;
@@ -118,6 +135,7 @@ function detail(x, content, now) {
     contact: gated({ text: r.contact, website: r.contactWebsite, email: r.contactEmail, phone: r.contactPhone }),
     joint_recalls: gated(r.inconjunctions), images: r.images.map(image),
     revisions: e.revisions.map(v => ({ revision_id: v.revision_id, at: v.at, kind: v.kind, note: v.note, origin: v.origin, source_recall_id: v.source_recall_id || null })),
+    source_notes: text ? sourceNotes(r, e) : [],
     source: { kind: 'real', source_url: r.sourceUrl, source_recall_id: r.id, crawled_at: r.provenance.crawledAt, source_file: 'dataset/' + r.provenance.sourceFile }
   };
 }

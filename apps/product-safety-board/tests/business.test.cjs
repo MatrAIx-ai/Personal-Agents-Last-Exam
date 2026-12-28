@@ -197,3 +197,4 @@ require('./events.cases.cjs');
 require('./review.cases.cjs');
 require('./reports-news.cases.cjs');
 require('./households.cases.cjs');
+require('./evidence.cases.cjs');

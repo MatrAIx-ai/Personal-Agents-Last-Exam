@@ -59,9 +59,14 @@ unchanged, and a test keeps the file in sync with the parser (`src/models.cjs`).
   "style number") and the codes listed after it ("P100, P160 and P200"). A labelled code contains a digit, so
   "Model Year" or "model blade" is not a model.
 - `code_pattern`: stand-alone codes written in capitals with a letter and at least two digits (DWA11060, XR-8801),
-  except measurements (65W, 30000MAH), standards (ASTM F2194), batch, lot, serial, date and retailer codes (Amazon
-  FNSKU labels), coin cells, model years and sizes.
-- Counts over the 996 records: 545 name at least one model (labelled 340, code_pattern 142, both 63); 451 name none.
+  except measurements (65W, 30000MAH, 52.5 LB, decimals), standards (ASTM F2194), batch, lot, SKU, serial, date and
+  retailer codes (Amazon FNSKU labels), every code of a list that follows such a word ("batch codes PO30592, PO30641
+  and PO30685"), either end of a serial number range ("KK23288361 through KK23388361"), runs of 13 or more digits,
+  coin cells, model years and sizes.
+- Label identifiers that are not models are never read as models, labelled or not: apparel registered
+  identification numbers (RN123280), Canadian CA numbers (CA07099), wool product labels (WPL) and FCC IDs.
+- Counts over the 996 records: 532 name at least one model (labelled 347, code_pattern 131, both 54); 464 name none.
+  Test: `#6 label, batch, lot, SKU and serial identifiers are not read as models` in `tests/review.cases.cjs`.
 
 The recall page and `recalls.get` show these as the recall's model numbers (`models_source: parsed from the recall
 text`), never "None listed" beside a model in the text.
@@ -85,8 +90,8 @@ product-name words do. Each candidate gets per-field evidence:
 **Model rule.** A product whose model is given and is not among the models a recall names (and not anywhere in its
 text) is a confirmed mismatch, never exact. A recall that names no model cannot confirm a model match, so a
 product with a model is at most possible against it. Over all 996 records, a product built from each record with
-an invented model is never exact (445 possible, 551 mismatch); with the first model the record names it is exact
-for 517 of the 545 records that name one (the rest differ on a guessed brand or a missing UPC). Test:
+an invented model is never exact (458 possible, 538 mismatch); with the first model the record names it is exact
+for 505 of the 532 records that name one (the rest differ on a guessed brand or a missing UPC). Test:
 `tests/review.cases.cjs`.
 
 The sold-date window is derived from the real sold-at text. Every date it names is a period: a day ("January 20,
@@ -249,4 +254,6 @@ person references from the run binding, or null), and runs the recall check agai
 ## Not included
 
 No news releases or safety warnings are in the package yet (see News releases and warnings). Most recall photos are
-not included (13 of 3,369). See `FUNCTIONS.md` for the tools.
+not included (13 of 3,369): `evidence/data/missing-photos.json` lists the others and `scripts/import-images.cjs`
+imports files downloaded by hand, with source, date and reuse status; the App finds a photo by pool key or by the
+URL the record gives. See `FUNCTIONS.md` for the tools.

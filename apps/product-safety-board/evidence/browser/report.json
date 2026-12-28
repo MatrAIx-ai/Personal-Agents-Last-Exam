@@ -6,7 +6,7 @@
     "The real agency name is not shown",
     "Search by model from the filter form",
     "Search by UPC",
-    "Malformed UPC shows an error, not results",
+    "Malformed UPC shows an error beside the filters, not results",
     "Recall detail shows hazard, remedy and the real photo",
     "Save writes through MCP",
     "Watch the firm writes a manufacturer watchlist entry",
@@ -59,6 +59,31 @@
     "A product can be changed to a gift, clearing who uses it",
     "\"Add the missing details\" leads to a working edit form",
     "My Products lists the full household (20 to 60 products)",
+    "#15 A recall opened from row 15 starts at the top with its title in view",
+    "#16 \"All recalls\" keeps the search, sort and page",
+    "#15 \"Next\" opens the next page at its top",
+    "#17 The registration message stays in view after the redraw",
+    "#17 A refused Add product is explained beside the form and at the top",
+    "#17 \"Product added.\" is not replaced by anything else",
+    "#18 The serial number stays after \"Mark as stopped using\"",
+    "#18 The watchlist text stays after another entry is removed",
+    "#18 The Add product form keeps its text after a link and Back",
+    "#18 The Add product form keeps its text after a conflict and Refresh",
+    "#19 UPC \"12\" is explained beside the filters and the text stays",
+    "#19 A from-date after the to-date keeps the page and says so",
+    "#19 A five-digit year is explained",
+    "#19 A 250-character brand is explained in words, not as a schema error",
+    "#19 Offline says the site could not be reached, not \"Failed to fetch\"; the retry adds it once",
+    "#20 \"Needs information\" offers the information form and no Withdraw",
+    "#21 Account shows no build note",
+    "#21 Claim pages name the product, not its ID",
+    "#21 \"Not confirmed\" uses words, not field keys",
+    "#21 Recall numbers read 27-112 style everywhere",
+    "#21 The recall page has no crawl note",
+    "#22 At 390 px no evidence label or status breaks inside a word",
+    "#24 25-326 explains the missing hazard statement",
+    "#24 26-010 explains the remedy option \"R\"",
+    "#24 A claim on a removed product names it without a dead link",
     "Dec 2: only the alert history of the seed",
     "Dec 5: the Harppa recall, public on Dec 3, shows as a new alert",
     "The next update records the alert and queues its Mail copy once",
@@ -88,7 +113,7 @@
       "workflow": "search by UPC (error path)",
       "start": "Recalls page",
       "action": "UPC 12",
-      "result": "A UPC is the 6 to 20 digit number under the bar code. Check it and search again."
+      "result": "A UPC is the 6 to 20 digit number under the bar code. Check it and search again. Change the filter and apply it again."
     },
     {
       "workflow": "save a recall",
@@ -155,6 +180,18 @@
       "start": "Product page, Edit product details",
       "action": "Who uses it, order number; Save; then Gift for",
       "result": "used_by, order_ref, then gift_recipient written; recall check re-run"
+    },
+    {
+      "workflow": "filter mistakes (error paths)",
+      "start": "Recalls page",
+      "action": "UPC 12; from after to; year 20255; 250-character brand; offline",
+      "result": "each explained beside the filters; the page and typed text stay"
+    },
+    {
+      "workflow": "source oddities and removed product",
+      "start": "Recalls 25-326 and 26-010; claim page",
+      "action": "Open; remove the claim's product",
+      "result": "neutral notes shown; product named, no dead link"
     },
     {
       "workflow": "recall turns public as the clock moves",

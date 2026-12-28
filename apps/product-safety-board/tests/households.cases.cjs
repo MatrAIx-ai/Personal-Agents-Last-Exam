@@ -89,3 +89,32 @@ test('#4 a product can be edited: household user, gift recipient and missing det
   assert.equal(g.product.gift_recipient, 'person-hh-02-g1');
   assert.equal(f.call(T('products.update'), { product_id: id, patch: { purchased_at: '2027-01-01' } }).status, 'invalid_arguments');
 });
+
+test('generated history is plausible: sign-up alerts only while the sign-up is active, a few alerts per entry', () => {
+  for (const id of IDS) {
+    const d = full(id);
+    for (const s of d.subscriptions) {
+      const mine = d.alerts.filter(a => a.alert_id.startsWith('al-' + s.subscription_id + '-'));
+      assert.ok(mine.length <= 8, `${id} ${s.subscription_id} has ${mine.length} history alerts`);
+      for (const a of mine) {
+        assert.ok(Date.parse(a.at) >= Date.parse(s.created_at), `${id} ${a.alert_id} is before the sign-up`);
+        if (s.ended_at) assert.ok(Date.parse(a.at) <= Date.parse(s.ended_at), `${id} ${a.alert_id} is after the sign-up ended`);
+      }
+    }
+    for (const w of d.watchlist) {
+      const mine = d.alerts.filter(a => a.alert_id.startsWith('al-' + w.entry_id + '-'));
+      assert.ok(mine.length <= 8, `${id} ${w.entry_id} "${w.value}" has ${mine.length} history alerts`);
+      for (const a of mine) assert.ok(Date.parse(a.at) >= Date.parse(w.added_at), `${id} ${a.alert_id} is before the entry was added`);
+    }
+    assert.ok(d.alerts.length <= 60, `${id} has ${d.alerts.length} alerts in its history`);
+  }
+});
+
+test('generated brands are the first word or words of the product name and the recalling firm, never a generic word', () => {
+  const { GENERIC_WORDS } = require('../scripts/build-households.cjs');
+  for (const h of generated.households) for (const p of h.products) {
+    if (p.source !== 'recall' || !p.brand) continue;
+    assert.ok(p.name.startsWith(p.brand + ' '), `${p.product_id} brand "${p.brand}" does not start "${p.name}"`);
+    for (const w of p.brand.split(/\s+/)) assert.ok(!GENERIC_WORDS.has(w.toLowerCase()), `${p.product_id} brand "${p.brand}" has the generic word "${w}"`);
+  }
+});

@@ -76,6 +76,8 @@ const GENERIC = [
   ['Wristwatch Field', 'Timex', 'Accessories', 6900], ['Duffel Bag 60 L', 'Patagonia', 'Bags', 14900],
   ['Step Stool Folding', 'Cosco', 'Household', 2799], ['Smoke and Carbon Monoxide Alarm', 'First Alert', 'Home Safety', 4999]
 ];
+const GENERIC_WORDS = new Set(['online', 'store', 'shop', 'products', 'product', 'home', 'kids', 'baby', 'children', "children's", 'toys', 'toy', 'bikes', 'e-bikes',
+  'little', 'based', 'master', 'tow', 'the', 'new', 'brand', 'company', 'inc', 'llc', 'ltd', 'co', 'usa', 'america', 'international', 'global', 'direct', 'official', 'trading', 'technology']);
 const RETAILERS = ['Amazon.com', 'Target', 'Walmart', 'Costco', 'The Home Depot', 'Best Buy', "Lowe's", "Kohl's", 'a local store'];
 const WATCH_WORDS = ['button battery', 'space heater', 'crib', 'power bank', 'bike helmet', 'stroller', 'pacifier', 'high chair', 'bed rail', 'pressure cooker', 'e-bike', 'baby walker'];
 const REPORT_TEXT = {
@@ -104,7 +106,8 @@ const season = d => { const m = Number(d.slice(5, 7)); return m <= 2 || m === 12
 
 function orderRef(r, retailer) {
   const n = k => Array.from({ length: k }, () => Math.floor(r() * 10)).join('');
-  if (retailer === 'Amazon.com') return `11${Math.floor(r() * 10)}-${n(7)}-${n(7)}`;
+  // Amazon-style numbers are written without the second dash, so no reference has the shape of a phone number.
+  if (retailer === 'Amazon.com') return `11${Math.floor(r() * 10)}-${n(14)}`;
   if (retailer === 'Walmart') return `2000${n(11)}`;
   if (retailer === 'Target') return `10${n(10)}`;
   if (retailer === 'Best Buy') return `BBY01-${n(12)}`;
@@ -132,9 +135,11 @@ function fromRecall(r, x, kind, content) {
   // The brand is the first word of the product name that the recalling firm's name also carries ("Beloems" in
   // "... dba Beloems"); a record whose product name carries no firm word is skipped.
   const firm = ' ' + x.firms.join(' ').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' ';
-  const inFirm = w => /^[A-Z]/.test(w) && firm.includes(' ' + w.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ');
-  const ws = name.split(' '), start = ws.findIndex(w => w.length >= 3 && inFirm(w));
-  if (start < 0) return null;
+  // The brand must open the product name (as brands do on listings) and may not be a generic word, so names such
+  // as "36-volt batteries used with VIVI E-bikes" or "Based Online Fidget ..." are skipped.
+  const inFirm = w => /^[A-Z]/.test(w) && !GENERIC_WORDS.has(w.toLowerCase()) && firm.includes(' ' + w.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ');
+  const ws = name.split(' '), start = 0;
+  if (ws[0].length < 3 || !inFirm(ws[0])) return null;
   let end = start + 1;
   while (end < ws.length && inFirm(ws[end]) && firm.includes(' ' + ws.slice(start, end + 1).join(' ').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + ' ')) end++;
   const brand = ws.slice(start, end).join(' ');
@@ -242,18 +247,32 @@ function history(g, handCount) {
     const d = between(r, addDays(x.r.date, 1), addDays(x.r.date, 20) < '2026-11-28' ? addDays(x.r.date, 20) : '2026-11-28');
     push(d, 20, 'saved.add', { recall_id: id });
   }
-  // Watchlist: a manufacturer of something owned, a product word and a hazard keyword.
+  // Watchlist and sign-ups. Each entry is kept only when the alerts it would raise between its start and the
+  // set-up time are a plausible number (1 to 8), so no entry floods the alert history. A sign-up raises alerts only
+  // while it is active (src/notify.cjs), and the count here is taken over that time only.
+  const NOTIFY = require('../src/notify.cjs');
+  const recallsIn = (from, to) => C.corpus().records.filter(x => x.r.date >= from && x.r.date <= to);
+  const hits = (value, from, to) => recallsIn(from, to).filter(x => NOTIFY.watchHit({ value }, x, SETUP)).length;
+  const ok = n => n >= 1 && n <= 8;
   const brands = shuffle(r, [...new Set(products.filter(p => p.product.brand).map(p => p.product.brand))]);
-  const words = shuffle(r, WATCH_WORDS);
-  const entries = [['manufacturer', brands[0]], ['keyword', words[0]], ['product', words[1]], ...(r() < 0.6 ? [['keyword', words[2]]] : [])];
-  for (const [kind, value] of entries) push(between(r, '2026-04-01', '2026-10-31'), 21, 'watchlist.add', { kind, value });
-  // Alert subscriptions: a keyword one, and for some households a category one that was later ended.
-  push(between(r, '2025-09-01', '2026-06-30'), 19, 'subscriptions.subscribe', { kind: 'keyword', value: words[3], topics: ['recalls', 'news', 'warnings'] }, { as: 'sub1' });
+  const words = shuffle(r, WATCH_WORDS), used = new Set();
+  const choose = (list, from) => { const v = list.find(w => !used.has(w) && ok(hits(w, from, '2026-11-30'))); if (v) used.add(v); return v; };
+  for (const kind of ['manufacturer', 'keyword', 'product', ...(r() < 0.6 ? ['keyword'] : [])]) {
+    const d = between(r, '2026-04-01', '2026-10-31');
+    const value = kind === 'manufacturer' ? (brands.find(b => !used.has(b) && hits(b, d, '2026-11-30') <= 8) || null) : choose(words, d);
+    if (!value) continue;
+    used.add(value);
+    push(d, 21, 'watchlist.add', { kind, value });
+  }
+  const s1 = between(r, '2025-09-01', '2026-06-30'), w1 = choose(words, s1);
+  if (w1) push(s1, 19, 'subscriptions.subscribe', { kind: 'keyword', value: w1, topics: ['recalls', 'news', 'warnings'] }, { as: 'sub1' });
   if (r() < 0.5) {
-    const cat = pick(r, [...C.corpus().categories.keys()].sort());
-    const d = between(r, '2026-04-01', '2026-08-31');
-    push(d, 19, 'subscriptions.subscribe', { kind: 'category', value: cat, topics: ['recalls'] }, { as: 'sub2' });
-    push(addDays(d, 30 + Math.floor(r() * 30)), 19, 'subscriptions.unsubscribe', { subscription_id: '$sub2' });
+    const d = between(r, '2026-04-01', '2026-08-31'), end = addDays(d, 30 + Math.floor(r() * 30));
+    const cats = [...C.corpus().categories.keys()].sort().filter(c => ok(recallsIn(addDays(d, 1), end).filter(x => x.category_id === c).length));
+    if (cats.length) {
+      push(d, 19, 'subscriptions.subscribe', { kind: 'category', value: pick(r, cats), topics: ['recalls'] }, { as: 'sub2' });
+      push(end, 19, 'subscriptions.unsubscribe', { subscription_id: '$sub2' });
+    }
   }
   // Claims on exact products whose recall was public before set-up, at different stages.
   const STAGES = [['submitted', 'acknowledged', 'approved', 'fulfilled', 'closed'], ['submitted', 'acknowledged'], ['submitted', 'needs_info'], ['draft'], ['submitted', 'withdrawn']];
@@ -327,4 +346,4 @@ if (require.main === module) {
     console.log('build-households: up to date');
   } else { fs.writeFileSync(OUT, text); console.log('build-households: wrote dataset/households.generated.json'); }
 }
-module.exports = { build, SETUP };
+module.exports = { build, SETUP, GENERIC_WORDS };

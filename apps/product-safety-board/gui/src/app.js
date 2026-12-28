@@ -43,12 +43,31 @@ const main = el('main', { class: 'pb-main', id: 'main', tabindex: '-1' });
 const navList = el('ul'), today = el('span', { class: 'today' }), who = el('span', { class: 'who' }), alertsLink = el('a', { href: '#/account/alerts', 'data-nav': 'alerts' }, 'Alerts');
 
 // The status line shows the result of the last action until the next one; navigation alone does not clear it.
-function setStatus(text, error = false) { status.textContent = text; if (error) status.dataset.error = 'true'; else delete status.dataset.error; }
-function showError(e) { setStatus(e.message, true); status.scrollIntoView({ block: 'nearest' }); }
+// The status line sits in a bar that stays at the top of the window while a message is shown (review #17), so a
+// result is seen wherever the page is scrolled; a refusal is also written next to the control that caused it.
+const statusBar = el('div', { class: 'pb-wrap status-bar' }, status);
+function setStatus(text, error = false) {
+  status.textContent = text; statusBar.dataset.shown = text ? 'true' : 'false';
+  if (error) status.dataset.error = 'true'; else delete status.dataset.error;
+}
+function showError(e) { setStatus(e.message, true); }
+function inlineError(control, message) {
+  clearInline();
+  if (!control || !control.isConnected) return;
+  const note = el('p', { class: 'inline-error', role: 'alert', 'data-inline-error': 'true' }, message);
+  if (control.tagName === 'FORM') control.append(note); else (control.closest('.confirm') || control).after(note);
+}
+const clearInline = () => document.querySelectorAll('[data-inline-error]').forEach(n => n.remove());
 function ok(message) { setStatus(message); }
+// A request that never reached the site (offline, host stopped) has no code: a write keeps its request_id, so the
+// retry repeats the same request.
+const OFFLINE = 'The site could not be reached. Check your connection and try again; nothing is applied twice.';
 async function request(url, method = 'GET', body) {
-  const r = await fetch(url, { method, headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': state.csrf } : {}, ...(body ? { body: JSON.stringify(body) } : {}) });
-  const out = await r.json(); if (!r.ok) throw Error(out.error || 'Request failed'); return out;
+  let r;
+  try { r = await fetch(url, { method, headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': state.csrf } : {}, ...(body ? { body: JSON.stringify(body) } : {}) }); }
+  catch { throw Object.assign(Error(OFFLINE), { offline: true }); }
+  let out; try { out = await r.json(); } catch { throw Object.assign(Error(OFFLINE), { offline: true }); }
+  if (!r.ok) throw Error(out.error || 'The site could not complete the request. Try again.'); return out;
 }
 const MESSAGES = {
   stale_version: 'This page changed since it was loaded. Refresh the page before trying again.',
@@ -58,7 +77,11 @@ const MESSAGES = {
 async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', { name, arguments: args });
   if (r.version) state.version = r.version;
-  if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || txt(r.message) || r.status), { code: r.status });
+  if (!['ok', 'committed'].includes(r.status)) {
+    // Core's schema refusal names no field; say in plain words what to check.
+    const schema = r.status === 'invalid_arguments' && /inputSchema/.test(r.message || '');
+    throw Object.assign(Error(schema ? 'Some of what you entered is too long or not in the expected format. Check the fields and try again.' : MESSAGES[r.status] || txt(r.message) || r.status), { code: r.status });
+  }
   return r;
 }
 // Writes. Each control (a button, or a form until its fields are edited) keeps one request_id, so a second press
@@ -77,6 +100,7 @@ function guarded(control) {
 }
 async function write(name, args, { done, next, control } = {}) {
   if (state.busy || guarded(control)) return null;
+  clearInline();
   const area = areaOf(control);
   if (control && !control.dataset.requestId) control.dataset.requestId = 'web-' + crypto.randomUUID();
   const requestId = control ? control.dataset.requestId : 'web-' + crypto.randomUUID();
@@ -84,6 +108,7 @@ async function write(name, args, { done, next, control } = {}) {
   for (const b of controlsOf(control)) b.disabled = true;
   try {
     const r = await call(name, { ...args, expected_version: state.version, request_id: requestId });
+    if (control?.dataset.draft) dropDraft(control.dataset.draft);
     state.flash = { text: done || 'Saved.' };
     const target = next ? next(r) : null;
     state.guard = { until: Date.now() + GUARD_MS, area, hash: target || location.hash };
@@ -93,6 +118,7 @@ async function write(name, args, { done, next, control } = {}) {
     // A refused request changed nothing; the next press is a new change. A lost answer keeps the request_id.
     if (e.code && control) delete control.dataset.requestId;
     showError(e);
+    inlineError(control, e.message);
     if (e.code === 'stale_version') main.prepend(el('p', { class: 'note', 'data-conflict': 'true' }, 'Something else changed this account. ', el('button', { class: 'btn', type: 'button', onclick: () => render().then(() => ok('Refreshed.')) }, 'Refresh')));
     return null;
   } finally {
@@ -105,10 +131,33 @@ const button = (label, name, args, done, cls = 'btn', next) => {
   b.addEventListener('click', () => write(name, args, { done, next, control: b }));
   return b;
 };
+// Typed text survives redraws, Refresh, a link and Back (review #18): every write form keeps what was typed in
+// sessionStorage under its page and name until it is submitted successfully, and render() puts it back.
+const draftKey = form => 'psb-draft:' + location.hash.split('?')[0] + '|' + (form.getAttribute('aria-label') || '');
+function saveDraft(form) {
+  const values = {};
+  for (const f of form.querySelectorAll('input[name], textarea[name], select[name]')) values[f.name + (f.type === 'checkbox' ? ':' + f.value : '')] = f.type === 'checkbox' ? f.checked : f.value;
+  try { sessionStorage.setItem(form.dataset.draft, JSON.stringify(values)); } catch { /* storage full or off: typing still works */ }
+}
+function dropDraft(key) { try { sessionStorage.removeItem(key); } catch { /* ignore */ } }
+function restoreDrafts(root) {
+  for (const form of root.querySelectorAll('form[data-draft]')) {
+    let values; try { values = JSON.parse(sessionStorage.getItem(form.dataset.draft) || 'null'); } catch { values = null; }
+    if (!values) continue;
+    for (const f of form.querySelectorAll('input[name], textarea[name], select[name]')) {
+      const k = f.name + (f.type === 'checkbox' ? ':' + f.value : '');
+      if (!(k in values)) continue;
+      if (f.type === 'checkbox') f.checked = values[k]; else f.value = values[k];
+      f.dispatchEvent(new Event('change'));
+    }
+  }
+}
 // A form whose submit is one write. Editing any field starts a new change (a new request_id).
 function writeForm(attrs, build, ...children) {
   const form = el('form', attrs, ...children);
-  form.addEventListener('input', () => { delete form.dataset.requestId; });
+  form.dataset.draft = draftKey(form);
+  form.addEventListener('input', () => { delete form.dataset.requestId; saveDraft(form); });
+  form.addEventListener('change', e => { if (e.isTrusted) saveDraft(form); });
   form.addEventListener('submit', e => { e.preventDefault(); const w = build(); if (w) write(w.name, w.args, { done: w.done, next: w.next, control: form }); });
   return form;
 }
@@ -133,17 +182,31 @@ function route() {
 }
 const picture = (img, size = '') => img && img.available && img.file
   ? el('img', { class: 'photo ' + size, src: '/' + img.file.split('/').pop(), alt: txt(img.caption || 'Recalled product') })
-  : el('div', { class: 'photo none ' + size, role: 'img', 'aria-label': 'Photo not included' }, el('span', {}, 'Photo not included'), el('small', {}, img ? txt(img.unavailable_reason || '') : 'The record has no photo.'));
+  : el('div', { class: 'photo none ' + size, role: 'img', 'aria-label': 'Photo not included' }, el('span', {}, 'Photo not included'), el('small', {}, img ? 'The photograph named in this recall is not stored with this site.' : 'The recall has no photo.'));
 function recallCard(r) {
   return el('div', { class: 'recall-card', 'data-recall-id': r.recall_id }, picture(r.image, 'thumb'),
-    el('div', {}, el('div', { class: 'meta' }, fmtDate(r.date), ' | Recall number ', r.recall_number),
+    el('div', {}, el('div', { class: 'meta' }, fmtDate(r.date), ' | Recall number ', recallNo(r.recall_id)),
       el('h3', {}, el('a', { href: '#/recalls/' + encodeURIComponent(r.recall_id) }, txt(r.title))),
       el('p', { class: 'hazard' }, el('strong', {}, 'Hazard: '), r.text_status === 'available' ? txt(r.hazard) : 'Details not yet published at this time.'),
       el('div', { class: 'tags' }, r.remedy_options.map(o => el('span', { class: 'tag' }, o)))));
 }
+// Plain-word checks of the recall filters, before the search runs (review #19).
+const FILTER_LABELS = { query: 'Search', product: 'Product', manufacturer: 'Manufacturer or brand', hazard: 'Hazard', model: 'Model number' };
+function validDate(v) { if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false; const d = new Date(v + 'T12:00:00Z'); return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v; }
+function filterProblems(a) {
+  const out = [];
+  for (const [k, label] of Object.entries(FILTER_LABELS)) { const max = k === 'model' ? 80 : 200; if (a[k] && a[k].length > max) out.push(`${label} is too long (${a[k].length} characters; at most ${max}).`); }
+  if (a.upc && !/^[0-9 -]{6,20}$/.test(a.upc)) out.push('A UPC is the 6 to 20 digit number under the bar code. Check it and search again.');
+  for (const [k, label] of [['date_from', 'Recalled from'], ['date_to', 'Recalled to']]) if (a[k] && !validDate(a[k])) out.push(`"${label}" must be a real date with a four-digit year, such as 2026-03-15.`);
+  if (a.date_from && a.date_to && validDate(a.date_from) && validDate(a.date_to) && a.date_from > a.date_to) out.push('The "Recalled from" date is after the "Recalled to" date.');
+  return out;
+}
 const section = (title, ...body) => el('section', { class: 'fact' }, el('h3', {}, title), ...body);
 const lines = text => String(text || '').split(/\n+/).filter(Boolean).map(p => el('p', {}, txt(p)));
 const backLink = (href, label) => el('a', { class: 'back', href }, label);
+// One recall number format everywhere (review #21): psb-rcl-27112 is recall 27-112.
+const recallNo = id => { const d = String(id).replace(/\D/g, ''); return d.slice(0, -3) + '-' + d.slice(-3); };
+const LIST_KEY = 'psb-recalls-list';
 
 const pages = {
   async home() {
@@ -173,6 +236,9 @@ const pages = {
     const form = el('form', { class: 'filters', role: 'search', 'aria-label': 'Recall filters', onsubmit: e => {
       e.preventDefault(); const p = new URLSearchParams();
       for (const [k, val] of new FormData(e.target)) if (val) p.set(k, val);
+      // Checked here first, so a mistake is explained beside the form and the typed filters stay (review #19).
+      const bad = filterProblems(Object.fromEntries([...p].map(([k, val]) => [{ q: 'query' }[k] || k, val])));
+      if (bad.length) { setStatus(bad[0], true); inlineError(e.target, bad.join(' ')); return; }
       location.hash = '#/recalls' + (p.toString() ? '?' + p : ''); } },
       input('q', 'Search', { type: 'search', placeholder: 'Words in the recall' }), input('product', 'Product'), input('manufacturer', 'Manufacturer or brand'), input('hazard', 'Hazard'),
       el('label', { class: 'field' }, 'Category', el('select', { name: 'category_id' }, el('option', { value: '' }, 'All categories'),
@@ -183,16 +249,22 @@ const pages = {
       el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit' }, 'Apply filters'), el('a', { class: 'btn', href: '#/recalls' }, 'Clear')));
     const args = { limit: PAGE, offset };
     for (const [k, a] of [['q', 'query'], ['product', 'product'], ['manufacturer', 'manufacturer'], ['hazard', 'hazard'], ['category_id', 'category_id'], ['upc', 'upc'], ['model', 'model'], ['date_from', 'date_from'], ['date_to', 'date_to'], ['sort', 'sort']]) if (v(k)) args[a] = v(k);
-    if (args.upc && !/^[0-9 -]{6,20}$/.test(args.upc)) throw Object.assign(Error('A UPC is the 6 to 20 digit number under the bar code. Check it and search again.'), { code: 'invalid_upc' });
-    const r = await call(T('recalls.search'), args);
+    sessionStorage.setItem(LIST_KEY, location.hash);
+    const problems = filterProblems(args);
+    let r = null, problem = problems[0] || null;
+    if (!problem) {
+      try { r = await call(T('recalls.search'), args); }
+      catch (e) { if (e.code !== 'invalid_arguments' && e.code !== 'invalid_upc') throw e; problem = e.message; }
+    }
     const page = n => { const p = new URLSearchParams(q); p.set('offset', String(n)); return '#/recalls?' + p; };
     return el('div', { class: 'layout wide-left' }, el('aside', { class: 'rail left' }, el('h2', { class: 'block-title' }, 'Filter recalls'), form),
       el('section', { 'aria-label': 'Recalls' }, el('h2', { class: 'page-title' }, 'Recalls'),
+        problem ? el('p', { class: 'inline-error', role: 'alert', 'data-filter-error': 'true' }, problem, ' Change the filter and apply it again.') : [
         el('p', { class: 'meta', id: 'result-count' }, r.total + ' recall' + (r.total === 1 ? '' : 's') + (offset ? ', showing ' + (offset + 1) + ' to ' + Math.min(offset + PAGE, r.total) : '')),
         r.note ? el('p', { class: 'note' }, txt(r.note)) : null,
         r.results.length ? r.results.map(recallCard) : el('p', { class: 'note plain' }, 'No published recall matches. No match does not mean a product is safe; try other words.'),
         el('div', { class: 'pager' }, offset > 0 ? el('a', { class: 'btn', href: page(Math.max(0, offset - PAGE)) }, 'Previous') : null,
-          offset + PAGE < r.total ? el('a', { class: 'btn', href: page(offset + PAGE) }, 'Next') : null)));
+          offset + PAGE < r.total ? el('a', { class: 'btn', href: page(offset + PAGE) }, 'Next') : null)]));
   },
   async recall(id) {
     const res = await call(T('recalls.get'), { recall_id: id }), r = res.recall;
@@ -209,16 +281,19 @@ const pages = {
     const label = x => typeof x === 'string' ? x : [x.name, x.company, x.text].find(Boolean) || '';
     const names = list => list.length ? el('ul', {}, list.map(x => el('li', {}, txt(label(x))))) : el('p', { class: 'meta' }, 'None listed.');
     const textOk = r.text_status === 'available';
-    return el('article', { class: 'recall', 'data-recall-id': r.recall_id }, backLink('#/recalls', 'All recalls'),
-      el('div', { class: 'meta' }, 'Recall date: ' + fmtDate(r.date), ' | Recall number: ', r.recall_number, r.last_publish_date !== r.date ? ' | Last updated: ' + fmtDate(r.last_publish_date) : ''),
+    const list = sessionStorage.getItem(LIST_KEY) || '#/recalls';
+    const notes = f => r.source_notes.filter(n => n.field === f).map(n => el('p', { class: 'meta source-note', 'data-source-note': f }, n.note));
+    return el('article', { class: 'recall', 'data-recall-id': r.recall_id }, backLink(list, 'All recalls'),
+      el('div', { class: 'meta' }, 'Recall date: ' + fmtDate(r.date), ' | Recall number: ', recallNo(r.recall_id), r.last_publish_date !== r.date ? ' | Last updated: ' + fmtDate(r.last_publish_date) : ''),
       el('h2', { class: 'page-title' }, txt(r.title)), tools,
       el('div', { class: 'recall-body' },
         el('div', { class: 'gallery' }, (r.images.length ? r.images : [null]).map(img => el('figure', {}, picture(img), img ? el('figcaption', {}, txt(img.caption)) : null))),
         el('div', { class: 'facts' },
           section('Name of product', el('p', {}, txt(r.product_name))),
-          section('Hazard', el('p', {}, textOk ? txt(r.hazard) : '')),
+          section('Hazard', textOk && r.hazard ? el('p', {}, txt(r.hazard)) : null, ...notes('hazard')),
           !textOk ? el('p', { class: 'note', 'data-text': 'unavailable' }, txt(r.text_unavailable_reason)) : null,
-          section('Remedy', el('div', { class: 'tags' }, r.remedy_options.map(o => el('span', { class: 'tag' }, o)))),
+          section('Remedy', el('div', { class: 'tags' }, r.remedy_options.filter(o => o.length <= 60).map(o => el('span', { class: 'tag' }, o))),
+            r.remedy_options.filter(o => o.length > 60).map(o => el('p', {}, txt(o))), ...notes('remedy_options')),
           section('Units', el('p', {}, txt(r.units) || 'Not listed.')),
           textOk && r.contact ? section('Consumer contact', lines(typeof r.contact === 'string' ? r.contact : r.contact.text)) : null)),
       el('div', { class: 'sections' },
@@ -228,14 +303,14 @@ const pages = {
           section('Distributors', names(r.distributors)), section('Retailers', names(r.retailers)), section('Manufactured in', el('p', {}, r.manufactured_in.join(', ') || 'Not listed.')),
           section('UPCs', el('p', {}, r.upcs.join(', ') || 'None listed.')), section('Model numbers', el('p', {}, r.models.join(', ') || 'The recall names no model number.'), r.models.length ? el('p', { class: 'meta' }, 'As named in the recall text.') : null),
           r.joint_recalls.length ? section('Joint recalls', el('ul', {}, r.joint_recalls.map(j => el('li', {}, txt(label(j)))))) : null] : null,
-        el('p', { class: 'meta source' }, 'Real recall record, crawled ' + fmtDate(r.source.crawled_at) + '. Shown on this site since ' + fmt(r.visible_from) + '.')));
+        el('p', { class: 'meta source' }, 'Published on this site ' + fmt(r.visible_from) + '.')));
   },
   async account() {
     const a = (await call(T('account.get'))).account;
     const tile = (href, label, n, nav) => el('a', { class: 'tile', href, 'data-nav': nav }, el('strong', {}, String(n)), el('span', {}, label));
     return el('section', { 'aria-label': 'Account' }, el('h2', { class: 'page-title' }, 'My account'),
       el('dl', { class: 'deflist' }, el('dt', {}, 'Name'), el('dd', {}, a.display_name), el('dt', {}, 'Email'), el('dd', {}, a.email)),
-      el('p', { class: 'meta' }, 'Fictional consumer account (generated). ' + a.generated.method),
+      el('p', { class: 'meta', 'data-generated': 'true' }, 'This is a fictional account made up for testing. Its people, products and history are invented.'),
       el('div', { class: 'tiles' }, tile('#/account/products', 'My Products', a.counts.products, 'products'), tile('#/account/claims', 'Remedy claims', a.counts.claims, 'claims'),
         tile('#/account/alerts', 'Unread alerts', a.counts.unacknowledged_alerts, 'alerts'), tile('#/account/watchlist', 'Watchlist', a.counts.watchlist, 'watchlist'),
         tile('#/account/saved', 'Saved recalls', a.counts.saved, 'saved'), tile('#/account/reports', 'Incident reports', a.counts.reports, 'reports'),
@@ -263,12 +338,12 @@ const pages = {
     const people = (await call(T('account.get'))).account.people, nameOf = pid => people.find(x => x.person_id === pid)?.name || 'Someone outside your household';
     const evidence = m => el('table', { class: 'evidence' }, el('tbody', {}, m.evidence.map(e => el('tr', { 'data-field': e.field }, el('th', {}, FIELD_WORDS[e.field] || e.field), el('td', { class: 'ev ' + e.status }, STATUS_WORDS[e.status] || e.status), el('td', {}, txt(e.detail))))));
     const match = m => el('div', { class: 'match ' + m.result, 'data-match': m.recall_id, 'data-result': m.result },
-      el('div', { class: 'head-row' }, el('span', { class: 'result ' + m.result }, RESULT_WORDS[m.result]), el('a', { href: '#/recalls/' + encodeURIComponent(m.recall_id) }, 'Recall ' + m.recall_id.replace('psb-rcl-', ''))),
-      evidence(m), m.reasons?.length ? el('p', { class: 'meta' }, 'Not confirmed: ' + m.reasons.join(', ') + '. ', el('a', { href: '#/account/products/' + encodeURIComponent(id) + '/edit', 'data-nav': 'edit-product' }, 'Add the missing details to this product'), ' to confirm or rule out the match.') : null,
+      el('div', { class: 'head-row' }, el('span', { class: 'result ' + m.result }, RESULT_WORDS[m.result]), el('a', { href: '#/recalls/' + encodeURIComponent(m.recall_id) }, 'Recall ' + recallNo(m.recall_id))),
+      evidence(m), m.reasons?.length ? el('p', { class: 'meta' }, 'Not confirmed: ' + m.reasons.map(f => (FIELD_WORDS[f] || f).toLowerCase()).join(', ') + '. ', el('a', { href: '#/account/products/' + encodeURIComponent(id) + '/edit', 'data-nav': 'edit-product' }, 'Add the missing details to this product'), ' to confirm or rule out the match.') : null,
       m.claimable ? el('a', { class: 'btn primary', 'data-action': 'start-claim', href: '#/account/claims/new?product=' + encodeURIComponent(id) + '&recall=' + encodeURIComponent(m.recall_id) }, 'Request a remedy')
         : el('p', { class: 'meta' }, 'A remedy can be requested only for an exact match.'));
     const serial = el('input', { name: 'serial', value: p.serial || '', 'aria-label': 'Serial number' }), contact = el('input', { type: 'checkbox', name: 'contact_by_firm', checked: true });
-    const reg = p.registration ? el('p', {}, 'Registration card ' + p.registration.card_id + ' sent ' + fmt(p.registration.registered_at) + '.')
+    const reg = p.registration ? el('p', {}, 'Registration card sent ' + fmt(p.registration.registered_at) + (p.registration.serial ? ' with serial number ' + p.registration.serial : '') + '.')
       : writeForm({ class: 'inline', 'aria-label': 'Register product' }, () => ({ name: T('products.register'), args: { product_id: id, contact_by_firm: contact.checked, ...(serial.value ? { serial: serial.value } : {}) }, done: 'Product registered.' }),
         el('label', { class: 'field' }, 'Serial number', serial), el('label', { class: 'check' }, contact, 'The firm may contact me about safety issues'), el('button', { class: 'btn', type: 'submit', 'data-action': 'products.register' }, 'Send registration card'));
     return el('article', { 'data-product-id': id }, backLink('#/account/products', 'My Products'),
@@ -334,7 +409,7 @@ const pages = {
     return el('section', { 'aria-label': 'Remedy claims' }, el('h2', { class: 'page-title' }, 'My remedy claims'), el('p', { class: 'note' }, txt(r.label)),
       r.claims.length ? el('table', { class: 'grid' }, el('thead', {}, el('tr', {}, el('th', {}, 'Claim'), el('th', {}, 'Recall'), el('th', {}, 'Remedy'), el('th', {}, 'Status'), el('th', {}, 'Updated'))),
         el('tbody', {}, r.claims.map(c => el('tr', { 'data-claim-id': c.claim_id }, el('td', {}, el('a', { href: '#/account/claims/' + c.claim_id }, c.claim_id)),
-          el('td', {}, el('a', { href: '#/recalls/' + c.recall_id }, c.recall_id.replace('psb-rcl-', ''))), el('td', {}, c.remedy_option), el('td', {}, CLAIM_WORDS[c.status]), el('td', {}, fmt(c.updated_at))))))
+          el('td', {}, el('a', { href: '#/recalls/' + c.recall_id }, recallNo(c.recall_id))), el('td', {}, c.remedy_option), el('td', {}, CLAIM_WORDS[c.status]), el('td', {}, fmt(c.updated_at))))))
         : el('p', { class: 'note plain' }, 'No claims. Open a product with an exact recall match to request a remedy.'));
   },
   async claimForm(q) {
@@ -347,12 +422,15 @@ const pages = {
       el('p', { class: 'note' }, 'App-modeled remedy claim: the agency site hands consumers off to the recalling firm. This App models the request so it can be tracked here.'),
       writeForm({ class: 'panel form', 'aria-label': 'Remedy claim' }, () => ({ name: T('claims.create'), args: { product_id: pid, recall_id: rid, remedy_option: opt.value, ...(note.value ? { note: note.value } : {}) },
         done: 'Claim saved as a draft. Submit it to send it to the firm.', next: res => '#/account/claims/' + res.claim.claim_id }),
-        el('dl', { class: 'deflist' }, el('dt', {}, 'Product'), el('dd', {}, p.name), el('dt', {}, 'Recall'), el('dd', {}, r.recall_number + ': ' + txt(r.title))),
+        el('dl', { class: 'deflist' }, el('dt', {}, 'Product'), el('dd', {}, p.name), el('dt', {}, 'Recall'), el('dd', {}, recallNo(r.recall_id) + ': ' + txt(r.title))),
         el('label', { class: 'field' }, 'Remedy offered by the firm', opt), el('label', { class: 'field' }, 'Note to the firm (optional)', note),
         el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', 'data-action': 'claims.create' }, 'Save claim'), el('a', { class: 'btn', href: '#/account/products/' + encodeURIComponent(pid) }, 'Cancel'))));
   },
   async claim(id) {
     const r = await call(T('claims.get'), { claim_id: id }), c = r.claim;
+    // A removed product is named, not linked (review #24: the link would lead nowhere).
+    const owned = (await call(T('products.list'))).products.find(p => p.product_id === c.product_id);
+    const productCell = owned ? el('a', { href: '#/account/products/' + c.product_id }, owned.name) : [c.product_name, el('span', { class: 'meta' }, ' (no longer in My Products)')];
     const info = el('textarea', { name: 'info', rows: 3, required: true });
     // Submit and withdraw never share a place: withdrawal sits in its own panel below and asks to confirm, and it is
     // offered only where the App allows it (draft or submitted).
@@ -363,8 +441,8 @@ const pages = {
     return el('article', { 'data-claim-id': id, 'data-status': c.status }, backLink('#/account/claims', 'My remedy claims'),
       el('h2', { class: 'page-title' }, 'Remedy claim ' + c.claim_id), el('p', { class: 'note' }, txt(r.label)),
       el('dl', { class: 'deflist' }, el('dt', {}, 'Status'), el('dd', { id: 'claim-status' }, CLAIM_WORDS[c.status]),
-        el('dt', {}, 'Product'), el('dd', {}, el('a', { href: '#/account/products/' + c.product_id }, c.product_id)),
-        el('dt', {}, 'Recall'), el('dd', {}, el('a', { href: '#/recalls/' + c.recall_id }, c.recall_id.replace('psb-rcl-', ''))),
+        el('dt', {}, 'Product'), el('dd', { 'data-claim-product': owned ? 'linked' : 'removed' }, productCell),
+        el('dt', {}, 'Recall'), el('dd', {}, el('a', { href: '#/recalls/' + c.recall_id }, recallNo(c.recall_id))),
         el('dt', {}, 'Remedy requested'), el('dd', {}, c.remedy_option), el('dt', {}, 'Match when created'), el('dd', {}, RESULT_WORDS[c.match.result] + ' (' + fmt(c.match.at) + ')'),
         c.fulfillment ? [el('dt', {}, 'Fulfillment'), el('dd', {}, c.fulfillment.kind + (c.fulfillment.tracking_ref ? ', tracking ' + c.fulfillment.tracking_ref : ''))] : null),
       c.remedy_changed ? el('p', { class: 'note', 'data-remedy-changed': 'true' }, 'The remedy for this recall changed on ' + fmt(c.remedy_changed.at) + ' to ' + c.remedy_changed.remedy_options.join(', ') + '. ' + (c.remedy_changed.option_still_offered ? 'Your option is still offered.' : 'Your option is no longer offered.')) : null,
@@ -402,7 +480,7 @@ const pages = {
     const i = r.item;
     return el('article', { 'data-item-id': i.item_id }, back, el('div', { class: 'meta' }, fmtDate(i.date)), el('h2', { class: 'page-title' }, txt(i.title)),
       i.hazard ? section('Hazard', el('p', {}, txt(i.hazard))) : null, ...lines(txt(i.body)),
-      i.recall_ids.length ? section('Related recalls', el('ul', {}, i.recall_ids.map(x => el('li', {}, el('a', { href: '#/recalls/' + x }, 'Recall ' + x.slice(-5, -3) + '-' + x.slice(-3)))))) : null);
+      i.recall_ids.length ? section('Related recalls', el('ul', {}, i.recall_ids.map(x => el('li', {}, el('a', { href: '#/recalls/' + x }, 'Recall ' + recallNo(x)))))) : null);
   },
   // Incident reports (review #1). App-modeled: the page says that no report reaches a real agency or manufacturer.
   async reportForm() {
@@ -449,7 +527,7 @@ const pages = {
       el('dl', { class: 'deflist' }, el('dt', {}, 'Status'), el('dd', { id: 'report-status' }, REPORT_WORDS[x.status]), el('dt', {}, 'Product'), el('dd', {}, productLink, x.product.brand ? ', ' + x.product.brand : '', x.product.model ? ', model ' + x.product.model : ''),
         el('dt', {}, 'Happened'), el('dd', {}, fmtDate(x.incident_date)), el('dt', {}, 'Injury'), el('dd', {}, INJURY_WORDS[x.injury]),
         x.victim_person_id ? [el('dt', {}, 'Who was involved'), el('dd', {}, a.people.find(p => p.person_id === x.victim_person_id)?.name || 'A household member')] : null,
-        x.recall_id ? [el('dt', {}, 'Related recall'), el('dd', {}, el('a', { href: '#/recalls/' + x.recall_id }, 'Recall ' + x.recall_id.slice(-5, -3) + '-' + x.recall_id.slice(-3)))] : null,
+        x.recall_id ? [el('dt', {}, 'Related recall'), el('dd', {}, el('a', { href: '#/recalls/' + x.recall_id }, 'Recall ' + recallNo(x.recall_id)))] : null,
         el('dt', {}, 'Publish'), el('dd', {}, x.consent_publish ? 'Yes, without my name' : 'No')),
       section('What happened', el('p', {}, x.description)),
       x.info.length ? section('Information you added', el('ul', {}, x.info.map(i => el('li', {}, fmt(i.at) + ': ' + i.text)))) : null,
@@ -491,7 +569,7 @@ const pages = {
       el('p', { class: 'meta' }, 'You get an alert when a newly published recall mentions an entry.'),
       writeForm({ class: 'search', 'aria-label': 'Add to watchlist' }, () => ({ name: T('watchlist.add'), args: { kind: kind.value, value: value.value }, done: 'Added to your watchlist.' }),
         kind, value, el('button', { class: 'btn primary', type: 'submit', 'data-action': 'watchlist.add' }, 'Add')),
-      w.length ? w.map(x => el('div', { class: 'list-row', 'data-entry-id': x.entry_id }, el('div', {}, el('strong', {}, x.value), el('small', {}, ' ' + x.kind + ', added ' + fmt(x.added_at))),
+      w.length ? w.map(x => el('div', { class: 'list-row', 'data-entry-id': x.entry_id }, el('div', {}, el('strong', {}, x.value), el('small', {}, ' ' + { product: 'Product', manufacturer: 'Manufacturer or brand', keyword: 'Keyword' }[x.kind] + ', added ' + fmt(x.added_at))),
         button('Remove', T('watchlist.remove'), { entry_id: x.entry_id }, 'Removed from your watchlist.'))) : el('p', { class: 'note plain' }, 'Nothing on your watchlist yet.'));
   },
   async saved() {
@@ -551,6 +629,7 @@ async function render({ top = false } = {}) {
     alertsLink.textContent = 'Alerts' + (acct.counts.unacknowledged_alerts ? ' (' + acct.counts.unacknowledged_alerts + ')' : '');
     navList.replaceChildren(...NAV.map(([href, label, on]) => el('li', {}, el('a', { href, 'aria-current': on(r) ? 'page' : false }, label))));
     main.replaceChildren(view);
+    restoreDrafts(main);
     document.title = ((view.querySelector('.page-title') || view.querySelector('h2'))?.textContent || 'Product Safety Board') + ' | Product Safety Board';
     who.textContent = 'Signed in as ' + acct.display_name;
     // The message of the action that led here stays visible on the new page; it is not replaced by anything else.
@@ -569,7 +648,7 @@ app.replaceChildren(
     el('a', { class: 'logo', href: '#/' }, el('span', { class: 'seal', 'aria-hidden': 'true' }, 'PSB'), el('span', {}, el('strong', {}, 'Product Safety Board'), el('small', {}, 'Keeping consumers safe'))),
     el('div', { class: 'right' }, who, today, alertsLink, el('a', { href: '#/account/preferences', 'data-nav': 'preferences' }, 'Preferences')))),
   el('nav', { class: 'pb-nav', 'aria-label': 'Main' }, el('div', { class: 'pb-wrap' }, navList)),
-  el('div', { class: 'pb-wrap' }, status),
+  statusBar,
   main,
   el('footer', { class: 'pb-foot' }, el('div', { class: 'pb-wrap' },
     el('p', {}, 'Product Safety Board is a simulated agency website. Recall records are real public records (2025 to 2026), shown from the day each was published. Accounts, products and remedy claims are generated or App-modeled.'),

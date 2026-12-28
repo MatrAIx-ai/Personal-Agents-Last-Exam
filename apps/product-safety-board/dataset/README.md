@@ -115,7 +115,9 @@ per the steps below (a December 2026 re-pull after month end is the only remaini
    transform documented above (plus `revisions[]`). It is a build artifact; never hand-edit it.
    Multi-product records keep all products in `products[]`; list/search must stop assuming
    `Products[0]` only (see GAP-REPORT).
-4. **Images**: new photos join the pool under their `"<RecallID>-<n>"` key with caption,
+4. **Images**: `node scripts/import-images.cjs --list` lists every photo not shipped (committed copy:
+   `evidence/data/missing-photos.json`); `node scripts/import-images.cjs --from <folder> --downloaded <date>
+   --terms <status>` imports files downloaded by hand. New photos join the pool under their `"<RecallID>-<n>"` key with caption,
    source URL, byte size and SHA-256 in `image-pool.json`. If the full pull's photo volume is
    too large to ship whole, sample per product type (Earthbnb pool rule) and mark unsampled
    records' images as placeholder with the reason recorded; never substitute a different

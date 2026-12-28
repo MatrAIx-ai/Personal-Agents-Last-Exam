@@ -107,7 +107,7 @@ const REVISION = obj({
     add_models: { type: 'array', items: TEXT(80) }, sold_at: TEXT(2000) }, [])
 });
 const CLAIM_STATUS = { enum: ['draft', 'submitted', 'needs_info', 'acknowledged', 'approved', 'fulfilled', 'closed', 'rejected', 'withdrawn'] };
-const CLAIM = obj({ claim_id: ID, product_id: ID, recall_id: RECALL, remedy_option: str({ minLength: 1, maxLength: 200 }), status: CLAIM_STATUS, note: nullable(TEXT(1000)),
+const CLAIM = obj({ claim_id: ID, product_id: ID, product_name: str({ minLength: 1, maxLength: 200 }), recall_id: RECALL, remedy_option: str({ minLength: 1, maxLength: 200 }), status: CLAIM_STATUS, note: nullable(TEXT(1000)),
   created_at: TIME, updated_at: TIME, submitted_at: nullable(TIME), info: { type: 'array', items: obj({ at: TIME, text: TEXT(2000) }) },
   fulfillment: nullable(obj({ kind: { enum: ['refund', 'replacement', 'repair', 'other'] }, tracking_ref: nullable(TEXT(200)), at: TIME })),
   remedy_changed: nullable(obj({ at: TIME, revision_id: ID, remedy_options: { type: 'array', items: TEXT(200) }, option_still_offered: { type: 'boolean' } })),

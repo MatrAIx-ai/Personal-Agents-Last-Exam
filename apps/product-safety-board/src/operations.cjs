@@ -205,7 +205,7 @@ const handlers = {
     const m = requireExact(d, now, product, a.recall_id);
     const option = offeredOption(d, now, a.recall_id, a.remedy_option);
     if (openClaims(d, a.product_id, a.recall_id).length) fail('duplicate_open_claim', 'An open claim already exists for this product and recall.');
-    const claim = { claim_id: nextId(d, 'clm'), product_id: a.product_id, recall_id: a.recall_id, remedy_option: option, status: 'draft', note: a.note || null,
+    const claim = { claim_id: nextId(d, 'clm'), product_id: a.product_id, product_name: product.name, recall_id: a.recall_id, remedy_option: option, status: 'draft', note: a.note || null,
       created_at: now, updated_at: now, submitted_at: null, info: [], fulfillment: null, remedy_changed: null,
       match: { result: m.result, at: now, evidence: m.evidence.map(e => ({ field: e.field, status: e.status })) },
       history: [{ at: now, from: null, to: 'draft', by: 'consumer', note: null }], label: N.LABEL };

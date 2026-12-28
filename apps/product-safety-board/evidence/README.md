@@ -1,19 +1,22 @@
 # Evidence index
 
-Verified on 2026-12-28 in the PR checkout (base 5cebdd6 plus the review fixes in the working tree), Node v22,
+Verified on 2026-12-28 in the PR checkout (base 5ac1c94 plus the Stage C and D review fixes in the working tree), Node v22,
 commands from the repository root:
 
 | Command | Result |
 | --- | --- |
-| `node --test apps/product-safety-board/tests/*.test.cjs` | 63 tests, 63 pass, 0 fail (52 business incl. 12 matching, 6 notification, 4 event, 10 review, 4 report and news, 5 household cases; 10 oracle; the browser test file counts as 1) |
+| `node --test apps/product-safety-board/tests/*.test.cjs` | 71 tests, 71 pass, 0 fail (60 business incl. 12 matching, 6 notification, 4 event, 13 review, 4 report and news, 7 household, 3 evidence cases; 10 oracle; the browser test file counts as 1) |
 | `npm run app:verify -- --app apps/product-safety-board --with examples/apps/mail` | `passed: true`, 73 checks passed |
 | `npm run app:verify -- --app apps/product-safety-board` | `passed: true`, 73 checks passed |
 | `node apps/product-safety-board/examples/mail-integration/run.cjs` | `PASS: Product Safety Board -> Messaging -> Mail, 8 cases.` Full output: `mail-integration.txt` |
-| `node apps/product-safety-board/tests/browser.test.cjs` | `PASS 68 browser checks` (Playwright 1.56.1 with the local Chrome when its Chromium is missing, headless, 1440 x 900 and 390 x 844). `report.json`: `browser/` |
+| `node apps/product-safety-board/tests/browser.test.cjs` | `PASS 93 browser checks` (Playwright 1.56.1 with the local Chrome when its Chromium is missing, headless, 1440 x 900 and 390 x 844). `report.json`: `browser/` |
 | `node apps/product-safety-board/scripts/build-contracts.cjs --check` | Contracts are up to date. |
 | `node apps/product-safety-board/scripts/build-models.cjs --check` | dataset/recall-models.json is up to date. |
 | `node apps/product-safety-board/scripts/build-households.cjs --check` | build-households: up to date |
 | `node apps/product-safety-board/scripts/coverage.cjs` | 996 records; OK: coverage.json matches records |
+| `node apps/product-safety-board/scripts/real-data.cjs --check` | real-data: labels up to date (1392 labels) |
+| env-real-data check, recalls (`data/real-data.json`) | exit 1, FAIL from the built-in leak scan only: public photo URLs, joint-recall links and caption digits inside arrays, which a manifest cannot exempt. 996 of 996 real. See `data/record-kinds.md` |
+| env-real-data check, account kinds (`data/real-data-households.json`) | exit 0, PASS; 475 records, all synthetic with a reason |
 | Layout comparison (`layout/`) | Incomplete: App pages measured, reference pages not captured (cpsc.gov not reachable from this environment). See `layout/README.md` |
 
 ## Data and coverage
@@ -21,6 +24,22 @@ commands from the repository root:
 996 real recall records (RecallDate 2025-01-02 to 2026-12-17, queried through 2026-12-27, December 2026 in two
 pulls); gap 2026-12-28 to 2026-12-31. Details: `../dataset/README.md` and `../dataset/coverage.json`. The GUI and
 the tools read the same file, `../dataset/recalls.json`; `gui/index.html` no longer embeds a copy.
+
+## Real data by record kind (env-real-data)
+
+`data/record-kinds.md` is the table by record kind, with the commands, the checker revision and what each result
+means. Reports: `data/real-data-report.md` and `.html` (recalls), `data/real-data-households-report.md` and `.html`
+(account kinds). Labels: `data/labels.json`, written by `scripts/real-data.cjs`. Drawn examples, each the raw API
+record beside the App's recall page: `data/examples/26-209.png`, `26-319.png`, `27-064.png`
+(`scripts/real-data-examples.cjs`).
+
+## Recall photographs (gap)
+
+13 of the 3,369 photographs the records name are shipped. `data/missing-photos.json` lists the other 3,356 one by
+one (recall, position, URL, caption, file name). `scripts/import-images.cjs --from <folder> --downloaded <date>
+--terms <status>` imports files the owner downloads by hand: it checks each is a picture, copies it to
+`dataset/images/` and records its source, SHA-256, download date and reuse status in `dataset/image-pool.json`.
+Pages show "Photo not included" for the rest. Reuse stays `review_required` until the maintainers agree it.
 
 ## Web Host pages and browser acceptance
 
@@ -50,6 +69,15 @@ Ordered start / action / result sequences (from `browser/report.json`):
 | 14 | edit a product | Product page, Edit product details | Who uses it, order number; Save; then Gift for | used_by, order_ref, then gift_recipient written; recall check re-run |
 | 15 | recall turns public as the clock moves | hh-01 loaded at Dec 2, alerts page | clock to Dec 5; Mark as read; delivery rejected | alert for 27-112 recorded once; email status queued, then could not be delivered |
 
+Review points #15 to #24 are checked in the same run, one named check each: a new page opens at its top (from row
+15 and from "Next"); "All recalls" keeps the search, sort and page; messages stay in view and are not replaced; a
+refused Add product is explained beside the form; typed text survives "Mark as stopped using", a watchlist removal,
+a link and Back, and a conflict and Refresh; UPC "12", a from-date after the to-date, a five-digit year, a
+250-character brand and an offline press are explained in words beside the form, with the page and typed text kept;
+"Needs information" offers no withdraw; no build note, product ID, field key or crawl note on pages, and recall
+numbers read 27-112; no word splits in the match table at 390 px; 25-326 and 26-010 carry a neutral source note;
+a claim on a removed product names it without a dead link.
+
 Also checked in the same run: watch a firm from a recall page, a firm-side `needs_info` event shown on reload and
 answered with `provide_info`, a held-back recall published by event creating a visible alert that is then
 acknowledged, a keyword watchlist entry, email preferences, back navigation, the news and warning pages with the
@@ -59,8 +87,8 @@ empty-dataset note, the account's household people, an email alert sign-up and u
 Screenshots (`browser/`): 01 home, 02 recalls filtered by model, 03 recall detail, 04 My Products, 05 product with
 exact match evidence, 06 claim form, 07 claim submitted, 08 claim refused (confirmed mismatch), 09 stale conflict,
 10 alerts, 11 double press on Mark as read, 12 news (empty dataset), 13 account with household people, 14 report
-form, 15 report withdrawn, 16 email alert sign-ups, 17 edit product, 18 My Products for a full household, 19 due
-alert, 20 recall whose text is not yet in effect, 21 recall detail at phone width. My Products, product detail and remedy claims have no page on the real
+form, 15 report withdrawn, 16 email alert sign-ups, 17 edit product, 18 My Products for a full household, 19
+match table at phone width (review #22), 20 due alert, 21 recall whose text is not yet in effect, 22 recall detail at phone width. My Products, product detail and remedy claims have no page on the real
 site; they follow its layout and are N/A for reference pairs.
 
 ## Scenario events

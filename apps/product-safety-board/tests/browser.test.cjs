@@ -61,8 +61,8 @@ async function main() {
     record('Search by UPC', (await page.locator('.recall-card').count()) >= 1 && (await page.locator('#result-count').textContent()).match(/^\d+ recall/));
     seq('search by UPC', 'Recalls page', 'UPC 698904871507', await page.locator('#result-count').textContent());
     await go('#/recalls?upc=12');
-    record('Malformed UPC shows an error, not results', (await page.locator('#status[data-error=true]').count()) === 1 && (await status()).includes('6 to 20 digit') && (await page.locator('.recall-card').count()) === 0);
-    seq('search by UPC (error path)', 'Recalls page', 'UPC 12', await status());
+    record('Malformed UPC shows an error beside the filters, not results', (await page.locator('[data-filter-error]').textContent()).includes('6 to 20 digit') && (await page.locator('.recall-card').count()) === 0 && (await page.locator('form.filters').count()) === 1);
+    seq('search by UPC (error path)', 'Recalls page', 'UPC 12', await page.locator('[data-filter-error]').textContent());
 
     // Recall detail, save it, watch the firm.
     await go('#/recalls/' + HARPPA);
@@ -314,6 +314,121 @@ async function main() {
     await shot('my-products-full');
     const hh01full = JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures/households/hh-01.json'), 'utf8'));
     assert.equal((await infra.call('env.load_seed', { expected_version: (await infra.call('env.snapshot')).version, data: hh01full, binding: bind, virtual_now: '2026-12-28T09:00:00-05:00', request_id: 'seed-hh01-back' })).status, 'ready');
+
+    // ---- Review #15 to #24 (Stage C), on the full hh-01 account at Dec 28.
+    const inView = loc => loc.evaluate(n => { const r = n.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && r.height > 0; });
+    // #15 a new page opens at its top, from a link low on the page and from "Next".
+    await go('#/recalls?q=chair');
+    const fifteenth = page.locator('.recall-card h3 a').nth(14);
+    await fifteenth.scrollIntoViewIfNeeded(); const listY = await page.evaluate(() => window.scrollY);
+    await fifteenth.click(); await settle();
+    record('#15 A recall opened from row 15 starts at the top with its title in view', listY > 300 && (await page.evaluate(() => window.scrollY)) === 0 && await inView(page.locator('.page-title')));
+    // #16 "All recalls" returns to the same search, sort and page.
+    const listHash = '#/recalls?sort=date_asc&offset=20';
+    await go(listHash); await page.locator('.recall-card h3 a').first().click(); await settle();
+    await page.getByRole('link', { name: 'All recalls' }).click(); await settle();
+    record('#16 "All recalls" keeps the search, sort and page', page.url().endsWith(listHash) && (await page.locator('#result-count').textContent()).includes('showing 21'));
+    await page.locator('.pager a', { hasText: 'Next' }).scrollIntoViewIfNeeded(); await page.locator('.pager a', { hasText: 'Next' }).click(); await settle();
+    record('#15 "Next" opens the next page at its top', page.url().includes('offset=40') && (await page.evaluate(() => window.scrollY)) === 0);
+    // #17 messages are seen: success after a redraw low on the page, and a refusal next to its form.
+    await go('#/account/products/' + SPEAKER);
+    await page.getByLabel('Serial number').fill('SPK-0001');
+    await page.locator('[data-action="products.register"]').scrollIntoViewIfNeeded();
+    await page.locator('[data-action="products.register"]').click(); await settle();
+    record('#17 The registration message stays in view after the redraw', (await status()) === 'Product registered.' && await inView(page.locator('#status')));
+    await go('#/account/products/new');
+    await page.getByLabel('Product name *').fill('Test kettle'); await page.getByLabel('UPC (12 digits under the bar code)').fill('123456789013');
+    await page.locator('[data-action="products.add"]').click(); await settle();
+    record('#17 A refused Add product is explained beside the form and at the top', (await page.locator('form [data-inline-error]').count()) === 1 && (await status()).includes('UPC') && await inView(page.locator('#status')));
+    await page.getByLabel('UPC (12 digits under the bar code)').fill('');
+    await page.locator('[data-action="products.add"]').click(); await settle();
+    record('#17 "Product added." is not replaced by anything else', (await status()) === 'Product added.');
+    // #18 typed text survives a redraw, a removal, a link and Back, and a conflict and Refresh.
+    await go('#/account/products/' + CHAIR);
+    await page.getByLabel('Serial number').fill('HB-KEEP-1');
+    await page.locator('[data-action="products.mark_stop_use"]').click(); await settle();
+    record('#18 The serial number stays after "Mark as stopped using"', (await page.getByLabel('Serial number').inputValue()) === 'HB-KEEP-1');
+    await go('#/account/watchlist');
+    await page.getByLabel('Watch for').fill('travel crib');
+    await page.locator('[data-action="watchlist.remove"]').first().click(); await settle();
+    record('#18 The watchlist text stays after another entry is removed', (await page.getByLabel('Watch for').inputValue()) === 'travel crib');
+    await go('#/account/products/new');
+    await page.getByLabel('Product name *').fill('Half typed product'); await page.getByLabel('Brand').fill('Somebrand');
+    await page.getByRole('link', { name: 'Recalls', exact: true }).click(); await settle();
+    await page.goBack(); await settle();
+    record('#18 The Add product form keeps its text after a link and Back', (await page.getByLabel('Product name *').inputValue()) === 'Half typed product' && (await page.getByLabel('Brand').inputValue()) === 'Somebrand');
+    await infra.call('env.apply_event', { expected_version: (await infra.call('env.snapshot')).version, event: { event_id: 'web-c-eval', at: '2026-12-28T14:00:00-05:00', operation: 'psb.alerts.evaluate', payload: {} } });
+    await page.locator('[data-action="products.add"]').click(); await settle();
+    await page.locator('[data-conflict] button').click(); await settle();
+    record('#18 The Add product form keeps its text after a conflict and Refresh', (await page.getByLabel('Product name *').inputValue()) === 'Half typed product');
+    // #19 filter mistakes are explained beside the form; the page and the typed filters stay.
+    await go('#/recalls');
+    await page.getByLabel('UPC', { exact: true }).fill('12'); await page.getByRole('button', { name: 'Apply filters' }).click(); await settle();
+    record('#19 UPC "12" is explained beside the filters and the text stays', (await page.locator('form [data-inline-error]').textContent()).includes('6 to 20 digit') && (await page.getByLabel('UPC', { exact: true }).inputValue()) === '12' && (await page.locator('.recall-card').count()) > 0);
+    await go('#/recalls?date_from=2026-05-01&date_to=2026-02-01');
+    record('#19 A from-date after the to-date keeps the page and says so', (await page.locator('[data-filter-error]').textContent()).includes('after the "Recalled to"') && (await page.locator('form.filters').count()) === 1);
+    await go('#/recalls?date_from=20255-01-01');
+    record('#19 A five-digit year is explained', (await page.locator('[data-filter-error]').textContent()).includes('four-digit year'));
+    await go('#/recalls?manufacturer=' + 'x'.repeat(250));
+    record('#19 A 250-character brand is explained in words, not as a schema error', (await page.locator('[data-filter-error]').textContent()).includes('too long (250 characters') && !(await page.locator('body').innerText()).includes('inputSchema'));
+    // Offline: the write is explained in words; once back online the same press is applied once (same request_id).
+    await go('#/account/watchlist');
+    await page.getByLabel('Watch for').fill('offline lamp');
+    const before = (await data()).watchlist.length, errorsBefore = errors.length;
+    await context.setOffline(true);
+    await page.locator('[data-action="watchlist.add"]').click(); await page.waitForTimeout(400);
+    const offlineText = await status(), offlineInline = await page.locator('form [data-inline-error]').count();
+    await context.setOffline(false);
+    errors.splice(errorsBefore); // the browser's own console line for the refused connection
+    await page.locator('[data-action="watchlist.add"]').click(); await settle();
+    record('#19 Offline says the site could not be reached, not "Failed to fetch"; the retry adds it once', offlineText.includes('could not be reached') && !offlineText.includes('Failed to fetch') && offlineInline === 1 && (await data()).watchlist.length === before + 1);
+    seq('filter mistakes (error paths)', 'Recalls page', 'UPC 12; from after to; year 20255; 250-character brand; offline', 'each explained beside the filters; the page and typed text stay');
+    // #20 a claim that needs information offers no withdraw.
+    const needs = (await data()).claims.find(c => c.status === 'needs_info');
+    await go('#/account/claims/' + needs.claim_id);
+    record('#20 "Needs information" offers the information form and no Withdraw', (await page.locator('[data-action="claims.provide_info"]').count()) === 1 && (await page.locator('[data-action="ask-claims.withdraw"]').count()) === 0);
+    // #21 no internal text on pages; one recall number format.
+    const bodyText = async () => page.locator('main').innerText();
+    await go('#/account');
+    record('#21 Account shows no build note', !/scripts\/|build-contracts|households\.seed/.test(await bodyText()));
+    record('#21 Claim pages name the product, not its ID', (await page.goto(host.url + '/#/account/claims/' + needs.claim_id).then(settle).then(bodyText)).includes((await data()).products.find(p => p.product_id === needs.product_id).name) && !/prd-hh-/.test(await bodyText()));
+    const possible = (await data()).products.find(p => p.name.startsWith('TooyBing'));
+    await go('#/account/products/' + possible.product_id);
+    record('#21 "Not confirmed" uses words, not field keys', /Not confirmed: [a-z ,]+\./.test(await bodyText()) && !/sold_date|recall_text/.test(await bodyText()));
+    record('#21 Recall numbers read 27-112 style everywhere', /Recall \d{2}-\d{3}/.test(await bodyText()) && !/Recall \d{5}\b/.test(await bodyText()));
+    await go('#/recalls/' + HARPPA);
+    record('#21 The recall page has no crawl note', !/crawled/i.test(await bodyText()) && (await bodyText()).includes('Recall number: 27-112'));
+    // #22 at 390 px the match table does not split words.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await go('#/account/products/' + CHAIR);
+    // Every word of every cell is drawn on one line: a word split over lines has more than one client rect.
+    const split = await page.locator('table.evidence th, table.evidence td').evaluateAll(cells => {
+      const bad = [];
+      for (const c of cells) {
+        const walker = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const re = /\S+/g; let m;
+          while ((m = re.exec(n.data))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const tops = new Set([...r.getClientRects()].map(x => Math.round(x.top))); if (tops.size > 1) bad.push(m[0]); }
+        }
+      }
+      return bad;
+    });
+    if (split.length) console.log('split words', split.slice(0, 10));
+    record('#22 At 390 px no evidence label or status breaks inside a word', split.length === 0 && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    await page.locator('table.evidence').first().scrollIntoViewIfNeeded(); await shot('evidence-phone');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // #24 source oddities carry a neutral note; a removed product is named, not linked.
+    await go('#/recalls/psb-rcl-25326');
+    record('#24 25-326 explains the missing hazard statement', (await page.locator('[data-source-note="hazard"]').count()) === 1);
+    await go('#/recalls/psb-rcl-26010');
+    record('#24 26-010 explains the remedy option "R"', (await page.locator('[data-source-note="remedy_options"]').textContent()).includes('"R"'));
+    const closed = (await data()).claims.find(c => c.status === 'closed');
+    await go('#/account/products/' + closed.product_id);
+    await page.locator('[data-action="ask-products.remove"]').click(); await page.locator('[data-action="products.remove"]').click(); await settle();
+    await go('#/account/claims/' + closed.claim_id);
+    record('#24 A claim on a removed product names it without a dead link', (await page.locator('[data-claim-product="removed"]').count()) === 1 && (await page.locator('[data-claim-product] a').count()) === 0);
+    seq('source oddities and removed product', 'Recalls 25-326 and 26-010; claim page', 'Open; remove the claim\'s product', 'neutral notes shown; product named, no dead link');
+    assert.equal((await infra.call('env.load_seed', { expected_version: (await infra.call('env.snapshot')).version, data: hh01full, binding: bind, virtual_now: '2026-12-28T09:00:00-05:00', request_id: 'seed-hh01-c' })).status, 'ready');
 
     // ---- Review #11, #12: recalls that turn public as the clock moves alert, with the email status shown as recorded.
     const loadSeed = async (seed, virtual_now, request_id) => infra.call('env.load_seed', { expected_version: (await infra.call('env.snapshot')).version, data: seed, virtual_now, request_id });

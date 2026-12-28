@@ -49,17 +49,17 @@ test('#6 all 996 records through the matcher: an invented model is never exact; 
     if (x.models.length) { const k = M.evaluatePair({ ...base, model: x.models[0] }, x.recall_id, NONE, NOW).result; named[k] = (named[k] || 0) + 1; }
   }
   assert.equal(tally.exact, undefined, 'no record gives an exact match for a model it does not name');
-  assert.deepEqual(tally, { possible: 445, mismatch: 551 });
+  assert.deepEqual(tally, { possible: 458, mismatch: 538 });
   // With a model the record names: exact unless another field disagrees or is missing (the brand here is a guess
   // from the first word of the product name, and some records list UPCs).
-  assert.deepEqual(named, { exact: 517, mismatch: 9, possible: 19 });
+  assert.deepEqual(named, { exact: 505, mismatch: 9, possible: 18 });
 });
 
 test('#6 model numbers are parsed from the record text at build time, with the method recorded', () => {
   const file = require('../dataset/recall-models.json');
   assert.deepEqual(file, JSON.parse(JSON.stringify(buildModels())), 'dataset/recall-models.json is in sync with src/models.cjs');
   assert.equal(file.recalls.length, 996);
-  assert.deepEqual(file._provenance.counts.by_method, { none: 451, labelled: 340, code_pattern: 142, 'labelled+code_pattern': 63 });
+  assert.deepEqual(file._provenance.counts.by_method, { none: 464, labelled: 347, code_pattern: 131, 'labelled+code_pattern': 54 });
   const get = n => file.recalls.find(r => r.recall_number === n);
   assert.deepEqual(get('27-141').models, ['DWA110CMB', 'DWA11060', 'DWA11080']);
   assert.deepEqual(get('27-112'), { recall_id: 'psb-rcl-27112', recall_number: '27-112', models: ['BHC001'], method: 'labelled', fields: ['description'] });
@@ -69,6 +69,26 @@ test('#6 model numbers are parsed from the record text at build time, with the m
   assert.equal(d.models_source, 'parsed from the recall text');
   // The raw record text is unchanged and still carries no structured model.
   assert.deepEqual(C.corpus().byId.get('psb-rcl-27112').r.models, []);
+});
+
+test('#6 label, batch, lot, SKU and serial identifiers are not read as models', () => {
+  const get = n => require('../dataset/recall-models.json').recalls.find(r => r.recall_number === n).models;
+  const { parseModels } = require('../src/models.cjs');
+  const parse = description => parseModels({ title: '', productName: '', products: [], description }).models;
+  // Apparel registered identification (RN) and Canadian CA numbers on a sewn-in label (25-118, 26-507).
+  assert.deepEqual(get('25-118'), []);
+  assert.deepEqual(get('26-507'), ['KHK190026']);
+  assert.deepEqual(parse('The label lists "RN123280", "CA07099" and WPL12345.'), []);
+  // Every item of a batch, lot or SKU list, not only the first (26-315, 26-051, 25-417).
+  assert.deepEqual(get('26-315'), []);
+  assert.deepEqual(get('26-051'), []);
+  assert.deepEqual(parse('with batch codes PO30592, PO30641 and PO30685.'), []);
+  // Serial number ranges, measurements and decimals (25-311 BowFlex: models 552 and 1090 only).
+  assert.deepEqual(get('25-311'), ['552', '1090']);
+  assert.deepEqual(parse('serial numbers KK23288361 through KK23388361'), []);
+  assert.ok(get('25-395').includes('EFMIS129') && !get('25-395').includes('A2001'), 'model kept, its serial range dropped');
+  // A model after "model number is" is still read.
+  assert.deepEqual(get('26-126').includes('KF210284US-01MH-A001'), true);
 });
 
 test('#7 sold dates of the named records are read; 993 of 996 records give a window', () => {
@@ -171,4 +191,26 @@ test('#14 the home search takes a UPC or a model and ignores apostrophe style an
   assert.equal(q('children’s pajama').total, straight);
   assert.equal(q("CHILDREN'S PAJAMA").total, straight);
   assert.equal(q('childrens pajama').total, straight);
+});
+
+test('#21 a claim keeps the product name it was made for, so the claim page never shows an internal ID', () => {
+  const f = fixture({ seed: open() });
+  const p = f.call(T('products.add'), { name: 'DEWALT 10 Circular Saw Blade', brand: 'DEWALT', model: 'DWA11060', purchased_at: '2026-05-02' }).product;
+  const c = f.call(T('claims.create'), { product_id: p.product_id, recall_id: 'psb-rcl-27141', remedy_option: 'Refund' }).claim;
+  assert.equal(c.product_name, 'DEWALT 10 Circular Saw Blade');
+  f.call(T('claims.withdraw'), { claim_id: c.claim_id });
+  f.call(T('products.remove'), { product_id: p.product_id });
+  // #24: after the product is removed the claim still names it (the page shows it without a link).
+  assert.equal(f.call(T('claims.get'), { claim_id: c.claim_id }).claim.product_name, 'DEWALT 10 Circular Saw Blade');
+});
+
+test('#24 source oddities are shown as filed with a neutral note; nothing is moved or filled in', () => {
+  const get = id => fixture({ seed: open() }).call(T('recalls.get'), { recall_id: id }).recall;
+  const a = get('psb-rcl-25326');
+  assert.equal(a.hazard, '');
+  assert.match(a.source_notes.find(n => n.field === 'hazard').note, /no separate hazard statement; the hazard is described in the text filed under remedy details/);
+  const b = get('psb-rcl-26010');
+  assert.deepEqual(b.remedy_options, ['R']);
+  assert.match(b.source_notes.find(n => n.field === 'remedy_options').note, /only as "R"/);
+  assert.deepEqual(get('psb-rcl-27112').source_notes, []);
 });

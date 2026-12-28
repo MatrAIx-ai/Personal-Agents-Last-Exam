@@ -1,0 +1,128 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "product-safety-board",
+  "timezone": "America/New_York",
+  "product": "the CPSC recall pages (cpsc.gov/Recalls) and the CPSC Recall Retrieval Web Service",
+  "seed_files": [
+    "dataset/recalls.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "selection": "Every recall the CPSC Recall Retrieval Web Service returned for RecallDate 2025-01-01 to 2026-12-27 (monthly queries, December 2026 in two pulls) is in dataset/recalls.json: 996 of 996, nothing was left out. dataset/recalls.json is the recall corpus every household seed loads (each seed pins it by SHA-256 in its corpus field), so it is the seed file for this kind. The account kinds are checked with evidence/data/real-data-households.json.",
+  "note": "Sources (URL, licence, collection.collected_at) are declared once, in contribution/dataset.json; this file refers to them by source_id. local_collection and leak_scan are written by collect_stats.py from dataset/raw, which is committed with the App. Labels are written by scripts/real-data.cjs. Recall photographs are the picture field of this kind; see record-kinds.md for the 13 shipped and the rest.",
+  "clocks": {
+    "dataset/recalls.json": "2026-12-28T09:00:00-05:00"
+  },
+  "product_domains": [
+    "cpsc.gov",
+    "saferproducts.gov"
+  ],
+  "product_counts": [
+    {
+      "kind": "recalls",
+      "query": "Recall Retrieval Web Service, RecallDate 2025-01-01 to 2026-12-27 (one query per month)",
+      "count": 996,
+      "captured": "2026-12-27"
+    }
+  ],
+  "pictures": {
+    "policy": "Only firm-supplied recall photographs as served with the records; 13 shipped, the rest are referenced and shown as \"Photo not included\". No picture was drawn or generated.",
+    "licence": "US government works (public domain) for agency material; firm-supplied photographs kept as served, reuse status review_required in contribution/dataset.json until the maintainers agree it"
+  },
+  "kinds": [
+    {
+      "kind": "recalls",
+      "path": "recalls",
+      "id_field": "number",
+      "date_field": "date",
+      "public": true,
+      "catalogue": true,
+      "filters": [],
+      "distribution_fields": [
+        "category",
+        "year"
+      ],
+      "text_fields": [
+        "title",
+        "description",
+        "hazard",
+        "remedy",
+        "injuries",
+        "soldAt",
+        "contact"
+      ],
+      "text_policy": "licensed",
+      "picture_fields": [
+        "images"
+      ],
+      "public_fields": [
+        "title",
+        "productName",
+        "description",
+        "hazard",
+        "remedy",
+        "units",
+        "injuries",
+        "soldAt",
+        "contact",
+        "contactWebsite",
+        "contactEmail",
+        "contactPhone",
+        "sourceUrl",
+        "path",
+        "slug",
+        "provenance.source"
+      ],
+      "identifying_fields": []
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "recalls",
+      "records": 996,
+      "pages": 24,
+      "raw_files": 24,
+      "raw_bytes": 3560761,
+      "raw_list_sha256": "85bc477d6c3df8693df1056001826ddc58f88e51de8a400e78f3098f5d6b1927",
+      "by_source": {
+        "cpsc-recalls-api-2026-12-27": 18,
+        "cpsc-recalls-api-2026-12-14": 978
+      },
+      "by_month": {
+        "2025-01": 25,
+        "2025-02": 43,
+        "2025-03": 32,
+        "2025-04": 34,
+        "2025-05": 37,
+        "2025-06": 38,
+        "2025-07": 43,
+        "2025-08": 24,
+        "2025-09": 20,
+        "2025-10": 51,
+        "2025-11": 40,
+        "2025-12": 33,
+        "2026-01": 50,
+        "2026-02": 62,
+        "2026-03": 29,
+        "2026-04": 75,
+        "2026-05": 41,
+        "2026-06": 44,
+        "2026-07": 55,
+        "2026-08": 53,
+        "2026-09": 50,
+        "2026-10": 43,
+        "2026-11": 35,
+        "2026-12": 39
+      },
+      "dates": [
+        "2026-12-14",
+        "2026-12-28"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-28",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

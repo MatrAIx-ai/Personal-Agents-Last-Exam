@@ -110,3 +110,17 @@ button.btn[disabled]{opacity:.6;cursor:default}
 .danger-zone{border-left:4px solid var(--red)}
 .confirm{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tools .slot{display:inline-flex;min-width:160px}.tools .slot .btn{flex:1}
+/* Review #17: the status bar stays in view while it holds a message. */
+.status-bar{position:sticky;top:0;z-index:30}
+.status-bar[data-shown=true]{background:var(--bg,#f3f5f8);box-shadow:0 1px 0 var(--border)}
+.inline-error{color:var(--red);background:#fdecea;border-radius:4px;padding:6px 10px;font-size:14px;margin:8px 0}
+.source-note{font-style:italic}
+/* Review #22: evidence tables never split words; on a phone each row stacks. */
+table.evidence th,table.evidence td{word-break:normal;overflow-wrap:break-word;hyphens:manual}
+table.evidence td.ev{white-space:nowrap;width:1%}
+@media (max-width:600px){
+  table.evidence,table.evidence tbody,table.evidence tr{display:block;width:auto}
+  table.evidence tr{border-bottom:1px solid #eef0f3;padding:4px 0}
+  table.evidence th,table.evidence td{display:inline-block;border:0;width:auto;padding:2px 8px 2px 0}
+  table.evidence td:last-child{display:block;padding-top:0}
+}
