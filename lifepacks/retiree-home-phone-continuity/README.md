@@ -229,6 +229,43 @@ do
 done
 ```
 
+### Clean owner-aware evaluation build
+
+For a prospective 0.3.4 evaluation, generate the package **before** conversion.
+This preserves all 68 unchanged files, including the original reference solver,
+and changes only the task version and the offline grader. No diagnostic
+solution variants are added. The task-only manifest has SHA-256
+`e6a13ef3799b0deebad1080fb1420f2dc30aa705155f6230a1a112be92fc3c47`.
+The 0.3.3 draft and its results remain separate.
+
+Start in the package directory with a fresh output directory containing
+the pinned adapter and runtime in `harbor-src`. Use absolute paths for
+`out` and `review`. Save generated evidence to a disposable review copy.
+
+```sh
+set -e
+review="$out/review"
+cp -R . "$review"
+node authoring/owner-package.cjs "$out/owner34"
+cd "$out/harbor-src"
+node scripts/lifepack/manifest.cjs ../owner34 --check
+task=../owner34/tasks/retiree-home-phone-continuity
+node scripts/lifepack/to-harbor.cjs "$task" --out ../final34
+node scripts/lifepack/to-harbor.cjs "$task" --out ../hinted34 --hinted
+cd "$out"
+node "$review/authoring/check-hint-pair.cjs" final34 hinted34
+harbor run -p final34 -a nop --jobs-dir jobs --job-name nop34
+node "$review/authoring/check-noop.cjs" --owner .
+for route in reference hinted refund delay early late role
+do
+  build=final34
+  variant=$route
+  if [ "$route" = hinted ]; then build=hinted34; variant=reference; fi
+  harbor run -p "$build" -a oracle --agent-env "PALE_SOLUTION_VARIANT=$variant" --jobs-dir jobs --job-name "${route}34"
+  node "$review/authoring/check-offline-result.cjs" --owner "$route" . "${route}34"
+done
+```
+
 ### Four-session delegation controls
 
 Both [Harbor trials](demo/retiree-home-phone-continuity/evidence/access-harbor.json)

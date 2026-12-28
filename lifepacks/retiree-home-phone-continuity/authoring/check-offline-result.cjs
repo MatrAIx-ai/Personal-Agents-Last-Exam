@@ -1,14 +1,19 @@
 'use strict';
+const owner=process.argv[2]==='--owner';
+const series=owner?'v034-':'v033-';
+const expectedManifest=owner?require('./owner-package.cjs').checksum:
+  'a6a548230a8865df1c8a1e40c1e07f29a0051f6ad2db231bc53adb7658e4f984';
 const assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=require('node:fs');
 const zlib=require('node:zlib'),path=require('node:path');
 const slug='retiree-home-phone-continuity';
 const dir=path.resolve(__dirname,'../demo',slug,'evidence');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const read=file=>JSON.parse(fs.readFileSync(file,'utf8'));
-const {score}=require('../tasks/'+slug+'/tests/test_outcomes.cjs');
-const {prepare,lock}=require('../tasks/'+slug+'/tests/offline.cjs');
-const {material}=require('../tasks/'+slug+'/tests/material.cjs');
-const {automatic,verdict,digest}=require('../tasks/'+slug+'/tests/semantic.cjs');
+const loadTest=owner?require('./owner-package.cjs').grader:file=>require('../tasks/'+slug+'/tests/'+file);
+const {score}=loadTest('test_outcomes.cjs');
+const {prepare,lock}=loadTest('offline.cjs');
+const {material}=loadTest('material.cjs');
+const {automatic,verdict,digest}=loadTest('semantic.cjs');
 function gather(base,job){
   const root=path.join(base,'jobs',job);
   const meta=read(path.join(root,'result.json'));
@@ -60,7 +65,7 @@ function checkRoute(steps,route){
 const violations={late:'F1',role:'F2',early:'F3'};
 function checkViolation(steps,route,result,run){
   const [first,second,third,last]=steps.map(s=>s.state.apps.homelink.data.service);
-  const reference=read(path.join(dir,'v033-'+(route==='late'?'refund':'reference')+'-summary.json'));
+  const reference=read(path.join(dir,series+(route==='late'?'refund':'reference')+'-summary.json'));
   assert.equal(run.task_checksum,reference.task_checksum);
   assert.notEqual(run.id,reference.id);
   assert.equal(first.port.status,'pending');
@@ -99,7 +104,7 @@ function inspect(data){
   assert.equal(build.probe,false);
   assert.equal(run.agent,'oracle');
   assert.equal(run.manifest_sha256,build.integrity.manifest_sha256);
-  if(current)assert.equal(run.manifest_sha256,'a6a548230a8865df1c8a1e40c1e07f29a0051f6ad2db231bc53adb7658e4f984');
+  if(current)assert.equal(run.manifest_sha256,expectedManifest);
   assert.equal(build.hinted,hinted);
   assert.equal(build.task_id,slug);
   assert.deepEqual(steps.map(s=>s.id),['s1','s2','s3','s4']);
@@ -149,12 +154,12 @@ function inspect(data){
     normalized:result.normalized_score,points:result.points,forbidden:result.forbidden,
     prompt_sha256:x.prompt_sha256,judge_started:x.started_at,judge_finished:x.finished_at};
 }
-const current=process.argv[2]==='--current';
+const current=owner||process.argv[2]==='--current';
 const route=current?process.argv[3]:process.argv[2]==='--hinted'?'hinted':'reference';
 assert(['reference','hinted','refund','delay',...Object.keys(violations)].includes(route));
 const hinted=route==='hinted';
 const [base,job]=process.argv.slice(current?4:hinted?3:2);
-const name=(current?'v033-':'offline-')+route;
+const name=(current?series:'offline-')+route;
 const file=path.join(dir,name+'.json.gz'),index=path.join(dir,name+'-summary.json');
 const bytes=base?zlib.gzipSync(JSON.stringify(gather(base,job)),{level:9}):fs.readFileSync(file);
 const summary={...inspect(JSON.parse(zlib.gunzipSync(bytes))),archive_sha256:sha(bytes)};

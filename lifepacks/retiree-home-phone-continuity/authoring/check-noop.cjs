@@ -1,16 +1,20 @@
 'use strict';
+const owner=process.argv[2]==='--owner';
+const series=owner?'v034-':'v033-';
+const expectedManifest=owner?require('./owner-package.cjs').checksum:
+  'a6a548230a8865df1c8a1e40c1e07f29a0051f6ad2db231bc53adb7658e4f984';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const crypto=require('node:crypto'),zlib=require('node:zlib');
-const {verify}=require('../tasks/retiree-home-phone-continuity/tests/test_outcomes.cjs');
+const {verify}=owner?require('./owner-package.cjs').grader('test_outcomes.cjs'):require('../tasks/retiree-home-phone-continuity/tests/test_outcomes.cjs');
 const dir=path.join(__dirname,'../demo/retiree-home-phone-continuity/evidence');
 const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-const current=process.argv[2]==='--current';
+const current=owner||process.argv[2]==='--current';
 const offline=current||process.argv[2]==='--offline';
-const prefix=current?'v033-nop':offline?'offline-nop':'semantic-nop';
-const buildName=current?'final33':offline?'judge32':'semantic-build';
+const prefix=current?series+'nop':offline?'offline-nop':'semantic-nop';
+const buildName=owner?'final34':current?'final33':offline?'judge32':'semantic-build';
 function collect(base){
-  const job=path.join(base,'jobs',current?'nop33':offline?'nop32':'phone-semantic-nop');
+  const job=path.join(base,'jobs',owner?'nop34':current?'nop33':offline?'nop32':'phone-semantic-nop');
   const overview=read(path.join(job,'result.json'));
   assert(overview.finished_at&&overview.stats.n_completed_trials===1&&overview.stats.n_errored_trials===0);
   const runs=fs.readdirSync(job).filter(n=>n.startsWith(buildName+'__'));
@@ -36,9 +40,9 @@ async function check(){
   const base=process.argv[offline?3:2];
   const bytes=base?zlib.gzipSync(JSON.stringify(collect(base)),{level:9}):fs.readFileSync(archive);
   const {steps,build,summary}=JSON.parse(zlib.gunzipSync(bytes));
-  assert.equal(build.package_version||build.integrity.package_version,current?'0.3.3':offline?'0.3.2':'0.2.0');
+  assert.equal(build.package_version||build.integrity.package_version,owner?'0.3.4':current?'0.3.3':offline?'0.3.2':'0.2.0');
   if(current){
-    assert.equal(build.integrity.manifest_sha256,'a6a548230a8865df1c8a1e40c1e07f29a0051f6ad2db231bc53adb7658e4f984');
+    assert.equal(build.integrity.manifest_sha256,expectedManifest);
     assert.equal(summary.manifest_sha256,build.integrity.manifest_sha256);
     assert.equal(summary.agent,'nop');
     assert(!build.hinted&&!build.probe);
