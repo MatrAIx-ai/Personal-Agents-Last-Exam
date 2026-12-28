@@ -1,6 +1,6 @@
-# Tumblebar Gym · December 27 review follow-up
+# Tumblebar Gym · December 28 review follow-up
 
-Local OSC validation on 2026-12-27. Tumblebar 1.0.0, Core API 1.2.0, public runtime 1.6.0 from upstream `43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`. Approved head `c4cdcd2026b0cf8bb4afd2b32fcd8aebd45f7c30`, proposal blob `e45566a553f7b5f11fad85267c2b6592ab52949b`. The [36-step walkthrough and five additional captures](screens/) use commit `4be9be7ddbd92b52a22312a002934ed026f4cf41`, synthetic run `circuit` and account Avery except for the labeled Sage check. Later changes add evidence and documentation. Generate the final package hash with the public verifier on the review revision.
+Local OSC validation on 2026-12-28. Tumblebar 1.0.0, Core API 1.2.0, public runtime 1.6.0 from upstream `43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`. Approved head `c4cdcd2026b0cf8bb4afd2b32fcd8aebd45f7c30`, proposal blob `e45566a553f7b5f11fad85267c2b6592ab52949b`. The [36-step walkthrough and eleven additional captures](screens/) use commit `2f985ca6e904c7b0e29b551dab704a08718ca795`, synthetic run `circuit` and account Avery except for the labeled Sage check. Later changes add evidence and documentation. Generate the final package hash with the public verifier on the review revision.
 
 ## Reproduction
 
@@ -14,7 +14,7 @@ node apps/tumblebar/scripts/history.cjs --check
 python3 skills/env/skills/env-real-data/scripts/check_real_data.py --app apps/tumblebar
 node runtime/build-contracts.cjs --check
 node runtime/cli.cjs verify --app apps/tumblebar --output .artifacts/gym-verifier.json
-node runtime/tests/run.cjs
+PALE_REGISTRY="$PWD/apps/tumblebar/registry.json" node runtime/tests/run.cjs
 ```
 
 On Node 22, run the shared Host with real Chromium. See [local setup](../README.md) for interactive play.
@@ -73,8 +73,18 @@ The [input regressions](../tests/gestures.cjs) use the real Web Host and Core, C
 | 7 | Refreshing the zero-stamina offer at 2026-05-16T16:40:00Z shows 12/12 with no dialog. A crate tap then succeeds. Pure reads and phone play also respect expiry at the first refill. |
 | 8–9 | Notices use titles, activity identifies the player or assistant and readable device names, and UI messages omit internal versions. The declared local [favicon](../gui/public/favicon.ico) returned HTTP 200 with the icon MIME type. |
 
+## December 28 re-review
+
+| [Review point](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/355#issuecomment-8143184836) | Reproduction and result |
+| --- | --- |
+| 1. Original comparison | [Screen-by-screen inventory](layout/README.md) with publisher links and the limits of each reference. W1–W5 remain open. The reviewer agreed to W6 N/A. |
+| 2. Rope visibility | Row 3 at [1280 px](screens/equipment-1280.png) and [390 px](screens/equipment-390.png). Levels 3 and 8 have new photos with the loop near the ground. Level 7 keeps the upper arc in the tile. Each level keeps its text label. |
+| 3. Connection loss | [Refresh while offline](screens/offline-refresh.png) offers Refresh. [Supply crate while offline](screens/offline-crate.png) offers Retry request. The failed requests leave state unchanged. Reconnecting and retrying the crate records one event and costs one stamina. Steps 33–34 separately cover losing the reply after a commit. |
+| 4. Refused move | With the minimal seed at 1280 × 900, drag R6C8 to R6C7. The [denial](screens/move-denied.png) leaves state unchanged. All three captures for points 3–4 show the first viewport. The driver checks the entire message box is in view at zero scroll. |
+| Touch drag | [Tap to select, then drag R3C6 to R3C7](screens/touch-merge.png) merges once. A swipe starting on an unselected item leaves the board unchanged. Chromium emulated touch input. Physical handset behavior remains untested. |
+
 ## Open evidence
 
-The original mobile game's authenticated board and interactive reference states were unavailable on this OSC host. No original product screenshot or timed device observation was obtained. Reference coverage for W1–W5 is **incomplete**, with zero scored pairs. The expected comparisons are the board and notice, selection and merged destination, producer drop and exhausted offer, collectible and locked offer, and the energy counter before and after refill. No layout comparison was run and there is no mean or pass against 0.5. Help pages only support the [rule notes](data/README.md). W6 is a custom device ledger without an identified counterpart. Seek reviewer agreement on that exception and any alternative for inaccessible screens. All 41 images show only the implementation. Touch events were emulated, with no physical handset test.
+All 47 local images show the implementation. The [reference inventory](layout/README.md) records zero scored pairs. No mean or threshold result is available. The public listing and [rule notes](data/README.md) provide partial context only.
 
 The photo catalog is machine checked. Human review of media, time sampling and reference pricing remains pending. The App uses simulated purchases and synthetic session timings. No live account or private history was collected. The shared registry change needs Infra coordination. Runner screen attribution for #340, hosted CI, independent human review and acceptance remain open. No other App service, remote authentication or production deployment is claimed.
