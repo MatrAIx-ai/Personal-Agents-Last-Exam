@@ -1,0 +1,1 @@
+Could you close our Lantern Line wallet for August's first four weeks? Keep my relief rider's place, get us the most from the tandem offer in both rounds, and give me a private per-card statement once it posts. Please check that the fare corrections are in before you spend our passes.

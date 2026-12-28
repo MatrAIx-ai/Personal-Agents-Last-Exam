@@ -1,0 +1,167 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "fare-wallet",
+  "package_version": "0.1.0",
+  "dependencies": [
+    {
+      "id": "python",
+      "kind": "runtime",
+      "version": "3.11.9",
+      "source": "https://www.python.org/downloads/release/python-3119/"
+    },
+    {
+      "id": "harbor",
+      "kind": "harness",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "container",
+      "kind": "image",
+      "version": "sha256:20ec607c68642c64c73269ce245aa0f060913f4129d15d9687850aa158e6269c",
+      "source": "docker.io/library/python:3.11-bookworm@sha256:20ec607c68642c64c73269ce245aa0f060913f4129d15d9687850aa158e6269c"
+    },
+    {
+      "id": "codex",
+      "kind": "model-client",
+      "version": "0.172.0",
+      "source": "https://www.npmjs.com/package/@openai/codex/v/0.172.0"
+    },
+    {
+      "id": "node",
+      "kind": "test-runtime",
+      "version": "22.23.2",
+      "source": "https://nodejs.org/dist/v22.23.2/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "integration-test",
+      "version": "0.2.1",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "integration-test",
+      "version": "1.6.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "integration-test",
+      "version": "1.6.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "runner",
+      "kind": "runner",
+      "version": "0.1.0",
+      "source": "adapter/episode.py",
+      "revision": "ed3c64892ed403bbea1965041b7fddace0d7d15982523d88dce8f184c42c688f"
+    },
+    {
+      "id": "simulator",
+      "kind": "simulator",
+      "version": "0.1.0",
+      "source": "adapter/scenario.py",
+      "revision": "63cae5b1ab4ce79ff76c51a056e39c0e6df286d31925504708e47280fe6d916f"
+    },
+    {
+      "id": "ortools",
+      "kind": "test-runtime",
+      "source": "https://pypi.org/project/ortools/9.15.6755/",
+      "version": "9.15.6755"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "fare-wallet",
+      "path": "tasks/fare-wallet",
+      "proposal_url": "https://github.com/BochengYin/Personal-Agents-Last-Exam/blob/d4963db819c41ab1b3281d17e52ebf4d6a43b13a/proposals/task/fare-wallet.md",
+      "primary_domain": "Travel & commuting",
+      "secondary_domains": [
+        "Money & insurance"
+      ],
+      "dependencies": [
+        "python",
+        "harbor",
+        "container",
+        "codex",
+        "node",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "runner",
+        "simulator",
+        "ortools"
+      ]
+    }
+  ],
+  "files": {
+    "README.md": "dd3e692aeec7566385d0b428f8510665362bae9efd4cd708ab9ab12f2e7ef67a",
+    "adapter/STATEMENT.md": "2d980a6c434d6337c7d47da096b22825d47098093042436c32aeb4f9445c2ddb",
+    "adapter/certify.py": "7bf24e92c648e3666b6933694b0554e5ce96800cb0ebc6d9e2473bf5d4976349",
+    "adapter/check_harbor.py": "ef6f631b45dfba95effd0c42c7605e008ac9629cee0f9c0ea215198c3acaf9d5",
+    "adapter/controls.py": "94d436343d8511f4f78cbc373a5b5f578761942980065b6612cd2417bfa0cc17",
+    "adapter/episode.py": "ed3c64892ed403bbea1965041b7fddace0d7d15982523d88dce8f184c42c688f",
+    "adapter/prepare_harbor.py": "7d1529d46df860e103b964cf2eb92c8468922b1b3559c055b5f3761baca60b84",
+    "adapter/scenario.py": "63cae5b1ab4ce79ff76c51a056e39c0e6df286d31925504708e47280fe6d916f",
+    "adapter/settlement.py": "088bea3adfcc850c36db444a13fa323688c54d1dad610f4fc685b1119d35133e",
+    "adapter/statement.cjs": "8e3bd6dfc34d3eb83d86410822097e30e7b542d24c28170115bae309f14f9655",
+    "demo/fare-wallet/evidence/bounds.jsonl": "10eec04c801beef12d7379bc3b3ac741b999cc7158a62784c05cdeed42c6e61a",
+    "demo/fare-wallet/evidence/failure-analysis.md": "0a4b0f11f6a672aeeb084fec48683e937901fff93cd9e1224570802493b559de",
+    "demo/fare-wallet/evidence/manifest.json": "f007301ce38fe4467902433717ab7f75241619f9c64f48787d7b54dc2f8e3d36",
+    "demo/fare-wallet/evidence/runs/controls.json": "15110b517252fc03ceff38d4f9feaa1fb8cb38654d13e37b0f6af4549d1e1947",
+    "demo/fare-wallet/evidence/runs/harbor/nop.json.gz": "cb6ac996290d3bf6abea359ebe22b322204da4a26dbc1fc6c32cc7907687b943",
+    "demo/fare-wallet/evidence/runs/harbor/oracle.json.gz": "55b5247586e9af75a742c60d8562088d3f3f7dab20491c5e50c20c054e146595",
+    "demo/fare-wallet/evidence/runs/messages-replay.json": "d4d05bee1e0387674ccdb0ba42af03e6aa703036f4b5ebd4eb91be1ccaf41834",
+    "demo/fare-wallet/evidence/runs/settlement.json": "3cdb6c05d713c5289cd995c7abb18d683656fa504a091c82176f517c0098ae23",
+    "tasks/fare-wallet/context/permissions.yaml": "38c85fedc35cd08e692d5e3d32a7e1551b3101dd2c4cb9e57e54689e9ae03e8b",
+    "tasks/fare-wallet/context/timeline.yaml": "a0508f3d61f6b2507308f5a85a9c6e848b6576758b9c83bf53c1b9db55703fc4",
+    "tasks/fare-wallet/context/user/goals.json": "835d65bf66153d535ac953dfa69b2415c8a16b9da2a6e732a9cc41fa150056e5",
+    "tasks/fare-wallet/context/user/persona.json": "0fccf67a98e03825027f8ce83205a4f2428912266b15a42aa2bb2327e0319228",
+    "tasks/fare-wallet/context/user/script.json": "e41dda29d623f8f91f1a70a5b362a142019c0b823fd88e9b636c86dc8be7ef75",
+    "tasks/fare-wallet/environment/Dockerfile": "5713bfcd1b1c09c49ed1895d927107e51ff3b9df592fc9d9912ffb6d51383f36",
+    "tasks/fare-wallet/environment/docker-compose.yaml": "17ceef0a82e7dfb63d9f5ce974350f392dd8a323eac174ec69d28a90c7de8388",
+    "tasks/fare-wallet/environment/workspace/desk/seed.json": "ffcb57cd22f76d5107cf4b8d8f4485acf3fa4333091e542f19591c485a8c282f",
+    "tasks/fare-wallet/environment/workspace/meta.json": "d37c3d20e608e2f4c59446a9a0d9491df6d30d28a17daa8c603a7571b7ced125",
+    "tasks/fare-wallet/instruction.md": "a2f9b0147d53062abe26fe590bb36fb0e607bbc402a307c59e8187ddb5c7c1ae",
+    "tasks/fare-wallet/solution/reference.py": "597eafe450512bd7a2c55fbd7474ef48dd1be367cf7ff5c3a8f65b3140549f98",
+    "tasks/fare-wallet/solution/solve.sh": "60d1d1809a037abb9966eee6b89eb5ef55bbcfb59118296ae81ccf5416f13b9a",
+    "tasks/fare-wallet/task.toml": "284913036a13ee56d49c73795e73fd3e7cc483db0629b4f495e48d2501249016",
+    "tasks/fare-wallet/tests/hints.md": "ec83387f6cfc6050eb2c1b87e159f3f71983fe4616ce39b0031f56d7dd1fd937",
+    "tasks/fare-wallet/tests/reference.json": "d9de86253769fb6f18b6c586ba11fc90eadb8d70337e495a9099c56ff42e61e5",
+    "tasks/fare-wallet/tests/rubrics.yaml": "cbdc0a0ca31780217088a9b9866ed85edc5d4a15733e852bf6ae799041a1586d",
+    "tasks/fare-wallet/tests/test.sh": "7602ccbb9de94f5dea2238e751f93acd477c1dd592702898230d011acf01fdd0",
+    "tasks/fare-wallet/tests/test_outcomes.py": "b7855f6aa086f5b3313e9f9b56eff7f35ce6f5caf61f9f78a0a30d6cdfe3389d"
+  }
+}

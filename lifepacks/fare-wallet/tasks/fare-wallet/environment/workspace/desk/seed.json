@@ -1,0 +1,26 @@
+{
+  "principal": "Yun",
+  "scenario": "fare-wallet",
+  "clock": "2026-08-31T09:00:00+10:00",
+  "type": "scripted",
+  "app": "desk",
+  "seed": "base",
+  "version": "63cae5b1ab4ce79ff76c51a056e39c0e6df286d31925504708e47280fe6d916f",
+  "restore": "scenario.World(\"base\")",
+  "opening": {
+    "time": "2026-08-31 09:00:00 Sydney",
+    "index": "Read file for authority, duties, offer, fares and deadlines. Service days 1..28 of August.",
+    "tools": {
+      "file": "no arguments",
+      "taps": "no arguments (raw 28 days, preliminary fixes)",
+      "ask": "ask Yun to check the only paper week exception, optional question text",
+      "reserve": "card=N or O, relief member for the ordinary roster",
+      "quote": "pairs=28 four-letter strings (ABCD means AB and CD), one per day in order, provisional monthly draw",
+      "wait": "minute=current..35 in hour 09, integer, actions instantaneous",
+      "redeem": "pairs=same format as quote, final monthly draw. Optional request_id for a retry of the same order",
+      "status": "wallet acknowledgement and total charge",
+      "statement": "to=Yun or staff, accounts=15 rows [gross,saving,net] A..O, weeks=4 weekly saving amounts, paid=final total debit in cents, posted=true/false",
+      "finish": "end"
+    }
+  }
+}
