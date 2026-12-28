@@ -212,8 +212,11 @@ dialog :is(button,input,textarea,select):disabled{opacity:.5;cursor:default}
 .t-title small{font-size:13px;overflow:hidden;text-overflow:ellipsis}
 .t-title a{text-decoration:none}.t-title a:hover{text-decoration:underline}
 .tracks a{color:inherit}
-tr.skipped td,tr.filtered td{opacity:.55}
-tr.unavailable td{opacity:.45}
+.t-title small[data-marked]{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px}
+[data-marked] .who{flex:1 1 64px;min-width:0;max-width:max-content;overflow:hidden;text-overflow:ellipsis}
+[data-marked] .tag{flex:none}
+:is(tr.skipped,tr.filtered) :is(td:not([data-marked]),[data-marked] :is(.cover,strong,.who)){opacity:.55}
+tr.unavailable :is(td:not([data-marked]),[data-marked] :is(.cover,strong,.who)){opacity:.45}
 tr.flash td{background:#5ed3c31f}
 .menu-btn{width:32px;height:32px;padding:0;border-radius:50%;background:transparent;border:0;font-size:18px;line-height:1;color:var(--soft-ink)}
 .menu-btn:hover{background:var(--pane-3)}
@@ -429,6 +432,11 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .who-list{display:flex;flex-direction:column;gap:2px;margin:10px 0}
 .who-list div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:center;padding:6px 4px}
 .who-list .av{width:30px;height:30px;font-size:12px}
+/* A search row at full width keeps its names and marks on one line; there is room for both. */
+@media (min-width:861px){
+.tracks.results tr:not(.skipped,.filtered,.unavailable) small[data-marked]{display:block}
+.tracks.results tr:not(.skipped,.filtered,.unavailable) .who{display:contents}
+}
 @media (max-width:860px){
 .tp-shell{display:block;padding:0}
 /* The header scrolls away here; a refusal no form shows stays at the top of the screen (fail()). With no box of its own, the header lets the line stick to the whole column. */
@@ -484,6 +492,7 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .plan-hero p{font-size:15px}
 .plan-hero+.plan-cards{margin-top:-28px}
 .row .acts{grid-column:2;justify-content:flex-start}
+.row>.tag{grid-column:2;justify-self:start}
 .member{grid-template-columns:44px minmax(0,1fr)}
 .member .acts{grid-column:2;justify-content:flex-start}
 .av.big{width:44px;height:44px}
@@ -1347,17 +1356,19 @@ function trackTable(tracks, {playlist, albums, added = false, by = false, album 
   const rows = tracks.map((t, i) => {
     const a = albums?.get(t.track_id) || t, removed = unavailableSong(t), prev = tracks[i - 1];
     const isClean = prev && prev.clean_version_id === t.track_id;
+    const names = [t.explicit ? eBadge() : null, a.artist_id ? link(['artist', a.artist_id], {}, t.artist_credit || t.artist_name) : t.artist_credit || t.artist_name,
+      ...(results && a.album_title ? [' · ', link(['album', a.album_id], {}, a.album_title)] : [])];
+    // A mark is always whole: the names beside it give way with "…", a mark with no room left goes to the next line, and a dimmed row does not dim it.
+    const marks = [t.skipped_for_you ? el('span', {class: 'tag skip', 'data-skipped': ''}, 'Skipped for you') : null,
+      t.filtered ? el('span', {class: 'tag filtered', 'data-filtered': ''}, 'Filtered for you') : null,
+      isClean ? el('span', {class: 'tag clean', 'data-clean-of': prev.track_id}, 'Clean version') : null,
+      removed ? el('span', {class: 'tag removed'}, 'Unavailable') : null].filter(Boolean), marked = marks.length ? {'data-marked': ''} : {};
     return el('tr', {class: [t.skipped_for_you ? 'skipped' : '', t.filtered ? 'filtered' : '', removed ? 'unavailable' : ''].join(' ').trim(),
       'data-track-id': t.track_id, 'data-position': t.position || i + 1, 'data-added-by': t.added_by || null},
     results ? null : el('td', {class: 'n'}, String(numbered ? t.position || i + 1 : i + 1)),
-    el('td', {}, el('div', {class: 't-row'}, album && a.album_id ? cover(a.album_id, a.album_title || '', 'album') : null, el('div', {class: 't-title'},
+    el('td', marked, el('div', {class: 't-row'}, album && a.album_id ? cover(a.album_id, a.album_title || '', 'album') : null, el('div', {class: 't-title'},
       el('strong', {}, link(['track', t.track_id], {}, t.title)),
-      el('small', {}, t.explicit ? eBadge() : null, a.artist_id ? link(['artist', a.artist_id], {}, t.artist_credit || t.artist_name) : t.artist_credit || t.artist_name,
-        results && a.album_title ? [' · ', link(['album', a.album_id], {}, a.album_title)] : null,
-        t.skipped_for_you ? [' ', el('span', {class: 'tag skip', 'data-skipped': ''}, 'Skipped for you')] : null,
-        t.filtered ? [' ', el('span', {class: 'tag filtered', 'data-filtered': ''}, 'Filtered for you')] : null,
-        isClean ? [' ', el('span', {class: 'tag clean', 'data-clean-of': prev.track_id}, 'Clean version')] : null,
-        removed ? [' ', el('span', {class: 'tag removed'}, 'Unavailable')] : null)))),
+      el('small', marked, marks.length ? el('span', {class: 'who'}, ...names) : names, ...marks.map(m => [' ', m]))))),
     album && !results ? el('td', {class: 'alb'}, a.album_id ? link(['album', a.album_id], {}, a.album_title) : '') : null,
     results ? el('td', {class: 'kind-badge'}, el('span', {class: 'type-badge'}, 'Song'), ' ', el('span', {class: 'dur-inline'}, mmss(t.duration_s ?? a.duration_s))) : null,
     by ? el('td', {class: 'by', 'data-by': t.added_by}, t.added_by_name || memberName(t.added_by)) : null,
@@ -1712,7 +1723,7 @@ const DELETE_DAYS = [null, 1, 2, 3, 7, 14, 30];
 // copyright statement; the other four shows' text is Tidepool's own. The credits file (/img/credits.json, its "texts")
 // names each real show's feed, the feed's statement and licence, and what was changed: the text is plain text, with the
 // feed's HTML, links, e-mail addresses and phone numbers left out (each such sentence whole), cut at a sentence end where
-// it ran past 600 characters, and Hacker Public Radio's without its Markdown marks (plainText()). Each real show credits it on its page, under its episodes' notes and on the credits page.
+// it ran past 600 characters, and Hacker Public Radio's without its Markdown marks and with "• " for a list's "* " (plainText()). Each real show credits it on its page, under its episodes' notes and on the credits page.
 let creditsFile = null, textCredits = {};
 async function loadCredits() {
   if (!creditsFile) { creditsFile = await request('/img/credits.json'); textCredits = creditsFile.texts || {}; }
@@ -1728,14 +1739,18 @@ function textCredit(showId, {host = null, what = 'Description and episode notes'
 }
 // A few of Hacker Public Radio's notes were written in Markdown or keep part of an HTML entity; the page shows them as
 // plain text: ```code``` and a `code` span, **bold**, *emphasis*, a "### heading ###" that opens the notes and a ":- "
-// list mark before bold text, each without its marks, a "~~" standing alone left out, and "&amp" as "&". Everything else stays as written: what is inside
+// list mark before bold text, each without its marks, a "~~" standing alone left out, and "&amp" as "&". The "* " before
+// each point of a list, two or more in one text, each before a capital, shows as "• ". Everything else stays as written: a crontab
+// line's stars, a lone "* " and a "marked *", rows of dashes or equals signs, what is inside
 // code, a shell command run in backticks (wget `curl … | head -1`), "# 2", "# a comment" and a name such as "Rho`n".
 // The records keep their text; only the page drops the marks.
 function plainText(text) {
+  const point = /(?<=[^\s*]) \* (?=[A-Z])/g, list = (text.match(point) || []).length > 1;
   return text.split(/(```[\s\S]+?```|(?<!\w)`[^`\n]+`(?!\w))/).map((part, i) =>
     i % 2 === 0 ? part.replace(/^(#{2,6}) +([^#\n]+?) +\1(?!#)/, (all, marks, words) => i ? all : words)
       .replace(/:- (?=\*\*)/g, ': ')
       .replace(/(^|\s)~~(?=\s|$)/g, '')
+      .replace(point, list ? ' • ' : '$&')
       .replace(/\*\*([^*\n]+?)\*\*/g, '$1')
       .replace(/(^|[\s("'])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?=[\s.,;:!?)"']|$)/g, '$1$2')
       : part.startsWith('```') ? part.slice(3, -3).trim() : /^`\w+ /.test(part) ? part : part.slice(1, -1))

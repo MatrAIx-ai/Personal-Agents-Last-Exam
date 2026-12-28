@@ -2103,18 +2103,28 @@ test('no episode label repeats within a show, a season goes with a number, and r
   assert.ok(['show-fieldnotes', 'show-harborhours', 'show-lanternledger'].every(id => texts[id].licence === 'Public domain in the United States' && /^NASA/.test(texts[id].statement)));
 });
 
-test('the page shows feed text without Markdown marks: five notes change, and every other note and description shows as written', () => {
+test('the page shows feed text without Markdown marks: nine notes change, four of them only in their list marks, and every other note and description shows as written', () => {
   const source = fs.readFileSync(path.join(__dirname, '../gui/src/app.js'), 'utf8').match(/function plainText\(text\) \{[\s\S]*?\n\}/);
   assert.ok(source, 'gui/src/app.js has plainText()');
   const plain = new Function(source[0] + '; return plainText;')(), evaluation = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/evaluation/seed.json'), 'utf8'));
   const marked = ['ep-staticsignal-035', 'ep-staticsignal-037', 'ep-staticsignal-050', 'ep-staticsignal-091'];
+  // The lists of four episodes on programmable logic controls (HPR4718, HPR4728, HPR4768, HPR4778) and how many points each has.
+  const LISTS = {'ep-staticsignal-174': 9, 'ep-staticsignal-184': 10, 'ep-staticsignal-224': 4, 'ep-staticsignal-234': 8};
   for (const [name, seed, ids] of [['fixture', minimal, marked], ['task data', solo, marked], ['evaluation', evaluation, [...marked, 'ep-staticsignal-hpr4366']]]) {
     const texts = [...seed.episodes.map(e => [e.episode_id, e.notes]), ...seed.shows.map(s => [s.show_id, s.description])];
-    assert.deepEqual(texts.filter(([, t]) => plain(t) !== t).map(([id]) => id).sort(), ids, name);
+    assert.deepEqual(texts.filter(([, t]) => plain(t) !== t).map(([id]) => id).sort(), [...ids, ...Object.keys(LISTS).filter(id => texts.some(([x]) => x === id))].sort(), name);
+    for (const [id, t] of texts) if (LISTS[id]) {
+      assert.equal(plain(t).split(' • ').length - 1, LISTS[id], name + ' ' + id);
+      assert.equal(plain(t).replaceAll(' • ', ' * '), t, name + ' ' + id + ': only the list marks change');
+    }
+    // Every star still shown is no list mark: a crontab line's, "marked *" and one lone "* " before an aside.
+    assert.deepEqual(texts.filter(([, t]) => /(^|\s)\*(\s|$)/.test(plain(t))).map(([id]) => id).sort(),
+      ['ep-staticsignal-023', 'ep-staticsignal-207', 'ep-staticsignal-hpr4287', 'ep-staticsignal-hpr4356'].filter(id => texts.some(([x]) => x === id)), name + ': stars as written');
+    assert.ok(texts.every(([, t]) => ['-', '='].every(c => plain(t).split(c.repeat(4)).length === t.split(c.repeat(4)).length)), name + ': rows of dashes and equals signs as written');
     assert.ok(texts.every(([, t]) => plain(plain(t)) === plain(t)), name + ': nothing left to drop');
   }
   // Real content stays: a command run in backticks, numbers, comments, a name, globs and pointers, and an escaped entity name.
-  for (const t of ['wget `curl RSS_FEED | head -1`. Then `ls -l`.', 'Shower # 2', '# a comment', 'Rho`n and Rho`n', 'grep \'https*://[^"]*FILE\' *.txt', 'char *a, *b; a * b * c', 'snake_case __init__', 'with ~200 people, cd ~/x', 'fish &ampersand', 'a hack:-) or:-.'])
+  for (const t of ['wget `curl RSS_FEED | head -1`. Then `ls -l`.', 'Shower # 2', '# a comment', 'Rho`n and Rho`n', 'grep \'https*://[^"]*FILE\' *.txt', 'char *a, *b; a * b * c', 'snake_case __init__', 'with ~200 people, cd ~/x', 'fish &ampersand', 'a hack:-) or:-.', '0 1 * * * /usr/bin/x', 'one aside * Only this', 'A * B * C'.toLowerCase()])
     assert.equal(plain(t), t);
   assert.equal(plain('```\n*p = 1; # x\n``` and **bold**, *soft* AT&amp;T &amp; more'), '*p = 1; # x and bold, soft AT&T & more');
 });

@@ -8,9 +8,9 @@ const {SHOW_PARTS} = require('./real-catalog.cjs');
 
 const CC_BY_SA = 'https://creativecommons.org/licenses/by-sa/4.0/';
 const CHANGES = 'Shortened where long, with links, e-mail addresses and phone numbers left out.';
-// Some of Hacker Public Radio's notes were written in Markdown: the page shows them without its marks (plainText() in
-// gui/src/app.js). No other feed's text has any.
-const CHANGES_MARKDOWN = 'Shortened where long, with links, e-mail addresses, phone numbers and formatting marks left out.';
+// Some of Hacker Public Radio's notes were written in Markdown or mark a list with "* ": the page leaves out some of the
+// marks and shows a list's as "• " (plainText() in gui/src/app.js); rows of dashes and the like stay. No other feed's text has any.
+const CHANGES_MARKDOWN = 'Shortened where long, with links, e-mail addresses and phone numbers left out, and some formatting marks left out or replaced.';
 // Each feed's licence in the words the page uses, from its own statement: NASA's feeds name NASA (works of the US
 // Government, public domain in the United States); Hacker Public Radio's names CC BY-SA 4.0, credited to each host.
 const LICENCE = {'CC BY-SA 4.0': ['CC BY-SA 4.0', CC_BY_SA]};

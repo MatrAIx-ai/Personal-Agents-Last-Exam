@@ -78,6 +78,43 @@ const REF = {
   plan: ref('Spotify', 'Account overview with "Your plan", and the plan cards: name, price a month, what each includes and a button', CAP.yourPlan, CAP.plans),
   empty: ref('Pocket Casts and Spotify', 'Empty states: Up Next, the podcasts library and What\'s New', CAP.upnextEmpty, CAP.podcastsEmpty, CAP.whatsNew)
 };
+// Runs in the page: every mark shown, a closed list's left out (a tag, or the word Removed or Unavailable that opens a line), whether a box that clips
+// its text cuts it (outside that box, or where its "…" stands), and its text's contrast as drawn, dimming included.
+const MARKS = () => {
+  const rgb = s => (s.match(/[\d.]+/g) || []).map(Number), mix = (f, b, a) => b.map((v, i) => f[i] * a + v * (1 - a));
+  const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const marks = [...document.querySelectorAll('#app .tag')].filter(t => t.checkVisibility()).map(t => ({el: t, from: t.parentElement, box: t.getBoundingClientRect(), text: t.textContent}));
+  const words = document.createTreeWalker(document.querySelector('#app'), NodeFilter.SHOW_TEXT);
+  while (words.nextNode()) {
+    const el = words.currentNode.parentElement, m = /^(Removed|Unavailable)( podcast| album)?(?= · )/.exec(words.currentNode.data);
+    if (!m || !el.checkVisibility()) continue;
+    const range = document.createRange(); range.setStart(words.currentNode, 0); range.setEnd(words.currentNode, m[0].length);
+    marks.push({el, from: el, box: range.getBoundingClientRect(), text: m[0]});
+  }
+  const page = rgb(getComputedStyle(document.querySelector('.tp-main')).backgroundColor).slice(0, 3);
+  return marks.map(({el, from, box, text}) => {
+    let cut = false, seen = 1;
+    for (let e = from; e && e !== document.body; e = e.parentElement) {
+      const s = getComputedStyle(e), c = e.getBoundingClientRect();
+      if (!['hidden', 'clip'].includes(s.overflowX)) continue;
+      const dots = s.textOverflow === 'ellipsis' && !/flex/.test(s.display) && e.scrollWidth > e.clientWidth ? 1.2 * parseFloat(s.fontSize) : 0;
+      if (box.left < c.left - 0.5 || box.right > c.right - dots + 0.5 || box.top < c.top - 0.5 || box.bottom > c.bottom + 0.5) cut = true;
+    }
+    for (let e = el; e; e = e.parentElement) seen *= Number(getComputedStyle(e).opacity);
+    const own = rgb(getComputedStyle(el).backgroundColor), back = mix(own, page, own[3] ?? 1), ink = rgb(getComputedStyle(el).color);
+    const [hi, lo] = [lum(mix(ink, page, seen)), lum(mix(back, page, seen))].sort((x, y) => y - x);
+    return {text, cut, contrast: Math.round((hi + 0.05) / (lo + 0.05) * 100) / 100, track: el.closest('tr[data-track-id]')?.dataset.trackId || null};
+  });
+};
+// Runs in the page: every badge, button and pill whose text breaks inside a word, onto a second line.
+const BROKEN = () => [...document.querySelectorAll('#app .tag, #app button, #app .pill, dialog[open] button')].filter(x => x.checkVisibility() && [...x.childNodes].some(n => n.nodeType === 3)).flatMap(x => {
+  const bad = [];
+  for (const n of x.childNodes) if (n.nodeType === 3) for (const m of n.data.matchAll(/\S+/g)) {
+    const range = document.createRange(); range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
+    if (new Set([...range.getClientRects()].filter(b => b.width > 0).map(b => Math.round(b.top))).size > 1) bad.push(m[0]);
+  }
+  return bad;
+});
 const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
 
 (async () => {
@@ -93,13 +130,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     node: process.version, playwright: require('playwright/package.json').version, browser: (channel === 'chrome' ? 'Google Chrome ' : 'Chromium ') + browser.version(),
     viewports: {desktop: DESKTOP, phone: PHONE}, port_base: PORT_BASE, browser_timezone: TIMEZONE, dataset_clock: data('clock.json').initial_time,
     accounts: Object.fromEntries(data('binding.json').accounts.map(a => [a.owner_person_id.replace(/^person-/, ''), a.account_id])), started_at: new Date().toISOString(),
-    runs: {}, checks: [], sequences: [], console: [], expected_requests: [], stray_text: [], feed_text: [], id_text: [], time_text: [], unzoned_times: [], plural_text: [], scanned: {}, passed: false
+    runs: {}, checks: [], sequences: [], console: [], expected_requests: [], stray_text: [], feed_text: [], id_text: [], time_text: [], unzoned_times: [], plural_text: [], cut_marks: [], broken_words: [], marks_scanned: 0, scanned: {}, passed: false
   };
   const hosts = [], clients = [], pages = [];
   const check = (name, value) => { assert.ok(value, name); report.checks.push(name); };
   let seq;
   const sequence = (id, title, reference) => { seq = {id, title, reference, steps: []}; report.sequences.push(seq); };
-  async function step(page, action, expected, observe, {shot = true} = {}) {
+  async function step(page, action, expected, observe, {shot = true, after: leave = null} = {}) {
     const observed = await observe();
     const n = seq.steps.length + 1, file = seq.id + '-' + String(n).padStart(2, '0') + '.png';
     // A value the page failed to format would read "null", "undefined" or "NaN", or leave ", ." where it was missing.
@@ -132,12 +169,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     }
     report.scanned[seen.view] = (report.scanned[seen.view] || 0) + 1;
     const where = {sequence: seq.id, step: n, view: seen.view};
+    const marks = await page.evaluate(MARKS);
+    report.marks_scanned += marks.length;
+    for (const m of marks) if (m.cut) report.cut_marks.push({...where, text: m.text});
+    for (const text of await page.evaluate(BROKEN)) report.broken_words.push({...where, text});
     for (const m of seen.text.matchAll(RECORD_ID)) report.id_text.push({...where, text: m[0]});
     for (const m of seen.text.matchAll(RAW_TIME)) report.time_text.push({...where, text: m[0]});
     for (const m of seen.body.matchAll(BARE_TIME)) report.unzoned_times.push({...where, text: seen.body.slice(Math.max(0, m.index - 30), m.index + 30)});
     for (const m of seen.body.matchAll(ONE_PLURAL)) report.plural_text.push({...where, text: seen.body.slice(Math.max(0, m.index - 30), m.index + 30)});
     if (shot) await page.screenshot({path: path.join(out, file)});
     seq.steps.push({n, action, expected, observed, screenshot: shot ? file : null, url_route: new URL(page.url()).hash || '#/'});
+    // Leaves the state the picture shows, for the next step.
+    if (leave) await leave();
   }
   async function host(run, opts = {}) {
     const h = await startTidepool({run, port: PORT_BASE + hosts.length, ...opts});
@@ -2202,18 +2245,19 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('A show whose text is Tidepool\'s own carries no feed credit or feed-text mark', marks === 0);
       return marks + ' marks';
     }, {shot: false});
-    await step(pageT, 'Open the newest Hacker Public Radio episode that has notes.', 'Its notes are plain text from the feed, credited to the episode\'s host under CC BY-SA 4.0, shortened and with links left out.', async () => {
+    await step(pageT, 'Open the newest Hacker Public Radio episode that has notes.', 'Its notes (HPR4778) are plain text from the feed, its two lists\' "* " marks shown as "• ", credited to the episode\'s host under CC BY-SA 4.0, shortened and with links left out; Tidepool\'s record keeps the "* ".', async () => {
       const {episodes} = await a.agent.call('tidepool.shows.get_episodes', {show_id: 'show-staticsignal', limit: 50});
       const ep = episodes.find(e => e.notes);
       const {item} = await a.agent.call('tidepool.catalog.get_item', {item_id: ep.episode_id});
       await route(pageT, '#/episode/' + ep.episode_id);
       const seen = await pageT.evaluate(() => ({notes: document.querySelector('.section .desc[data-feed-text]')?.textContent || '', credit: document.querySelector('[data-text-credit]')?.textContent || ''}));
       check('An episode page shows its feed notes as text and credits the episode\'s host, Hacker Public Radio and CC BY-SA 4.0',
-        seen.notes === item.notes && !!item.host && seen.credit.includes('by ' + item.host) && seen.credit.includes('Hacker Public Radio') && seen.credit.includes('CC BY-SA 4.0'));
-      return 'notes ' + seen.notes.length + ' characters; credit "' + seen.credit.slice(0, 100) + '…"';
+        seen.notes === item.notes.replaceAll(' * ', ' • ') && !!item.host && seen.credit.includes('by ' + item.host) && seen.credit.includes('Hacker Public Radio') && seen.credit.includes('CC BY-SA 4.0'));
+      check('The eight list marks of HPR4778\'s notes show as "• ", and the tool returns them as "* "', ep.episode_id === 'ep-staticsignal-234' && seen.notes.split(' • ').length === 9 && !seen.notes.includes('* ') && item.notes.split(' * ').length === 9);
+      return 'notes ' + seen.notes.length + ' characters, 8 points; credit "' + seen.credit.slice(0, 100) + '…"';
     });
     await step(pageT, 'Open the four Hacker Public Radio episodes whose notes were written in Markdown or keep part of an entity ("What did I do at work today? Part 3 Section 1", "My audio setup and editing", HPR4581 and HPR4594), then one with shell commands in its notes and one whose host is named "Rho`n".',
-      'The first four show their words and code without the marks; the shell commands keep their backticks and the host keeps his name; Tidepool\'s records keep every note as written, and the credit says formatting marks were left out.', async () => {
+      'The first four show their words and code without the marks; the shell commands keep their backticks and the host keeps his name; Tidepool\'s records keep every note as written, and the credit says some formatting marks were left out or replaced.', async () => {
       const shown = async id => { await route(pageT, '#/episode/' + id); return pageT.locator('.section .desc[data-feed-text]').textContent(); };
       const stored = async id => (await a.agent.call('tidepool.catalog.get_item', {item_id: id})).item.notes;
       const CLEANED = [['ep-staticsignal-091', '**Field:**', 'a particular a feature: Field: actions Value: Create extra relationships e.g. set the type to \'contact\' { "trigger": "update", "action": "add", "relationship": "7024", "child": "2085"} Currently "update" is the only trigger and "add" is the only action.. Tools.'],
@@ -2226,7 +2270,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const host = await shown('ep-staticsignal-hpr4389'), shell = await shown('ep-staticsignal-hpr4398');
       const credit = await text(pageT, '[data-text-credit]');
       check('Shell commands in backticks and the name "Rho`n" show exactly as written', shell === await stored('ep-staticsignal-hpr4398') && shell.includes('wget `curl RSS_FEED | grep') && host === await stored('ep-staticsignal-hpr4389') && host.includes('Rho`n'));
-      check('The Hacker Public Radio credit says formatting marks were left out', credit.includes('phone numbers and formatting marks left out.'));
+      check('The Hacker Public Radio credit says some formatting marks were left out or replaced', credit.includes('phone numbers left out, and some formatting marks left out or replaced.'));
       return CLEANED.length + ' notes without marks; "' + shell.slice(shell.indexOf('wget'), shell.indexOf('wget') + 40) + '…" as written; credit "…' + credit.slice(-60) + '"';
     });
     await step(pageT, 'At 1360 and at 390 px, open HPR4579, whose notes hold a "~~" standing alone.', 'The two sentences read on without it; Tidepool\'s record keeps it.', async () => {
@@ -3449,6 +3493,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         announced: [...document.querySelectorAll('[role=alert], [role=status], [aria-live]')].filter(x => x.textContent.trim() === said && live(x)).length, wide: document.documentElement.scrollWidth <= innerWidth};
     }, [box, button]);
     const SIZES = [[pageQ, 1360], [phoneQ, 390]];
+    const goHome = async () => { for (const [p] of SIZES) await route(p, '#/home'); };
     const FORMS = [
       {what: 'Create playlist', hash: '#/playlist-new', box: PF + ' .inline-error', button: '[data-action=create-playlist-submit]', fill: p => p.fill(PF + ' input[name=name]', 'Rain walk again'), held: p => p.inputValue(PF + ' input[name=name]'), want: 'Rain walk again', enter: PF + ' input[name=name]'},
       {what: 'Edit details', hash: '#/playlist/pl-priya-saturdays/settings', box: PF + ' .inline-error', button: '[data-action=save-playlist]', fill: p => p.fill(PF + ' textarea[name=description]', 'Slow mornings.'), held: p => p.inputValue(PF + ' textarea[name=description]'), want: 'Slow mornings.'},
@@ -3469,10 +3514,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         check('At 1360 and 390 px the refusal of ' + f.what + ' is in view beside its button, in the status line\'s words, with the entry kept',
           seen.every(x => x.inView && x.beside && x.same && KEPT.test(x.said) && x.held === f.want && x.wide));
         check('The refusal of ' + f.what + ' is announced once', seen.every(x => x.announced === 1));
-        for (const [p] of SIZES) await route(p, '#/home');
         return seen.map(x => x.width + ' px: in view beside the button, ' + x.announced + ' announcement').join('; ') + '; "' + seen[0].said.slice(0, 60) + '…"';
-      });
+      }, {after: goHome});
     }
+    const followAgain = async () => { await qv.write('tidepool.follows.add', {id: PRIYA, show_id: 'show-harborhours'}); await goHome(); };
     await step(phoneQ, 'At 1360 and at 390 px, choose "Newest 7 episodes" on NASA\'s Curious Universe; meanwhile the separate session unfollows it; click "Save settings".',
       'The settings are gone with the follow, so the status line itself is on the screen with the refusal, announced once.', async () => {
       const seen = [];
@@ -3483,11 +3528,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await p.click('[data-action=save-follow-settings]'); await refused(p, 'stale_version');
         const r = await refusalSeen(p, '#status', '[data-action=save-follow-settings]');
         seen.push({width, inView: r.inView, announced: r.announced, said: r.said, form: await p.locator('[data-follow-settings]').count()});
-        await qv.write('tidepool.follows.add', {id: PRIYA, show_id: 'show-harborhours'}); await route(p, '#/home');
+        if (p === pageQ) await followAgain();
       }
       check('With the form gone, the refusal on the status line is in view at 1360 and 390 px and announced once', seen.every(x => x.form === 0 && x.inView && x.announced === 1 && /^Something changed since/.test(x.said)));
       return seen.map(x => x.width + ' px: status line in view').join('; ') + '; "' + seen[1].said + '"';
-    });
+    }, {after: followAgain});
     await step(phoneQ, 'At 1360 and at 390 px, on "Saturday mornings" (private) > Edit details choose Collaborative, tick Noor and type a description; meanwhile the separate session makes the playlist shared. Click Save; then choose Collaborative again and Save.',
       'Save is refused: Shared shows, and the description and Noor\'s tick stay, as the message says. Saved again as collaborative, the playlist has Noor.', async () => {
       const id = 'pl-priya-saturdays', patch = x => qv.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: id, patch: x}), seen = [];
@@ -3640,9 +3685,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       }
       const bad = seen.filter(Boolean);
       check('The message is in view and uncovered with the button at the top or the foot of the screen, on every form at 1360 and 390 px' + (bad.length ? ': ' + bad.join('; ') : ''), bad.length === 0 && seen.length === 20);
-      for (const [p] of SIZES) await route(p, '#/home');
       return seen.length + ' refusals, each in view and uncovered';
-    });
+    }, {after: goHome});
     await step(phoneQ, 'At 1360 and at 390 px, open the settings address of Noor\'s playlist "After school", type a name and scroll to Save; meanwhile the separate session removes Noor from the plan, and her playlist with her. Click Save.',
       'The playlist is Not found; the message that nothing was changed is on the screen, uncovered, and announced once.', async () => {
       const seen = [];
@@ -3778,9 +3822,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         if (!(old.clear.length === 1 && m.clear.length === 1 && c.says.test(m.clear[0]) && m.onScreen.length === 1 && m.all.length === 1)) bad.push(width + ' px, ' + c.what + ' ' + JSON.stringify([old.clear, m]));
       }
       check('After a refusal held on the screen, a newer message is the only one, in view and uncovered, at 1360 and 390 px' + (bad.length ? ': ' + bad.join('; ') : ''), bad.length === 0 && held.length === 22);
-      for (const [p] of SIZES) await route(p, '#/home');
       return held.length + ' cases, one message each';
-    });
+    }, {after: goHome});
 
     // What the page does by itself leaves a message alone. checks() waits until the 3 s check has read Tidepool n more times
     // and any redraw has finished.
@@ -3904,9 +3947,38 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         seen.push({width, ok: /^\w.* can no longer be chosen here and was left out\./.test(x.text) && kept(x, y) && kept(x, z), x, y, z});
       }
       check('The note naming a choice left out stays in view through a change elsewhere and failed checks ' + JSON.stringify(seen), seen.every(x => x.ok));
-      for (const [p] of SIZES) await route(p, '#/home');
       return '"' + seen[0].x.text + '", still there at both widths';
-    });
+    }, {after: goHome});
+
+    const kaiMarks = await host('browser-tidepool-marks', {account: 'kai'});
+    const pageM = await open(kaiMarks);
+    await step(pageM, 'Signed in as Kai, whose explicit filter is on, at 390 and at 1360 px: search for "Kendrick" and open "After school"; Infra removes the albums "GNX" and "Short n’ Sweet"; open "GNX", Sabrina Carpenter\'s page, Saved tracks and "After school". Then, as Priya, open Home, Your Library\'s albums and podcasts, a show, Sabrina Carpenter\'s page, "Saturday mornings", Saved tracks, Up Next, History and Downloads.',
+      'Every "Unavailable", "Removed", "Skipped for you", "Filtered for you" and "Clean version" is whole and readable, also two on one row and beside a long artist name, which gives way with "…"; each row keeps its length and its menu, and no page scrolls sideways.', async () => {
+      const SIZE = [[390, 844], [1360, 900]], seen = [];
+      const look = async (p, width, hash) => {
+        await route(p, hash);
+        await p.evaluate(() => { const d = document.querySelector('[data-removed-downloads]'); if (d) d.open = true; });
+        const marks = await p.evaluate(MARKS);
+        const x = await p.evaluate(() => ({wide: document.documentElement.scrollWidth > innerWidth,
+          rows: [...document.querySelectorAll('table.tracks tbody tr')].every(r => [r.querySelector('.dur, .dur-inline'), r.querySelector('.menu-btn')].every(c => { const b = c?.getBoundingClientRect(); return b && b.width > 0 && b.left >= 0 && b.right <= innerWidth; }))}));
+        seen.push({width, hash, marks, ...x});
+      };
+      const kai = async hashes => { for (const [width, height] of SIZE) { await pageM.setViewportSize({width, height}); for (const h of hashes) await look(pageM, width, h); } };
+      await kai(['#/search/Kendrick', '#/playlist/pl-noor-after-school']);
+      for (const [i, album] of ['alb-32cb822c', 'alb-tamsin-1'].entries()) await kaiMarks.apply({event_id: 'browser-marks-' + album, at: '2026-11-25T12:0' + (i + 5) + ':00-08:00', operation: 'catalog.update', payload: {item_type: 'album', item_id: album, availability: 'removed'}});
+      await kai(['#/album/alb-32cb822c', '#/artist/art-tamsin', '#/saved', '#/playlist/pl-noor-after-school']);
+      for (const [p, width] of SIZES) for (const h of ['#/home', '#/library/albums', '#/library/podcasts', '#/show/show-harborhours', '#/artist/art-tamsin', '#/playlist/pl-priya-saturdays', '#/saved', '#/upnext', '#/history', '#/downloads']) await look(p, width, h);
+      const all = seen.flatMap(x => x.marks.map(m => ({...m, width: x.width, hash: x.hash}))), bad = all.filter(m => m.cut || m.contrast < 4.5);
+      const texts = w => new Set(all.filter(m => m.width === w).map(m => m.text));
+      check('At 390 and 1360 px both, every kind of mark was on the pages looked at', SIZE.every(([w]) => ['Unavailable', 'Removed', 'Skipped for you', 'Filtered for you', 'Clean version'].every(t => texts(w).has(t))));
+      // "dodger blue" is by Kendrick Lamar feat. Wallie the Sensei, Siete7x, Roddy Ricch, and is explicit.
+      check('A song with a long artist name carries both of its marks at each width', SIZE.every(([w]) => same(all.filter(m => m.width === w && m.hash === '#/album/alb-32cb822c' && m.track === 'tr-32cb822c-08').map(m => m.text), ['Filtered for you', 'Unavailable'])));
+      check('Each of the ' + all.length + ' marks is whole, not cut or replaced by "…", with a contrast of 4.5:1 or more as drawn ' + JSON.stringify(bad.slice(0, 5)), bad.length === 0);
+      check('Every song row keeps its length and its menu on the screen, and no page scrolls sideways', seen.every(x => x.rows && !x.wide));
+      await pageM.setViewportSize(PHONE); await route(pageM, '#/album/alb-32cb822c');
+      await pageM.locator('table.tracks').evaluate(x => x.scrollIntoView());
+      return all.length + ' marks on ' + seen.length + ' pages, none cut; lowest contrast ' + Math.min(...all.map(m => m.contrast));
+    }, {after: goHome});
 
     sequence('small-screen', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -3956,6 +4028,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     check('No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (' + report.time_text.length + ' found)', report.time_text.length === 0);
     check('Every time of day on every page carries the family\'s zone, PST or PDT (' + report.unzoned_times.length + ' without)', report.unzoned_times.length === 0);
     check('No page writes a count of one with a plural noun ("1 places") (' + report.plural_text.length + ' found)', report.plural_text.length === 0);
+    check('No page cuts a mark such as Unavailable, Removed or Filtered for you (' + report.marks_scanned + ' scanned, ' + report.cut_marks.length + ' cut)', report.marks_scanned > 0 && report.cut_marks.length === 0);
+    check('No badge, button or pill breaks inside a word (' + report.broken_words.length + ' found)', report.broken_words.length === 0);
     check('The scans covered the Notifications and History pages', report.scanned.notifications > 0 && report.scanned.history > 0);
     check('Every real show\'s description and episode notes on the pages are plain text: no markup, Markdown mark, entity, link, e-mail address or phone number (' + (report.feed_text_scanned || 0) + ' scanned, ' + report.feed_text.length + ' found)',
       report.feed_text_scanned > 0 && report.feed_text.length === 0);
