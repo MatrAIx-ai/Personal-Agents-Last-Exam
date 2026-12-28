@@ -572,7 +572,11 @@ route(/^\/plans\/([^/]+)$/, async ({params:[id]}) => {
         section('Covered reasons', h('ul', {class:'tick-list'}, rules.covered_reasons.map(r => h('li', {}, words(REASONS, r))))),
         section('Exclusions', h('ul', {}, [said('known_events'), said('sickness'), `${rules.addon.reasons.map(r => words(REASONS, r)).join(', ')}: covered only by Cancel for Any Reason.`,
           'Medical expenses, emergency evacuation, baggage loss and rental cars are not covered by these plans.'].filter(Boolean).map(t => h('li', {}, t)))),
-        section('Documents for a claim', link('#/claims/checklist', 'See the document checklist for each claim type')),
+        section('Documents for a claim', table('Documents for a claim', ['Claim type', 'Always needed', 'Needed for some reasons'],
+          Object.entries(rules.claim_types).map(([type, t]) => [words(CLAIM_TYPES, type),
+            h('ul', {}, [...t.required_documents.map(k => words(KINDS, k)), ...lineDocuments(rules, type)].map(x => h('li', {}, x))),
+            h('ul', {}, Object.entries(t.documents_by_reason).map(([reason, kinds]) => h('li', {}, words(REASONS, reason) + ': ' + kinds.map(k => words(KINDS, k)).join(', '))))]), ''),
+          link('#/claims/checklist', 'See the full document checklist', {class:'btn btn-link'})),
         section('Deadlines', h('ul', {}, [`Submit a claim within ${rules.claim_deadline_days} days after the incident.`,
           `Answer a request for information by the date it gives, within ${rules.info_response_days} days.`,
           `Appeal a decision once, within ${rules.appeal_days} days after it.`, `Cancel within ${rules.free_look_days} days after purchase for a full refund, before departure and before any claim.`]
@@ -643,7 +647,7 @@ route(/^\/alerts$/, async () => {
     h('section', {class:'container band'},
       h('h2', {class:'band-title'}, 'Current and past alerts'),
       sorted.length ? h('ul', {class:'alert-list'}, sorted.map(e => h('li', {class:'alert-row'},
-        h('div', {class:'alert-date'}, shortDate(localDate(e.known_at))),
+        h('div', {class:'alert-date'}, shortDate(localDate(e.known_at)), h('small', {}, clockText(e.known_at))),
         h('div', {class:'alert-main'}, link('#/alerts/' + encodeURIComponent(e.id), e.name, {class:'alert-title'}),
           h('p', {}, words(EVENT_KINDS, e.kind) + ' · ' + regions(e.regions))),
         link('#/alerts/' + encodeURIComponent(e.id), 'Read more', {class:'btn btn-link', 'aria-label':'Read more about ' + e.name}))))
