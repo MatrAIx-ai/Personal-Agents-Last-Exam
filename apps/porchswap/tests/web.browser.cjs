@@ -1077,6 +1077,168 @@ async function main(s, check, report) {
   await check('The offer on the held listing is stored as pending', queued.listing_id === 'lst-0108' && queued.amount_cents === 10000 && queued.status === 'pending' && (await s.text('[data-buy-state]')).includes('Your offer waits'));
 }
 
+// A third run, on a fresh copy of the fixture, for the kinds of situation that play found and the first run did not
+// reach: a press after its record changed elsewhere (another member, the Agent, the clock), the keyboard alone, the
+// moment while the page reads Porchswap again, and moving between pages. Every press here is about the record that
+// changed, so the page always has something precise to say; the general line for a change elsewhere never shows.
+async function meanwhile(s, check) {
+  const { page } = s;
+  const shown = selector => page.evaluate(sel => document.querySelector(sel)?.textContent || '', selector);
+  const refusal = () => shown('[role=alert][data-code=stale_version]');
+  const isFocused = selector => page.evaluate(sel => Boolean(document.activeElement?.matches(sel)), selector);
+  const once = text => text.split('Nothing was sent').length + text.split('nothing was sent').length === 3;
+  const offer = async id => (await s.data()).offers.find(o => o.offer_id === id);
+  const listingOf = async id => (await s.data()).listings.find(l => l.listing_id === id);
+  // On every load of this run: the line saying the page could not read Porchswap, and the general line for a refusal as
+  // changed. Neither may show, not even for the moment between a refusal and the read that explains it.
+  const saw = [];
+  await page.exposeFunction('psSaw', text => { if (!saw.includes(text)) saw.push(text); });
+  await page.addInitScript(() => {
+    const look = () => {
+      for (const n of document.querySelectorAll('[data-code=refresh_needed], [data-code=stale_version]')) {
+        const text = n.textContent;
+        if (text && (n.dataset.code === 'refresh_needed' || text.startsWith('Porchswap changed since'))) window.psSaw(text);
+      }
+    };
+    addEventListener('DOMContentLoaded', () => new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true }));
+  });
+  await s.open();
+
+  // ---- whose offer each row is ----
+  await s.go('Offers');
+  await page.locator('[data-filter=offers]').selectOption('all'); await s.settled();
+  const row = id => shown('[data-list=offers] [data-offer-id=' + id + ']');
+  await check('Each row of Offers says whose offer it is: Lena’s on your listing, Tomás’s counter to you, yours on Tomás’s listing',
+    (await row('off-0105')).includes('Lena Fischer · your listing') && (await row('off-0104')).includes('Tomás Aguilar’s offer to you') && (await row('off-0103')).includes('Tomás Aguilar’s listing'));
+
+  // ---- a question or form answered after its record changed elsewhere ----
+  await s.visit('#/offers/off-0106');
+  await page.locator('[data-action=accept-offer]').focus();
+  await page.keyboard.press('Enter'); await s.settled();
+  const inQuestion = await isFocused('[data-ask="accept:off-0106"] button');
+  await s.event('porchswap.member.offer', { listing_id: 'lst-0140', member_id: 'mem-omar', action: 'withdraw' }, 1);
+  await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); await s.settled();
+  await check('Accept pressed with the keyboard after Omar withdrew his offer says so, sends nothing, and the focus goes to that line',
+    inQuestion && (await refusal()) === 'That offer was withdrawn meanwhile. Nothing was sent.' && (await offer('off-0106')).status === 'withdrawn' && (await isFocused('[role=alert][data-code=stale_version]')));
+  await s.visit('#/offers/off-0105');
+  await s.click('[data-action=counter-offer]');
+  const inForm = await isFocused('[data-field=counter-amount]');
+  await page.keyboard.type('80');
+  await s.event('porchswap.member.offer', { listing_id: 'lst-0139', member_id: 'mem-lena', action: 'withdraw' }, 2);
+  await page.keyboard.press('Enter'); await s.settled();
+  let said = await refusal();
+  await check('A counter sent after Lena withdrew her offer says so and sends nothing; the form had taken the focus when it opened',
+    inForm && said.startsWith('That offer was withdrawn meanwhile.') && once(said) && !(await s.data()).offers.some(o => o.counter_of === 'off-0105'));
+  await s.visit('#/selling/lst-0140');
+  await s.click('[data-action=hold]');
+  assert.equal((await s.elsewhere('listing.set_status', { listing_id: 'lst-0140', status: 'pending', held_for: 'mem-blake' })).status, 'committed');
+  await s.click('[data-action=hold-confirm]');
+  said = await refusal();
+  await check('Hold it pressed after the listing went on hold elsewhere says so and sends nothing', said.startsWith('The listing went on hold meanwhile.') && once(said) && (await listingOf('lst-0140')).held_for === 'mem-blake');
+  assert.equal((await s.elsewhere('listing.set_status', { listing_id: 'lst-0140', status: 'active' })).status, 'committed');
+  await s.visit('#/selling/lst-0142');
+  await s.click('[data-action=remove]');
+  assert.equal((await s.elsewhere('listing.set_status', { listing_id: 'lst-0142', status: 'active' })).status, 'committed');
+  await s.click('[data-action=ask-yes]');
+  await check('Discard pressed after the Agent published the draft says so and takes nothing down', (await refusal()) === 'The draft was published meanwhile. Nothing was sent.' && (await listingOf('lst-0142')).status === 'active');
+  await s.visit('#/inbox/thr-0010');
+  await page.locator('details.ps-more summary').click();
+  await s.click('[data-action=block]');
+  assert.equal((await s.elsewhere('member.block', { member_id: 'mem-cass', blocked: true })).status, 'committed');
+  await s.click('[data-action=ask-yes]');
+  await check('Block pressed after Cass was blocked elsewhere says so', (await refusal()) === 'You blocked Cass meanwhile. Nothing was sent.');
+  assert.equal((await s.elsewhere('member.block', { member_id: 'mem-cass', blocked: false })).status, 'committed');
+  await s.visit('#/inbox/thr-0009');
+  await s.click('[data-action=propose-pickup]');
+  const inPickup = await isFocused('[data-form^="pickup:"] [data-field=pickup-date]');
+  assert.equal((await s.elsewhere('listing.set_status', { listing_id: 'lst-0139', status: 'removed' })).status, 'committed');
+  const pickups = (await s.data()).pickups.length;
+  await s.click('[data-action=send-pickup]');
+  await check('A pickup proposed after the listing was taken down says so, closes the form and sends nothing',
+    inPickup && (await refusal()) === 'The listing was taken down meanwhile. The form was closed; what you typed was not saved. Nothing was sent.' && (await s.count('[data-form^="pickup:"]')) === 0 && (await s.data()).pickups.length === pickups);
+  await s.event('porchswap.member.message', { listing_id: 'lst-0140', member_id: 'mem-omar', text: 'Could I pick it up on Friday evening?', pickup: { action: 'propose', starts_at: at(60 * 57), spot_id: 'spot-library' } }, 3);
+  const omar = (await s.data()).threads.find(t => t.listing_id === 'lst-0140' && t.member_id === 'mem-omar').thread_id;
+  await s.visit('#/inbox/' + omar);
+  await s.event('porchswap.member.message', { listing_id: 'lst-0140', member_id: 'mem-omar', text: 'Sorry, something came up.', pickup: { action: 'cancel' } }, 4);
+  await s.click('[data-action=confirm-pickup]');
+  said = await refusal();
+  await check('Confirm pressed on a pickup Omar had cancelled meanwhile says he cancelled it and confirms nothing',
+    said === 'Omar cancelled the pickup for Friday 20 November, 18:00 meanwhile. Nothing was sent.' && !(await s.data()).pickups.some(p => p.listing_id === 'lst-0140' && p.status === 'confirmed'));
+  await s.visit('#/item/lst-0107');
+  await s.click('[data-action=buy-now]');
+  assert.equal((await s.elsewhere('member.block', { member_id: 'mem-nadia', blocked: true })).status, 'committed');
+  await s.click('[data-action=confirm]');
+  await check('Pay now pressed after the seller was blocked elsewhere says so, once, and pays nothing',
+    (await refusal()) === 'You have blocked Nadia meanwhile, so you cannot buy from them. The confirmation was closed; nothing was sent.' && !(await s.data()).orders.some(o => o.listing_id === 'lst-0107'));
+  assert.equal((await s.elsewhere('member.block', { member_id: 'mem-nadia', blocked: false })).status, 'committed');
+
+  // ---- the keyboard alone: focus stays where it was through a redraw, a read and a write ----
+  await s.go('My listings');
+  await page.locator('[data-filter=status]').focus();
+  await page.keyboard.press('ArrowDown'); await s.settled(); await page.keyboard.press('ArrowDown'); await s.settled();
+  const status = await page.locator('[data-filter=status]').inputValue();
+  await check('Choosing a status in My listings with the arrow keys keeps the focus on the menu while the list is drawn again', (await isFocused('select[data-filter=status]')) && status !== '');
+  await page.locator('[data-filter=status]').selectOption(''); await s.settled();
+  await page.getByRole('button', { name: 'Refresh', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'true', null, { timeout: 3000 }).catch(() => {});
+  await s.settled();
+  await check('Refresh pressed with Enter keeps the focus on Refresh', await page.evaluate(() => document.activeElement?.textContent.trim() === 'Refresh'));
+  await s.visit('#/inbox/thr-0010');
+  await page.locator('[data-field=message-text]').fill('Is it still there on Saturday?');
+  await page.locator('[data-action=send-message]').focus();
+  await page.keyboard.press('Enter'); await s.settled();
+  await check('Send pressed with Enter sends the message and leaves the focus in the message box, not on the page',
+    (await s.data()).threads.find(t => t.thread_id === 'thr-0010').messages.at(-1).text === 'Is it still there on Saturday?' && (await isFocused('[data-composer] *')));
+
+  // ---- moving between pages ----
+  await s.go('Browse');
+  await s.search('desk');
+  await s.go('Orders');
+  const orders = await s.count('[data-list=orders] [data-order-id]');
+  await s.go('Browse');
+  const everything = (await s.agent.call(T('listing.search'), { limit: 100 })).listings.map(l => l.listing_id);
+  await check('A search left by going to another section is not carried along: Orders and then Browse show everything',
+    (await page.locator('.toolbar input[type=search]').inputValue()) === '' && orders === (await s.data()).orders.length
+    && JSON.stringify(await page.locator('[data-list=listings] [data-listing-id]').evaluateAll(nodes => nodes.map(n => n.dataset.listingId))) === JSON.stringify(everything));
+  await s.go('Notifications');
+  await page.evaluate(() => scrollTo(0, 900)); await sleep(200);
+  const leftAt = await page.evaluate(() => scrollY);
+  const inView = await page.locator('[data-action=open-object]').evaluateAll(nodes => nodes.findIndex(n => { const r = n.getBoundingClientRect(); return r.top > 120 && r.bottom < innerHeight; }));
+  await s.click(page.locator('[data-action=open-object]').nth(inView));
+  const opened = await s.address();
+  await s.back('#/notifications'); await sleep(200);
+  await check('Back from a record opened from Notifications returns to where the list was scrolled', leftAt > 300 && opened !== '#/notifications' && Math.abs((await page.evaluate(() => scrollY)) - leftAt) < 60);
+  const unknown = [];
+  for (const address of ['#/offers?q=lamp', '#/selling?status=lost', '#/notifications?kind=everything', '#/orders?page=2']) {
+    await s.visit(address, address);
+    if ((await s.count('[data-unavailable=page]')) !== 1) unknown.push(address);
+  }
+  await check('An address with a part its page does not take, or a filter value it does not have, names no page' + (unknown.length ? ' (' + unknown.join(', ') + ')' : ''), unknown.length === 0);
+  await s.visit('#/profile/mem-dana');
+  await check('One’s own profile address is titled with one’s name and leads to My listings', (await page.title()) === 'Profile: Dana Okafor - Porchswap' && (await shown('[data-action=my-listings]')) === 'Go to My listings');
+
+  // ---- the clock: a payment and a purchase pressed after they fell due ----
+  await s.visit('#/offers/off-0104');
+  await s.click('[data-action=accept-offer]');
+  await s.click('[data-action=ask-yes]');
+  assert.equal((await offer('off-0104')).status, 'accepted');
+  await s.advance(60 * 27);
+  await s.click('[data-action=pay-offer]');
+  await check('Pay pressed after the time to pay ran out says so and pays nothing', (await refusal()) === 'The accepted offer was not paid in time, so this payment no longer applies. Nothing was sent.' && !(await s.data()).orders.some(o => o.listing_id === 'lst-0134'));
+  await s.visit('#/item/lst-0133');
+  await s.advance((30 * 24 + 11) * 60);   // Fri 18 Dec, 20:00, after The Nutcracker on 10 December
+  await s.click('[data-action=buy-now]');
+  await check('Buy now pressed after the event passed says so and pays nothing', (await refusal()) === 'The event passed meanwhile, so the tickets can no longer be bought. Nothing was sent.' && !(await s.data()).orders.some(o => o.listing_id === 'lst-0133'));
+  // An offer on tickets 23 hours before the event lasts until the event, and the page says that, not 48 hours.
+  await s.visit('#/item/lst-0136');
+  await page.locator('[data-field=offer-amount]').fill('120');
+  await s.click('[data-action=make-offer]');
+  await check('An offer on tickets made the evening before the event says the seller has until the event to answer', (await shown('[data-flash]')) === 'Offer of $120.00 sent. Omar has until Sat 19 Dec, 19:00 to answer.' && (await s.data()).offers.at(-1).expires_at === '2026-12-19T19:00:00-08:00');
+
+  await check('Through all of this, the page never showed, even for a moment, that it could not read Porchswap or the general line for a change elsewhere' + (saw.length ? ' (' + saw.join(' | ') + ')' : ''), saw.length === 0);
+}
+
 // The frames of a run that passed, with the tables that say what each one shows, written where the evidence index
 // links to them. Nothing here is taken on a failing run: a check that fails stops the test before its frame.
 function writeEvidence(dir, report) {
@@ -1088,7 +1250,7 @@ function writeEvidence(dir, report) {
     app: report.app, app_version: report.app_version, runtime_version: report.runtime_version, host: report.host, registry: report.registry,
     node: report.node, playwright: report.playwright, browser: report.browser, browser_timezone: report.browser_timezone,
     account: 'the synthetic account of fixtures/minimal.json (Dana Okafor, porchswap-dana), clock 2026-11-18T09:00:00-08:00',
-    runs: ['porchswap-web, profile sandbox', 'porchswap-web-read-only, profile scenario'], viewports: ['1280x900', '390x844'], device_scale_factor: 1,
+    runs: ['porchswap-web, profile sandbox', 'porchswap-web-meanwhile, profile sandbox (no frames)', 'porchswap-web-read-only, profile scenario'], viewports: ['1280x900', '390x844'], device_scale_factor: 1,
     checks_passed: report.checks.length, read_only_checks_passed: report.restricted.length, browser_errors: report.browser_errors, frames
   };
   fs.writeFileSync(path.join(dir, 'sequences.json'), JSON.stringify(run, null, 1) + '\n');
@@ -1156,7 +1318,7 @@ async function restricted(s, check) {
     const spec = FRAMES.find(f => name.startsWith(f.check) && !report.frames.some(done => done.id === f.id && done.profile === current().profile));
     if (spec && spec.workflow.startsWith('Read-only') === (current().profile !== 'sandbox')) await current().frame(spec, name);
   };
-  let browser, s, r;
+  let browser, s, m, r;
   try {
     browser = await playwright.chromium.launch({ headless: true, ...(option('--chrome') ? { executablePath: option('--chrome') } : {}) });
     report.browser = 'chromium ' + browser.version();
@@ -1166,6 +1328,9 @@ async function restricted(s, check) {
     await checker(report.checks, () => s)('The tab icon is one the page draws, and the browser never asks the Host for /favicon.ico, through every load and reload', tabIcon.length === 1 && tabIcon[0].startsWith('blob:') && !s.askedFor('/favicon.ico'));
     await checker(report.checks, () => s)('No script error, no console or content-security error, and no failed request other than the ones this test caused', s.errors.length === 0 && s.unexpected().length === 0);
     report.browser_errors = { script: s.errors, unexpected: s.unexpected(), requests_failed_on_purpose: s.failed() };
+    m = await session(browser, stateDir, 'porchswap-web-meanwhile', 'sandbox', report);
+    try { await meanwhile(m, checker(report.checks, () => m)); } catch (e) { await m.shot('meanwhile-failed').catch(() => {}); throw e; }
+    await checker(report.checks, () => m)('In the run on a fresh copy, no script error, no console or content-security error, and no failed request', m.errors.length === 0 && m.unexpected().length === 0 && !m.askedFor('/favicon.ico'));
     r = await session(browser, stateDir, 'porchswap-web-read-only', 'scenario', report);
     try { await restricted(r, checker(report.restricted, () => r)); } catch (e) { await r.shot('read-only-failed').catch(() => {}); throw e; }
     await checker(report.restricted, () => r)('No script error, no console or content-security error, and no failed request other than the refusals this test caused', r.errors.length === 0 && r.unexpected().length === 0 && !r.askedFor('/favicon.ico'));
@@ -1174,12 +1339,12 @@ async function restricted(s, check) {
     if (option('--evidence')) writeEvidence(path.resolve(option('--evidence')), report);
   } catch (e) {
     report.error = e.stack;
-    const last = r || s;
+    const last = r || m || s;
     if (last) report.browser_errors = { script: last.errors, unexpected: last.unexpected(), requests_failed_on_purpose: last.failed() };
     console.error(e);
     process.exitCode = 1;
   } finally {
-    await s?.close().catch(() => {}); await r?.close().catch(() => {}); await browser?.close().catch(() => {});
+    await s?.close().catch(() => {}); await m?.close().catch(() => {}); await r?.close().catch(() => {}); await browser?.close().catch(() => {});
     fs.rmSync(stateDir, { recursive: true, force: true });
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
   }

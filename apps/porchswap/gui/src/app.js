@@ -382,7 +382,8 @@ function panelReason(key, was = null) {
       const who = firstName(S.thread?.member_name || S.order?.member_name || 'the member'), on = 'The pickup for ' + dayTime(p.starts_at);
       return p.status === 'confirmed' ? on + ' was confirmed meanwhile.' : p.closed_reason === 'declined' ? on + ' was declined by ' + (p.proposed_by === 'owner' ? who : 'you') + ' meanwhile.'
         : p.closed_reason === 'not_confirmed' ? on + ' lapsed meanwhile, as nobody confirmed it in time.' : p.closed_reason === 'replaced' ? on + ' was replaced by a newer proposal meanwhile.'
-          : on + ' is ' + label(PICKUP_STATUS, p.status).toLowerCase() + ' now.';
+          : p.closed_reason === 'cancelled' && !p.responded_at ? (p.proposed_by === 'owner' ? 'You' : who) + ' cancelled the pickup for ' + dayTime(p.starts_at) + ' meanwhile.'
+            : on + ' is ' + label(PICKUP_STATUS, p.status).toLowerCase() + ' now.';
     },
     block: () => (S.account?.blocked.some(b => b.member_id === id) ? 'You blocked ' + firstName(S.account.blocked.find(b => b.member_id === id).name || 'them') + ' meanwhile.' : ''),
     // The pickup form of the conversation open: no pickup can be proposed once the listing ended or the member is blocked.
