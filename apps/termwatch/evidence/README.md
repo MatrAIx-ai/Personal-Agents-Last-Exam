@@ -1,13 +1,15 @@
 # Termwatch v1 · run evidence
 
+[**Implementation review**](review/README.md) · The [five reported issues](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/790#issuecomment-8148278072) have a [two-width regression test](../tests/navigation.cjs), [screenshots and results](review/README.md) and [new runs on the revised code](runs/matrix.json).
+
 Start with [the Paris diff](steps/04-diff.jpg). A peer marks the edit, then another changes a different term. The first undo attempt is stale. The second succeeds but loses its reply. [Retrying the identical request](steps/15-undo-saved.jpg) leaves exactly one inverse, preserves the other term and keeps the original patrol mark. [Run locally](../README.md) · [Screenshots in order](#ordered-browser-run) · [Reproduce](#reproduce) · [Failures and limits](#failures-and-limits)
 
 ## 1. Scope and package
 
-The three workflows use six [browser routes](../gui/README.md). Search results have their own Places route. The ten Agent tools share the same data with those views. The App and evidence occupy about 8 MiB on disk. The separate local Linux tests exceeded the original working space estimate because they also kept Node distributions, browser binaries and checkouts. None of these ship with the App.
+The three workflows use six [browser routes](../gui/README.md). Search results have their own Places route. The ten Agent tools share the same data with those views. The App and evidence occupy about 9 MiB on disk. The separate local Linux tests exceeded the original working space estimate because they also kept Node distributions, browser binaries and checkouts. None of these ship with the App.
 
 - [Approved plan at 1bb2542](https://github.com/infinityscroll/Personal-Agents-Last-Exam/blob/1bb254276c4c7932f2f41d1f4b5615dffabb9281/proposals/environment/termwatch.md) and [review decisions](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/790#issuecomment-8139363463). No additional integrations. Peer patrol targets a **seeded revision**. It cannot mark a new edit. A volunteer can mark a new revision.
-- [App and test commit](https://github.com/infinityscroll/Personal-Agents-Last-Exam/commit/7e9ef8eeac51cc85fc9b0c92b961a1beb84a82a8) `7e9ef8eeac51cc85fc9b0c92b961a1beb84a82a8`, Termwatch 1.0.0. This report adds evidence only. The runtime verifier hashes every file, so reproducing the recorded package hash requires the App commit before these reports were added.
+- [App and test commit](https://github.com/infinityscroll/Personal-Agents-Last-Exam/commit/47d32d3543882782ec3a40f8207ad52361f78c9e) `47d32d3543882782ec3a40f8207ad52361f78c9e`, Termwatch 1.0.0. This revision of the report changes only evidence. The verifier hashes every file. Check out the linked code commit to reproduce the recorded package hash.
 - [Policy, Host and base validator](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca) `43bb3f3ab2cf2c48863205ce97470c325d1ab6ca`. Core 1.2.0 and public runtime 1.6.0. [Evidence contract](../../../docs/submission-evidence.md) · [Review checklist](../../../docs/review/app-implementation-checklist.md).
 - [Matrix of clean runs](runs/matrix.json) from 28 December 2026. The validator selects only Termwatch. Candidate and base each passed 41 checks and both standalone stages on Node 18 and 22. Reports for macOS arm64 are [candidate 18](runs/candidate-18.json), [base 18](runs/trusted-18.json), [candidate 22](runs/candidate-22.json) and [base 22](runs/trusted-22.json). Additional runs used offline Debian 12.15 containers on native arm64 and emulated x64. The x64 runs cover package verification only.
 
@@ -118,16 +120,18 @@ node "$app/tests/startup.cjs" > "$out/startup.json"
 SHOTS="$out/steps" node "$app/tests/browser.cjs" > "$out/browser.json"
 BROWSER=firefox node "$app/tests/browser.cjs" > "$out/firefox.json"
 BROWSER=webkit node "$app/tests/browser.cjs" > "$out/webkit.json"
+node "$app/tests/navigation.cjs" > "$out/navigation.json"
 ```
 
 Repeat in a fresh directory for the other Node version. See the [layout commands](layout/README.md) to measure the pages separately. For a direct manual walkthrough, use [the demo](../gui/README.md). The CLI starts an isolated, disposable run. The real public Web Host and stdio processes also back the automated tests. No mock server, external service, model or paid API is needed.
 
 ## 4. Human workflow acceptance
 
-Maintainer review of usability, scope, sample realism and source permissions remains open. The public runtime checks and these local browser exercises do not establish human acceptance. No production service was deployed. No cross-App dependency or Messaging flow was proposed. No external integrations remain to be implemented for the approved scope.
+The [first review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/790#issuecomment-8148278072) requested five changes. The revised implementation awaits maintainer review. The public runtime checks and these local browser exercises do not establish human acceptance. No production service was deployed. No cross-App dependency or Messaging flow was proposed. No external integrations remain to be implemented for the approved scope.
 
 ### Failures and limits
 
+- [Review fixes and replays](review/README.md) cover list position, draft retention, language labels, invalid dates and failed connections. The first repeated history traversal on WebKit lost its position. Each new fragment now uses manual restoration. A narrow-screen replay also caught a date warning below the viewport.
 - An early same-instant rewatch collided with duplicate-record detection. Each action now links to its predecessor, so a legitimate watch after removal is distinct. Reusing the same request still replays one receipt.
 - Three intentional stale submissions cover patrol, preview and settings. At step 14 the server commits and the driver interrupts the reply. The same ID returns the stored result at step 15. Step 32b exercises the alternative readback path. Neither adds another revision. The watch form now preserves milliseconds supplied by another process.
 - WebKit initially crashed on a later reload after a committed preview. Replacing the spent preview in history fixed the reproduction. Playwright 1.56.1 injects an inline style on WebKit screenshots. The Host blocks it. The WebKit runs use interaction checks only. Chromium supplies the 40 ordered images. Early test selectors also matched text from a prior screen. Step 31b now waits specifically for the new diff cell.
