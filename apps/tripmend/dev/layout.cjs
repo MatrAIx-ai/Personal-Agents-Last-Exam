@@ -1,5 +1,5 @@
 'use strict';
-// Measures Tripmend's ten scored layout pairs with the gui-layout-compare skill.
+// Measures Tripmend's nine scored layout pairs with the gui-layout-compare skill.
 //
 //   node apps/tripmend/dev/layout.cjs candidate             measure Tripmend's pages into evidence/layout/candidate.json
 //   node apps/tripmend/dev/layout.cjs reference DIR         measure the saved Allianz pages in DIR into evidence/layout/reference.json
@@ -28,9 +28,10 @@ const PAIRS = [
   ['alerts', '/alerts', 'alerts.mhtml'],
   ['alert', '/alerts/<newest>', 'alert.mhtml'],
   ['claims', '/claims', 'claims.mhtml'],
-  ['checklist', '/claims/checklist', 'checklist.mhtml'],
-  ['claim_start', '/claims/new', 'claim-lookup.mhtml']
+  ['checklist', '/claims/checklist', 'checklist.mhtml']
 ];
+// claim_start, the claim tool's first step, is not applicable: neither of its first screens has the twelve pieces of
+// text the measure needs, so the author recorded the pair as N/A on 28 December 2026 and it is left out of both lists.
 // Asynchronous, because the Host that serves Tripmend's pages runs in this same process.
 function run(args) {
   return new Promise((resolve, reject) => spawn(python, args, {cwd:root, stdio:'inherit'})

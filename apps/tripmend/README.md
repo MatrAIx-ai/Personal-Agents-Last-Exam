@@ -17,7 +17,7 @@ Built and tested against the approved plan:
 
 Not yet complete for version 1:
 
-- **Two reference captures, and so a complete layout run.** Eight of the ten Allianz pages are saved and measured; seven pairs score an average of 0.82 against a pass mark of 0.50. The quote results and traveler information pages wait for the author to save them by hand, because Allianz's site refused them to an automated browser. The claim tool's first step cannot be scored by the measure, because it has too little text. [evidence/layout/README.md](evidence/layout/README.md) gives every pair and its score.
+- **Two reference captures, and so a complete layout run.** Seven of the nine scored pairs are measured and average 0.82 against a pass mark of 0.50. The quote results and traveler information pages wait for the author to save them by hand, because Allianz's site refused them to an automated browser. The claim tool's first step has too little text for the measure, so the author recorded that pair as not applicable. [evidence/layout/README.md](evidence/layout/README.md) gives every pair and its score.
 
 One question stays with the reviewer. Reading stored document bytes through the real runtime needs the resource-access registration that the plan proposes at `runtime/registrations/tripmend.json`. This package does not add it, because an Infra maintainer decides on it. Until then the real Core answers `tripmend.claim.document.get` and `tripmend.policy.document.get` with `not_available` for a stored file, and the tests and the pages show that answer.
 
@@ -55,7 +55,7 @@ From the repository root:
 ```sh
 npm run contracts:check
 npm run app:verify -- --app apps/tripmend --output .artifacts/tripmend-verify.json
-node apps/tripmend/dev/layout.cjs candidate      # measures the ten scored layout pairs on Tripmend's side
+node apps/tripmend/dev/layout.cjs candidate      # measures the nine scored layout pairs on Tripmend's side
 ```
 
 `registry.local.json` lets the package start on its own, without a change to the root `apps.registry.json`. Open the Infra connection first and then the Agent connection, with the same run and state directory:
