@@ -91,7 +91,7 @@ after fonts were ready and the page had settled.
 
 **PaleAir** (`candidate.json`, pictures in `shots-app/`, run details in `candidate-run.json`)
 
-- App commit `3a1448fd9871` (PaleAir 1.0.0), the public Host `runtime/web/server.cjs`
+- App commit `a2176b3f2b0d` (PaleAir 1.0.0), the public Host `runtime/web/server.cjs`
   (runtime 1.6.0), Playwright Chromium 141.0.7390.37 headless, a 1512 × 772 window,
   1200 ms settle, Node v22.24.0.
 - **Run:** a fresh synthetic run `layout-compare` on the fixture at Mon, Feb 15,

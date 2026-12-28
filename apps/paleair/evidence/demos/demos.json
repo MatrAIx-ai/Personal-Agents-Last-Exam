@@ -1,11 +1,11 @@
 {
   "schema": "paleair.gui-demos.v1",
-  "captured_at": "2026-12-27T08:22:43.173Z",
-  "duration_seconds": 43,
+  "captured_at": "2026-12-28T03:04:45.221Z",
+  "duration_seconds": 44,
   "app": {
     "id": "paleair",
     "version": "1.0.0",
-    "commit": "3a1448fd9871e98a4cbf639376574268f773bbb5",
+    "commit": "a2176b3f2b0d7c2e2c6bf545dc7101dc31748ae5",
     "uncommitted_changes": false
   },
   "host": "runtime/web/server.cjs",
@@ -251,32 +251,11 @@
       "n": 5,
       "file": "w1-05-nonstop.jpg",
       "kind": "main",
-      "action": "Set \"Stops\" to \"Nonstop only\".",
-      "expected": "Only the nonstops: 4 of 9 itineraries shown (PA214, PA216, PA218, PA220), still in order of departure.",
-      "observed": "Address has stops=nonstop. 4 of 9 itineraries shown: PA214, PA216, PA218, PA220, each marked \"Nonstop\".",
+      "action": "Change To to Stonebay without choosing Update, then set Stops to Nonstop only.",
+      "expected": "Stonebay stays in the form. Only the original search’s nonstops remain, 4 of 9 itineraries shown (PA214, PA216, PA218, PA220), still in order of departure.",
+      "observed": "To still shows Stonebay. The address keeps to=PNR and adds stops=nonstop. 4 of 9 itineraries shown: PA214, PA216, PA218, PA220, each marked \"Nonstop\".",
       "page": "/flights?from=HBC&to=PNR&depart=2027-02-22&travelers=1&stops=nonstop",
-      "mcp_calls": [
-        {
-          "tool": "paleair.airports.list",
-          "status": "ok"
-        },
-        {
-          "tool": "paleair.travelers.list",
-          "status": "ok"
-        },
-        {
-          "tool": "paleair.flights.search",
-          "status": "ok"
-        },
-        {
-          "tool": "paleair.policies.get",
-          "status": "ok"
-        },
-        {
-          "tool": "paleair.flights.search",
-          "status": "ok"
-        }
-      ],
+      "mcp_calls": [],
       "agent_infra_writes": [],
       "version_before": "1.9",
       "version_after": "1.9",
@@ -1390,10 +1369,6 @@
       "page": "/trips/trip-K9G6UP/change",
       "mcp_calls": [
         {
-          "tool": "paleair.flights.search",
-          "status": "ok"
-        },
-        {
           "tool": "paleair.changes.confirm",
           "status": "committed"
         }
@@ -2267,31 +2242,6 @@
       "status": "ok"
     },
     {
-      "step": "w1-05",
-      "tool": "paleair.airports.list",
-      "status": "ok"
-    },
-    {
-      "step": "w1-05",
-      "tool": "paleair.travelers.list",
-      "status": "ok"
-    },
-    {
-      "step": "w1-05",
-      "tool": "paleair.flights.search",
-      "status": "ok"
-    },
-    {
-      "step": "w1-05",
-      "tool": "paleair.policies.get",
-      "status": "ok"
-    },
-    {
-      "step": "w1-05",
-      "tool": "paleair.flights.search",
-      "status": "ok"
-    },
-    {
       "step": "w1-06",
       "tool": "paleair.flights.search",
       "status": "ok"
@@ -2857,7 +2807,7 @@
       "status": "ok"
     },
     {
-      "step": "w4-08",
+      "step": "after w4-07",
       "tool": "paleair.flights.search",
       "status": "ok"
     },
