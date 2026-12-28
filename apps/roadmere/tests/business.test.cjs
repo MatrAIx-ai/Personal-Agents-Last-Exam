@@ -364,5 +364,56 @@ test('optional diagnostics cannot change business results', () => {
   assert.ok(a.logs.some(l => l.step === 'roadmere.reservation_created'));
 });
 
+test('brand check: the reference brand appears only in the README notice, source records and evidence; no dash characters in any package text', () => {
+  const brand = [new RegExp('her' + 'tz', 'i'), new RegExp('WAS' + 'X10'), new RegExp('Gold ' + 'Plus', 'i'), new RegExp('Never' + 'Lost', 'i')];
+  const hits = [];
+  (function walk(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name), rel = path.relative(ROOT, p).split(path.sep).join('/');
+      if (e.isDirectory()) { if (e.name !== 'node_modules') walk(p); continue; }
+      if (/\.(png|jpe?g)$/.test(e.name) || rel === 'dataset/history.json') continue;
+      // The README names the reference site once with the trademark notice; evidence may name the site it was compared with;
+      // contribution/dataset.json is checked below; this file holds the brand patterns.
+      const brandFree = !rel.startsWith('evidence/') && !['README.md', 'contribution/dataset.json', 'tests/business.test.cjs'].includes(rel);
+      const lines = fs.readFileSync(p, 'utf8').replace(/"source_page": ?"[^"]*"/g, '"source_page":""').split('\n');
+      lines.forEach((line, i) => {
+        if (brandFree && brand.some(b => b.test(line))) hits.push(rel + ':' + (i + 1));
+        if (/[\u2013\u2014]/.test(line)) hits.push(rel + ':' + (i + 1) + ' dash');
+      });
+    }
+  })(ROOT);
+  assert.deepEqual(hits, []);
+  const dataset = require('../contribution/dataset.json');
+  assert.match(dataset.transformations[0], /^Brand mapping/);
+});
+
+test('coverage report is current: 242 real rows on 22 dates, 7,689 derived rows on 699 dates, and the gaps Dec 1 to 8 and Dec 31, 2026', () => {
+  const r = runScript('coverage.cjs', '--check');
+  assert.equal(r.status, 0, r.stderr);
+  const report = JSON.parse(fs.readFileSync(path.join(ROOT, 'evidence/coverage.json'), 'utf8'));
+  assert.equal(report.window.time_zone, 'America/New_York');
+  assert.deepEqual([report.totals.real.class_day_rows, report.totals.real.distinct_dates, report.totals.real.pay_now_totals + report.totals.real.pay_later_totals], [242, 22, 482]);
+  assert.deepEqual([report.totals.synthetic.class_day_rows, report.totals.synthetic.distinct_dates], [HIST.length, 699]);
+  assert.equal(report.months.length, 24);
+  assert.ok(report.months.every(m => m.real.class_day_rows + m.synthetic.class_day_rows > 0));
+  assert.deepEqual(report.gaps.map(g => g.dates), [['2026-12-01 to 2026-12-08'], ['2026-12-31'], []]);
+});
+
+test('web pages: declared on the shared Web Host and calling only the App MCP tools', () => {
+  const gui = require('../contribution/gui.json');
+  const web = gui.extensions.find(e => e.namespace === 'pale.web').data;
+  for (const f of [web.page, web.controller, web.style, web.icon, gui.renderer_ref]) assert.ok(fs.existsSync(path.join(ROOT, f)), f);
+  const code = fs.readFileSync(path.join(ROOT, web.controller), 'utf8');
+  const used = [...new Set([...code.matchAll(/T\('([a-z_.]+)'\)/g)].map(m => 'roadmere.' + m[1]))];
+  const names = new Set(require('../tools.json').map(t => t.name));
+  assert.deepEqual(used.filter(n => !names.has(n)), []);
+  assert.equal(used.length, names.size, 'every tool has a page');
+  assert.ok(!/fetch\((?!url)/.test(code) && !/https?:\/\//.test(code), 'no request other than the Host API');
+  assert.ok(!/provenance|data_source|synthetic|coverage/.test(code.replace(/^\s*\/\/.*$/gm, '')), 'no data source label on pages');
+  assert.ok(code.includes("'Photo not included'"), 'missing photographs are stated');
+  for (const r of gui.routes) assert.ok(r.path === '/#/' || code.includes("'#/" + r.path.slice(3)), r.path);
+  assert.deepEqual(gui.routes.map(r => r.path), ['/#/', '/#/results', '/#/quote', '/#/checkout', '/#/confirmation', '/#/manage', '/#/manage/modify', '/#/manage/cancel', '/#/account']);
+});
+
 require('./writes.cases.cjs');
 require('./events.cases.cjs');

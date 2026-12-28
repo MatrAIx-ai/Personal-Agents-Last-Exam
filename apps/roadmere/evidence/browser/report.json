@@ -1,0 +1,165 @@
+{
+  "app": "roadmere",
+  "passed": true,
+  "viewport": "1440 x 900, phone 390 x 844",
+  "seed": "fixtures/seed-frequent.json at 2026-12-01T09:00:00-05:00",
+  "checks": [
+    "Home shows the search form at Washington DC Union Station",
+    "Favicon is declared and served",
+    "Logo image loads",
+    "Missing photograph is stated, not drawn",
+    "Every navigation entry is visible: Book a Car, My Reservations, Roadmere Rewards",
+    "Driver's age is filled from the account holder's date of birth",
+    "Home: no internal ids, field keys, raw dates or data labels on the page",
+    "Search opens the results page for Dec 18 to 21",
+    "Results list 11 car classes, each with \"Photo not included\"",
+    "Medium Sedan shows Pay Now $59/day, $200.02 and Pay Later $63/day, $213.46 (the crawled 3-day totals)",
+    "Results: no internal ids, field keys, raw dates or data labels on the page",
+    "Vehicle type filter Trucks shows the Standard Pickup only",
+    "Sort by price puts the Standard Pickup ($183.05 Pay Now) first",
+    "Results page is scrolled down before navigating",
+    "Navigation scrolls to the top",
+    "Quote shows the itemized Pay Later total $213.46 with the $1.59 fee and 12% tax",
+    "Adding GPS Navigation adds $51.00 and the total becomes $270.58",
+    "Quote: no internal ids, field keys, raw dates or data labels on the page",
+    "Checkout fills the driver from the account holder",
+    "Typed license number is kept after opening My Reservations and pressing Back",
+    "Booking without a card gives a visible error and changes nothing",
+    "Checkout: no internal ids, field keys, raw dates or data labels on the page",
+    "Double press on Book Now makes one reservation",
+    "Pay Later ICAR with GPS: $270.58 due at the counter, nothing prepaid",
+    "Confirmation page shows the confirmation number and a visible message",
+    "Confirmation: no internal ids, field keys, raw dates or data labels on the page",
+    "Reload keeps the confirmation page",
+    "Back returns to checkout",
+    "Forward returns to the confirmation",
+    "Standard 5 Passenger 2WD SUV on Dec 22 says Pay Now is not offered, with no Pay Now link",
+    "7 Passenger Std 2WD SUV on Dec 22 says Pay Now is not offered, with no Pay Now link",
+    "Quote for Pay Now shows the prepaid amount",
+    "Double press books one Pay Now reservation, prepaid in full ($328.67)",
+    "My Reservations lists both new reservations as upcoming",
+    "Past rentals list the 20 completed rentals",
+    "Lookup with a wrong last name says so",
+    "Lookup with the right last name shows the reservation",
+    "My Reservations: no internal ids, field keys, raw dates or data labels on the page",
+    "Reviewing unchanged details says there is nothing to change",
+    "Modify preview shows the current and the new total, due at the counter",
+    "Modify: no internal ids, field keys, raw dates or data labels on the page",
+    "Double press on Confirm Changes makes one change under the same code",
+    "The change message is visible",
+    "After the rate change event, Medium Sedan on Dec 26 shows $250.00 and $265.00",
+    "Cancel preview: $328.67 prepaid, $100.00 fee, $228.67 back to the card",
+    "Cancel: no internal ids, field keys, raw dates or data labels on the page",
+    "Double press on Cancel Reservation cancels once with the $100.00 fee",
+    "Cancellation message is visible",
+    "A cancelled reservation cannot be modified and offers no form",
+    "Stale page write is refused and explained",
+    "After Refresh the typed phone number and card number are still there",
+    "After Refresh the booking goes through once",
+    "The reservation made over MCP shows in My Reservations",
+    "The closure shows on the reservation inside it, with the fee-free cancel",
+    "The vehicle swap shows on the reservation as an upgrade at no extra cost",
+    "My Reservations after events: no internal ids, field keys, raw dates or data labels on the page",
+    "Search inside the closure says the location is closed and lists no cars",
+    "Cancel preview inside the closure waives the $100.00 fee",
+    "Double press cancels the closed-location reservation once with no fee",
+    "A five-digit year gives a readable message and keeps the search form",
+    "A driver under 20 gets a readable message and stays on the search page",
+    "A date with no rates says no vehicles are available",
+    "A Pay Now quote where Pay Now is not offered explains it in plain words",
+    "Account shows the points balance",
+    "Points activity lists every ledger entry with plain labels",
+    "Account: no internal ids, field keys, raw dates or data labels on the page",
+    "Phone width #/: no horizontal scroll",
+    "Phone width #/results: no horizontal scroll",
+    "Phone width #/quote: no horizontal scroll",
+    "Phone width #/checkout: no horizontal scroll",
+    "Phone width #/manage: no horizontal scroll",
+    "Phone width #/manage/modify: no horizontal scroll",
+    "Phone width #/account: no horizontal scroll",
+    "Table cells break only between words",
+    "No page errors",
+    "No request leaves the local Host",
+    "The page never loads the dataset files"
+  ],
+  "sequences": [
+    {
+      "workflow": "search to booking, Pay Later with an extra",
+      "start": "Home, frequent renter",
+      "action": "Dates Dec 18 to 21, View Vehicles, Pay Later on Medium Sedan, add GPS Navigation, Continue to Checkout, enter a card, double-click Book Now",
+      "result": "Confirmation W868256589: $270.58 due at the counter"
+    },
+    {
+      "workflow": "Pay Now not offered",
+      "start": "Results Dec 22 to 25, SUVs",
+      "action": "Look for Pay Now on the two 2WD SUV classes",
+      "result": "Pay Now is not offered for these dates; Pay Later only"
+    },
+    {
+      "workflow": "search to booking, Pay Now",
+      "start": "Results Dec 22 to 25, SUVs",
+      "action": "Pay Now on Midsize SUV 2WD, Continue to Checkout, enter a card, double-click Book Now",
+      "result": "Confirmation G361689632: $328.67 paid by card"
+    },
+    {
+      "workflow": "find a reservation (wrong last name)",
+      "start": "My Reservations",
+      "action": "Enter W868256589 and Nobody, Find Reservation",
+      "result": "No reservation matches that confirmation number and last name."
+    },
+    {
+      "workflow": "find a reservation",
+      "start": "My Reservations",
+      "action": "Enter w868256589 and hale, double-click Find Reservation",
+      "result": "The reservation W868256589"
+    },
+    {
+      "workflow": "modify",
+      "start": "Modify page for W868256589",
+      "action": "Return date Dec 22, Review Changes, double-click Confirm Changes",
+      "result": "Reservation W868256589 changed. $360.18 is due at the counter."
+    },
+    {
+      "workflow": "rate change shown in search",
+      "start": "Results Dec 26, after a rate change event",
+      "action": "Read the Medium Sedan prices",
+      "result": "$250.00 Pay Now, $265.00 Pay Later"
+    },
+    {
+      "workflow": "cancel Pay Now",
+      "start": "Cancel page for G361689632 on Dec 3",
+      "action": "Double-click Cancel Reservation",
+      "result": "Reservation G361689632 cancelled. Cancellation fee $100.00. $228.67 back to the card ending 1111."
+    },
+    {
+      "workflow": "modify a cancelled reservation",
+      "start": "Modify page for G361689632",
+      "action": "Look for the change form",
+      "result": "This reservation is cancelled and cannot be changed."
+    },
+    {
+      "workflow": "book on a stale page",
+      "start": "Checkout for Medium Sedan Pay Now Dec 27, loaded before an MCP booking",
+      "action": "Book Now, Refresh, double-click Book Now",
+      "result": "Refused with the conflict message, typed details kept, then booked once (N883319635)"
+    },
+    {
+      "workflow": "closed location",
+      "start": "Results Dec 27, after a closure event",
+      "action": "Search Dec 27 to 29",
+      "result": "Washington DC Union Station is closed from Dec 27, 2026, 12:00 AM until Dec 28, 2026, 12:00 AM (water main repair). Choose a pickup and return outside that time."
+    },
+    {
+      "workflow": "cancel inside a closure",
+      "start": "Cancel page for N883319635 after the closure event",
+      "action": "Double-click Cancel Reservation",
+      "result": "Cancelled with no fee; full prepaid amount back to the card"
+    },
+    {
+      "workflow": "account",
+      "start": "Any page",
+      "action": "Open Roadmere Rewards",
+      "result": "4,109 points, 28 activity rows"
+    }
+  ]
+}

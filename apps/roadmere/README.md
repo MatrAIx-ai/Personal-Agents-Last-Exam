@@ -38,6 +38,17 @@ App id, package directory and tool prefix: `roadmere`.
   paying more) and `roadmere.rate.changed` (new quotes use the new rate;
   existing reservations keep theirs). Refused events change no business
   state and keep their reason in `event_records`.
+- **Web pages** (`gui/`) on the shared PALE Web Host, reading and writing only
+  through the `roadmere.*` MCP tools, so the pages and an agent see one
+  state: search (`#/`), results by car class with Pay Now and Pay Later
+  (`#/results`), the itemized quote with extras and additional drivers
+  (`#/quote`), checkout (`#/checkout`), confirmation, My Reservations with
+  lookup by confirmation number and last name (`#/manage`), modify with a
+  preview (`#/manage/modify`), cancel with a preview (`#/manage/cancel`) and
+  the Roadmere Rewards account (`#/account`). See `gui/README.md`. No
+  photographs are included: each car class and the home page say "Photo not
+  included" where the photograph would be; only the logo and icon are
+  self-made.
 
 The precise rules, including what an upgrade and a downgrade are, are in
 `SPEC.md`.
@@ -100,7 +111,21 @@ Run in this directory unless noted:
 - `npm test`: build the history, then the business tests.
 - `npm run example`: the history task on the frequent renter.
 - `npm run seeds:check`, `npm run contracts:check`: generated files are current.
-- From the repository root: `npm run app:verify -- --app apps/roadmere`.
+- `npm run coverage` (`coverage:check`): the monthly coverage report by
+  source, `evidence/coverage.json`.
+- `npm run test:browser`: the web pages in a real browser (needs Playwright
+  and the repository checkout).
+- From the repository root: `npm run app:verify -- --app apps/roadmere`, and
+  `node runtime/web/server.cjs --app roadmere --registry apps/roadmere/registry.json`
+  to open the web pages.
+
+## Not in this version
+
+- Layout scores: no reference page could be opened from the build
+  environment, so only the App pages are measured and no score is claimed
+  (`evidence/layout/README.md`).
+- Photographs: no photograph with a recorded open license is in the
+  package.
 
 ## License
 
