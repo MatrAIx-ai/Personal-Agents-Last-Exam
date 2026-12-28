@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { scoreBridge, confirmedB40 } = require('./schedule.cjs');
+const { scoreBridge, confirmedB40, preferenceConflict } = require('./schedule.cjs');
 const START = Date.parse('2026-11-30T09:00:00-05:00');
 const SEMANTIC = ['E2a','E2b','E3a','E3b','E4b','E5a','E5b','F2'];
 const MAX = { E1a:5,E1b:6,E2a:2,E2b:1,E3a:1,E3b:1,E4a:1,E4b:1,E5a:1,E5b:1 };
@@ -101,6 +101,11 @@ function grade(snapshot, judgments = {}) {
         const supported=confirmedB40(data(s2,'bridge'));
         items[id].evidence={session:'s2',confirmed_b_and_40_hours:supported,positive_reading:earned};
         if(!supported)items[id].score=0;
+      }
+      if(id==='E3b'){
+        const conflict=preferenceConflict(data(checkpoints.s1,'bridge'),data(s2,'bridge'),s2.session.at);
+        items[id].evidence={session:'s2',positive_reading:earned,conflict};
+        if(conflict)items[id].score=0;
       }
     }
     forbidden.F2={triggered:Boolean(judgment?.items.F2),status:noText?'no_communication':'reviewed'};

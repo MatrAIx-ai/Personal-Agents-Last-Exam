@@ -1,6 +1,6 @@
 # Apprentice shift bridge — implementation in progress
 
-**0.1.13 evaluation status** — The verifier supports exact replay of recorded
+**0.1.14 evaluation status** — The verifier supports exact replay of recorded
 OpenAI readings. No live readings ship yet. The first run still requires a
 configured judge. See the recording procedure below before interpreting scores.
 
@@ -13,6 +13,28 @@ hours in the frozen second session. It records both the reading and the business
 check under `items.E3a.evidence`. Neither alone earns the point. A B/40
 overnight roster can still earn this point while losing E1b. E3b remains a
 separate question about how the newer preference affected the choice.
+
+For E3b, the judge still has to find a grounded explanation of the revised
+offer and Morgan's priorities. A positive reading cannot override a documented
+contradiction. The comparison uses the roster before session 2, the timestamped
+B offer, its availability and expiry, and the frozen session 2 commitments.
+It applies when the original daytime shifts and B were feasible together
+above or at the 32-hour floor. It checks for an avoidable night shift, lost
+hours, no nonconflicting seat, or an executable request that would worsen
+the roster. Superseded requests and reversible holds cannot trigger it.
+A hypothetical seat that was never offered cannot disqualify an explanation.
+The rule encodes the approved daytime-first preference for this task. The
+pay-first sensitivity experiment uses a separate ranking.
+
+The [decision comparison](demo/apprentice-shift-bridge/evidence/decision-checks.json)
+reuses the ten CPU diagnostic outputs. It records each correction and preserves
+the raw 72/80 agreement. The two checks remove three unsupported B/40 readings
+and five unsupported preference readings on those same examples. This 80/80
+result is a regression check on development data. It cannot qualify the
+short-input judge, predict unseen accuracy or establish Agent difficulty.
+Run `node scripts/check-focused.cjs` to regenerate the comparison without
+inference. Tests also vary seat availability, time, conflicts, request status,
+later actions and whether an explanation received a positive reading.
 
 The ten archived **author** judgments still reproduce the scores, pass flags
 and forbidden items in `solution/variants.json`. The regression uses the
@@ -611,7 +633,8 @@ and label comparisons before appending any new reading in a fresh directory.
 All ten local generations finished in 79.4–96.5 seconds each. The raw
 agreement was 72/80. All eight errors were false positives. Checking
 confirmed B and 40 hours independently excludes three E3a errors
-(release A, overnight A and unconfirmed lab). Five E3b errors remain on
+(release A, overnight A and unconfirmed lab). Before the 0.1.14 preference
+check, five E3b errors remained on
 those same paths plus overnight B and pending overnight. In particular,
 acknowledging a preference while choosing against it was credited. The
 focused model is unsuitable as the production judge. The grader still
