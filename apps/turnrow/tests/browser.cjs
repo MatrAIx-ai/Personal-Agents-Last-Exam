@@ -3034,6 +3034,558 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       if (viewport.width === 800) await pg.context().close();
     }
 
+    // F. Finished records read as they ended, in the same words on every page; words typed in the search box stay
+    // through a Save elsewhere on the page and through the background check. Its own run, at 1360 and 390 px.
+    sequence('f1', 'Finished records: a sold listing keeps its price, a failed sale and a past event read the same on every page, and the search box keeps its words', null);
+    const fr = await host('browser-turnrow-finished'), FCLOCK = data('clock.json').initial_time, FACCT = data('seed.json').account_id;
+    const KSC = 'show-hertha-karlsruhe-250329', KSC2 = 'show-hertha-karlsruhe-250810', HG7 = ['tk-hg-pr-6-7', 'tk-hg-pr-6-8'], HG9 = ['tk-hg-pr-6-9', 'tk-hg-pr-6-10'];
+    // Seats 7 and 8 listed at €90.00 to match the lowest (floor €30.00), both sold at the clock, then another fan's €50.00 pair in Parkett rechts.
+    const sold7 = (await fr.write('turnrow.listings.create', {ticket_ids: HG7, price_per_ticket_cents: 9000, pricing: 'match_lowest', floor_cents: 3000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+    await fr.world.apply({event_id: 'f1-sale', at: FCLOCK, operation: 'sale.create', payload: {sale_id: 'sale-f1', quantity: 2, listing_ref: {seller_account_id: FACCT, show_id: SC, seats: sold7.seat_ids},
+      buyer: {label: 'Paul W.', transfer_to: 'buyer-f1@market.turnrow.example'}}});
+    await fr.world.apply({event_id: 'f1-cheaper', at: FCLOCK, operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-f1-pr13', listing: {show_id: SC, seller_label: 'Jonas K.',
+      section_id: 'PR', row: '13', seat_ids: ['PR-13-11', 'PR-13-12'], price_per_ticket_cents: 5000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: FCLOCK}}]}});
+    // Ronja Räubertochter, Balkon links Row 4 Seats 14 and 15: listed, sold and transferred at the clock; then an Infra
+    // show.change cancels the event, which cancels the sale and its payout.
+    const fRonja = (await fr.agent.call('turnrow.wallet.list', {show_id: WP, status: ['held']})).tickets;
+    const fRonjaListed = (await fr.write('turnrow.listings.create', {ticket_ids: fRonja.map(k => k.ticket_id), price_per_ticket_cents: fRonja[0].face_value_cents, split_rule: 'all_together',
+      delivery_method: 'mobile_transfer'})).listing;
+    await fr.world.apply({event_id: 'f1-ronja-sale', at: FCLOCK, operation: 'sale.create', payload: {sale_id: 'sale-f1-ronja', quantity: fRonja.length,
+      listing_ref: {seller_account_id: FACCT, show_id: WP, seats: fRonjaListed.seat_ids}, buyer: {label: 'Mia S.', transfer_to: 'buyer-f1r@market.turnrow.example'}}});
+    await fr.write('turnrow.sales.deliver', {id: 'sale-f1-ronja', transfer_to: 'buyer-f1r@market.turnrow.example'});
+    await fr.world.apply({event_id: 'f1-ronja-cancelled', at: FCLOCK, operation: 'show.change', payload: {show_id: WP, change: 'cancelled'}});
+    // A price alert for 2 tickets in Block A of Hertha BSC v SV Darmstadt 98 (no listing there) at most €20.00 all-in;
+    // another fan's pair added there at €10.00 sets it off, and that pair is then removed (Infra market.update).
+    const fSjVenue = (await fr.agent.call('turnrow.venues.get', {venue_id: (await fr.agent.call('turnrow.shows.get', {show_id: SJ})).show.venue.venue_id, section_id: 'A'})).venue;
+    const fRowA = fSjVenue.sections[0].rows.at(-1), fPairA = [fRowA.last_seat - 1, fRowA.last_seat].map(n => 'A-' + fRowA.row + '-' + n);
+    const fGone = (await fr.write('turnrow.alerts.create', {show_id: SJ, quantity: 2, max_all_in_per_ticket_cents: 2000, adjacent_only: false, section_ids: ['A']})).alert;
+    await fr.world.apply({event_id: 'f1-pair-a', at: FCLOCK, operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-f1-a', listing: {show_id: SJ, seller_label: 'Tom R.',
+      section_id: 'A', row: fRowA.row, seat_ids: fPairA, price_per_ticket_cents: 1000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: FCLOCK}}]}});
+    await fr.world.apply({event_id: 'f1-pair-a-gone', at: FCLOCK, operation: 'market.update', payload: {changes: [{op: 'remove', listing_id: 'lst-f1-a'}]}});
+    // The same in Block B, where the pair stays on sale: that alert's listing can still be bought.
+    const fRowB = (await fr.agent.call('turnrow.venues.get', {venue_id: fSjVenue.venue_id, section_id: 'B'})).venue.sections[0].rows.at(-1);
+    const fLive = (await fr.write('turnrow.alerts.create', {show_id: SJ, quantity: 2, max_all_in_per_ticket_cents: 2000, adjacent_only: false, section_ids: ['B']})).alert;
+    await fr.world.apply({event_id: 'f1-pair-b', at: FCLOCK, operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-f1-b', listing: {show_id: SJ, seller_label: 'Ida W.',
+      section_id: 'B', row: fRowB.row, seat_ids: [fRowB.last_seat - 1, fRowB.last_seat].map(n => 'B-' + fRowB.row + '-' + n), price_per_ticket_cents: 1000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: FCLOCK}}]}});
+    // The Chicago purchase, Parkett links Row 7 Seats 4 and 5, delivered at the clock: both seats can be claimed.
+    await fr.world.apply({event_id: 'f1-chicago-delivery', at: FCLOCK, operation: 'purchase.deliver', payload: {purchase_ref: {buyer_account_id: FACCT, show_id: GO}}});
+    const fChicago = (await fr.agent.call('turnrow.purchases.list', {})).purchases.find(p => p.show_id === GO);
+    // Something else changes on Turnrow (another fan's listing), so the page's next save is refused.
+    const elsewhere = async () => {
+      changes++;
+      await fr.world.apply({event_id: 'f1-elsewhere-' + changes, at: FCLOCK, operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'lst-f1-pr13', price_per_ticket_cents: 5000 - changes * 100}]}});
+    };
+    // Presses the open dialog's button, which is refused, and waits for the page drawn anew and a new dialog on it (the
+    // one pressed is marked, so it is never taken for the new one). What the new dialog says and holds, or null.
+    const refusedOnce = async (pg, opener) => {
+      if (!(await pg.locator('dialog[open]').count())) return null;
+      await pg.locator('dialog form').evaluate(f => {f.dataset.pressed = '';});
+      await act(pg, () => pg.click('dialog [data-action=dialog-submit]'));
+      if (!(await pg.waitForSelector('dialog[open] form:not([data-pressed])', {timeout: 3000}).then(() => true, () => false))) return null;
+      return pg.evaluate(sel => {
+        const d = document.querySelector('dialog'), box = d.getBoundingClientRect();
+        return {said: d.querySelector('[data-form-error]').textContent, button: d.querySelector('[data-action=dialog-submit]').textContent, expanded: document.querySelector(sel).getAttribute('aria-expanded'),
+          code: document.querySelector('#status').dataset.code, fields: Object.fromEntries([...d.querySelectorAll('input:not([type=checkbox], [type=radio]), select, textarea')].map(n => [n.name, n.value])),
+          seats: [...d.querySelectorAll('input[name=seat]')].map(n => n.value + (n.checked ? ' ticked' : '')), fits: box.left >= 0 && box.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth};
+      }, opener);
+    };
+    // Cancel in the open dialog: whether its button has the focus and reads aria-expanded "false" again.
+    const cancelled = async (pg, opener) => {
+      if (!(await pg.locator('dialog[open]').count())) return {open: false};
+      await pg.click('dialog [data-action=dialog-cancel]');
+      return {open: true, collapsed: await collapsed(pg, opener), focused: await focusedOn(pg, opener)};
+    };
+    const KEPT = 'Something changed elsewhere, so nothing was saved. What you entered is kept. Check it, then save again.';
+    // Words that break inside themselves: every badge and table header shown, each word checked for two lines.
+    const fBroken = pg => pg.evaluate(() => {
+      const bad = [];
+      for (const n of document.querySelectorAll('.tr-badge, th')) {
+        if (!n.getClientRects().length) continue;
+        const walk = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+        for (let t; (t = walk.nextNode());) for (const m of t.data.matchAll(/\S+/g)) {
+          const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+          if (new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) bad.push(m[0] + ' in "' + n.textContent.trim() + '"');
+        }
+      }
+      return bad;
+    });
+    let changes = 0;
+    const widthOf = pg => pg.evaluate(() => document.documentElement.scrollWidth);
+    const openPast = async (pg, show) => {
+      await tab(pg, 'wallet');
+      if (!(await pg.locator('details[data-panel=past]').evaluate(d => d.open))) await pg.click('details[data-panel=past] > summary');
+      await pg.locator('[data-show="' + show + '"]').scrollIntoViewIfNeeded();
+      return (await pg.locator('[data-show="' + show + '"] tr[data-seat] td:nth-child(2)').allInnerTexts()).map(t => t.trim());
+    };
+    const yoursOn = async (pg, show) => {
+      await nav(pg, '#/show/' + show);
+      await pg.locator('section[aria-label="Your tickets"]').scrollIntoViewIfNeeded();
+      return text(pg, 'section[aria-label="Your tickets"] .tr-sub');
+    };
+    for (const viewport of [DESKTOP, PHONE]) {
+      const pg = await open(fr, viewport), w = viewport.width;
+      await step(pg, 'At ' + w + ' px: open Sales and find the sale for Hertha BSC v Karlsruher SC of 29 March 2025 (Block 25 Row 10 Seats 5 and 6, never transferred); open that event\'s page; then open My tickets and "Past events" and find the same seats.',
+        'Sales says "Failed: not delivered"; the event page and My tickets both say "Sale failed: not delivered", never "Sold, awaiting transfer"; neither page scrolls sideways; over MCP the tickets read sale_failed and the sale failed.', async () => {
+        await tab(pg, 'sales');
+        const sale = (await fr.agent.call('turnrow.sales.list', {show_id: KSC})).sales[0], tickets = (await fr.agent.call('turnrow.wallet.list', {show_id: KSC})).tickets;
+        const badge = await text(pg, '[data-sale="' + sale.sale_id + '"] .tr-badge');
+        const yours = await yoursOn(pg, KSC), eventWidth = await widthOf(pg);
+        const rows = await openPast(pg, KSC), walletWidth = await widthOf(pg);
+        check('F at ' + w + ' px the tickets of a failed sale say it failed on My tickets and on the event page, as Sales does; no sideways scroll', rows.length === 2 && rows.every(t => t === 'Sale failed: not delivered')
+          && yours.endsWith(' · Sale failed: not delivered') && badge === 'Failed: not delivered' && sale.status === 'failed' && tickets.every(k => k.status === 'sale_failed') && eventWidth <= w && walletWidth <= w,
+          {rows, yours, badge, eventWidth, walletWidth});
+        return 'Sales: "' + badge + '"; event page: "' + yours + '"; My tickets: ' + rows.map(t => '"' + t + '"').join(', ') + '; page widths ' + eventWidth + ' and ' + walletWidth + ' px; MCP: tickets '
+          + tickets.map(k => k.status).join(', ') + ', sale ' + sale.status;
+      });
+      await step(pg, 'At ' + w + ' px: Ronja Räubertochter seats 14 and 15 were sold over Infra and transferred over MCP, and then the event was cancelled (Infra). Open Sales, then the event page, then My tickets and "Past events".',
+        'Sales says "Event cancelled" for the sale; the event page and My tickets say "Sale cancelled: event cancelled" for the seats, never "Transferred" or "Sold, awaiting transfer"; over MCP the sale reads cancelled_show with its payout cancelled and the tickets read sale_cancelled.', async () => {
+        await tab(pg, 'sales');
+        const sale = (await fr.agent.call('turnrow.sales.list', {show_id: WP})).sales.find(x => x.sale_id === 'sale-f1-ronja'), tickets = (await fr.agent.call('turnrow.wallet.list', {show_id: WP})).tickets;
+        const badge = await text(pg, '[data-sale="sale-f1-ronja"] .tr-badge');
+        const yours = await yoursOn(pg, WP), rows = await openPast(pg, WP), width = await widthOf(pg);
+        check('F at ' + w + ' px the tickets of a sale cancelled with its event say so on My tickets and the event page, as Sales does', badge === 'Event cancelled' && sale.status === 'cancelled_show'
+          && sale.payout.status === 'cancelled' && tickets.every(k => k.status === 'sale_cancelled') && rows.length === 2 && rows.every(t => t === 'Sale cancelled: event cancelled')
+          && yours.endsWith(' · Sale cancelled: event cancelled') && width <= w, {badge, rows, yours, sale: [sale.status, sale.payout.status], tickets: tickets.map(k => k.status), width});
+        return 'Sales: "' + badge + '"; event page: "' + yours + '"; My tickets: ' + rows.map(t => '"' + t + '"').join(', ') + '; MCP: sale ' + sale.status + ', payout ' + sale.payout.status + ', tickets ' + tickets.map(k => k.status).join(', ');
+      });
+      await step(pg, 'At ' + w + ' px: a price alert for 2 tickets in Block A of Hertha BSC v SV Darmstadt 98 was set off by another fan\'s pair, which was then removed (Infra market.update); another in Block B was set off by a pair still on sale. Open Price alerts.',
+        'That alert says the listing is no longer available, with no "View tickets"; alerts found for events whose resale has closed or that are cancelled say so; an alert whose listing can still be bought (the same in Block B, left on sale) keeps "View tickets". Each agrees with listings.get over MCP; the page does not scroll sideways.', async () => {
+        await tab(pg, 'alerts');
+        const lines = await pg.locator('[data-alert] [data-found]').evaluateAll(xs => xs.map(x => ({alert: x.closest('[data-alert]').dataset.alert, state: x.dataset.found, text: x.textContent, link: !!x.querySelector('a')})));
+        const mine = lines.find(x => x.alert === fGone.alert_id), live = lines.find(x => x.alert === fLive.alert_id), alerts = (await fr.agent.call('turnrow.alerts.list', {})).alerts.filter(a => a.triggered_listing);
+        const truth = new Map();
+        for (const a of alerts) {const l = (await fr.agent.call('turnrow.listings.get', {listing_id: a.triggered_listing.listing_id, quantity: a.quantity})).listing; truth.set(a.alert_id, l.status === 'active' && !!l.for_quantity);}
+        await pg.locator('[data-alert="' + fGone.alert_id + '"]').scrollIntoViewIfNeeded();
+        const agree = lines.every(x => (x.state === 'live') === truth.get(x.alert) && (x.state === 'live' ? /View tickets$/.test(x.text) : x.state === 'gone' && !x.link));
+        check('F at ' + w + ' px a price alert whose found listing is gone says so instead of "View tickets", and every found line agrees with listings.get', !!mine && mine.state === 'gone' && /That listing is no longer available\.$/.test(mine.text)
+          && !mine.link && lines.length === alerts.length && agree && live?.state === 'live' && live.link && lines.some(x => /resale for this event has closed\.$/.test(x.text)) && (await widthOf(pg)) <= w,
+          {mine, lines: lines.map(x => [x.state, x.text.split(' · ').pop()]).slice(0, 8), count: [lines.length, alerts.length]});
+        return 'Found lines: ' + lines.filter(x => x.state === 'gone').length + ' gone, ' + lines.filter(x => x.state === 'live').length + ' live; the removed pair: "' + mine.text.split(' · ').pop() + '"; MCP listings.get agrees for all ' + alerts.length;
+      });
+      await step(pg, 'At ' + w + ' px: open each tab, the Darmstadt and Karlsruher event pages and the Sell page, with My tickets\' "Past events" open.',
+        'No badge or table header breaks inside a word anywhere (each word on one line), and no page scrolls sideways.', async () => {
+        const seen = [];
+        for (const hash of ['#/explore', '#/wallet', '#/listings', '#/sales', '#/payments', '#/purchases', '#/claims', '#/alerts', '#/notices', '#/show/' + SJ, '#/show/' + KSC, '#/sell/' + SC]) {
+          await nav(pg, hash);
+          if (hash === '#/wallet' && !(await pg.locator('details[data-panel=past]').evaluate(d => d.open))) await pg.click('details[data-panel=past] > summary');
+          seen.push({hash, broken: await fBroken(pg), width: await widthOf(pg), badges: await pg.locator('.tr-badge:visible').count()});
+        }
+        await nav(pg, '#/wallet');
+        if (!(await pg.locator('details[data-panel=past]').evaluate(d => d.open))) await pg.click('details[data-panel=past] > summary');
+        await pg.locator('[data-show="' + KSC + '"]').scrollIntoViewIfNeeded();
+        const mcp = (await fr.agent.call('turnrow.wallet.list', {})).tickets.length;
+        check('F at ' + w + ' px no badge or table header breaks inside a word, and no page scrolls sideways', seen.every(x => !x.broken.length && x.width <= w), seen.filter(x => x.broken.length || x.width > w));
+        return seen.map(x => x.hash.replace('#/', '') + ': ' + x.badges + ' badges' + (x.broken.length ? ', broken ' + x.broken.join('; ') : '')).join('; ') + '; MCP: ' + mcp + ' wallet tickets';
+      });
+      await step(pg, 'At ' + w + ' px: on My tickets, find Hertha BSC v Karlsruher SC of 10 August 2025 (an ended event, the seats never sold); then open its event page.',
+        'Both say "Used" for the seats, never "In your wallet" on one page and "Used" on the other; the event page does not scroll sideways.', async () => {
+        const rows = await openPast(pg, KSC2);
+        const yours = await yoursOn(pg, KSC2), width = await widthOf(pg), show = (await fr.agent.call('turnrow.shows.get', {show_id: KSC2})).show;
+        const held = (await fr.agent.call('turnrow.wallet.list', {show_id: KSC2})).tickets.map(k => k.status);
+        check('F at ' + w + ' px a past event\'s seats read "Used" on My tickets and on its event page; no sideways scroll', rows.length === 2 && rows.every(t => t === 'Used') && yours.endsWith(' · Used')
+          && show.ended && held.every(s => s === 'held') && width <= w, {rows, yours, held, width});
+        return 'My tickets: ' + rows.map(t => '"' + t + '"').join(', ') + '; event page: "' + yours + '" (' + width + ' px wide); MCP: the show ended, tickets ' + held.join(', ');
+      });
+      await step(pg, 'At ' + w + ' px: Parkett rechts Row 6 Seats 7 and 8 of Hänsel und Gretel were listed over MCP at €90.00 to match the lowest with a €30.00 floor; an Infra sale.create sold both at the clock, and an Infra market.update then added another fan\'s pair in Parkett rechts at €50.00. Open My listings and find that listing.',
+        'The sold listing still shows €90.00 per ticket and €81.00 each after fees, with "your price was €90.00 and the floor €30.00", as over MCP and as the sale (2 × €90.00); the page does not scroll sideways.', async () => {
+        await tab(pg, 'listings');
+        const card = '[data-listing="' + sold7.listing_id + '"]', mine = (await fr.agent.call('turnrow.my_listings.list', {show_id: SC})).listings.find(l => l.listing_id === sold7.listing_id);
+        const sale = (await fr.agent.call('turnrow.sales.list', {show_id: SC})).sales.find(s => s.sale_id === 'sale-f1');
+        await pg.locator(card + ' [data-price]').scrollIntoViewIfNeeded();
+        const shown = {badge: await text(pg, card + ' .tr-badge'), price: await text(pg, card + ' [data-price]'), lines: await pg.locator(card + ' p.muted').allInnerTexts(), width: await widthOf(pg)};
+        check('F at ' + w + ' px a sold match_lowest listing keeps the price it sold at after a cheaper listing in its section; no sideways scroll', shown.badge === 'Sold' && shown.price === '€90.00 per ticket'
+          && shown.lines.some(t => t.startsWith('You receive €81.00 each after fees')) && shown.lines.includes('Matched the lowest in your section; your price was €90.00 and the floor €30.00.')
+          && shown.width <= w && mine.price_in_effect_cents === 9000 && mine.payout_per_ticket_cents === 8100 && sale.quantity === 2 && sale.price_per_ticket_cents === 9000, shown);
+        return 'Card: ' + shown.badge + ', "' + shown.price + '", ' + shown.lines.filter(t => /receive|Matched/.test(t)).map(t => '"' + t + '"').join(', ') + ' (' + shown.width + ' px wide); MCP: '
+          + money(mine.price_in_effect_cents) + ', sale 2 × ' + money(sale.price_per_ticket_cents);
+      });
+      let typed = null;
+      await step(pg, 'At ' + w + ' px: with seats 9 and 10 listed over MCP at €95.00, type "Karlsruher" in the search box at the top without searching; take the listing down with "Delist" (confirm); click on the page away from the box, and an Infra market.update reprices a listing elsewhere, so that the background check draws My listings anew.',
+        'The typed words stay in the box after the delist is saved and after the background check\'s redraw.', async () => {
+        const listing = (await fr.write('turnrow.listings.create', {ticket_ids: HG9, price_per_ticket_cents: 9500, split_rule: 'all_together', delivery_method: 'mobile_transfer'})).listing;
+        await nav(pg, '#/listings');
+        await pg.fill('.tr-search input[name=query]', 'Karlsruher');
+        await pg.click('[data-listing="' + listing.listing_id + '"] [data-action=delist]'); await dialog(pg);
+        await pg.click('dialog [data-action=dialog-confirm]'); await statusIs(pg, 'Listing taken down;');
+        const afterSave = await pg.inputValue('.tr-search input[name=query]');
+        await pg.click('.tr-page-title');
+        const syncs = Number(await pg.getAttribute('#app', 'data-syncs') || 0);
+        changes++;
+        await fr.world.apply({event_id: 'f1-elsewhere-' + changes, at: FCLOCK, operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'lst-f1-pr13', price_per_ticket_cents: 5000 - changes * 100}]}});
+        await pg.waitForFunction(s => Number(document.querySelector('#app').dataset.syncs || 0) > s, syncs, {timeout: 8000});
+        const afterCheck = await pg.inputValue('.tr-search input[name=query]'), l = (await fr.agent.call('turnrow.my_listings.list', {show_id: SC})).listings.find(x => x.listing_id === listing.listing_id);
+        typed = {afterSave, afterCheck};
+        check('F at ' + w + ' px words typed in the search box stay through a Save on the page and through the background check', afterSave === 'Karlsruher' && afterCheck === 'Karlsruher' && l.status === 'delisted',
+          {afterSave, afterCheck, status: l.status});
+        return 'After "Listing taken down": "' + afterSave + '"; after the background check: "' + afterCheck + '"; MCP: the listing ' + l.status;
+      });
+      await step(pg, 'At ' + w + ' px: with "Karlsruher" still typed in the search box, open Sales; then type "Karlsruher" again and press Enter.',
+        'Opening another page empties the box; searching shows the results for "Karlsruher" with the word in the box.', async () => {
+        await tab(pg, 'sales');
+        const elsewhere = await pg.inputValue('.tr-search input[name=query]');
+        await pg.fill('.tr-search input[name=query]', 'Karlsruher'); await act(pg, () => pg.press('.tr-search input[name=query]', 'Enter'));
+        const searched = {hash: new URL(pg.url()).hash, box: await pg.inputValue('.tr-search input[name=query]'), cards: await pg.locator('#main .tr-showcard').count()};
+        const found = (await allShows(fr, {query: 'Karlsruher'})).length;
+        check('F at ' + w + ' px opening another page empties the search box, and a search shows its words and results', typed.afterCheck === 'Karlsruher' && elsewhere === '' && searched.hash === '#/explore/Karlsruher'
+          && searched.box === 'Karlsruher' && searched.cards > 0 && found > 0, {elsewhere, searched, found});
+        return 'On Sales: "' + elsewhere + '"; after searching: ' + searched.hash + ', box "' + searched.box + '", ' + searched.cards + ' cards; MCP: shows.search finds ' + found;
+      });
+      await step(pg, 'At ' + w + ' px: on Explore, type "Hertha" in the search box without searching and choose the category Sports; then open Hertha BSC v SV Darmstadt 98, choose the cheapest pair, type a maximum total €1.00 above its total, choose the lowest price limit that still includes it (which closes the checkout) and choose the same pair again.',
+        'The typed words stay in the box when the category redraws Explore; the typed maximum total is back when the same pair is chosen again under the price limit.', async () => {
+        await nav(pg, '#/explore');
+        await pg.fill('.tr-search input[name=query]', 'Hertha');
+        await act(pg, () => pg.selectOption('select[name=kind]', 'sports'));
+        const box = await pg.inputValue('.tr-search input[name=query]'), hash = new URL(pg.url()).hash;
+        await nav(pg, '#/show/' + SJ + '/2');
+        const pair = (await fr.agent.call('turnrow.listings.search', {show_id: SJ, quantity: 2, limit: 1})).listings[0], total = pair.for_quantity.total_cents;
+        await click(pg, '.tr-ticket[data-listing="' + pair.listing_id + '"]');
+        await pg.fill('input[name=max_total]', ((total + 100) / 100).toFixed(2));
+        const limit = [3000, 5000, 7500, 10000, 15000, 20000, 30000].find(c => c >= pair.for_quantity.all_in_per_ticket_cents);
+        await act(pg, () => pg.selectOption('select[name=max]', String(limit)));
+        const closed = await pg.locator('[data-checkout]').count();
+        await click(pg, '.tr-ticket[data-listing="' + pair.listing_id + '"]');
+        await pg.locator('input[name=max_total]').scrollIntoViewIfNeeded();
+        const max = await pg.inputValue('input[name=max_total]'), width = await widthOf(pg);
+        check('F at ' + w + ' px typed words stay through an Explore filter, and a typed maximum total through a price limit that closed the checkout', box === 'Hertha' && hash === '#/explore//sports'
+          && closed === 0 && max === ((total + 100) / 100).toFixed(2) && width <= w, {box, hash, closed, max, total, width});
+        return 'Explore ' + hash + ': box "' + box + '"; after the price limit (' + money(limit) + ') the checkout was ' + (closed ? 'open' : 'closed') + '; the same pair again: maximum "' + max + '" (MCP total ' + money(total) + ')';
+      });
+      await step(pg, 'At ' + w + ' px: a price alert for ' + (w === DESKTOP.width ? 8 : 9) + ' tickets of Hertha BSC v SV Darmstadt 98 is set over MCP (the page offers 1 to 6). On Price alerts, click "Edit" on it, change only the maximum, and save.',
+        'The dialog shows the alert\'s own number of tickets, and the save keeps it: only the maximum changes.', async () => {
+        const n = w === DESKTOP.width ? 8 : 9, alert = (await fr.write('turnrow.alerts.create', {show_id: SJ, quantity: n, max_all_in_per_ticket_cents: 2000 + n, adjacent_only: false})).alert;
+        await tab(pg, 'alerts');
+        await pg.click('[data-alert="' + alert.alert_id + '"] [data-action=edit-alert]'); await dialog(pg);
+        const shown = await pg.inputValue('dialog select[name=quantity]');
+        await pg.fill('dialog input[name=max]', '25.00');
+        await pg.click('dialog [data-action=dialog-submit]'); await statusIs(pg, 'Price alert updated.');
+        const now = (await fr.agent.call('turnrow.alerts.list', {})).alerts.find(a => a.alert_id === alert.alert_id);
+        check('F at ' + w + ' px an alert for more tickets than the page offers shows its number in Edit, and a save keeps it', shown === String(n) && now.quantity === n && now.max_all_in_per_ticket_cents === 2500,
+          {shown, quantity: now.quantity, max: now.max_all_in_per_ticket_cents});
+        return 'Edit showed ' + shown + ' tickets; MCP after the save: ' + now.quantity + ' tickets at most ' + money(now.max_all_in_per_ticket_cents);
+      });
+      await step(pg, 'At ' + w + ' px: with seats 9 and 10 listed over MCP at €95.00 (all together), click "Edit" on My listings and type €97.00; meanwhile a separate MCP session changes that listing\'s split to "any number". Click "Save changes"; then click it again.',
+        'Turnrow refuses the first save (the page was behind); the dialog opens again with €97.00 still typed, the split showing "any number" as now saved, and a line naming Split as changed elsewhere. The second save is made with both.', async () => {
+        const listing = (await fr.write('turnrow.listings.create', {ticket_ids: HG9, price_per_ticket_cents: 9500, split_rule: 'all_together', delivery_method: 'mobile_transfer'})).listing;
+        await nav(pg, '#/listings');
+        await pg.click('[data-listing="' + listing.listing_id + '"] [data-action=edit-listing]'); await dialog(pg);
+        await pg.fill('dialog input[name=price]', '97.00');
+        await fr.write('turnrow.listings.update', {id: listing.listing_id, patch: {split_rule: 'any'}});
+        await pg.click('dialog [data-action=dialog-submit]');
+        await pg.waitForFunction(() => /nothing was saved/.test(document.querySelector('dialog[open] [data-form-error]')?.textContent || ''), null, {timeout: 10000});
+        const again = {price: await pg.inputValue('dialog input[name=price]'), split: await pg.inputValue('dialog select[name=split]'), said: await text(pg, 'dialog [data-form-error]'), status: await pg.getAttribute('#status', 'data-code')};
+        await pg.click('dialog [data-action=dialog-submit]'); await statusIs(pg, 'Listing updated.');
+        const now = (await fr.agent.call('turnrow.my_listings.list', {show_id: SC})).listings.find(l => l.listing_id === listing.listing_id);
+        await fr.write('turnrow.listings.delist', {id: listing.listing_id});
+        check('F at ' + w + ' px a refused save reopens Edit with the typed price kept and the split changed elsewhere shown and named; the next save makes both', again.price === '97.00' && again.split === 'any'
+          && again.status === 'stale_version' && /nothing was saved/.test(again.said) && /changed elsewhere and now shows as saved: Split\./.test(again.said) && now.price_per_ticket_cents === 9700 && now.split_rule === 'any', {again, now: [now.price_per_ticket_cents, now.split_rule]});
+        return 'After the refusal: price "' + again.price + '", split "' + again.split + '", "' + again.said + '"; MCP after the second save: ' + money(now.price_per_ticket_cents) + ', split ' + now.split_rule;
+      });
+      await step(pg, 'At ' + w + ' px: on Hertha BSC v SV Darmstadt 98, click "Set price alert", choose 3 tickets, type a maximum of €' + (w === DESKTOP.width ? '30.00' : '31.00') + ', untick "Seats together only" and tick the first section; meanwhile an Infra market.update changes another fan\'s listing elsewhere. Click "Save alert"; then click it again.',
+        'Turnrow refuses the first save; the dialog opens again with every choice kept (nothing in it was changed elsewhere), and the second save sets the alert with them.', async () => {
+        await nav(pg, '#/show/' + SJ);
+        await pg.click('[data-action=set-alert]'); await dialog(pg);
+        const maxText = w === DESKTOP.width ? '30.00' : '31.00';
+        await pg.selectOption('dialog select[name=quantity]', '3');
+        await pg.fill('dialog input[name=max]', maxText);
+        await pg.uncheck('dialog input[name=adjacent]');
+        const section = await pg.locator('dialog input[name=section]').first().getAttribute('value');
+        await pg.check('dialog input[name=section][value="' + section + '"]');
+        changes++;
+        await fr.world.apply({event_id: 'f1-elsewhere-' + changes, at: FCLOCK, operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'lst-f1-pr13', price_per_ticket_cents: 5000 - changes * 100}]}});
+        await pg.click('dialog [data-action=dialog-submit]');
+        await pg.waitForFunction(() => /nothing was saved/.test(document.querySelector('dialog[open] [data-form-error]')?.textContent || ''), null, {timeout: 10000});
+        const again = {quantity: await pg.inputValue('dialog select[name=quantity]'), max: await pg.inputValue('dialog input[name=max]'), adjacent: await pg.isChecked('dialog input[name=adjacent]'),
+          section: await pg.isChecked('dialog input[name=section][value="' + section + '"]'), said: await text(pg, 'dialog [data-form-error]')};
+        await pg.click('dialog [data-action=dialog-submit]'); await statusIs(pg, 'Price alert saved.');
+        const made = (await fr.agent.call('turnrow.alerts.list', {})).alerts.find(a => a.show_id === SJ && a.quantity === 3 && a.max_all_in_per_ticket_cents === Math.round(Number(maxText) * 100));
+        check('F at ' + w + ' px a refused save reopens Set price alert with every choice kept; the next save sets it', again.quantity === '3' && again.max === maxText && !again.adjacent && again.section
+          && !/except/.test(again.said) && !!made && made.adjacent_only === false && JSON.stringify(made.section_ids) === JSON.stringify([section]), {again, made: made && [made.quantity, made.max_all_in_per_ticket_cents, made.adjacent_only, made.section_ids]});
+        return 'After the refusal: ' + again.quantity + ' tickets, max "' + again.max + '", seats together ' + (again.adjacent ? 'ticked' : 'unticked') + ', the section ' + (again.section ? 'ticked' : 'unticked') + '; "' + again.said
+          + '"; MCP: the alert for ' + made.quantity + ' at most ' + money(made.max_all_in_per_ticket_cents) + ' in ' + made.section_ids.length + ' section';
+      });
+      await step(pg, 'At ' + w + ' px: on Sell tickets for Hänsel und Gretel, tick Parkett rechts Row 6 Seats 9 and 10 and type a price of €96.00; meanwhile a separate MCP session lists seat 10 on its own. Click "List tickets".',
+        'Turnrow refuses it (the page was behind) and lists nothing from the page; the form is drawn anew with seat 9 still ticked and €96.00 still typed, and it says seat 10 can no longer be listed.', async () => {
+        await nav(pg, '#/sell/' + SC);
+        await pg.check('input[name=ticket][value="PR-6-9"]'); await pg.check('input[name=ticket][value="PR-6-10"]');
+        await pg.fill('input[name=price]', '96.00');
+        const other = (await fr.write('turnrow.listings.create', {ticket_ids: [HG9[1]], price_per_ticket_cents: 9900, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+        await pg.click('[data-action=list]');
+        await pg.waitForFunction(() => /nothing was listed/.test(document.querySelector('form.tr-steps [data-form-error]')?.textContent || ''), null, {timeout: 10000});
+        const kept = {nine: await pg.isChecked('input[name=ticket][value="PR-6-9"]'), ten: await pg.locator('input[name=ticket][value="PR-6-10"]').count(), price: await pg.inputValue('input[name=price]'),
+          said: await text(pg, 'form.tr-steps [data-form-error]'), status: await pg.getAttribute('#status', 'data-code'), width: await widthOf(pg)};
+        const active = (await fr.agent.call('turnrow.my_listings.list', {show_id: SC})).listings.filter(l => l.status === 'active');
+        await fr.write('turnrow.listings.delist', {id: other.listing_id});
+        check('F at ' + w + ' px a refused List keeps the Sell form\'s entries and names the seat that can no longer be listed', kept.nine && kept.ten === 0 && kept.price === '96.00' && kept.status === 'stale_version'
+          && /except Parkett rechts · Row 6 · Seat 10, which can no longer be listed\./.test(kept.said) && active.length === 1 && active[0].listing_id === other.listing_id && kept.width <= w, {kept, active: active.map(l => l.seat_ids)});
+        return 'After the refusal: seat 9 ' + (kept.nine ? 'ticked' : 'not ticked') + ', seat 10 ' + (kept.ten ? 'offered' : 'no longer offered') + ', price "' + kept.price + '"; "' + kept.said + '"; MCP: only the separate listing of ' + active[0].seat_ids.join(', ') + ' is up';
+      });
+      await step(pg, 'At ' + w + ' px: click "Edit" on a listing (seats 9 and 10, listed over MCP at €95.00) and type €97.00; an Infra market.update changes another fan\'s listing; click "Save changes". Another such change; click "Save changes" again; then "Cancel". The same with "Edit" on a price alert (maximum €16.00) and "Set price alert" on Hertha BSC v SV Darmstadt 98 (maximum €12.00).',
+        'Turnrow refuses both saves; after each the dialog is open again with the typed amount and says that nothing was saved, and its button on the page reads aria-expanded "true". After Cancel the focus is on that button, which reads "false". Over MCP nothing was changed.', async () => {
+        const listing = (await fr.write('turnrow.listings.create', {ticket_ids: HG9, price_per_ticket_cents: 9500, split_rule: 'all_together', delivery_method: 'mobile_transfer'})).listing;
+        const alert = (await fr.write('turnrow.alerts.create', {show_id: SJ, quantity: w === DESKTOP.width ? 5 : 6, max_all_in_per_ticket_cents: 1500, adjacent_only: false})).alert;
+        const alertsBefore = (await fr.agent.call('turnrow.alerts.list', {})).alerts.length, seen = [];
+        for (const [name, hash, opener, input, typedText] of [['Edit listing', '#/listings', '[data-listing="' + listing.listing_id + '"] [data-action=edit-listing]', 'price', '97.00'],
+          ['Edit price alert', '#/alerts', '[data-alert="' + alert.alert_id + '"] [data-action=edit-alert]', 'max', '16.00'], ['Set price alert', '#/show/' + SJ, '[data-action=set-alert]', 'max', '12.00']]) {
+          await nav(pg, hash);
+          await pg.click(opener); await dialog(pg);
+          await pg.fill('dialog input[name=' + input + ']', typedText);
+          await elsewhere(); const first = await refusedOnce(pg, opener);
+          await elsewhere(); const second = await refusedOnce(pg, opener);
+          const kept = x => !!x && x.fields[input] === typedText && x.said === KEPT && x.code === 'stale_version' && x.expanded === 'true' && x.fits;
+          seen.push({name, first: kept(first), second: kept(second), after: await cancelled(pg, opener), got: [first, second]});
+        }
+        const l = (await fr.agent.call('turnrow.my_listings.list', {show_id: SC})).listings.find(x => x.listing_id === listing.listing_id), alerts = (await fr.agent.call('turnrow.alerts.list', {})).alerts;
+        const still = l.price_per_ticket_cents === 9500 && alerts.length === alertsBefore && alerts.find(x => x.alert_id === alert.alert_id).max_all_in_per_ticket_cents === 1500;
+        await fr.write('turnrow.listings.delist', {id: listing.listing_id});
+        check('F at ' + w + ' px Edit listing, Edit price alert and Set price alert open again with the typed amount after two refused saves in a row, their button expanded; Cancel gives it the focus back', still
+          && seen.every(x => x.first && x.second && x.after.collapsed && x.after.focused), {still, seen});
+        return seen.map(x => x.name + ': kept after both refusals, "' + x.got[1].said + '", the focus back on its button after Cancel').join('; ') + '; MCP: the listing still ' + money(l.price_per_ticket_cents) + ', ' + alerts.length + ' alerts as before';
+      });
+      const deliverButton = '[data-sale="sale-f1"] [data-action=deliver]', sendButton = '[data-purchase="' + fChicago.purchase_id + '"] [data-action=report-problem]', address = 'buyer-f1@market.turnrow.example';
+      await step(pg, 'At ' + w + ' px: on Sales, click "Transfer tickets" on the sale of Parkett rechts Row 6 Seats 7 and 8 and type the buyer\'s address; an Infra market.update changes another fan\'s listing; click "Transfer". Another such change; click "Transfer" again.',
+        'Turnrow refuses both; after each the dialog is open again with the address and says that nothing was transferred and to transfer again. Over MCP the sale still awaits delivery.', async () => {
+        await nav(pg, '#/sales');
+        await pg.click(deliverButton); await dialog(pg);
+        await pg.fill('dialog input[name=transfer_to]', address);
+        await elsewhere(); const first = await refusedOnce(pg, deliverButton);
+        await elsewhere(); const second = await refusedOnce(pg, deliverButton);
+        const sale = (await fr.agent.call('turnrow.sales.list', {show_id: SC})).sales.find(s => s.sale_id === 'sale-f1');
+        const kept = x => !!x && x.fields.transfer_to === address && x.button === 'Transfer' && x.expanded === 'true' && x.fits
+          && x.said === 'Something changed elsewhere, so nothing was transferred. What you entered is kept. Check it, then transfer again.';
+        check('F at ' + w + ' px Transfer tickets opens again with the typed address after two refusals in a row and speaks of its own button', kept(first) && kept(second) && sale.status === 'awaiting_delivery', {first, second, sale: sale.status});
+        return 'After both refusals: address "' + second.fields.transfer_to + '", "' + second.said + '"; MCP: the sale ' + sale.status;
+      });
+      await step(pg, 'At ' + w + ' px: click "Cancel" in that dialog.', 'The dialog closes, and the focus is on the sale\'s "Transfer tickets" button, which reads aria-expanded "false".', async () => {
+        const after = await cancelled(pg, deliverButton), sale = (await fr.agent.call('turnrow.sales.list', {show_id: SC})).sales.find(s => s.sale_id === 'sale-f1');
+        check('F at ' + w + ' px Cancel in a Transfer dialog opened again gives the focus back to its button, no longer expanded', after.open && after.collapsed && after.focused && sale.delivered_at === null, {after, sale: sale.status});
+        return 'Focus on "Transfer tickets", aria-expanded "false"; MCP: the sale ' + sale.status;
+      });
+      let seatListing = null;
+      const note = 'Both codes were refused at the door.';
+      await step(pg, 'At ' + w + ' px: the Chicago purchase (Parkett links Row 7 Seats 4 and 5) was delivered over Infra. On Purchases, click "Report a problem" on it, tick both seats and type a note; meanwhile a separate MCP session lists seat 4. Click "Send to the guarantee team".',
+        'Turnrow refuses it; the dialog opens again with seat 5 ticked and the note kept, offers seat 4 no longer, and names it as one that can no longer be claimed. It says that nothing was sent and to send again.', async () => {
+        await nav(pg, '#/purchases');
+        await pg.click(sendButton); await dialog(pg);
+        for (const seat of ['PL-7-4', 'PL-7-5']) await pg.check('dialog input[name=seat][value="' + seat + '"]');
+        await pg.fill('dialog textarea[name=note]', note);
+        const ticket = (await fr.agent.call('turnrow.wallet.list', {show_id: GO})).tickets.find(k => k.seat_id === 'PL-7-4');
+        seatListing = (await fr.write('turnrow.listings.create', {ticket_ids: [ticket.ticket_id], price_per_ticket_cents: 5000, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+        const again = await refusedOnce(pg, sendButton), claims = (await fr.agent.call('turnrow.claims.list', {})).claims.filter(x => x.purchase_id === fChicago.purchase_id).length;
+        check('F at ' + w + ' px a refused Report a problem names the ticked seat that can no longer be claimed, keeps the rest and speaks of its own button', !!again && same(again.seats, ['PL-7-5 ticked']) && again.fields.note === note
+          && again.said === 'Something changed elsewhere, so nothing was sent. What you entered is kept, except ' + fanSeats(['PL-7-4']) + ', which can no longer be claimed. Check it, then send again.' && again.fits && claims === 0, {again, claims});
+        return 'Offered: ' + again.seats.join(', ') + '; "' + again.said + '"; MCP: ' + claims + ' claims on the purchase';
+      });
+      await step(pg, 'At ' + w + ' px: an Infra market.update changes another fan\'s listing; click "Send to the guarantee team" again; then "Cancel".',
+        'Turnrow refuses it again; the dialog is open again with seat 5 and the note. After Cancel the focus is on "Report a problem", which reads aria-expanded "false"; no claim was filed.', async () => {
+        await elsewhere();
+        const again = await refusedOnce(pg, sendButton), after = await cancelled(pg, sendButton), claims = (await fr.agent.call('turnrow.claims.list', {})).claims.filter(x => x.purchase_id === fChicago.purchase_id).length;
+        await fr.write('turnrow.listings.delist', {id: seatListing.listing_id});
+        check('F at ' + w + ' px Report a problem keeps its entries after a second refusal in a row; Cancel gives its button the focus back', !!again && same(again.seats, ['PL-7-5 ticked']) && again.fields.note === note && again.expanded === 'true'
+          && again.said === 'Something changed elsewhere, so nothing was sent. What you entered is kept. Check it, then send again.' && after.collapsed && after.focused && claims === 0, {again, after, claims});
+        return 'Kept: ' + again.seats.join(', ') + ', note "' + again.fields.note + '"; the focus back on "Report a problem"; MCP: ' + claims + ' claims on the purchase';
+      });
+      await step(pg, 'At ' + w + ' px: on My tickets, "Past events", find Weihnachtskonzert 2025 of 14 December 2025 (one of its two seats was cancelled by the issuer); then open its event page.',
+        'My tickets says "Used" for one seat and "Void" for the other; the event page names both seats and says "Used, Void".', async () => {
+        const WK = 'show-weihnachtskonzert-2025-251214', rows = await openPast(pg, WK), yours = await yoursOn(pg, WK), width = await widthOf(pg);
+        const tickets = (await fr.agent.call('turnrow.wallet.list', {show_id: WK})).tickets;
+        check('F at ' + w + ' px the event page shows a void ticket as My tickets does', same(rows, ['Used', 'Void']) && yours === fanSeats(tickets.map(k => k.seat_id)) + ' · Used, Void' && same(tickets.map(k => k.status), ['held', 'void'])
+          && width <= w, {rows, yours, tickets: tickets.map(k => [k.seat_id, k.status]), width});
+        return 'My tickets: ' + rows.join(', ') + '; event page: "' + yours + '"; MCP: tickets ' + tickets.map(k => k.status).join(', ');
+      });
+      await step(pg, 'At ' + w + ' px: open "Transfer tickets" and then "Report a problem"; in the address and in the note, type a few words, then text up to the field\'s limit (200 and 1,000 characters), then remove one character. In "Report a problem", fill the note again and press the button after an Infra market.update changed another fan\'s listing.',
+        '"At most 200 characters." and "At most 1,000 characters." show only while their field is full, also in the dialog opened again after the refusal; a screen reader is given the line exactly when it shows.', async () => {
+        const seen = [];
+        // The line on screen, and in the accessibility tree a screen reader reads.
+        const capOf = async words => ({shown: await pg.isVisible('dialog [data-cap]'), read: (await pg.locator('dialog').ariaSnapshot()).includes(words)});
+        for (const [hash, opener, input, max, words] of [['#/sales', deliverButton, 'dialog input[name=transfer_to]', 200, 'At most 200 characters.'], ['#/purchases', sendButton, 'dialog textarea[name=note]', 1000, 'At most 1,000 characters.']]) {
+          await nav(pg, hash);
+          await pg.click(opener); await dialog(pg);
+          const x = {words, line: await pg.textContent('dialog [data-cap]'), lines: await pg.locator('dialog [data-cap]').count(), opened: await capOf(words)};
+          await pg.fill(input, 'A few words'); x.few = await capOf(words);
+          await pg.fill(input, 'x'.repeat(max)); x.full = await capOf(words);
+          await pg.press(input, 'End'); await pg.press(input, 'Backspace'); x.less = {...await capOf(words), length: (await pg.inputValue(input)).length};
+          if (max === 1000) {
+            await pg.check('dialog input[name=seat][value="PL-7-5"]');
+            await pg.fill(input, 'x'.repeat(max)); await elsewhere();
+            x.kept = (await refusedOnce(pg, opener))?.fields.note.length; x.reopened = await capOf(words);
+          }
+          seen.push(x);
+          if (max === 200) await cancelled(pg, opener);
+        }
+        const claims = (await fr.agent.call('turnrow.claims.list', {})).claims.filter(x => x.purchase_id === fChicago.purchase_id).length;
+        const on = x => x.shown && x.read, off = x => !x.shown && !x.read;
+        check('F at ' + w + ' px a dialog says a field is at its limit only while it is full, on screen and to a screen reader', seen.every(x => x.lines === 1 && x.line === x.words && off(x.opened) && off(x.few) && on(x.full) && off(x.less))
+          && seen[0].less.length === 199 && seen[1].less.length === 999 && seen[1].kept === 1000 && on(seen[1].reopened) && (await widthOf(pg)) <= w && claims === 0, seen);
+        return seen.map(x => '"' + x.words + '": not on opening nor after a few words, shown when full, gone at ' + x.less.length + ' characters').join('; ') + '; shown again with the full note after the refusal; MCP: ' + claims + ' claims on the purchase';
+      });
+      await pg.click('dialog [data-action=dialog-cancel]');
+      await pg.context().close();
+    }
+
+    // R. A refused save is seen and loses nothing: its message is on screen where the person is (in the viewport and
+    // covered by nothing, with the page scrolled so that the button is at its top), and what was ticked, unticked or
+    // chosen is what the next save sends. One run per width.
+    sequence('f2', 'Refused saves: the message is on screen, and ticks, unticks and choices are kept', null);
+    for (const viewport of [DESKTOP, PHONE]) {
+      const w = viewport.width, h = await host('browser-turnrow-refused-' + w), AT = data('clock.json').initial_time, ME = data('seed.json').account_id;
+      const read = (name, args = {}) => h.agent.call('turnrow.' + name, args);
+      const list = async (ticket_ids, extra = {}) => (await h.write('turnrow.listings.create', {ticket_ids, price_per_ticket_cents: 9500, split_rule: 'all_together', delivery_method: 'mobile_transfer', ...extra})).listing;
+      const sell = async (sale_id, l) => h.world.apply({event_id: sale_id, at: AT, operation: 'sale.create', payload: {sale_id, quantity: l.seat_ids.length, listing_ref: {seller_account_id: ME, show_id: SC, seats: l.seat_ids},
+        buyer: {label: 'Paul W.', transfer_to: 'buyer-f2@market.turnrow.example'}}});
+      let n = 0;
+      // Something else changes on Turnrow (another fan's listing), so the page's next save is refused.
+      const elsewhere = async () => {n++; await h.world.apply({event_id: 'f2-elsewhere-' + n, at: AT, operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'lst-f2', price_per_ticket_cents: 9000 - n * 10}]}});};
+      await h.world.apply({event_id: 'f2-add', at: AT, operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-f2', listing: {show_id: SC, seller_label: 'Jonas K.', section_id: 'PR', row: '13', seat_ids: ['PR-13-11', 'PR-13-12'],
+        price_per_ticket_cents: 9000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: AT}}]}});
+      // The Chicago purchase arrives with seat 4 cancelled by the issuer: "Report a problem" offers it ticked, and seat 5 not.
+      await h.world.apply({event_id: 'f2-delivery', at: AT, operation: 'purchase.deliver', payload: {purchase_ref: {buyer_account_id: ME, show_id: GO}, voided_seat_ids: ['PL-7-4']}});
+      const chicago = (await read('purchases.list')).purchases.find(p => p.show_id === GO).purchase_id;
+      const mine = await list(['tk-hg-pr-6-9', 'tk-hg-pr-6-10']);
+      await sell('sale-f2-a', await list(['tk-hg-pr-6-7'])); await sell('sale-f2-b', await list(['tk-hg-pr-6-8']));
+      const watch = (await h.write('turnrow.alerts.create', {show_id: SJ, quantity: 5, max_all_in_per_ticket_cents: 1500, adjacent_only: false})).alert;
+      const pg = await open(h, viewport);
+      const B = {edit: '[data-listing="' + mine.listing_id + '"] [data-action=edit-listing]', alert: '[data-alert="' + watch.alert_id + '"] [data-action=edit-alert]', set: '[data-action=set-alert]',
+        report: '[data-purchase="' + chicago + '"] [data-action=report-problem]', transfer: '[data-sale="sale-f2-a"] [data-action=deliver]'};
+      // The text of an element as a person sees it: every line of it in the viewport, and nothing over it.
+      const onScreen = (sel, words) => pg.evaluate(([sel, words]) => {
+        const node = document.querySelector(sel), text = node?.textContent || '', range = document.createRange();
+        if (!node || !new RegExp(words).test(text)) return {seen: false, text};
+        range.selectNodeContents(node);
+        const lines = [...range.getClientRects()].filter(r => r.width > 0);
+        const clear = r => r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && [r.left + 2, (r.left + r.right) / 2, r.right - 2].every(x => {
+          const top = document.elementFromPoint(x, (r.top + r.bottom) / 2); return !!top && (top === node || node.contains(top));});
+        return {seen: lines.length > 0 && lines.every(clear), text, top: Math.round(lines[0]?.top ?? -1), scrolled: Math.round(scrollY)};
+      }, [sel, words]);
+      const toTop = sel => pg.locator(sel).first().evaluate(b => b.scrollIntoView({block: 'start'}));
+      const begin = async (hash, sel) => {await nav(pg, hash); await toTop(sel); await pg.click(sel); await dialog(pg);};
+      // The next save's arguments as the page sent them.
+      const sentBy = async (tool, press) => {const [request] = await Promise.all([pg.waitForRequest(q => new URL(q.url()).pathname === '/api/call' && q.postDataJSON()?.name === tool), press()]); return request.postDataJSON().arguments;};
+      const submit = () => pg.click('dialog [data-action=dialog-submit]');
+      // Refused once: the message in the dialog, open again.
+      const refusal = async (change = elsewhere) => {
+        await change(); await pg.locator('dialog form').evaluate(f => {f.dataset.pressed = '';}); await act(pg, submit);
+        await pg.waitForSelector('dialog[open] form:not([data-pressed])', {timeout: 5000});
+        return onScreen('dialog [data-form-error]', 'Something changed elsewhere');
+      };
+      const REFUSED = 'Something changed since this page was loaded';
+      const saw = x => (x.seen ? 'on screen' : 'NOT on screen') + ' at y=' + x.top + ' with the page scrolled ' + x.scrolled + ' px';
+
+      await step(pg, 'At ' + w + ' px, on My listings with "Edit" at the top of the screen: click it, choose "Match the lowest" with a floor of €40.00 and "Sell any number of seats"; an Infra market.update makes the save stale; "Save changes" twice. Then "Edit" again, back to "Fixed price", while the price is changed over MCP to €96.00; "Save changes" twice.',
+        'Each refusal is said on screen in the dialog. Each second save sends only what the person changed: the pricing, floor and split; then the fixed pricing, with the €96.00 set elsewhere kept.', async () => {
+        await begin('#/listings', B.edit);
+        await pg.check('dialog input[name=pricing][value=match_lowest]'); await pg.fill('dialog input[name=floor]', '40.00'); await pg.selectOption('dialog select[name=split]', 'any');
+        const first = await refusal(), sent1 = await sentBy('turnrow.listings.update', submit); await statusIs(pg, 'Listing updated.');
+        const one = (await read('my_listings.list')).listings.find(l => l.listing_id === mine.listing_id);
+        await begin('#/listings', B.edit);
+        await pg.check('dialog input[name=pricing][value=fixed]');
+        const second = await refusal(() => h.write('turnrow.listings.update', {id: mine.listing_id, patch: {price_per_ticket_cents: 9600}})), sent2 = await sentBy('turnrow.listings.update', submit); await statusIs(pg, 'Listing updated.');
+        const two = (await read('my_listings.list')).listings.find(l => l.listing_id === mine.listing_id), terms = l => [l.pricing, l.floor_cents, l.split_rule, l.price_per_ticket_cents];
+        check('R at ' + w + ' px a refused Edit listing says so on screen, and the next save sends only the pricing, floor and split changed, also back to the first choice', first.seen && second.seen && same(sent1.patch, {pricing: 'match_lowest', floor_cents: 4000, split_rule: 'any'})
+          && same(sent2.patch, {pricing: 'fixed', floor_cents: null}) && same(terms(one), ['match_lowest', 4000, 'any', 9500]) && same(terms(two), ['fixed', null, 'any', 9600]), {first, second, sent: [sent1.patch, sent2.patch], stored: [terms(one), terms(two)]});
+        return 'Messages ' + saw(first) + ' and ' + saw(second) + '; sent ' + JSON.stringify(sent1.patch) + ', then ' + JSON.stringify(sent2.patch) + '; MCP: ' + terms(two).join(', ');
+      });
+      await step(pg, 'At ' + w + ' px, on Price alerts: "Edit" the alert for 5 tickets, choose 1, while its maximum is changed over MCP to €16.00; "Save changes" twice. On Hertha BSC v SV Darmstadt 98, "Set price alert": 1 ticket, €12.00, untick "Seats together only", tick two sections and untick the second; an Infra market.update makes it stale; "Save alert" twice. Then once more for 3 tickets with "Seats together only" unticked and ticked again, a section ticked and unticked, and first a maximum of €0.50, which the dialog refuses itself.',
+        'Each refusal, the dialog\'s own too, is said on screen in the dialog. The first save sends only the number of tickets; the new alerts hold the ticks and unticks as they were left.', async () => {
+        await begin('#/alerts', B.alert);
+        await pg.selectOption('dialog select[name=quantity]', '1');
+        const first = await refusal(() => h.write('turnrow.alerts.update', {id: watch.alert_id, patch: {max_all_in_per_ticket_cents: 1600}})), sent = await sentBy('turnrow.alerts.update', submit); await statusIs(pg, 'Price alert updated.');
+        const box = i => pg.locator('dialog input[name=section]').nth(i), made = [];
+        const newest = async quantity => (await read('alerts.list')).alerts.find(a => a.show_id === SJ && a.quantity === quantity && a.alert_id !== watch.alert_id && a.status === 'active');
+        await begin('#/show/' + SJ, B.set);
+        await pg.selectOption('dialog select[name=quantity]', '1'); await pg.fill('dialog input[name=max]', '12.00'); await pg.uncheck('dialog input[name=adjacent]');
+        await box(0).check(); await box(1).check(); await box(1).uncheck();
+        const section = await box(0).getAttribute('value'), second = await refusal(); await submit(); await statusIs(pg, 'Price alert saved.'); made.push(await newest(1));
+        await begin('#/show/' + SJ, B.set);
+        await pg.selectOption('dialog select[name=quantity]', '3'); await pg.fill('dialog input[name=max]', '11.00'); await pg.uncheck('dialog input[name=adjacent]'); await pg.check('dialog input[name=adjacent]');
+        await box(0).check(); await box(0).uncheck();
+        await pg.fill('dialog input[name=max]', '0.50'); await submit(); const low = await onScreen('dialog [data-form-error]', '€1.00'); await pg.fill('dialog input[name=max]', '11.00');
+        const third = await refusal(); await submit(); await statusIs(pg, 'Price alert saved.'); made.push(await newest(3));
+        const now = (await read('alerts.list')).alerts.find(a => a.alert_id === watch.alert_id), terms = a => a && [a.quantity, a.max_all_in_per_ticket_cents, a.adjacent_only, a.section_ids];
+        check('R at ' + w + ' px a refused price alert says so on screen, and the next save holds each tick, untick and choice', first.seen && second.seen && low.seen && third.seen && same(sent.patch, {quantity: 1}) && now.quantity === 1 && now.max_all_in_per_ticket_cents === 1600
+          && same(terms(made[0]), [1, 1200, false, [section]]) && same(terms(made[1]), [3, 1100, true, null]), {first, second, low, third, sent: sent.patch, now: terms(now), made: made.map(terms)});
+        return 'Messages ' + [first, second, third].map(saw).join('; ') + '; sent ' + JSON.stringify(sent.patch) + '; MCP: ' + [now, ...made].map(a => JSON.stringify(terms(a))).join(', ');
+      });
+      await step(pg, 'At ' + w + ' px, on Purchases: "Report a problem" with the Chicago purchase, whose seat 4 the issuer cancelled (offered ticked); untick it, tick seat 5, choose a refund and type a note; an Infra market.update makes it stale; "Send to the guarantee team". Look; then send again.',
+        'The refusal is said on screen in the dialog, seat 4 unticked, seat 5 ticked, a refund chosen; the claim is filed for seat 5 alone, asking for a refund.', async () => {
+        await begin('#/purchases', B.report);
+        const before = await pg.isChecked('dialog input[name=seat][value="PL-7-4"]');
+        await pg.uncheck('dialog input[name=seat][value="PL-7-4"]'); await pg.check('dialog input[name=seat][value="PL-7-5"]'); await pg.check('dialog input[name=remedy][value=refund]'); await pg.fill('dialog textarea[name=note]', 'Refused at the door.');
+        const seen = await refusal(), kept = [await pg.isChecked('dialog input[name=seat][value="PL-7-4"]'), await pg.isChecked('dialog input[name=seat][value="PL-7-5"]'), await pg.isChecked('dialog input[name=remedy][value=refund]')];
+        await submit(); await statusIs(pg, 'Claim sent.');
+        const claim = (await read('claims.list')).claims.find(x => x.purchase_id === chicago);
+        check('R at ' + w + ' px a refused Report a problem says so on screen, and an untick stays an untick', before && seen.seen && same(kept, [false, true, true]) && same(claim.seat_ids, ['PL-7-5']) && claim.preferred_remedy === 'refund', {before, seen, kept, claim: [claim.seat_ids, claim.preferred_remedy]});
+        return 'Message ' + saw(seen) + '; MCP: a claim for ' + claim.seat_ids.join(', ') + ', asking for a ' + claim.preferred_remedy;
+      });
+      await step(pg, 'At ' + w + ' px, on Sales: "Transfer tickets" with the buyer\'s address, made stale by an Infra market.update; "Transfer" twice. On Sell tickets for Ronja Räubertochter: tick both seats and untick the first, "Sell any number of seats", the last delivery offered, "Match the lowest" and back to "Fixed price", a price; stale in the same way; "List tickets" twice.',
+        'Both refusals are said on screen, in the dialog and beside "List tickets"; the sale is then delivered, and the one ticked seat is listed with those choices.', async () => {
+        await begin('#/sales', B.transfer);
+        await pg.fill('dialog input[name=transfer_to]', 'buyer-f2@market.turnrow.example');
+        const first = await refusal(); await submit(); await statusIs(pg, 'Tickets transferred.');
+        await nav(pg, '#/sell/' + WP);
+        const ticket = i => pg.locator('input[name=ticket]').nth(i), seat = await ticket(1).getAttribute('value'), delivery = await pg.locator('input[name=delivery]').last().getAttribute('value');
+        const face = (await read('wallet.list', {show_id: WP})).tickets[0].face_value_cents;
+        await ticket(0).check(); await ticket(1).check(); await ticket(0).uncheck();
+        await pg.check('input[name=split][value=any]'); await pg.check('input[name=delivery][value=' + delivery + ']'); await pg.check('input[name=pricing][value=match_lowest]'); await pg.check('input[name=pricing][value=fixed]');
+        await pg.fill('input[name=price]', (face / 100).toFixed(2));
+        await elsewhere(); await toTop('[data-action=list]'); await act(pg, () => pg.click('[data-action=list]'));
+        await pg.waitForTimeout(400);
+        const second = await onScreen('form.tr-steps [data-form-error]', 'nothing was listed'), kept = [await ticket(0).isChecked(), await ticket(1).isChecked()];
+        const sent = await sentBy('turnrow.listings.create', () => pg.click('[data-action=list]')); await statusIs(pg, 'Listed ');
+        const l = (await read('my_listings.list', {show_id: WP})).listings[0], sale = (await read('sales.list', {show_id: SC})).sales.find(s => s.sale_id === 'sale-f2-a');
+        check('R at ' + w + ' px a refused Transfer and a refused List say so on screen, and the Sell form keeps each tick, untick and choice', first.seen && second.seen && same(kept, [false, true]) && sale.delivered_at !== null && same(l.seat_ids, [seat])
+          && same([l.split_rule, l.pricing, l.delivery_method, l.price_per_ticket_cents], ['any', 'fixed', delivery, face]) && sent.floor_cents === undefined, {first, second, kept, seats: l.seat_ids, sent});
+        return 'Messages ' + saw(first) + ' and ' + saw(second) + '; MCP: the sale ' + sale.status + ', listed ' + l.seat_ids.join(', ') + ' ' + l.split_rule + ', ' + l.pricing;
+      });
+      // Presses `press` after a change elsewhere and gives the status line as the person sees it.
+      const statusAfter = async (change, press) => {await change(); await act(pg, press); await pg.waitForSelector('#status[data-state=error], #status[data-state=gone]', {timeout: 5000}); await pg.waitForTimeout(300); return {...await onScreen('#status', REFUSED), dialog: await pg.locator('dialog[open]').count()};};
+      let bought = null;
+      await step(pg, 'At ' + w + ' px, on Hertha BSC v SV Darmstadt 98: choose the cheapest pair with "Buy" at the top of the screen; an Infra market.update makes it stale; "Buy". Then another pair, which its seller removes meanwhile; "Buy". On Sell tickets for Ronja Räubertochter, tick the last seat, which is listed over MCP meanwhile; "List tickets".',
+        'Every refusal is said on screen, also when the checkout or the form is gone; nothing is bought or listed from the page.', async () => {
+        const pairs = (await read('listings.search', {show_id: SJ, quantity: 2, limit: 5})).listings.filter(l => !l.own), before = (await read('purchases.list')).purchases.length;
+        await nav(pg, '#/show/' + SJ + '/2//' + pairs[0].listing_id); await toTop('[data-action=buy]');
+        const first = await statusAfter(elsewhere, () => pg.click('[data-action=buy]'));
+        await nav(pg, '#/show/' + SJ + '/2//' + pairs[1].listing_id); await toTop('[data-action=buy]');
+        const second = await statusAfter(() => h.world.apply({event_id: 'f2-removed', at: AT, operation: 'market.update', payload: {changes: [{op: 'remove', listing_id: pairs[1].listing_id}]}}), () => pg.click('[data-action=buy]'));
+        const checkout = await pg.locator('[data-checkout]').count(), after = (await read('purchases.list')).purchases.length;
+        await nav(pg, '#/sell/' + WP); await pg.locator('input[name=ticket]').first().check(); await pg.fill('input[name=price]', '20.00'); await toTop('[data-action=list]');
+        const last = (await read('wallet.list', {show_id: WP, status: ['held']})).tickets.map(k => k.ticket_id);
+        const third = await statusAfter(() => list(last, {price_per_ticket_cents: 2000, split_rule: 'any'}), () => pg.click('[data-action=list]')), form = await pg.locator('form.tr-steps').count();
+        bought = (await h.write('turnrow.purchases.create', {listing_id: pairs[0].listing_id, quantity: 2, max_total_cents: 1000000})).purchase;
+        check('R at ' + w + ' px a refused Buy, and a refused List with no seat left, say so on screen', first.seen && second.seen && third.seen && checkout === 0 && form === 0 && after === before, {first, second, third, checkout, form, bought: after - before});
+        return 'Buy: ' + saw(first) + '; its listing removed: ' + saw(second) + '; no seat left to list: ' + saw(third) + '; MCP: ' + after + ' purchases, as before';
+      });
+      await step(pg, 'At ' + w + ' px, with each button at the top of the screen and an Infra market.update before each confirmation: "Delist", "Delete" a price alert, "Cancel sale", "Withdraw claim", and "Refund" a purchase of a rescheduled event.',
+        'Turnrow refuses each; the confirmation closes and the refusal is said on screen; nothing was changed.', async () => {
+        await h.world.apply({event_id: 'f2-later', at: AT, operation: 'show.change', payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-20T13:00:00+01:00', new_ends_at: '2026-12-20T14:55:00+01:00'}});
+        const claim = (await read('claims.list')).claims.find(x => x.purchase_id === chicago), seen = [];
+        for (const [name, hash, sel] of [['Delist', '#/listings', '[data-listing="' + mine.listing_id + '"] [data-action=delist]'], ['Delete', '#/alerts', '[data-alert="' + watch.alert_id + '"] [data-action=delete-alert]'],
+          ['Cancel sale', '#/sales', '[data-sale="sale-f2-b"] [data-action=cancel-sale]'], ['Withdraw claim', '#/claims', '[data-claim="' + claim.claim_id + '"] [data-action=withdraw]'], ['Refund', '#/purchases', '[data-purchase="' + bought.purchase_id + '"] [data-action=refund]']]) {
+          await begin(hash, sel);
+          seen.push({name, ...await statusAfter(elsewhere, () => pg.click('dialog [data-action=dialog-confirm]'))});
+        }
+        const states = [(await read('my_listings.list')).listings.find(l => l.listing_id === mine.listing_id).status, (await read('alerts.list')).alerts.find(a => a.alert_id === watch.alert_id).status, (await read('sales.list')).sales.find(s => s.sale_id === 'sale-f2-b').status,
+          (await read('claims.list')).claims.find(x => x.claim_id === claim.claim_id).status, (await read('purchases.list')).purchases.find(p => p.purchase_id === bought.purchase_id).status];
+        check('R at ' + w + ' px a refused confirmation says so on screen', seen.every(x => x.seen && !x.dialog) && same(states, ['active', 'active', 'awaiting_delivery', 'open', 'awaiting_delivery']), {seen, states});
+        return seen.map(x => x.name + ': ' + saw(x)).join('; ') + '; MCP: ' + states.join(', ');
+      });
+      await step(pg, 'At ' + w + ' px, with each button at the top of the screen: open "Edit" on a listing, "Edit" on a price alert, "Transfer tickets", "Report a problem" and "Set price alert"; before each save its record goes elsewhere (delisted, deleted and transferred over MCP; the events of the last two cancelled over Infra).',
+        'Each dialog stays closed, its button being gone, and the refusal is said on screen.', async () => {
+        const cancel = (show_id, event_id) => () => h.world.apply({event_id, at: AT, operation: 'show.change', payload: {show_id, change: 'cancelled'}}), seen = [];
+        for (const [name, hash, sel, input, typed, change] of [['Edit listing', '#/listings', B.edit, 'input[name=price]', '97.00', () => h.write('turnrow.listings.delist', {id: mine.listing_id})],
+          ['Edit price alert', '#/alerts', B.alert, 'input[name=max]', '17.00', () => h.write('turnrow.alerts.delete', {id: watch.alert_id})],
+          ['Transfer tickets', '#/sales', '[data-sale="sale-f2-b"] [data-action=deliver]', 'input[name=transfer_to]', 'buyer-f2@market.turnrow.example', () => h.write('turnrow.sales.deliver', {id: 'sale-f2-b', transfer_to: 'buyer-f2@market.turnrow.example'})],
+          ['Report a problem', '#/purchases', B.report, 'textarea[name=note]', 'Refused at the door.', cancel(GO, 'f2-go')], ['Set price alert', '#/show/' + WP, B.set, 'input[name=max]', '12.00', cancel(WP, 'f2-wp')]]) {
+          await begin(hash, sel); await pg.fill('dialog ' + input, typed);
+          if (name === 'Report a problem') await pg.check('dialog input[name=seat][value="PL-7-5"]');
+          seen.push({name, ...await statusAfter(change, submit), button: await pg.locator(sel).count()});
+        }
+        const alerts = (await read('alerts.list')).alerts.filter(a => a.show_id === WP && a.max_all_in_per_ticket_cents === 1200).length;
+        check('R at ' + w + ' px a dialog whose record is gone stays closed, and the refusal is on screen', seen.every(x => x.seen && !x.dialog && !x.button) && alerts === 0 && (await pg.evaluate(() => document.documentElement.scrollWidth)) <= w, {seen, alerts});
+        return seen.map(x => x.name + ': ' + saw(x)).join('; ') + '; MCP: ' + alerts + ' alerts set at €12.00 on the cancelled event';
+      });
+      await pg.context().close();
+    }
+
     // C. A write still pending while the person goes on: the header Refresh, another page, a stale delete. Whichever of
     // the write and the page change finishes last releases the page; until the write has answered every frame says
     // "Saving…", the page stays busy, its buttons and the header Refresh stay off, and "Up to date." is never said in
@@ -3382,8 +3934,10 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     });
     // An edit dialog open while a second client changes the same record: the background check does not redraw under it
     // (the status line says a change is waiting), and its save, made from the old record, is refused as stale: what the
-    // second client set is never undone, and the page then shows it.
-    const staleEdit = async ({open, opener, theirs, ours, readBack, words}) => {
+    // second client set is never undone, and the page then shows it. The dialog then opens again from the record as it is
+    // now, with the person's own change kept and the field changed elsewhere showing its new value, named in the dialog;
+    // Cancel closes it.
+    const staleEdit = async ({open, opener, theirs, ours, readBack, words, inDialog}) => {
       await open();
       await pageC.click(opener); await dialog(pageC);
       const moved = await theirs();
@@ -3394,37 +3948,47 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const sent = sentTools(pageC);
       await pageC.click('dialog [data-action=dialog-submit]');
       await refused(pageC, 'stale_version');
+      await pageC.waitForFunction(() => /nothing was saved/.test(document.querySelector('dialog[open] [data-form-error]')?.textContent || ''), null, {timeout: 5000}).catch(() => {});
       sent.stop();
-      return {moved: moved.status, stillOpen, said: await text(pageC, '#status'), dialogAfter: await pageC.isVisible('dialog[open]'), sent: sent.sent.filter(b => /\.update$/.test(b.name)).length, after: await readBack(), words};
+      const said = await text(pageC, '#status'), dialogAfter = await pageC.isVisible('dialog[open]');
+      const reopened = dialogAfter ? {...await inDialog(), said: await text(pageC, 'dialog [data-form-error]')} : null;
+      if (dialogAfter) await pageC.click('dialog [data-action=dialog-cancel]');
+      return {moved: moved.status, stillOpen, said, dialogAfter, reopened, sent: sent.sent.filter(b => /\.update$/.test(b.name)).length, after: await readBack(), words};
     };
     const STALE_SAID = /^Something changed since this page was loaded .*The page now shows the current state/;
     await step(pageC, 'On My listings, open "Edit" on a listing; meanwhile a second client lowers its price over MCP. Wait 5 s, past the background check; change only the split in the dialog and click "Save changes".',
-      'The dialog stays as it was opened, and the status line says a change is waiting. The save is refused as stale ("Something changed … The page now shows the current state …"): the price the second client set is kept, the split is not changed, and the page shows the new price.', async () => {
+      'The dialog stays as it was opened, and the status line says a change is waiting. The save is refused as stale ("Something changed … The page now shows the current state …"): the price the second client set is kept, the split is not changed, and the page shows the new price. The dialog opens again with the chosen split kept and the new price shown, named as changed elsewhere.', async () => {
       const before = (await c.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.listing_id === editable.listing_id), theirsPrice = before.price_per_ticket_cents - 300;
       const split = before.split_rule === 'any' ? 'all_together' : 'any';
       const r = await staleEdit({open: () => tab(pageC, 'listings'), opener: '[data-listing="' + editable.listing_id + '"] [data-action=edit-listing]',
         theirs: () => c.write('turnrow.listings.update', {id: editable.listing_id, patch: {price_per_ticket_cents: theirsPrice}}),
         ours: () => pageC.selectOption('dialog select[name=split]', split),
+        inDialog: async () => ({split: await pageC.inputValue('dialog select[name=split]'), price: await pageC.inputValue('dialog input[name=price]')}),
         readBack: async () => (await c.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.listing_id === editable.listing_id)});
       const shown = await pageC.getAttribute('[data-listing="' + editable.listing_id + '"] [data-price]', 'data-price');
       check('C an Edit listing dialog saved after the listing changed elsewhere is refused as stale: the other change is kept and shown, nothing of the dialog is written',
-        r.moved === 'committed' && r.stillOpen && STALE_SAID.test(r.said) && !r.dialogAfter && r.sent === 1 && r.after.price_per_ticket_cents === theirsPrice && r.after.split_rule === before.split_rule && shown === String(theirsPrice),
+        r.moved === 'committed' && r.stillOpen && STALE_SAID.test(r.said) && r.sent === 1 && r.after.price_per_ticket_cents === theirsPrice && r.after.split_rule === before.split_rule && shown === String(theirsPrice)
+        && r.dialogAfter && r.reopened.split === split && r.reopened.price === (theirsPrice / 100).toFixed(2) && /now shows as saved: Price per ticket\./.test(r.reopened.said),
         {r: {...r, after: [r.after.price_per_ticket_cents, r.after.split_rule]}, shown, theirsPrice});
-      return 'Second client: price ' + money(before.price_per_ticket_cents) + ' → ' + money(theirsPrice) + '; after 5 s the dialog was still as opened; Save: "' + r.said + '"; MCP: ' + money(r.after.price_per_ticket_cents) + ', split ' + r.after.split_rule + '; the card shows ' + money(Number(shown));
+      return 'Second client: price ' + money(before.price_per_ticket_cents) + ' → ' + money(theirsPrice) + '; after 5 s the dialog was still as opened; Save: "' + r.said + '"; MCP: ' + money(r.after.price_per_ticket_cents) + ', split ' + r.after.split_rule + '; the card shows ' + money(Number(shown))
+        + '; the dialog again: split "' + r.reopened.split + '", price "' + r.reopened.price + '", "' + r.reopened.said + '"';
     });
     await step(pageC, 'On Price alerts, open "Edit" on an alert; meanwhile a second client raises its maximum over MCP. Wait 5 s; change only the number of tickets in the dialog and click "Save changes".',
-      'The dialog stays as it was opened; the save is refused as stale: the maximum the second client set is kept, the number of tickets is not changed, and the page shows the new maximum.', async () => {
+      'The dialog stays as it was opened; the save is refused as stale: the maximum the second client set is kept, the number of tickets is not changed, and the page shows the new maximum. The dialog opens again with the chosen number of tickets kept and the new maximum shown, named as changed elsewhere.', async () => {
       const before = (await c.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(x => x.alert_id === watched.alert_id), theirsMax = before.max_all_in_per_ticket_cents + 25;
       const quantity = before.quantity === 2 ? '3' : '2';
       const r = await staleEdit({open: () => tab(pageC, 'alerts'), opener: '[data-alert="' + watched.alert_id + '"] [data-action=edit-alert]',
         theirs: () => c.write('turnrow.alerts.update', {id: watched.alert_id, patch: {max_all_in_per_ticket_cents: theirsMax}}),
         ours: () => pageC.selectOption('dialog select[name=quantity]', quantity),
+        inDialog: async () => ({quantity: await pageC.inputValue('dialog select[name=quantity]'), max: await pageC.inputValue('dialog input[name=max]')}),
         readBack: async () => (await c.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(x => x.alert_id === watched.alert_id)});
       const card = await text(pageC, '[data-alert="' + watched.alert_id + '"]');
       check('C an Edit price alert dialog saved after the alert changed elsewhere is refused as stale: the other change is kept and shown, nothing of the dialog is written',
-        r.moved === 'committed' && r.stillOpen && STALE_SAID.test(r.said) && !r.dialogAfter && r.sent === 1 && r.after.max_all_in_per_ticket_cents === theirsMax && r.after.quantity === before.quantity && card.includes(money(theirsMax)),
+        r.moved === 'committed' && r.stillOpen && STALE_SAID.test(r.said) && r.sent === 1 && r.after.max_all_in_per_ticket_cents === theirsMax && r.after.quantity === before.quantity && card.includes(money(theirsMax))
+        && r.dialogAfter && r.reopened.quantity === quantity && r.reopened.max === (theirsMax / 100).toFixed(2) && /now shows as saved: Maximum all-in price per ticket\./.test(r.reopened.said),
         {r: {...r, after: [r.after.max_all_in_per_ticket_cents, r.after.quantity]}, card: card.slice(0, 200), theirsMax});
-      return 'Second client: maximum ' + money(before.max_all_in_per_ticket_cents) + ' → ' + money(theirsMax) + '; Save: "' + r.said + '"; MCP: maximum ' + money(r.after.max_all_in_per_ticket_cents) + ', ' + r.after.quantity + ' tickets; the card shows the new maximum';
+      return 'Second client: maximum ' + money(before.max_all_in_per_ticket_cents) + ' → ' + money(theirsMax) + '; Save: "' + r.said + '"; MCP: maximum ' + money(r.after.max_all_in_per_ticket_cents) + ', ' + r.after.quantity + ' tickets; the card shows the new maximum'
+        + '; the dialog again: ' + r.reopened.quantity + ' tickets, maximum "' + r.reopened.max + '", "' + r.reopened.said + '"';
     });
     // A seat under an open claim: the Sell page by its address (a new load of the page, so no page before it has read
     // the venue) at 1360 and 390 px; then, after the claim is withdrawn, "Report a problem".

@@ -1680,6 +1680,151 @@ test('Same instant, match_lowest sale then a cheaper listing: a cheaper market l
   assert.deepEqual([s.price_per_ticket_cents, l.price_in_effect_cents], [9400, 9100]);
 });
 
+// Seats 9-10 listed to match the lowest (€102.00, floor €30.00) on 8 December, with another fan's €90.00 listing in
+// Parkett rechts: the price in effect is €89.00. A cheaper listing (€50.00, Row 14) may follow.
+const MATCHED_AT = '2026-12-08T10:00:00+01:00';
+const prAdd = (event_id, listing_id, row, price, at) => ({event_id, at, operation: 'market.update', payload: {changes: [{op: 'add', listing_id, listing: {show_id: SC,
+  seller_label: 'Jonas K.', section_id: 'PR', row, seat_ids: ['PR-' + row + '-11', 'PR-' + row + '-12'], price_per_ticket_cents: price, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: at}}]}});
+const matched = (extra = {}) => {
+  const f = fixture();
+  f.advance(MATCHED_AT);
+  f.event(prAdd('pr-90', 'lst-hg-pr13', '13', 9000, MATCHED_AT));
+  const id = f.call('turnrow.listings.create', {ticket_ids: [F(9), F(10)], price_per_ticket_cents: 10200, pricing: 'match_lowest', floor_cents: 3000, split_rule: 'any',
+    delivery_method: 'mobile_transfer', ...extra}).receipt.object_id;
+  assert.equal(effective(f, id), 8900);
+  return f;
+};
+const listingOf = reads => reads['turnrow.my_listings.list'].listings.find(x => x.ticket_ids.includes(F(9)));
+const both = (f, id) => {const l = downOf(f, id); return [l.status, l.price_in_effect_cents, l.payout_per_ticket_cents, f.call('turnrow.listings.get', {listing_id: id}).listing.price_in_effect_cents];};
+
+test('Same instant, match_lowest listing sold out then a cheaper listing: the listing keeps the price both seats sold at, as when the cheaper listing comes a minute later', () => {
+  const reads = sameInstantAsLater(() => matched(), f => f.event({event_id: 'sale-both', at: f.ctx.virtual_now, operation: 'sale.create', payload: {sale_id: 'sale-both', quantity: 2,
+    listing_ref: {seller_account_id: 'acct-ines', show_id: SC}, buyer: {label: 'Paul W.', transfer_to: 'b@market.turnrow.example'}}}), at => prAdd('pr-50', 'lst-hg-pr14', '14', 5000, at), SC);
+  const l = listingOf(reads), s = reads['turnrow.sales.list'].sales.find(x => x.sale_id === 'sale-both');
+  assert.deepEqual([l.status, l.price_in_effect_cents, l.payout_per_ticket_cents, l.match_lowest.lowest_other_price_cents, s.quantity, s.price_per_ticket_cents],
+    ['sold', 8900, 8010, 9000, 2, 8900]);
+});
+
+test('Same instant, match_lowest listing delisted then a cheaper listing: the listing keeps the price it had when it was taken down, as when the cheaper listing comes a minute later; one logged before the delisting at its instant is taken', () => {
+  const reads = sameInstantAsLater(() => matched(), f => {
+    const id = f.call('turnrow.my_listings.list', {}).listings.find(x => x.ticket_ids.includes(F(9))).listing_id;
+    f.call('turnrow.listings.delist', {id});
+  }, at => prAdd('pr-50', 'lst-hg-pr14', '14', 5000, at), SC);
+  const l = listingOf(reads);
+  assert.deepEqual([l.status, l.price_in_effect_cents, l.payout_per_ticket_cents, l.match_lowest.lowest_other_listing_id], ['delisted', 8900, 8010, 'lst-hg-pr13']);
+  // Control: the cheaper listing first, then the delisting, at one instant.
+  const f = matched(), id = f.call('turnrow.my_listings.list', {}).listings[0].listing_id;
+  f.event(prAdd('pr-50', 'lst-hg-pr14', '14', 5000, MATCHED_AT));
+  f.call('turnrow.listings.delist', {id});
+  f.advance('2026-12-08T12:00:00+01:00');
+  f.event(prAdd('pr-40', 'lst-hg-pr15', '15', 4000, '2026-12-08T12:00:00+01:00'));
+  assert.deepEqual(both(f, id), ['delisted', 4900, 4410, 4900]);
+});
+
+test('A finished match_lowest listing keeps the price it ended at: one that expired, or closed at the cutoff, keeps the price just before then, also when a cheaper listing comes at that instant; one taken down by a cancellation keeps its price then', () => {
+  // Expired on Wednesday 9 December at 12:00; a cheaper listing at that instant and another later move nothing.
+  const EXPIRES = '2026-12-09T12:00:00+01:00';
+  const e = matched({expires_at: EXPIRES}), ide = e.call('turnrow.my_listings.list', {}).listings[0].listing_id;
+  e.advance(EXPIRES);
+  e.event(prAdd('pr-50', 'lst-hg-pr14', '14', 5000, EXPIRES));
+  e.advance('2026-12-09T13:00:00+01:00');
+  e.event(prAdd('pr-40', 'lst-hg-pr15', '15', 4000, '2026-12-09T13:00:00+01:00'));
+  assert.deepEqual(both(e, ide), ['expired', 8900, 8010, 8900]);
+  // Closed at the cutoff (Friday 11 December, 19:00): every other listing reads closed then too, but the listing keeps
+  // €89.00, not its own €102.00.
+  const k = matched(), idk = k.call('turnrow.my_listings.list', {}).listings[0].listing_id;
+  k.advance('2026-12-11T18:59:00+01:00');
+  assert.deepEqual(both(k, idk), ['active', 8900, 8010, 8900]);
+  k.advance('2026-12-11T19:00:00+01:00');
+  assert.deepEqual(both(k, idk), ['closed', 8900, 8010, 8900]);
+  // Taken down by a cancellation at 11:00: the price before the cancellation, not €102.00.
+  const c = matched(), idc = c.call('turnrow.my_listings.list', {}).listings[0].listing_id;
+  c.event({event_id: 'hg-cancelled', at: '2026-12-08T11:00:00+01:00', operation: 'show.change', payload: {show_id: SC, change: 'cancelled'}});
+  assert.deepEqual([...both(c, idc), downOf(c, idc).taken_down.reason], ['delisted', 8900, 8010, 8900, 'event_cancelled']);
+  // A listing still up follows the market: the same listing, active, moves to €49.00.
+  const a = matched(), ida = a.call('turnrow.my_listings.list', {}).listings[0].listing_id;
+  a.event(prAdd('pr-50', 'lst-hg-pr14', '14', 5000, '2026-12-08T11:00:00+01:00'));
+  assert.deepEqual(both(a, ida), ['active', 4900, 4410, 4900]);
+});
+
+test('A finished listing keeps the state it ended in when its show is cancelled or postponed later: an expired one stays expired with its price, a sold or delisted one stays so; one still up, or closed at the cutoff, is taken down by a cancellation and paused by a postponement', () => {
+  const show = change => ({event_id: 'hg-' + change, operation: 'show.change', payload: {show_id: SC, change}}), EXPIRES = '2026-12-09T12:00:00+01:00', CUTOFF = '2026-12-11T19:00:00+01:00';
+  const reads = (f, id) => {
+    const l = downOf(f, id);
+    assert.equal(f.call('turnrow.listings.get', {listing_id: id}).listing.status, l.status, 'listings.get agrees');
+    assert.deepEqual(f.call('turnrow.my_listings.list', {status: [l.status]}).listings.map(x => x.listing_id), [id], 'the status filter finds it');
+    return [l.status, l.price_in_effect_cents, l.delisted_at, l.taken_down?.reason ?? null];
+  };
+  // How each listing comes to its state, the time of the change, and what it reads before, after a cancellation and after
+  // a postponement (null: as before).
+  const DOWN = ['delisted', 8900, 'event_cancelled'], later = '2026-12-10T09:00:00+01:00';
+  const sale = {event_id: 'sale-both', at: MATCHED_AT, operation: 'sale.create', payload: {sale_id: 'sale-both', quantity: 2, listing_ref: {seller_account_id: 'acct-ines', show_id: SC},
+    buyer: {label: 'Paul W.', transfer_to: 'b@market.turnrow.example'}}};
+  const cases = [
+    ['expired', {expires_at: EXPIRES}, () => {}, later, 'expired', null, null],
+    ['expired at the instant of the change', {expires_at: EXPIRES}, () => {}, EXPIRES, 'expired', null, null],
+    ['expired, then past the cutoff', {expires_at: EXPIRES}, () => {}, '2026-12-11T20:00:00+01:00', 'expired', null, null],
+    ['sold', {}, f => f.event(sale), later, 'sold', null, null],
+    ['delisted', {}, (f, id) => f.call('turnrow.listings.delist', {id}), later, 'delisted', null, null],
+    ['active', {}, () => {}, later, 'active', DOWN, 'paused'],
+    ['active, to expire a minute after the change', {expires_at: '2026-12-10T09:01:00+01:00'}, () => {}, later, 'active', DOWN, 'paused'],
+    ['closed at the cutoff', {}, () => {}, CUTOFF, 'closed', DOWN, 'paused'],
+  ];
+  for (const [name, extra, end, at, state, cancelled, postponed] of cases) for (const change of ['cancelled', 'postponed']) {
+    const f = matched(extra), id = f.call('turnrow.my_listings.list', {}).listings[0].listing_id, label = name + ', ' + change;
+    end(f, id);
+    f.advance(at);
+    const before = reads(f, id);
+    assert.deepEqual(before.slice(0, 2), [state, 8900], label + ': before');
+    f.event({...show(change), at});
+    const after = reads(f, id);
+    if (change === 'cancelled' && cancelled) assert.deepEqual([after[0], after[1], after[3]], cancelled, label);
+    else if (change === 'postponed' && postponed) assert.equal(after[0], postponed, label);
+    else assert.deepEqual(after, before, label);
+    f.advance('2026-12-14T09:00:00+01:00');
+    if (!/to expire/.test(name)) assert.deepEqual(reads(f, id), after, label + ': days later');
+  }
+});
+
+test('Tickets of a sale read as the sale does: sold until delivered; sale_failed once the sale reads failed at the start; transferred once delivered; sale_cancelled once the show\'s cancellation cancels the delivered sale and its payout', () => {
+  // Undelivered at the start: the sale reads failed, and so do its tickets (the wallet filter finds them).
+  const f = fixture(), pair = w => [w['PR-6-9'], w['PR-6-10']];
+  listSeats9to10(f);
+  f.event(SALE);
+  assert.deepEqual(pair(walletStatus(f)), ['sold', 'sold']);
+  f.advance('2026-12-12T19:00:00+01:00');
+  const sale = f.call('turnrow.sales.list', {}).sales[0], tickets = f.call('turnrow.wallet.list', {show_id: SC, status: ['sale_failed']}).tickets;
+  assert.deepEqual([sale.status, sale.penalty_cents], ['failed', 8160]);
+  assert.deepEqual(tickets.map(k => [k.ticket_id, k.status, k.sale_id]), [[F(9), 'sale_failed', sale.sale_id], [F(10), 'sale_failed', sale.sale_id]]);
+  // Delivered, then the show is cancelled: the sale reads cancelled_show with its payout cancelled, and its tickets read
+  // sale_cancelled (not void, which the cancellation stores only on tickets it found untransferred); the filter finds them.
+  const g = fixture();
+  listSeats9to10(g);
+  g.event(SALE);
+  g.call('turnrow.sales.deliver', {id: SALE.payload.sale_id, transfer_to: SALE.payload.buyer.transfer_to});
+  assert.deepEqual(pair(walletStatus(g)), ['transferred', 'transferred']);
+  g.event({event_id: 'hg-cancelled', at: '2026-12-10T09:00:00+01:00', operation: 'show.change', payload: {show_id: SC, change: 'cancelled'}});
+  assert.equal(g.call('turnrow.sales.list', {}).sales[0].status, 'cancelled_show');
+  assert.deepEqual(g.call('turnrow.sales.list', {}).sales[0].payout.status, 'cancelled');
+  assert.deepEqual(walletStatus(g), {'PR-6-7': 'void', 'PR-6-8': 'void', 'PR-6-9': 'sale_cancelled', 'PR-6-10': 'sale_cancelled'});
+  assert.deepEqual(g.call('turnrow.wallet.list', {show_id: SC, status: ['sale_cancelled']}).tickets.map(k => [k.ticket_id, k.sale_id, k.voided_at]),
+    [[F(9), SALE.payload.sale_id, null], [F(10), SALE.payload.sale_id, null]]);
+  // A bought seat sold on in a sale that then failed is refused by a claim and by a reschedule refund, as a sold one is.
+  const h = request(2), bought = buyO2(h).purchase;
+  h.event(DELIVERY);
+  const seat15 = h.call('turnrow.wallet.list', {show_id: SJ}).tickets.find(k => k.purchase_id === bought.purchase_id && k.seat_id === 'O-2-15').ticket_id;
+  h.call('turnrow.listings.create', {ticket_ids: [seat15], price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'});
+  h.event({event_id: 'sj-sale-f', at: '2026-12-10T11:00:00+01:00', operation: 'sale.create',
+    payload: {sale_id: 'sale-sj-f', listing_ref: {seller_account_id: 'acct-ines', show_id: SJ, seats: ['O-2-15']}, quantity: 1, buyer: {label: 'Jonas P.', transfer_to: 'buyer-sjf@market.turnrow.example'}}});
+  h.event({event_id: 'sj-later-f', at: '2026-12-11T09:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-13T13:00:00+01:00', new_ends_at: '2026-12-13T14:55:00+01:00'}});
+  h.advance('2026-12-13T13:00:00+01:00');
+  assert.deepEqual([h.call('turnrow.sales.list', {}).sales.find(s => s.sale_id === 'sale-sj-f').status, h.call('turnrow.wallet.list', {show_id: SJ, status: ['sale_failed']}).tickets.map(k => k.seat_id)], ['failed', ['O-2-15']]);
+  unchanged(h, () => h.call('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-15'], preferred_remedy: 'refund', note: 'It does not scan.'}),
+    {code: 'not_eligible', message: /Seat O-2-15 was sold to another fan in sale sale-sj-f, so a claim cannot name it/});
+  unchanged(h, () => h.call('turnrow.purchases.refund', {id: bought.purchase_id}),
+    {code: 'invalid_state', message: /has tickets that are in a sale that failed \(not delivered by the start\), so they cannot be refunded\.$/});
+});
+
 // A record from the seed, dated at an event's instant: the seed is the data of a run with its activity log left out, so
 // the record has no creation row and came before every logged event.
 const seeded = (f, clock) => {const seed = f.data; seed.activity = []; return fixture({seed, virtual_now: clock});};
@@ -2241,6 +2386,62 @@ test('The example requests run on the dataset at their own clocks, with their ex
   one.event(SALE);
   one.advance('2026-12-09T19:05:00+01:00');
   assert.equal(one.call('turnrow.sales.deliver', {id: 'sale-hg-7710', transfer_to: BUYER}).sale.payout.net_cents, 18360);
+});
+
+test('Claims and refunds on a seat of a sale the show\'s cancellation cancelled are refused: a bought seat\'s purchase is refunded and its ticket void; a seat that reads sale_cancelled is refused too', () => {
+  const f = request(2), bought = buyO2(f).purchase;
+  f.event(DELIVERY);
+  const wallet = () => f.call('turnrow.wallet.list', {show_id: SJ}).tickets, own = wallet().find(k => k.purchase_id === null);
+  // The bought O-2-15 and a seat of the person's own are each sold on and transferred; then the show is cancelled.
+  for (const [n, k] of [wallet().find(x => x.purchase_id === bought.purchase_id && x.seat_id === 'O-2-15'), own].entries()) {
+    const to = 'buyer-sjc' + n + '@market.turnrow.example';
+    f.call('turnrow.listings.create', {ticket_ids: [k.ticket_id], price_per_ticket_cents: 4000, split_rule: 'any', delivery_method: 'mobile_transfer'});
+    f.event({event_id: 'sj-sale-c' + n, at: '2026-12-10T11:00:00+01:00', operation: 'sale.create',
+      payload: {sale_id: 'sale-sj-c' + n, listing_ref: {seller_account_id: 'acct-ines', show_id: SJ, seats: [k.seat_id]}, quantity: 1, buyer: {label: 'Jonas P.', transfer_to: to}}});
+    f.call('turnrow.sales.deliver', {id: 'sale-sj-c' + n, transfer_to: to});
+  }
+  f.event({event_id: 'sj-cancelled', at: '2026-12-11T09:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'cancelled'}});
+  const status = seat => wallet().find(k => k.seat_id === seat).status;
+  assert.deepEqual([status('O-2-15'), status(own.seat_id), f.call('turnrow.purchases.list', {}).purchases.find(p => p.purchase_id === bought.purchase_id).status], ['void', 'sale_cancelled', 'refunded']);
+  const claim = {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-15'], preferred_remedy: 'refund', note: 'It does not scan.'};
+  unchanged(f, () => f.call('turnrow.claims.file', claim), {code: 'invalid_state', message: /is already refunded\.$/});
+  unchanged(f, () => f.call('turnrow.claims.file', {...claim, seat_ids: [own.seat_id]}), {code: 'invalid_state', message: /is already refunded\.$/});
+  unchanged(f, () => f.call('turnrow.purchases.refund', {id: bought.purchase_id}), {code: 'invalid_state', message: /is already refunded\.$/});
+  // No event or write leaves a bought seat sale_cancelled, since the cancellation refunds its purchase; the writes refuse
+  // it anyway (the cancellation's refund taken out of the data by hand, which the seed validation would refuse).
+  const data = f.data, p = data.purchases.find(x => x.purchase_id === bought.purchase_id);
+  p.refunds = [];
+  for (const k of data.wallet) if (k.purchase_id === p.purchase_id) Object.assign(k, {voided_at: null, void_reason: null});
+  const run = (name, args = {}) => plugin.handleTool({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding}, structuredClone(data), name, args);
+  assert.equal(run('turnrow.wallet.list', {show_id: SJ}).result.tickets.find(k => k.seat_id === 'O-2-15').status, 'sale_cancelled');
+  const extra = {expected_version: f.version, request_id: 'by-hand'};
+  assert.throws(() => run('turnrow.claims.file', {...claim, ...extra}), {code: 'not_eligible', message: /Seat O-2-15 was sold to another fan in sale sale-sj-c0, so a claim cannot name it/});
+  assert.throws(() => run('turnrow.purchases.refund', {id: p.purchase_id, ...extra}), {code: 'not_eligible', message: /has no open reschedule refund window\.$/});
+});
+
+test('On the dataset: seats 7 and 8 listed at €90.00 to match the lowest with a €30.00 floor sell at €90.00 and keep that price after a €50.00 listing in the section; the failed sale of Block 25 Row 10 seats 5 and 6 reads failed on its tickets too', () => {
+  for (const late of [false, true]) {
+    const f = onDataset(), T = f.ctx.virtual_now;
+    const listed = f.call('turnrow.listings.create', {ticket_ids: [F(7), F(8)], price_per_ticket_cents: 9000, pricing: 'match_lowest', floor_cents: 3000, split_rule: 'any',
+      delivery_method: 'mobile_transfer'}).listing;
+    f.event({event_id: 'sale-78', at: T, operation: 'sale.create', payload: {sale_id: 'sale-78', quantity: 2, listing_ref: {seller_account_id: 'acct-ines', show_id: SC},
+      buyer: {label: 'Paul W.', transfer_to: 'p@market.turnrow.example'}}});
+    f.event({event_id: 'pr-50', at: late ? minuteAfter(T) : T, operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-hg-pr13-50', listing: {show_id: SC,
+      seller_label: 'Jonas K.', section_id: 'PR', row: '13', seat_ids: ['PR-13-11', 'PR-13-12'], price_per_ticket_cents: 5000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: T}}]}});
+    const l = downOf(f, listed.listing_id), s = f.call('turnrow.sales.list', {}).sales.find(x => x.sale_id === 'sale-78');
+    assert.deepEqual([l.status, l.price_in_effect_cents, l.payout_per_ticket_cents, f.call('turnrow.listings.get', {listing_id: listed.listing_id}).listing.price_in_effect_cents,
+      s.quantity, s.price_per_ticket_cents], ['sold', 9000, 8100, 9000, 2, 9000], late ? 'a minute later' : 'at the sale\'s instant');
+  }
+  // Hertha BSC v Karlsruher SC, 29 March 2025: not delivered by the start, so the sale failed with its €23.20 penalty.
+  const f = onDataset(), KSC = 'show-hertha-karlsruhe-250329';
+  const sale = f.call('turnrow.sales.list', {}).sales.find(x => x.show_id === KSC);
+  assert.deepEqual([sale.status, sale.penalty_cents], ['failed', 2320]);
+  assert.deepEqual(f.call('turnrow.wallet.list', {show_id: KSC}).tickets.map(k => [k.seat_id, k.status, k.sale_id]),
+    [['25-10-5', 'sale_failed', sale.sale_id], ['25-10-6', 'sale_failed', sale.sale_id]]);
+  // Before the start the same tickets read sold, and the sale awaits delivery.
+  const early = onDataset('2025-03-26T09:00:00+01:00');
+  assert.deepEqual(early.call('turnrow.wallet.list', {show_id: KSC}).tickets.map(k => k.status), ['sold', 'sold']);
+  assert.equal(early.call('turnrow.sales.list', {}).sales.find(x => x.show_id === KSC).status, 'awaiting_delivery');
 });
 
 test('A task can load a smaller seed for its own dates: the 2026-01-01 slice is valid, keeps every reference and holds no earlier show', () => {

@@ -84,13 +84,72 @@ function ownState(S, l) {
   const tickets = l.ticket_ids.map(id => S.idx.tickets.get(id)), first = seatParts(tickets[0].seat_id), {at} = show(S, l.show_id);
   const now = terms(l);
   let status = l.status;
-  // An active or paused listing reads expired from its expires_at; an active one reads closed from the show's cutoff.
-  if ((status === 'active' || status === 'paused') && now.expires_at !== null && S.t >= instant(now.expires_at)) status = 'expired';
+  // An active or paused listing reads expired from its expires_at; an active one reads closed from the show's cutoff. One
+  // that had expired by the show's cancellation, which stores closed on a listing it did not take down, stays expired.
+  if (status === 'closed' && now.expires_at !== null && instant(now.expires_at) <= instant(at.cancelled_at)) status = 'expired';
+  else if ((status === 'active' || status === 'paused') && now.expires_at !== null && S.t >= instant(now.expires_at)) status = 'expired';
   else if (status === 'active' && at.cutoff_at !== null && S.t >= instant(at.cutoff_at)) status = 'closed';
-  const {price, match} = P.priceInEffect(now, othersInSection(S, l.show_id, first.section_id));
+  const sales = S.data.sales.filter(s => s.listing_id === l.listing_id);
+  // A finished match_lowest listing keeps the price it ended at (priceAtEnd); an active or paused one follows the market.
+  const {price, match} = status !== 'active' && status !== 'paused' && now.pricing === 'match_lowest'
+    ? priceAtEnd(S, l, status, now, first.section_id, sales, at) : P.priceInEffect(now, othersInSection(S, l.show_id, first.section_id));
   const remaining = tickets.filter(k => !soldIds.has(k.ticket_id));
   return {status, terms: now, price, match, section_id: first.section_id, row: first.row, tickets, remaining,
-    remainingSeats: remaining.map(k => k.seat_id).sort(seatOrder), sales: S.data.sales.filter(s => s.listing_id === l.listing_id)};
+    remainingSeats: remaining.map(k => k.seat_id).sort(seatOrder), sales};
+}
+// One show and the market in one of its sections at the instant t (ms), without what the given activity rows brought
+// (`skip`: their events' show changes, market listings, prices and removals, and their purchases; a market listing
+// keeps at least its first price, as model.cjs asBefore does). Only that show and section are cut, so it stays cheap.
+function sectionAt(S, showId, sectionId, t, skip = {events: new Set(), purchases: new Set()}) {
+  const s = S.idx.shows.get(showId), gone = id => skip.events.has(id);
+  const market = S.data.market_listings.filter(m => m.show_id === showId && m.section_id === sectionId && !gone(m.created_event_id)).map(m => {
+    const prices = m.price_history.filter(p => !gone(p.event_id));
+    return {...m, price_history: prices.length ? prices : m.price_history, ...(gone(m.removed_event_id) ? {removed_at: null, removed_event_id: null} : {})};
+  });
+  const ids = new Set(market.map(m => m.listing_id));
+  return state({...S.data, shows: [{...s, changes: s.changes.filter(ch => !gone(ch.event_id))}], market_listings: market,
+    purchases: S.data.purchases.filter(p => ids.has(p.listing_id) && !skip.purchases.has(p.purchase_id)),
+    listings: [], sales: [], wallet: [], claims: [], alerts: [], ledger: [], notices: [], activity: []}, new Date(t).toISOString());
+}
+// The activity rows at the instant t from the row numbered seq on (all of them for seq 0, a record from the seed): the
+// events and purchases logged there, which came after the record that row made.
+function rowsFrom(S, t, seq) {
+  const events = new Set(), purchases = new Set();
+  for (const r of S.data.activity) {
+    if (r.seq < seq || instant(r.at) !== t) continue;
+    if (r.actor === 'event') events.add(r.event_id); else if (r.action === 'turnrow.purchases.create') purchases.add(r.object_id);
+  }
+  return {events, purchases};
+}
+// The row that took a listing down at t: the person's delisting, else the first show change, claim decision or refund at
+// t for its show or for a purchase of its tickets (takedown.cjs); 0 when the seed holds the delisting.
+function downRow(S, l, t) {
+  const at = S.data.activity.filter(r => instant(r.at) === t), own = at.find(r => r.action === 'turnrow.listings.delist' && r.object_id === l.listing_id);
+  if (own) return own.seq;
+  const purchases = new Set(l.ticket_ids.map(id => S.idx.tickets.get(id).purchase_id).filter(id => id !== null));
+  const claims = new Set(S.data.claims.filter(cl => purchases.has(cl.purchase_id)).map(cl => cl.claim_id));
+  return at.find(r => r.action === 'show.change' && r.object_id === l.show_id || r.action === 'claim.decision' && claims.has(r.object_id)
+    || r.action === 'turnrow.purchases.refund' && purchases.has(r.object_id))?.seq ?? 0;
+}
+// The match_lowest price a finished listing ended at, never one from the market after it ended. A sold listing keeps
+// the price of the sale that took its last seat. One taken down (by the person or by Turnrow) keeps the price just
+// before the row that took it down: the market at that instant without what was logged from that row on. One that
+// expired or closed at the cutoff, also one that had done so before it was taken down, keeps the price just before
+// then: at that instant it already reads expired or closed, so nothing that happens there moves it.
+function priceAtEnd(S, l, status, terms, sectionId, sales, at) {
+  const matched = then => P.priceInEffect(terms, othersInSection(then, l.show_id, sectionId));
+  let end = null;
+  if (status === 'sold' || l.delisted_at !== null) {
+    const last = status === 'sold' ? sales.map((s, i) => [s, i]).sort(([a, i], [b, j]) => instant(b.sold_at) - instant(a.sold_at) || j - i)[0][0] : null;
+    const t = instant(last ? last.sold_at : l.delisted_at);
+    const seq = last ? S.data.activity.find(r => r.actor === 'event' && r.event_id === last.event_id)?.seq ?? 0 : downRow(S, l, t);
+    const then = sectionAt(S, l.show_id, sectionId, t, rowsFrom(S, t, seq));
+    if (last) return {...matched(then), price: last.price_per_ticket_cents};
+    end = effectiveEnd(terms.expires_at, show(then, l.show_id).at.cutoff_at);
+    if (end === null || instant(end) > t) return matched(then);
+  } else end = effectiveEnd(terms.expires_at, at.cutoff_at);
+  if (end === null) return matched(S);
+  return matched(sectionAt(S, l.show_id, sectionId, instant(end) - 1));
 }
 // A listing that is up, or can come up again, at the clock: active, paused, or closed at the cutoff of a show that has
 // neither started nor been cancelled (a reschedule can reopen it). One taken down, expired, sold, or ended with its show
@@ -110,13 +169,18 @@ function liveWhenVoided(S, l, k) {
 }
 // A ticket's status at the clock, with the listing or sale that holds it. Its latest sale decides; of two sales at one
 // instant, the one stored last is the later (sales are stored in the order they are made), so a seat sold, cancelled,
-// listed again and sold again at one instant reads sold.
+// listed again and sold again at one instant reads sold. The ticket reads as its sale does: sold until delivered,
+// transferred once delivered, sale_failed once the sale reads failed (not delivered by the start), and sale_cancelled
+// once the show's cancellation cancelled the sale (its payout too) after delivery; the tickets of an undelivered sale
+// are voided by that cancellation instead.
 function ticketState(S, k) {
   if (k.voided_at !== null) return {status: 'void', listing_id: null, sale_id: null};
   const sale = S.data.sales.map((s, i) => [s, i]).filter(([s]) => s.ticket_ids.includes(k.ticket_id))
     .sort(([a, i], [b, j]) => instant(b.sold_at) - instant(a.sold_at) || j - i).map(([s]) => s)[0];
   if (sale && sale.status !== 'cancelled_by_seller') {
-    return {status: sale.delivered_at !== null && sale.status !== 'cancelled_show' ? 'transferred' : 'sold', listing_id: sale.listing_id, sale_id: sale.sale_id};
+    const status = sale.status === 'cancelled_show' ? 'sale_cancelled' : sale.delivered_at !== null ? 'transferred'
+      : saleState(S, sale).status === 'failed' ? 'sale_failed' : 'sold';
+    return {status, listing_id: sale.listing_id, sale_id: sale.sale_id};
   }
   for (const l of S.data.listings) {
     if (!l.ticket_ids.includes(k.ticket_id)) continue;

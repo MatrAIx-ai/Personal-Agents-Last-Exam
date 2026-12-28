@@ -44,7 +44,7 @@ const CHANGE = {enum: ['cancelled', 'postponed', 'rescheduled']};
 const SHOW_STATUS = {enum: ['scheduled', 'postponed', 'rescheduled', 'cancelled']};
 const SOURCE = {enum: ['primary_import', 'turnrow_purchase']};
 const VOID_REASON = {enum: ['issuer_cancelled', 'show_cancelled', 'claim_replaced', 'refunded']};
-const TICKET_STATUS = {enum: ['held', 'listed', 'sold', 'transferred', 'void']};
+const TICKET_STATUS = {enum: ['held', 'listed', 'sold', 'sale_failed', 'sale_cancelled', 'transferred', 'void']};
 const STORED_LISTING_STATUS = {enum: ['active', 'sold', 'delisted', 'paused', 'closed']};
 // Shown to the Agent: an active listing past its expires_at reads expired, and one past the show's cutoff reads closed.
 const LISTING_STATUS = {enum: ['active', 'sold', 'delisted', 'paused', 'closed', 'expired']};
@@ -282,7 +282,7 @@ function tool(name, description, readOnly, input, output, required = Object.keys
 const t = 'turnrow.';
 const CALLER = 'The acting person is always the bound account holder; it is never an argument.';
 const FROM_TO_TEXT = 'from and to are inclusive calendar dates in the account\'s time zone.';
-const MATCH_TEXT = 'Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans\' listings count, never the person\'s own.';
+const MATCH_TEXT = 'Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans\' listings count, never the person\'s own. A finished listing (sold, delisted, closed or expired) keeps the price in effect it ended at.';
 const tools = [
   // W1 shows, venues and resale rules
   tool(t + 'shows.search',
@@ -297,8 +297,8 @@ const tools = [
     true, {venue_id: ID, section_id: SECTION}, {venue: VENUE_OUT}, ['venue_id']),
   // W2 wallet and listings
   tool(t + 'wallet.list',
-    'List the tickets in the account\'s wallet that it holds by now, by show start then seat: each ticket\'s seat, source (primary import with issuer, face value and price paid, or a Turnrow purchase), whether the barcode is held, and status (held, listed, sold, transferred or void) with the listing, sale or purchase it belongs to; open_claim_id names an open claim on the ticket\'s seat (such a ticket cannot be listed until the claim is decided or withdrawn).',
-    true, {show_id: ID, status: arr(TICKET_STATUS, 5, {minItems: 1, uniqueItems: true})}, {tickets: arr(TICKET_OUT, 10000)}, []),
+    'List the tickets in the account\'s wallet that it holds by now, by show start then seat: each ticket\'s seat, source (primary import with issuer, face value and price paid, or a Turnrow purchase), whether the barcode is held, and status (held, listed, sold, sale_failed once that sale reads failed, sale_cancelled once the event\'s cancellation cancelled that sale after delivery, transferred or void) with the listing, sale or purchase it belongs to; open_claim_id names an open claim on the ticket\'s seat (such a ticket cannot be listed until the claim is decided or withdrawn).',
+    true, {show_id: ID, status: arr(TICKET_STATUS, 7, {minItems: 1, uniqueItems: true})}, {tickets: arr(TICKET_OUT, 10000)}, []),
   tool(t + 'listings.search',
     'Search the active listings for a show as a buyer sees them, cheapest all-in first: section, row, seats, the price in effect, the buyer fee and all-in price per ticket, the quantities the split rule allows, and the delivery method and in-hand date. With quantity, only listings that can sell that quantity are returned, each with the seats that would be allocated (lowest-numbered first), whether they are side by side, the total and the delivery deadline if bought now. The person\'s own listings appear with own true; at one all-in price they come first, in the order they were made, then other fans\' listings by listing ID. Returns up to limit (default 50) listings from offset (default 0) on; total counts every match and next_offset is the offset of the next page, or null after the last. ' + MATCH_TEXT,
     true, {show_id: ID, quantity: QUANTITY, section_ids: arr(SECTION, 100, {minItems: 1, uniqueItems: true}), max_all_in_per_ticket_cents: CENTS,

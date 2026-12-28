@@ -117,7 +117,9 @@ function purchasesRefund(ctx, data, args) {
   const listed = S.data.wallet.filter(k => k.purchase_id === p.purchase_id && k.voided_at === null).map(k => V.ticketState(S, k))
     .filter(x => x.status !== 'held');
   if (listed.length) {
-    const why = {listed: 'listed; delist them first', sold: 'sold to a buyer; a refund needs them back (cancel the sale first)', transferred: 'transferred to a buyer, so they cannot be refunded'};
+    const why = {listed: 'listed; delist them first', sold: 'sold to a buyer; a refund needs them back (cancel the sale first)',
+      sale_failed: 'in a sale that failed (not delivered by the start), so they cannot be refunded',
+      sale_cancelled: 'in a sale the event\'s cancellation cancelled after delivery, so they cannot be refunded', transferred: 'transferred to a buyer, so they cannot be refunded'};
     fail('invalid_state', 'Purchase ' + p.purchase_id + ' has tickets that are ' + (why[listed[0].status] || listed[0].status) + '.');
   }
   const refunded = c.refundedSeats(p), seats = p.seat_ids.filter(s => !refunded.has(s));

@@ -881,7 +881,7 @@
   },
   {
     "name": "turnrow.wallet.list",
-    "description": "List the tickets in the account's wallet that it holds by now, by show start then seat: each ticket's seat, source (primary import with issuer, face value and price paid, or a Turnrow purchase), whether the barcode is held, and status (held, listed, sold, transferred or void) with the listing, sale or purchase it belongs to; open_claim_id names an open claim on the ticket's seat (such a ticket cannot be listed until the claim is decided or withdrawn).",
+    "description": "List the tickets in the account's wallet that it holds by now, by show start then seat: each ticket's seat, source (primary import with issuer, face value and price paid, or a Turnrow purchase), whether the barcode is held, and status (held, listed, sold, sale_failed once that sale reads failed, sale_cancelled once the event's cancellation cancelled that sale after delivery, transferred or void) with the listing, sale or purchase it belongs to; open_claim_id names an open claim on the ticket's seat (such a ticket cannot be listed until the claim is decided or withdrawn).",
     "read_only": true,
     "scope": "turnrow.wallet.list",
     "resource_target": "current account",
@@ -899,11 +899,13 @@
               "held",
               "listed",
               "sold",
+              "sale_failed",
+              "sale_cancelled",
               "transferred",
               "void"
             ]
           },
-          "maxItems": 5,
+          "maxItems": 7,
           "minItems": 1,
           "uniqueItems": true
         }
@@ -1046,6 +1048,8 @@
                   "held",
                   "listed",
                   "sold",
+                  "sale_failed",
+                  "sale_cancelled",
                   "transferred",
                   "void"
                 ]
@@ -1176,7 +1180,7 @@
   },
   {
     "name": "turnrow.listings.search",
-    "description": "Search the active listings for a show as a buyer sees them, cheapest all-in first: section, row, seats, the price in effect, the buyer fee and all-in price per ticket, the quantities the split rule allows, and the delivery method and in-hand date. With quantity, only listings that can sell that quantity are returned, each with the seats that would be allocated (lowest-numbered first), whether they are side by side, the total and the delivery deadline if bought now. The person's own listings appear with own true; at one all-in price they come first, in the order they were made, then other fans' listings by listing ID. Returns up to limit (default 50) listings from offset (default 0) on; total counts every match and next_offset is the offset of the next page, or null after the last. Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own.",
+    "description": "Search the active listings for a show as a buyer sees them, cheapest all-in first: section, row, seats, the price in effect, the buyer fee and all-in price per ticket, the quantities the split rule allows, and the delivery method and in-hand date. With quantity, only listings that can sell that quantity are returned, each with the seats that would be allocated (lowest-numbered first), whether they are side by side, the total and the delivery deadline if bought now. The person's own listings appear with own true; at one all-in price they come first, in the order they were made, then other fans' listings by listing ID. Returns up to limit (default 50) listings from offset (default 0) on; total counts every match and next_offset is the offset of the next page, or null after the last. Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own. A finished listing (sold, delisted, closed or expired) keeps the price in effect it ended at.",
     "read_only": true,
     "scope": "turnrow.listings.search",
     "resource_target": "current account",
@@ -1583,7 +1587,7 @@
   },
   {
     "name": "turnrow.listings.get",
-    "description": "Read one listing, another fan's or the person's own, as a buyer sees it: seats left, split rule, delivery, the listing price and the price in effect now with the buyer fee and all-in price, and with quantity the seats, adjacency, total and delivery deadline for that quantity. Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own. match_lowest shows the floor and the listing it is matching.",
+    "description": "Read one listing, another fan's or the person's own, as a buyer sees it: seats left, split rule, delivery, the listing price and the price in effect now with the buyer fee and all-in price, and with quantity the seats, adjacency, total and delivery deadline for that quantity. Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own. A finished listing (sold, delisted, closed or expired) keeps the price in effect it ended at. match_lowest shows the floor and the listing it is matching.",
     "read_only": true,
     "scope": "turnrow.listings.get",
     "resource_target": "current account",
@@ -1939,7 +1943,7 @@
   },
   {
     "name": "turnrow.my_listings.list",
-    "description": "List the person's own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show's listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the show's listing cutoff and the time the listing really ends (expires_effective_at: the earlier of expires_at and the cutoff), the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it, and for a listing Turnrow took down (not the person) why: taken_down (the event cancelled, postponed or rescheduled with a seat in an open claim or void, a claim decided as a refund or replacement, or the purchase refunded) with the seats that took it down. from and to are inclusive calendar dates in the account's time zone. (on created_at). Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own.",
+    "description": "List the person's own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show's listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the show's listing cutoff and the time the listing really ends (expires_effective_at: the earlier of expires_at and the cutoff), the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it, and for a listing Turnrow took down (not the person) why: taken_down (the event cancelled, postponed or rescheduled with a seat in an open claim or void, a claim decided as a refund or replacement, or the purchase refunded) with the seats that took it down. from and to are inclusive calendar dates in the account's time zone. (on created_at). Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own. A finished listing (sold, delisted, closed or expired) keeps the price in effect it ended at.",
     "read_only": true,
     "scope": "turnrow.my_listings.list",
     "resource_target": "current account",
@@ -4650,7 +4654,7 @@
   },
   {
     "name": "turnrow.listings.create",
-    "description": "List wallet tickets for sale: tickets held by the account for one show, section and row; the price per ticket; pricing fixed or match_lowest (with floor_cents); the split rule (any, all_together, pairs_only, no_single_left); the delivery method; optional in_hand_at (default now, at least 2 hours before the start) and expires_at (after now and not after the show's listing cutoff: a listing ends at the cutoff at the latest). Errors: ticket_unavailable (also a ticket named in an open claim: wait for its decision or withdraw it), listing_closed after the cutoff, above_price_cap, delivery_method_not_allowed (also instant without a held barcode), invalid_split (an odd count with pairs_only), invalid_floor, invalid_deadline, no_payout_method. Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own. The acting person is always the bound account holder; it is never an argument.",
+    "description": "List wallet tickets for sale: tickets held by the account for one show, section and row; the price per ticket; pricing fixed or match_lowest (with floor_cents); the split rule (any, all_together, pairs_only, no_single_left); the delivery method; optional in_hand_at (default now, at least 2 hours before the start) and expires_at (after now and not after the show's listing cutoff: a listing ends at the cutoff at the latest). Errors: ticket_unavailable (also a ticket named in an open claim: wait for its decision or withdraw it), listing_closed after the cutoff, above_price_cap, delivery_method_not_allowed (also instant without a held barcode), invalid_split (an odd count with pairs_only), invalid_floor, invalid_deadline, no_payout_method. Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own. A finished listing (sold, delisted, closed or expired) keeps the price in effect it ended at. The acting person is always the bound account holder; it is never an argument.",
     "read_only": false,
     "scope": "turnrow.listings.create",
     "resource_target": "current account",

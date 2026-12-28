@@ -52,6 +52,7 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-more{text-align:center;margin:6px 0 14px}.tr-more button{border-radius:18px;padding:8px 18px}
 #status{background:transparent;padding:6px 28px;height:auto;min-height:28px;font-size:12px}
 #status[data-error=true]{background:#fdecea;color:var(--tr-bad)}
+#status[data-state=error],#status[data-state=gone]{position:sticky;top:0;z-index:5}
 .tr-readonly{margin:0 28px 6px;padding:8px 12px;border-radius:8px;background:#fff6e0;color:var(--tr-warn);font-size:12px}
 .tr-main{padding:6px 28px 40px;max-width:1240px;width:100%;margin:0 auto}
 .tr-page-title{font-size:26px;margin:12px 0 4px}
@@ -60,7 +61,7 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-card h3{font-size:15px;margin-bottom:4px}
 .tr-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .tr-spread{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.tr-badge{display:inline-block;font-size:11px;font-weight:650;border-radius:12px;padding:2px 9px;background:var(--tr-sea);color:var(--tr-teal)}
+.tr-badge{display:inline-block;font-size:11px;font-weight:650;border-radius:12px;padding:2px 9px;background:var(--tr-sea);color:var(--tr-teal);overflow-wrap:normal}
 .tr-badge.warn{background:#fff1dc;color:var(--tr-warn)}.tr-badge.bad{background:#fdecea;color:var(--tr-bad)}.tr-badge.good{background:#e5f4ec;color:var(--tr-good)}.tr-badge.grey{background:#eef0f2;color:var(--tr-muted)}
 .tr-banner{border-radius:10px;padding:12px 14px;margin:10px 0;font-size:13px;background:#fff1dc;color:#6d3c00;border:1px solid #f4d39c}
 .tr-banner.bad{background:#fdecea;border-color:#f3b9b4;color:#7c1b14}
@@ -153,7 +154,7 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-group{background:#fff;border:1px solid var(--tr-line);border-radius:12px;margin-bottom:12px;overflow:hidden}
 .tr-group-head{display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--tr-line)}
 .tr-table{width:100%;border-collapse:collapse;font-size:13px}
-.tr-table th{text-align:left;color:var(--tr-muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px 14px;border-bottom:1px solid var(--tr-line)}
+.tr-table th{text-align:left;color:var(--tr-muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:8px 14px;border-bottom:1px solid var(--tr-line);overflow-wrap:normal}
 .tr-table td{padding:9px 14px;border-bottom:1px solid #f1f3f4;vertical-align:top}
 .tr-table tr:last-child td{border-bottom:0}
 .tr-table.keep td:first-child{width:118px;white-space:nowrap;color:var(--tr-muted)}
@@ -205,7 +206,7 @@ dialog .tr-field{margin-bottom:12px}
 @media (prefers-reduced-motion:reduce){.tr-spinner{animation:none}}
 .tr-skel i{display:block;height:14px;border-radius:7px;background:#eef1f3;margin:14px 0 0}.tr-skel i:nth-child(2){width:72%}.tr-skel i:nth-child(3){width:46%}
 .tr-req{font-weight:400;color:var(--tr-muted)}
-.tr-cap{color:var(--tr-warn)!important}
+.tr-cap{color:var(--tr-warn)!important}.tr-cap[hidden]{display:none!important}
 [data-filter-note] p{margin:0 0 4px}[data-filter-note] p:last-child{margin:0}
 .tr-page-title,.tr-empty p,#status{overflow-wrap:anywhere}
 .tr-button{display:inline-block;padding:8px 16px;border-radius:8px;text-decoration:none;margin-top:6px}
@@ -506,8 +507,14 @@ function link(p, attrs, ...children) {
 // ---------- layout ----------
 const status = el('p', {role: 'status', 'aria-live': 'polite', id: 'status'}, 'Connecting…');
 const searchBox = el('input', {type: 'search', name: 'query', maxlength: '200', placeholder: 'Search events, teams, artists and venues', 'aria-label': 'Search Turnrow'});
+// Words typed in the search box and not searched for yet are kept while the page stays the same: through the background
+// check, the page drawn anew after a Save elsewhere on it, and a choice on it that redraws it (Explore's filters; an
+// event's quantity, section, price limit or sort). Opening another page (a tab, another event or record) sets the box
+// from that page (Explore's search, else empty), and so does searching. searchDraft: the page they were typed on.
+let searchDraft = null;
+const pageKey = (r = route()) => r.view === 'explore' ? 'explore' : r.view + '/' + (r.a || '');
 // shows.search takes at most 200 characters: the box stops there, and says so.
-searchBox.addEventListener('input', () => {if (searchBox.value.length >= 200) sayState('message', 'A search is at most 200 characters.', 'search_cap');});
+searchBox.addEventListener('input', () => {searchDraft = pageKey(); if (searchBox.value.length >= 200) sayState('message', 'A search is at most 200 characters.', 'search_cap');});
 const who = el('div', {class: 'tr-who'});
 // The account picture, after the name, card and payout method, where StubHub shows the signed-in account's avatar
 // (on a phone it ends the first row, after the search, and the name has the row below). Hidden until the picture index
@@ -524,7 +531,7 @@ const refreshButton = el('button', {type: 'button', 'data-action': 'refresh', on
 root.replaceChildren(el('div', {class: 'tr-shell'},
   el('header', {class: 'tr-top'},
     el('a', {class: 'tr-brand', href: '#/explore', 'aria-label': 'Turnrow home'}, el('span', {class: 'tr-stub', 'aria-hidden': 'true'}), 'turnrow'),
-    el('form', {class: 'tr-search', role: 'search', onsubmit: e => {e.preventDefault(); go('explore', searchBox.value.trim());}}, searchBox),
+    el('form', {class: 'tr-search', role: 'search', onsubmit: e => {e.preventDefault(); searchDraft = null; go('explore', searchBox.value.trim());}}, searchBox),
     el('div', {class: 'tr-account'}, who, avatar)),
   nav, status, readonlyNote, main,
   el('footer', {class: 'tr-foot'}, el('a', {href: '#/credits', 'data-action': 'credits'}, 'Picture credits')), dialog));
@@ -539,7 +546,8 @@ function renderNav(r) {
 // person finishes a form or dialog), "sync" (two background checks in a row failed), "expired", "message" (a
 // confirmation), "gone" (a standing page's own record no longer exists, so the page became Not found) or "error" (a
 // refusal, with data-error and data-code; data-kept when a standing page stayed as drawn after a refused read, which the
-// next good read replaces with "Up to date.").
+// next good read replaces with "Up to date."). In the last two states it stays at the top of the screen while the page is
+// scrolled (position:sticky), so a refusal is seen wherever its button is.
 function sayState(state, text, code) {
   status.textContent = text; status.dataset.state = state;
   delete status.dataset.error; delete status.dataset.kept;
@@ -749,18 +757,22 @@ function confirmDialog({title, text, confirm, cancel = 'Cancel', danger = false}
 }
 // A form dialog: fields are built by `build`, `submit` gets the form; it stays open on a refusal and shows the reason.
 // The browser's own checks are off (novalidate): an empty required field gets the form's own message, in the dialog,
-// from requiredProblem() (below) or the form's submit.
-function formDialog({title, intro, build, submitLabel, submit}) {
+// from requiredProblem() (below) or the form's submit. `refused`: the words keepAfterStale() uses for this form's button
+// ("nothing was saved", "save again") and for a choice no longer offered ("can no longer be chosen").
+function formDialog({title, intro, build, submitLabel, submit, refused = ['saved', 'save', 'chosen']}) {
   const error = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
   const extra = el('div', {class: 'tr-dialog-extra'});
-  const form = el('form', {novalidate: '', onsubmit: async e => {
+  const form = el('form', {novalidate: '', 'data-form-dialog': '', onsubmit: async e => {
     e.preventDefault();
     error.textContent = ''; extra.replaceChildren();
     if (location.hash !== dialogHash) {dialogGone = true; dialog.close(); return;}
     const missing = requiredProblem(form);
-    if (missing) {error.textContent = missing.message; missing.field.focus(); return;}
+    if (missing) {error.textContent = missing.message; missing.field.focus(); showFormError(form); return;}
+    const typed = dialogFields(form);
     const ok = await submit(form, {error, extra});
     if (ok && dialog.open) dialog.close();
+    else if (!ok && staleForm === form) {staleForm = null; keepAfterStale(from, typed, refused);}
+    else if (!ok) showFormError(form);
   }}, el('h2', {}, title), intro ? el('p', {class: 'tr-sub'}, intro) : '', build(), error, extra,
   // Cancel (and a click outside, which presses it) while the dialog's write is pending only closes the dialog: the write
   // goes on under "Saving…" and says what it did, so "Nothing was changed." would not be true.
@@ -769,13 +781,66 @@ function formDialog({title, intro, build, submitLabel, submit}) {
   dialog.replaceChildren(form);
   dialog.onclose = null;
   showDialog();
+  // The button that opened it, found again on the page drawn anew after a refused save.
+  const from = opener?.key ?? null;
   return form;
+}
+// A dialog taller than the screen scrolls: its message, above the buttons at its end, is brought into view with them.
+function showFormError(form) {
+  if (!form.isConnected || !form.querySelector('[data-form-error]').textContent) return;
+  for (const part of ['.form-actions', '[data-form-error]']) form.querySelector(part).scrollIntoView({block: 'nearest'});
+}
+// A save refused because something changed elsewhere (stale_version) re-reads the page; the form dialog it came from then
+// opens again from its button, built from the record as it is now (if the record is gone or can no longer be changed,
+// the button is gone too, and the status line says what the page shows). Each field whose saved value did not change
+// gets back what the person typed; a field changed elsewhere shows its new value, and the dialog names it. A choice the
+// person made that is no longer offered (a seat listed meanwhile) is named too.
+let staleForm = null;
+const CHOICE = new Set(['checkbox', 'radio']);
+// The named fields of a dialog: what each holds now, what it was built with (the record's saved value), its label, and
+// the words of the choice made (a checkbox's or radio's own, a select's option).
+function dialogFields(form) {
+  return [...form.querySelectorAll('input[name], select[name], textarea[name]')].map(n => {
+    const box = n.closest('fieldset.tr-field, label.tr-field')?.querySelector(':scope > span');
+    const words = box ? [...box.childNodes].filter(c => c.nodeType === Node.TEXT_NODE).map(c => c.textContent).join('').trim() : '';
+    const base = CHOICE.has(n.type) ? n.defaultChecked : n.tagName === 'SELECT' ? ([...n.options].find(o => o.defaultSelected) || n.options[0])?.value : n.defaultValue;
+    return {node: n, name: n.name, type: n.type, value: n.value, checked: n.checked, base, label: words || {pricing: 'Pricing'}[n.name] || n.name,
+      choice: (CHOICE.has(n.type) ? n.closest('label') : n.selectedOptions?.[0])?.textContent.trim() || ''};
+  });
+}
+function keepAfterStale(key, typed, [done, again, offered]) {
+  const button = key && root.querySelector(key);
+  if (!button || button.disabled) return;
+  // Focused first, as a person's click does: showDialog() takes the focused control as the dialog's opener, which the
+  // next refusal finds again and which gets aria-expanded and, after Cancel, the focus.
+  button.focus({preventScroll: true});
+  button.click();
+  const form = dialog.open && dialog.querySelector('form[data-form-dialog]');
+  if (!form) return;
+  const changed = new Set(), fields = dialogFields(form);
+  const isSame = (t, now) => t.name === now.name && (!CHOICE.has(t.type) || t.value === now.value);
+  const lost = typed.filter(t => CHOICE.has(t.type) && t.checked && !fields.some(now => isSame(t, now)));
+  for (const now of fields) {
+    const was = typed.find(t => isSame(t, now));
+    if (!was) continue;
+    if (was.base !== now.base) {changed.add(now.label); continue;}
+    if (CHOICE.has(now.type)) {now.node.checked = was.checked; continue;}
+    if (now.node.tagName === 'SELECT' && ![...now.node.options].some(o => o.value === was.value)) {lost.push(was); continue;}
+    now.node.value = was.value; now.node.dispatchEvent(new Event('input', {bubbles: true}));
+  }
+  const seats = lost.filter(t => t.name === 'seat').map(t => t.value);
+  const gone = [seats.length ? seatsText(seats) : '', ...lost.filter(t => t.name !== 'seat').map(t => CHOICE.has(t.type) ? t.choice : t.label + ' ' + t.choice)].filter(Boolean).join('; ');
+  const except = [gone ? gone + ', which can no longer be ' + offered : '', changed.size ? 'what was changed elsewhere and now shows as saved: ' + [...changed].join(', ') : ''].filter(Boolean);
+  form.querySelector('[data-form-error]').textContent = 'Something changed elsewhere, so nothing was ' + done + '. What you entered is kept'
+    + (except.length ? ', except ' + except.join(', and ') : '') + '. Check it, then ' + again + ' again.';
+  showFormError(form);
 }
 // A field: its label, the input and a help line. A required field says so in its label ("(required)"), carries
 // aria-required, and names the message the form shows when it is left empty (data-required).
 function field(label, input, help, required) {
   if (required) {input.setAttribute('aria-required', 'true'); input.dataset.required = required;}
-  // A text field capped by its tool's schema (maxlength) says so when it is full.
+  // A text field capped by its tool's schema (maxlength) says so when it is full; until then the line is neither shown
+  // nor read out (as part of the field's label).
   const cap = input.maxLength > 0 ? el('small', {class: 'tr-cap', 'data-cap': '', hidden: true}, 'At most ' + input.maxLength.toLocaleString('en-US') + ' characters.') : '';
   if (cap) input.addEventListener('input', () => {cap.hidden = input.value.length < input.maxLength;});
   return el('label', {class: 'tr-field'}, el('span', {}, label, required ? el('span', {class: 'tr-req'}, ' (required)') : ''), input, help ? el('small', {}, help) : '', cap);
@@ -837,9 +902,12 @@ async function write(tool, args, {done, quiet = false, next} = {}) {
   } catch (error) {
     if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
     if (error.code === 'stale_version') {
+      const refusedForm = dialog.open ? dialog.querySelector('form[data-form-dialog]') : null;
       if (dialog.open) dialog.close();
       let drawn;
       try {drawn = await refresh({keepStatus: true});} catch {/* the page shows what failed */}
+      // A form dialog opens again from the page as now read, with what was typed (formDialog, keepAfterStale).
+      if (drawn === true && refusedForm) staleForm = refusedForm;
       error.message = drawn === true ? MESSAGES.stale_version : drawn === 'gone' ? MESSAGES.stale_gone
         : drawn === false ? MESSAGES.stale_kept + ' ' + status.textContent : MESSAGES.stale_unread;
       settleWrite(() => {fail(error); if (drawn === false) status.dataset.kept = 'true';});
@@ -879,7 +947,7 @@ async function showExplore(r) {
   if (city && (!city.trim() || city.length > 100)) {notes.push('That city is not one Turnrow can search for (a city has 1 to 100 characters), so every city is shown.'); city = '';}
   if (from && !realDate(from)) {notes.push('The “From” day is not a real date, so it was left out.'); from = '';}
   if (to && !realDate(to)) {notes.push('The “To” day is not a real date, so it was left out.'); to = '';}
-  searchBox.value = query;
+  if (searchDraft === null) searchBox.value = query;
   const backwards = from && to && from > to;
   let found;
   // Every event, or one category of them, is the list of every event (currentShows): shows.search's category filter is
@@ -949,7 +1017,7 @@ function cardBanner(kind, r) {
     listing: {postponed: onSale ? 'Event postponed: this listing is paused until a new date is set.' : 'Event postponed; a new date will follow.',
       rescheduled: 'Event rescheduled to ' + when(r.starts_at) + (onSale ? '; this listing stays up for the new date.' : '.'),
       // Only a listing the cancellation itself took down says so; one taken down before keeps its own cause (taken_down).
-      cancelled: r.status === 'closed' ? 'Event cancelled: this listing is closed.' : r.taken_down?.reason === 'event_cancelled' ? 'Event cancelled: this listing is taken down.' : 'Event cancelled.'},
+      cancelled: r.taken_down?.reason === 'event_cancelled' ? 'Event cancelled: this listing is taken down.' : 'Event cancelled.'},
     sale: {postponed: r.payout?.status === 'on_hold' ? 'Event postponed: the payout is on hold until a new date is set.' : 'Event postponed; a new date will follow.',
       rescheduled: 'Event rescheduled to ' + when(r.starts_at) + (r.payout?.status === 'pending' ? '; the payout follows the new date.' : '.'),
       cancelled: r.status === 'cancelled_show' ? 'Event cancelled: the sale and its payout are cancelled, with no fee.' : 'Event cancelled.'},
@@ -1015,7 +1083,7 @@ async function showEvent(r) {
   for (const l of all.listings) {const st = stats.get(l.section_id) || {min: Infinity, n: 0}; st.min = Math.min(st.min, l.for_quantity.all_in_per_ticket_cents); st.n++; stats.set(l.section_id, st);}
   const chosen = market.listings.find(l => l.listing_id === picked) || all.listings.find(l => l.listing_id === picked) || null;
   // Tickets that can be listed: held, and not named in an open claim.
-  const held = wallet.tickets.filter(k => k.status === 'held' && !k.open_claim_id), mine = wallet.tickets.filter(k => k.status !== 'void');
+  const held = wallet.tickets.filter(k => k.status === 'held' && !k.open_claim_id), mine = wallet.tickets;
   const view = (o = {}) => go('show', id, String(o.quantity ?? quantity), o.section ?? section, o.picked ?? '', (o.together ?? together) ? 'together' : '',
     (o.max ?? max) ? String(o.max ?? max) : '', (o.soonest ?? soonest) ? 'delivery' : '');
   const pick = next => view({section: next});
@@ -1070,7 +1138,7 @@ async function showEvent(r) {
   const venuePanel = venueImg ? el('section', {class: 'tr-card tr-venuepic', 'aria-label': 'The venue'}, venueImg,
     el('p', {}, venue.venue.name + ' · ' + venue.venue.address)) : '';
   const yours = mine.length ? el('section', {class: 'tr-card', 'aria-label': 'Your tickets'}, el('h3', {}, 'Your tickets for this event'),
-    el('p', {class: 'tr-sub'}, seatsText(mine.map(k => k.seat_id)) + ' · ' + [...new Set(mine.map(k => statusWord(k.status)))].join(', ')),
+    el('p', {class: 'tr-sub'}, seatsText(mine.map(k => k.seat_id)) + ' · ' + [...new Set(mine.map(k => ticketWord(k, show)))].join(', ')),
     link(['wallet'], {}, 'Open My tickets')) : '';
   paint(r, changeBanner(show), header, filterNote(notes),
     el('div', {class: 'tr-layout'}, el('div', {class: 'tr-mapcol'}, mapCard, venuePanel, yours), list),
@@ -1139,11 +1207,12 @@ function checkoutPictures(show, venue, l) {
   return el('div', {class: 'tr-figures', 'data-checkout-pictures': ''},
     large(event, altOf(event?.[1], show.title), show.title), large(seats, altOf(seats?.[1], 'the view from ' + sectionName(l.section_id)), 'View from ' + sectionName(l.section_id)));
 }
-// The maximum total the person typed, kept for the page's address (its listing and quantity) through redraws, with the
-// total shown when they typed it. Untouched, the field follows the current total.
+// The maximum total the person typed, kept for its listing and quantity through redraws, with the total shown when they
+// typed it: also when a choice on the page (sort, price limit, section, seats together) closed the checkout and the same
+// listing is chosen again. Untouched, the field follows the current total.
 let typedMax = null;
 function checkout(show, venue, l, quantity) {
-  const q = l.for_quantity, key = location.hash, kept = typedMax?.key === key ? typedMax : null;
+  const q = l.for_quantity, key = l.listing_id + '|' + quantity, kept = typedMax?.key === key ? typedMax : null;
   const max = amountIn('max_total', kept ? null : q.total_cents, {min: '0', 'data-self-kept': ''});
   if (kept) max.value = kept.value;
   // A maximum below the total is never sent: Buy says so instead, naming the total. One kept from before a redraw that
@@ -1186,7 +1255,10 @@ function checkout(show, venue, l, quantity) {
     el('p', {class: 'tr-guarantee'}, el('strong', {}, 'Turnrow guarantee. '), 'Every order is covered: valid tickets delivered on time, or comparable seats or your money back.'));
   return box;
 }
-const statusWord = s => ({held: 'In your wallet', listed: 'Listed', sold: 'Sold, awaiting transfer', transferred: 'Transferred', void: 'Void'}[s] || s);
+const statusWord = s => ({held: 'In your wallet', listed: 'Listed', sold: 'Sold, awaiting transfer', sale_failed: 'Sale failed: not delivered', sale_cancelled: 'Sale cancelled: event cancelled', transferred: 'Transferred',
+  void: 'Void'}[s] || s);
+// A ticket's status as My tickets and the event page both show it: a ticket still held once its event has ended was used.
+const ticketWord = (k, show) => show.ended && k.status === 'held' ? 'Used' : statusWord(k.status);
 
 function alertForm(show, venue) {
   formDialog({title: 'Set a price alert', intro: 'Turnrow tells you once when another fan lists seats that fit. It stops at the listing cutoff, or earlier if you set an expiry.',
@@ -1265,9 +1337,19 @@ async function showSell(r) {
     formError.textContent = '';
     const problem = sellProblem(a, show);
     if (problem) {formError.textContent = problem; return;}
+    const ticked = new FormData(form).getAll('ticket');
     try {
       await write(T.create, a, {quiet: true, next: out => ['Listed ' + seatsText(out.listing.seat_ids) + ' at ' + money(out.listing.price_in_effect_cents) + ' each.', 'listings']});
-    } catch (error) {formError.textContent = error.code === 'invalid_arguments' ? invalidPart(error.detail) : error.message;}
+    } catch (error) {
+      // Refused because something changed elsewhere: the page has been read again and the form drawn anew with the
+      // entries kept (keepView). A ticked seat that can no longer be listed is no longer offered, and the form names it.
+      const now = main.querySelector('form.tr-steps');
+      if (error.code === 'stale_version' && now && now !== form) {
+        const offered = new Set([...now.querySelectorAll('input[name=ticket]')].map(n => n.value)), gone = ticked.filter(x => !offered.has(x));
+        now.querySelector('[data-form-error]').textContent = 'Something changed elsewhere, so nothing was listed. What you entered is kept'
+          + (gone.length ? ', except ' + seatsText(gone) + ', which can no longer be listed' : '') + '. Check it, then list again.';
+      } else formError.textContent = error.code === 'invalid_arguments' ? invalidPart(error.detail) : error.message;
+    }
   }});
   const formError = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
   // The payout is read outside the page's own read: while it waits, the payout shown stays, dimmed (data-loading), with
@@ -1420,7 +1502,7 @@ async function showWallet(r) {
       held.length && can(T.create) && show.listing_open ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'sell', onclick: () => go('sell', showId)}, 'Sell') : statusBadge(show)),
     el('table', {class: 'tr-table'}, el('thead', {}, el('tr', {}, el('th', {}, 'Seat'), el('th', {}, 'Status'), el('th', {}, 'From'), el('th', {}, 'Face value'), el('th', {}, 'Paid'))),
       el('tbody', {}, ...list.map(k => el('tr', {'data-seat': k.seat_id}, el('td', {}, seatsText([k.seat_id]) + (k.aisle ? ' · aisle' : '') + (k.obstructed_view ? ' · obstructed view' : '')),
-        el('td', {}, badge(show.ended && k.status === 'held' ? 'Used' : statusWord(k.status), k.status === 'void' ? 'bad' : k.status === 'held' && !show.ended ? 'good' : show.ended ? 'grey' : ''),
+        el('td', {}, badge(ticketWord(k, show), k.status === 'void' || k.status === 'sale_failed' ? 'bad' : k.status === 'held' && !show.ended ? 'good' : show.ended || k.status === 'sale_cancelled' ? 'grey' : ''),
           k.open_claim_id && !show.ended ? el('small', {'data-claimed': ''}, ' · in your open claim') : ''),
         el('td', {}, k.source === 'primary_import' ? k.issuer_label : k.claim_id ? 'Turnrow guarantee replacement' : 'Bought on Turnrow'),
         el('td', {}, money(k.face_value_cents)), el('td', {}, money(k.paid_cents)))))));
@@ -1446,7 +1528,8 @@ async function showListings(r) {
           line(SPLITS[l.split_rule], 'muted'), takenDownText(l) ? line(takenDownText(l), '', {'data-taken-down': l.taken_down.reason}) : ''],
         [el('p', {class: 'big', 'data-price': String(l.price_in_effect_cents)}, money(l.price_in_effect_cents), el('small', {}, ' per ticket')),
           line('You receive ' + money(l.payout_per_ticket_cents) + ' each after fees' + (l.price_cap_per_ticket_cents ? ' · resale cap ' + money(l.price_cap_per_ticket_cents) : ''), 'muted'),
-          l.pricing === 'match_lowest' ? line('Matching the lowest in your section; your price is ' + money(l.price_per_ticket_cents) + ' and the floor ' + money(l.floor_cents) + '.', 'muted') : ''],
+          l.pricing === 'match_lowest' ? line((editable ? 'Matching the lowest in your section; your price is ' : 'Matched the lowest in your section; your price was ')
+            + money(l.price_per_ticket_cents) + ' and the floor ' + money(l.floor_cents) + '.', 'muted') : ''],
         [line(DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at)), endLine(l) ? line(endLine(l), 'muted') : '',
           line('Listed ' + when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '') + (l.delisted_at ? (l.taken_down ? ' · taken down ' : ' · delisted ') + when(l.delisted_at) : ''), 'muted'),
           l.sale_ids.length ? el('p', {}, link(['sales'], {}, plural(l.sale_ids.length, 'sale'))) : '']],
@@ -1551,7 +1634,7 @@ function deliverForm(s) {
     + (s.status === 'late' ? ' The deadline has passed: a late fee of ' + account.fee_schedule.late_fee_rate_bp / 100 + '% of the subtotal comes off your payout.' : ''),
     build: () => field('Buyer\'s transfer address', el('input', {type: 'email', name: 'transfer_to', maxlength: '200', autocomplete: 'off'}), '',
       'Enter the buyer\'s transfer address, as shown on the sale.'),
-    submitLabel: 'Transfer',
+    submitLabel: 'Transfer', refused: ['transferred', 'transfer', 'chosen'],
     submit: (form, ui) => writeFrom(T.deliver, {id: s.sale_id, transfer_to: new FormData(form).get('transfer_to').trim()}, 'Tickets transferred.', ui)});
 }
 
@@ -1648,7 +1731,7 @@ function claimForm(p) {
       el('fieldset', {class: 'tr-field'}, el('span', {}, 'What would you like?'), radios('remedy', [['replacement', 'Replacement seats', 'Comparable seats at no charge.'], ['refund', 'A refund', 'The all-in price of those seats back to your card.']], 'replacement')),
       field('What happened?', el('textarea', {name: 'note', rows: '3', maxlength: '1000'}), 'A few words for the guarantee team, such as when you checked for the tickets.',
         'Tell the guarantee team what happened: the note is required.')),
-    submitLabel: 'Send to the guarantee team',
+    submitLabel: 'Send to the guarantee team', refused: ['sent', 'send', 'claimed'],
     submit: (form, ui) => {
       const f = new FormData(form), args = {purchase_id: p.purchase_id, reason: f.get('reason'), preferred_remedy: f.get('remedy'), note: String(f.get('note')).trim()};
       // Turnrow refuses a never-arrived claim on a delivered purchase (not_eligible); the form knows why, and says so.
@@ -1695,10 +1778,41 @@ async function showClaims(r) {
     }) : [empty('No claims', 'If tickets you bought do not arrive or do not work, report a problem from Purchases.', link(['purchases'], {}, 'Purchases'))]));
 }
 
+// A found listing may have gone since the alert found it: removed, sold out, closed with its event's resale, or no longer
+// able to sell the alert's number of tickets. One whose event is cancelled or past its listing cutoff is closed by rule
+// (the list of every event says so); each other is read once (listings.get, as the checkout reads it), at most
+// FOUND_READS on a page, newest first. A found listing left unread (past that many, or its read refused) links to its
+// event rather than to the listing.
+const FOUND_READS = 50;
+async function foundListings(alerts) {
+  const shows = await showMap(), state = new Map();
+  const shut = s => !!s && (s.status === 'cancelled' || !s.listing_open && s.status !== 'postponed');
+  let reads = 0;
+  for (const a of alerts.filter(x => x.triggered_listing)) {
+    const key = a.triggered_listing.listing_id + '|' + a.quantity, show = shows.get(a.show_id);
+    if (state.has(key)) continue;
+    if (shut(show)) {state.set(key, show.status === 'cancelled' ? 'That listing is no longer available: the event is cancelled.' : 'That listing is no longer available: resale for this event has closed.'); continue;}
+    if (reads >= FOUND_READS) continue;
+    reads++;
+    try {
+      const {listing: l} = await call(T.listing, {listing_id: a.triggered_listing.listing_id, quantity: a.quantity});
+      state.set(key, l.status === 'removed' ? 'That listing is no longer available.' : l.status === 'sold_out' ? 'That listing is no longer available: it sold out.'
+        : l.status === 'closed' ? 'That listing is no longer available: resale for this event has closed.'
+        : !l.for_quantity ? 'That listing is no longer available for ' + plural(a.quantity, 'ticket') + '.' : '');
+    } catch {/* left unread: the line links to the event */}
+  }
+  return state;
+}
+const foundLine = (a, state) => {
+  const t = a.triggered_listing, gone = state.get(t.listing_id + '|' + a.quantity);
+  return el('p', {class: 'tr-sub', 'data-found': gone === undefined ? 'unread' : gone ? 'gone' : 'live'}, 'Found ' + when(a.triggered_at) + ': ' + seatsText(t.seat_ids) + ' at '
+    + money(t.all_in_per_ticket_cents) + ' each all-in · ', gone ? el('span', {}, gone) : gone === '' ? link(['show', a.show_id, String(a.quantity), '', t.listing_id], {}, 'View tickets')
+    : link(['show', a.show_id, String(a.quantity)], {}, 'See this event\'s tickets'));
+};
 async function showAlerts(r) {
   const {alerts: all, version} = await call(T.alerts, {});
   setVersion({version});
-  const alerts = only(all, 'alert_id', r);
+  const alerts = only(all, 'alert_id', r), found = await foundListings(alerts);
   const STATUS = {active: ['Watching', 'good'], triggered: ['Found tickets', 'warn'], expired: ['Expired', 'grey'], deleted: ['Deleted', 'grey'], closed: ['Closed: event cancelled', 'grey']};
   paint(r, el('h2', {class: 'tr-page-title'}, 'Price alerts'), r.a ? subline(r, 1, 'alert', '', 'alerts', 'All price alerts') : el('p', {class: 'tr-sub'}, plural(alerts.length, 'alert') + ', newest first. Set one from any event page.'),
     ...(alerts.length ? alerts.map(a => {
@@ -1708,8 +1822,7 @@ async function showAlerts(r) {
         el('div', {}, link(['show', a.show_id], {}, el('h3', {}, a.show_title)), el('p', {class: 'tr-sub'}, (a.starts_at ? dayOf(a.starts_at) + ' · ' : '') + 'set ' + when(a.created_at))), badge(label, tone)),
       el('p', {}, ticketsTogether(a.quantity, a.adjacent_only, '') + ' at or under ' + money(a.max_all_in_per_ticket_cents) + ' each all-in'
         + (a.section_ids ? ' in ' + a.section_ids.map(sectionName).join(', ') : ' in any section') + (a.expires_effective_at ? ' · stops ' + when(a.expires_effective_at) : '')),
-      a.triggered_listing ? el('p', {class: 'tr-sub'}, 'Found ' + when(a.triggered_at) + ': ' + seatsText(a.triggered_listing.seat_ids) + ' at ' + money(a.triggered_listing.all_in_per_ticket_cents) + ' each all-in · ',
-        link(['show', a.show_id, String(a.quantity), '', a.triggered_listing.listing_id], {}, 'View tickets')) : '',
+      a.triggered_listing ? foundLine(a, found) : '',
       // Edit and Delete are two tools: each shows when the account may use its own.
       a.status === 'active' && (can(T.editAlert) || can(T.deleteAlert)) ? el('div', {class: 'tr-actions'},
         can(T.editAlert) ? el('button', {type: 'button', 'data-action': 'edit-alert', ...opens, 'aria-label': 'Edit the price alert for ' + a.show_title, onclick: () => editAlert(a)}, 'Edit') : '',
@@ -1723,7 +1836,9 @@ async function showAlerts(r) {
 function editAlert(a) {
   formDialog({title: 'Edit price alert', intro: a.show_title,
     build: () => el('div', {}, field('Maximum all-in price per ticket', amountIn('max', a.max_all_in_per_ticket_cents), 'Including Turnrow\'s fees.', MAX_NEEDED),
-      field('Tickets', el('select', {name: 'quantity'}, ...[1, 2, 3, 4, 5, 6].map(n => el('option', {value: String(n), selected: n === a.quantity ? 'selected' : false}, String(n)))))),
+      // The tools take 1 to 100 tickets; an alert set for more than 6 elsewhere shows its own number, so a save keeps it.
+      field('Tickets', el('select', {name: 'quantity'}, ...[...new Set([1, 2, 3, 4, 5, 6, a.quantity])].sort((x, y) => x - y)
+        .map(n => el('option', {value: String(n), selected: n === a.quantity ? 'selected' : false}, String(n)))))),
     submitLabel: 'Save changes',
     submit: (form, ui) => {
       const f = new FormData(form), patch = {};
@@ -1918,7 +2033,8 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
     const known = !noPage(r);
     // No tab is marked on a page that is not Turnrow's.
     renderNav(known ? r : {view: ''});
-    if (r.view !== 'explore') searchBox.value = '';
+    if (searchDraft !== pageKey(r)) searchDraft = null;
+    if (r.view !== 'explore' && searchDraft === null) searchBox.value = '';
     // An address that is no page (unknown view, extra parts, a malformed or missing ID) is Not found, always.
     let gone = !known, lost = false;
     if (known) try {

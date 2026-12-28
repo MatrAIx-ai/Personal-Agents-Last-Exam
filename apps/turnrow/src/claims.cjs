@@ -42,7 +42,7 @@ function claimsFile(ctx, data, args) {
   for (const s of seats) {
     const k = S.data.wallet.find(x => x.purchase_id === p.purchase_id && x.seat_id === s && x.voided_at === null), st = k && V.ticketState(S, k);
     if (st?.status === 'listed') fail('not_eligible', 'Seat ' + s + ' is listed for resale in listing ' + st.listing_id + '; take the listing down first, then report the problem.');
-    if (st && ['sold', 'transferred'].includes(st.status)) fail('not_eligible', 'Seat ' + s + ' was sold to another fan in sale ' + st.sale_id + ', so a claim cannot name it.');
+    if (st && ['sold', 'sale_failed', 'sale_cancelled', 'transferred'].includes(st.status)) fail('not_eligible', 'Seat ' + s + ' was sold to another fan in sale ' + st.sale_id + ', so a claim cannot name it.');
   }
   const id = freshId(data, now, 'claims', 'clm', args.request_id);
   const counts = cut(data, now, {purchases: [p.purchase_id], claims: [id]});
