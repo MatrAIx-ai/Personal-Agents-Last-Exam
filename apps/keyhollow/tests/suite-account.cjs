@@ -65,6 +65,26 @@ test('account.change_master_password checks the web vault\'s rules, then logs ou
   assert.equal(f.call('keyhollow.session.login', {email:EMAIL, master_password:'kh-meadow-ZR6JT3WK8B-glow'}).session.status, 'unlocked');
 });
 
+test('password.strength rates a typed password as each form\'s meter does, with the weak master password warning', () => {
+  const f = fixture(), rate = args => f.call('keyhollow.password.strength', args);
+  // The account's own name and email count against a master password, not against a file password.
+  const own = rate({password:'rinaokafor2026'});
+  assert.deepEqual([own.strength, own.warning.title], [{score:1, label:'Weak', variant:'danger'}, 'Weak master password']);
+  const file = rate({password:'rinaokafor2026', form:'file_password'});
+  assert.deepEqual([file.strength, file.warning], [{score:4, label:'Strong', variant:'success'}, null]);
+  // Bitwarden's own name counts in every form, as in the web vault.
+  assert.deepEqual(rate({password:'bitwarden-lantern', form:'file_password'}).strength, {score:2, label:'Weak', variant:'warning'});
+  // The Takeover dialog counts the grantor's name and email instead.
+  assert.equal(rate({password:'lenafischer2026', form:'takeover', emergency_id:'emergency-9'}).strength.score, 1);
+  assert.equal(rate({password:'rinaokafor2026', form:'takeover', emergency_id:'emergency-9'}).warning, null);
+  rejects(f, () => rate({password:'lenafischer2026', form:'takeover', emergency_id:'emergency-99'}), 'not_found');
+  rejects(f, () => rate({password:''}), 'invalid_value', /required/);
+  rejects(f, () => rate({password:'x', form:'pin'}), 'invalid_value');
+  // The meter agrees with what the save reports for the same password.
+  const saved = f.call('keyhollow.account.change_master_password', {current_master_password:MASTER, new_master_password:'Okafor-Rina-2027'});
+  assert.deepEqual(rate({password:'Okafor-Rina-2027'}).strength, saved.strength);
+});
+
 test('account.two_step.set turns providers on in two steps and off again; Premium providers keep their reason', () => {
   const f = fixture(), set = args => f.call('keyhollow.account.two_step.set', {master_password:MASTER, ...args});
   rejects(f, () => set({provider:'passkey', enabled:true}), 'not_supported', /authenticator/);

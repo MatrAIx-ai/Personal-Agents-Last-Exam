@@ -183,7 +183,7 @@ function listItems(data, args) {
   else inScope = () => true;
   const state = scope === 'trash' ? i => !!i.deleted_at : scope === 'archive' ? i => !i.deleted_at && !!i.archived_at : i => !i.deleted_at && !i.archived_at;
   const search = args.search ? model.fold(args.search.trim()) : '';
-  const rows = data.items.filter(i => access.itemAccess(data, i).visible && inScope(i) && state(i) &&
+  const rows = data.items.filter(i => access.itemAccess(data, i).visible && (args.include_unassigned || !access.unassigned(i)) && inScope(i) && state(i) &&
     (args.type === undefined || i.type === args.type) && (!args.favorites || i.favorite) &&
     (!args.vaults?.length || args.vaults.includes(i.organization_id ?? 'my_vault')) &&
     (!args.collection_ids?.length || args.collection_ids.some(c => i.collection_ids.includes(c))) &&
@@ -214,7 +214,7 @@ const READS = {
     const url = typeof args.url === 'string' ? args.url.trim() : '';
     if (!domains.parseUri(url)) fail('invalid_value', 'Give a web address, for example https://www.example.com/login.');
     // Archived and deleted items are left out of autofill suggestions.
-    const items = data.items.filter(i => i.type === 'login' && !i.deleted_at && !i.archived_at && access.itemAccess(data, i).visible);
+    const items = data.items.filter(i => i.type === 'login' && !i.deleted_at && !i.archived_at && !access.unassigned(i) && access.itemAccess(data, i).visible);
     const base = domains.baseDomain(url);
     return {url, base_domain:base, equivalent_domains:[...domains.equivalentDomains(data, base)].sort(), default_match:domains.defaultMatch(data),
       matches:domains.matchLogins(data, items, url).map(m => ({item:itemRow(data, m.item),

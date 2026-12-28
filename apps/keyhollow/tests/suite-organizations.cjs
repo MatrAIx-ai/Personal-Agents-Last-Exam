@@ -340,6 +340,26 @@ test('shared folders: who sees, creates, edits and deletes them, nesting by name
   assert.equal(orphan.call('keyhollow.collection.update', {organization_id:OFFICE, id:'collection-5', name:'Payroll 2027'}).collection.name, 'Clients/Payroll 2027');
 });
 
+test('items.list with include_unassigned lists Unassigned items to owners and admins only; the Password Manager lists never do', () => {
+  // Deleting Streaming leaves Netflix (item-10) in no shared folder.
+  const unassign = f => { f.call('keyhollow.collection.delete', {organization_id:HOME, id:'collection-2'}); return f; };
+  const ids = (f, args) => f.call('keyhollow.items.list', args).items.map(i => i.id);
+  const f = unassign(fixture()), inHome = {scope:'organization', organization_id:HOME};
+  assert.ok(!ids(f, {}).includes('item-10') && !ids(f, inHome).includes('item-10'));
+  assert.ok(!f.call('keyhollow.items.match', {url:'https://www.netflix.com/login'}).matches.length, 'no autofill suggestion either');
+  const row = f.call('keyhollow.items.list', {...inHome, include_unassigned:true}).items.find(i => i.id === 'item-10');
+  assert.deepEqual([row.collection_ids, row.vault_name], [[], 'Okafor Family']);
+  // Unassigned items stay fully editable for those who see them, and reach the trash with include_unassigned too.
+  assert.deepEqual(f.call('keyhollow.item.get', {id:'item-10'}).item.permissions, {edit:true, view_password:true, manage:true, delete:true, restore:true, clone:true, assign:true});
+  assert.equal(f.call('keyhollow.item.update', {id:'item-10', name:'Netflix (family)'}).message, 'Item saved');
+  f.call('keyhollow.item.delete', {id:'item-10'});
+  assert.deepEqual([ids(f, {scope:'trash', vaults:[HOME]}).includes('item-10'), ids(f, {scope:'trash', vaults:[HOME], include_unassigned:true}).includes('item-10')], [false, true]);
+  // A member with the User role sees no Unassigned item and cannot open one.
+  const user = unassign(fixture({seed:seedWith(s => { const m = s.organizations[0].members; m[0].role = 'user'; m[1].role = 'owner'; })}));
+  assert.ok(!ids(user, {...inHome, include_unassigned:true}).includes('item-10'));
+  rejects(user, () => user.call('keyhollow.item.get', {id:'item-10'}), 'organization_access_denied');
+});
+
 test('events.list reads Event logs by date range, 50 at a time, with the member, item and Send filters', () => {
   const f = fixture(), list = args => f.call('keyhollow.events.list', {organization_id:OFFICE, ...args});
   const first = list({});

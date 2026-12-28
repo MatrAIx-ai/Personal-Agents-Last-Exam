@@ -57,7 +57,7 @@ function needReportAccess(data, id) {
 function candidates(data, org) {
   const logins = data.items.filter(i => i.type === 'login' && !i.deleted_at);
   if (org) return logins.filter(i => i.organization_id === org.id).map(item => ({item, viewPassword:true}));
-  return logins.map(item => ({item, rights:access.itemAccess(data, item)})).filter(c => c.rights.visible && c.rights.edit)
+  return logins.filter(i => !access.unassigned(i)).map(item => ({item, rights:access.itemAccess(data, item)})).filter(c => c.rights.visible && c.rights.edit)
     .map(({item, rights}) => ({item, viewPassword:rights.view_password}));
 }
 
@@ -193,7 +193,7 @@ const READS = {
 
 // The account holder's own addresses: the account email and the email addresses saved
 // as usernames on the logins they can see outside the trash.
-const holderAccounts = data => new Set([data.account.email, ...data.items.filter(i => i.type === 'login' && !i.deleted_at && access.itemAccess(data, i).visible)
+const holderAccounts = data => new Set([data.account.email, ...data.items.filter(i => i.type === 'login' && !i.deleted_at && !access.unassigned(i) && access.itemAccess(data, i).visible)
   .map(i => i.login.username).filter(validEmail)].map(a => a.toLowerCase()));
 
 const EVENTS = {

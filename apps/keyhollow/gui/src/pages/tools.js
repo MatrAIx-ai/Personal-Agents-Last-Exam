@@ -21,6 +21,7 @@ import {button, iconButton, busy, copyToClipboard} from '../components/controls.
 import {openDialog, confirm} from '../components/dialog.js';
 import {formField, textBox, passwordBox, passwordField, selectBox, checkbox, checkRequired, MESSAGES} from '../components/forms.js';
 import {toast, errorToast} from '../components/toast.js';
+import {strengthMeter} from '../components/strength.js';
 import {TYPE} from './item.js';
 import {colourValue} from './send.js';
 
@@ -401,7 +402,7 @@ async function exportPage(ctx) {
     iconButton('generate', 'Generate password', {onClick:async () => {
       try {
         const {value} = await write('keyhollow.generator.generate', {type:'password'}, {fresh:true});
-        filePassword.set(value); confirmPassword.set(value); syncCopy();
+        filePassword.set(value); confirmPassword.set(value); syncCopy(); meter.update();
       } catch (error) { errorToast(error); }
     }}),
     iconButton('clone', 'Password', {className:'copy-file-password', onClick:() => filePassword.input.value && copyToClipboard(filePassword.input.value, 'Password')})]});
@@ -409,9 +410,10 @@ async function exportPage(ctx) {
   const syncCopy = () => { copyButton.disabled = !filePassword.input.value; };
   filePassword.input.addEventListener('input', syncCopy);
   const passwordField1 = formField({label:'File password', required:true, control:filePassword.box, hint:'This password will be used to export and import this file'});
+  const meter = strengthMeter({input:filePassword.input, form:'file_password'});
   const confirmPassword = passwordBox({autocomplete:'new-password'});
   const passwordField2 = formField({label:'Confirm file password', required:true, control:confirmPassword.box});
-  const passwordSlot = h('div', {}, passwordField1.el, passwordField2.el);
+  const passwordSlot = h('div', {}, passwordField1.el, meter.el, passwordField2.el);
   const reasonSlot = h('div', {});
   const submit = button('Export', {variant:'primary', type:'submit'});
   const submitSlot = h('div', {class:'tool-submit'});

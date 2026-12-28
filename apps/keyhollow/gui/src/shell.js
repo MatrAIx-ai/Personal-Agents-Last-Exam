@@ -166,7 +166,7 @@ function adminEntries(org, path) {
   const unavailable = (label, iconName, reason) => h('div', {class:'nav-row nav-unavailable'}, withReason(h('button', {type:'button', class:'nav-link'},
     h('span', {class:'nav-icon'}, icon(iconName)), h('span', {class:'nav-text'}, label)), reason, {block:true}));
   if (org.plan === 'enterprise' && area('reports') === 'allowed') {
-    rows.push(unavailable('Access Intelligence', 'dashboard', 'Access Intelligence needs an ability that Bitwarden\'s server turns on for each organization, and its new version sits behind a feature flag that is off by default; Keyhollow\'s organizations do not have it.'));
+    rows.push(unavailable('Access Intelligence', 'dashboard', 'Access Intelligence opens when Bitwarden\'s server turns on the organization\'s Access Intelligence ability, as it does for Enterprise, for members who can access reports. The feature flag that is off by default only swaps in a newer version of the same page. Keyhollow does not build this page.'));
     rows.push(unavailable('Privileged Controls', 'lock', 'Privileged Controls appear only while the feature flag pm-37044-pam-v-0 is on, and it is off by default.'));
   }
   if (can('shared_folders')) rows.push(row('Shared folders', 'shared-folder', 'vault'));
@@ -245,6 +245,8 @@ export function renderShell(root, {data, location, product = 'pm', organization 
   const admin = product === 'admin';
   const path = location.path;
   closeMenu();
+  // admin.css applies only under this class, so its rules never reach Password Manager pages.
+  document.body.classList.toggle('admin-console', admin);
   const layout = h('div', {class:['layout', memory.collapsed && 'nav-collapsed']});
   const closeOverlay = () => layout.classList.remove('nav-open');
   expandNavigation = () => { if (memory.collapsed) toggleNav(); };

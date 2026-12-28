@@ -85,6 +85,15 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     await page.getByRole('button', {name:'Netflix', exact:true}).click();
     await dialog('View login').waitFor();
     record('An item opens in the item dialog with itemId in the URL', page.url().includes('itemId=item-10'));
+    // The Admin Console's item dialog: no vault line or archive button, and a form without the star, the vault choice and "My folders".
+    const places = await dialog('View login').locator('.item-places').textContent();
+    record('The Admin Console item dialog lists the shared folders without the vault line', places.includes('Streaming') && !places.includes('Okafor Family') &&
+      await dialog('View login').getByRole('button', {name:'Archive'}).count() === 0);
+    await button('Edit', dialog('View login')).click();
+    await dialog('Edit login').waitFor();
+    record('The Admin Console edit form has no favourite star, no vault choice and no "My folders"', await dialog('Edit login').getByRole('button', {name:'Favorite'}).count() === 0 &&
+      await dialog('Edit login').getByLabel('My folders').count() === 0 && await dialog('Edit login').getByLabel('Vault', {exact:true}).count() === 0 &&
+      await dialog('Edit login').getByText('Shared folders').count() >= 1);
     await page.keyboard.press('Escape');
     await settled();
     await page.getByRole('link', {name:'Trash', exact:true}).click();
@@ -443,6 +452,23 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     await page.getByRole('link', {name:'Unassigned'}).click();
     await settled();
     record('Unassigned opens with its breadcrumbs', await heading() === 'Unassigned' && await page.getByText('There are no items to list.').isVisible());
+    // Deleting Streaming leaves Netflix in no shared folder; Unassigned then lists it for the owner, with "Manage".
+    await go(home + '/vault');
+    await page.getByRole('button', {name:'Options for Streaming'}).click();
+    await page.getByRole('menuitem', {name:'Delete'}).click();
+    await button('Yes').click();
+    await toast('Deleted shared folder Streaming.');
+    await page.getByRole('link', {name:'Unassigned'}).click();
+    await settled();
+    const unassigned = (await mcp.call('keyhollow.items.list', {scope:'organization', organization_id:HOME, include_unassigned:true})).items.filter(i => !i.collection_ids.length);
+    record('Unassigned lists the organization\'s items in no shared folder', unassigned.map(i => i.id).join() === 'item-10' &&
+      await page.locator('main table tbody tr').count() === 1 && await page.locator('main table tbody tr', {hasText:'Netflix'}).getByText('Manage').count() === 1);
+    await page.getByRole('button', {name:'Netflix', exact:true}).click();
+    await dialog('View login').waitFor();
+    record('An Unassigned item opens and says it is in no shared folder', (await dialog('View login').locator('.item-places').textContent()).includes('No folder'));
+    await page.keyboard.press('Escape');
+    await settled();
+    record('The Password Manager never lists an Unassigned item', !(await mcp.call('keyhollow.items.list', {})).items.some(i => i.id === 'item-10'));
     // Members: a Groups cell opens the Groups tab; bulk "Resend invitation" and "Remove members" on the household.
     await go(office + '/members');
     await page.getByRole('button', {name:'Groups of Jonah Ellery'}).click();
@@ -478,6 +504,8 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     await go(office + '/settings/tools/export');
     await page.getByLabel('File format').selectOption('encrypted_json');
     await page.getByLabel(/^File password/).fill('kh-test-export-2026');
+    await page.locator('main .strength-fill.success').waitFor();
+    record('The organization export rates its file password with the strength meter', await page.locator('main .strength-text').textContent() === 'Strong');
     await page.getByLabel('Confirm file password').fill('kh-test-export-2026');
     await button('Export').click();
     await dialog('Confirm vault export').getByLabel('Master password').fill('wrong-password');

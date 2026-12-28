@@ -41,7 +41,8 @@
     "real_delivery": false
   },
   "limitations": [
-    "The web pages cover sign-in, two-step verification, lock and the vault with its item dialog; the Send, Tools, Reports, Settings and Admin Console pages show only their titles until a later stage builds them, as REWORK-STATUS.md records.",
+    "The web pages cover the web vault's sign-in, two-step and lock pages, the vault with its item dialog, Send, Tools, Reports, Settings and the Admin Console. Controls that need something outside the App stay visible and disabled with their reason, for example passkeys, single sign-on, payment processing and Have I Been Pwned's check of a typed password. Access Intelligence and Privileged Controls are not built; their Admin Console entries stay disabled with the reason.",
+    "The pages keep nothing in browser storage, so view choices such as hidden columns last for one page load, and the pages stay in English whatever language is saved.",
     "Attachment downloads read files through Core, which needs a platform resource registration for Keyhollow items; until one is reviewed, keyhollow.item.attachment.read is refused by the public host.",
     "Notices are recorded and exposed through keyhollow.outbound; infra/sender.cjs is the host-side step that publishes them to Mail, and a runner must call it."
   ],

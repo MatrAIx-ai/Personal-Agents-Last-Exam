@@ -127,6 +127,9 @@ module.exports = async function settingsChecks({page, browser, host, mcp, infra,
   await button('Change master password').click();
   record('A short new password is refused', await page.getByText('Input must be at least 12 characters long.').isVisible());
   await page.getByLabel(/^New master password/).fill('Lantern-Harbor-Quiet-9');
+  await page.locator('main .strength-fill.success').waitFor();
+  record('The strength meter under the new password rates it as the App does', await page.locator('main .strength-text').textContent() ===
+    (await mcp.call('keyhollow.password.strength', {password:'Lantern-Harbor-Quiet-9'})).strength.label);
   await button('Change master password').click();
   record('A different confirmation is refused', await page.getByText('Master password confirmation does not match.').isVisible());
   await page.getByRole('button', {name:'Toggle visibility'}).first().click();
@@ -136,6 +139,17 @@ module.exports = async function settingsChecks({page, browser, host, mcp, infra,
   await page.getByLabel('Also rotate my account\'s encryption key').check();
   await button('No', alert('Rotate encryption key')).click();
   record('Cancelling the key rotation warning clears the box', await until(async () => !(await page.getByLabel('Also rotate my account\'s encryption key').isChecked())));
+  // The account's own name counts against a master password, so this one is weak and the page asks before saving.
+  const changedAt = (await account()).master_password.changed_at;
+  await page.getByLabel(/^New master password/).fill('rinaokafor2026');
+  await page.getByLabel('Confirm new master password').fill('rinaokafor2026');
+  await page.locator('main .strength-fill.danger').waitFor();
+  record('The meter rates a password made of the account\'s name "Weak"', await page.locator('main .strength-text').textContent() === 'Weak');
+  await button('Change master password').click();
+  await alert('Weak master password').getByText('Weak password identified. Use a strong password to protect your account. Are you sure you want to use a weak password?').waitFor();
+  await button('No', alert('Weak master password')).click();
+  record('A weak master password asks first, and "No" returns to the form without a change', await until(async () => !(await alert('Weak master password').count())) &&
+    (await account()).master_password.changed_at === changedAt && await page.getByLabel(/^New master password/).inputValue() === 'rinaokafor2026');
 
   await go('#/settings/security/passkeys');
   record('Passkeys keeps Turn on disabled with its reason', await button('Turn on').isDisabled() && /authenticator/.test(await reason(button('Turn on'))));
@@ -492,6 +506,9 @@ async function freePlanRun({browser, record, errors, out, start, Client, registr
     await button('Generate password', takeover).click();
     await page.waitForFunction(() => document.querySelector('dialog[open] input[autocomplete=new-password]').value.length >= 12);
     const generated = await takeover.locator('input').first().inputValue();
+    await takeover.locator('.strength-text').filter({hasText:/./}).waitFor();
+    record('The takeover dialog\'s strength meter rates the generated password against the grantor\'s name', await takeover.locator('.strength-text').textContent() ===
+      (await mcp.call('keyhollow.password.strength', {password:generated, form:'takeover', emergency_id:'emergency-9'})).strength.label);
     await takeover.getByLabel('Confirm new master password').fill(generated);
     await button('Save', takeover).click();
     await toast('Password reset for Lena Fischer. You can now login using the new password.');

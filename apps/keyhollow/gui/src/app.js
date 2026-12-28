@@ -86,6 +86,7 @@ async function handle(location) {
     active?.instance?.destroy?.();
     active = null;
     if (layout === 'anon' || layout === 'public') {
+      document.body.classList.remove('admin-console');
       const instance = await found.route.page(ctx);
       if (mine === ticket) active = {route:found.route, path:location.path, instance, ctx};
       return;

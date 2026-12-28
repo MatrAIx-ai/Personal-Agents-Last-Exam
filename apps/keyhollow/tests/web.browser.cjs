@@ -498,6 +498,15 @@ const EMAIL = 'rina.okafor@mail.example';
     await page.getByLabel('File format').selectOption('encrypted_json');
     record('Account restricted stays visible with Export disabled and its reason', await button('Export').isDisabled());
     await page.getByLabel('Password protected').check();
+    // The file password's meter counts no personal words, so the account's name alone is not weak here.
+    const meterText = () => page.locator('main .strength-text').textContent();
+    await page.getByLabel(/^File password/).fill('password123');
+    await page.locator('main .strength-fill.danger').waitFor();
+    record('The file password\'s strength meter rates a common password "Weak"', await meterText() === 'Weak');
+    await page.getByLabel(/^File password/).fill('rinaokafor2026');
+    await page.locator('main .strength-fill.success').waitFor();
+    record('The file password\'s meter rates as the App does for a file password', await meterText() ===
+      (await mcp.call('keyhollow.password.strength', {password:'rinaokafor2026', form:'file_password'})).strength.label);
     await page.getByLabel(/^File password/).fill('kh-export-file-1');
     await page.getByLabel(/^Confirm file password/).fill('kh-export-file-2');
     await button('Export').click();
@@ -546,6 +555,23 @@ const EMAIL = 'rina.okafor@mail.example';
     const breach = (await mcp.call('keyhollow.report.get', {kind:'data_breach'})).report;
     record('Data breach lists each breach of the account email', await page.locator('main .breach-row').count() === breach.breaches.length &&
       await page.getByText(breach.banner.text).isVisible());
+    // Each row shows the logo the App ships for the file its logo_path names; a breach the manifest lists no logo for shows the generic picture.
+    await page.waitForFunction(() => [...document.querySelectorAll('main .breach-row img')].every(i => i.complete));
+    const logos = await page.locator('main .breach-row').evaluateAll(rows => rows.map(r => { const i = r.querySelector('img.breach-logo-image'); return i && [new URL(i.src).pathname, i.naturalWidth > 0, i.alt]; }));
+    record('Each breach row shows its Have I Been Pwned logo', logos.every((l, n) => l && l[0] === '/public/breach-logos/' + breach.breaches[n].logo_path.split('/').pop() && l[1] && l[2] === ''));
+    const withoutLogo = await context.newPage();
+    withoutLogo.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await withoutLogo.route('**/public/site-icons/manifest.json', async route => {
+      const response = await route.fetch(), manifest = await response.json();
+      await route.fulfill({response, json:{...manifest, breach_logos:manifest.breach_logos.filter(l => l.file !== 'Dropbox.png')}});
+    });
+    await withoutLogo.goto(host.url + '/#/reports/breach-report');
+    await withoutLogo.locator('#app[aria-busy=false]').waitFor();
+    await withoutLogo.getByRole('button', {name:'Check breaches', exact:true}).click();
+    await withoutLogo.getByText('Breached accounts found').waitFor();
+    record('A breach without a logo shows the generic picture', await withoutLogo.locator('main .breach-row', {hasText:'Dropbox'}).locator('.breach-logo').count() === 1 &&
+      await withoutLogo.locator('main .breach-row', {hasText:'LinkedIn'}).locator('img.breach-logo-image').count() === 1);
+    await withoutLogo.close();
     await page.getByLabel('Email').fill('not-an-email');
     record('Data breach checks the address as it is typed', await page.getByText('Input is not an email address.').isVisible());
     await go('#/reports/passkey-report');

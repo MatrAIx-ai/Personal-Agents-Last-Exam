@@ -63,6 +63,15 @@ test('the pages are served by the public Web Host and read and write only throug
       assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), icon.sha256, icon.host);
       assert.match(icon.source, /^https:\/\/icons\.bitwarden\.net\//);
     }
+    // Every breach of the fixture has its published logo, served from the page's own origin.
+    const logos = new Map(manifest.breach_logos.map(l => [l.file, l]));
+    for (const breach of require('../fixtures/minimal.json').reference.breaches) {
+      const logo = logos.get(breach.logo_path.split('/').pop());
+      assert.ok(logo, breach.id);
+      const bytes = Buffer.from(await (await fetch(origin + '/public/breach-logos/' + logo.file, {headers})).arrayBuffer());
+      assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), logo.sha256, logo.file);
+      assert.equal(logo.source, breach.logo_path, logo.file);
+    }
     // No inline script or style, and no request to another origin.
     const page = fs.readFileSync(path.join(app, web.page), 'utf8');
     assert.ok(!/<script(?![^>]*\bsrc=)/.test(page) && !/\sstyle=/.test(page) && !/<style/.test(page), 'the document has no inline script or style');

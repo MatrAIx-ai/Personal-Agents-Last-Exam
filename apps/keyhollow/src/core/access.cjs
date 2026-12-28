@@ -36,12 +36,18 @@ function collectionAccess(org, collection, memberId = org.my_member_id) {
 }
 const NO_ACCESS = {visible:false, edit:false, view_password:false, manage:false, delete:false};
 const FULL_ACCESS = {visible:true, edit:true, view_password:true, manage:true, delete:true};
+// An organization item in no shared folder is "Unassigned". Only the Admin Console lists
+// it, for owners, admins and custom users who may edit any shared folder, and they may
+// do everything with it; the Password Manager pages never list it.
+const unassigned = item => item.organization_id !== null && !item.collection_ids.length;
+const editsUnassigned = m => m.role === 'owner' || m.role === 'admin' || (m.role === 'custom' && !!m.permissions.edit_any_collection);
 // What the account holder, or another member for Infra events, may do with one item.
 function itemAccess(data, item, memberId) {
   if (item.organization_id === null) return memberId === undefined ? FULL_ACCESS : NO_ACCESS;
   const org = data.organizations.find(o => o.id === item.organization_id);
   const member = memberId === undefined ? myMember(org) : org.members.find(m => m.id === memberId);
   if (!org.enabled || member?.status !== 'confirmed') return NO_ACCESS;
+  if (unassigned(item)) return editsUnassigned(member) ? FULL_ACCESS : NO_ACCESS;
   const grants = org.collections.filter(c => item.collection_ids.includes(c.id)).map(c => collectionAccess(org, c, member.id)).filter(Boolean);
   if (!grants.length) return NO_ACCESS;
   const edit = grants.some(g => !g.read_only), manage = grants.some(g => g.manage);
@@ -56,4 +62,4 @@ function writableCollections(org) {
   if (!confirmedIn(org)) return [];
   return org.collections.filter(c => { const a = collectionAccess(org, c); return a && !a.read_only; });
 }
-module.exports = {LEVELS, DENIED, findOrganization, needConfirmed, collectionAccess, itemAccess, needItemAccess, writableCollections};
+module.exports = {LEVELS, DENIED, findOrganization, needConfirmed, collectionAccess, itemAccess, needItemAccess, writableCollections, unassigned};

@@ -3,7 +3,7 @@
 // by "/", while the dialog takes a name without "/" and a "Nest folder under" choice.
 const {fail} = require('../domain-utils.cjs');
 const {nextId, find} = require('../core/ids.cjs');
-const {itemAccess} = require('../core/access.cjs');
+const {itemAccess, unassigned} = require('../core/access.cjs');
 
 const parentOf = (data, folder) => {
   const cut = folder.name.lastIndexOf('/');
@@ -16,7 +16,7 @@ function folderView(data, folder) {
   const parent = parentOf(data, folder);
   return {id:folder.id, name:folder.name, display_name:parent ? folder.name.slice(parent.name.length + 1) : folder.name,
     parent_id:parent?.id ?? null, nested_folders:data.folders.filter(f => parentOf(data, f) === folder).length,
-    items:data.items.filter(i => ids.has(i.folder_id) && !i.deleted_at && !i.archived_at && itemAccess(data, i).visible).length, revision_date:folder.revision_date};
+    items:data.items.filter(i => ids.has(i.folder_id) && !i.deleted_at && !i.archived_at && !unassigned(i) && itemAccess(data, i).visible).length, revision_date:folder.revision_date};
 }
 function checkName(name) {
   const clean = typeof name === 'string' ? name.trim() : '';

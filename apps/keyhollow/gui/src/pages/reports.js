@@ -10,7 +10,9 @@
  * prompt and stays on the home page. Each report runs keyhollow.report.get when it
  * opens. A row's name opens the item dialog of the vault pages, and the report runs
  * again after the dialog changed the item. The pictures are Bitwarden's own, in
- * public/report-art/ with their source and licence.
+ * public/report-art/ with their source and licence. A breach shows Have I Been Pwned's
+ * logo from public/breach-logos/, found by the file name in the breach's logo_path
+ * through the icon manifest, and a generic picture when the manifest lists none.
  */
 import {h, clear} from '../core/dom.js';
 import {icon} from '../core/icons.js';
@@ -193,8 +195,8 @@ function breachReport(ctx, spec) {
     if (!checkEmail(field, email.input.value)) return;
     busy(submit, async () => {
       try {
-        const {report} = await read('keyhollow.report.get', {kind:'data_breach', email:email.input.value.trim().toLowerCase()});
-        clear(result, banner(report.banner), report.breaches.length ? h('ul', {class:'breach-list'}, report.breaches.map(breachRow)) : null);
+        const [{report}, logos] = await Promise.all([read('keyhollow.report.get', {kind:'data_breach', email:email.input.value.trim().toLowerCase()}), loadBreachLogos()]);
+        clear(result, banner(report.banner), report.breaches.length ? h('ul', {class:'breach-list'}, report.breaches.map(b => breachRow(b, logos))) : null);
       } catch (error) {
         if (error.code === 'invalid_value' && /^Email: /.test(error.message)) field.setError(error.message.replace(/^Email: /, ''));
         else clear(result, h('p', {}, 'An error occurred trying to load the report. Try again...'));
@@ -204,10 +206,22 @@ function breachReport(ctx, spec) {
   ctx.shell.body.append(h('div', {class:'report-page'}, h('p', {class:'report-description'}, spec.description), form, result));
 }
 
-function breachRow(b) {
+// The page loads images from its own origin only, so it shows the logos the App ships, listed in the icon manifest.
+let breachLogos = null;
+async function loadBreachLogos() {
+  if (breachLogos) return breachLogos;
+  try {
+    const manifest = await (await fetch('/public/site-icons/manifest.json')).json();
+    breachLogos = new Map((manifest.breach_logos || []).map(l => [l.file, '/public/breach-logos/' + l.file]));
+  } catch { breachLogos = new Map(); }
+  return breachLogos;
+}
+const logoFile = path => String(path || '').split(/[?#]/)[0].split('/').pop();
+
+function breachRow(b, logos) {
+  const logo = logos.get(logoFile(b.logo_path));
   return h('li', {class:'breach-row'},
-    // The page loads images from its own origin only, so a breach shows a placeholder in place of its logo.
-    h('div', {class:'breach-logo', 'aria-hidden':'true'}, icon('warning')),
+    logo ? h('img', {class:'breach-logo-image', src:logo, alt:''}) : h('div', {class:'breach-logo', 'aria-hidden':'true'}, icon('warning')),
     h('div', {class:'breach-main'}, h('h3', {}, b.title), h('p', {}, textOf(b.description)),
       h('p', {class:'breach-classes-label'}, 'Compromised data:'), h('ul', {class:'breach-classes'}, b.data_classes.map(c => h('li', {}, c)))),
     h('dl', {class:'breach-facts'},

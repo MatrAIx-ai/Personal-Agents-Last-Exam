@@ -4,14 +4,16 @@
  * from it (add and edit field, attachments, password history, the generators, match
  * detection warning) and the "Add to shared folder" dialog the vault page shares.
  *
- *   openItemDialog({id, action, context, onChanged, onRoute})
+ *   openItemDialog({id, action, context, onChanged, onRoute, admin})
  *     action is view, edit or clone. Reads keyhollow.item.get, asks for the master
  *     password first when the item has re-prompt on, and keeps the password only
  *     while the dialog is open. onRoute(action or null) keeps the URL's itemId and
- *     action in step; onChanged() lets the page re-read its table.
+ *     action in step; onChanged() lets the page re-read its table. admin draws the
+ *     Admin Console's variant: no vault line or vault choice, no favourite star, no
+ *     "My folders" and no archive buttons.
  *     Returns {id, action, close(), setAction(action)} or null when it did not open.
- *   openAddItem({type, defaults, context, onChanged})  the add form; defaults hold the
- *     organization_id, collection_ids and folder_id of the page it starts from.
+ *   openAddItem({type, defaults, context, onChanged, admin})  the add form; defaults hold
+ *     the organization_id, collection_ids and folder_id of the page it starts from.
  *   openAssign({items, context, password})  "Add to shared folder" for one item view or
  *     several rows; resolves to true after a save.
  *   openAttachments({item, password, context, onChanged})  the attachments dialog;
@@ -132,10 +134,13 @@ function viewMode(state, ui) {
 
   // Item details: the icon and name, then where the item lives.
   const org = item.organization_id ? orgOf(context, item.organization_id) : null;
-  const places = [org ? h('span', {}, vaultTile({kind:'organization', plan:org.plan}, {size:'xs'}), org.name) : h('span', {}, icon('user'), 'My vault'),
-    ...item.collection_names.map(n => h('span', {}, icon('shared-folder'), n.split('/').pop())),
-    item.folder_name ? h('span', {}, icon('folder'), item.folder_name.split('/').pop()) : null,
-    !item.folder_name && !org ? h('span', {}, icon('folder'), 'No folder') : null];
+  const sharedFolders = item.collection_names.map(n => h('span', {}, icon('shared-folder'), n.split('/').pop()));
+  // The Admin Console hides the vault line and lists only the shared folders.
+  const places = state.admin ? (sharedFolders.length ? sharedFolders : [h('span', {}, icon('shared-folder'), 'No folder')])
+    : [org ? h('span', {}, vaultTile({kind:'organization', plan:org.plan}, {size:'xs'}), org.name) : h('span', {}, icon('user'), 'My vault'),
+      ...sharedFolders,
+      item.folder_name ? h('span', {}, icon('folder'), item.folder_name.split('/').pop()) : null,
+      !item.folder_name && !org ? h('span', {}, icon('folder'), 'No folder') : null];
   sections.push(h('section', {}, h('div', {class:'card'}, h('div', {class:'item-head'}, h('div', {class:'item-head-icon'}, itemIcon(item, context, {large:true})),
     h('h3', {}, item.name)), h('div', {class:'item-places', 'aria-label':'Where this item is'}, places))));
 
@@ -330,13 +335,17 @@ function formMode(state, ui) {
     clear(pickerSlot, picker.el);
   };
   ownerChoice.select.addEventListener('change', placePicker);
-  if (context.organizations.length) {
+  // The Admin Console's form has no vault choice, no favourite star and no "My folders"; its items stay in the organization.
+  if (state.admin) {
+    details.push(pickerField.el);
+    placePicker();
+  } else if (context.organizations.length) {
     details.push(formField({label:'Vault', control:adding ? ownerChoice.box : withReason(ownerChoice.box, REASONS.owner, {block:true})}).el, pickerField.el);
     placePicker();
   }
   const folderChoice = selectBox({options:[{value:'', label:'No folder'}, ...context.folders.map(f => ({value:f.id, label:folderLabel(f)}))], value:item.folder_id || ''});
-  details.push(formField({label:'My folders', control:folderChoice.box}).el);
-  sections.push(sectionNode('Item details', details, star));
+  if (!state.admin) details.push(formField({label:'My folders', control:folderChoice.box}).el);
+  sections.push(sectionNode('Item details', details, state.admin ? null : star));
 
   // Type sections
   const secrets = {};
@@ -727,8 +736,8 @@ function mountDialog(state, {onChanged, onRoute}) {
         : button('Close', {onClick:() => dialog.close()}))
         : button('Edit', {variant:'primary', onClick:() => ui.switchTo(item, 'edit')});
       const end = h('div', {class:'end'},
-        !deleted && item.archived_at ? iconButton('unarchive', 'Unarchive', {onClick:event => itemAction(state, ui, 'unarchive', event.currentTarget)}) : null,
-        !deleted && !item.archived_at && state.context.premium ? iconButton('archive', 'Archive', {onClick:event => itemAction(state, ui, 'archive', event.currentTarget)}) : null,
+        !deleted && !state.admin && item.archived_at ? iconButton('unarchive', 'Unarchive', {onClick:event => itemAction(state, ui, 'unarchive', event.currentTarget)}) : null,
+        !deleted && !state.admin && !item.archived_at && state.context.premium ? iconButton('archive', 'Archive', {onClick:event => itemAction(state, ui, 'archive', event.currentTarget)}) : null,
         iconButton('trash', 'Delete', {danger:true, disabled:!item.permissions.delete, onClick:event => itemAction(state, ui, deleted ? 'delete_permanently' : 'delete', event.currentTarget)}));
       clear(dialog.footer, primary, end);
     } else {
@@ -767,7 +776,7 @@ async function itemAction(state, ui, action, control) {
   }
 }
 
-export async function openItemDialog({id, action = 'view', context, onChanged, onRoute}) {
+export async function openItemDialog({id, action = 'view', context, onChanged, onRoute, admin = false}) {
   await loadSiteIcons();
   let item, password;
   try { ({item} = await read('keyhollow.item.get', {id})); }
@@ -782,7 +791,7 @@ export async function openItemDialog({id, action = 'view', context, onChanged, o
     const go = await confirm({title:'Passkey will not be copied', text:'The passkey will not be copied to the cloned item. Do you want to continue cloning this item?', type:'info'});
     if (!go) { onRoute?.(null); return null; }
   }
-  const state = {item, password, mode:action, context};
+  const state = {item, password, mode:action, context, admin};
   const handle = mountDialog(state, {onChanged, onRoute:(mode, newId) => {
     // A dialog the page closes itself, because the URL already moved on, leaves the URL alone.
     if (handle.quiet) return;
@@ -800,7 +809,7 @@ export async function openItemDialog({id, action = 'view', context, onChanged, o
   return handle;
 }
 
-export async function openAddItem({type, defaults = {}, context, onChanged, onRoute}) {
+export async function openAddItem({type, defaults = {}, context, onChanged, onRoute, admin = false}) {
   await loadSiteIcons();
   const empty = {login:{username:null, password:null, totp:null, uris:[], fido2_credentials:[]}, card:{}, identity:{}, ssh_key:{}};
   const orgId = defaults.organization_id || null;
@@ -809,7 +818,7 @@ export async function openAddItem({type, defaults = {}, context, onChanged, onRo
     permissions:{edit:true, view_password:true, manage:true, delete:true, restore:true, clone:true, assign:true},
     login:type === 'login' ? empty.login : null, card:type === 'card' ? empty.card : null, identity:type === 'identity' ? empty.identity : null,
     ssh_key:type === 'ssh_key' ? empty.ssh_key : null};
-  const state = {item, password:undefined, mode:'add', context};
+  const state = {item, password:undefined, mode:'add', context, admin};
   // The add form writes no itemId; once saved, the URL names the new item, as for any open item.
   const handle = mountDialog(state, {onChanged, onRoute:(mode, id) => { if (!handle.quiet) onRoute?.(state.closed ? null : mode, id); }});
   state.handle = handle;

@@ -1,6 +1,7 @@
 /*
  * Settings, Security: the tab bar and its six tabs. Session timeout saves each change
- * at once; Master password changes the password and logs out; Passkeys stays visible
+ * at once; Master password rates the new password with the strength meter, asks
+ * before a weak one, changes the password and logs out; Passkeys stays visible
  * with its reason; Two-step login sets up the email and authenticator providers and
  * shows the recovery code; Devices lists the account's devices and answers another
  * device's log-in request; Keys changes the encryption key settings, rotates the
@@ -24,6 +25,7 @@ import {textField, passwordField, selectField, checkbox, checkRequired, checkEma
 import {toast, errorToast} from '../components/toast.js';
 import {callout, badge, outsideLink, helpLink} from '../components/callout.js';
 import {verifyDialog} from '../components/verify.js';
+import {strengthMeter, confirmWeak} from '../components/strength.js';
 import {qrCode} from '../components/qr.js';
 import {settingsHeader, column, section, paragraph} from './settings-common.js';
 
@@ -159,6 +161,7 @@ async function masterPassword(ctx) {
   const current = passwordField({label:'Current master password', required:true, autocomplete:'current-password'});
   const next = passwordField({label:'New master password', required:true, autocomplete:'new-password',
     hint:`Important: Your master password cannot be recovered if you forget it! ${minimum} character minimum.`});
+  const meter = strengthMeter({input:next.input, form:'master_password'});
   const confirmField = passwordField({label:'Confirm new master password', required:true, autocomplete:'new-password'});
   const hint = textField({label:'Master password hint', onInput:() => countHint()});
   const countHint = () => hint.setHint(`If you forget your password, the password hint can be sent to your email. ${[...value(hint)].length}/50 character maximum.`);
@@ -177,6 +180,8 @@ async function masterPassword(ctx) {
     if (!fields.every(Boolean)) return;
     busy(submit, async () => {
       try {
+        // A weak password asks first, as the web vault does before it checks the policy.
+        if (!await confirmWeak(await meter.check())) return;
         await write('keyhollow.account.change_master_password', {current_master_password:value(current), new_master_password:value(next),
           confirm_new_master_password:value(confirmField), hint:value(hint).trim() || null, rotate_key:rotate.input.checked});
         toast('Master password saved');
@@ -186,7 +191,7 @@ async function masterPassword(ctx) {
   }},
   callout({type:'warning', text:'After changing your password, you will need to log in with your new password. Active sessions on other devices will be logged out within one hour.'}),
   rule && callout({type:'info', text:['One or more organization policies require your master password to meet the following requirements:', policyList(rule)]}),
-  current.el, next.el, confirmField.el, hint.el,
+  current.el, next.el, meter.el, confirmField.el, hint.el,
   h('div', {class:'check-stack'}, withReason(breach.el, BREACH_REASON), h('div', {class:'check-with-help'}, rotate.el, helpLink('Impact of rotating your encryption key'))),
   submit);
   breach.input.disabled = true;

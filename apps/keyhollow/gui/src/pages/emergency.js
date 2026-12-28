@@ -30,6 +30,7 @@ import {itemIcon, loadSiteIcons, TYPE} from './item.js';
 import {anonFrame, returnAfterUnlock} from './auth.js';
 import {settingsHeader, column, section, paragraph, ownsOrganization} from './settings-common.js';
 import {linkToggles} from './security.js';
+import {strengthMeter, confirmWeak} from '../components/strength.js';
 
 const WAIT_DAYS = [1, 2, 7, 14, 30, 90];
 const BADGE = {
@@ -174,11 +175,12 @@ function takeoverDialog(ctx, r) {
   const next = passwordField({label:'New master password', required:true, autocomplete:'new-password', suffix:[
     iconButton('generate', 'Generate password', {onClick:async event => {
       await busy(event.currentTarget, async () => {
-        try { const {value} = await write('keyhollow.generator.generate', {type:'password'}, {fresh:true}); next.set(value); next.clearError(); }
+        try { const {value} = await write('keyhollow.generator.generate', {type:'password'}, {fresh:true}); next.set(value); next.clearError(); meter.update(); }
         catch (error) { errorToast(error); }
       });
     }}),
     iconButton('clone', 'Copy password', {onClick:() => { if (next.input.value) copyToClipboard(next.input.value, 'Password'); }})]});
+  const meter = strengthMeter({input:next.input, form:'takeover', emergencyId:r.id});
   const again = passwordField({label:'Confirm new master password', required:true, autocomplete:'new-password'});
   linkToggles([next, again]);
   const save = button('Save', {variant:'primary', type:'submit'});
@@ -192,13 +194,14 @@ function takeoverDialog(ctx, r) {
     if (!ok) return;
     busy(save, async () => {
       try {
+        if (!await confirmWeak(await meter.check())) return;
         const result = await write('keyhollow.emergency.takeover', {id:r.id, new_master_password:a, confirm_new_master_password:b});
         toast(result.message);
         dialog.close();
         ctx.refresh();
       } catch (error) { errorToast(error); }
     });
-  }}, next.el, again.el);
+  }}, next.el, meter.el, again.el);
   const dialog = openDialog({title:'Takeover', subtitle:who(r), body:form, footer:[save, button('Cancel', {onClick:() => dialog.close()})]});
 }
 

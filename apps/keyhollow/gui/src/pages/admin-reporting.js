@@ -193,7 +193,7 @@ function reportPage(spec) {
       if (!report.rows.length) return clear(result, banner);
       const open = async row => {
         if (row.reprompt && !await askMasterPassword(p => read('keyhollow.item.get', {id:row.item_id, master_password:p}))) return;
-        openItemDialog({id:row.item_id, action:'view', context, onChanged:run, onRoute:() => {}});
+        openItemDialog({id:row.item_id, action:'view', context, admin:true, onChanged:run, onRoute:() => {}});
       };
       const columns = [{key:'icon', label:h('span', {class:'sr-only'}, 'Icon'), className:'col-icon', render:r => itemIcon({type:'login', uri:null, ...r, id:r.item_id}, context)},
         {key:'name', label:'Name', sortable:spec.kind === 'exposed_passwords' || spec.kind === 'weak_passwords', className:'col-name', render:r => h('div', {class:'name-text'},

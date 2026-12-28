@@ -55,6 +55,8 @@ const tools = [
     {current_master_password:any, new_master_password:any, confirm_new_master_password:any, hint:nul(any), rotate_key:bool},
     {strength:obj({score:int(0, 4), label:any, variant:any}), exposed_count:int(0), key_rotated:bool, ...c.message, session:sessionView},
     ['current_master_password', 'new_master_password']),
+  tool('keyhollow.password.strength', true, 'Rate a typed password as the strength meter under it does: score 0 to 4 with the meter\'s label ("Weak", "Good" or "Strong") and colour, and warning, the dialog a master password form shows before saving a password that scores below 3. form is master_password (the default, Change master password, which counts the account\'s email and name against the password), takeover (the Takeover dialog; give emergency_id, and the grantor\'s email and name count) or file_password (an export\'s file password, which has no warning).',
+    {password:any, form:any, emergency_id:any}, {strength:obj({score:int(0, 4), label:any, variant:any}), warning:nul(obj({title:any, text:any}))}, ['password']),
   tool('keyhollow.account.two_step.set', false, 'Turn a two-step login provider on or off after the master password. Turning on takes two calls, as the dialogs do: without code the App returns an authenticator key, or emails a code; with code it turns the provider on. Passkey, YubiKey and Duo keep their entry with the reason they cannot work here.',
     {provider:any, enabled:bool, ...mp, code:any, email:any},
     {provider:any, setup:en('pending', 'code_sent', 'enabled', 'disabled'), key:nul(any), otpauth_uri:nul(any), email:nul(any), ...c.message},

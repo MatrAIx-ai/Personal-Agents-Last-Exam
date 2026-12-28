@@ -7,10 +7,13 @@
  *   ADMIN_VAULT_ROUTES
  *
  * The state lives in the query, as the web vault keeps it: sharedFolderId (or the older
- * collectionId), type, search, itemId with action, and viewEvents. Keyhollow lists the
- * items the account holder reaches through shared folders, so "Unassigned" stays empty,
- * and its trash keeps items until they are deleted permanently, so the 30-day callout
- * is left out as on the Password Manager trash page.
+ * collectionId), type, search, itemId with action, and viewEvents. The type views, the
+ * trash and "Unassigned" read with include_unassigned, so owners, admins and custom
+ * users who may edit any shared folder also see the items in no shared folder; anyone
+ * else meets the access restricted state in "Unassigned". The item permission still
+ * reads from the account holder's own shared folders. Keyhollow's trash keeps items
+ * until they are deleted permanently, so the 30-day callout is left out as on the
+ * Password Manager trash page.
  */
 import {h, clear, withReason} from '../core/dom.js';
 import {icon} from '../core/icons.js';
@@ -133,9 +136,14 @@ async function adminVaultPage(ctx) {
         if (!folder.my_access) { restricted = true; items = []; }
         else items = (await read('keyhollow.items.list', {scope:'shared_folder', collection_id:folder.id, ...args})).items;
       } else if (view.kind === 'type') {
-        items = (await read('keyhollow.items.list', {scope:'organization', organization_id:org.id, ...(MODEL_TYPE[view.type] ? {type:MODEL_TYPE[view.type]} : {}), ...args})).items;
+        items = (await read('keyhollow.items.list', {scope:'organization', organization_id:org.id, include_unassigned:true,
+          ...(MODEL_TYPE[view.type] ? {type:MODEL_TYPE[view.type]} : {}), ...args})).items;
       } else if (view.kind === 'trash') {
-        items = (await read('keyhollow.items.list', {scope:'trash', vaults:[org.id], ...args})).items;
+        items = (await read('keyhollow.items.list', {scope:'trash', vaults:[org.id], include_unassigned:true, ...args})).items;
+      } else if (view.kind === 'unassigned') {
+        if (!canEditUnassigned) { restricted = true; items = []; }
+        else items = (await read('keyhollow.items.list', {scope:'organization', organization_id:org.id, include_unassigned:true, ...args})).items
+          .filter(i => !i.collection_ids.length);
       } else items = [];
     } catch (error) { errorToast(error); items = []; }
     if (destroyed) return;
@@ -231,8 +239,9 @@ async function adminVaultPage(ctx) {
 
   function drawTable() {
     if (restricted) {
-      const f = folderById(view.id);
-      return clear(content, emptyState({illustration:'shared-folder', title:'You do not have permissions to this shared folder', actions:f.permissions.edit
+      // Unassigned has no folder to edit or view, so its restricted state offers no button.
+      const f = view.kind === 'folder' ? folderById(view.id) : null;
+      return clear(content, emptyState({illustration:'shared-folder', title:'You do not have permissions to this shared folder', actions:!f ? null : f.permissions.edit
         ? button('Edit shared folder', {icon:'pencil-square', onClick:() => editFolder(f, 'details')})
         : f.permissions.view_access ? button('View access', {icon:'users', onClick:() => editFolder(f, 'access')}) : null}));
     }
@@ -298,7 +307,7 @@ async function adminVaultPage(ctx) {
     if (!id) { if (dialog) { const d = dialog; dialog = null; d.close({quiet:true}); } return; }
     if (dialog && dialog.id === id) { if (dialog.action !== action) dialog.setAction(action); return; }
     if (dialog) { const d = dialog; dialog = null; d.close({quiet:true}); }
-    const opened = await openItemDialog({id, action, context, onChanged:changed, onRoute:(mode, itemId) => {
+    const opened = await openItemDialog({id, action, context, admin:true, onChanged:changed, onRoute:(mode, itemId) => {
       if (destroyed) return;
       if (!mode) { dialog = null; setQuery({itemId:null, action:null}); return; }
       setQuery({itemId, action:mode});
@@ -323,7 +332,7 @@ async function adminVaultPage(ctx) {
     }
   }
   async function addItem(type) {
-    await openAddItem({type, defaults:{organization_id:org.id, collection_ids:view.kind === 'folder' ? [view.id] : []}, context, onChanged:changed, onRoute:() => {}});
+    await openAddItem({type, defaults:{organization_id:org.id, collection_ids:view.kind === 'folder' ? [view.id] : []}, context, admin:true, onChanged:changed, onRoute:() => {}});
   }
   async function withReprompt(list) {
     const locked = list.find(i => i.reprompt);

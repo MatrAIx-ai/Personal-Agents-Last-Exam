@@ -173,8 +173,7 @@ const WRITES = {
     if ([...next].length < MIN_MASTER_PASSWORD) fail('invalid_value', `Input must be at least ${MIN_MASTER_PASSWORD} characters long.`);
     if (args.confirm_new_master_password !== next) fail('invalid_value', 'Master password confirmation does not match.');
     e.takeover = {at:now, master_password:crypto.saltedHash(next, draw(data, 'takeover-password'))};
-    const inputs = [...e.grantor.email.split('@')[0].split(/[^a-z0-9]+/i), ...(e.grantor.name || '').split(/\s+/)];
-    return {strength:strength.meter(strength.estimate(next, inputs).score),
+    return {strength:strength.meter(strength.estimate(next, strength.formInputs(e.grantor.email, e.grantor.name)).score),
       message:'Password reset for ' + who(e) + '. You can now login using the new password.'};
   }
 };

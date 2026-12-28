@@ -1,6 +1,6 @@
 # Rework status
 
-Keyhollow 2.0.0 is rebuilt in stages after the review of 27 December 2026. Stages 1 and 2, the model and its tools, are in place: 107 tools and nine Infra events covering the session, account, settings, subscription, vault, generator, import, export, Send, emergency access, the six reports, the member access report and the Admin Console, with the smoke fixture. Stage 3a, the page shell, the shared components, the sign-in and lock pages and the vault pages with the item dialog, is in place too. `npm test` (166 tests), `npm run contracts:check`, `npm run test:mail`, `npm run test:web`, `tests/leak.integration.cjs`, `node tests/web.browser.cjs` (82 checks) and `npm run app:verify -- --app apps/keyhollow` pass. This file lists what still waits and what the later page helpers need to know.
+Keyhollow 2.0.0 is rebuilt in stages after the review of 27 December 2026. Stages 1 and 2, the model and its tools, are in place: 108 tools and nine Infra events covering the session, account, settings, subscription, vault, generator, import, export, Send, emergency access, the six reports, the member access report and the Admin Console, with the smoke fixture. Stage 3a, the page shell, the shared components, the sign-in and lock pages and the vault pages with the item dialog, is in place too. `npm test` (166 tests), `npm run contracts:check`, `npm run test:mail`, `npm run test:web`, `tests/leak.integration.cjs`, `node tests/web.browser.cjs` (82 checks) and `npm run app:verify -- --app apps/keyhollow` pass. This file lists what still waits and what the later page helpers need to know.
 
 ## What stage 3a built
 
@@ -70,9 +70,9 @@ Each module starts with a comment block that documents its exports and options.
 ### Choices stage 3b made, to check against the captures
 
 - The reports home uses the classic card layout of the capture. A locked report opens the reports nudge ("Find and fix security risks with reports") with the Premium price from `keyhollow.subscription.get`, and the page stays on `#/reports`.
-- A breach row shows a placeholder in place of the Have I Been Pwned logo, because the page loads images from its own origin only and `gui/public/` holds no breach logos yet. The breach description shows as text, as the contribution's content policy shows untrusted HTML.
+- A breach row shows Have I Been Pwned's logo from `gui/public/breach-logos/`, found by the file name at the end of the breach's `logo_path`; `gui/public/site-icons/manifest.json` lists each logo's source address and hash under `breach_logos`. A breach whose logo the manifest does not list shows a generic picture. The breach description shows as text, as the contribution's content policy shows untrusted HTML.
 - Import lists every format of the web vault. The App reads Bitwarden (json), Bitwarden (csv) and Chrome's CSV, which Arc, Brave, Edge, Opera and Vivaldi also write; any other format keeps Import disabled with that reason.
-- Export keeps ".zip (with attachments)" and "Account restricted" visible with Export disabled and the reason. The file password has no strength meter, because no tool rates a typed password.
+- Export keeps ".zip (with attachments)" and "Account restricted" visible with Export disabled and the reason. The file password has the strength meter, rated by `keyhollow.password.strength`.
 - The Send drawer offers "Specific people" disabled, with its reason. It cannot show the "Manage Send and share" policy's effects before saving (a fixed deletion date, a hidden "Hide my email" box), because `keyhollow.sends.list` reports only whether Send is removed and which types are offered; the tool's refusal gives the reason.
 - "Forwarded email alias" lists its services; their fields stay disabled with the reason that the App reaches no forwarding service.
 - Importing the same file twice at the same App time is refused by Core with "Asset bundle validation failed: duplicate_records", because `contribution/dataset.minimal.json` rejects duplicate record bodies. The page shows the refusal as an error toast.
@@ -89,7 +89,7 @@ Each module starts with a comment block that documents its exports and options.
 ### Choices the Settings pages made, to check against the captures
 
 - Keyhollow's invitation notice carries no link and says to accept from Emergency access, so an invited row in "Designated as emergency contact" also offers "Accept". The accept page does the same for an address built the web vault's way.
-- The Master password tab and the Takeover dialog have no strength meter and no weak or exposed password warning, because no tool rates a typed password. "Check known data breaches for this password" stays disabled with that reason. The App still applies the master password policy on save.
+- The Master password tab and the Takeover dialog show the strength meter and ask "Weak master password" before saving a password that scores below 3, both through `keyhollow.password.strength`. The exposed password warnings do not show, because "Check known data breaches for this password" stays disabled: checking a typed password needs Have I Been Pwned's range service. The App still applies the master password policy on save.
 - The organization requirements callout reads the Policies page of each organization the account holder manages; a plain member bound by the policy sees the App's refusal instead.
 - An authenticator turned on earlier shows no QR code or key, because `keyhollow.account.get` never returns keys. The email provider's address is not shown either.
 - The Subscription pages leave out the storage card, which needs storage data that the model does not keep. "Download license", "Change payment method", "Add credit", PayPal, "Account credit" and "Start free Families trial" stay disabled with their reasons. The checkout and Payment details say that no real payment is taken.
@@ -107,11 +107,17 @@ Each module starts with a comment block that documents its exports and options.
 ### Choices the Admin Console made, to check against the captures
 
 - Claimed domains, Single sign-on, Device approvals, SCIM provisioning, Integrations, Duo for the organization, the API key, "Delete organization", "Purge vault", storage, "Cancel subscription", "Download license", the billing address, credit and the invite link tab stay visible and disabled, each with its reason (an outside identity provider, DNS, an outside service, a self-hosted server, a payment processor, or no tool for the step).
-- "Unassigned" stays empty and the item permission reads from the account holder's own shared folders, because `keyhollow.items.list` returns the items the account holder reaches through shared folders. Folders stay before items whatever the sort direction, as the code's comments intend.
-- The organization item dialog is the Password Manager item dialog, so it still shows the favourite star and "My folders"; the web vault's Admin Console form leaves both out.
+- "Unassigned", the type views and the trash read `keyhollow.items.list` with `include_unassigned`, so owners, admins and custom users who may edit any shared folder see the items in no shared folder and may do everything with them; other roles get the access restricted state in "Unassigned". The Password Manager pages never list those items. The other item permissions still read from the account holder's own shared folders, so an owner does not see every item of a shared folder they are not in, even with "manage all shared folders" on. Folders stay before items whatever the sort direction, as the code's comments intend.
+- Opened from the Admin Console, the item dialog leaves out the vault line, the archive buttons, the favourite star, the "Vault" choice and "My folders", as the web vault's Admin Console form does. Its "Shared folders" field stays disabled on edit, with the reason that "Add to shared folder" changes them.
 - "Never prompt to verify fingerprint phrases" lasts for the page load. "Recover account", "Delete", Staged members and Secrets Manager never apply, because the model keeps no enrolment, claimed accounts, Staged status or Secrets Manager. Saving a dialog that changes nothing shows the tool's refusal, "The update changes nothing."
 - The change plan dialog offers annual billing only, with "Monthly" disabled and its reason; a test card's brand is not known, so its line shows only the last four digits and the expiry. The invite dialog's groups use the same table as its shared folders, where the web vault shows the chosen groups inside the field.
 - Policies on a plan without them and Event logs on Families show an upgrade state; Groups on Families is refused with the web vault's "Access denied" toast, as its entry is hidden. The upgrade state's example rows and default dates use the browser's clock, because the refused read gives no range.
+
+## What the polish pass changed
+
+- One new read tool, with tests: `keyhollow.password.strength` rates a typed password with `src/strength.cjs` for the strength meters of Change master password, the Takeover dialog and both export pages, and returns the "Weak master password" warning for the two master password forms. Like every strength check of the web vault, it counts "bitwarden", "bit" and "warden" against the password; the master password forms also count the email's and the name's pieces (the account holder's, or the grantor's for a takeover). `keyhollow.account.change_master_password` and `keyhollow.emergency.takeover` now score with the same words, so the meter and the save agree. `src/components/strength.js` draws the meter.
+- One new input, with a test: `keyhollow.items.list` takes `include_unassigned` for the Admin Console's "Unassigned" items. `src/core/access.cjs` gives owners, admins and custom users who may edit any shared folder full access to those items, and the Password Manager's lists, autofill matches, folder counts, personal reports and breach notices leave them out.
+- `gui/src/pages/admin.css` now applies only under the `admin-console` class, which the shell puts on `<body>` while an Admin Console page is open. The rules sit inside `:where()`, so they weigh against `style.css` as before. A comparison of computed styles before and after showed no change on any Admin Console page, and none that is visible on the Password Manager pages.
 
 ## What stage 4 built: the evaluation datasets on real public data
 
@@ -131,13 +137,13 @@ Each module starts with a comment block that documents its exports and options.
 ## Work for later stages
 
 - A platform resource registration for Keyhollow items (`runtime/registrations/keyhollow.json`, naming `keyhollow.item.get`). Until a maintainer reviews one, the public host stores attachments but refuses `keyhollow.item.attachment.read`, and the item dialog says so when a download is refused; the App-local tests read them through the harness's file store.
+- The evidence stage: the captures, the layout comparison, the ordered sequences, the evidence index, the README's page descriptions, the proposal file and the PR description.
 
 ## Points to check against the new captures
 
 - Data breach takes an email address only, following the page's validation, and leaves out sensitive, retired and unverified breaches, following Have I Been Pwned's documentation.
 - Archived items stay in the reports; the inventory excludes only trashed items.
 - Send: whether the live dialog has an expiration date; "Specific people" Sends are not built, because the record keeps no recipient list.
-- The evidence stage: the captures, the layout comparison, the ordered sequences, the evidence index, the README's page descriptions, the proposal file and the PR description.
 - Emergency access: no notice is recorded when a grantor approves or rejects the account holder's request, because no event carries that decision; access after the wait time is worked out from the clock.
 - Log-in-with-device requests never expire; the inventory gives no duration. An approved request still asks for two-step verification when the account has it on.
 - Not built yet: the "My items" folders of an organization, the effects of the Remove export and Remove card item type policies, and monthly billing.

@@ -17,6 +17,7 @@ import {openDialog, confirm, simpleDialog} from '../components/dialog.js';
 import {formField, textBox, passwordField, selectBox, checkbox, MESSAGES} from '../components/forms.js';
 import {toast, errorToast} from '../components/toast.js';
 import {needsUpgrade} from '../components/upgrade.js';
+import {strengthMeter} from '../components/strength.js';
 import {base, access, guard, denied, settingsCrumbs, settingsHome, upgradeGate, outsideLink} from './admin-common.js';
 import {download} from '/shared/client.js';
 
@@ -500,9 +501,12 @@ async function exportPage(ctx) {
     h('label', {class:'radio-option'}, protectedRadio, h('span', {}, 'Password protected', h('small', {class:'muted'},
       'Set a file password to encrypt the export and import it to any Bitwarden account using the password for decryption.'))));
   const filePassword = passwordField({label:'File password', required:true, hint:'This password will be used to export and import this file', autocomplete:'new-password'});
+  const meter = strengthMeter({input:filePassword.input, form:'file_password'});
   const confirmPassword = passwordField({label:'Confirm file password', required:true, autocomplete:'new-password'});
-  const encrypted = h('div', {hidden:true}, typeGroup, filePassword.el, confirmPassword.el);
-  format.select.addEventListener('change', () => { encrypted.hidden = format.select.value !== 'encrypted_json'; filePassword.input.value = ''; confirmPassword.input.value = ''; });
+  const encrypted = h('div', {hidden:true}, typeGroup, filePassword.el, meter.el, confirmPassword.el);
+  format.select.addEventListener('change', () => {
+    encrypted.hidden = format.select.value !== 'encrypted_json'; filePassword.input.value = ''; confirmPassword.input.value = ''; meter.update();
+  });
   const exportButton = button('Export', {variant:'primary', onClick:event => busy(event.currentTarget, run)});
   ctx.shell.body.append(h('div', {class:'settings-page'}, h('div', {class:'card'},
     formField({label:'Export from', control:from.box, hint:ownership ? `Only the organization vault associated with ${org.name} will be exported. My items collections will not be included.`

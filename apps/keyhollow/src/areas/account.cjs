@@ -18,6 +18,8 @@ const {revokeForPolicy} = require('../core/admin.cjs');
 const ALPHANUMERIC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const RECOVERY = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const MIN_MASTER_PASSWORD = 12;
+// The password forms with a strength meter: Change master password, Takeover and the export's file password.
+const STRENGTH_FORMS = ['master_password', 'takeover', 'file_password'];
 // The five providers of the Two-step login tab, in display order.
 const TWO_STEP = [
   {provider:'email', name:'Email', description:'Enter a code sent to your email.', premium:false},
@@ -105,6 +107,23 @@ const READS = {
   'keyhollow.account.api_key.view'(ctx, data, args) {
     needMasterPassword(data, args.master_password);
     return {api_key:apiKeyView(data)};
+  },
+  // The strength meter under a typed password. Each form counts the words the web vault
+  // gives it, so the meter agrees with what the save itself scores.
+  'keyhollow.password.strength'(ctx, data, args) {
+    const password = args.password ?? '', form = args.form ?? 'master_password';
+    if (!password) fail('invalid_value', 'Input is required.');
+    if (!STRENGTH_FORMS.includes(form)) fail('invalid_value', 'The form is ' + STRENGTH_FORMS.join(', ') + '.');
+    let inputs = strength.formInputs();
+    if (form === 'master_password') inputs = strength.formInputs(data.account.email, data.account.name);
+    if (form === 'takeover') {
+      const grant = data.emergency.granted.find(g => g.id === args.emergency_id);
+      if (!grant) fail('not_found', 'Emergency access granted to you ' + args.emergency_id + ' does not exist.');
+      inputs = strength.formInputs(grant.grantor.email, grant.grantor.name);
+    }
+    const score = strength.estimate(password, inputs).score;
+    // The file password's meter only informs; the master password forms ask before a weak save.
+    return {strength:strength.meter(score), warning:form !== 'file_password' && score < 3 ? {...strength.WEAK_WARNING} : null};
   }
 };
 
@@ -151,8 +170,7 @@ const WRITES = {
     if (next === args.current_master_password) fail('invalid_value', 'Your new password cannot be the same as your current password.');
     if (hint !== null && [...hint].length > 50) fail('invalid_value', 'Input must not exceed 50 characters in length.');
     if (hint === next) fail('invalid_value', 'Your password hint cannot be the same as your password.');
-    const inputs = [...data.account.email.split('@')[0].split(/[^a-z0-9]+/i), ...(data.account.name || '').split(/\s+/)];
-    const score = strength.estimate(next, inputs).score;
+    const score = strength.estimate(next, strength.formInputs(data.account.email, data.account.name)).score;
     if (rules.some(r => (r.min_complexity ?? 0) > score || (r.require_upper && !/[A-Z]/.test(next)) || (r.require_lower && !/[a-z]/.test(next)) ||
       (r.require_numbers && !/[0-9]/.test(next)) || (r.require_special && !/[!@#$%^&*]/.test(next)))) {
       fail('invalid_value', 'Your new password does not meet the policy requirements.');

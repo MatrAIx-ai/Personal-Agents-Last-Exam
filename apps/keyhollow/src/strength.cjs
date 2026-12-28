@@ -118,4 +118,12 @@ function reportInputs(username) {
   const local = String(username || '').split('@')[0].trim().toLowerCase();
   return ['bitwarden', 'bit', 'warden', ...local.split(/[^a-z0-9]+/).filter(p => p.length >= 3)];
 }
-module.exports = {COMMON, estimate, scoreFromGuesses, meter, METER, REPORT, reportInputs};
+// A password form's meter counts the same three words, and the pieces of the email's
+// local part and of the name when the form passes them, so the meter and the save agree.
+function formInputs(email, name) {
+  return ['bitwarden', 'bit', 'warden', ...String(email || '').split('@')[0].split(/[^a-z0-9]+/i), ...String(name || '').split(/\s+/)];
+}
+// The master password forms ask before saving a password that scores below 3.
+const WEAK_WARNING = {title:'Weak master password',
+  text:'Weak password identified. Use a strong password to protect your account. Are you sure you want to use a weak password?'};
+module.exports = {COMMON, estimate, scoreFromGuesses, meter, METER, REPORT, reportInputs, formInputs, WEAK_WARNING};
