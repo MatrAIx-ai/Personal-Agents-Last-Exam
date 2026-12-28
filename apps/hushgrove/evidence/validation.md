@@ -1,6 +1,6 @@
 # Validation report
 
-Every check below passed on 28 December 2026. The validated tree is commit `0c5cac11` of branch `env-proposal/hushgrove-privacy-requests`, which builds the broker rows from the agency's registry file, together with this report and the regenerated evidence reports. No App code changed after that commit. Run every command from a clean checkout of the branch.
+Every check below passed on 28 December 2026. The validated tree is commit `0b155aee` of branch `env-proposal/hushgrove-privacy-requests`, which adds the layout comparison and widens the GUI's main column, together with this report and the regenerated evidence reports and screenshots. No App code changed after that commit. Run every command from a clean checkout of the branch.
 
 ## Versions
 
