@@ -1,6 +1,6 @@
 # Rework status
 
-Keyhollow 2.0.0 is rebuilt in stages after the review of 27 December 2026. Stages 1 and 2, the model and its tools, are in place: 108 tools and nine Infra events covering the session, account, settings, subscription, vault, generator, import, export, Send, emergency access, the six reports, the member access report and the Admin Console, with the smoke fixture. Stage 3a, the page shell, the shared components, the sign-in and lock pages and the vault pages with the item dialog, is in place too. `npm test` (166 tests), `npm run contracts:check`, `npm run test:mail`, `npm run test:web`, `tests/leak.integration.cjs`, `node tests/web.browser.cjs` (82 checks) and `npm run app:verify -- --app apps/keyhollow` pass. This file lists what still waits and what the later page helpers need to know.
+Keyhollow 2.0.0 is rebuilt in stages after the review of 27 December 2026. Stages 1 and 2, the model and its tools, are in place: 109 tools and nine Infra events covering the session, account, settings, subscription, vault, generator, import, export, Send, emergency access, the six reports, the member access report and the Admin Console, with the smoke fixture. Stage 3a, the page shell, the shared components, the sign-in and lock pages and the vault pages with the item dialog, is in place too. `npm test` (166 tests), `npm run contracts:check`, `npm run test:mail`, `npm run test:web`, `tests/leak.integration.cjs`, `node tests/web.browser.cjs` (82 checks) and `npm run app:verify -- --app apps/keyhollow` pass. This file lists what still waits and what the later page helpers need to know.
 
 ## What stage 3a built
 
@@ -131,13 +131,13 @@ Each module starts with a comment block that documents its exports and options.
 ### Open points from stage 4
 
 - The real-data check from the current main fails with two errors that come from the check, explained in `evidence/data/record-kinds.md`: it counts a record that several seeds hold once per seed against the local collection (322 site rows against 300 sites, 66 group rows against 22 groups, 15 plan rows against 5 plans), and its scan cannot exempt a public value inside a list, so the 1,288 saved websites of the logins, each an exact copy of a seeded site's sign-in address, are reported as links. A copy of the check that counts each real record once and reads list paths in `public_references` passes; that change belongs in the skill, through the reviewer.
-- The ordered browser sequences (`tests/browser.sequences.cjs`, `npm run test:sequences`) still read the 1.0.0 workflows and wait for the evidence stage, with `evidence/README.md` and the layout comparison.
-- The breach examples in the evidence index and the README's page descriptions still describe 1.0.0 until the evidence stage.
+- Closed by the evidence stage: the ordered browser sequences now follow 2.0.0 on the family dataset (`evidence/gui/`).
+- Closed by the evidence stage: the evidence index and the README describe 2.0.0.
 
-## Work for later stages
+## Work that remains
 
 - A platform resource registration for Keyhollow items (`runtime/registrations/keyhollow.json`, naming `keyhollow.item.get`). Until a maintainer reviews one, the public host stores attachments but refuses `keyhollow.item.attachment.read`, and the item dialog says so when a download is refused; the App-local tests read them through the harness's file store.
-- The evidence stage: the captures, the layout comparison, the ordered sequences, the evidence index, the README's page descriptions, the proposal file and the PR description.
+- The evidence stage is done: the captures and the layout comparison (`evidence/layout/`), the ordered sequences (`evidence/gui/`), the evidence index, the README, the proposal file and the PR description.
 
 ## Points to check against the new captures
 

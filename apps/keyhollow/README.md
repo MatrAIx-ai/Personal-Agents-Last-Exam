@@ -1,12 +1,12 @@
 # Keyhollow password manager
 
-Keyhollow is a resettable password manager that mirrors the Bitwarden web vault as it stood in December 2026: its sign-in and lock pages, the vault with its five item types, Tools, Settings and, in later stages, Send, the reports, emergency access and the Admin Console. It keeps the name Keyhollow and its own logo. The account, its items, secrets, folders, members and activity are synthetic; the websites, breaches, equivalent domains, the two-step login directory, the passphrase word list and the plans are real public records.
+Keyhollow is a resettable password manager that mirrors the Bitwarden web vault as it stood in December 2026: its sign-in and lock pages, the vault with its five item types, Send, the Tools, the six reports, Settings with emergency access, and the Admin Console. It keeps the name Keyhollow and its own logo. The account, its items, secrets, folders, members and activity are synthetic; the websites, breaches, equivalent domains, the two-step login directory, the passphrase word list and the plans are real public records.
 
 Runtime baseline: public runtime 1.6.0, Core API 1.2.0. App version 2.0.0. The rework follows the reviewer's comment of 27 December 2026 on #505, which replaced the scope of the [environment proposal](../../proposals/environment/keyhollow-password-manager.md).
 
 ## Status
 
-Version 2.0.0 is being rebuilt in stages. This first stage holds the model: the shared core, the state and seed contracts for the whole App, the session, account, settings, subscription, vault, generator, import and export tools with their tests, two Infra events, and a new smoke fixture. Send, emergency access, the reports and breaches, the Admin Console and the web pages come in later stages; their records are already defined and checked. The three evaluation datasets are rebuilt on the real public records (see Data). [REWORK-STATUS.md](REWORK-STATUS.md) lists what still waits.
+Version 2.0.0 is complete for review. Every page of the Password Manager and the Admin Console is built, filled from the default seed and driven by the App's 109 tools; functions that need an outside service stay visible and disabled, each with its reason. The evidence, including the layout comparison with saved Bitwarden pages and the ordered browser sequences, is indexed in [evidence/README.md](evidence/README.md), which also lists the open points. [REWORK-STATUS.md](REWORK-STATUS.md) records how each build stage was made and the choices it took.
 
 ## Run it
 
@@ -16,6 +16,9 @@ Node.js 18 or later is required, and nothing needs to be installed. From this di
 npm test                  # node --test tests/business.test.cjs
 npm run example           # node examples/run.cjs: another member edits a shared login
 npm run contracts:check   # tools.json, the App schemas, the policies and contribution.json match dev/contracts/
+npm run test:web          # the pages through the public Web Host
+npm run test:browser      # every page in Chromium; needs npm ci and npx playwright install chromium at the repository root
+npm run test:sequences    # the ordered browser sequences of evidence/gui/, compared with their record
 ```
 
 From the repository root, against the public runtime:
@@ -150,31 +153,37 @@ The public records in them are real and kept as published: the Philadelphia site
 
 ```text
 src/core/       ids, random, crypto (hashes, one-time codes, SSH keys), plans, access, admin, policies, org-events, notices, items, user
-src/areas/      one module per area: session, account, settings, billing, folders, items, generator, transfer, reports, organizations, notices,
-                and the record checks of sends, emergency and reference, where later stages add tools
+src/areas/      one module per area: session, account, settings, billing, folders, items, generator, transfer, sends, emergency,
+                reports, organizations, notices and reference
 src/            time.cjs, domains.cjs, strength.cjs, wordlist.cjs, formats.cjs, operations.cjs, events.cjs, model.cjs
+gui/            the web pages: index.html, style.css, src/ (app.js, shell.js, core/, components/, pages/) and public/
+                (site-icons/, breach-logos/ and report-art/, each with its sources)
+contribution/   contribution.json, gui.json, the dataset descriptions and the asset catalogs
+infra/          sender.cjs and the router configurations for delivering notices to Mail
 dev/contracts/  one contract file per area, merged by dev/contracts.cjs
 dev/            serve.cjs (the Web Host launcher) and bundles.cjs (the load_seed request of a dataset or the smoke fixture)
 data/           evaluation/: the three evaluation datasets, their index and their coverage report
 assets/         the smoke fixture's file, and evaluation/: the files of the datasets' attachments and Sends
-tests/          business.test.cjs and one suite per area, harness.cjs, support.cjs, schema-validator.cjs, cases.json
+tests/          business.test.cjs and one suite per area, the Web Host, browser and sequence tests, the Mail, evaluation and leak
+                integration tests, harness.cjs, support.cjs, schema-validator.cjs, cases.json
 fixtures/       minimal.json, binding.json, canary_index.json, policies.json, clock.json, minimal.clock.json
 examples/       scenario.json, run.cjs, notices.json
 evaluator/      leak-index.cjs and its schema
+evidence/       the review evidence: gui/ (sequences), layout/ (the comparison with Bitwarden), data/ (real data), dataset/ and reports/
 scripts/        minimal-fixture.cjs, public-records.cjs, dataset-sources.cjs with dataset-sources.json, dataset-households.cjs,
                 generate-dataset.cjs, site-icons.cjs and real-data-examples.cjs
 ```
 
 ## License and sources
 
-MIT, for the code and the synthetic fixture. See `LICENSE`. The public records keep their sources' terms:
+MIT, for the code and the synthetic fixture. See `LICENSE`. The public records and pictures keep their sources' terms:
 
-- Sites: 300 Philadelphia sign-in sites, each checked at its own sign-in address on 27 December 2026; names, domains and addresses are public facts. Their icons are served by Bitwarden's icon service and remain their owners' marks.
-- Breaches: [Have I Been Pwned](https://haveibeenpwned.com/)'s public list of breaches, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each breach's logo is the one Have I Been Pwned publishes and remains its owner's mark.
-- The two-step login directory: [2fa.directory](https://2fa.directory/)'s list of services with authenticator codes, MIT.
-- Plans: the prices and plan features on Bitwarden's public pricing pages, saved on 27 December 2026.
-- The passphrase word list: [EFF's long word list](https://www.eff.org/dice), CC BY 3.0 US, read from Bitwarden's client code at commit `6fdd01bf`.
-- Global equivalent domains: Bitwarden's server code, `src/Core/Utilities/StaticStore.cs` at commit `5b1d1c0b`.
-- The two-step login directory: [2fa.directory](https://2fa.directory/)'s TOTP list, collected on 27 December 2026.
-- Sites: the names, domains and sign-in addresses of 300 websites a Philadelphia household signs in to, checked on 27 December 2026.
+- Sites: the names, domains and sign-in addresses of 300 websites a Philadelphia household signs in to, each checked at its own sign-in address on 27 December 2026. These are public facts. Each site's icon is the one Bitwarden's icon service serves, and it remains its owner's mark, shown only to identify the site.
+- Breaches: [Have I Been Pwned](https://haveibeenpwned.com/)'s public list of breaches, used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Each breach's logo is the one Have I Been Pwned publishes, and it remains its owner's mark.
+- Report pictures: the pictures of Bitwarden's six Password Manager reports and its member access report, from `bitwarden/clients` at commit `6fdd01bf`, recoloured only. They are GPL-3.0 and kept apart in `gui/public/report-art/` with `SOURCE.md` and the licence text.
+- The two-step login directory: [2fa.directory](https://2fa.directory/)'s list of services with authenticator codes, MIT, collected on 27 December 2026.
 - Plans and prices: Bitwarden's public pricing pages, read on 27 December 2026.
+- The passphrase word list: [EFF's long word list](https://www.eff.org/dice), CC BY 3.0 US, read from Bitwarden's client code at commit `6fdd01bf`.
+- Global equivalent domains: Bitwarden's server code, `src/Core/Utilities/StaticStore.cs` at commit `5b1d1c0b`, AGPL-3.0.
+
+`gui/public/site-icons/manifest.json` records the source address and hash of every icon and logo.
