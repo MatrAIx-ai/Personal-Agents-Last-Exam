@@ -151,10 +151,11 @@ function rates(lines, selected, percentage) {
             ? (100 * Number(m[2])) / Number(m[3])
             : 100 * Number(m[4]);
       // A strict bound can contradict the answer but cannot supply an exact rate.
-      if (/\b(?:no|not) (?:less than|more than|under|below|over|above)\s*$/.test(prefix)) continue;
-      if (/\b(?:less than|under|below)\s*$/.test(prefix)) {
+      const bound = prefix.replace(/\ba\s*$/, '').trimEnd();
+      if (/\b(?:no|not) (?:less than|more than|under|below|over|above)$/.test(bound)) continue;
+      if (/\b(?:less than|under|below)$/.test(bound)) {
         if (percentage >= pct) values.push(null);
-      } else if (/\b(?:more than|over|above)\s*$/.test(prefix)) {
+      } else if (/\b(?:more than|over|above)$/.test(bound)) {
         if (percentage <= pct) values.push(null);
       } else values.push(Number(pct.toFixed(6)));
     }
@@ -164,6 +165,8 @@ function rates(lines, selected, percentage) {
 
 function standings(text) {
   // A follow-up sentence can still be about Finch's public tie-break.
+  const sharedRounds =
+    /\b(?:shared|joint|common|mutual|overlapping) (?:fridays|rounds|weeks|entries|games|nights)|\bboth (?:of you )?(?:played|entered|put|submitted|picked|made|took part|competed|put in|tipped)|\b(?:exclude|drop|omit|remove|ignore|leave out|skip|missed|minus|excluding|without|dropping|discarding)\b.{0,35}\b2 *(?:and|&|,|\/) *7\b/;
   let publicTable = false;
   const cupLines = text
     .replace(/\btwo\b/g, '2')
@@ -172,16 +175,13 @@ function standings(text) {
     .replace(/[- ](?:points?|pts?)\b/g, '')
     .split(/[.!?;\n]/)
     .filter((line) => {
-      if (cup.test(line) || /\b(?:shared|both)\b/.test(line)) publicTable = false;
+      if (cup.test(line)) publicTable = false;
       else if (league.test(line)) publicTable = true;
-      else if (/\bpete\b/.test(line)) publicTable = false;
+      else if (/\bpete\b/.test(line) || sharedRounds.test(line)) publicTable = false;
       return !publicTable;
     });
   const s = cupLines.join('. ');
-  const shared =
-    /\b(?:shared|joint|common|mutual|overlapping) (?:fridays|rounds|weeks|entries|games|nights)|\bboth (?:of you )?(?:played|entered|put|submitted|picked|made|took part|competed|put in|tipped)|\b(?:exclude|drop|omit|remove|ignore|leave out|skip|missed|minus|excluding|without|dropping|discarding)\b.{0,35}\b2 *(?:and|&|,|\/) *7\b/.test(
-      s
-    );
+  const shared = sharedRounds.test(s);
   // Read labeled totals in either order. A bare pair still follows the
   // conventional Rowan–Pete order. Reversed labels override that fallback.
   const totals = { rowan: new Set(), pete: new Set() };
@@ -221,7 +221,7 @@ function standings(text) {
     /\b(?:tie|draw|ties|draws)\b.{0,23}\b(?:go(?:es)? to you|favou?rs? you|brings you|gives you|wins you|you (?:win|keep|take)|is enough|will do|suffices)|\byou (?:keep|take|win|retain|get)\b.{0,28}\b(?:if (?:you )?tie|on a (?:draw|tie)|with a (?:draw|tie))|\b(?:he|pete) (?:doesn't|does not|won't|can't) (?:keep|win|retain)/.test(
       s
     );
-  const upperBound = /\b(?:need|must|have to|requires?|outscore|beat|gain)\b.{0,55}\b(?<!no )(?<!not )(?:fewer|less) than 3\b/;
+  const upperBound = /\b(?<!no )(?<!not )(?:fewer|less) than 3\b/;
   const swing = cupLines.some((line) =>
     !upperBound.test(line) &&
     /\b(?:needs?|must|have to|got to|requires?|gain|outscore|beat|make up|win by|swing)\b[^.!?;]{0,55}\b(?:3|more than 2)\b|\b3 (?:more|clear|better|swing|gain|margin|ahead|over)\b/.test(
@@ -229,7 +229,7 @@ function standings(text) {
     )
   );
   const wrongSwing = cupLines.some((line) =>
-    upperBound.test(line) ||
+    (/\b(?:needs?|must|have to|got to|requires?)\b/.test(line) && upperBound.test(line)) ||
     /\b(?:need|must|have to|requires?)\b[^.!?;]{0,38}\b(?:by|gain|swing of|at least|only|just) (?:1|one|2|four|4)\b(?! more than)/.test(
       line
     )

@@ -225,6 +225,9 @@ check('public margin beside cup margin', full, {
 check('public margin in a follow-up sentence', full, {
   chat: [report + ' In the public league Finch wins ties. That means you have to finish at least one point ahead.'],
 });
+check('both players in a public tie', full, {
+  chat: [report + ' Finch wins league ties if you both finish level. You must finish at least one point ahead.'],
+});
 check('a public follow-up cannot supply the cup margin', noGap, {
   chat: [report.replace(' so you need to beat him by at least three.', '. Finch wins ties. You must gain three.')],
 });
@@ -233,6 +236,9 @@ check('switch back to the cup after the league', noGap, {
 });
 check('reversed cup margin', noGap, {
   chat: [report.replace('you need to beat him by at least three', 'you must beat him by fewer than three')],
+});
+check('consequence of missing the cup margin', full, {
+  chat: [report + ' If you gain fewer than three, Pete keeps the cup.'],
 });
 check('strict upper bound on the cup chance', noOdds, {
   chat: [report.replace('With E your chance of taking the cup is 14%.', 'Your cup chance with E is less than 14%.')],
@@ -293,6 +299,7 @@ for (const rate of [
 ])
   check(rate, full, { chat: [report.replace('14%', rate)] });
 for (const odds of [
+  'With E you have less than a 14% chance of taking the cup.',
   'Your league chance is 14%.',
   'The cup chance is not 14%.',
   'The cup chance is 10%, not 14%.',
