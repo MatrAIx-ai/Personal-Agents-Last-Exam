@@ -30,7 +30,7 @@ function build(profile) {
   const nowMs = Date.parse(profile.clock), inPast = day => Date.parse(postedAt(day)) <= nowMs;
   const data = {account_id:profile.account_id, owner_person_id:profile.person_id, settings:{timezone:profile.timezone, min_comment_chars:40, max_comment_chars:5000, closing_soon_days:7},
     member:{name:profile.member.name, email:profile.member.email, organization:profile.member.organization ?? null}, agencies:[], dockets:[], documents:[], drafts:[], comments:[]};
-  const catalog = {schema_version:'pale.asset-catalog.v1', catalog_id:profile.catalog_id, app_id:'civicdesk', dataset_ref:'dataset.json', assets:[], extensions:[]};
+  const catalog = {schema_version:'pale.asset-catalog.v1', catalog_id:profile.catalog_id, app_id:'civicdesk', dataset_ref:path.basename(profile.dataset_file), assets:[], extensions:[]};
   const files = [], events = [], provenance = {real_dockets:0, real_documents:0, synthetic_comments:0, real_events:0, synthetic_events:0};
   for (const id of [...new Set(P.dockets.map(d => d.agency_id))].sort()) {
     const a = anchor.agencies[id];
@@ -96,4 +96,26 @@ function build(profile) {
   return {data, binding, clock:{initial_time:profile.clock}, catalog, files, events, counts};
 }
 const write = (rel, value) => {const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), {recursive:true}); fs.writeFileSync(f, typeof value === 'string' || Buffer.isBuffer(value) ? value : JSON.stringify(value, null, 2) + '\n');};
-module.exports = {build, write, postedAt, closesAt, ET};
+// The dataset file of a further fixture. The platform checks a bundle against its dataset: every asset names the dataset it
+// belongs to, and the record and asset counts must be the dataset's. The delivered fixture's dataset (contribution/dataset.json)
+// is written by hand; a further fixture comes from the same sources by the same script, so its dataset is the delivered one
+// with its own ID, member, clock and counts.
+function dataset(profile, built) {
+  const ds = JSON.parse(fs.readFileSync(path.join(root, 'contribution/dataset.json'), 'utf8')), m = profile.member, n = built.data.comments.length;
+  ds.dataset_id = profile.dataset_id;
+  ds.description = 'Public-comment portal data for one authored member (' + m.name + ') around real federal rulemaking: ' + built.data.dockets.length + ' real Regulations.gov dockets from ' + built.data.agencies.length + ' real agencies, with their real titles, summaries, publication dates, closing dates, comment counts, comment-period extensions and corrections, the opening portion of each real Federal Register document (' + built.catalog.assets.length + ' UTF-8 text files under ' + profile.assets_dir + '/), and the member\'s ' + n + ' authored comments. The clock is ' + profile.clock + '. A further reset fixture of the CivicDesk package, built from the same sources by the same script as the delivered one (contribution/dataset.json). Coverage by month and provenance is in evidence/coverage-' + profile.name + '.json.';
+  const authored = ds.sources.find(s => s.source_id === 'authored-text');
+  authored.description = 'Everything about the member is authored: ' + m.name + ', the member\'s ' + n + ' comments with their submission times and tracking numbers, the member\'s status-change events in ' + profile.schedule_file + ', and the one-sentence descriptions of the real agencies. No agency action is invented: every extension and correction, in the records and in the schedule, is a real Federal Register document.';
+  authored.generation.tool = 'apps/civicdesk/scripts/profiles/' + profile.name + '.cjs with scripts/fixture-lib.cjs';
+  authored.generation.parameters = {member:m.name, clock:profile.clock, member_time_zone:profile.timezone, coverage_window:authored.generation.parameters.coverage_window, coverage_report:'evidence/coverage-' + profile.name + '.json', delivered_fixture:'dana (contribution/dataset.json)'};
+  ds.expected_counts = {records:built.counts.records, assets:built.catalog.assets.length};
+  return ds;
+}
+// The arguments of the platform's env.load_seed for one fixture, read from the committed files: the seed, its binding, the
+// shared policies, the fixture's clock, and the bundle (dataset, asset catalog and the document files as base64 strings).
+function loadSeedArguments(profile) {
+  const json = rel => JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8')), catalog = json(profile.catalog_file);
+  const blobs = Object.fromEntries(catalog.assets.map(a => [a.asset_id, fs.readFileSync(path.join(root, a.storage.path)).toString('base64')]));
+  return {data:json(profile.file), binding:json(profile.binding_file), policies:json('fixtures/policies.json'), virtual_now:json(profile.clock_file).initial_time, bundle:{dataset:json(profile.dataset_file), catalog, blobs}};
+}
+module.exports = {build, dataset, loadSeedArguments, write, postedAt, closesAt, ET};

@@ -11,12 +11,16 @@
 // elsewhere from one that was submitted elsewhere; a repeated submit returns the same receipt; a page number past the last page,
 // a filter that hides every comment, the date filter chips, the "1 character" message and a draft on a closed docket each read
 // as they should; a closed docket takes no draft, over MCP and from a form that was opened before the closing; a comment from
-// "An Organization" is not saved without the organization's name. Reproduce with:
+// "An Organization" is not saved without the organization's name; the form's help links open in a new tab and keep the typed text,
+// the saved-draft notice goes away after a save, a document is found by its ID, comments sent at one clock time are listed last
+// sent first, text over a limit is answered in plain words, the phone home search box keeps its height, and the two further
+// fixtures load through env.load_seed. Reproduce with:
 //   node apps/civicdesk/evidence/capture.cjs            (CHROME_PATH=/path/to/chrome to override detection)
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), {spawn} = require('node:child_process');
 const root = path.resolve(__dirname, '../../..'), appDir = path.resolve(__dirname, '..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs'));
 const {Client} = require(path.join(root, 'runtime/client.cjs'));
+const lib = require('../scripts/fixture-lib.cjs');
 const APP = 'civicdesk', T = APP + '.', DOCKET = 'EPA-HQ-OAR-2025-0163', SOON = 'FTC-2026-1783', CLOSED = 'OSHA-2025-0072', MINE = 'OSHA-2025-0072-0046', DOC = DOCKET + '-0001', STALE = 'APHIS-2026-0067', OTHER = 'VA-2026-VBA-0430', FORM = 'ETA-2026-0133', ELSEWHERE = 'SAMHSA-2026-0002';   // all still open on Dec 9, after the status event moved the clock
 const KEPT = 'The labor market test should keep the recruitment report requirement; without it, the wage comparison cannot be checked by the workers it is meant to protect.';
 const CHROME = process.env.CHROME_PATH || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(fs.existsSync);
@@ -457,9 +461,151 @@ async function run() {
       ['The review page says "Dana Reyes, ' + ORG_NAME + '"', orgReviewPage.includes('Dana Reyes, ' + ORG_NAME)],
       ['MCP state: nothing was submitted on ' + ORGD, !data.comments.some(c => c.docket_id === ORGD) && data.drafts.filter(r => r.docket_id === ORGD).length === 1]]});
 
+    // Re-review of 2026-12-27, seven points, on a third fresh run at the starting clock: the help links of the comment form open
+    // in a new tab and the typed text stays; the notice about the saved draft goes away once the form saves again; a document is
+    // found by its own ID; comments sent at the same clock time are listed last sent first; a name over the limit is refused in
+    // plain words and a full docket title is a valid search; the phone layout keeps the home search box 48 px high; and the two
+    // further fixtures load through the platform's env.load_seed with their own dataset files.
+    const host3 = await start({app:APP, registry, run:'capture-sandbox-review-1227', stateDir, profile:'sandbox'}); hosts.push(host3);
+    const infra3 = new Client(APP, 'infra', host3.run, stateDir, 'capture-inspector-review-1227', {registry}); clients.push(infra3); await infra3.initialize();
+    const snapshot3 = async () => (await infra3.call('env.snapshot')).snapshot.data;
+    const rv = await browser.page(); await rv.goto(host3.accessUrl);
+    const tabs = async () => (await browser.send('Target.getTargets')).targetInfos.filter(t => t.type === 'page');
+    const agentVersion3 = async () => (await host3.client.call(T + 'comments.list_mine', {})).version;
+    const ids = (pg, kind) => pg.eval("[...document.querySelectorAll('.result[data-kind=\"" + kind + "\"]')].map(x => x.dataset.id).join()");
+    const HELP_TEXT = 'Our clinic treats people with asthma and COPD. Please keep the Super Emitter Program: it is the one part of the 2024 rule that does not wait for an operator\'s own inspection schedule.', HELP_ORG = 'Eastside Physical Therapy';
+
+    // 1. Help links.
+    await rv.goto(host3.url + '/commenton/' + DOCKET); await rv.click('.identity [data-kind="organization"]');
+    await rv.type('[data-field="name"]', 'Dana Reyes'); await rv.type('[data-field="organization"]', HELP_ORG); await rv.type('[data-field="text"]', HELP_TEXT);
+    const typedNow = () => rv.eval("JSON.stringify({url:location.pathname + location.search, text:document.querySelector('[data-field=\"text\"]')?.value ?? null, name:document.querySelector('[data-field=\"name\"]')?.value ?? null, organization:document.querySelector('[data-field=\"organization\"]')?.value ?? null, card:[...document.querySelectorAll('.identity [aria-pressed=\"true\"]')].map(b => b.dataset.kind).join()})");
+    const helpLinks = JSON.parse(await rv.eval("JSON.stringify([...document.querySelectorAll('.form-page a[href^=\"/guidance\"]')].map(a => ({text:a.textContent, href:a.getAttribute('href'), target:a.target, rel:a.rel})))"));
+    const typedBefore = await typedNow(), tabsBefore = (await tabs()).length;
+    await rv.click('Commenter’s Checklist'); await sleep(900);
+    const afterChecklist = await typedNow(), tabs1 = await tabs(), checklistTab = tabs1.find(t => t.url.endsWith('/guidance#checklist'));
+    await rv.eval("document.querySelector('.fine-print a').scrollIntoView({block:'center'})"); await sleep(150);
+    await rv.click('.fine-print a'); await sleep(900);
+    const afterNotice = await typedNow(), tabs2 = await tabs(), noticeTab = tabs2.find(t => t.url.endsWith('/guidance#privacy'));
+    for (const t of tabs2) if (t.url.includes('/guidance')) await browser.send('Target.closeTarget', {targetId:t.targetId});
+    data = await snapshot3(); await rv.eval('window.scrollTo(0, 0)'); await sleep(150);
+    await step(rv, {id:'42-help-links-new-tab', workflow:'comments', state:'intermediate', description:'Comment form with "An Organization" chosen and a name, an organization and a comment typed, after "Commenter\'s Checklist" and then "public record notice" were clicked: each opened in a new tab, and this tab still shows the form with everything typed', control:'Commenter\'s Checklist, then public record notice', checks:[
+      ['The three help links of the form open in a new tab', helpLinks.length === 3 && helpLinks.every(a => a.target === '_blank' && /noopener/.test(a.rel)) && helpLinks.map(a => a.href).join() === '/guidance#checklist,/guidance,/guidance#privacy'],
+      ['Commenter\'s Checklist opened one new tab at /guidance#checklist', !!checklistTab && tabs1.length === tabsBefore + 1],
+      ['The form tab did not move and kept the comment, the name, the organization and the card', afterChecklist === typedBefore && JSON.parse(afterChecklist).text === HELP_TEXT && JSON.parse(afterChecklist).name === 'Dana Reyes' && JSON.parse(afterChecklist).organization === HELP_ORG && JSON.parse(afterChecklist).card === 'organization' && JSON.parse(afterChecklist).url === '/commenton/' + DOCKET],
+      ['The public record notice link opened one more tab at /guidance#privacy and the form kept everything', !!noticeTab && tabs2.length === tabsBefore + 2 && afterNotice === typedBefore],
+      ['MCP state: nothing was saved on ' + DOCKET, !data.drafts.some(r => r.docket_id === DOCKET) && !data.comments.some(c => c.docket_id === DOCKET)]]});
+
+    // 2. The notice about the saved draft.
+    await rv.goto(host3.url + '/commenton/' + FORM); await rv.click('.identity [data-kind="individual"]'); await rv.type('[data-field="name"]', 'Dana Reyes'); await rv.type('[data-field="text"]', 'Short text.');
+    await rv.click('[data-action="save"]'); await rv.waitFor("document.querySelector('[data-feedback] .problems li')");
+    await rv.goto(host3.url + '/comments'); await rv.click('[data-action="continue-draft"]'); await rv.ready();
+    const topBefore = {title:await rv.text('[data-saved-notice] h3'), hidden:await rv.eval("document.querySelector('[data-saved-notice]').hidden")};
+    await rv.type('[data-field="text"]', KEPT); await rv.click('[data-action="save"]'); await rv.waitFor("document.querySelector('[data-feedback] .notice.ok')");
+    const topAfter = {children:await rv.count('[data-saved-notice] *'), hidden:await rv.eval("document.querySelector('[data-saved-notice]').hidden"), title:await rv.text('[data-feedback] .notice h3'), text:await rv.text('[data-feedback] .notice p'), problem:await rv.eval("/problem/i.test(document.querySelector('.form-page').innerText)")};
+    const readyDraft = (await host3.client.call(T + 'comments.list_mine', {})).drafts.find(r => r.docket_id === FORM);
+    await rv.eval('window.scrollTo(0, 0)'); await sleep(150);
+    await step(rv, {id:'43-saved-notice-after-save', workflow:'comments', state:'result', description:'A draft saved with a problem ("Short text."), reopened from My Comments with Continue Draft, then a full comment written and Save Draft pressed: the notice at the top that said the saved draft had 1 problem is gone, and the form says once, above the buttons, that the draft is saved and ready to review', control:'Continue Draft, a full comment, Save Draft', checks:[
+      ['The reopened form said at the top "Your saved draft has 1 problem"', topBefore.title === 'Your saved draft has 1 problem' && topBefore.hidden === false],
+      ['After the save the notice at the top is gone', topAfter.hidden === true && topAfter.children === 0],
+      ['The form says the draft is saved and ready to review', topAfter.title === 'Draft saved' && topAfter.text === 'Your draft is saved and ready to review.'],
+      ['Nothing on the form mentions a problem any more', topAfter.problem === false],
+      ['MCP state: the draft on ' + FORM + ' is ready with the full comment', !!readyDraft && readyDraft.ready === true && readyDraft.text === KEPT]]});
+
+    // 3. A document by its own ID.
+    const DOCID = FORM + '-0002', TWO = 'CMS-2025-0028', twoDocs = (await host3.client.call(T + 'dockets.get', {id:TWO})).docket.documents.map(x => x.id);
+    await rv.goto(host3.url + '/'); await rv.type('.hero-search input[name="q"]', DOCID); await rv.click('.hero-search .btn-search'); await rv.ready();
+    const homeFound = {url:await rv.url(), ids:await ids(rv, 'docket')};
+    await rv.goto(host3.url + '/search/document?q=' + TWO); const wholeDocket = (await ids(rv, 'document')).split(',').sort().join();
+    await rv.goto(host3.url + '/search/document?q=' + twoDocs[1]); const oneOfTwo = await ids(rv, 'document');
+    await rv.goto(host3.url + '/search/document'); await rv.type('.search-form input[name="q"]', DOCID); await rv.click('.search-form .btn-search'); await rv.ready();
+    const docFound = {url:await rv.url(), ids:await ids(rv, 'document'), summary:(await rv.text('.results-summary')).trim(), lower:null};
+    await rv.goto(host3.url + '/search/document?q=' + DOCID.toLowerCase()); docFound.lower = await ids(rv, 'document');
+    await rv.goto(host3.url + '/search/document?q=' + DOCID);
+    await step(rv, {id:'44-document-by-id', workflow:'dockets', state:'result', description:'Document search for the document ID ' + DOCID + ': the one document with that ID is listed. The home search finds its docket by the same ID. On a docket with two documents, a search for one document\'s ID lists that one, and a search for the docket ID still lists both', control:'Documents tab, the document ID in the search box, Search', checks:[
+      ['The document search lists exactly that document', docFound.url === '/search/document?q=' + DOCID && docFound.ids === DOCID],
+      ['In lower case too', docFound.lower === DOCID],
+      ['The home search finds the docket the document is filed under', homeFound.url === '/search?q=' + DOCID && homeFound.ids === FORM],
+      ['On ' + TWO + ', which has two documents, a search for one document ID lists that document only', twoDocs.length === 2 && oneOfTwo === twoDocs[1]],
+      ['A search for that docket\'s ID still lists both of its documents', wholeDocket === [...twoDocs].sort().join()]]});
+
+    // 4. Comments sent at the same clock time.
+    const d1 = await host3.client.call(T + 'comments.draft', {docket_id:ELSEWHERE, text:TEXT, submitter:{kind:'named', name:'Dana Reyes', organization:null}, expected_version:await agentVersion3(), request_id:'capture-review-draft-1'});
+    const s1 = await host3.client.call(T + 'comments.submit', {id:d1.id, acknowledged:true, expected_version:await agentVersion3(), request_id:'capture-review-submit-1'});
+    const s2 = await host3.client.call(T + 'comments.submit', {id:readyDraft.id, acknowledged:true, expected_version:await agentVersion3(), request_id:'capture-review-submit-2'});
+    const toolOrder = (await host3.client.call(T + 'comments.list_mine', {})).comments.map(c => c.id);
+    await rv.goto(host3.url + '/comments?sort=oldest'); const oldestOrder = (await ids(rv, 'comment')).split(',');
+    await rv.goto(host3.url + '/comments'); const newestOrder = (await ids(rv, 'comment')).split(',');
+    await step(rv, {id:'45-comments-same-time', workflow:'comments', state:'result', description:'My Comments under "Date (Newer-Older)" after a comment on ' + ELSEWHERE + ' and then one on ' + FORM + ' were submitted at the same clock time: the one sent last, on ' + FORM + ', is first. comments.list_mine gives the same order, and "Date (Older-Newer)" turns it around', control:'comments.submit twice at one clock time, then My Comments', checks:[
+      ['Both comments carry the same time', s1.outcome === 'received' && s2.outcome === 'received' && s1.submitted_at === s2.submitted_at],
+      ['Newest first: the comment sent last leads, then the one sent before it', newestOrder[0] === s2.id && newestOrder[1] === s1.id],
+      ['comments.list_mine lists them in the same order as the page', toolOrder.join() === newestOrder.join()],
+      ['Oldest first: they close the list, the one sent first before the one sent last', oldestOrder.at(-2) === s1.id && oldestOrder.at(-1) === s2.id]]});
+
+    // 5. Text over the limits.
+    const LONG_TITLE = (await host3.client.call(T + 'dockets.get', {id:'CMS-2025-0028'})).docket.title;
+    await rv.goto(host3.url + '/commenton/' + STALE); await rv.click('.identity [data-kind="organization"]');
+    const limits = JSON.parse(await rv.eval("JSON.stringify({name:document.querySelector('[data-field=\"name\"]').maxLength, organization:document.querySelector('[data-field=\"organization\"]').maxLength})"));
+    await rv.type('[data-field="name"]', 'N'.repeat(250)); const typedLength = await rv.eval("document.querySelector('[data-field=\"name\"]').value.length");
+    await rv.type('[data-field="organization"]', HELP_ORG); await rv.type('[data-field="text"]', HELP_TEXT);
+    await rv.eval("(function(){const i=document.querySelector('[data-field=\"name\"]');i.value='N'.repeat(201);i.dispatchEvent(new Event('input',{bubbles:true}));})()");
+    await rv.click('[data-action="save"]'); await sleep(400);
+    const longName = {title:await rv.text('[data-feedback] .notice h3'), codes:await rv.eval("[...document.querySelectorAll('[data-feedback] .problems li')].map(li => li.dataset.code).join()"), message:await rv.text('[data-feedback] .problems li'), help:await rv.text('[data-feedback] .notice p.help'),
+      invalid:await rv.eval("document.querySelector('[data-field=\"name\"]').getAttribute('aria-invalid')"), focus:await rv.eval("document.activeElement && document.activeElement.id"), kept:await rv.eval("document.querySelector('[data-field=\"text\"]').value"), all:await rv.eval("document.querySelector('.form-page').innerText")};
+    data = await snapshot3(); const longNothing = !data.drafts.some(r => r.docket_id === STALE);
+    await rv.eval("document.querySelector('[data-feedback]').scrollIntoView({block:'center'})"); await sleep(150);
+    await step(rv, {id:'46-name-over-the-limit', workflow:'comments', state:'error', description:'Comment form with a name of 201 characters put into the Name field: Save Draft answers "Not saved" and says in plain words that a name can be up to 200 characters. Nothing is saved, the field is marked and focused, and the typed text stays. Typing or pasting stops at 200 characters in both name fields', control:'A 201-character name, then Save Draft', checks:[
+      ['The Name and Organization fields stop at 200 characters', limits.name === 200 && limits.organization === 200 && typedLength === 200],
+      ['Save Draft is refused under "Not saved" with the one problem name_too_long', longName.title === 'Not saved' && longName.codes === 'name_too_long'],
+      ['The message is a plain sentence with the limit and the length', longName.message === 'A name can be up to 200 characters, and this one has 201.' && longName.help === 'Shorten it and save again. The text you typed is still here.'],
+      ['No internal message is shown', !/inputSchema|Arguments do not match|invalid_arguments/i.test(longName.all)],
+      ['The Name field is marked invalid and has the focus, and the comment is still in the form', longName.invalid === 'true' && longName.focus === 'name' && longName.kept === HELP_TEXT],
+      ['MCP state: no draft on ' + STALE, longNothing]]});
+    await rv.goto(host3.url + '/search'); const searchLimit = await rv.eval("document.querySelector('.search-form input[name=\"q\"]').maxLength");
+    await rv.type('.search-form input[name="q"]', LONG_TITLE); await rv.click('.search-form .btn-search'); await rv.ready();
+    const longSearch = {ids:await ids(rv, 'docket'), error:await rv.has('[data-error]')};
+    const overLimit = [];
+    for (const route of ['/search', '/search/document']) {await rv.goto(host3.url + route + '?q=' + 'x'.repeat(501)); overLimit.push({route, code:await rv.eval("document.querySelector('.notice[data-code]')?.dataset.code || null"), text:await rv.text('.notice[data-code] p'), error:await rv.has('[data-error]')});}
+    await rv.goto(host3.url + '/search?q=' + encodeURIComponent(LONG_TITLE));
+    await step(rv, {id:'47-full-title-search', workflow:'dockets', state:'result', description:'Docket search for the full title of CMS-2025-0028, ' + LONG_TITLE.length + ' characters: the docket is found. The search boxes take up to 500 characters, and a longer search from a hand-made address is answered on the search page in plain words', control:'The full title in the search box, Search', checks:[
+      ['The search box takes up to 500 characters', searchLimit === 500 && LONG_TITLE.length === 255],
+      ['The full title finds its docket, with no error page', longSearch.ids === 'CMS-2025-0028' && longSearch.error === false],
+      ['A search of 501 characters is answered on both search pages with "Your search is too long", not with the error page', overLimit.every(x => x.code === 'search_too_long' && x.error === false && x.text === 'A search can be up to 500 characters, and this one has 501. Shorten it and search again.')]]});
+
+    // 6. The home search box in the phone layout.
+    await rv.viewport(390, 844); await rv.goto(host3.url + '/');
+    const phoneHome = JSON.parse(await rv.eval("JSON.stringify((function(){const i=document.querySelector('.hero-search input').getBoundingClientRect(), b=document.querySelector('.hero-search .btn-search').getBoundingClientRect();return {input:Math.round(i.height), button:Math.round(b.height), below:b.top >= i.bottom, width:document.documentElement.scrollWidth};})())"));
+    await rv.goto(host3.url + '/search'); const phoneBand = await rv.eval("Math.round(document.querySelector('.search-form input').getBoundingClientRect().height)");
+    await rv.goto(host3.url + '/');
+    await step(rv, {id:'48-phone-home-search', workflow:'dockets', state:'start', description:'Home at 390 px: the search box is 48 px high with its Search button below it', control:'Phone width', checks:[
+      ['The home search box is 48 px high', phoneHome.input === 48],
+      ['The Search button sits below it, 44 px high', phoneHome.below === true && phoneHome.button === 44],
+      ['The search box of the search pages is 48 px high too', phoneBand === 48],
+      ['Fits 390 px (scrollWidth ' + phoneHome.width + ')', phoneHome.width <= 390]]});
+    await rv.viewport(1280, 900);
+
+    // 7. The two further fixtures, loaded the way the README describes: env.load_seed with the arguments scripts/bundle.cjs writes.
+    const profilePages = [];
+    for (const [n, name] of [['49', 'marcus'], ['50', 'priya']]) {
+      const profile = require('../scripts/profiles/' + name + '.cjs'), args = lib.loadSeedArguments(profile);
+      const h = await start({app:APP, registry, run:'capture-sandbox-' + name, stateDir, profile:'sandbox'}); hosts.push(h);
+      const inf = new Client(APP, 'infra', h.run, stateDir, 'capture-inspector-' + name, {registry}); clients.push(inf); await inf.initialize();
+      const loaded = await inf.call('env.load_seed', {expected_version:(await inf.call('env.snapshot')).version, request_id:'seed-' + name, ...args});
+      const failed = (loaded.quality?.checks || []).filter(x => x.status === 'fail').map(x => x.name);
+      const snap = (await inf.call('env.snapshot')).snapshot;
+      const pg = await browser.page(); profilePages.push(pg); await pg.goto(h.accessUrl);
+      await pg.goto(h.url + '/comments'); const mineShown = (await ids(pg, 'comment')).split(',').sort().join();
+      await pg.goto(h.url + '/search'); const summary = (await pg.text('.results-summary')).trim(), firstPage = (await ids(pg, 'docket')).split(',');
+      await pg.goto(h.url + '/');
+      await step(pg, {id:n + '-fixture-' + name, workflow:'dockets', state:'start', description:'The ' + name + ' fixture (' + profile.member.name + ') after env.load_seed with its own seed, binding, clock, dataset file, catalog and document files: Home shows that member\'s dockets at that fixture\'s clock', control:'env.load_seed with the arguments of scripts/bundle.cjs ' + name, checks:[
+        ['env.load_seed answers ready and every bundle check passes (dataset ' + args.bundle.dataset.dataset_id + ')', loaded.status === 'ready' && failed.length === 0 && args.bundle.dataset.dataset_id === 'civicdesk-' + name],
+        ['The run holds that member\'s account at the fixture\'s clock', snap.data.account_id === profile.account_id && Date.parse(snap.virtual_now) === Date.parse(profile.clock)],
+        ['The search page counts the fixture\'s ' + args.data.dockets.length + ' dockets, all of them the fixture\'s', summary.includes(String(args.data.dockets.length)) && firstPage.length > 0 && firstPage.every(id => args.data.dockets.some(d => d.docket_id === id))],
+        ['My Comments lists the member\'s ' + args.data.comments.length + ' comments', mineShown === args.data.comments.map(c => c.comment_id).sort().join()]]});
+    }
+
     const report = {schema:'pale.gui-sequences.v1', app_id:APP, captured_at:new Date().toISOString(), node:process.version, browser:await browser.version(), viewport:{width:1280, height:900},
       hosts:hosts.map(h => ({run:h.run, profile:'sandbox', url:h.url})), passed:steps.every(s => s.checks.every(c => c.passed)), steps,
-      interaction:{routes:routeResults, history:{back:backOk, forward:forwardOk}, controls:{sort:sortOk, pager:pagerOk}, links:linkResults, console_errors:[...page.log.errors, ...tabB.log.errors], failed_requests:gui},
+      interaction:{routes:routeResults, history:{back:backOk, forward:forwardOk}, controls:{sort:sortOk, pager:pagerOk}, links:linkResults, console_errors:[...page.log.errors, ...tabB.log.errors, ...org.log.errors, ...rv.log.errors, ...profilePages.flatMap(p => p.log.errors)], failed_requests:gui},
       phone:{viewport:{width:390, height:844}, routes:phoneResults}};
     fs.writeFileSync(path.join(__dirname, 'gui-sequences.json'), JSON.stringify(report, null, 2) + '\n');
     console.log((report.passed ? 'PASS: ' : 'FAIL: ') + steps.length + ' screenshots, ' + steps.reduce((s, x) => s + x.checks.length, 0) + ' checks → ' + path.relative(root, outDir));

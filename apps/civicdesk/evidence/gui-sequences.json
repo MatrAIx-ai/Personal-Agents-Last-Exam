@@ -1,7 +1,7 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-27T00:23:30.081Z",
+  "captured_at": "2026-12-28T00:21:35.117Z",
   "node": "v24.16.0",
   "browser": "Chrome/159.0.8154.113",
   "viewport": {
@@ -12,12 +12,27 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:59968"
+      "url": "http://127.0.0.1:59253"
     },
     {
       "run": "capture-sandbox-organization",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:60063"
+      "url": "http://127.0.0.1:59547"
+    },
+    {
+      "run": "capture-sandbox-review-1227",
+      "profile": "sandbox",
+      "url": "http://127.0.0.1:59553"
+    },
+    {
+      "run": "capture-sandbox-marcus",
+      "profile": "sandbox",
+      "url": "http://127.0.0.1:59581"
+    },
+    {
+      "run": "capture-sandbox-priya",
+      "profile": "sandbox",
+      "url": "http://127.0.0.1:59586"
     }
   ],
   "passed": true,
@@ -977,6 +992,265 @@
         },
         {
           "label": "MCP state: nothing was submitted on EPA-HQ-OAR-2025-0163",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "42-help-links-new-tab",
+      "file": "screenshots/42-help-links-new-tab.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "Comment form with \"An Organization\" chosen and a name, an organization and a comment typed, after \"Commenter's Checklist\" and then \"public record notice\" were clicked: each opened in a new tab, and this tab still shows the form with everything typed",
+      "control": "Commenter's Checklist, then public record notice",
+      "checks": [
+        {
+          "label": "The three help links of the form open in a new tab",
+          "passed": true
+        },
+        {
+          "label": "Commenter's Checklist opened one new tab at /guidance#checklist",
+          "passed": true
+        },
+        {
+          "label": "The form tab did not move and kept the comment, the name, the organization and the card",
+          "passed": true
+        },
+        {
+          "label": "The public record notice link opened one more tab at /guidance#privacy and the form kept everything",
+          "passed": true
+        },
+        {
+          "label": "MCP state: nothing was saved on EPA-HQ-OAR-2025-0163",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "43-saved-notice-after-save",
+      "file": "screenshots/43-saved-notice-after-save.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-1",
+      "workflow": "comments",
+      "state": "result",
+      "description": "A draft saved with a problem (\"Short text.\"), reopened from My Comments with Continue Draft, then a full comment written and Save Draft pressed: the notice at the top that said the saved draft had 1 problem is gone, and the form says once, above the buttons, that the draft is saved and ready to review",
+      "control": "Continue Draft, a full comment, Save Draft",
+      "checks": [
+        {
+          "label": "The reopened form said at the top \"Your saved draft has 1 problem\"",
+          "passed": true
+        },
+        {
+          "label": "After the save the notice at the top is gone",
+          "passed": true
+        },
+        {
+          "label": "The form says the draft is saved and ready to review",
+          "passed": true
+        },
+        {
+          "label": "Nothing on the form mentions a problem any more",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the draft on ETA-2026-0133 is ready with the full comment",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "44-document-by-id",
+      "file": "screenshots/44-document-by-id.png",
+      "url": "/search/document?q=ETA-2026-0133-0002",
+      "workflow": "dockets",
+      "state": "result",
+      "description": "Document search for the document ID ETA-2026-0133-0002: the one document with that ID is listed. The home search finds its docket by the same ID. On a docket with two documents, a search for one document's ID lists that one, and a search for the docket ID still lists both",
+      "control": "Documents tab, the document ID in the search box, Search",
+      "checks": [
+        {
+          "label": "The document search lists exactly that document",
+          "passed": true
+        },
+        {
+          "label": "In lower case too",
+          "passed": true
+        },
+        {
+          "label": "The home search finds the docket the document is filed under",
+          "passed": true
+        },
+        {
+          "label": "On CMS-2025-0028, which has two documents, a search for one document ID lists that document only",
+          "passed": true
+        },
+        {
+          "label": "A search for that docket's ID still lists both of its documents",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "45-comments-same-time",
+      "file": "screenshots/45-comments-same-time.png",
+      "url": "/comments",
+      "workflow": "comments",
+      "state": "result",
+      "description": "My Comments under \"Date (Newer-Older)\" after a comment on SAMHSA-2026-0002 and then one on ETA-2026-0133 were submitted at the same clock time: the one sent last, on ETA-2026-0133, is first. comments.list_mine gives the same order, and \"Date (Older-Newer)\" turns it around",
+      "control": "comments.submit twice at one clock time, then My Comments",
+      "checks": [
+        {
+          "label": "Both comments carry the same time",
+          "passed": true
+        },
+        {
+          "label": "Newest first: the comment sent last leads, then the one sent before it",
+          "passed": true
+        },
+        {
+          "label": "comments.list_mine lists them in the same order as the page",
+          "passed": true
+        },
+        {
+          "label": "Oldest first: they close the list, the one sent first before the one sent last",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "46-name-over-the-limit",
+      "file": "screenshots/46-name-over-the-limit.png",
+      "url": "/commenton/APHIS-2026-0067",
+      "workflow": "comments",
+      "state": "error",
+      "description": "Comment form with a name of 201 characters put into the Name field: Save Draft answers \"Not saved\" and says in plain words that a name can be up to 200 characters. Nothing is saved, the field is marked and focused, and the typed text stays. Typing or pasting stops at 200 characters in both name fields",
+      "control": "A 201-character name, then Save Draft",
+      "checks": [
+        {
+          "label": "The Name and Organization fields stop at 200 characters",
+          "passed": true
+        },
+        {
+          "label": "Save Draft is refused under \"Not saved\" with the one problem name_too_long",
+          "passed": true
+        },
+        {
+          "label": "The message is a plain sentence with the limit and the length",
+          "passed": true
+        },
+        {
+          "label": "No internal message is shown",
+          "passed": true
+        },
+        {
+          "label": "The Name field is marked invalid and has the focus, and the comment is still in the form",
+          "passed": true
+        },
+        {
+          "label": "MCP state: no draft on APHIS-2026-0067",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "47-full-title-search",
+      "file": "screenshots/47-full-title-search.png",
+      "url": "/search?q=Medicare%20Program%3B%20Hospital%20Inpatient%20Prospective%20Payment%20Systems%20for%20Acute%20Care%20Hospitals%20and%20the%20Long-Term%20Care%20Hospital%20Prospective%20Payment%20System%20and%20Policy%20Changes%20and%20Fiscal%20Year%202026%20Rates%3B%20Requirements%20for%20Quality%20Programs%3B%20and%20Other%20Policy%20Changes",
+      "workflow": "dockets",
+      "state": "result",
+      "description": "Docket search for the full title of CMS-2025-0028, 255 characters: the docket is found. The search boxes take up to 500 characters, and a longer search from a hand-made address is answered on the search page in plain words",
+      "control": "The full title in the search box, Search",
+      "checks": [
+        {
+          "label": "The search box takes up to 500 characters",
+          "passed": true
+        },
+        {
+          "label": "The full title finds its docket, with no error page",
+          "passed": true
+        },
+        {
+          "label": "A search of 501 characters is answered on both search pages with \"Your search is too long\", not with the error page",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "48-phone-home-search",
+      "file": "screenshots/48-phone-home-search.png",
+      "url": "/",
+      "workflow": "dockets",
+      "state": "start",
+      "description": "Home at 390 px: the search box is 48 px high with its Search button below it",
+      "control": "Phone width",
+      "checks": [
+        {
+          "label": "The home search box is 48 px high",
+          "passed": true
+        },
+        {
+          "label": "The Search button sits below it, 44 px high",
+          "passed": true
+        },
+        {
+          "label": "The search box of the search pages is 48 px high too",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "49-fixture-marcus",
+      "file": "screenshots/49-fixture-marcus.png",
+      "url": "/",
+      "workflow": "dockets",
+      "state": "start",
+      "description": "The marcus fixture (Marcus Bell) after env.load_seed with its own seed, binding, clock, dataset file, catalog and document files: Home shows that member's dockets at that fixture's clock",
+      "control": "env.load_seed with the arguments of scripts/bundle.cjs marcus",
+      "checks": [
+        {
+          "label": "env.load_seed answers ready and every bundle check passes (dataset civicdesk-marcus)",
+          "passed": true
+        },
+        {
+          "label": "The run holds that member's account at the fixture's clock",
+          "passed": true
+        },
+        {
+          "label": "The search page counts the fixture's 36 dockets, all of them the fixture's",
+          "passed": true
+        },
+        {
+          "label": "My Comments lists the member's 3 comments",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "50-fixture-priya",
+      "file": "screenshots/50-fixture-priya.png",
+      "url": "/",
+      "workflow": "dockets",
+      "state": "start",
+      "description": "The priya fixture (Priya Natarajan) after env.load_seed with its own seed, binding, clock, dataset file, catalog and document files: Home shows that member's dockets at that fixture's clock",
+      "control": "env.load_seed with the arguments of scripts/bundle.cjs priya",
+      "checks": [
+        {
+          "label": "env.load_seed answers ready and every bundle check passes (dataset civicdesk-priya)",
+          "passed": true
+        },
+        {
+          "label": "The run holds that member's account at the fixture's clock",
+          "passed": true
+        },
+        {
+          "label": "The search page counts the fixture's 36 dockets, all of them the fixture's",
+          "passed": true
+        },
+        {
+          "label": "My Comments lists the member's 3 comments",
           "passed": true
         }
       ]

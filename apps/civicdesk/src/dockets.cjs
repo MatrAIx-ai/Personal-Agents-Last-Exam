@@ -23,7 +23,8 @@ function search(ctx, data, args) {
     const closesDay = c.dayIn(d.closes_at, a.timezone);
     if (args.closing_after && closesDay < args.closing_after) return false;
     if (args.closing_before && closesDay > args.closing_before) return false;
-    if (q && ![d.docket_id, d.title, d.summary, a.name, a.acronym].join(' ').toLocaleLowerCase().includes(q)) return false;
+    // The keyword matches the docket's own ID, title, summary and agency, and the ID of any document filed under it.
+    if (q && ![d.docket_id, d.title, d.summary, a.name, a.acronym, ...d.document_ids].join(' ').toLocaleLowerCase().includes(q)) return false;
     return true;
   }).map(d => summary(data, d, nowMs));
   const rank = {open:0, extended:0, closed:1};

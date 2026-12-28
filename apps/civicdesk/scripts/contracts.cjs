@@ -63,8 +63,8 @@ const read = (name, description, input, output) => ({name:PREFIX + name, descrip
 const write = (name, description, input, output) => ({name:PREFIX + name, description, read_only:false, input, output});
 
 const TOOLS = [
-  read('dockets.search', 'Search proposed rules (dockets) by keyword, agency, period status and closing date. Each result carries the agency, the comment period with its closing time in the agency\'s time zone, whether it closes soon, and the member\'s own comments and draft on it.',
-    obj({query:TEXT(200, 0), agency_id:ID, status:ENUM('open', 'extended', 'closed', 'all'), closing_after:DAY, closing_before:DAY}, []), obj({dockets:arr(DOCKET_SUMMARY, {maxItems:500})})),
+  read('dockets.search', 'Search proposed rules (dockets) by keyword (words of the title, summary or agency, or a docket or document ID), agency, period status and closing date. Each result carries the agency, the comment period with its closing time in the agency\'s time zone, whether it closes soon, and the member\'s own comments and draft on it.',
+    obj({query:TEXT(500, 0), agency_id:ID, status:ENUM('open', 'extended', 'closed', 'all'), closing_after:DAY, closing_before:DAY}, []), obj({dockets:arr(DOCKET_SUMMARY, {maxItems:500})})),
   read('dockets.get', 'Read one docket: the rule summary and supplementary information, the comment period with its opening and closing instants in the agency\'s time zone, extensions and corrections with their dates, the supporting documents, and the member\'s comments and draft on it.',
     obj({id:ID}), obj({docket:DOCKET_VIEW})),
   read('dockets.documents', 'Read the supporting documents of one docket (id is the docket ID) with their bytes: filename, MIME type (UTF-8 text or text-based PDF), base64 and SHA-256, in the shape files.put and mail.attachment.add accept.',

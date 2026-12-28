@@ -15,6 +15,8 @@ for (const name of names) {
   for (const f of fs.readdirSync(dir)) if (/\.(txt|pdf)$/.test(f)) fs.unlinkSync(path.join(dir, f));
   for (const [rel, bytes] of files) lib.write(rel, bytes);
   lib.write(profile.file, data); lib.write(profile.binding_file, binding); lib.write(profile.clock_file, clock); lib.write(profile.catalog_file, catalog);
+  // A further fixture gets its own dataset file beside its catalog, so that it loads through env.load_seed like the delivered one.
+  if (name !== 'dana') lib.write(profile.dataset_file, lib.dataset(profile, {data, catalog, counts}));
   if (profile.scenario_file) {
     // The public verifier applies one event (examples/scenario.json): the member's own status change. The schedule holds the rest, in order.
     const single = events.find(e => e.event_id.startsWith('evt-')) || events[0];

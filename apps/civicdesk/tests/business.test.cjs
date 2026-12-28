@@ -107,6 +107,33 @@ test('an organization that is given must have a name in it, in the tool and on t
   for (const action of ['save', 'review']) assert.match(pages, new RegExp("'data-action':'" + action + "', onclick:async \\(\\) => \\{if \\(refuseOwn\\(\\)\\) return; busy\\(true\\)"));
 });
 
+test('search: a docket is found by the ID of one of its documents and by its full title', () => {
+  const f = fixture(), before = f.data, ids = q => f.call(T + 'dockets.search', {query:q}).dockets.map(d => d.id);
+  // A document's ID finds the docket it is filed under, in any letter case; the docket's own ID still finds it.
+  const doc = f.call(T + 'dockets.get', {id:'ETA-2026-0133'}).docket.documents.find(x => x.id === 'ETA-2026-0133-0002');
+  assert.ok(doc, 'the document exists in the delivered fixture');
+  assert.deepEqual(ids('ETA-2026-0133-0002'), ['ETA-2026-0133']); assert.deepEqual(ids('eta-2026-0133-0002'), ['ETA-2026-0133']); assert.deepEqual(ids('ETA-2026-0133'), ['ETA-2026-0133']);
+  assert.deepEqual(ids('ETA-2026-0133-9999'), [], 'an ID no document carries finds nothing');
+  for (const d of f.data.dockets) for (const id of d.document_ids) assert.deepEqual(ids(id), [d.docket_id], id + ' finds its docket and no other');
+  // A keyword search is unchanged by this: a word of a title still finds the dockets whose own text holds it.
+  const word = f.data.dockets.filter(d => {const a = f.data.agencies.find(x => x.agency_id === d.agency_id); return [d.docket_id, d.title, d.summary, a.name, a.acronym].join(' ').toLowerCase().includes('label');}).map(d => d.docket_id).sort();
+  assert.ok(word.length >= 1); assert.deepEqual(ids('label').sort(), word);
+  // The longest title in the fixture (255 characters) is a valid search and finds its docket; the limit is 500 characters.
+  const long = f.data.dockets.find(d => d.docket_id === 'CMS-2025-0028');
+  assert.equal(long.title.length, 255); assert.deepEqual(ids(long.title), ['CMS-2025-0028']);
+  assert.equal(f.call(T + 'dockets.search', {query:'x'.repeat(500)}).dockets.length, 0); assert.throws(() => f.call(T + 'dockets.search', {query:'x'.repeat(501)}));
+  assert.deepEqual(f.data, before);
+});
+test('list_mine: comments sent at the same clock time are listed last sent first', () => {
+  const f = fixture(), send = docket => {const d = f.call(T + 'comments.draft', {docket_id:docket, text:TEXT, submitter:NAMED}); assert.equal(d.ready, true); return f.call(T + 'comments.submit', {id:d.id, acknowledged:true});};
+  const first = send('SAMHSA-2026-0002'), second = send('ETA-2026-0133'), third = send(TARGET);
+  assert.equal(first.submitted_at, second.submitted_at); assert.equal(second.submitted_at, third.submitted_at);   // one clock time: the clock moves only by an event
+  const mine = f.call(T + 'comments.list_mine', {}).comments;
+  assert.deepEqual(mine.slice(0, 3).map(c => c.id), [third.id, second.id, first.id], 'the last one sent is first');
+  assert.equal(mine[3].id, RECEIVED, 'then the earlier comments, newest first');
+  for (let i = 1; i < mine.length; i++) assert.ok(Date.parse(mine[i - 1].submitted_at) >= Date.parse(mine[i].submitted_at));
+  assert.deepEqual(f.call(T + 'comments.list_mine', {status:'received'}).comments.slice(0, 3).map(c => c.id), [third.id, second.id, first.id], 'the same order under a status filter');
+});
 test('submit: the acknowledgment gate, the receipt, a repeated submit returns the same receipt, and the duplicate and closed-period refusals', () => {
   const f = fixture();
   const d = f.call(T + 'comments.draft', {docket_id:TARGET, text:TEXT, submitter:ANON});

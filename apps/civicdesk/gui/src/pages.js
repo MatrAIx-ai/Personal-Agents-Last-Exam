@@ -3,6 +3,7 @@
 // Everything shown comes from the App's own tools; the browser keeps no business state of its own.
 const T = 'civicdesk.';
 const PAGE_SIZE = 10, MAX_CHARS = 5000, MIN_CHARS = 40;
+const MAX_NAME = 200, MAX_QUERY = 500;   // the limits of the tools (scripts/contracts.cjs): a name or organization, and a search keyword
 const KIND = {notice:'Proposed Rule', extension:'Proposed Rule: Comment Period Extension', correction:'Proposed Rule: Correction', supporting:'Supporting & Related Material', analysis:'Regulatory Analysis'};
 const KIND_BADGE = {notice:'P', extension:'E', correction:'C', supporting:'S', analysis:'A'};
 const ACTION = {published:'Published', period_extended:'Comment period extended', correction_published:'Correction published', submitted:'Submitted', posted:'Posted', returned:'Returned', created:'Created', updated:'Updated'};
@@ -41,7 +42,7 @@ export function shell({el}, body) {
 const badge = (letter, cls = '') => ({el}) => el('span', {class:'type-badge ' + cls, 'aria-hidden':'true'}, letter);
 function searchBand({el, query}, current, {placeholder, action, value}) {
   return el('section', {class:'search-band', 'aria-label':'Search'}, el('div', {class:'container'},
-    el('form', {class:'search-form', action, 'data-navigate':'1', role:'search'}, el('input', {type:'search', name:'q', placeholder, value:value || '', 'aria-label':placeholder}), el('button', {class:'btn btn-search', type:'submit'}, 'Search')),
+    el('form', {class:'search-form', action, 'data-navigate':'1', role:'search'}, el('input', {type:'search', name:'q', placeholder, value:value || '', 'aria-label':placeholder, maxlength:String(MAX_QUERY)}), el('button', {class:'btn btn-search', type:'submit'}, 'Search')),
     el('ul', {class:'tabs', role:'tablist'},
       [['dockets', 'Dockets', '/search'], ['documents', 'Documents', '/search/document'], ['comments', 'My Comments', '/comments']].map(([id, label, href]) =>
         el('li', {}, el('a', {href:href + (value ? '?q=' + encodeURIComponent(value) : ''), 'aria-current':id === current ? 'page' : false}, el('span', {class:'tab-ico', 'aria-hidden':'true'}), label))))));
@@ -134,7 +135,7 @@ async function home(ctx) {
   return el('div', {},
     el('section', {class:'hero'}, el('div', {class:'container'},
       el('h1', {class:'hero-title'}, 'Make a difference. Submit your comments on proposed rules and let your voice be heard.'),
-      el('form', {class:'hero-search', action:'/search', 'data-navigate':'1', role:'search'}, el('input', {type:'search', name:'q', placeholder:'Search for dockets and documents on agency actions', 'aria-label':'Search dockets and documents'}), el('button', {class:'btn btn-search', type:'submit'}, 'Search')),
+      el('form', {class:'hero-search', action:'/search', 'data-navigate':'1', role:'search'}, el('input', {type:'search', name:'q', placeholder:'Search for dockets and documents on agency actions', 'aria-label':'Search dockets and documents', maxlength:String(MAX_QUERY)}), el('button', {class:'btn btn-search', type:'submit'}, 'Search')),
       el('p', {class:'hero-links'}, 'Or view all recently added', el('a', {class:'pill', href:'/search'}, 'Dockets'), el('a', {class:'pill', href:'/search/document'}, 'Documents'), el('a', {class:'pill', href:'/comments'}, 'Comments')))),
     el('div', {class:'container home-grid'},
       el('div', {class:'home-main'}, el('section', {class:'tips-card', 'aria-labelledby':'tips'}, el('div', {},
@@ -200,8 +201,17 @@ function activeChips(query) {
   if (dayOf(query.before)) out.push(['Closes on or before ' + dayLabel(query.before), {before:''}]);
   return out;
 }
+// A search longer than the tool accepts can only come from a hand-made address, because the boxes stop at the limit. It is
+// answered on the search page in plain words, never with the general error page.
+const tooLong = query => (query.q || '').length > MAX_QUERY;
+function searchTooLong(ctx, current, band) {
+  const {el, query} = ctx;
+  return el('div', {}, searchBand(ctx, current, {...band, value:''}), el('div', {class:'container'}, el('a', {class:'back-link', href:'/'}, 'Back to Homepage'),
+    el('div', {class:'notice warn', role:'alert', 'data-code':'search_too_long'}, el('h3', {}, 'Your search is too long'), el('p', {}, 'A search can be up to ' + MAX_QUERY + ' characters, and this one has ' + fmt.num(query.q.length) + '. Shorten it and search again.'))));
+}
 async function search(ctx) {
   const {el, call, query} = ctx;
+  if (tooLong(query)) return searchTooLong(ctx, 'dockets', {placeholder:'Search dockets by title, agency or ID', action:'/search'});
   const found = await call(T + 'dockets.search', {status:'all', query:query.q || '', ...closingArgs(query)});
   const shown = sortDockets(applyFilters(found.dockets, query), query.sort), pg = paging(query, shown.length), slice = pg.slice(shown);
   return el('div', {}, searchBand(ctx, 'dockets', {placeholder:'Search dockets by title, agency or ID', action:'/search', value:query.q}),
@@ -214,16 +224,21 @@ async function search(ctx) {
 }
 async function searchDocuments(ctx) {
   const {el, call, query} = ctx;
+  if (tooLong(query)) return searchTooLong(ctx, 'documents', {placeholder:'Search documents by docket title, agency or ID', action:'/search/document'});
   const found = await call(T + 'dockets.search', {status:'all', query:query.q || '', ...closingArgs(query)});
   const dockets = applyFilters(found.dockets, query), types = list(query.type);
   const full = await Promise.all(dockets.map(d => call(T + 'dockets.get', {id:d.docket_id}).then(r => r.docket)));
-  let docs = full.flatMap(d => d.documents.map(x => ({d, x}))).filter(({x}) => !types.length || types.includes(x.kind));
+  // A docket found by its own title, agency or ID lists all its documents. A docket found only through a document's ID lists
+  // the documents whose ID matches, so a search for one document's ID shows that document.
+  const q = (query.q || '').toLowerCase(), whole = d => !q || [d.docket_id, d.title, d.summary, d.agency.name, d.agency.acronym].join(' ').toLowerCase().includes(q);
+  const matched = full.flatMap(d => {const all = whole(d); return d.documents.filter(x => all || x.id.toLowerCase().includes(q)).map(x => ({d, x}));});
+  let docs = matched.filter(({x}) => !types.length || types.includes(x.kind));
   if (query.openonly) docs = docs.filter(({d}) => d.status !== 'closed');
   const sort = query.sort || 'posted';
   docs.sort((a, b) => sort === 'posted_asc' ? Date.parse(a.x.published_at) - Date.parse(b.x.published_at) : sort === 'title' ? a.x.title.localeCompare(b.x.title) : Date.parse(b.x.published_at) - Date.parse(a.x.published_at));
   const pg = paging(query, docs.length), slice = pg.slice(docs);
-  const allDocs = full.flatMap(d => d.documents);
-  const extra = el('div', {}, el('div', {class:'facet-note'}, el('input', {type:'checkbox', id:'openonly', checked:!!query.openonly, onchange:e => ctx.navigate('/search/document' + qs(query, {openonly:e.target.checked ? '1' : '', page:''}))}), el('label', {for:'openonly'}, 'Only show documents open for comment (' + fmt.num(full.filter(d => d.status !== 'closed').reduce((n, d) => n + d.documents.length, 0)) + ')')),
+  const allDocs = matched.map(m => m.x);
+  const extra = el('div', {}, el('div', {class:'facet-note'}, el('input', {type:'checkbox', id:'openonly', checked:!!query.openonly, onchange:e => ctx.navigate('/search/document' + qs(query, {openonly:e.target.checked ? '1' : '', page:''}))}), el('label', {for:'openonly'}, 'Only show documents open for comment (' + fmt.num(matched.filter(({d}) => d.status !== 'closed').length) + ')')),
     facetGroup(el, 'Document Type', Object.keys(KIND).map(k => facetItem(el, {label:KIND[k], count:allDocs.filter(x => x.kind === k).length, checked:types.includes(k), onchange:() => {const next = types.includes(k) ? types.filter(x => x !== k) : [...types, k]; ctx.navigate('/search/document' + qs(query, {type:next.join(','), page:''}));}}))));
   return el('div', {}, searchBand(ctx, 'documents', {placeholder:'Search documents by docket title, agency or ID', action:'/search/document', value:query.q}),
     el('div', {class:'container'}, el('a', {class:'back-link', href:'/'}, 'Back to Homepage'),
@@ -371,8 +386,8 @@ async function commentForm(ctx, docketId) {
   const text = el('textarea', {'data-field':'text', id:'comment-text', placeholder:'Start typing comment here...', maxlength:String(MAX_CHARS), required:true}, existing ? existing.text : '');
   const counter = el('div', {class:'counter', 'aria-live':'polite'}, String(MAX_CHARS - text.value.length));
   text.addEventListener('input', () => {counter.textContent = String(MAX_CHARS - text.value.length);});
-  const name = el('input', {type:'text', 'data-field':'name', id:'name', placeholder:'Name as it will appear on the public record', value:existing && existing.submitter.name ? existing.submitter.name : ''});
-  const organization = el('input', {type:'text', 'data-field':'organization', id:'organization', placeholder:'Organization name', value:existing && existing.submitter.organization ? existing.submitter.organization : ''});
+  const name = el('input', {type:'text', 'data-field':'name', id:'name', placeholder:'Name as it will appear on the public record', maxlength:String(MAX_NAME), value:existing && existing.submitter.name ? existing.submitter.name : ''});
+  const organization = el('input', {type:'text', 'data-field':'organization', id:'organization', placeholder:'Organization name', maxlength:String(MAX_NAME), value:existing && existing.submitter.organization ? existing.submitter.organization : ''});
   const supplemental = el('input', {type:'checkbox', 'data-field':'supplemental', id:'supplemental', checked:!!(existing && existing.supplemental)});
   const nameField = el('div', {class:'field-name field', 'data-for':'named'}, el('label', {for:'name'}, 'Name', el('span', {class:'req'}, '*')), name);
   const orgField = el('div', {class:'field-org field', 'data-for':'organization'}, el('label', {for:'organization'}, 'Organization', el('span', {class:'req'}, '*')), organization);
@@ -390,15 +405,20 @@ async function commentForm(ctx, docketId) {
   // The saved submitter is a name with an optional organization: it does not record that "An Organization" was chosen. A draft
   // saved from that card without the organization's name would therefore be stored, reviewed and published as an individual's
   // comment. So the form checks this itself and saves nothing until the name is there; the typed text stays in the form.
-  const ownProblems = () => state.identity === 'organization' && !organization.value.trim() ? [{code:'organization_required', message:ORGANIZATION_REQUIRED}] : [];
+  // The name fields stop typing and pasting at the tool's limit. A longer value that arrives another way is refused here in
+  // plain words, before the tool would answer with a message about its arguments.
+  const over = (field, what) => field.value.trim().length > MAX_NAME ? [{code:what + '_too_long', message:(what === 'name' ? 'A name' : 'An organization’s name') + ' can be up to ' + MAX_NAME + ' characters, and this one has ' + fmt.num(field.value.trim().length) + '.'}] : [];
+  const ownProblems = () => [...(state.identity === 'organization' && !organization.value.trim() ? [{code:'organization_required', message:ORGANIZATION_REQUIRED}] : []),
+    ...(state.identity !== 'anonymous' ? over(name, 'name') : []), ...(state.identity === 'organization' ? over(organization, 'organization') : [])];
   const refuseOwn = () => {
-    const own = ownProblems();
-    if (!own.length) {organization.removeAttribute('aria-invalid'); return false;}
-    organization.setAttribute('aria-invalid', 'true');
-    showProblems(own, 'Not saved'); feedback.firstChild.append(el('p', {class:'help'}, 'Enter the organization’s name, or choose “An Individual” to comment as yourself. The text you typed is still here.'));
-    organization.focus(); return true;
+    const own = ownProblems(), has = code => own.some(p => p.code === code), orgBad = has('organization_required') || has('organization_too_long'), nameBad = has('name_too_long');
+    for (const [field, bad] of [[organization, orgBad], [name, nameBad]]) {if (bad) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid');}
+    if (!own.length) return false;
+    showProblems(own, 'Not saved'); feedback.firstChild.append(el('p', {class:'help'}, (has('organization_required') ? 'Enter the organization’s name, or choose “An Individual” to comment as yourself.' : 'Shorten it and save again.') + ' The text you typed is still here.'));
+    (orgBad ? organization : name).focus(); return true;
   };
-  organization.addEventListener('input', () => {if (organization.value.trim()) organization.removeAttribute('aria-invalid');});
+  organization.addEventListener('input', () => {if (organization.value.trim() && organization.value.trim().length <= MAX_NAME) organization.removeAttribute('aria-invalid');});
+  name.addEventListener('input', () => {if (name.value.trim().length <= MAX_NAME) name.removeAttribute('aria-invalid');});
   const showProblems = (problems, headline) => {feedback.replaceChildren(el('div', {class:'notice warn', role:'alert'}, el('h3', {}, headline), el('ul', {class:'problems'}, ...problems.map(p => el('li', {'data-code':p.code}, p.message)))));};
   // A save carries the version this page was rendered with. Core refuses it when anything in the account changed since, so the
   // form then reads its own draft again: if the draft this form shows (or, with no draft yet, this docket) is unchanged, the
@@ -427,6 +447,7 @@ async function commentForm(ctx, docketId) {
       out = await write(T + 'comments.draft', {...args, ...(state.draftId ? {id:state.draftId} : {})}, {version:state.version});
     }
     state.draftId = out.id; state.version = out.version; state.saved = seen({text:args.text, submitter:args.submitter, supplemental:args.supplemental});
+    savedNotice.replaceChildren(); savedNotice.hidden = true;   // the result of this save is shown below; the notice above described the draft before it
     if (!query.draft || query.draft !== out.id) history.replaceState(null, '', location.pathname + qs(query, {draft:out.id}));
     return out;
   };
@@ -448,11 +469,17 @@ async function commentForm(ctx, docketId) {
   const busy = (on) => {for (const b of form.querySelectorAll('button[data-action]')) b.disabled = on;};
   const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {if (refuseOwn()) return; busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false);}}}, 'Save Draft');
   const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {if (refuseOwn()) return; busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review?draft=' + encodeURIComponent(out.id)); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false);}}}, 'Review Comment');
+  // What the saved draft looked like when this page opened. A save replaces it with that save's own result (the feedback block
+  // above the buttons), so the form never says "has 1 problem" at the top and "ready to review" below.
+  const stale = existing && existing.problems.length ? notice(el, '', 'Your saved draft has ' + fmt.plural(existing.problems.length, 'problem', 'problems'), existing.problems.map(p => p.message).join(' ')) : null;
+  const savedNotice = el('div', {'data-saved-notice':'1'}, stale); savedNotice.hidden = !stale;
+  // The help links open in a new tab: following one in this tab would replace the form and lose the text typed into it.
+  const NEW_TAB = {target:'_blank', rel:'noopener'};
   const form = el('form', {class:'form-page container', onsubmit:e => e.preventDefault(), 'data-draft':state.draftId || ''},
     el('h1', {}, existing ? 'Continue Your Comment' : 'Write a Comment'),
-    el('div', {class:'links'}, el('a', {href:'/guidance#checklist'}, 'Commenter’s Checklist'), el('a', {href:'/guidance'}, 'Public Comments on Proposed Rules')),
+    el('div', {class:'links'}, el('a', {href:'/guidance#checklist', ...NEW_TAB}, 'Commenter’s Checklist'), el('a', {href:'/guidance', ...NEW_TAB}, 'Public Comments on Proposed Rules')),
     el('hr'),
-    existing && existing.problems.length ? notice(el, '', 'Your saved draft has ' + fmt.plural(existing.problems.length, 'problem', 'problems'), existing.problems.map(p => p.message).join(' ')) : null,
+    savedNotice,
     el('div', {class:'field-comment field'}, el('label', {for:'comment-text'}, 'Comment', el('span', {class:'req'}, '*')), text, counter),
     el('div', {class:'field-attach field'}, el('span', {class:'label'}, 'Attach Files'), el('p', {class:'help'}, 'This portal accepts the comment text only. Attachments are not accepted; put everything the agency should read in the comment itself.'), el('div', {class:'attach-box', 'aria-disabled':'true'}, 'No file attachments on this portal')),
     el('div', {class:'field-receipt field'}, el('span', {class:'label'}, 'Receipt'), el('p', {class:'help'}, 'After submission a receipt with your tracking number appears here under My Comments and is delivered to your mailbox by the portal’s notice service.')),
@@ -461,7 +488,7 @@ async function commentForm(ctx, docketId) {
     el('div', {class:'field-supplemental field'}, el('label', {class:'check', for:'supplemental'}, supplemental, el('span', {}, 'This is a supplemental comment that adds to a comment I already submitted on this docket.'))),
     feedback, piiBlock(el),
     el('div', {class:'form-actions'}, saveBtn, reviewBtn),
-    el('p', {class:'fine-print'}, 'Comments are ' + MIN_CHARS + ' to ' + fmt.num(MAX_CHARS) + ' characters. A named submission needs a name. Saving a draft changes nothing on the public record; only an acknowledged submission does. See the ', el('a', {href:'/guidance#privacy'}, 'public record notice'), '.'));
+    el('p', {class:'fine-print'}, 'Comments are ' + MIN_CHARS + ' to ' + fmt.num(MAX_CHARS) + ' characters. A named submission needs a name. Saving a draft changes nothing on the public record; only an acknowledged submission does. See the ', el('a', {href:'/guidance#privacy', ...NEW_TAB}, 'public record notice'), '.'));
   return el('div', {'data-docket':d.docket_id}, commentingBand(ctx, d, 'commenting on'), form);
 }
 async function review(ctx, docketId) {
@@ -524,7 +551,10 @@ async function myComments(ctx) {
   const {el, call, query} = ctx, [mine, found] = await Promise.all([call(T + 'comments.list_mine', {}), call(T + 'dockets.search', {status:'all'})]);
   const zone = new Map(found.dockets.map(d => [d.docket_id, d.agency.timezone]));   // a draft's times are shown in its agency's time zone, like every other time
   const statuses = list(query.status), q = (query.q || '').toLowerCase(), any = mine.drafts.length + mine.comments.length > 0;
-  const items = [...mine.drafts.map(r => ({kind:'draft', r, at:r.updated_at, status:'draft'})), ...mine.comments.map(x => ({kind:'comment', r:x, at:x.submitted_at, status:x.status}))]
+  // The tool lists comments newest first, and comments of the same time last sent first. The sort below is stable, so entries of
+  // the same time keep the order they are given in; for "oldest" the comments are therefore given the other way round.
+  const comments = query.sort === 'oldest' ? [...mine.comments].reverse() : mine.comments;
+  const items = [...mine.drafts.map(r => ({kind:'draft', r, at:r.updated_at, status:'draft'})), ...comments.map(x => ({kind:'comment', r:x, at:x.submitted_at, status:x.status}))]
     .filter(i => (!statuses.length || statuses.includes(i.status)) && (!query.docket || i.r.docket_id === query.docket) && (!q || (i.r.text + ' ' + i.r.docket_title + ' ' + i.r.docket_id + ' ' + (i.r.tracking_number || '')).toLowerCase().includes(q)));
   items.sort((a, b) => query.sort === 'oldest' ? Date.parse(a.at) - Date.parse(b.at) : Date.parse(b.at) - Date.parse(a.at));
   const pg = paging(query, items.length), slice = pg.slice(items);

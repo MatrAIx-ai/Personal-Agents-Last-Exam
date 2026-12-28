@@ -6,7 +6,7 @@ module.exports = {
   name:'dana', anchor:'dana', account_id:'acct-dana', person_id:'person-dana', dataset_id:'civicdesk-dana', catalog_id:'civicdesk-assets',
   member:{name:'Dana Reyes', email:'dana.reyes@example.com', organization:null}, timezone:'America/Los_Angeles',
   clock:'2026-12-01T09:00:00-08:00',
-  file:'fixtures/minimal.json', binding_file:'fixtures/binding.json', clock_file:'fixtures/clock.json', catalog_file:'contribution/assets.catalog.json', assets_dir:'assets', schedule_file:'examples/schedule.json', scenario_file:'examples/scenario.json',
+  file:'fixtures/minimal.json', binding_file:'fixtures/binding.json', clock_file:'fixtures/clock.json', catalog_file:'contribution/assets.catalog.json', dataset_file:'contribution/dataset.json', assets_dir:'assets', schedule_file:'examples/schedule.json', scenario_file:'examples/scenario.json',
   comments:[
     {docket_id:'FDA-2024-N-2910', submitted_at:'2025-05-09T20:12:00-07:00', posted_at:'2025-05-14T09:40:00-04:00', status:'posted', submitter:{kind:'named', name:'Dana Reyes', organization:null},
       text:'As a physical therapist I spend part of most visits talking with patients about weight, blood pressure and energy, and the patients who struggle most with food labels are the ones with the least time. A front-of-package box that says high, medium or low for saturated fat, sodium and added sugars would do more for them than the Nutrition Facts panel they rarely turn the package around to read. Two requests: keep the box to those three nutrients so it stays readable at arm\'s length in a store aisle, and apply the same thresholds to single-serving and multi-serving packages, because serving-size arithmetic is where my patients get misled.'},

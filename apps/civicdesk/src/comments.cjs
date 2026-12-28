@@ -73,6 +73,8 @@ const receipt = (ctx, data, args) => ({receipt:receiptView(data, c.comment(data,
 const status = (ctx, data, args) => ({comment:commentView(data, c.comment(data, args.id))});
 function listMine(ctx, data, args) {
   const nowMs = c.now(ctx), st = args.status || 'all';
-  return {drafts:data.drafts.map(r => draftView(data, r, nowMs)), comments:data.comments.filter(x => st === 'all' || x.status === st).map(x => commentView(data, x)).sort((a, b) => parse(b.submitted_at) - parse(a.submitted_at))};
+  // Newest first. Comments sent at the same clock time keep the order they were sent in, so the last one sent is first.
+  const sent = new Map(data.comments.map((x, i) => [x.comment_id, i]));
+  return {drafts:data.drafts.map(r => draftView(data, r, nowMs)), comments:data.comments.filter(x => st === 'all' || x.status === st).map(x => commentView(data, x)).sort((a, b) => parse(b.submitted_at) - parse(a.submitted_at) || sent.get(b.id) - sent.get(a.id))};
 }
 module.exports = {draftView, commentView, receiptView, validate, draft, submit, receipt, status, listMine};
