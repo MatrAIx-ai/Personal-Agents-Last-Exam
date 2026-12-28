@@ -1,0 +1,1 @@
+Relevant records include the May 2 mentoring note and the June 3, June 9, July 11, August 12, August 28, September 1, and September 13 emails. Use the April 2 register too. Identify which two people remain after accounting for the unchanged groups. Apply the register's filing convention to the work date.
