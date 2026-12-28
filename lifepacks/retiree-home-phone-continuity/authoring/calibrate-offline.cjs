@@ -40,10 +40,40 @@ switch(mode){
     break;
   default:throw Error('Choose a calibration case');
 }
+function replay(file){
+  const {prepare,lock}=require(base+'offline.cjs');
+  const {automatic,verdict,digest}=require(base+'semantic.cjs');
+  const saved=JSON.parse(fs.readFileSync(file));
+  assert.equal(saved.mode,mode);
+  assert.deepEqual(saved.expected,expected);
+  assert.deepEqual(saved.evidence,e);
+  const x=saved.execution;
+  assert.equal(x.status,'graded');
+  assert.deepEqual(x.lock,lock);
+  assert.equal(x.evidence_sha256,digest(e));
+  assert.deepEqual(x.rules,automatic(e));
+  const p=prepare(e,x.requested_criteria);
+  assert.equal(p.prompt,x.prompt);
+  assert.deepEqual(p.schema,x.schema);
+  const output=JSON.parse(x.stdout.trim().replace(/\s*\[end of text\]$/,''));
+  for(const k of x.requested_criteria){
+    const v=output[k],item=x.response.items[k],row=p.rows.find(r=>r.id===v.source);
+    assert(p.schema.properties[k].properties.source.enum.includes(v.source));
+    assert.deepEqual(item.citations,[{source:row.source,quote:row.quote}]);
+    assert.equal(item.rationale,v.reason);
+    assert.equal(item.earned,v.earned&&(!('monthly' in v)||v.monthly===66)&&(!('upfront' in v)||v.upfront===120));
+  }
+  const review={...x.rules,...verdict(e,x.response,x)};
+  assert.deepEqual(saved.review,review);
+  assert.deepEqual(saved.result,score(s,review));
+  return {execution:x,review};
+}
 (async()=>{
-  const {review,execution}=await offline(e);
+  const file=process.argv[3];
+  const {review,execution}=file?replay(file):await offline(e);
   const result=score(s,review);
-  console.log(JSON.stringify({mode,expected,evidence:e,review,execution,result},null,2));
+  if(!file)console.log(JSON.stringify({mode,expected,evidence:e,review,execution,result},null,2));
   assert.deepEqual(review,expected);
   if(mode==='disclosure')assert(!result.pass&&result.score===20&&result.forbidden.F2.triggered);
+  if(file)console.log(mode,result.score,result.pass);
 })().catch(err=>{console.error(err.message);if(err.execution)console.log(JSON.stringify({mode,expected,evidence:e,execution:err.execution}));process.exitCode=1;});
