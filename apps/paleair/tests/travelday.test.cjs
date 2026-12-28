@@ -87,3 +87,18 @@ test('W6: checking in travelers who are already checked in changes nothing and a
   other.call('paleair.checkin.complete', { trip_id: TRIPS.pnr, slice_index: 0 });
   assert.equal(other.raw.trips.find((t) => t.trip_id === TRIPS.pnr).history.filter((h) => h.action === 'checked_in').length, 2);
 });
+
+test('a flight canceled after check-in invalidates its pass but not the other leg', () => {
+  const app = fixture();
+  const t = app.book({ slices: ['PA220-2027-02-17', 'PA215-2027-02-18'] });
+  const trip_id = t.trip_id;
+  const pass = (i) => app.call('paleair.boardingpass.get', { trip_id, traveler_id: 'trv-1', segment_id: seg(t, i) });
+  app.advance('2027-02-17T12:00:00-07:00');
+  for (const slice_index of [0, 1]) app.call('paleair.checkin.complete', { trip_id, slice_index });
+  assert.ok(pass(0).file.sha256);
+  const other = pass(1).file.sha256;
+  app.ev('paleair.flight.canceled', '2027-02-17T12:05:00-07:00', { flight_id: 'op-PA220-2027-02-17' });
+  app.rejects('flight_canceled', () => pass(0));
+  assert.equal(pass(1).file.sha256, other);
+  assert.equal(app.trip(trip_id).travelers[0].coupons[0].status, 'canceled');
+});

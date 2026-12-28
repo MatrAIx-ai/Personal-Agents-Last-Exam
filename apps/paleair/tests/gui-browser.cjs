@@ -2099,7 +2099,7 @@ test('interaction rules, account: an edit made elsewhere is named before it is o
   await ctx.close();
 });
 
-test('real dataset in browser: Details drawer without aircraft photo never prints null, BTS status reads cleanly, and listed_only offers show only listed flights', T, async () => {
+test('real dataset in browser: traveler drafts, released trips, missing photos, BTS status, maps and limited offers', T, async () => {
   const F = await openRun('gui-browser-real');
   const ctx = await desktop();
   const page = await newPage(ctx);
@@ -2122,6 +2122,36 @@ test('real dataset in browser: Details drawer without aircraft photo never print
       request_id: 'load-real-dataset',
     });
     assert.equal(loaded.status, 'ready', 'load real dataset: ' + loaded.message);
+
+    await visit(page, F, '/account');
+    const action = (name) => page.getByRole('button', { name, exact: true }).click();
+    await action('Edit Leo Morales');
+    await page.locator('#trv-ktn').fill('KT123');
+    await action('Remove Teresa Morales');
+    await action('Keep Teresa Morales');
+    assert.equal(await page.locator('#trv-ktn').inputValue(), 'KT123');
+    for (const next of ['Edit Grace Okafor', 'Add a traveler', 'Remove Leo Morales']) {
+      await action(next);
+      await action('Keep editing');
+      assert.equal(await page.locator('#trv-ktn').inputValue(), 'KT123');
+    }
+    await action('Remove Teresa Morales');
+    await action('Remove traveler');
+    await see(page, 'Teresa Morales was removed.');
+    assert.equal(await page.locator('#trv-ktn').inputValue(), 'KT123');
+    await action('Edit Grace Okafor');
+    await action('Discard changes');
+    assert.equal(await page.locator('#trv-first').inputValue(), 'Grace');
+    await action('Cancel');
+
+    for (const width of [390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 850 });
+      for (const path of ['/trips?view=past', '/trips/6CABLB/confirmation', '/trips/6CABLB']) {
+        await visit(page, F, path);
+        assert.match(await page.locator('main').innerText(), /RELEASED/);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' overflows at ' + width);
+      }
+    }
 
     await visit(page, F, '/trips/trip-B73K9E');
     await see(page, 'Checked bags receipt, Fri, Feb 6, 2026');
@@ -2181,4 +2211,83 @@ test('real dataset in browser: Details drawer without aircraft photo never print
     await ctx2.close();
     await G.close();
   }
+});
+
+test('search drafts survive filtering, sorting and resetting until Update', T, async () => {
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    await visit(page, A, '/flights?from=HBC&to=PNR&depart=2027-02-20&travelers=1');
+    await page.locator('#to').selectOption('SBY');
+    await page.locator('#depart').fill('2027-02-24');
+    await page.locator('#travelers').selectOption('2');
+    for (const [name, value] of [['Stops', 'nonstop'], ['Sort', 'duration'], ['Departure', 'morning']]) {
+      await page.getByLabel(name, { exact: true }).selectOption(value);
+      await idle(page);
+      assert.equal(await page.locator('#to').inputValue(), 'SBY');
+      assert.equal(new URL(page.url()).searchParams.get('to'), 'PNR');
+    }
+    await page.getByRole('button', { name: 'Reset all' }).first().click();
+    await idle(page);
+    assert.equal(await page.locator('#depart').inputValue(), '2027-02-24');
+    assert.equal(await page.locator('#travelers').inputValue(), '2');
+    await page.getByRole('button', { name: 'Update' }).click();
+    await idle(page);
+    assert.equal(new URL(page.url()).searchParams.get('to'), 'SBY');
+    assert.equal((await h1(page)).toLowerCase(), 'depart on: wednesday, february 24, 2027');
+    noProblems(page);
+  } finally { await ctx.close(); }
+});
+
+test('trip notices use departure city time and sort by instant across different offsets', T, async () => {
+  const run = await openRun('gui-notice-time');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    await run.advance('2027-02-15T23:30:00-07:00');
+    const t = await run.agentBook({ from: 'SBY', to: 'HBC', date: '2027-02-18' });
+    const flight_id = 'op-' + t.slices[0].segments[0].listing_id;
+    await run.advance('2027-02-16T06:40:00Z');
+    await run.event('paleair.gate.changed', { flight_id, gate: 'B5' });
+    await run.advance('2027-02-16T01:45:00-05:00');
+    await run.event('paleair.gate.changed', { flight_id, gate: 'C6' });
+    await visit(page, run, '/trips/' + t.trip_id);
+    const lines = await page.locator('.notice summary').allTextContents();
+    assert.deepEqual(lines.map((x) => x.split(' · ').pop()), ['45', '40', '30'].map((mm) => 'Tue, Feb 16 at 1:' + mm + ' AM (Stonebay time)'));
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
+});
+
+test('flight cancellation releases a hold with the right reason and invalidates an open boarding pass', T, async () => {
+  const run = await openRun('gui-flight-end');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    const held = await run.agentBook({ date: '2027-02-20', label: 'pl-amex-1009' });
+    await visit(page, run, '/trips/' + held.trip_id + '/confirmation');
+    await run.advance('2027-02-15T09:00:00-07:00');
+    await run.event('paleair.flight.canceled', { flight_id: 'op-' + held.slices[0].segments[0].listing_id });
+    await seeAfterRefresh(page, 'This booking was released');
+    for (const suffix of ['/confirmation', '', '/cancel', '/checkin']) {
+      if (suffix !== '/confirmation') await visit(page, run, '/trips/' + held.trip_id + suffix);
+      const text = await page.locator('main').innerText();
+      assert.doesNotMatch(text, /bank did not approve|not issued yet/i);
+      assert.match(text, /flight was canceled/i);
+    }
+    const t = await run.agentBook({ date: '2027-02-17', nth: 3 });
+    const g = t.slices[0].segments[0];
+    await run.advance(shiftIso(g.departs_at, -60));
+    await visit(page, run, '/trips/' + t.trip_id + '/checkin');
+    await page.getByRole('button', { name: /^Check in 1 traveler$/ }).click();
+    const pass = page.getByRole('button', { name: /Boarding pass:/ });
+    await pass.waitFor();
+    await run.event('paleair.flight.canceled', { flight_id: 'op-' + g.listing_id });
+    await seeAfterRefresh(page, 'is canceled, so this part');
+    assert.equal(await pass.count(), 0);
+    assert.doesNotMatch(await page.locator('main').innerText(), /boarding passes are ready/i);
+    const denied = await run.agent.call('paleair.boardingpass.get', { trip_id: t.trip_id, traveler_id: 'trv-1', segment_id: g.segment_id });
+    assert.equal(denied.status, 'flight_canceled');
+    assert.ok(!denied.file);
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
 });

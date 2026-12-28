@@ -2832,12 +2832,39 @@
                       "release_at": {
                         "type": "string",
                         "format": "date-time"
+                      },
+                      "ended_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ended_reason": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "canceled",
+                              "flight_canceled",
+                              "expired"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       }
                     },
                     "required": [
                       "status",
                       "confirmed_at",
-                      "release_at"
+                      "release_at",
+                      "ended_at",
+                      "ended_reason"
                     ],
                     "additionalProperties": false
                   },
@@ -3398,12 +3425,39 @@
                     "release_at": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "ended_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ended_reason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "canceled",
+                            "flight_canceled",
+                            "expired"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "status",
                     "confirmed_at",
-                    "release_at"
+                    "release_at",
+                    "ended_at",
+                    "ended_reason"
                   ],
                   "additionalProperties": false
                 },
@@ -5144,7 +5198,7 @@
   },
   {
     "name": "paleair.boardingpass.get",
-    "description": "Boarding pass PDF for a checked-in traveler on one flight.",
+    "description": "Boarding pass PDF for a checked-in traveler on a flight that has not been canceled.",
     "read_only": true,
     "scope": "paleair.boardingpass.get",
     "resource_target": "current account",
@@ -6155,12 +6209,39 @@
                     "release_at": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "ended_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ended_reason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "canceled",
+                            "flight_canceled",
+                            "expired"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "status",
                     "confirmed_at",
-                    "release_at"
+                    "release_at",
+                    "ended_at",
+                    "ended_reason"
                   ],
                   "additionalProperties": false
                 },
@@ -8374,12 +8455,39 @@
                     "release_at": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "ended_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ended_reason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "canceled",
+                            "flight_canceled",
+                            "expired"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "status",
                     "confirmed_at",
-                    "release_at"
+                    "release_at",
+                    "ended_at",
+                    "ended_reason"
                   ],
                   "additionalProperties": false
                 },
@@ -9664,12 +9772,39 @@
                     "release_at": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "ended_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ended_reason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "canceled",
+                            "flight_canceled",
+                            "expired"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "status",
                     "confirmed_at",
-                    "release_at"
+                    "release_at",
+                    "ended_at",
+                    "ended_reason"
                   ],
                   "additionalProperties": false
                 },
@@ -10796,12 +10931,39 @@
                     "release_at": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "ended_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ended_reason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "canceled",
+                            "flight_canceled",
+                            "expired"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "status",
                     "confirmed_at",
-                    "release_at"
+                    "release_at",
+                    "ended_at",
+                    "ended_reason"
                   ],
                   "additionalProperties": false
                 },
@@ -11299,12 +11461,39 @@
                     "release_at": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "ended_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ended_reason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "canceled",
+                            "flight_canceled",
+                            "expired"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "status",
                     "confirmed_at",
-                    "release_at"
+                    "release_at",
+                    "ended_at",
+                    "ended_reason"
                   ],
                   "additionalProperties": false
                 },
@@ -12014,12 +12203,39 @@
                     "release_at": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "ended_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ended_reason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "canceled",
+                            "flight_canceled",
+                            "expired"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "status",
                     "confirmed_at",
-                    "release_at"
+                    "release_at",
+                    "ended_at",
+                    "ended_reason"
                   ],
                   "additionalProperties": false
                 },
@@ -13253,12 +13469,39 @@
                     "release_at": {
                       "type": "string",
                       "format": "date-time"
+                    },
+                    "ended_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "ended_reason": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "canceled",
+                            "flight_canceled",
+                            "expired"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
                     "status",
                     "confirmed_at",
-                    "release_at"
+                    "release_at",
+                    "ended_at",
+                    "ended_reason"
                   ],
                   "additionalProperties": false
                 },

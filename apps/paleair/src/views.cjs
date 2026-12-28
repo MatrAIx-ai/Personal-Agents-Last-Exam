@@ -57,6 +57,8 @@ function holdView(trip, booking) {
     status: booking.status === 'ticketed' ? 'approved' : booking.status === 'on_hold' ? 'waiting_for_bank' : booking.status,
     confirmed_at: trip.hold.confirmed_at,
     release_at: trip.hold.release_at,
+    ended_at: trip.hold.ended_at || (booking.status === 'released' ? trip.hold.release_at : null),
+    ended_reason: trip.hold.ended_reason || (booking.status === 'released' ? 'expired' : null),
   };
 }
 

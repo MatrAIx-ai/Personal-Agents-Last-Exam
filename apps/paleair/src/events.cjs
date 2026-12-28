@@ -201,9 +201,15 @@ const handlers = {
     openFlight(f, now, 'canceled');
     if (p.offer) checkOffer(data, p.offer, f, now);
     const { ticketed, held } = tripsOn(data, p.flight_id, now);
-    for (const { trip } of held) {
+    for (const { trip, segs } of held) {
       trip.hold.ended_at = ctx.virtual_now;
       trip.hold.ended_reason = 'flight_canceled';
+      notices.record(data, {
+        type: 'flight_canceled', at: ctx.virtual_now, trip, src: event,
+        title: 'Your PaleAir booking ' + trip.record_locator + ' was released',
+        text: segs[0].flight_number + ' on ' + localAt(data, f.departure_ms, f.origin) +
+          ' is canceled. Your booking was released. No ticket was issued and nothing was charged.',
+      });
       trip.history.push({ at: ctx.virtual_now, action: 'hold_released_flight_canceled', event_id: event.event_id });
     }
     const st = state(data, p.flight_id);

@@ -108,6 +108,8 @@ test('W2 core: a bank that never answers releases at release_at, with seats back
   app.advance('2027-02-16T08:00:00-07:00');
   const t = app.trip(trip.trip_id);
   assert.equal(t.status, 'released');
+  assert.equal(t.hold.ended_at, trip.hold.release_at);
+  assert.equal(t.hold.ended_reason, 'expired');
   assert.equal(t.paid_cents, 0);
   assert.equal(seats(app, 'PA218-2027-02-22', 'standard'), before);
   app.rejects('invalid_event', () => app.ev('paleair.payment.verified', '2027-02-16T08:00:00-07:00', { payment_label_id: 'pl-amex-1009' }));

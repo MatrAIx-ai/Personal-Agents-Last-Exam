@@ -2,13 +2,21 @@
 // Minimal deterministic PDF 1.4 writer: one Letter page, Helvetica text only,
 // no creation date or random IDs, so the same input always gives the same bytes.
 
+// Helvetica's portable subset is ASCII. Keep the passenger's name unchanged
+// in the reservation and transliterate only for the printed document.
+const blocks = new Map();
+function latin(c) {
+  const code = c.codePointAt(0);
+  const index = code >>> 8;
+  if (!blocks.has(index)) blocks.set(index, (require('./anyascii/blocks.json')[index] || '').split('\t'));
+  const text = blocks.get(index)[code & 255];
+  if (text) return text;
+  // Keep an unmapped letter identifiable instead of silently deleting it.
+  return /[\p{L}\p{N}]/u.test(c) ? 'U+' + code.toString(16).toUpperCase() : '';
+}
+
 function ascii(text) {
-  return String(text)
-    .replace(/[–—]/g, '-')
-    .replace(/[‘’]/g, "'")
-    .replace(/[“”]/g, '"')
-    .normalize('NFKD')
-    .replace(/[^\x20-\x7e]/g, '');
+  return String(text).normalize('NFC').replace(/[^\x20-\x7e]/gu, latin);
 }
 
 const escape = (text) => ascii(text).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');

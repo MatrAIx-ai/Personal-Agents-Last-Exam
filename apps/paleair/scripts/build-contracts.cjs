@@ -210,7 +210,8 @@ const TRIP_STATUS = { enum: ['on_hold', 'released', 'canceled', 'ticketed', 'com
 const tripSummary = {
   trip_id: ID, record_locator: LOCATOR, status: TRIP_STATUS, status_label: str(1, 120), trip_type: { enum: ['one_way', 'round_trip'] },
   fare_brand: ID, created_at: DT, ticketed_at: nullable(DT),
-  hold: nullable(obj({ status: { enum: ['waiting_for_bank', 'approved', 'released', 'canceled'] }, confirmed_at: DT, release_at: DT })),
+  hold: nullable(obj({ status: { enum: ['waiting_for_bank', 'approved', 'released', 'canceled'] }, confirmed_at: DT, release_at: DT,
+    ended_at: nullable(DT), ended_reason: nullable({ enum: ['canceled', 'flight_canceled', 'expired'] }) })),
   payment: obj({ payment_label_id: ID, display: str(1, 80) }),
   slices: arr(obj({ slice_index: INT(0, 1), origin: AIRPORT, destination: AIRPORT, segments: arr(segmentView, MAX_LEGS) }), 2),
   travelers: arr(obj({
@@ -315,7 +316,7 @@ const TOOLS = [
     { trip_id: ID, receipt_id: ID }, { trip_id: ID, receipt: receipt, file }, ['receipt_id']),
   R('paleair.itinerary.get', 'Itinerary as ICS calendar files, one per flight segment (or only segment_id). Importing a file into Calendar is a separate Calendar call.',
     { trip_id: ID, segment_id: ID }, { trip_id: ID, files: arr(file, MAX_SEGMENTS, 1) }, ['segment_id']),
-  R('paleair.boardingpass.get', 'Boarding pass PDF for a checked-in traveler on one flight.',
+  R('paleair.boardingpass.get', 'Boarding pass PDF for a checked-in traveler on a flight that has not been canceled.',
     { trip_id: ID, traveler_id: ID, segment_id: ID },
     { boarding_pass: obj({ trip_id: ID, record_locator: LOCATOR, traveler_id: ID, name: str(1, 130), ticket_number: str(1, 20), segment_id: ID, flight_number: NUMBER, origin: airportRef, destination: airportRef, departs_at: DT, gate: nullable(str(1, 5)), seat: nullable(SEAT), checked_in_at: DT }), file }),
 

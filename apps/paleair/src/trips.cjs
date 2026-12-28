@@ -380,6 +380,7 @@ function boardingPass(data, ctx, args) {
   if (!s) fail('not_found', 'Segment ' + args.segment_id + ' is not an active flight of this trip.');
   const t = trip.tickets.find((x) => x.traveler_id === args.traveler_id);
   if (!t || t.status === 'canceled') fail('not_found', 'Traveler ' + args.traveler_id + ' has no ticket on this trip.');
+  if (s.flight.canceled) fail('flight_canceled', 'This flight is canceled. Its boarding pass is no longer valid.');
   if (!t.checkins[s.segment.segment_id]) fail('not_checked_in', 'Check in before retrieving the boarding pass.');
   const v = views.segmentView(data, s.segment, s.flight);
   return {

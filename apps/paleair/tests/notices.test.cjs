@@ -193,3 +193,47 @@ test('no message for a notice written while email notices were off', () => {
   assert.equal(message(app.raw, n), null);
   assert.deepEqual(messages(app.raw), []);
 });
+
+test('canceling a flight releases its held booking immediately and sends one truthful notice', () => {
+  const app = fixture();
+  const t = app.book({ slices: ['PA214-2027-02-20'], label: 'pl-amex-1009' });
+  const at = '2027-02-15T09:00:00-07:00';
+  const cancel = () => app.ev('paleair.flight.canceled', at, { flight_id: 'op-PA214-2027-02-20' }, 'end-hold');
+  cancel();
+  cancel();
+  const ended = app.trip(t.trip_id);
+  assert.equal(ended.status, 'released');
+  assert.equal(ended.hold.ended_reason, 'flight_canceled');
+  assert.equal(ended.hold.ended_at, at);
+  assert.ok(Date.parse(at) < Date.parse(ended.hold.release_at));
+  assert.equal(ended.paid_cents, 0);
+  assert.equal(ended.receipts.length, 0);
+  const notices = app.notices('flight_canceled').filter((n) => n.trip_id === t.trip_id);
+  assert.equal(notices.length, 1);
+  const m = message(app.raw, notices[0]);
+  assert.ok(textValid(m));
+  assert.match(m.data.content.body.text, /PA214.*Harbor City time.*canceled.*released.*nothing was charged/i);
+  assert.doesNotMatch(m.data.content.body.text, /bank|refund|rebook/i);
+  app.advance(t.hold.release_at);
+  assert.deepEqual(app.trip(t.trip_id).hold, ended.hold);
+});
+
+test('receipt, Mail attachment and boarding pass preserve names in Latin transcription', () => {
+  const app = fixture();
+  const names = [['Łukasz', 'Ødegård', 'Lukasz', 'Odegard'], ['小明', '王', 'XiaoMing', 'Wang']];
+  const travelers = names.map(([first_name, last_name]) => app.call('paleair.travelers.save', {
+    traveler: { first_name, last_name, date_of_birth: '1990-01-01', known_traveler_number: null },
+  }).traveler.traveler_id);
+  const t = app.book({ slices: ['PA220-2027-02-17'], travelers });
+  const trip_id = t.trip_id;
+  const receipt = app.call('paleair.receipts.get', { trip_id }).file;
+  assert.equal(message(app.raw, latest(app, 'booking_ticketed')).data.content.attachments[0].sha256, receipt.sha256);
+  app.advance('2027-02-16T19:15:00-07:00');
+  app.call('paleair.checkin.complete', { trip_id, slice_index: 0 });
+  names.forEach(([first, last, latinFirst, latinLast], i) => {
+    const pass = app.call('paleair.boardingpass.get', { trip_id, traveler_id: travelers[i], segment_id: t.slices[0].segments[0].segment_id });
+    assert.equal(pass.boarding_pass.name, first + ' ' + last);
+    assert.ok(bytes(receipt).toString('latin1').includes(latinFirst + ' ' + latinLast));
+    assert.ok(bytes(pass.file).toString('latin1').includes((latinLast + '/' + latinFirst).toUpperCase()));
+  });
+});

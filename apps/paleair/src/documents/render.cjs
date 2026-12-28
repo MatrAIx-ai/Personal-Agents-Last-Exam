@@ -60,7 +60,7 @@ function boardingPass(data, trip, ticket, segment, flightView, gate, seat) {
   const rows = [
     { text: 'PaleAir', size: 20, bold: true, gap: 6 },
     { text: 'Boarding pass', size: 13, bold: true, gap: 26 },
-    { text: ticket.traveler.last_name.toUpperCase() + '/' + ticket.traveler.first_name.toUpperCase(), size: 14, bold: true, gap: 26 },
+    { text: pdf.ascii(ticket.traveler.last_name + '/' + ticket.traveler.first_name).toUpperCase(), size: 14, bold: true, gap: 26 },
     { text: 'Flight ' + segment.flight_number + (segment.operating_carrier !== segment.marketing_carrier ? '  (operated by ' + op.name + ')' : ''), gap: 20 },
     { text: 'From ' + flightView.origin.city + ' (' + segment.origin + ') to ' + flightView.destination.city + ' (' + segment.destination + ')' },
     { text: 'Departs ' + localText(flightView.departs_at, flightView.origin.city + ' time') },

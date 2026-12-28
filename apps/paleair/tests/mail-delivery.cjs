@@ -266,6 +266,27 @@ async function run(failureRun = false) {
     assert.match(cancelMail.subject, /is canceled/);
     steps.push('Agent changes ' + ticketed.record_locator + ' to PA214 (charged ' + changeDone.charged_cents + ' cents) and cancels ' + held.record_locator + ' through MCP; the next pass delivers the change notice with its new receipt (SHA-256 equal to paleair.receipts.get) and the new flight\'s ICS, and the text cancellation notice');
 
+    // A cancellation before ticketing ends the hold without a charge or refund.
+    const unpaid = await book('PA220-2027-02-26', 'pl-amex-1009', 'held-cancel');
+    assert.equal(unpaid.status, 'on_hold');
+    v = (await pi.call('env.snapshot')).version;
+    const release = await pi.call('env.apply_event', { expected_version: v, event: {
+      event_id: 'mail-demo-release', at: '2027-02-16T09:45:00-07:00',
+      operation: 'paleair.flight.canceled', payload: { flight_id: 'op-PA220-2027-02-26' },
+    } });
+    assert.equal(release.status, 'committed');
+    const ended = (await pa.call('paleair.trips.get', { trip_id: unpaid.trip_id })).trip;
+    assert.equal(ended.hold.ended_reason, 'flight_canceled');
+    assert.equal(ended.paid_cents, 0);
+    const fourth = await pass();
+    assert.equal(fourth.stopped, null);
+    assert.equal(fourth.delivered.length, 2);
+    const pair = notices.messages(fourth.snapshot.snapshot.data, { epoch: fourth.snapshot.version.epoch }).slice(-2);
+    for (const [i, d] of fourth.delivered.entries()) received.push(await read(d.receipt, pair[i].message));
+    assert.match(pair[1].message.data.content.body.text, /PA220.*canceled.*released.*nothing was charged/i);
+    assert.equal((await pass()).delivered.length, 0);
+    steps.push('Mail receives the hold and flight cancellation for ' + unpaid.record_locator + ' in order. The release notice confirms no charge and the next pass delivers no duplicates.');
+
     // Retries and refusals.
     const mailBefore = await mi.call('env.snapshot');
     const again = await router.call('router.publish', { request_id: built[0].message.id, message: built[0].message });
@@ -306,7 +327,7 @@ async function run(failureRun = false) {
       passed: true,
       participants: { paleair: require('../app.json').version, mail: JSON.parse(fs.readFileSync(path.join(REPO, 'examples/apps/mail/app.json'), 'utf8')).version, run: runId, clock: CLOCK },
       steps,
-      delivered: [...first.delivered, ...second.delivered, ...third.delivered].map((d, i) => ({ notification_id: d.notification_id, event_id: d.event_id, type: d.type, receipt: { status: d.receipt.status, event_id: d.receipt.event_id }, mail: received[i] })),
+      delivered: [...first.delivered, ...second.delivered, ...third.delivered, ...fourth.delivered].map((d, i) => ({ notification_id: d.notification_id, event_id: d.event_id, type: d.type, receipt: { status: d.receipt.status, event_id: d.receipt.event_id }, mail: received[i] })),
       refusals: { changed_content: conflict.code, no_attachments_grant: refused.code, mail_reset: halt.stopped.receipt.code },
       halted: { notification_id: halt.stopped.notification_id, event_id: halt.stopped.event_id, status: halt.stopped.receipt.status, code: halt.stopped.receipt.code, cursor: JSON.parse(cursorBefore).last },
     };

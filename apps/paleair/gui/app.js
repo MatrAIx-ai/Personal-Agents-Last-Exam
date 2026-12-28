@@ -602,7 +602,20 @@ route(/^\/flights$/, async () => {
   let brands = [];
   try { brands = (await call('policies.get')).fare_brands; } catch (e) { /* the compare table is optional */ }
 
-  const setQuery = (changes) => { for (const [k, v] of Object.entries(changes)) { if (v == null || v === 'any' || (k === 'sort' && v === 'departure')) q.delete(k); else q.set(k, v); } go('/flights?' + q, true); };
+  // Filters apply to the last submitted search. Only Update should read or
+  // replace the form (which may contain a different, unfinished itinerary).
+  let results;
+  const setQuery = (changes) => {
+    for (const [key, value] of Object.entries(changes)) {
+      filters[key] = value ?? (key === 'sort' ? 'departure' : 'any');
+      if (value == null || value === 'any' || (key === 'sort' && value === 'departure')) q.delete(key);
+      else q.set(key, value);
+    }
+    history.replaceState(null, '', '/flights?' + q);
+    const focused = body.querySelector('select:focus')?.getAttribute('aria-label');
+    showResults(results);
+    if (focused) body.querySelector('select[aria-label="' + focused + '"]')?.focus();
+  };
   const chip = (label, key, choices) => el('label', { class: 'chip' }, label, el('select', { 'aria-label': label, onchange: (e) => setQuery({ [key]: e.target.value }) },
     ...choices.map(([v, t]) => el('option', { value: v, selected: filters[key] === v }, t))));
 
@@ -633,13 +646,20 @@ route(/^\/flights$/, async () => {
     let r;
     try { r = await call('flights.search', args); } catch (e) {
       if (!(e instanceof ToolError)) throw e;
-      if (current()) fill(body, el('h1', {}, 'Could not load flights'), el('p', { class: 'page-error', role: 'alert' }, e.message));
+      if (current()) {
+        lastJson = '';
+        fill(body, el('h1', {}, 'Could not load flights'), el('p', { class: 'page-error', role: 'alert' }, e.message));
+      }
       return;
     }
     if (!current()) return;
     const json = JSON.stringify(r[leg === 'return' ? 'return' : 'outbound']) + JSON.stringify(r.outbound?.options.find((o) => o.option_id === out));
     if (!force && json === lastJson) return;
     lastJson = json;
+    results = r;
+    showResults(r);
+  }
+  function showResults(r) {
     const slice = leg === 'return' ? r.return : r.outbound;
     const chosenOut = out ? r.outbound.options.find((o) => o.option_id === out) : null;
     const brandList = (slice.options[0]?.fares || []).map((f) => ({ id: f.fare_brand, name: f.name }));
@@ -655,7 +675,7 @@ route(/^\/flights$/, async () => {
     // On the return step only the departing flight's fare can be bought, so
     // "Lowest price" sorts by that fare.
     const cheapest = (o) => Math.min(...o.fares.filter((f) => f.offered && f.available && (leg !== 'return' || !brand || f.fare_brand === brand)).map((f) => f.price_per_traveler_cents), Infinity);
-    const sorters = { departure: (a, b) => a.departs_at.localeCompare(b.departs_at), price: (a, b) => cheapest(a) - cheapest(b), duration: (a, b) => a.duration_minutes - b.duration_minutes, arrival: (a, b) => Date.parse(a.arrives_at) - Date.parse(b.arrives_at) };
+    const sorters = { departure: (a, b) => Date.parse(a.departs_at) - Date.parse(b.departs_at), price: (a, b) => cheapest(a) - cheapest(b), duration: (a, b) => a.duration_minutes - b.duration_minutes, arrival: (a, b) => Date.parse(a.arrives_at) - Date.parse(b.arrives_at) };
     shown = shown.slice().sort(sorters[filters.sort] || sorters.departure);
 
     let picked = false;
@@ -1013,14 +1033,22 @@ function paidWords(t) {
   const credit = (t.travel_credit_used || []).reduce((n, c) => n + c.amount_cents, 0);
   return 'You paid ' + money(t.paid_cents) + ' with ' + t.payment.display + (credit ? ' and ' + money(credit) + ' of travel credit' : '') + ((t.refunds || []).length ? ', after refunds' : '') + '.';
 }
+function releaseMessage(t) {
+  const reason = t.hold?.ended_reason === 'flight_canceled'
+    ? 'Your flight was canceled before ticketing.'
+    : 'The bank did not approve this booking by ' + inCity(t.hold.release_at, t.slices[0]?.origin) + '.';
+  return reason + ' Nothing was charged, no ticket was issued and the seats are no longer held.';
+}
+const ticketPlaceholder = (t) => t.status === 'on_hold' ? 'Ticket not issued yet' : 'No ticket issued';
+
 function tripBanner(t, h = 'h1') {
   // A hold's deadline is in the departure city's time, like every PaleAir time.
-  const when = t.hold?.release_at ? fmtWhen(t.hold.release_at) + ' (' + cityOf(t.slices[0]?.origin) + ' time)' : '';
+  const when = t.hold?.release_at ? inCity(t.hold.release_at, t.slices[0]?.origin) : '';
   switch (t.status) {
     case 'ticketed': return el('div', { class: 'banner ok' }, el(h, {}, h === 'h1' ? 'Your trip is booked' : 'Ticketed'), el('p', {}, 'Your tickets are issued. ' + paidWords(t)));
     case 'on_hold': return el('div', { class: 'banner warn' }, el(h, {}, 'Your booking is on hold: not ticketed yet'),
       el('p', {}, 'Your bank is verifying this booking. Your seats and fare are held, but nothing is charged and no ticket is issued until the bank approves. If it has not approved by ' + when + ', the booking is released and nothing is charged.'));
-    case 'released': return el('div', { class: 'banner bad' }, el(h, {}, 'This booking was released'), el('p', {}, 'The bank did not approve it by ' + when + '. Nothing was charged, no ticket was issued and the seats are no longer held.'));
+    case 'released': return el('div', { class: 'banner bad' }, el(h, {}, 'This booking was released'), el('p', {}, releaseMessage(t)));
     case 'canceled': return el('div', { class: 'banner bad' }, el(h, {}, 'This trip is canceled'), el('p', {}, 'Refunds and travel credit from the cancellation are listed under Payment and receipts.'));
     case 'completed': return el('div', { class: 'banner' }, el(h, {}, 'This trip is complete'), el('p', {}, 'Its flights have departed. Receipts stay available below.'));
     default: return el('div', { class: 'banner' }, el(h, {}, t.status_label));
@@ -1053,14 +1081,14 @@ route(/^\/trips\/([^/]+)\/confirmation$/, async (id) => {
       el('div', { class: 'review-layout' },
         el('div', { class: 'review-main' },
           ...t.slices.map((s) => panel((s.slice_index === 0 ? 'Departing' : 'Returning') + ': ' + airportLabel(s.origin) + ' to ' + airportLabel(s.destination), ...s.segments.map(segmentLine))),
-          panel('Travelers', el('ul', { class: 'plain' }, ...t.travelers.map((x) => el('li', {}, el('strong', {}, x.name), x.ticket_number ? ' · Ticket ' + x.ticket_number : ' · Ticket not issued yet'))))),
+          panel('Travelers', el('ul', { class: 'plain' }, ...t.travelers.map((x) => el('li', {}, el('strong', {}, x.name), x.ticket_number ? ' · Ticket ' + x.ticket_number : ' · ' + ticketPlaceholder(t)))))),
         el('aside', { class: 'price-box', 'aria-label': 'Trip summary' },
           el('h2', {}, 'Trip summary'),
           el('table', { class: 'price-table' }, el('tbody', {},
-            row('Status', t.status_label),
+            row('Status', t.status_label, 'wrap'),
             row('Fare', 'PaleAir ' + (b?.name || t.fare_brand)),
             row('Payment', t.payment.display),
-            row('Paid with card', ['on_hold', 'released'].includes(t.status) ? 'Nothing yet' : money(t.paid_cents)),
+            row('Paid with card', t.status === 'on_hold' ? 'Nothing yet' : money(t.paid_cents)),
             ...(t.travel_credit_used || []).map((c) => row('Travel credit used', money(c.amount_cents))))),
           ['ticketed', 'on_hold'].includes(t.status) && !seats ? el('p', { class: 'panel-note' }, t.status === 'on_hold' ? 'Seats can be chosen once the booking is ticketed.' : 'Seats on the ' + (b?.name || 'this') + ' fare are assigned at check-in.') : null,
           seats ? el('a', { class: 'btn wide', href: base + '/seats', 'data-link': true }, 'Choose seats') : null,
@@ -1099,7 +1127,7 @@ function tripCard(t, brands) {
       el('dt', {}, 'Flights'), el('dd', {}, flights || '—'),
       el('dt', {}, 'Travelers'), el('dd', {}, t.travelers.map((x) => x.name).join(', ')),
       el('dt', {}, 'Fare'), el('dd', {}, 'PaleAir ' + (b?.name || t.fare_brand))),
-    t.status === 'on_hold' && t.hold ? el('p', { class: 'panel-note' }, 'Waiting for your bank. If it has not approved by ' + fmtWhen(t.hold.release_at) + ' (' + cityOf(t.slices[0]?.origin) + ' time), the booking is released and nothing is charged.') : null,
+    t.status === 'on_hold' && t.hold ? el('p', { class: 'panel-note' }, 'Waiting for your bank. If it has not approved by ' + inCity(t.hold.release_at, t.slices[0]?.origin) + ', the booking is released and nothing is charged.') : null,
     el('div', { class: 'card-actions' },
       el('a', { class: 'btn', href: tripHref(t), 'data-link': true }, 'View trip details'),
       seatsAllowed(t, brands) ? el('a', { class: 'btn secondary', href: tripHref(t, 'seats'), 'data-link': true }, 'Choose seats') : null));
@@ -1373,7 +1401,7 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
         el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Traveler'), el('th', { scope: 'col' }, 'Seat'), el('th', { scope: 'col' }, 'Ticket'), el('th', { scope: 'col' }, 'Check-in'))),
         el('tbody', {}, ...t.travelers.map((x) => {
           const c = x.coupons.find((k) => k.segment_id === s.segment_id);
-          return c ? el('tr', {}, el('td', {}, x.name), el('td', {}, c.seat || 'Not chosen'), el('td', {}, COUPON_LABEL[c.status] || c.status), el('td', {}, c.checked_in ? 'Checked in' : 'Not checked in')) : null;
+          return c ? el('tr', {}, el('td', {}, x.name), el('td', {}, c.seat || 'Not chosen'), el('td', {}, COUPON_LABEL[c.status] || c.status), el('td', {}, c.status === 'canceled' ? 'Unavailable' : c.checked_in ? 'Checked in' : 'Not checked in')) : null;
         }))),
       LIVE_STATUSES.includes(t.status) ? el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => act('file:' + s.segment_id, async () => {
         saveFile((await call('itinerary.get', { trip_id: t.trip_id, segment_id: s.segment_id })).files[0]);
@@ -1445,7 +1473,7 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
     // PaleAir refuses corrections and splits once every flight has departed.
     const notFlown = t.slices.some((s) => s.segments.some((g) => !['departed', 'arrived'].includes(g.flight_status)));
     const open = t.offers.filter((o) => o.status === 'open');
-    const notices = t.notices.slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const notices = t.notices.slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     fill(box,
       el('p', {}, el('a', { href: '/trips', 'data-link': true }, '‹ My trips')),
       el('div', { class: 'trip-head' }, el('h1', {}, tripTitle(t)), statusBadge(t)),
@@ -1460,13 +1488,13 @@ route(/^\/trips\/([^/]+)$/, async (id) => {
           panel('Travelers',
             t.split_from ? el('p', { class: 'panel-note' }, 'This booking was split from ', el('a', { href: '/trips/' + encodeURIComponent(t.split_from), 'data-link': true }, 'another booking'), '.') : null,
             ...t.travelers.map((x) => el('div', { class: 'traveler-block' },
-              el('div', { class: 'segment-head' }, el('strong', {}, x.name), el('span', {}, x.ticket_number ? 'Ticket ' + x.ticket_number + (x.ticket_status === 'canceled' ? ' (canceled)' : '') : 'Ticket not issued yet')),
+              el('div', { class: 'segment-head' }, el('strong', {}, x.name), el('span', {}, x.ticket_number ? 'Ticket ' + x.ticket_number + (x.ticket_status === 'canceled' ? ' (canceled)' : '') : ticketPlaceholder(t))),
               editable && settings && x.ticket_status !== 'canceled' ? bagsControl(t, x, settings) : el('p', { class: 'panel-note' }, 'Checked bags: ' + x.checked_bags),
               servicesControl(t, x, editable && x.ticket_status !== 'canceled'),
               editable && x.ticket_status !== 'canceled' && notFlown ? correctionControl(t, x) : note('fix:' + x.traveler_id)))),
           splitControl(t, notFlown),
           paymentPanel(t),
-          notices.length ? panel('Notices', ...notices.map((n) => el('details', { class: 'notice' }, el('summary', {}, n.title + ' · ' + fmtWhen(n.created_at)), el('p', {}, n.text)))) : null),
+          notices.length ? panel('Notices', ...notices.map((n) => el('details', { class: 'notice' }, el('summary', {}, n.title + ' · ' + inCity(n.created_at, t.slices[0]?.origin)), el('p', {}, n.text)))) : null),
         manageBox(t)));
   }
   const begin = latestOnly();
@@ -2138,7 +2166,7 @@ route(/^\/trips\/([^/]+)\/cancel$/, async (id) => {
     }
     if (!LIVE_STATUSES.includes(t.status)) {
       fill(box, ...head, blocked(t, t.status === 'canceled' ? 'This trip is already canceled' : 'There is nothing to cancel',
-        t.status === 'canceled' ? 'Refunds and travel credit from the cancellation are listed on the trip.' : t.status === 'released' ? 'The bank did not approve this booking, so it was released. Nothing was charged.' : 'Every flight on this trip has departed.'));
+        t.status === 'canceled' ? 'Refunds and travel credit from the cancellation are listed on the trip.' : t.status === 'released' ? releaseMessage(t) : 'Every flight on this trip has departed.'));
       return;
     }
     const b = policies.fare_brands.find((x) => x.brand_id === t.fare_brand);
@@ -2155,7 +2183,7 @@ route(/^\/trips\/([^/]+)\/cancel$/, async (id) => {
         el('aside', { class: 'price-box', 'aria-label': 'What you get back' },
           el('h2', {}, preview ? CANCEL_MODE[preview.mode] || 'What you get back' : 'What you get back'),
           preview ? [
-            preview.mode === 'free_24h' ? el('p', { class: 'panel-note' }, 'Free until ' + fmtWhen(preview.free_cancel_until) + ' (' + cityOf(t.slices[0]?.origin) + ' time).') : null,
+            preview.mode === 'free_24h' ? el('p', { class: 'panel-note' }, 'Free until ' + inCity(preview.free_cancel_until, t.slices[0]?.origin) + '.') : null,
             previewTable(preview),
             el('p', {}, preview.summary),
             el('button', { type: 'button', class: 'btn danger wide', disabled: acting, onclick: confirmCancel }, hold ? 'Cancel booking' : 'Cancel trip'),
@@ -2260,7 +2288,7 @@ route(/^\/trips\/([^/]+)\/offer$/, async (id) => {
         for (const x of r.outbound.options) if (x.flights.length === 1) add(x.flights[0], x.fares, false);
       }
     }
-    return [...found.values()].sort((a, b) => (b.suggested - a.suggested) || a.flight.departs_at.localeCompare(b.flight.departs_at));
+    return [...found.values()].sort((a, b) => (b.suggested - a.suggested) || Date.parse(a.flight.departs_at) - Date.parse(b.flight.departs_at));
   }
   const begin = latestOnly();
   async function read(force = false) {
@@ -2568,7 +2596,8 @@ route(/^\/trips\/([^/]+)\/checkin$/, async (id) => {
     const offer = t.offers.find((o) => o.status === 'open');
     const skip = skipped.get(s.slice_index) || new Set();
     const title = (t.trip_type === 'round_trip' ? (s.slice_index === 0 ? 'Departing: ' : 'Returning: ') : 'Flight: ') + airportLabel(s.origin) + ' to ' + airportLabel(s.destination);
-    const passes = people.filter((x) => s.segments.some((g) => couponOf(x, g)?.checked_in));
+    const hasPass = (x, g) => g.flight_status !== 'canceled' && couponOf(x, g)?.checked_in;
+    const passes = people.filter((x) => s.segments.some((g) => hasPass(x, g)));
     return panel(title, ...s.segments.map(segmentLine),
       canceled ? el('div', { class: 'banner warn', role: 'status' }, el('p', {}, 'Flight ' + canceled.flight_number + ' is canceled, so this part of the trip cannot be checked in. ',
         offer ? el('a', { href: tripHref(t, 'offer'), 'data-link': true }, 'Review PaleAir\'s offer') : el('a', { href: tripHref(t), 'data-link': true }, 'See your trip details'))) : null,
@@ -2577,16 +2606,16 @@ route(/^\/trips\/([^/]+)\/checkin$/, async (id) => {
       el('table', { class: 'mini' },
         el('thead', {}, el('tr', {}, el('th', { scope: 'col' }, 'Traveler'), ...s.segments.map((g) => el('th', { scope: 'col' }, 'Seat on ' + g.flight_number)), el('th', { scope: 'col' }, 'Check-in'))),
         el('tbody', {}, ...people.map((x) => el('tr', {}, el('td', {}, x.name), ...s.segments.map((g) => el('td', {}, couponOf(x, g)?.seat || 'Not chosen')),
-          el('td', {}, checkedIn(x, s) ? 'Checked in' : can ? el('label', {}, el('input', { type: 'checkbox', checked: !skip.has(x.traveler_id), disabled: acting,
+          el('td', {}, canceled ? 'Flight canceled' : checkedIn(x, s) ? 'Checked in' : can ? el('label', {}, el('input', { type: 'checkbox', checked: !skip.has(x.traveler_id), disabled: acting,
             onchange: (e) => { if (!skipped.has(s.slice_index)) skipped.set(s.slice_index, new Set()); if (e.target.checked) skipped.get(s.slice_index).delete(x.traveler_id); else skipped.get(s.slice_index).add(x.traveler_id); notes.delete('slice:' + s.slice_index); draw(); } }), ' Check in ' + x.name) : 'Not checked in'))))),
       can ? (() => {
         const k = waiting.filter((x) => !skip.has(x.traveler_id)).length;
         return el('p', {}, el('button', { type: 'button', class: 'btn', disabled: acting, onclick: () => checkIn(s) }, k ? 'Check in ' + k + (k === 1 ? ' traveler' : ' travelers') : 'Check in'));
       })() : null,
       !canceled && !departed && !waiting.length ? el('p', { class: 'ok-note' }, 'Everyone on this trip is checked in for ' + s.segments.map((g) => g.flight_number).join(' and ') + '.') : null,
-      note('slice:' + s.slice_index),
+      canceled ? null : note('slice:' + s.slice_index),
       passes.length ? el('div', { class: 'inline-edit' }, el('strong', {}, 'Boarding passes'),
-        el('ul', { class: 'plain' }, ...passes.flatMap((x) => s.segments.filter((g) => couponOf(x, g)?.checked_in).map((g) => el('li', {},
+        el('ul', { class: 'plain' }, ...passes.flatMap((x) => s.segments.filter((g) => hasPass(x, g)).map((g) => el('li', {},
           el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => pass(x, g) }, 'Boarding pass: ' + x.name + ', ' + g.flight_number + ' (PDF)'),
           note('pass:' + x.traveler_id + ':' + g.segment_id)))))) : null);
   }
@@ -2596,7 +2625,7 @@ route(/^\/trips\/([^/]+)\/checkin$/, async (id) => {
     const head = manageHead(t, 'Check in');
     if (t.status !== 'ticketed') {
       fill(box, ...head, t.status === 'on_hold' ? blocked(t, 'Check-in opens after ticketing', 'Your bank is still verifying this booking. You can check in once it approves and your tickets are issued.')
-        : t.status === 'released' ? blocked(t, 'There is nothing to check in', 'The bank did not approve this booking, so it was released. Nothing was charged.')
+        : t.status === 'released' ? blocked(t, 'There is nothing to check in', releaseMessage(t))
         : t.status === 'canceled' ? blocked(t, 'This trip is canceled', 'There is nothing to check in.')
         : blocked(t, 'Check-in is closed', 'Every flight on this trip has departed.'));
       return;
@@ -2816,10 +2845,27 @@ route(/^\/account$/, async () => {
     const ok = await read(true).then(() => true, (e) => { setStatus(e.message, true); draw(); return false; });
     if (n && ok) setStatus(n.error || n.text, false);
   }
+  // A removal prompt for another traveler can coexist with the current form.
+  // Confirm only actions that would actually discard an unsaved change.
+  let originalDraft;
+  function replaceEdit(next) {
+    if (!editing || (!lockedDraft && originalDraft === JSON.stringify(draft))) return next();
+    const dialog = el('dialog', { 'aria-labelledby': 'discard-title' },
+      el('div', { class: 'dialog-body' },
+        el('h2', { id: 'discard-title' }, 'Discard changes to this traveler?'),
+        el('p', {}, 'The information you entered will be lost.'),
+        el('div', { class: 'card-actions' },
+          el('button', { type: 'button', class: 'btn', onclick: () => dialog.close() }, 'Keep editing'),
+          el('button', { type: 'button', class: 'btn danger', onclick: () => { dialog.close(); next(); } }, 'Discard changes'))));
+    dialog.addEventListener('close', () => dialog.remove());
+    box.append(dialog);
+    dialog.showModal();
+  }
   const startEdit = (x) => {
     editing = x ? x.traveler_id : 'new'; removing = null; notes.delete('travelers'); notes.delete('form');
     editBase = x ? JSON.stringify(x) : ''; stale = false; staleWarned = false; lockedDraft = false;
     draft = x ? { first_name: x.first_name, last_name: x.last_name, date_of_birth: x.date_of_birth, known_traveler_number: x.known_traveler_number || '' } : { first_name: '', last_name: '', date_of_birth: '', known_traveler_number: '' };
+    originalDraft = JSON.stringify(draft);
     draw();
     document.getElementById('trv-first')?.focus();
   };
@@ -2885,14 +2931,24 @@ route(/^\/account$/, async () => {
         el('button', { type: 'submit', class: 'btn', disabled: acting }, editing === 'new' ? (lockedDraft ? 'Try again' : 'Add traveler') : 'Save changes'),
         el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => { editing = null; stale = false; staleWarned = false; lockedDraft = false; notes.delete('form'); draw(); } }, 'Cancel')));
   }
+  function requestRemoval(x) {
+    const show = () => {
+      removing = x.traveler_id;
+      if (editing === removing) editing = null;
+      notes.delete('travelers');
+      draw();
+    };
+    if (editing === x.traveler_id) replaceEdit(show);
+    else show();
+  }
   function travelersSection() {
     return el('section', { class: 'panel', id: 'travelers', 'aria-label': 'Saved travelers' }, el('h2', {}, 'Saved travelers'),
       el('ul', { class: 'plain traveler-list' }, ...acct.travelers.map((x) => el('li', { class: 'traveler-row' },
         el('div', {}, el('strong', {}, x.first_name + ' ' + x.last_name),
           el('div', { class: 'panel-note' }, 'Born ' + fmtBirth(x.date_of_birth) + (x.known_traveler_number ? ' · Known traveler number ' + x.known_traveler_number : ''))),
         el('div', { class: 'card-actions' },
-          el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => startEdit(x) }, 'Edit', el('span', { class: 'sr-only' }, ' ' + x.first_name + ' ' + x.last_name)),
-          el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => { removing = x.traveler_id; editing = null; notes.delete('travelers'); draw(); } }, 'Remove', el('span', { class: 'sr-only' }, ' ' + x.first_name + ' ' + x.last_name))),
+          el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => replaceEdit(() => startEdit(x)) }, 'Edit', el('span', { class: 'sr-only' }, ' ' + x.first_name + ' ' + x.last_name)),
+          el('button', { type: 'button', class: 'link-btn', disabled: acting, onclick: () => requestRemoval(x) }, 'Remove', el('span', { class: 'sr-only' }, ' ' + x.first_name + ' ' + x.last_name))),
         removing === x.traveler_id && heldCredit(x).length ? el('div', { class: 'confirm-row' },
           el('p', {}, x.first_name + ' ' + x.last_name + ' holds ' + money(heldCredit(x).reduce((n, c) => n + c.remaining_cents, 0)) + ' of usable travel credit (' + heldCredit(x).map((c) => { const st = acct.trips.find((t) => t.trip_id === c.source_trip_id); return money(c.remaining_cents) + (st ? ' from trip ' + st.record_locator : '') + ', expires ' + fmtDateYear(c.expires_at); }).join('; ') + ') that only a booking with them can use. PaleAir keeps them saved until the credit is used or expires.'),
           el('button', { type: 'button', class: 'btn secondary', onclick: () => { removing = null; draw(); } }, 'Keep', el('span', { class: 'sr-only' }, ' ' + x.first_name + ' ' + x.last_name)))
@@ -2909,7 +2965,7 @@ route(/^\/account$/, async () => {
           }) }, 'Remove traveler'),
           el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => { removing = null; draw(); } }, 'Keep', el('span', { class: 'sr-only' }, ' ' + x.first_name + ' ' + x.last_name))) : null,
         editing === x.traveler_id ? travelerForm() : null))),
-      editing === 'new' ? travelerForm() : el('p', {}, el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => startEdit(null) }, 'Add a traveler')),
+      editing === 'new' ? travelerForm() : el('p', {}, el('button', { type: 'button', class: 'btn secondary', disabled: acting, onclick: () => replaceEdit(() => startEdit(null)) }, 'Add a traveler')),
       note('travelers'));
   }
   // A credit for one traveler is applied only when that traveler is on the
@@ -2920,7 +2976,7 @@ route(/^\/account$/, async () => {
   const heldCredit = (x) => acct.credits.filter((c) => c.status === 'usable' && c.traveler_id === x.traveler_id);
   function creditsSection() {
     const order = { usable: 0, used: 1, expired: 2 };
-    const list = acct.credits.slice().sort((a, b) => order[a.status] - order[b.status] || a.expires_at.localeCompare(b.expires_at));
+    const list = acct.credits.slice().sort((a, b) => order[a.status] - order[b.status] || Date.parse(a.expires_at) - Date.parse(b.expires_at));
     const usable = list.filter((c) => c.status === 'usable' && !stranded(c));
     const who = (id) => { const x = acct.travelers.find((t) => t.traveler_id === id); return x ? x.first_name + ' ' + x.last_name : id ? 'A traveler no longer saved' : 'Anyone on the account'; };
     const tripOf = (id) => acct.trips.find((t) => t.trip_id === id);

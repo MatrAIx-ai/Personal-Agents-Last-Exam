@@ -94,7 +94,7 @@ From `apps/paleair` (needs the repository's `npm ci` for Playwright; set `PALE_B
 npm run test:gui
 ```
 
-It runs 21 formatting and Host tests, 31 browser workflows and the design audit at three widths. The browser tests cover booking, bank holds, races, lost answers, live updates, trip management, mobile controls and flight maps on both seeds. To refresh the screenshots, from the repository root:
+It runs 21 formatting and Host tests, 34 browser workflows and the design audit at three widths. The browser tests cover booking, bank holds, races, lost answers, live updates, trip management, mobile controls and flight maps on both seeds. To refresh the screenshots, from the repository root:
 
 ```sh
 node apps/paleair/scripts/gui-screenshots.cjs --out apps/paleair/evidence/gui
@@ -151,11 +151,15 @@ Two notes for Task authors and graders:
 1. **Derived tickets are not in the raw snapshot until a write stores them.** When a card's bank approves a held booking by its preset time, reads show the trip `ticketed` with its charge and receipt, but `env.snapshot` still holds the trip with its `hold` and no charge until the first later write or event on that trip stores them (with `ticketed_at` set to the approval time and the original `bookings.confirm` `request_id`). Grade with PaleAir's read tools, or apply the exported pure function to a snapshot: `require('apps/paleair/plugin.cjs').derive.deriveTrip(data, trip, Date.parse(at))`. Do not read the raw `hold` and `charges` fields as the outcome.
 2. **Send `paleair.payment.verified` at or after its `at`.** Core moves the App clock to an event's `at` and rejects an event dated before the App clock (`invalid_event`). A harness that delivers the bank's approval in reaction to the Agent must date the event no earlier than the current App time; an event at or after the hold's `release_at` is too late and is rejected.
 
+## Passenger documents
+
+A canceled flight invalidates the boarding pass for that segment, even after check-in. The other segments keep their own eligibility. Receipts and boarding passes use [AnyAscii transliteration](src/documents/anyascii/README.md) for printable Latin text. For example, Łukasz Ødegård prints as Lukasz Odegard. Transliterations can differ from a passport spelling. Saved names and the names returned by MCP retain the original characters.
+
 ## Events and notices
 
 Ten events arrive through Infra's `env.apply_event`: `paleair.seats.sold`, `paleair.fare.changed`, `paleair.schedule.changed`, `paleair.flight.delayed`, `paleair.flight.canceled`, `paleair.gate.changed`, `paleair.payment.verified`, `paleair.offer.issued`, `paleair.offer.expired` and `paleair.credit.expiring`. Events name operating flights (`op-LU402-2027-02-22`), so a delay changes every listing of the flight. `examples/scenario.json` applies a gate change at the fixture clock.
 
-Bookings, changes, cancellations and events write notification records (`ntf-<n>`) with the `email_notices` setting at that moment; the clock alone writes none, so a hold the bank approves or releases is shown in PaleAir but not mailed.
+Bookings, changes, cancellations and events write notification records (`ntf-<n>`) with the `email_notices` setting at that moment; the clock alone writes none, so a hold approved or expired by time alone is shown in PaleAir without a new message. When an airline cancellation ends a hold, the traveler receives a release notice. The trip view distinguishes this from a bank timeout through `hold.ended_reason` and gives the actual end time in `hold.ended_at`.
 
 Delivery to Mail is Infra's job after the commit; a booking or change commits whether or not its notice is delivered. Two pieces ship in the package:
 
@@ -180,7 +184,7 @@ Business and MCP tests run on the package alone; the web-page tests in `tests/gu
 | Mail notices | wire messages for all 11 notice types against Mail's schemas, file bytes, stable IDs, `email_notices` off | `tests/notices.test.cjs`; real delivery of ticketing, hold, schedule-change, change and cancellation notices in `tests/mail-delivery.cjs` | |
 | Dataset | generator and coverage report match `data/`, monthly coverage, real, mixed and synthetic labels, generator checks, the anchor, calibration and photographs, loading and reads | `tests/dataset.test.cjs` | |
 | Review fixes | money on split bookings and free cancellations, refunds after PaleAir cancels a flight, offer rules, event checks, name corrections, fare reads, documents, saved travelers, time zones, duplicates, special services | `tests/review-fixes.test.cjs` | |
-| Web pages | every tool the pages call, through the Host's MCP bridge | `tests/gui-format.test.cjs`, `tests/gui-host.test.cjs` | the 31 tests, including "access", "untrusted text" and "real dataset in browser"; design rules on every page in `tests/gui-design.cjs` (see [Web pages](#web-pages)) | |
+| Web pages | every tool the pages call, through the Host's MCP bridge | `tests/gui-format.test.cjs`, `tests/gui-host.test.cjs` | the 34 tests, including "access", "untrusted text" and "real dataset in browser"; design rules on every page in `tests/gui-design.cjs` (see [Web pages](#web-pages)) | |
 | Real MCP | loading `data/` and `examples/task-data/`, search to booking, clock boundaries, Infra-only operations, stale versions, atomic rejections | `tests/mcp.cjs` | |
 
 Each core example of the approved proposal is a test whose name starts with `W<n> core:`.
