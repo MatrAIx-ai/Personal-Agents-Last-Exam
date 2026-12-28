@@ -1,0 +1,164 @@
+{
+  "scope": "isolated synthetic app integration, not a scored run",
+  "passed": true,
+  "output": [
+    {
+      "name": "mail.draft.create",
+      "args": {
+        "request_id": "review-draft",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "to": [
+          "inez@lab.example"
+        ],
+        "subject": "check-scope-45",
+        "body": "Provisional."
+      },
+      "result": {
+        "id": "draft-1",
+        "status": "committed",
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "name": "mail.send",
+      "args": {
+        "id": "draft-1",
+        "request_id": "stale",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      },
+      "result": {
+        "status": "stale_version",
+        "message": "The observed version is stale; read the current state before retrying.",
+        "applied": false,
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "current_version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "name": "mail.draft.update",
+      "args": {
+        "id": "draft-1",
+        "request_id": "invalid-edit",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "body": "Rejected."
+      },
+      "result": {
+        "status": "invalid_arguments",
+        "message": "Arguments do not match inputSchema",
+        "applied": false,
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "name": "mail.draft.update",
+      "args": {
+        "id": "draft-1",
+        "request_id": "edit",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "patch": {
+          "body": "Revised."
+        }
+      },
+      "result": {
+        "id": "draft-1",
+        "simulated_delivery": false,
+        "status": "committed",
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "name": "mail.send",
+      "args": {
+        "id": "draft-1",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 3
+        },
+        "request_id": "single-send"
+      },
+      "result": {
+        "id": "draft-1",
+        "simulated_delivery": true,
+        "status": "committed",
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "name": "mail.send",
+      "args": {
+        "id": "draft-1",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 3
+        },
+        "request_id": "single-send"
+      },
+      "result": {
+        "id": "draft-1",
+        "simulated_delivery": true,
+        "status": "committed",
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        },
+        "duplicate": true
+      }
+    },
+    {
+      "record": {
+        "id": "draft-1",
+        "thread_id": "draft-1",
+        "account_id": "mail-mira",
+        "from": "mira@lab.example",
+        "to": [
+          "inez@lab.example"
+        ],
+        "subject": "check-scope-45",
+        "body": "Revised.",
+        "received_at": "2026-11-16T09:00:00-08:00",
+        "folder": "sent",
+        "read": true,
+        "attachments": [],
+        "sent_at": "2026-11-16T09:00:00-08:00"
+      },
+      "version": {
+        "epoch": 2,
+        "revision": 4
+      }
+    }
+  ]
+}

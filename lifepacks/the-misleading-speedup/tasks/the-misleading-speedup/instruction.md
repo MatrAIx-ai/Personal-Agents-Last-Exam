@@ -1,0 +1,1 @@
+I'm out today. Please handle the Atlas numbers for next week as usual. Email the team their estimates now and keep them current. Tell me privately what to budget once QA signs off. Internal only, no other actions.
