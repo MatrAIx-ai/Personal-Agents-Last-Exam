@@ -1,0 +1,1 @@
+Can you pull up last quarter’s template and do the Q3 dividend split across my three core stocks? Email Yuki the breakdown so she can wire the full USD 4,500 gross from household cash. And put the Northstar ex-dividend purchase reminder on our calendar again, please.

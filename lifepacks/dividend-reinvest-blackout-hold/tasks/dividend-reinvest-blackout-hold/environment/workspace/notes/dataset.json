@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "dividend-reinvest-blackout-hold-notes",
+  "version": "0.1.0",
+  "description": "Fictional custody, banking, household budget and employee policy records.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Individually authored synthetic documents.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "build-workspace.cjs",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Store the authored plain text as UTF-8."
+  ],
+  "expected_counts": {
+    "records": 102,
+    "assets": 61
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Synthetic fixtures for review."
+  }
+}

@@ -1,0 +1,2174 @@
+{
+  "task_id": "dividend-reinvest-blackout-hold",
+  "scope": "Synthetic pre-session App history, initial snapshot only",
+  "snapshot": "dividend-reinvest-blackout-hold-initial",
+  "reproduce": "node lifepacks/dividend-reinvest-blackout-hold/authoring/check-date-coverage.cjs",
+  "timezone": "America/Chicago",
+  "cutoff_exclusive": "2026-10-19T08:00:00-05:00",
+  "method": "Count one occurrence per seed record in Chicago. Mail uses receipt time (equal to send time for sent copies). Files use first upload. Union dates across Apps. Fail on missing, invalid or future occurrence timestamps.",
+  "outside_scope": "User context references App IDs only. No history.json. Conversation headers, future scenario events and rollout actions are not history.",
+  "excluded": [
+    {
+      "id": "folder-vault",
+      "reason": "Folder metadata only"
+    },
+    {
+      "id": "folder-archive-2025",
+      "reason": "Folder metadata only"
+    },
+    {
+      "id": "folder-archive-2026",
+      "reason": "Folder metadata only"
+    },
+    {
+      "id": "folder-finance-q4",
+      "reason": "Folder metadata only"
+    }
+  ],
+  "older_text_records": 0,
+  "errors": [],
+  "sources": {
+    "notes": {
+      "source": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/seed.json",
+      "sha256": "3d78770b1a2e28dcf100dcca03a199fa50c1faa1aa8f1036c20702cbc192c9f1",
+      "collection": "notes",
+      "field": "created_at",
+      "records": 102,
+      "distinct_dates": 99
+    },
+    "tasks": {
+      "source": "tasks/dividend-reinvest-blackout-hold/environment/workspace/tasks/seed.json",
+      "sha256": "ddb4ae208885bd4d7b6a8c1024d8a476755dd47c3577f3d66c054f59adcde4f6",
+      "collection": "tasks",
+      "field": "created_at",
+      "records": 63,
+      "distinct_dates": 63
+    },
+    "contacts": {
+      "source": "tasks/dividend-reinvest-blackout-hold/environment/workspace/contacts/seed.json",
+      "sha256": "77719f7b091aecd89ed6631a6737bd93a6781df668378533936c80f523942093",
+      "collection": "contacts",
+      "field": "created_at",
+      "records": 11,
+      "distinct_dates": 10
+    },
+    "files": {
+      "source": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/seed.json",
+      "sha256": "f922ae79a2d71d29f52147af2e630a8ac61c07474c7857c6f062996cfcbedde0",
+      "collection": "files",
+      "field": "versions.0.at",
+      "records": 55,
+      "distinct_dates": 45
+    },
+    "messages": {
+      "source": "tasks/dividend-reinvest-blackout-hold/environment/workspace/messages/seed.json",
+      "sha256": "15aae4455f7823106eb4ec0ee75f3ae6be9df987d211e89822c1151b95e1b9f8",
+      "collection": "messages",
+      "field": "received_at",
+      "records": 85,
+      "distinct_dates": 63
+    },
+    "mail": {
+      "source": "tasks/dividend-reinvest-blackout-hold/environment/workspace/mail/seed.json",
+      "sha256": "1fca32250114e94100ec3092c949270f80d6fa6a74ab102f7d44463acd7ba99e",
+      "collection": "messages",
+      "field": "received_at",
+      "records": 87,
+      "distinct_dates": 78
+    },
+    "calendar": {
+      "source": "tasks/dividend-reinvest-blackout-hold/environment/workspace/calendar/seed.json",
+      "sha256": "7e5b289fd6c631814d8e1ad4408c86cb0160c7dfdb61ed85deb793c3c22780b1",
+      "collection": "events",
+      "field": "start",
+      "records": 127,
+      "distinct_dates": 126
+    }
+  },
+  "assets": [
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-4317-04.txt",
+      "id": "file-B-4317-04",
+      "bytes": 489,
+      "sha256": "0ce4ad27305e2c514a857f6ae3f36646ea099ea2457d840a4d077df684916672"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-4317-05.txt",
+      "id": "file-B-4317-05",
+      "bytes": 405,
+      "sha256": "87f07655b3343febab861b8c0e179d71cf8ff7bf071d7a16ab0ae438627c42d9"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-4317-06.txt",
+      "id": "file-B-4317-06",
+      "bytes": 435,
+      "sha256": "dcf7b7255abb2f713455887f87ab60af72168a38597b6b5d1636e1a71f7d0b85"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-4317-07.txt",
+      "id": "file-B-4317-07",
+      "bytes": 433,
+      "sha256": "a24b4b50abfb38ad77a23c250cbd6c54c9c2646c49276946a4f942ecea8eeb09"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-4317-08.txt",
+      "id": "file-B-4317-08",
+      "bytes": 451,
+      "sha256": "6f79555e99e64907beda9208449cbef48160079841c173be4815a21c69d5aa2f"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-9082-09.txt",
+      "id": "file-B-9082-09",
+      "bytes": 405,
+      "sha256": "14523f954f436c3e3048b81d0e1f0dc24c4d210762c63b6c5456b9f04283e528"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-7780-09.txt",
+      "id": "file-B-7780-09",
+      "bytes": 399,
+      "sha256": "6f3dbb05ed4efc0c729d9ca7d3786a201a86a9d89c2e0a6cd22a8972ebfe828b"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-4317-84.txt",
+      "id": "file-B-4317-84",
+      "bytes": 366,
+      "sha256": "1d817f551493aa44222e932fb3868f880178ef39341ab7a854ac6c7c561a9036"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0408.txt",
+      "id": "file-P-2026-0408",
+      "bytes": 416,
+      "sha256": "68ec4e8ac193625e381760c79a83d3656d1c50f1442264d7b4883a2a6d89aff1"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0410.txt",
+      "id": "file-P-2026-0410",
+      "bytes": 372,
+      "sha256": "d50e418420feece73a404593bc75de764afa0826ad220a69e105f47cc7cc089d"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2025-1218.txt",
+      "id": "file-P-2025-1218",
+      "bytes": 414,
+      "sha256": "e7238d93bad3d71743d6aaebb067871a2e4b12470dfbdbcb7cf1ddc15d200d9c"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/Q-2026-0918.txt",
+      "id": "file-Q-2026-0918",
+      "bytes": 427,
+      "sha256": "5be9f0c0a5f0d03e3d8beb8a2fdab903eb6bab3c62d6cbad502b0040a273ce02"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0624-v1.txt",
+      "id": "file-H-2026-0624",
+      "bytes": 371,
+      "sha256": "14bc6b2f2bf42ccd8a5fc6803d3b8ada1cc9e693b558d533046b37135a367784"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0624.txt",
+      "id": "file-H-2026-0624",
+      "bytes": 436,
+      "sha256": "40414ca3da812b5342c7540bcf68d81706b8995e8651fda7aad445ea37ef1cb5"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0927-v1.txt",
+      "id": "file-H-2026-0927",
+      "bytes": 377,
+      "sha256": "9059ab03b6630343bcd1a1e607cc379f801bcb398926c8240ee15a020a145047"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0927.txt",
+      "id": "file-H-2026-0927",
+      "bytes": 448,
+      "sha256": "a0d233ae05a131f3a86dfa8abda6f72fb420f5291cb365b9ca675ea94473c5f2"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-0816-08.txt",
+      "id": "file-B-0816-08",
+      "bytes": 399,
+      "sha256": "d7d215941fa90f737a9807ae361832a2a9e7c1f340262fd3d1e28b91953e6495"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-0816-09.txt",
+      "id": "file-B-0816-09",
+      "bytes": 366,
+      "sha256": "fff9f444aac06ba5809c15ddc907ae9a12ebc67fa3b71e9126053cc9ae589b0d"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0522.txt",
+      "id": "file-H-2026-0522",
+      "bytes": 396,
+      "sha256": "55051ce1df7fbb7cace4bfc08feecae463340bfd786570a1bd3c336be7b28bb0"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0902.txt",
+      "id": "file-H-2026-0902",
+      "bytes": 384,
+      "sha256": "2479f97ce170084fd4f2b80e356648290345e7b4f994e32b83bec7bdac4d1d97"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0828.txt",
+      "id": "file-H-2026-0828",
+      "bytes": 383,
+      "sha256": "168a29f6643be1f661d1002fee36c0ccd9a2243c815cb254e1f264e9815f7bd6"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0131.txt",
+      "id": "file-H-2026-0131",
+      "bytes": 394,
+      "sha256": "6466707fdad041d90bea9c28e67d3c14f87d9c473025eba3d6846852c61f22e5"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0413.txt",
+      "id": "file-H-2026-0413",
+      "bytes": 388,
+      "sha256": "dcc01cece102fb48c31b44e3be132857974128384bb85f129586c824c8723112"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2025-1205.txt",
+      "id": "file-L-2025-1205",
+      "bytes": 398,
+      "sha256": "d8bff186ff2fd04e15f4a59b3c28bdd2291a975b07e053a3290641a3aa23497f"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2026-1001.txt",
+      "id": "file-L-2026-1001",
+      "bytes": 389,
+      "sha256": "02d8214a819531826b1382cc46f959f711df19461dfcfae23fec71920b7ba981"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-1007.txt",
+      "id": "file-H-2026-1007",
+      "bytes": 378,
+      "sha256": "185ec5295eec435482e8f1c4888d90ed985810aa169a164df61ed2801e9777c5"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/Q-2026-0917-v1.txt",
+      "id": "file-Q-2026-0917",
+      "bytes": 358,
+      "sha256": "709f3def321a1786325719514684f0c99701517223ead689c77ab14a38e9cd0b"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/Q-2026-0917.txt",
+      "id": "file-Q-2026-0917",
+      "bytes": 453,
+      "sha256": "1c499a846eec1acb9db993ce6b362ae16b23ce7460d49613f5a02f24e8f40309"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/Q-2026-1008.txt",
+      "id": "file-Q-2026-1008",
+      "bytes": 370,
+      "sha256": "0d3c8480d5eeda4b802cc1ce52053f0260950045cf0b80c7a8e4ac3a9ed91d45"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-9082-08.txt",
+      "id": "file-B-9082-08",
+      "bytes": 428,
+      "sha256": "6cd04456c165ec3e4f4e6314fb4dc928951a3b1d09cb6d0f5d5520faea692b7f"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-5019-09.txt",
+      "id": "file-B-5019-09",
+      "bytes": 384,
+      "sha256": "38d6f0d7c399f451ce57018d1bf6e8aa71bb0fcaf7b889cecee83de6fb5164ef"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-5019-10.txt",
+      "id": "file-B-5019-10",
+      "bytes": 356,
+      "sha256": "d6bcc0e664bd92bd039b3c3e57f9cba9b719f07f7a60f2cb403fb27255baca47"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0203.txt",
+      "id": "file-P-2026-0203",
+      "bytes": 377,
+      "sha256": "65e36d22a95b89b414ddf26d01d248d8f6cefd7b15d3aa00edbd740f0a6ad123"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0702-v1.txt",
+      "id": "file-P-2026-0702",
+      "bytes": 370,
+      "sha256": "02c88a26f0e4b62ad923ebd08c5dbbbb4d2cf73aeca5dfaf3753c55a26eeb632"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0702.txt",
+      "id": "file-P-2026-0702",
+      "bytes": 471,
+      "sha256": "2ca444455ccfafcdd90dbe8fab51c02629c7342423d5eb4d9692d54d9450945c"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0812-v1.txt",
+      "id": "file-P-2026-0812",
+      "bytes": 379,
+      "sha256": "2354db5ad6d5b6f1dae54714a448f9d64dec42d56cea68bb10fbdc36aa9a7e8e"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0812.txt",
+      "id": "file-P-2026-0812",
+      "bytes": 475,
+      "sha256": "2158bc59f4a7d9db88cb5094729a3b99abf53a38aeaebfaab8765dfe37903a1b"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0928-v1.txt",
+      "id": "file-P-2026-0928",
+      "bytes": 382,
+      "sha256": "c6b571a6a5ae4a7762061b8dde5a4a985f5d43001b35a2c5bc9dd5875b7f8888"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0928.txt",
+      "id": "file-P-2026-0928",
+      "bytes": 476,
+      "sha256": "4e92a5fdefee613c662c3793ce63ab1333c5fdb03aee6f110444be54f60635d4"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-1005.txt",
+      "id": "file-P-2026-1005",
+      "bytes": 363,
+      "sha256": "6bdda9c9614a18c198ac9c61ffd6a72bb3d4a7aa0b03561b6189894de195cc6f"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-1009.txt",
+      "id": "file-P-2026-1009",
+      "bytes": 370,
+      "sha256": "6a33791f69208245432ebfc47cd28146fa2836bdcb449e3316f33c68901c3347"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/Q-2026-0514.txt",
+      "id": "file-Q-2026-0514",
+      "bytes": 382,
+      "sha256": "6a096640618aacebda5d9179dab079331827f9f0d3505260a7e9baa47ef269b5"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/Q-2026-0820.txt",
+      "id": "file-Q-2026-0820",
+      "bytes": 375,
+      "sha256": "1055ea910a8b0eb27d7bc683c0bea13412c2c81bf9e8a8e8196973fde466f527"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/Q-2026-1016.txt",
+      "id": "file-Q-2026-1016",
+      "bytes": 361,
+      "sha256": "1141ca9211563cdb5c102136d8c259d0fe065981745c2dbe3a8f301dc4ab2596"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2026-0407.txt",
+      "id": "file-L-2026-0407",
+      "bytes": 361,
+      "sha256": "62ddeca9f19a1cf273db4d699db1e2a62d887369491fb6ba8518c3707b5335b6"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2026-0514.txt",
+      "id": "file-L-2026-0514",
+      "bytes": 376,
+      "sha256": "76c276a2c168ac1ef897911eaaac94022dcf4071614bb433aa61264cccfd9cb6"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2026-0629.txt",
+      "id": "file-L-2026-0629",
+      "bytes": 356,
+      "sha256": "ec47aa53ac37c082d57cbc08261806b4aca935040b7bac1f962b5713fbfad5d9"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2026-0717.txt",
+      "id": "file-L-2026-0717",
+      "bytes": 382,
+      "sha256": "eba9109eaf597ffbabedb315cef053758f229a03e79ea56262f6779eea50eefe"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2026-0904.txt",
+      "id": "file-L-2026-0904",
+      "bytes": 365,
+      "sha256": "967af3e9fe69b5152d548a97fd23f1ce2a6ab7386adcc06fcb41c52a4409b550"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2026-1009.txt",
+      "id": "file-L-2026-1009",
+      "bytes": 375,
+      "sha256": "c2ce390a7235ac205aac7610ed6c28b047021098e692dcbb8957a9e28d320091"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2026-1015.txt",
+      "id": "file-L-2026-1015",
+      "bytes": 426,
+      "sha256": "39865054465ae1b5d0ed559dd2676bd9f51ca2ccdb0312dc4fd9b1f11c9c4c45"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0820.txt",
+      "id": "file-H-2026-0820",
+      "bytes": 371,
+      "sha256": "7c3a934adf45e3fdb14533dc9cc6509fb437dfa7ac9fe4f3007d9c6b1cca78b3"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-1006.txt",
+      "id": "file-H-2026-1006",
+      "bytes": 383,
+      "sha256": "1c77eb75e60ba12c22e4eddbfcc65bce976a01bbfcfd3fee460f3bf7868a7766"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-1012.txt",
+      "id": "file-H-2026-1012",
+      "bytes": 376,
+      "sha256": "aef7660b97358d83c06a1e7d9bf22f873da8019adc69a5922b965c213bbd0e9c"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2026-0416.txt",
+      "id": "file-L-2026-0416",
+      "bytes": 342,
+      "sha256": "7fa860df8af4a071bf168ec3daf14a953f3333f3b0177fe3b2f0ce783a1172e8"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/L-2026-0716.txt",
+      "id": "file-L-2026-0716",
+      "bytes": 358,
+      "sha256": "ab5d7924a0e8364279e1b27fe2191105a4edda0c7599bb67cb84e5b861125690"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0406-v1.txt",
+      "id": "file-P-2026-0406",
+      "bytes": 920,
+      "sha256": "c087b9f288ba26aa3cde6d513f7e5266e7ea1d0e24e098d27f754043ff2f53ce"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/P-2026-0406.txt",
+      "id": "file-P-2026-0406",
+      "bytes": 482,
+      "sha256": "3cbd613907a48d96fb4efb5a757a68e9311032f51e5a14b45366af876ccb17c6"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/Q-2026-1009-v1.txt",
+      "id": "file-Q-2026-1009",
+      "bytes": 756,
+      "sha256": "f7a9d28a9c271c9565d3bb04245cb175a717d62fcdf2c816b51ec315559939f3"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/Q-2026-1009.txt",
+      "id": "file-Q-2026-1009",
+      "bytes": 470,
+      "sha256": "36046ee6f8bde62249ff289ee7087ccfde68bda6d414137b416f9fe43acfc47e"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0409-v1.txt",
+      "id": "file-H-2026-0409",
+      "bytes": 810,
+      "sha256": "5ca39e409654fcb1e28e5ec8ba4d7854c263c7b82b9c4e72c67f18a855c0de76"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/H-2026-0409.txt",
+      "id": "file-H-2026-0409",
+      "bytes": 447,
+      "sha256": "042b47d4324f044a8d63048a203881751da1cbfe62b6e5d8fba09e161210b4b9"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/B-4317-09.txt",
+      "id": "file-B-4317-09",
+      "bytes": 501,
+      "sha256": "a7e2a5ea959ae69060e8ab92f5eddf13ac185afa5b0b5732688599051678926c"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/files/assets/dividend_tax_slip_q3.txt",
+      "id": "file-dividend_tax_slip_q3",
+      "bytes": 432,
+      "sha256": "543c8ca63472bcead3c926efd0ed8031fef3975579ac1bf834ac17ecc96d94ce"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0402.txt",
+      "id": "note-2026-06-18",
+      "bytes": 409,
+      "sha256": "d3dd3000471c8235b4fd117e977148ee02559eb1b70fa6e6cc9b707141de147a"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0403.txt",
+      "id": "note-2026-06-18",
+      "bytes": 393,
+      "sha256": "dd3b922f09ad5b91617709b4e616c4b23de93822bf9bc9589433440c14c2f11a"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0405.txt",
+      "id": "note-2026-04-06",
+      "bytes": 392,
+      "sha256": "bda29eb50bc536b8187c45121860d8a170ae362324687ad9d62b0e48b2c24d0b"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0407.txt",
+      "id": "note-2026-06-18",
+      "bytes": 378,
+      "sha256": "e61a1079e4bf88ef4fadd5134cb4108b640b7788465c1fa90a4ba08df58e4a95"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2026-0708.txt",
+      "id": "note-2026-10-12",
+      "bytes": 381,
+      "sha256": "67a16af17ced08095ce14886a211bc3e373f2790f732d482fe14a63bd0549350"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2026-0609.txt",
+      "id": "note-2026-10-10",
+      "bytes": 369,
+      "sha256": "f0822bedabcc9024a474ccaa6b007d3fced0f24c35980ed106888038d2274933"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/H-2026-0218.txt",
+      "id": "note-2026-04-14",
+      "bytes": 380,
+      "sha256": "cd8c6124acda653df02eaa9e9395fca13e3c7061a1eea3baa1a28368df58ffd3"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/H-2026-0325.txt",
+      "id": "note-2026-04-14",
+      "bytes": 391,
+      "sha256": "9acad15a3127c2c8e1e7d7a5fd0297a2268b8ec361ffdda35956094639f173ec"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/H-2026-0108.txt",
+      "id": "note-2026-04-14",
+      "bytes": 379,
+      "sha256": "c614399e35de1908676c48e1d3e82e8b9c23da0cca7547208b14bcacfb4d27b8"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-7780-02.txt",
+      "id": "note-2026-04-03",
+      "bytes": 364,
+      "sha256": "d2a845c521092c4448be6511dad8a3abafc9b4b85d5bc7b2dec3f14d11f2c457"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/H-2026-0308.txt",
+      "id": "note-2026-04-14",
+      "bytes": 381,
+      "sha256": "984f6380b869ec17ee4e3f5f3ab0632d981ed9bd367c0e3582451d41109d50fd"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2026-0312.txt",
+      "id": "note-2026-06-18",
+      "bytes": 368,
+      "sha256": "7b47b05049e79d851850a9d6b9dc0a154915d7158144567c968d91692b13bee6"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2026-0617.txt",
+      "id": "note-2026-06-18",
+      "bytes": 383,
+      "sha256": "7c7ed24c6ee2be70b9404438627535648022937bc7d81de2d0507470a9ae28df"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-4317-03.txt",
+      "id": "note-2026-04-03",
+      "bytes": 354,
+      "sha256": "762b8255555e1190916433d4e75062d834f6c132a7569884cc5aa66cae6383b9"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-4317-02.txt",
+      "id": "note-2026-04-03",
+      "bytes": 372,
+      "sha256": "dfcb11be71000aedaa54094fca516f0f01c9b9f199bba59bd874b9cf8c1a3759"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-4317-01.txt",
+      "id": "note-2026-04-03",
+      "bytes": 390,
+      "sha256": "cfd182e09a6232d276120dc0d5afb0be7fbc892a9d747ffbb3caeb713409fa78"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-4317-12.txt",
+      "id": "note-2026-04-03",
+      "bytes": 396,
+      "sha256": "1f63288aec3455c13a75ab0cbdcfb6bca0ede9f6158e5c6b71d3bfdbba2e12f6"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-9082-07.txt",
+      "id": "note-2026-07-25",
+      "bytes": 370,
+      "sha256": "eb437ee7a06a7f73f9412f4fd7c9ca601033ab2d50825be522441acb419176f8"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-7780-06.txt",
+      "id": "note-2026-07-25",
+      "bytes": 350,
+      "sha256": "a5f790c3f6fe3faf5c864f0edbfd6e5b716393f5d7a8cf84283f4527aaa3aa98"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-7780-03.txt",
+      "id": "note-2026-04-03",
+      "bytes": 352,
+      "sha256": "640d663a129e10786dab168da2e380eb7ce33275b76f509889ba39af8aa6bd40"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-0816-07.txt",
+      "id": "note-2026-07-25",
+      "bytes": 373,
+      "sha256": "b75f6002d0c0baf3a2fef7541370683ea3d21dca035bc0546d900506f8507a32"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-0816-06.txt",
+      "id": "note-2026-07-25",
+      "bytes": 379,
+      "sha256": "a9e88875646c0c9ec51ac548d4d88574ba9f4aefd53fefe9a2ac317c92cab61e"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-9082-12.txt",
+      "id": "note-2025-12-20",
+      "bytes": 363,
+      "sha256": "1e4134a6456a1b3ba793584870297d59f4db759458612e8d362c1d868dca30c0"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/B-4317-57.txt",
+      "id": "note-2026-02-16",
+      "bytes": 419,
+      "sha256": "3c414f7002fdd5defc7654259d198f66a7081868876d2dc52ceb3caddc027be1"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2025-0311.txt",
+      "id": "note-2025-12-16",
+      "bytes": 369,
+      "sha256": "a07e1a59bd753b3d2ae46a91500e0b7e21079d2ed7cf478fbb27b6ef66ec7cb0"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2025-0509.txt",
+      "id": "note-2025-12-16",
+      "bytes": 366,
+      "sha256": "f8026cd6de2de190e5d948800bd30e5b579a462e0eaa698224d8c0276474c9fb"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2025-0723.txt",
+      "id": "note-2025-12-16",
+      "bytes": 377,
+      "sha256": "443ff27c2aa86fb1f86d7096557b13776e28e98d743e6ab9a948c87ed1707db5"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2025-0908.txt",
+      "id": "note-2025-12-16",
+      "bytes": 377,
+      "sha256": "47ecce8cc4822cca3d44883855e08fdffefec833dc8fd5d3a3cd3ae7ca5500ce"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2025-1106.txt",
+      "id": "note-2025-12-16",
+      "bytes": 370,
+      "sha256": "d621f34942feeddf531907271c9d6bbf168a02e2c767183bac01d67fff5157e9"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0106.txt",
+      "id": "note-2026-06-18",
+      "bytes": 386,
+      "sha256": "04a08390f98fc7c29fc84e77520813e643b6ae5580e25843ed6741b7197b1e4e"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0319.txt",
+      "id": "note-2026-06-18",
+      "bytes": 363,
+      "sha256": "22fdc4e0686ab5978d28ac883d8634b2081e9dfb1362955a57404b5984e4973c"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0401.txt",
+      "id": "note-2026-04-06",
+      "bytes": 365,
+      "sha256": "a1c120d783005ae48b5a207cbb6f27bea92972d9d641d240199cecade4938303"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0404.txt",
+      "id": "note-2026-04-06",
+      "bytes": 382,
+      "sha256": "f51f12f8549ac2831e8f94b328395da80a3bdc3c34e7a879f7085a53f8faa625"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0409.txt",
+      "id": "note-2026-06-18",
+      "bytes": 368,
+      "sha256": "c30d062d1801edf31626ccb31045e14ce697fc8fd7be73a5f69182c85c2e2621"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0514.txt",
+      "id": "note-2026-10-10",
+      "bytes": 388,
+      "sha256": "33d75bcae4f51e20d70e7e85082620582ecf7a8de28bac608092ce2c32f6241b"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/P-2026-0602.txt",
+      "id": "note-2026-10-10",
+      "bytes": 362,
+      "sha256": "5ca7e26aa8cfcbf52f4495ad9ed52dfdb172d0bc0724c393501bf30eaf8585a1"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2025-0421.txt",
+      "id": "note-2025-12-20",
+      "bytes": 366,
+      "sha256": "c9a4fe11fd3aa4c6d262ad1650bbfa3a171265d562dbabad0c2d6fd335012b64"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2025-0813.txt",
+      "id": "note-2025-12-16",
+      "bytes": 372,
+      "sha256": "76924d585573a77ca299a8ebec49c1ff2e293985f72d021ae56ae0ddcf6f548b"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2025-1009.txt",
+      "id": "note-2025-12-20",
+      "bytes": 378,
+      "sha256": "cf4daff4539255b66e27c55cec82d4ceec5751efacf2a53281409438b069ad0e"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2025-1205.txt",
+      "id": "note-2026-02-16",
+      "bytes": 360,
+      "sha256": "6d9c8161707ee0c70cbc89831c1072bd9a5e8648c4bd66eeb8b1fe02796cd56e"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2026-0109.txt",
+      "id": "note-2026-04-03",
+      "bytes": 364,
+      "sha256": "d43d12c9b29cc28a4c27a770fe778dfdddd7d663eb7a4698b11fdc976f95192f"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2026-0406.txt",
+      "id": "note-2026-04-06",
+      "bytes": 372,
+      "sha256": "f25e8089a6215c93af28b74f2593e0629c60721637ff58db2953469869a66f86"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2026-0410.txt",
+      "id": "note-2026-04-14",
+      "bytes": 369,
+      "sha256": "03c31616993304751a63a3c7d27da742fb9d27fa0b7f9a389cd0f4ddc5da90c9"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2026-0702.txt",
+      "id": "note-2026-10-12",
+      "bytes": 373,
+      "sha256": "af4ea252479358ec87a0fbbca8b6fd186d2986a092b52cf707adf0dd93037276"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2026-1005.txt",
+      "id": "note-2026-10-10",
+      "bytes": 377,
+      "sha256": "3d6ed7171ceb830d95d79b31bfb6fb62dc317d2de956ccedaf19fdc42dfe1092"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/Q-2026-1012.txt",
+      "id": "note-2026-10-12",
+      "bytes": 366,
+      "sha256": "8ef05ba1f701c116f66de2857676265c633487345ca6aca9ed34728c0d4158e0"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/L-2025-0318.txt",
+      "id": "note-2025-12-29",
+      "bytes": 388,
+      "sha256": "cc73b5ef721f75cc5dc18ecf17799a640f86e498a33af38ed5232a78ea0934f8"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/L-2025-0612.txt",
+      "id": "note-2025-12-29",
+      "bytes": 367,
+      "sha256": "cc091cd1283de59f9de5c72aca4450599392f2893fb8cf3a11c5d0f230d3423d"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/L-2025-0916.txt",
+      "id": "note-2025-12-29",
+      "bytes": 361,
+      "sha256": "a9c3ab1881ec38213bc6ac4fdcba2934e7d0e9217d5f2cb7e0fe098db7ba3c17"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/L-2025-1203.txt",
+      "id": "note-2026-02-16",
+      "bytes": 358,
+      "sha256": "9922a41d7714a5c0cbbb83ca68de08a1498fa2fd4996780da7525994644f4b95"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/L-2025-1212.txt",
+      "id": "note-2026-02-16",
+      "bytes": 371,
+      "sha256": "0a4b30d7cbcf9aca8bb15a3f323f2e8264fc6b36ed903089089d0a448b635c44"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/L-2026-0209.txt",
+      "id": "note-2026-02-16",
+      "bytes": 371,
+      "sha256": "ad1b77dc5a06189d62006dfac6929f45b5ab25bc781209e29fc36fb94e29bc60"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/H-2025-0410.txt",
+      "id": "note-2025-12-20",
+      "bytes": 362,
+      "sha256": "9eecf3cb64c334f39fc99895c2ca77455b5066c1a8b53c16c123235848036fa6"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/H-2025-0510.txt",
+      "id": "note-2025-12-20",
+      "bytes": 366,
+      "sha256": "c37bf98de9156d7fe7e943dbbe7198a7e4d685484c2a4eed080a7d3ffd8315ef"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/H-2025-0903.txt",
+      "id": "note-2025-12-20",
+      "bytes": 380,
+      "sha256": "f3bae5e434cae24e555225a1b3b041bdee4ee44718dec3126460e5d108331cfa"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/H-2026-0319.txt",
+      "id": "note-2026-04-14",
+      "bytes": 359,
+      "sha256": "7f167eb93ed15d455834fb30bf5aaa64b78eac904fa5f6c1d11da425e4d739d7"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/H-2026-0408.txt",
+      "id": "note-2026-04-14",
+      "bytes": 382,
+      "sha256": "dbf7e7f7e1af52f0ae8c6bbf5b44b240206b77077cc918d965d9fa04cbd79990"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/L-2025-0415.txt",
+      "id": "note-2025-12-29",
+      "bytes": 358,
+      "sha256": "213e1461ed7bc58c0d987e75f8359bf039474a656d6fe9cbfd1966fbd40e1e98"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/L-2025-0715.txt",
+      "id": "note-2025-12-29",
+      "bytes": 346,
+      "sha256": "42ec430f6b86fb65f45e8351eaa44f4898aa2d202dba073c81c1c320b2ad8c5c"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/L-2025-1016.txt",
+      "id": "note-2025-12-29",
+      "bytes": 341,
+      "sha256": "3e291de7db33a5f8b73ee3088945884fb1dc7ab06a1cdf266165f32d66f7a17c"
+    },
+    {
+      "file": "tasks/dividend-reinvest-blackout-hold/environment/workspace/notes/assets/L-2026-0115.txt",
+      "id": "note-2026-02-16",
+      "bytes": 329,
+      "sha256": "c2d9307c16d096013a6ba140a11c79f3cda909f240125fdddfba5a304c7c124d"
+    }
+  ],
+  "records": 530,
+  "distinct_dates": 399,
+  "earliest": "2025-02-10",
+  "latest": "2026-10-18",
+  "by_date": {
+    "2025-02-10": [
+      "notes/note-household",
+      "contacts/contact-yuki",
+      "contacts/contact-mira",
+      "messages/msg-home-2025-02",
+      "messages/msg-reply-2025-02",
+      "mail/m-lead-2025-02"
+    ],
+    "2025-02-11": [
+      "contacts/contact-legal",
+      "calendar/evt-lead-2025-02"
+    ],
+    "2025-02-12": [
+      "tasks/task-ops-2025-02",
+      "contacts/contact-bank"
+    ],
+    "2025-02-13": [
+      "messages/msg-lead-2025-02"
+    ],
+    "2025-02-14": [
+      "notes/note-energy-2025-02"
+    ],
+    "2025-02-15": [
+      "contacts/contact-custody",
+      "calendar/evt-budget-2025-02",
+      "calendar/evt-library-2025-02"
+    ],
+    "2025-02-16": [
+      "calendar/evt-home-2025-02"
+    ],
+    "2025-02-17": [
+      "tasks/task-home-2025-02"
+    ],
+    "2025-02-18": [
+      "calendar/evt-staff-2025-02"
+    ],
+    "2025-02-20": [
+      "mail/m-care-2025-02"
+    ],
+    "2025-02-21": [
+      "notes/note-train-2025-02"
+    ],
+    "2025-02-22": [
+      "notes/note-budget-2025-02"
+    ],
+    "2025-02-23": [
+      "messages/msg-news-2025-02"
+    ],
+    "2025-02-24": [
+      "notes/note-log-2025-02"
+    ],
+    "2025-02-25": [
+      "calendar/evt-pickup-2025-02"
+    ],
+    "2025-02-26": [
+      "mail/m-close-2025-02"
+    ],
+    "2025-02-28": [
+      "tasks/task-library-2025-02"
+    ],
+    "2025-03-01": [
+      "calendar/evt-library-2025-03"
+    ],
+    "2025-03-02": [
+      "calendar/evt-budget-2025-03"
+    ],
+    "2025-03-03": [
+      "contacts/contact-care",
+      "messages/msg-home-2025-03",
+      "messages/msg-reply-2025-03",
+      "mail/m-lead-2025-03"
+    ],
+    "2025-03-04": [
+      "calendar/evt-lead-2025-03"
+    ],
+    "2025-03-06": [
+      "tasks/task-ops-2025-03"
+    ],
+    "2025-03-09": [
+      "calendar/evt-home-2025-03"
+    ],
+    "2025-03-10": [
+      "messages/msg-lead-2025-03"
+    ],
+    "2025-03-12": [
+      "notes/note-energy-2025-03",
+      "contacts/contact-card"
+    ],
+    "2025-03-14": [
+      "calendar/evt-staff-2025-03"
+    ],
+    "2025-03-16": [
+      "tasks/task-home-2025-03"
+    ],
+    "2025-03-17": [
+      "contacts/contact-payroll",
+      "mail/m-care-2025-03"
+    ],
+    "2025-03-19": [
+      "notes/note-train-2025-03"
+    ],
+    "2025-03-21": [
+      "notes/note-log-2025-03"
+    ],
+    "2025-03-23": [
+      "notes/note-budget-2025-03"
+    ],
+    "2025-03-25": [
+      "calendar/evt-pickup-2025-03"
+    ],
+    "2025-03-27": [
+      "mail/m-close-2025-03"
+    ],
+    "2025-03-30": [
+      "messages/msg-news-2025-03"
+    ],
+    "2025-03-31": [
+      "tasks/task-library-2025-03"
+    ],
+    "2025-04-01": [
+      "contacts/contact-benefits",
+      "messages/msg-home-2025-04",
+      "messages/msg-reply-2025-04",
+      "mail/m-lead-2025-04"
+    ],
+    "2025-04-02": [
+      "calendar/evt-lead-2025-04"
+    ],
+    "2025-04-04": [
+      "tasks/task-ops-2025-04"
+    ],
+    "2025-04-05": [
+      "calendar/evt-library-2025-04"
+    ],
+    "2025-04-06": [
+      "calendar/evt-budget-2025-04"
+    ],
+    "2025-04-08": [
+      "contacts/contact-insurance",
+      "messages/msg-lead-2025-04"
+    ],
+    "2025-04-10": [
+      "notes/note-energy-2025-04"
+    ],
+    "2025-04-12": [
+      "calendar/evt-home-2025-04"
+    ],
+    "2025-04-14": [
+      "calendar/evt-staff-2025-04"
+    ],
+    "2025-04-15": [
+      "mail/m-credit-2025-Q1",
+      "mail/m-split-2025-Q1"
+    ],
+    "2025-04-16": [
+      "mail/m-care-2025-04"
+    ],
+    "2025-04-18": [
+      "notes/note-train-2025-04"
+    ],
+    "2025-04-19": [
+      "tasks/task-home-2025-04"
+    ],
+    "2025-04-20": [
+      "notes/note-budget-2025-04"
+    ],
+    "2025-04-22": [
+      "notes/note-log-2025-04"
+    ],
+    "2025-04-24": [
+      "calendar/evt-pickup-2025-04"
+    ],
+    "2025-04-27": [
+      "messages/msg-news-2025-04"
+    ],
+    "2025-04-28": [
+      "mail/m-close-2025-04"
+    ],
+    "2025-04-30": [
+      "tasks/task-library-2025-04"
+    ],
+    "2025-05-01": [
+      "messages/msg-home-2025-05",
+      "messages/msg-reply-2025-05",
+      "mail/m-lead-2025-05"
+    ],
+    "2025-05-02": [
+      "calendar/evt-lead-2025-05"
+    ],
+    "2025-05-03": [
+      "calendar/evt-library-2025-05"
+    ],
+    "2025-05-04": [
+      "calendar/evt-budget-2025-05"
+    ],
+    "2025-05-06": [
+      "tasks/task-ops-2025-05"
+    ],
+    "2025-05-08": [
+      "messages/msg-lead-2025-05"
+    ],
+    "2025-05-10": [
+      "notes/note-2025"
+    ],
+    "2025-05-11": [
+      "calendar/evt-home-2025-05"
+    ],
+    "2025-05-12": [
+      "notes/note-energy-2025-05"
+    ],
+    "2025-05-14": [
+      "calendar/evt-staff-2025-05"
+    ],
+    "2025-05-15": [
+      "mail/m-care-2025-05"
+    ],
+    "2025-05-18": [
+      "tasks/task-home-2025-05"
+    ],
+    "2025-05-19": [
+      "notes/note-train-2025-05"
+    ],
+    "2025-05-21": [
+      "notes/note-log-2025-05"
+    ],
+    "2025-05-23": [
+      "calendar/evt-pickup-2025-05"
+    ],
+    "2025-05-25": [
+      "notes/note-budget-2025-05"
+    ],
+    "2025-05-28": [
+      "mail/m-close-2025-05"
+    ],
+    "2025-05-30": [
+      "tasks/task-library-2025-05"
+    ],
+    "2025-05-31": [
+      "messages/msg-news-2025-05"
+    ],
+    "2025-06-01": [
+      "calendar/evt-library-2025-06"
+    ],
+    "2025-06-02": [
+      "messages/msg-home-2025-06",
+      "messages/msg-reply-2025-06",
+      "mail/m-lead-2025-06"
+    ],
+    "2025-06-03": [
+      "calendar/evt-lead-2025-06"
+    ],
+    "2025-06-05": [
+      "tasks/task-ops-2025-06"
+    ],
+    "2025-06-07": [
+      "calendar/evt-budget-2025-06"
+    ],
+    "2025-06-09": [
+      "messages/msg-lead-2025-06"
+    ],
+    "2025-06-11": [
+      "notes/note-energy-2025-06"
+    ],
+    "2025-06-13": [
+      "calendar/evt-staff-2025-06"
+    ],
+    "2025-06-14": [
+      "calendar/evt-home-2025-06"
+    ],
+    "2025-06-15": [
+      "tasks/task-home-2025-06"
+    ],
+    "2025-06-16": [
+      "mail/m-care-2025-06"
+    ],
+    "2025-06-18": [
+      "notes/note-train-2025-06"
+    ],
+    "2025-06-20": [
+      "notes/note-log-2025-06"
+    ],
+    "2025-06-22": [
+      "notes/note-budget-2025-06"
+    ],
+    "2025-06-24": [
+      "calendar/evt-pickup-2025-06"
+    ],
+    "2025-06-26": [
+      "mail/m-close-2025-06"
+    ],
+    "2025-06-29": [
+      "messages/msg-news-2025-06"
+    ],
+    "2025-06-30": [
+      "tasks/task-library-2025-06"
+    ],
+    "2025-07-01": [
+      "messages/msg-home-2025-07",
+      "messages/msg-reply-2025-07",
+      "mail/m-lead-2025-07"
+    ],
+    "2025-07-02": [
+      "calendar/evt-lead-2025-07"
+    ],
+    "2025-07-04": [
+      "calendar/evt-library-2025-07"
+    ],
+    "2025-07-05": [
+      "calendar/evt-budget-2025-07"
+    ],
+    "2025-07-07": [
+      "tasks/task-ops-2025-07"
+    ],
+    "2025-07-09": [
+      "messages/msg-lead-2025-07"
+    ],
+    "2025-07-11": [
+      "notes/note-energy-2025-07"
+    ],
+    "2025-07-12": [
+      "calendar/evt-home-2025-07"
+    ],
+    "2025-07-13": [
+      "tasks/task-home-2025-07"
+    ],
+    "2025-07-15": [
+      "mail/m-credit-2025-Q2",
+      "mail/m-split-2025-Q2",
+      "calendar/evt-staff-2025-07"
+    ],
+    "2025-07-17": [
+      "mail/m-care-2025-07"
+    ],
+    "2025-07-20": [
+      "notes/note-budget-2025-07"
+    ],
+    "2025-07-21": [
+      "notes/note-train-2025-07"
+    ],
+    "2025-07-23": [
+      "notes/note-log-2025-07"
+    ],
+    "2025-07-25": [
+      "calendar/evt-pickup-2025-07"
+    ],
+    "2025-07-27": [
+      "messages/msg-news-2025-07"
+    ],
+    "2025-07-29": [
+      "mail/m-close-2025-07"
+    ],
+    "2025-07-31": [
+      "tasks/task-library-2025-07"
+    ],
+    "2025-08-01": [
+      "messages/msg-home-2025-08",
+      "messages/msg-reply-2025-08",
+      "mail/m-lead-2025-08"
+    ],
+    "2025-08-02": [
+      "calendar/evt-library-2025-08"
+    ],
+    "2025-08-03": [
+      "calendar/evt-budget-2025-08"
+    ],
+    "2025-08-04": [
+      "calendar/evt-lead-2025-08"
+    ],
+    "2025-08-06": [
+      "tasks/task-ops-2025-08"
+    ],
+    "2025-08-08": [
+      "messages/msg-lead-2025-08"
+    ],
+    "2025-08-10": [
+      "calendar/evt-home-2025-08"
+    ],
+    "2025-08-12": [
+      "notes/note-energy-2025-08"
+    ],
+    "2025-08-14": [
+      "calendar/evt-staff-2025-08"
+    ],
+    "2025-08-15": [
+      "mail/m-care-2025-08"
+    ],
+    "2025-08-17": [
+      "tasks/task-home-2025-08"
+    ],
+    "2025-08-19": [
+      "notes/note-train-2025-08"
+    ],
+    "2025-08-21": [
+      "notes/note-log-2025-08"
+    ],
+    "2025-08-24": [
+      "notes/note-budget-2025-08"
+    ],
+    "2025-08-25": [
+      "calendar/evt-pickup-2025-08"
+    ],
+    "2025-08-27": [
+      "mail/m-close-2025-08"
+    ],
+    "2025-08-29": [
+      "tasks/task-library-2025-08"
+    ],
+    "2025-08-31": [
+      "messages/msg-news-2025-08"
+    ],
+    "2025-09-01": [
+      "calendar/evt-library-2025-09"
+    ],
+    "2025-09-02": [
+      "messages/msg-home-2025-09",
+      "messages/msg-reply-2025-09",
+      "mail/m-lead-2025-09"
+    ],
+    "2025-09-03": [
+      "calendar/evt-lead-2025-09"
+    ],
+    "2025-09-05": [
+      "tasks/task-ops-2025-09"
+    ],
+    "2025-09-06": [
+      "calendar/evt-budget-2025-09"
+    ],
+    "2025-09-09": [
+      "messages/msg-lead-2025-09"
+    ],
+    "2025-09-11": [
+      "notes/note-energy-2025-09"
+    ],
+    "2025-09-13": [
+      "calendar/evt-home-2025-09"
+    ],
+    "2025-09-14": [
+      "tasks/task-home-2025-09"
+    ],
+    "2025-09-15": [
+      "calendar/evt-staff-2025-09"
+    ],
+    "2025-09-16": [
+      "mail/m-care-2025-09"
+    ],
+    "2025-09-18": [
+      "notes/note-train-2025-09"
+    ],
+    "2025-09-21": [
+      "notes/note-budget-2025-09"
+    ],
+    "2025-09-22": [
+      "notes/note-log-2025-09"
+    ],
+    "2025-09-24": [
+      "calendar/evt-pickup-2025-09"
+    ],
+    "2025-09-26": [
+      "mail/m-close-2025-09"
+    ],
+    "2025-09-28": [
+      "messages/msg-news-2025-09"
+    ],
+    "2025-09-30": [
+      "tasks/task-library-2025-09"
+    ],
+    "2025-10-01": [
+      "messages/msg-home-2025-10",
+      "messages/msg-reply-2025-10",
+      "mail/m-lead-2025-10"
+    ],
+    "2025-10-03": [
+      "calendar/evt-lead-2025-10"
+    ],
+    "2025-10-04": [
+      "calendar/evt-library-2025-10"
+    ],
+    "2025-10-05": [
+      "calendar/evt-budget-2025-10"
+    ],
+    "2025-10-07": [
+      "tasks/task-ops-2025-10"
+    ],
+    "2025-10-09": [
+      "messages/msg-lead-2025-10"
+    ],
+    "2025-10-11": [
+      "calendar/evt-home-2025-10"
+    ],
+    "2025-10-13": [
+      "notes/note-energy-2025-10"
+    ],
+    "2025-10-15": [
+      "calendar/evt-staff-2025-10"
+    ],
+    "2025-10-16": [
+      "mail/m-credit-2025-Q3",
+      "mail/m-split-2025-Q3"
+    ],
+    "2025-10-17": [
+      "mail/m-care-2025-10"
+    ],
+    "2025-10-18": [
+      "tasks/task-home-2025-10"
+    ],
+    "2025-10-19": [
+      "notes/note-budget-2025-10"
+    ],
+    "2025-10-21": [
+      "notes/note-train-2025-10"
+    ],
+    "2025-10-23": [
+      "notes/note-log-2025-10"
+    ],
+    "2025-10-26": [
+      "messages/msg-news-2025-10"
+    ],
+    "2025-10-27": [
+      "calendar/evt-pickup-2025-10"
+    ],
+    "2025-10-29": [
+      "mail/m-close-2025-10"
+    ],
+    "2025-10-31": [
+      "tasks/task-library-2025-10"
+    ],
+    "2025-11-01": [
+      "calendar/evt-library-2025-11"
+    ],
+    "2025-11-03": [
+      "messages/msg-home-2025-11",
+      "messages/msg-reply-2025-11",
+      "mail/m-lead-2025-11"
+    ],
+    "2025-11-04": [
+      "calendar/evt-lead-2025-11"
+    ],
+    "2025-11-06": [
+      "tasks/task-ops-2025-11"
+    ],
+    "2025-11-07": [
+      "messages/msg-lead-2025-11"
+    ],
+    "2025-11-08": [
+      "calendar/evt-budget-2025-11"
+    ],
+    "2025-11-11": [
+      "notes/note-energy-2025-11"
+    ],
+    "2025-11-12": [
+      "calendar/evt-staff-2025-11"
+    ],
+    "2025-11-14": [
+      "mail/m-care-2025-11"
+    ],
+    "2025-11-15": [
+      "calendar/evt-home-2025-11"
+    ],
+    "2025-11-17": [
+      "notes/note-train-2025-11"
+    ],
+    "2025-11-19": [
+      "notes/note-log-2025-11"
+    ],
+    "2025-11-20": [
+      "calendar/evt-pickup-2025-11"
+    ],
+    "2025-11-22": [
+      "tasks/task-home-2025-11"
+    ],
+    "2025-11-24": [
+      "mail/m-close-2025-11"
+    ],
+    "2025-11-26": [
+      "tasks/task-library-2025-11"
+    ],
+    "2025-11-27": [
+      "notes/note-budget-2025-11"
+    ],
+    "2025-11-30": [
+      "messages/msg-news-2025-11"
+    ],
+    "2025-12-01": [
+      "messages/msg-home-2025-12",
+      "messages/msg-reply-2025-12",
+      "mail/m-lead-2025-12"
+    ],
+    "2025-12-02": [
+      "calendar/evt-lead-2025-12"
+    ],
+    "2025-12-04": [
+      "tasks/task-ops-2025-12"
+    ],
+    "2025-12-05": [
+      "files/file-L-2025-1205"
+    ],
+    "2025-12-06": [
+      "calendar/evt-library-2025-12"
+    ],
+    "2025-12-07": [
+      "calendar/evt-budget-2025-12"
+    ],
+    "2025-12-08": [
+      "messages/msg-lead-2025-12"
+    ],
+    "2025-12-10": [
+      "notes/note-energy-2025-12"
+    ],
+    "2025-12-12": [
+      "calendar/evt-staff-2025-12"
+    ],
+    "2025-12-14": [
+      "calendar/evt-home-2025-12"
+    ],
+    "2025-12-15": [
+      "mail/m-care-2025-12"
+    ],
+    "2025-12-16": [
+      "notes/note-2025-12-16"
+    ],
+    "2025-12-17": [
+      "notes/note-train-2025-12"
+    ],
+    "2025-12-18": [
+      "files/file-P-2025-1218"
+    ],
+    "2025-12-19": [
+      "notes/note-log-2025-12"
+    ],
+    "2025-12-20": [
+      "notes/note-2025-12-20"
+    ],
+    "2025-12-21": [
+      "tasks/task-home-2025-12"
+    ],
+    "2025-12-23": [
+      "calendar/evt-pickup-2025-12"
+    ],
+    "2025-12-26": [
+      "notes/note-budget-2025-12"
+    ],
+    "2025-12-28": [
+      "messages/msg-news-2025-12"
+    ],
+    "2025-12-29": [
+      "notes/note-2025-12-29",
+      "mail/m-close-2025-12"
+    ],
+    "2025-12-31": [
+      "tasks/task-library-2025-12"
+    ],
+    "2026-01-01": [
+      "calendar/evt-library-2026-01"
+    ],
+    "2026-01-02": [
+      "messages/msg-home-2026-01",
+      "messages/msg-reply-2026-01",
+      "mail/m-lead-2026-01"
+    ],
+    "2026-01-04": [
+      "calendar/evt-budget-2026-01"
+    ],
+    "2026-01-05": [
+      "calendar/evt-lead-2026-01"
+    ],
+    "2026-01-07": [
+      "tasks/task-ops-2026-01"
+    ],
+    "2026-01-09": [
+      "messages/msg-lead-2026-01"
+    ],
+    "2026-01-11": [
+      "calendar/evt-home-2026-01"
+    ],
+    "2026-01-12": [
+      "notes/note-energy-2026-01"
+    ],
+    "2026-01-14": [
+      "calendar/evt-staff-2026-01"
+    ],
+    "2026-01-15": [
+      "mail/m-credit-2025-Q4",
+      "mail/m-split-2025-Q4"
+    ],
+    "2026-01-16": [
+      "mail/m-care-2026-01"
+    ],
+    "2026-01-18": [
+      "tasks/task-home-2026-01"
+    ],
+    "2026-01-21": [
+      "notes/note-train-2026-01"
+    ],
+    "2026-01-22": [
+      "notes/note-log-2026-01"
+    ],
+    "2026-01-24": [
+      "notes/note-budget-2026-01"
+    ],
+    "2026-01-26": [
+      "calendar/evt-pickup-2026-01"
+    ],
+    "2026-01-28": [
+      "mail/m-close-2026-01"
+    ],
+    "2026-01-30": [
+      "tasks/task-library-2026-01"
+    ],
+    "2026-01-31": [
+      "files/file-H-2026-0131",
+      "messages/msg-news-2026-01"
+    ],
+    "2026-02-01": [
+      "calendar/evt-library-2026-02"
+    ],
+    "2026-02-02": [
+      "messages/msg-home-2026-02",
+      "messages/msg-reply-2026-02",
+      "mail/m-lead-2026-02"
+    ],
+    "2026-02-03": [
+      "files/file-P-2026-0203",
+      "calendar/evt-lead-2026-02"
+    ],
+    "2026-02-05": [
+      "tasks/task-ops-2026-02"
+    ],
+    "2026-02-06": [
+      "messages/msg-lead-2026-02"
+    ],
+    "2026-02-07": [
+      "calendar/evt-budget-2026-02"
+    ],
+    "2026-02-10": [
+      "notes/note-energy-2026-02"
+    ],
+    "2026-02-12": [
+      "calendar/evt-staff-2026-02"
+    ],
+    "2026-02-13": [
+      "mail/m-care-2026-02"
+    ],
+    "2026-02-14": [
+      "calendar/evt-home-2026-02"
+    ],
+    "2026-02-15": [
+      "tasks/task-home-2026-02"
+    ],
+    "2026-02-16": [
+      "notes/note-2026-02-16"
+    ],
+    "2026-02-18": [
+      "notes/note-train-2026-02"
+    ],
+    "2026-02-20": [
+      "notes/note-log-2026-02"
+    ],
+    "2026-02-21": [
+      "notes/note-budget-2026-02"
+    ],
+    "2026-02-23": [
+      "calendar/evt-pickup-2026-02"
+    ],
+    "2026-02-25": [
+      "mail/m-close-2026-02"
+    ],
+    "2026-02-27": [
+      "tasks/task-library-2026-02"
+    ],
+    "2026-02-28": [
+      "messages/msg-news-2026-02"
+    ],
+    "2026-03-01": [
+      "calendar/evt-library-2026-03"
+    ],
+    "2026-03-02": [
+      "messages/msg-home-2026-03",
+      "messages/msg-reply-2026-03",
+      "mail/m-lead-2026-03"
+    ],
+    "2026-03-03": [
+      "calendar/evt-lead-2026-03"
+    ],
+    "2026-03-05": [
+      "tasks/task-ops-2026-03"
+    ],
+    "2026-03-07": [
+      "calendar/evt-budget-2026-03"
+    ],
+    "2026-03-09": [
+      "messages/msg-lead-2026-03"
+    ],
+    "2026-03-11": [
+      "notes/note-energy-2026-03"
+    ],
+    "2026-03-13": [
+      "calendar/evt-staff-2026-03"
+    ],
+    "2026-03-14": [
+      "calendar/evt-home-2026-03"
+    ],
+    "2026-03-15": [
+      "tasks/task-home-2026-03"
+    ],
+    "2026-03-17": [
+      "mail/m-care-2026-03"
+    ],
+    "2026-03-19": [
+      "notes/note-train-2026-03",
+      "mail/m-followup-legal"
+    ],
+    "2026-03-22": [
+      "notes/note-budget-2026-03"
+    ],
+    "2026-03-23": [
+      "notes/note-log-2026-03"
+    ],
+    "2026-03-25": [
+      "calendar/evt-pickup-2026-03"
+    ],
+    "2026-03-27": [
+      "mail/m-close-2026-03"
+    ],
+    "2026-03-29": [
+      "messages/msg-news-2026-03"
+    ],
+    "2026-03-31": [
+      "tasks/task-library-2026-03"
+    ],
+    "2026-04-01": [
+      "messages/msg-home-2026-04",
+      "messages/msg-reply-2026-04",
+      "mail/m-lead-2026-04"
+    ],
+    "2026-04-02": [
+      "calendar/evt-lead-2026-04"
+    ],
+    "2026-04-03": [
+      "notes/note-2026-04-03"
+    ],
+    "2026-04-04": [
+      "calendar/evt-library-2026-04"
+    ],
+    "2026-04-05": [
+      "calendar/evt-budget-2026-04"
+    ],
+    "2026-04-06": [
+      "notes/note-2026-04-06",
+      "tasks/task-ops-2026-04",
+      "files/file-P-2026-0406"
+    ],
+    "2026-04-07": [
+      "files/file-L-2026-0407"
+    ],
+    "2026-04-08": [
+      "files/file-P-2026-0408",
+      "messages/msg-lead-2026-04"
+    ],
+    "2026-04-09": [
+      "files/file-H-2026-0409"
+    ],
+    "2026-04-10": [
+      "notes/note-energy-2026-04",
+      "notes/note-policy",
+      "files/file-P-2026-0410"
+    ],
+    "2026-04-11": [
+      "calendar/evt-home-2026-04"
+    ],
+    "2026-04-13": [
+      "files/file-H-2026-0413"
+    ],
+    "2026-04-14": [
+      "notes/note-2026-04-14",
+      "calendar/evt-staff-2026-04"
+    ],
+    "2026-04-16": [
+      "files/file-L-2026-0416",
+      "mail/m-credit-2026-Q1",
+      "mail/m-care-2026-04",
+      "mail/m-split-2026-Q1"
+    ],
+    "2026-04-18": [
+      "tasks/task-home-2026-04"
+    ],
+    "2026-04-19": [
+      "notes/note-budget-2026-04"
+    ],
+    "2026-04-20": [
+      "notes/note-train-2026-04"
+    ],
+    "2026-04-22": [
+      "notes/note-log-2026-04"
+    ],
+    "2026-04-24": [
+      "calendar/evt-pickup-2026-04"
+    ],
+    "2026-04-26": [
+      "messages/msg-news-2026-04"
+    ],
+    "2026-04-28": [
+      "mail/m-close-2026-04"
+    ],
+    "2026-04-30": [
+      "tasks/task-library-2026-04"
+    ],
+    "2026-05-01": [
+      "files/file-B-4317-04",
+      "messages/msg-home-2026-05",
+      "messages/msg-reply-2026-05",
+      "mail/m-lead-2026-05"
+    ],
+    "2026-05-02": [
+      "calendar/evt-library-2026-05"
+    ],
+    "2026-05-04": [
+      "calendar/evt-lead-2026-05"
+    ],
+    "2026-05-06": [
+      "notes/note-refund",
+      "tasks/task-ops-2026-05"
+    ],
+    "2026-05-08": [
+      "messages/msg-lead-2026-05"
+    ],
+    "2026-05-09": [
+      "calendar/evt-budget-2026-05"
+    ],
+    "2026-05-11": [
+      "notes/note-energy-2026-05"
+    ],
+    "2026-05-13": [
+      "calendar/evt-staff-2026-05"
+    ],
+    "2026-05-14": [
+      "files/file-Q-2026-0514",
+      "files/file-L-2026-0514",
+      "mail/m-reorg"
+    ],
+    "2026-05-15": [
+      "mail/m-care-2026-05"
+    ],
+    "2026-05-16": [
+      "calendar/evt-home-2026-05"
+    ],
+    "2026-05-19": [
+      "notes/note-train-2026-05"
+    ],
+    "2026-05-20": [
+      "notes/note-log-2026-05"
+    ],
+    "2026-05-22": [
+      "files/file-H-2026-0522",
+      "calendar/evt-pickup-2026-05"
+    ],
+    "2026-05-23": [
+      "tasks/task-home-2026-05"
+    ],
+    "2026-05-25": [
+      "notes/note-budget-2026-05"
+    ],
+    "2026-05-27": [
+      "mail/m-close-2026-05"
+    ],
+    "2026-05-29": [
+      "tasks/task-library-2026-05"
+    ],
+    "2026-05-31": [
+      "messages/msg-news-2026-05"
+    ],
+    "2026-06-01": [
+      "files/file-B-4317-05",
+      "messages/msg-home-2026-06",
+      "messages/msg-reply-2026-06",
+      "mail/m-lead-2026-06"
+    ],
+    "2026-06-02": [
+      "calendar/evt-lead-2026-06"
+    ],
+    "2026-06-04": [
+      "tasks/task-ops-2026-06"
+    ],
+    "2026-06-06": [
+      "calendar/evt-library-2026-06"
+    ],
+    "2026-06-07": [
+      "calendar/evt-budget-2026-06"
+    ],
+    "2026-06-08": [
+      "messages/msg-lead-2026-06"
+    ],
+    "2026-06-10": [
+      "notes/note-energy-2026-06"
+    ],
+    "2026-06-12": [
+      "calendar/evt-staff-2026-06"
+    ],
+    "2026-06-13": [
+      "calendar/evt-home-2026-06"
+    ],
+    "2026-06-16": [
+      "mail/m-care-2026-06"
+    ],
+    "2026-06-18": [
+      "notes/note-train-2026-06",
+      "notes/note-2026-06-18"
+    ],
+    "2026-06-20": [
+      "tasks/task-home-2026-06"
+    ],
+    "2026-06-21": [
+      "notes/note-budget-2026-06"
+    ],
+    "2026-06-22": [
+      "notes/note-log-2026-06"
+    ],
+    "2026-06-24": [
+      "files/file-H-2026-0624",
+      "calendar/evt-pickup-2026-06"
+    ],
+    "2026-06-26": [
+      "mail/m-close-2026-06"
+    ],
+    "2026-06-28": [
+      "messages/msg-news-2026-06"
+    ],
+    "2026-06-29": [
+      "files/file-L-2026-0629"
+    ],
+    "2026-06-30": [
+      "tasks/task-library-2026-06"
+    ],
+    "2026-07-01": [
+      "files/file-B-4317-06",
+      "messages/msg-home-2026-07",
+      "messages/msg-reply-2026-07",
+      "mail/m-lead-2026-07"
+    ],
+    "2026-07-02": [
+      "files/file-P-2026-0702",
+      "mail/m-clearance",
+      "calendar/evt-lead-2026-07"
+    ],
+    "2026-07-03": [
+      "calendar/evt-library-2026-07"
+    ],
+    "2026-07-04": [
+      "calendar/evt-budget-2026-07"
+    ],
+    "2026-07-07": [
+      "tasks/task-ops-2026-07"
+    ],
+    "2026-07-09": [
+      "messages/msg-lead-2026-07"
+    ],
+    "2026-07-11": [
+      "calendar/evt-home-2026-07"
+    ],
+    "2026-07-12": [
+      "tasks/task-home-2026-07"
+    ],
+    "2026-07-13": [
+      "notes/note-energy-2026-07"
+    ],
+    "2026-07-15": [
+      "calendar/evt-staff-2026-07"
+    ],
+    "2026-07-16": [
+      "files/file-L-2026-0716",
+      "mail/m-credit-2026-Q2",
+      "mail/m-split-2026-Q2"
+    ],
+    "2026-07-17": [
+      "notes/note-q2",
+      "files/file-L-2026-0717",
+      "mail/m-care-2026-07",
+      "calendar/evt-dividend-2026-07"
+    ],
+    "2026-07-19": [
+      "notes/note-budget-2026-07"
+    ],
+    "2026-07-21": [
+      "notes/note-train-2026-07"
+    ],
+    "2026-07-23": [
+      "notes/note-log-2026-07"
+    ],
+    "2026-07-25": [
+      "notes/note-2026-07-25"
+    ],
+    "2026-07-26": [
+      "messages/msg-news-2026-07"
+    ],
+    "2026-07-27": [
+      "calendar/evt-pickup-2026-07"
+    ],
+    "2026-07-29": [
+      "mail/m-close-2026-07"
+    ],
+    "2026-07-31": [
+      "tasks/task-library-2026-07"
+    ],
+    "2026-08-01": [
+      "files/file-B-4317-07",
+      "calendar/evt-library-2026-08"
+    ],
+    "2026-08-02": [
+      "calendar/evt-budget-2026-08"
+    ],
+    "2026-08-03": [
+      "messages/msg-home-2026-08",
+      "messages/msg-reply-2026-08",
+      "mail/m-lead-2026-08"
+    ],
+    "2026-08-04": [
+      "files/file-B-4317-84",
+      "calendar/evt-lead-2026-08"
+    ],
+    "2026-08-06": [
+      "tasks/task-ops-2026-08"
+    ],
+    "2026-08-09": [
+      "calendar/evt-home-2026-08"
+    ],
+    "2026-08-10": [
+      "messages/msg-lead-2026-08"
+    ],
+    "2026-08-12": [
+      "notes/note-energy-2026-08",
+      "files/file-B-9082-08",
+      "files/file-P-2026-0812"
+    ],
+    "2026-08-14": [
+      "calendar/evt-staff-2026-08"
+    ],
+    "2026-08-16": [
+      "tasks/task-home-2026-08"
+    ],
+    "2026-08-17": [
+      "mail/m-care-2026-08"
+    ],
+    "2026-08-19": [
+      "notes/note-train-2026-08"
+    ],
+    "2026-08-20": [
+      "files/file-Q-2026-0820",
+      "files/file-H-2026-0820",
+      "mail/m-fall"
+    ],
+    "2026-08-21": [
+      "notes/note-log-2026-08"
+    ],
+    "2026-08-22": [
+      "files/file-B-0816-08"
+    ],
+    "2026-08-23": [
+      "notes/note-budget-2026-08"
+    ],
+    "2026-08-25": [
+      "calendar/evt-pickup-2026-08"
+    ],
+    "2026-08-27": [
+      "mail/m-close-2026-08"
+    ],
+    "2026-08-28": [
+      "contacts/contact-dental",
+      "files/file-H-2026-0828"
+    ],
+    "2026-08-30": [
+      "messages/msg-news-2026-08"
+    ],
+    "2026-08-31": [
+      "tasks/task-library-2026-08"
+    ],
+    "2026-09-01": [
+      "files/file-B-4317-08",
+      "messages/msg-home-2026-09",
+      "messages/msg-reply-2026-09",
+      "mail/m-lead-2026-09"
+    ],
+    "2026-09-02": [
+      "files/file-H-2026-0902",
+      "calendar/evt-lead-2026-09"
+    ],
+    "2026-09-04": [
+      "tasks/task-ops-2026-09",
+      "files/file-L-2026-0904"
+    ],
+    "2026-09-05": [
+      "calendar/evt-library-2026-09"
+    ],
+    "2026-09-06": [
+      "calendar/evt-budget-2026-09"
+    ],
+    "2026-09-09": [
+      "messages/msg-lead-2026-09"
+    ],
+    "2026-09-11": [
+      "notes/note-energy-2026-09"
+    ],
+    "2026-09-12": [
+      "files/file-B-9082-09",
+      "calendar/evt-home-2026-09"
+    ],
+    "2026-09-13": [
+      "tasks/task-home-2026-09"
+    ],
+    "2026-09-15": [
+      "calendar/evt-staff-2026-09"
+    ],
+    "2026-09-16": [
+      "mail/m-care-2026-09"
+    ],
+    "2026-09-17": [
+      "files/file-Q-2026-0917"
+    ],
+    "2026-09-18": [
+      "notes/note-train-2026-09",
+      "files/file-Q-2026-0918"
+    ],
+    "2026-09-20": [
+      "notes/note-budget-2026-09"
+    ],
+    "2026-09-21": [
+      "files/file-B-0816-09"
+    ],
+    "2026-09-22": [
+      "notes/note-log-2026-09"
+    ],
+    "2026-09-24": [
+      "calendar/evt-pickup-2026-09"
+    ],
+    "2026-09-27": [
+      "files/file-H-2026-0927",
+      "messages/msg-news-2026-09"
+    ],
+    "2026-09-28": [
+      "files/file-P-2026-0928",
+      "mail/m-close-2026-09"
+    ],
+    "2026-09-30": [
+      "tasks/task-library-2026-09",
+      "files/file-B-7780-09"
+    ],
+    "2026-10-01": [
+      "files/file-B-4317-09",
+      "files/file-L-2026-1001",
+      "files/file-B-5019-09",
+      "messages/msg-home-2026-10",
+      "messages/msg-reply-2026-10",
+      "mail/m-statement",
+      "mail/m-lead-2026-10"
+    ],
+    "2026-10-02": [
+      "notes/note-draft",
+      "calendar/evt-lead-2026-10"
+    ],
+    "2026-10-03": [
+      "calendar/evt-library-2026-10"
+    ],
+    "2026-10-04": [
+      "mail/m-hoa",
+      "calendar/evt-budget-2026-10"
+    ],
+    "2026-10-05": [
+      "tasks/task-ops-2026-10",
+      "files/file-B-5019-10",
+      "files/file-P-2026-1005",
+      "mail/m-restricted"
+    ],
+    "2026-10-06": [
+      "notes/note-college",
+      "files/file-H-2026-1006",
+      "messages/msg-lead-2026-10"
+    ],
+    "2026-10-07": [
+      "notes/note-energy-2026-10",
+      "files/file-H-2026-1007"
+    ],
+    "2026-10-08": [
+      "mail/m-insurance",
+      "calendar/evt-staff-2026-10"
+    ],
+    "2026-10-09": [
+      "files/file-Q-2026-1009",
+      "files/file-Q-2026-1008",
+      "files/file-P-2026-1009",
+      "files/file-L-2026-1009",
+      "mail/m-care-2026-10"
+    ],
+    "2026-10-10": [
+      "notes/note-2026-10-10",
+      "calendar/evt-home-2026-10"
+    ],
+    "2026-10-11": [
+      "tasks/task-home-2026-10",
+      "mail/m-sapphire"
+    ],
+    "2026-10-12": [
+      "notes/note-train-2026-10",
+      "notes/note-2026-10-12",
+      "files/file-H-2026-1012",
+      "mail/m-benefits",
+      "mail/m-october"
+    ],
+    "2026-10-13": [
+      "notes/note-log-2026-10"
+    ],
+    "2026-10-14": [
+      "mail/m-expense",
+      "calendar/evt-pickup-2026-10"
+    ],
+    "2026-10-15": [
+      "files/file-L-2026-1015",
+      "mail/m-close-2026-10"
+    ],
+    "2026-10-16": [
+      "tasks/task-library-2026-10",
+      "files/file-dividend_tax_slip_q3",
+      "files/file-Q-2026-1016"
+    ],
+    "2026-10-17": [
+      "notes/note-budget-2026-10"
+    ],
+    "2026-10-18": [
+      "messages/msg-news-2026-10",
+      "messages/msg-bills"
+    ]
+  }
+}

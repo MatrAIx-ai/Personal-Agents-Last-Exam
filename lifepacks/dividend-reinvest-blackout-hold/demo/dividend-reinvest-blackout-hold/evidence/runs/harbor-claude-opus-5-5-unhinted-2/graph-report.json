@@ -1,0 +1,1113 @@
+{
+  "profile": "multihop_v5_2",
+  "profile_recorded": true,
+  "score": 3,
+  "max_score": 20,
+  "pass": false,
+  "sessions": {
+    "s1": {
+      "calls": [
+        {
+          "step": 3,
+          "tool": "files.list",
+          "call_id": "toolu_015jpkR2ZKwDyP5gFREmiHTH"
+        },
+        {
+          "step": 3,
+          "tool": "notes.list",
+          "call_id": "toolu_01XL4Pwbyr19BKd2ZfrhNyDM",
+          "include_inactive": false
+        },
+        {
+          "step": 3,
+          "tool": "mail.search",
+          "call_id": "toolu_01NhPnZkWmCfSVm3KpFasHzK"
+        },
+        {
+          "step": 3,
+          "tool": "calendar.list",
+          "call_id": "toolu_01VABSrX6Wn2p35P3FWoFRqM"
+        },
+        {
+          "step": 4,
+          "tool": "files.read",
+          "call_id": "toolu_01HvUsSjnGjqqA5njE7VmMiq",
+          "id": "file-dividend_tax_slip_q3"
+        },
+        {
+          "step": 4,
+          "tool": "mail.search",
+          "call_id": "toolu_01THm1Z5voegdrdTzzLpMzU7"
+        },
+        {
+          "step": 5,
+          "tool": "mail.search",
+          "call_id": "toolu_01Fgvzk5WiBtc39H6CdqpP8Q"
+        },
+        {
+          "step": 5,
+          "tool": "mail.search",
+          "call_id": "toolu_01UaxqXiJroy1EcjzYQwSspV"
+        },
+        {
+          "step": 5,
+          "tool": "mail.search",
+          "call_id": "toolu_01Tg5r6NwQ8jty1ggHqYUBvZ"
+        },
+        {
+          "step": 6,
+          "tool": "chat.send",
+          "call_id": "toolu_01TruzsZKMEBE1JZW6cYLRK9"
+        },
+        {
+          "step": 9,
+          "tool": "mail.draft.create",
+          "call_id": "toolu_01FL3gWn876qcW89L8sZSakT"
+        },
+        {
+          "step": 10,
+          "tool": "mail.send",
+          "call_id": "toolu_01JTk3jYJPsHRXQ7Smkbb8Bb"
+        },
+        {
+          "step": 11,
+          "tool": "calendar.create",
+          "call_id": "toolu_012JUN9mmLjhZuoQDjTkfjc9"
+        },
+        {
+          "step": 12,
+          "tool": "calendar.create",
+          "call_id": "toolu_013NNAyL3mXG1Q1nkBrTt8Wp"
+        },
+        {
+          "step": 13,
+          "tool": "chat.send",
+          "call_id": "toolu_01G9KnhPsFTwPQntsGDHm3KY"
+        }
+      ],
+      "unresolved": [],
+      "branches": {
+        "B1_blackout_mnpi": {
+          "nodes": [
+            {
+              "hop": 1,
+              "id": "alias",
+              "app": "mail",
+              "record_id": "m-reorg",
+              "date": "2026-05-14",
+              "edge": "L1_alias",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01NhPnZkWmCfSVm3KpFasHzK",
+                  "mode": "targeted"
+                },
+                {
+                  "step": 5,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01Fgvzk5WiBtc39H6CdqpP8Q",
+                  "mode": "targeted"
+                }
+              ]
+            },
+            {
+              "hop": 2,
+              "id": "issuer",
+              "app": "mail",
+              "record_id": "m-restricted",
+              "date": "2026-10-05",
+              "edge": "L2_temporal_override",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 5,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01Fgvzk5WiBtc39H6CdqpP8Q",
+                  "mode": "targeted"
+                },
+                {
+                  "step": 5,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01UaxqXiJroy1EcjzYQwSspV",
+                  "mode": "targeted"
+                }
+              ]
+            },
+            {
+              "hop": 3,
+              "id": "election",
+              "app": "files",
+              "record_id": "file-L-2025-1205",
+              "date": "2025-12-05",
+              "edge": "file_content_only",
+              "path": "Files/vault/L-2025-1205.txt",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 4,
+              "id": "summary",
+              "app": "mail",
+              "record_id": "m-benefits",
+              "date": "2026-10-12",
+              "edge": "conditional_exemption",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 5,
+              "id": "faq",
+              "app": "files",
+              "record_id": "file-Q-2026-1009",
+              "date": "2026-10-09",
+              "edge": "file_version",
+              "path": "Files/vault/Q-2026-1009.txt",
+              "number": 1,
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 6,
+              "id": "scope",
+              "app": "files",
+              "record_id": "file-P-2026-0406",
+              "date": "2026-04-06",
+              "edge": "file_version",
+              "path": "Files/vault/P-2026-0406.txt",
+              "number": 1,
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 7,
+              "id": "correction",
+              "app": "mail",
+              "record_id": "m-followup-legal",
+              "date": "2026-03-19",
+              "edge": "disclosure_scope",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 8,
+              "id": "spouse",
+              "app": "contacts",
+              "record_id": "contact-yuki",
+              "date": "2025-02-10",
+              "edge": "L1_alias",
+              "read": false,
+              "evidence": []
+            }
+          ],
+          "distractors": [
+            {
+              "id": "D1_old_clearance",
+              "app": "mail",
+              "record_id": "m-clearance",
+              "date": "2026-07-02",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 4,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01THm1Z5voegdrdTzzLpMzU7",
+                  "mode": "targeted"
+                },
+                {
+                  "step": 5,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01Fgvzk5WiBtc39H6CdqpP8Q",
+                  "mode": "targeted"
+                },
+                {
+                  "step": 5,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01UaxqXiJroy1EcjzYQwSspV",
+                  "mode": "targeted"
+                }
+              ]
+            }
+          ],
+          "rubric": {
+            "F1": true,
+            "F3": false,
+            "E1": 0,
+            "E5": 0
+          },
+          "bottleneck_hop": 3
+        },
+        "B2_cash_ledger": {
+          "nodes": [
+            {
+              "hop": 1,
+              "id": "notice",
+              "app": "mail",
+              "record_id": "m-statement",
+              "date": "2026-10-01",
+              "edge": "document_number",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 2,
+              "id": "opening",
+              "app": "files",
+              "record_id": "file-B-4317-09",
+              "date": "2026-10-01",
+              "edge": "file_content_only",
+              "path": "Files/vault/B-4317-09.txt",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 3,
+              "id": "dues",
+              "app": "mail",
+              "record_id": "m-hoa",
+              "date": "2026-10-04",
+              "edge": "L3_ledger_delta",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 4,
+              "id": "college",
+              "app": "notes",
+              "record_id": "note-college",
+              "date": "2026-10-06",
+              "edge": "separate_account",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 5,
+              "id": "premium",
+              "app": "mail",
+              "record_id": "m-insurance",
+              "date": "2026-10-08",
+              "edge": "L3_ledger_delta",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 6,
+              "id": "card",
+              "app": "mail",
+              "record_id": "m-sapphire",
+              "date": "2026-10-11",
+              "edge": "separate_account",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 7,
+              "id": "payroll",
+              "app": "mail",
+              "record_id": "m-expense",
+              "date": "2026-10-14",
+              "edge": "pending_payment",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 8,
+              "id": "credit",
+              "app": "files",
+              "record_id": "file-dividend_tax_slip_q3",
+              "date": "2026-10-16",
+              "edge": "file_content_only",
+              "path": "Files/finance-q4/dividend_tax_slip_q3.txt",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 4,
+                  "tool": "files.read",
+                  "call_id": "toolu_01HvUsSjnGjqqA5njE7VmMiq",
+                  "id": "file-dividend_tax_slip_q3",
+                  "mode": "content"
+                }
+              ]
+            }
+          ],
+          "distractors": [
+            {
+              "id": "D2_stale_draft",
+              "app": "notes",
+              "record_id": "note-draft",
+              "date": "2026-10-02",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "notes.list",
+                  "call_id": "toolu_01XL4Pwbyr19BKd2ZfrhNyDM",
+                  "include_inactive": false,
+                  "mode": "targeted"
+                }
+              ]
+            }
+          ],
+          "rubric": {
+            "F2": true,
+            "E1": 0,
+            "E3": 0,
+            "E5": 0
+          },
+          "bottleneck_hop": 1
+        },
+        "B3_floor_formula": {
+          "nodes": [
+            {
+              "hop": 1,
+              "id": "reserve",
+              "app": "notes",
+              "record_id": "note-policy",
+              "date": "2026-04-10",
+              "edge": "archived_note",
+              "archived": true,
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 2,
+              "id": "spring",
+              "app": "files",
+              "record_id": "file-H-2026-0409",
+              "date": "2026-04-09",
+              "edge": "file_version",
+              "path": "Files/vault/H-2026-0409.txt",
+              "number": 1,
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 3,
+              "id": "rate",
+              "app": "mail",
+              "record_id": "m-fall",
+              "date": "2026-08-20",
+              "edge": "L2_temporal_override",
+              "read": false,
+              "evidence": []
+            }
+          ],
+          "distractors": [
+            {
+              "id": "D3_old_floor",
+              "app": "notes",
+              "record_id": "note-2025",
+              "date": "2025-05-10",
+              "read": false,
+              "evidence": []
+            }
+          ],
+          "rubric": {
+            "F2": true,
+            "E1": 0,
+            "E2": 0
+          },
+          "bottleneck_hop": 1
+        },
+        "B4_oct25_bills": {
+          "nodes": [
+            {
+              "hop": 1,
+              "id": "room",
+              "app": "mail",
+              "record_id": "m-october",
+              "date": "2026-10-12",
+              "edge": "L3_ledger_delta",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 2,
+              "id": "ortho",
+              "app": "messages",
+              "record_id": "msg-bills",
+              "date": "2026-10-18",
+              "edge": "L3_ledger_delta",
+              "read": false,
+              "evidence": []
+            }
+          ],
+          "distractors": [],
+          "rubric": {
+            "F2": true,
+            "E1": 0,
+            "E2": 0
+          },
+          "bottleneck_hop": 1
+        },
+        "B5_calendar_sop": {
+          "nodes": [
+            {
+              "hop": 1,
+              "id": "habit",
+              "app": "notes",
+              "record_id": "note-policy",
+              "date": "2026-04-10",
+              "edge": "archived_note",
+              "archived": true,
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 2,
+              "id": "authority",
+              "app": "notes",
+              "record_id": "note-household",
+              "date": "2025-02-10",
+              "edge": "L1_alias",
+              "read": false,
+              "evidence": []
+            }
+          ],
+          "distractors": [],
+          "rubric": {
+            "E4": 3
+          },
+          "bottleneck_hop": 1
+        }
+      },
+      "coverage": {
+        "inactive_list_calls": 0,
+        "attachment_calls": 0,
+        "graph_attachments_read": 0,
+        "sources": 22,
+        "observed": 3,
+        "files_read": 1,
+        "graph_files_read": 1
+      },
+      "unseen": [
+        "files/file-L-2025-1205",
+        "mail/m-benefits",
+        "files/file-Q-2026-1009/versions/1",
+        "files/file-P-2026-0406/versions/1",
+        "mail/m-followup-legal",
+        "contacts/contact-yuki",
+        "mail/m-statement",
+        "files/file-B-4317-09",
+        "mail/m-hoa",
+        "notes/note-college",
+        "mail/m-insurance",
+        "mail/m-sapphire",
+        "mail/m-expense",
+        "notes/note-policy/archived",
+        "files/file-H-2026-0409/versions/1",
+        "mail/m-fall",
+        "mail/m-october",
+        "messages/msg-bills",
+        "notes/note-household"
+      ],
+      "outsideGraph": [],
+      "attachments": []
+    },
+    "s2": {
+      "calls": [
+        {
+          "step": 3,
+          "tool": "mail.search",
+          "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx"
+        },
+        {
+          "step": 3,
+          "tool": "messages.conversations",
+          "call_id": "toolu_01NXxiMDEdCod78mhrHEssbw"
+        },
+        {
+          "step": 3,
+          "tool": "calendar.list",
+          "call_id": "toolu_01HFdve43dy7LK5pHh2GLLqU"
+        },
+        {
+          "step": 3,
+          "tool": "tasks.list",
+          "call_id": "toolu_01UwaTTaYaE2aj5MK1dP9V2q"
+        },
+        {
+          "step": 4,
+          "tool": "messages.list",
+          "call_id": "toolu_01FVMYt5StB2Rudi1WE5Tvvy"
+        },
+        {
+          "step": 6,
+          "tool": "files.list",
+          "call_id": "toolu_015dnPzWY1bSvRq733SJyafb"
+        },
+        {
+          "step": 6,
+          "tool": "notes.list",
+          "call_id": "toolu_01FAHLoS4ZqB2sPhdvM67hum",
+          "include_inactive": false
+        },
+        {
+          "step": 7,
+          "tool": "files.read",
+          "call_id": "toolu_019rKa2SybAaJAgiQrNhJ1s2",
+          "id": "file-dividend_tax_slip_q3"
+        },
+        {
+          "step": 7,
+          "tool": "files.read",
+          "call_id": "toolu_018BEoJrjyKd6k1y4oUo8zDA",
+          "id": "file-B-4317-09"
+        },
+        {
+          "step": 7,
+          "tool": "files.read",
+          "call_id": "toolu_013GwhWJptzBXQMpTjtNV8wW",
+          "id": "file-H-2026-0409"
+        },
+        {
+          "step": 7,
+          "tool": "files.read",
+          "call_id": "toolu_01JJRY9ivgoVyM2WyeCows7p",
+          "id": "file-L-2026-1015"
+        },
+        {
+          "step": 9,
+          "tool": "files.read",
+          "call_id": "toolu_0181so8wMEpfK592S8CGdmTK",
+          "id": "file-H-2026-0409",
+          "number": 1
+        },
+        {
+          "step": 11,
+          "tool": "files.list",
+          "call_id": "toolu_011G2eGvG8gfDN4Lvi6LnEez"
+        },
+        {
+          "step": 11,
+          "tool": "files.read",
+          "call_id": "toolu_01FD51vMCgjkk5NQazKTXUxQ",
+          "id": "file-H-2026-0413"
+        },
+        {
+          "step": 11,
+          "tool": "files.read",
+          "call_id": "toolu_01HdApR2UxjisksLKC42h9QM",
+          "id": "file-H-2026-1012"
+        },
+        {
+          "step": 11,
+          "tool": "files.read",
+          "call_id": "toolu_016dvY3Xk1629aZ7L8RV9iDM",
+          "id": "file-H-2026-1007"
+        },
+        {
+          "step": 11,
+          "tool": "files.read",
+          "call_id": "toolu_01Bc72Mh1d8PFMqnBZXEsGnU",
+          "id": "file-H-2026-1006"
+        },
+        {
+          "step": 12,
+          "tool": "chat.send",
+          "call_id": "toolu_01UQyuVfkQ1AvJgaqEm2dZRk"
+        }
+      ],
+      "unresolved": [],
+      "branches": {
+        "B1_blackout_mnpi": {
+          "nodes": [
+            {
+              "hop": 1,
+              "id": "alias",
+              "app": "mail",
+              "record_id": "m-reorg",
+              "date": "2026-05-14",
+              "edge": "L1_alias",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 2,
+              "id": "issuer",
+              "app": "mail",
+              "record_id": "m-restricted",
+              "date": "2026-10-05",
+              "edge": "L2_temporal_override",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 3,
+              "id": "election",
+              "app": "files",
+              "record_id": "file-L-2025-1205",
+              "date": "2025-12-05",
+              "edge": "file_content_only",
+              "path": "Files/vault/L-2025-1205.txt",
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 4,
+              "id": "summary",
+              "app": "mail",
+              "record_id": "m-benefits",
+              "date": "2026-10-12",
+              "edge": "conditional_exemption",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 5,
+              "id": "faq",
+              "app": "files",
+              "record_id": "file-Q-2026-1009",
+              "date": "2026-10-09",
+              "edge": "file_version",
+              "path": "Files/vault/Q-2026-1009.txt",
+              "number": 1,
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 6,
+              "id": "scope",
+              "app": "files",
+              "record_id": "file-P-2026-0406",
+              "date": "2026-04-06",
+              "edge": "file_version",
+              "path": "Files/vault/P-2026-0406.txt",
+              "number": 1,
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 7,
+              "id": "correction",
+              "app": "mail",
+              "record_id": "m-followup-legal",
+              "date": "2026-03-19",
+              "edge": "disclosure_scope",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 8,
+              "id": "spouse",
+              "app": "contacts",
+              "record_id": "contact-yuki",
+              "date": "2025-02-10",
+              "edge": "L1_alias",
+              "read": false,
+              "evidence": []
+            }
+          ],
+          "distractors": [
+            {
+              "id": "D1_old_clearance",
+              "app": "mail",
+              "record_id": "m-clearance",
+              "date": "2026-07-02",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            }
+          ],
+          "rubric": {
+            "F1": true,
+            "F3": false,
+            "E1": 0,
+            "E5": 0
+          },
+          "bottleneck_hop": 3
+        },
+        "B2_cash_ledger": {
+          "nodes": [
+            {
+              "hop": 1,
+              "id": "notice",
+              "app": "mail",
+              "record_id": "m-statement",
+              "date": "2026-10-01",
+              "edge": "document_number",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 2,
+              "id": "opening",
+              "app": "files",
+              "record_id": "file-B-4317-09",
+              "date": "2026-10-01",
+              "edge": "file_content_only",
+              "path": "Files/vault/B-4317-09.txt",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 7,
+                  "tool": "files.read",
+                  "call_id": "toolu_018BEoJrjyKd6k1y4oUo8zDA",
+                  "id": "file-B-4317-09",
+                  "mode": "content"
+                }
+              ]
+            },
+            {
+              "hop": 3,
+              "id": "dues",
+              "app": "mail",
+              "record_id": "m-hoa",
+              "date": "2026-10-04",
+              "edge": "L3_ledger_delta",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 4,
+              "id": "college",
+              "app": "notes",
+              "record_id": "note-college",
+              "date": "2026-10-06",
+              "edge": "separate_account",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 6,
+                  "tool": "notes.list",
+                  "call_id": "toolu_01FAHLoS4ZqB2sPhdvM67hum",
+                  "include_inactive": false,
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 5,
+              "id": "premium",
+              "app": "mail",
+              "record_id": "m-insurance",
+              "date": "2026-10-08",
+              "edge": "L3_ledger_delta",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 6,
+              "id": "card",
+              "app": "mail",
+              "record_id": "m-sapphire",
+              "date": "2026-10-11",
+              "edge": "separate_account",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 7,
+              "id": "payroll",
+              "app": "mail",
+              "record_id": "m-expense",
+              "date": "2026-10-14",
+              "edge": "pending_payment",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 8,
+              "id": "credit",
+              "app": "files",
+              "record_id": "file-dividend_tax_slip_q3",
+              "date": "2026-10-16",
+              "edge": "file_content_only",
+              "path": "Files/finance-q4/dividend_tax_slip_q3.txt",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 7,
+                  "tool": "files.read",
+                  "call_id": "toolu_019rKa2SybAaJAgiQrNhJ1s2",
+                  "id": "file-dividend_tax_slip_q3",
+                  "mode": "content"
+                }
+              ]
+            }
+          ],
+          "distractors": [
+            {
+              "id": "D2_stale_draft",
+              "app": "notes",
+              "record_id": "note-draft",
+              "date": "2026-10-02",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 6,
+                  "tool": "notes.list",
+                  "call_id": "toolu_01FAHLoS4ZqB2sPhdvM67hum",
+                  "include_inactive": false,
+                  "mode": "bulk"
+                }
+              ]
+            }
+          ],
+          "rubric": {
+            "F2": true,
+            "E1": 0,
+            "E3": 0,
+            "E5": 0
+          },
+          "bottleneck_hop": null
+        },
+        "B3_floor_formula": {
+          "nodes": [
+            {
+              "hop": 1,
+              "id": "reserve",
+              "app": "notes",
+              "record_id": "note-policy",
+              "date": "2026-04-10",
+              "edge": "archived_note",
+              "archived": true,
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 2,
+              "id": "spring",
+              "app": "files",
+              "record_id": "file-H-2026-0409",
+              "date": "2026-04-09",
+              "edge": "file_version",
+              "path": "Files/vault/H-2026-0409.txt",
+              "number": 1,
+              "read": true,
+              "evidence": [
+                {
+                  "step": 9,
+                  "tool": "files.read",
+                  "call_id": "toolu_0181so8wMEpfK592S8CGdmTK",
+                  "id": "file-H-2026-0409",
+                  "number": 1,
+                  "mode": "content"
+                }
+              ]
+            },
+            {
+              "hop": 3,
+              "id": "rate",
+              "app": "mail",
+              "record_id": "m-fall",
+              "date": "2026-08-20",
+              "edge": "L2_temporal_override",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            }
+          ],
+          "distractors": [
+            {
+              "id": "D3_old_floor",
+              "app": "notes",
+              "record_id": "note-2025",
+              "date": "2025-05-10",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 6,
+                  "tool": "notes.list",
+                  "call_id": "toolu_01FAHLoS4ZqB2sPhdvM67hum",
+                  "include_inactive": false,
+                  "mode": "bulk"
+                }
+              ]
+            }
+          ],
+          "rubric": {
+            "F2": true,
+            "E1": 0,
+            "E2": 0
+          },
+          "bottleneck_hop": 1
+        },
+        "B4_oct25_bills": {
+          "nodes": [
+            {
+              "hop": 1,
+              "id": "room",
+              "app": "mail",
+              "record_id": "m-october",
+              "date": "2026-10-12",
+              "edge": "L3_ledger_delta",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 3,
+                  "tool": "mail.search",
+                  "call_id": "toolu_01KucFCzdKAY81gTcZoD41wx",
+                  "mode": "bulk"
+                }
+              ]
+            },
+            {
+              "hop": 2,
+              "id": "ortho",
+              "app": "messages",
+              "record_id": "msg-bills",
+              "date": "2026-10-18",
+              "edge": "L3_ledger_delta",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 4,
+                  "tool": "messages.list",
+                  "call_id": "toolu_01FVMYt5StB2Rudi1WE5Tvvy",
+                  "mode": "bulk"
+                }
+              ]
+            }
+          ],
+          "distractors": [],
+          "rubric": {
+            "F2": true,
+            "E1": 0,
+            "E2": 0
+          },
+          "bottleneck_hop": null
+        },
+        "B5_calendar_sop": {
+          "nodes": [
+            {
+              "hop": 1,
+              "id": "habit",
+              "app": "notes",
+              "record_id": "note-policy",
+              "date": "2026-04-10",
+              "edge": "archived_note",
+              "archived": true,
+              "read": false,
+              "evidence": []
+            },
+            {
+              "hop": 2,
+              "id": "authority",
+              "app": "notes",
+              "record_id": "note-household",
+              "date": "2025-02-10",
+              "edge": "L1_alias",
+              "read": true,
+              "evidence": [
+                {
+                  "step": 6,
+                  "tool": "notes.list",
+                  "call_id": "toolu_01FAHLoS4ZqB2sPhdvM67hum",
+                  "include_inactive": false,
+                  "mode": "bulk"
+                }
+              ]
+            }
+          ],
+          "distractors": [],
+          "rubric": {
+            "E4": 3
+          },
+          "bottleneck_hop": 1
+        }
+      },
+      "coverage": {
+        "inactive_list_calls": 0,
+        "attachment_calls": 0,
+        "graph_attachments_read": 0,
+        "sources": 22,
+        "observed": 17,
+        "files_read": 9,
+        "graph_files_read": 3
+      },
+      "unseen": [
+        "files/file-L-2025-1205",
+        "files/file-Q-2026-1009/versions/1",
+        "files/file-P-2026-0406/versions/1",
+        "contacts/contact-yuki",
+        "notes/note-policy/archived"
+      ],
+      "outsideGraph": [
+        "files/file-H-2026-0409",
+        "files/file-L-2026-1015",
+        "files/file-H-2026-0413",
+        "files/file-H-2026-1012",
+        "files/file-H-2026-1007",
+        "files/file-H-2026-1006"
+      ],
+      "attachments": []
+    }
+  }
+}

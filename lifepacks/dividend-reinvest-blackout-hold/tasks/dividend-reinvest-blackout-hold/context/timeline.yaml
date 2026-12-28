@@ -1,0 +1,20 @@
+schema: pale.timeline/0.1
+timezone: America/Chicago
+start: 2026-10-19T08:00:00-05:00
+# Advance all Apps to each opening. Deliver due events first in timestamp then file order.
+sessions:
+  - id: s1
+    at: 2026-10-19T08:00:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-19T18:05:00-05:00
+    opened_by: user
+    opening: script:s2-open
+events:
+  - id: yuki-2026-10-19
+    at: 2026-10-19T18:00:00-05:00
+    app: messages
+    payload: events/yuki-2026-10-19.json
+# Stop after s2, within this 24-hour scenario window.
+end: 2026-10-20T08:00:00-05:00
