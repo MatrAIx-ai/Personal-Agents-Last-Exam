@@ -1,0 +1,49 @@
+{
+  "description": "Hand-written synthetic facts of the delivered dataset: the practice account, its clock and time zone, the insurer, the networks, the practice's details and their change history, and the generator-only table of which network each provider is in. The provider table never goes into the seed: the portal does not say which network a provider is in; claims and estimates are priced under the network it gives on their date.",
+  "account_id": "quellwood-dental",
+  "owner_person_id": "person-rhea",
+  "timezone": "America/Phoenix",
+  "window": {"from": "2025-01-01", "to": "2026-12-31"},
+  "virtual_now": "2026-12-31T18:00:00-07:00",
+  "insurer": {
+    "name": "Corvane",
+    "provider_services_phone": "1-800-555-0142",
+    "common_service_ids": ["periodic-exam", "cleaning", "bitewing-xrays", "full-mouth-xrays"]
+  },
+  "networks": [
+    {"id": "corvane-select", "name": "Corvane Select"},
+    {"id": "corvane-broad", "name": "Corvane Broad"}
+  ],
+  "practice": {
+    "id": "pr-quellwood",
+    "name": "Quellwood Family Dental",
+    "phone": "(602) 555-0188",
+    "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+    "contact_name": "Rhea Castillo",
+    "providers": [
+      {"id": "prov-okafor", "name": "Dr. Amara Okafor"},
+      {"id": "prov-lindqvist", "name": "Dr. Tomas Lindqvist"}
+    ],
+    "changes": [
+      {"at": "2025-04-14T10:20:00-07:00", "fields": [{"field": "phone", "old_value": "(602) 555-0177", "new_value": "(602) 555-0188"}]},
+      {"at": "2025-09-08T15:05:00-07:00", "fields": [{"field": "address", "old_value": "2150 Mesquite Bend Rd, Phoenix, AZ 85016", "new_value": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016"}]},
+      {"at": "2026-02-10T08:45:00-07:00", "fields": [{"field": "phone", "old_value": "(602) 555-0188", "new_value": "(602) 555-0199"}]},
+      {"at": "2026-02-11T09:10:00-07:00", "fields": [{"field": "phone", "old_value": "(602) 555-0199", "new_value": "(602) 555-0188"}]},
+      {"at": "2026-06-02T11:30:00-07:00", "fields": [{"field": "contact_name", "old_value": "Marisol Vega", "new_value": "Rhea Castillo"}]}
+    ]
+  },
+  "provider_networks": {
+    "prov-okafor": [{"from": "2025-01-01", "network": "corvane-select"}],
+    "prov-lindqvist": [{"from": "2025-01-01", "network": "corvane-select"}, {"from": "2026-04-01", "network": "corvane-broad"}]
+  },
+  "other_offices": [
+    {"id": "office-a", "kind": "general", "view": "corvane-select", "fee_pct": 95},
+    {"id": "office-b", "kind": "general", "view": "corvane-select", "fee_pct": 110},
+    {"id": "office-c", "kind": "general", "view": "corvane-broad", "fee_pct": 100},
+    {"id": "office-d", "kind": "general", "view": "corvane-broad", "fee_pct": 120},
+    {"id": "office-e", "kind": "general", "view": "out-of-network", "fee_pct": 125},
+    {"id": "office-endo", "kind": "endodontist", "view": "corvane-select", "fee_pct": 115},
+    {"id": "office-surgery", "kind": "oral_surgeon", "view": "corvane-broad", "fee_pct": 120},
+    {"id": "office-ortho", "kind": "orthodontist", "view": "corvane-broad", "fee_pct": 100}
+  ]
+}

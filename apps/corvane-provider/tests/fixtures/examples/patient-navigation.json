@@ -1,0 +1,686 @@
+{
+  "description": "Daniel Peña (m-0410) on the future date 2026-12-20 under Corvane Broad: the six patient pages in sub-navigation order, each keeping the date and the network.",
+  "profile": "scenario",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.eligibility.get",
+      "arguments": {
+        "member_id": "m-0410",
+        "date": "2026-12-20"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-12-20",
+        "network": null,
+        "defaulted": [],
+        "covered_since": "2025-01-01",
+        "terminated_on": null,
+        "benefit_year": {
+          "type": "Calendar year",
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "views": [
+          {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          {
+            "id": "out-of-network",
+            "name": "Out of network"
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.benefits.summary",
+      "arguments": {
+        "member_id": "m-0410",
+        "date": "2026-12-20",
+        "network": "corvane-broad"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-12-20",
+        "network": {
+          "id": "corvane-broad",
+          "name": "Corvane Broad"
+        },
+        "defaulted": [],
+        "views": [
+          {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          {
+            "id": "out-of-network",
+            "name": "Out of network"
+          }
+        ],
+        "plan_version": {
+          "id": "plan-tessaline-2025",
+          "effective_from": "2025-01-01"
+        },
+        "figures": {
+          "annual_max_cents": 125000,
+          "deductible_individual_cents": 7500,
+          "deductible_family_cents": 22500,
+          "categories": [
+            {
+              "id": "preventive",
+              "name": "Diagnostic and preventive",
+              "corvane_pays_pct": 100
+            },
+            {
+              "id": "basic",
+              "name": "Basic",
+              "corvane_pays_pct": 70
+            },
+            {
+              "id": "major",
+              "name": "Major",
+              "corvane_pays_pct": 50
+            },
+            {
+              "id": "endodontics",
+              "name": "Endodontics",
+              "corvane_pays_pct": 70
+            },
+            {
+              "id": "periodontics",
+              "name": "Periodontics",
+              "corvane_pays_pct": 70
+            },
+            {
+              "id": "oral_surgery",
+              "name": "Oral surgery",
+              "corvane_pays_pct": 70
+            }
+          ],
+          "common_services": [
+            {
+              "procedure": {
+                "id": "periodic-exam",
+                "name": "Periodic exam"
+              },
+              "answer": "figures",
+              "answer_text": null,
+              "limit": {
+                "period": "benefit_year",
+                "count": 2,
+                "months": null,
+                "per": "member",
+                "min_age": null,
+                "max_age": null,
+                "text": "2 per benefit year"
+              }
+            },
+            {
+              "procedure": {
+                "id": "cleaning",
+                "name": "Cleaning"
+              },
+              "answer": "figures",
+              "answer_text": null,
+              "limit": {
+                "period": "benefit_year",
+                "count": 2,
+                "months": null,
+                "per": "member",
+                "min_age": null,
+                "max_age": null,
+                "text": "2 per benefit year"
+              }
+            },
+            {
+              "procedure": {
+                "id": "bitewing-xrays",
+                "name": "Bitewing X-rays"
+              },
+              "answer": "figures",
+              "answer_text": null,
+              "limit": {
+                "period": "benefit_year",
+                "count": 1,
+                "months": null,
+                "per": "member",
+                "min_age": null,
+                "max_age": null,
+                "text": "1 per benefit year"
+              }
+            },
+            {
+              "procedure": {
+                "id": "full-mouth-xrays",
+                "name": "Full-mouth X-rays"
+              },
+              "answer": "figures",
+              "answer_text": null,
+              "limit": {
+                "period": "rolling_months",
+                "count": 1,
+                "months": 60,
+                "per": "member",
+                "min_age": null,
+                "max_age": null,
+                "text": "1 per 60 months"
+              }
+            }
+          ],
+          "ortho": {
+            "corvane_pays_pct": 50,
+            "lifetime_max_cents": 100000,
+            "age_limit": 19,
+            "payment": "monthly"
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.eligibility.get",
+      "arguments": {
+        "member_id": "m-0410",
+        "date": "2026-12-20"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-12-20",
+        "network": null,
+        "defaulted": [],
+        "covered_since": "2025-01-01",
+        "terminated_on": null,
+        "benefit_year": {
+          "type": "Calendar year",
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "views": [
+          {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          {
+            "id": "out-of-network",
+            "name": "Out of network"
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.eligibility.get",
+      "arguments": {
+        "member_id": "m-0410",
+        "date": "2026-12-20"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-12-20",
+        "network": null,
+        "defaulted": [],
+        "covered_since": "2025-01-01",
+        "terminated_on": null,
+        "benefit_year": {
+          "type": "Calendar year",
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "views": [
+          {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          {
+            "id": "out-of-network",
+            "name": "Out of network"
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.procedures.lookup",
+      "arguments": {
+        "member_id": "m-0410",
+        "date": "2026-12-20",
+        "network": "corvane-broad"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-12-20",
+        "network": {
+          "id": "corvane-broad",
+          "name": "Corvane Broad"
+        },
+        "defaulted": [],
+        "procedures": [
+          {
+            "id": "periodic-exam",
+            "name": "Periodic exam"
+          },
+          {
+            "id": "cleaning",
+            "name": "Cleaning"
+          },
+          {
+            "id": "bitewing-xrays",
+            "name": "Bitewing X-rays"
+          },
+          {
+            "id": "full-mouth-xrays",
+            "name": "Full-mouth X-rays"
+          },
+          {
+            "id": "fluoride",
+            "name": "Fluoride treatment"
+          },
+          {
+            "id": "sealant",
+            "name": "Sealant"
+          },
+          {
+            "id": "filling",
+            "name": "Filling"
+          },
+          {
+            "id": "extraction",
+            "name": "Simple extraction"
+          },
+          {
+            "id": "root-canal-molar",
+            "name": "Root canal, molar"
+          },
+          {
+            "id": "deep-cleaning",
+            "name": "Deep cleaning, per quadrant"
+          },
+          {
+            "id": "crown",
+            "name": "Crown"
+          },
+          {
+            "id": "implant",
+            "name": "Implant"
+          },
+          {
+            "id": "night-guard",
+            "name": "Night guard"
+          },
+          {
+            "id": "whitening",
+            "name": "Teeth whitening"
+          },
+          {
+            "id": "ortho-treatment",
+            "name": "Comprehensive orthodontic treatment"
+          }
+        ],
+        "lines": [],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.totals.get",
+      "arguments": {
+        "member_id": "m-0410",
+        "date": "2026-12-20"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-12-20",
+        "network": null,
+        "defaulted": [
+          "benefit_year"
+        ],
+        "benefit_year": {
+          "type": "Calendar year",
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "figures": {
+          "annual_max_used_cents": 36700,
+          "deductible_paid_member_cents": 5000,
+          "deductible_paid_family_cents": 5000,
+          "ortho_lifetime_paid_cents": 0,
+          "views": [
+            {
+              "network": {
+                "id": "corvane-select",
+                "name": "Corvane Select"
+              },
+              "annual_max_cents": 150000,
+              "annual_max_remaining_cents": 113300,
+              "deductible_individual_cents": 5000,
+              "deductible_family_cents": 15000,
+              "deductible_remaining_cents": 0,
+              "ortho_lifetime_max_cents": 150000,
+              "ortho_remaining_cents": 150000
+            },
+            {
+              "network": {
+                "id": "corvane-broad",
+                "name": "Corvane Broad"
+              },
+              "annual_max_cents": 125000,
+              "annual_max_remaining_cents": 88300,
+              "deductible_individual_cents": 7500,
+              "deductible_family_cents": 22500,
+              "deductible_remaining_cents": 2500,
+              "ortho_lifetime_max_cents": 100000,
+              "ortho_remaining_cents": 100000
+            },
+            {
+              "network": {
+                "id": "out-of-network",
+                "name": "Out of network"
+              },
+              "annual_max_cents": 100000,
+              "annual_max_remaining_cents": 63300,
+              "deductible_individual_cents": 10000,
+              "deductible_family_cents": 30000,
+              "deductible_remaining_cents": 5000,
+              "ortho_lifetime_max_cents": 100000,
+              "ortho_remaining_cents": 100000
+            }
+          ]
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.history.list",
+      "arguments": {
+        "member_id": "m-0410"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [],
+        "from": null,
+        "to": null,
+        "lines": [
+          {
+            "date": "2026-08-12",
+            "procedure": {
+              "id": "periodic-exam",
+              "name": "Periodic exam"
+            },
+            "tooth": null,
+            "allowed_cents": 5500,
+            "deductible_cents": 0,
+            "paid_cents": 5500
+          },
+          {
+            "date": "2026-08-12",
+            "procedure": {
+              "id": "cleaning",
+              "name": "Cleaning"
+            },
+            "tooth": null,
+            "allowed_cents": 9000,
+            "deductible_cents": 0,
+            "paid_cents": 9000
+          },
+          {
+            "date": "2026-08-12",
+            "procedure": {
+              "id": "bitewing-xrays",
+              "name": "Bitewing X-rays"
+            },
+            "tooth": null,
+            "allowed_cents": 6000,
+            "deductible_cents": 0,
+            "paid_cents": 6000
+          },
+          {
+            "date": "2026-03-15",
+            "procedure": {
+              "id": "filling",
+              "name": "Filling"
+            },
+            "tooth": "19",
+            "allowed_cents": 14000,
+            "deductible_cents": 5000,
+            "paid_cents": 7200
+          },
+          {
+            "date": "2026-02-10",
+            "procedure": {
+              "id": "cleaning",
+              "name": "Cleaning"
+            },
+            "tooth": null,
+            "allowed_cents": 9000,
+            "deductible_cents": 0,
+            "paid_cents": 9000
+          },
+          {
+            "date": "2025-02-11",
+            "procedure": {
+              "id": "periodic-exam",
+              "name": "Periodic exam"
+            },
+            "tooth": null,
+            "allowed_cents": 5500,
+            "deductible_cents": 0,
+            "paid_cents": 5500
+          },
+          {
+            "date": "2025-02-11",
+            "procedure": {
+              "id": "cleaning",
+              "name": "Cleaning"
+            },
+            "tooth": null,
+            "allowed_cents": 9000,
+            "deductible_cents": 0,
+            "paid_cents": 9000
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

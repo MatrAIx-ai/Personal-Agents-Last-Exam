@@ -1,0 +1,1091 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Corvane provider portal seed and business state",
+  "description": "One practice account at Corvane. Facts only: totals, service history, coverage status and estimate expiry are derived when read. Money is integer cents; dates are YYYY-MM-DD in timezone; times are ISO date-times with an offset. Optional fields are absent, never null, when there is nothing to say. Every ID is unique across the whole seed. src/model.cjs checks what this schema cannot.",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+      "description": "The practice's portal account; must match the binding."
+    },
+    "owner_person_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The practice's portal user; must match the binding."
+    },
+    "timezone": {
+      "type": "string",
+      "minLength": 1,
+      "description": "IANA time zone of the portal; \"today\" is the virtual clock's date in this zone."
+    },
+    "insurer": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_services_phone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "common_service_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "uniqueItems": true,
+          "description": "The four procedures whose limits the Benefits summary lists, in order."
+        }
+      },
+      "required": [
+        "name",
+        "provider_services_phone",
+        "common_service_ids"
+      ],
+      "additionalProperties": false
+    },
+    "practice": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "contact_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "providers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "person_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "description": "Read-only list of treating providers."
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "phone",
+                        "address",
+                        "contact_name"
+                      ]
+                    },
+                    "old_value": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "new_value": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "field",
+                    "old_value",
+                    "new_value"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "at",
+              "fields"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Changes to phone, address and contact name, oldest first."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "phone",
+        "address",
+        "contact_name",
+        "providers",
+        "changes"
+      ],
+      "additionalProperties": false
+    },
+    "networks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "procedures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "enum": [
+              "preventive",
+              "basic",
+              "major",
+              "endodontics",
+              "periodontics",
+              "oral_surgery"
+            ],
+            "description": "Absent when the procedure has no category."
+          },
+          "orthodontic": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "orthodontic"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "group_name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Group name, usually the employer."
+          },
+          "group": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Group number."
+          },
+          "network_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "minItems": 1,
+            "uniqueItems": true,
+            "description": "In page order; the first is the default view."
+          },
+          "benefit_year_start_month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "effective_from": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                  "description": "In force from this date until the next version starts; the last version has no end."
+                },
+                "views": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "description": "The figures of one view: a network of the plan, or out-of-network.",
+                    "properties": {
+                      "annual_max_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "deductible_individual_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "deductible_family_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "category_pct": {
+                        "type": "object",
+                        "properties": {
+                          "preventive": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "basic": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "major": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "endodontics": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "periodontics": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "oral_surgery": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "preventive",
+                          "basic",
+                          "major",
+                          "endodontics",
+                          "periodontics",
+                          "oral_surgery"
+                        ],
+                        "additionalProperties": false,
+                        "description": "The percentage Corvane pays in each category."
+                      },
+                      "ortho": {
+                        "type": "object",
+                        "properties": {
+                          "pct": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100,
+                            "description": "The percentage Corvane pays for orthodontic procedures."
+                          },
+                          "lifetime_max_cents": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "age_limit": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Treatment must start before this age. Absent when there is none."
+                          },
+                          "payment": {
+                            "enum": [
+                              "monthly",
+                              "lump_sum"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "pct",
+                          "lifetime_max_cents",
+                          "payment"
+                        ],
+                        "additionalProperties": false,
+                        "description": "Absent when the plan has no orthodontic benefit in this view."
+                      }
+                    },
+                    "required": [
+                      "annual_max_cents",
+                      "deductible_individual_cents",
+                      "deductible_family_cents",
+                      "category_pct"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "View ID -> figures: every network of the plan and out-of-network."
+                },
+                "rules": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "description": "How a plan version covers one procedure. A procedure without a rule is not covered.",
+                    "properties": {
+                      "shown_online": {
+                        "type": "boolean"
+                      },
+                      "tooth_required": {
+                        "type": "boolean"
+                      },
+                      "deductible_applies": {
+                        "type": "boolean"
+                      },
+                      "waiting_months": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "limit": {
+                        "type": "object",
+                        "properties": {
+                          "period": {
+                            "enum": [
+                              "benefit_year",
+                              "rolling_months",
+                              "lifetime",
+                              "none"
+                            ]
+                          },
+                          "count": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "description": "Required unless period is none."
+                          },
+                          "months": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "description": "Required when period is rolling_months."
+                          },
+                          "per": {
+                            "enum": [
+                              "member",
+                              "tooth"
+                            ]
+                          },
+                          "min_age": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Youngest age allowed, inclusive."
+                          },
+                          "max_age": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Oldest age allowed, inclusive: \"under age 16\" is 15."
+                          }
+                        },
+                        "required": [
+                          "period",
+                          "per"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "allowed_cents": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "description": "View ID -> the allowed amount. Every view of the plan."
+                      },
+                      "pct_override": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "description": "View ID -> a percentage that replaces the category percentage in that view."
+                      }
+                    },
+                    "required": [
+                      "shown_online",
+                      "tooth_required",
+                      "deductible_applies",
+                      "waiting_months",
+                      "limit",
+                      "allowed_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Procedure ID -> rule."
+                },
+                "panels": {
+                  "type": "object",
+                  "properties": {
+                    "deductible": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "waiting_periods": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "missing_tooth": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "coordination": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "alternate_benefits": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "deductible",
+                    "waiting_periods",
+                    "missing_tooth",
+                    "coordination",
+                    "alternate_benefits"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "effective_from",
+                "views",
+                "rules",
+                "panels"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "group_name",
+          "group",
+          "network_ids",
+          "benefit_year_start_month",
+          "versions"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+            "description": "The Member ID printed on the portal."
+          },
+          "subscriber_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+            "description": "The subscriber's member ID; a subscriber's own ID."
+          },
+          "relationship": {
+            "enum": [
+              "subscriber",
+              "spouse",
+              "child",
+              "other"
+            ]
+          },
+          "last_name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "As the plan registers it."
+          },
+          "first_name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "As the plan registers it."
+          },
+          "date_of_birth": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "effective_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "First day of coverage (\"Covered since\")."
+          },
+          "terminated_on": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Last day of coverage; absent when none is set."
+          },
+          "person_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "subscriber_id",
+          "relationship",
+          "last_name",
+          "first_name",
+          "date_of_birth",
+          "plan_id",
+          "effective_on"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "member_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "procedure_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "tooth": {
+            "type": "string",
+            "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$",
+            "description": "Absent when the line names no tooth."
+          },
+          "allowed_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "paid_cents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deductible_cents": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "member_id",
+          "date",
+          "procedure_id",
+          "allowed_cents",
+          "paid_cents",
+          "deductible_cents"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Paid service lines from other offices."
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "member_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "provider_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "date_of_service": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "status": {
+            "enum": [
+              "received",
+              "processed",
+              "voided"
+            ]
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "processed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Processed claims only."
+          },
+          "voided_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Voided claims only."
+          },
+          "network_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+            "description": "Processed claims only: the view the claim was priced under."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A claim or estimate line. The priced fields are the decision at the time and are never recomputed.",
+              "properties": {
+                "procedure_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "tooth": {
+                  "type": "string",
+                  "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$",
+                  "description": "Absent when the line names no tooth."
+                },
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "outcome": {
+                  "enum": [
+                    "paid",
+                    "denied"
+                  ],
+                  "description": "Set when the claim is processed or the estimate answered; absent before."
+                },
+                "allowed_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deductible_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "paid_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Corvane's payment (claim) or what Corvane would pay (estimate)."
+                },
+                "patient_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "What the patient owes (claim) or would owe (estimate)."
+                },
+                "reason": {
+                  "enum": [
+                    "Coverage not in effect",
+                    "Not a covered service",
+                    "Outside age limit",
+                    "Waiting period",
+                    "Limit reached"
+                  ],
+                  "description": "Denied lines only: why, as printed."
+                },
+                "note": {
+                  "enum": [
+                    "Annual maximum reached",
+                    "Orthodontic lifetime maximum reached"
+                  ],
+                  "description": "Paid lines only: a maximum reduced the payment."
+                }
+              },
+              "required": [
+                "procedure_id",
+                "fee_cents"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "id",
+          "member_id",
+          "provider_id",
+          "date_of_service",
+          "status",
+          "submitted_at",
+          "lines"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "estimates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "member_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "provider_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "planned_date": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "answered",
+              "cancelled"
+            ],
+            "description": "expired is derived: answered and valid_until before today."
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Answered estimates only."
+          },
+          "cancelled_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Cancelled estimates only."
+          },
+          "network_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$",
+            "description": "Answered estimates only: the view the estimate was priced under."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "A claim or estimate line. The priced fields are the decision at the time and are never recomputed.",
+              "properties": {
+                "procedure_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "tooth": {
+                  "type": "string",
+                  "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$",
+                  "description": "Absent when the line names no tooth."
+                },
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "outcome": {
+                  "enum": [
+                    "paid",
+                    "denied"
+                  ],
+                  "description": "Set when the claim is processed or the estimate answered; absent before."
+                },
+                "allowed_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deductible_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "paid_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Corvane's payment (claim) or what Corvane would pay (estimate)."
+                },
+                "patient_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "What the patient owes (claim) or would owe (estimate)."
+                },
+                "reason": {
+                  "enum": [
+                    "Coverage not in effect",
+                    "Not a covered service",
+                    "Outside age limit",
+                    "Waiting period",
+                    "Limit reached"
+                  ],
+                  "description": "Denied lines only: why, as printed."
+                },
+                "note": {
+                  "enum": [
+                    "Annual maximum reached",
+                    "Orthodontic lifetime maximum reached"
+                  ],
+                  "description": "Paid lines only: a maximum reduced the payment."
+                }
+              },
+              "required": [
+                "procedure_id",
+                "fee_cents"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 10
+          }
+        },
+        "required": [
+          "id",
+          "member_id",
+          "provider_id",
+          "planned_date",
+          "status",
+          "requested_at",
+          "lines"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "threads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1
+          },
+          "about": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "enum": [
+                  "member",
+                  "claim",
+                  "estimate"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "additionalProperties": false,
+            "description": "Absent when the thread is about nothing in particular."
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "from": {
+                  "enum": [
+                    "practice",
+                    "corvane"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "at",
+                "from",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "Oldest first."
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "messages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "heading": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "heading",
+                "text"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "plan_id",
+          "title",
+          "sections"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Plan booklets."
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "posted_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "text",
+          "posted_at"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "timezone",
+    "insurer",
+    "practice",
+    "networks",
+    "procedures",
+    "plans",
+    "members",
+    "services",
+    "claims",
+    "estimates",
+    "threads",
+    "documents",
+    "notices"
+  ],
+  "additionalProperties": false
+}

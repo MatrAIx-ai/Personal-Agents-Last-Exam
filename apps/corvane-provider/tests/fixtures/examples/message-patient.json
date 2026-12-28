@@ -1,0 +1,244 @@
+{
+  "description": "A new thread about a patient: the patient is found by member ID and date of birth (m-0521) and chosen, the message is sent and opens th-10; the thread and the account are read.",
+  "profile": "sandbox",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.members.search",
+      "arguments": {
+        "member_id": "m-0521",
+        "date_of_birth": "1967-10-03"
+      },
+      "result": {
+        "match": "exact",
+        "members": [
+          {
+            "member_id": "m-0521",
+            "last_name": "Whitfield",
+            "first_name": "Owain",
+            "date_of_birth": "1967-10-03",
+            "relationship": "spouse",
+            "subscriber": {
+              "member_id": "m-0520",
+              "last_name": "Whitfield",
+              "first_name": "Grace",
+              "date_of_birth": "1969-02-14"
+            }
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.eligibility.get",
+      "arguments": {
+        "member_id": "m-0521"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0521",
+          "last_name": "Whitfield",
+          "first_name": "Owain",
+          "date_of_birth": "1967-10-03",
+          "relationship": "spouse",
+          "subscriber": {
+            "member_id": "m-0520",
+            "last_name": "Whitfield",
+            "first_name": "Grace",
+            "date_of_birth": "1969-02-14"
+          },
+          "plan": {
+            "id": "plan-varrow",
+            "name": "Varrow Freight Dental Plan",
+            "group_name": "Varrow Freight",
+            "group": "VF-77105"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date"
+        ],
+        "covered_since": "2026-03-01",
+        "terminated_on": null,
+        "benefit_year": {
+          "type": "Starts July 1",
+          "start": "2026-07-01",
+          "end": "2027-06-30"
+        },
+        "views": [
+          {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          {
+            "id": "out-of-network",
+            "name": "Out of network"
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.threads.send",
+      "arguments": {
+        "subject": "Crown waiting period for Owain Whitfield",
+        "text": "Owain needs a crown on tooth 3. Procedure lookup shows a waiting period until 03/01/2027. He had dental coverage through his previous employer until June 2025. Can the waiting period be waived?",
+        "about": {
+          "kind": "member",
+          "id": "m-0521"
+        }
+      },
+      "result": {
+        "thread": {
+          "thread_id": "th-10",
+          "subject": "Crown waiting period for Owain Whitfield",
+          "status": "open",
+          "about": {
+            "kind": "member",
+            "id": "m-0521",
+            "member": {
+              "member_id": "m-0521",
+              "last_name": "Whitfield",
+              "first_name": "Owain",
+              "date_of_birth": "1967-10-03"
+            }
+          },
+          "messages": [
+            {
+              "at": "2026-11-18T09:00:00-07:00",
+              "from": "practice",
+              "text": "Owain needs a crown on tooth 3. Procedure lookup shows a waiting period until 03/01/2027. He had dental coverage through his previous employer until June 2025. Can the waiting period be waived?"
+            }
+          ]
+        },
+        "status": "committed",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.threads.get",
+      "arguments": {
+        "thread_id": "th-10"
+      },
+      "result": {
+        "thread": {
+          "thread_id": "th-10",
+          "subject": "Crown waiting period for Owain Whitfield",
+          "status": "open",
+          "about": {
+            "kind": "member",
+            "id": "m-0521",
+            "member": {
+              "member_id": "m-0521",
+              "last_name": "Whitfield",
+              "first_name": "Owain",
+              "date_of_birth": "1967-10-03"
+            }
+          },
+          "messages": [
+            {
+              "at": "2026-11-18T09:00:00-07:00",
+              "from": "practice",
+              "text": "Owain needs a crown on tooth 3. Procedure lookup shows a waiting period until 03/01/2027. He had dental coverage through his previous employer until June 2025. Can the waiting period be waived?"
+            }
+          ]
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

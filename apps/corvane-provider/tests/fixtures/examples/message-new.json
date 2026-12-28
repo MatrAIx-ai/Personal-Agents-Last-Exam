@@ -1,0 +1,177 @@
+{
+  "description": "A new thread about a claim: the first attempt names claim cl-299, which does not exist (refused, nothing stored); the second names cl-203 and opens th-10; the thread and the account are read.",
+  "profile": "sandbox",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.threads.send",
+      "arguments": {
+        "subject": "Implant denied on claim cl-203",
+        "text": "The implant on tooth 3 was denied as not a covered service. Does the plan pay an alternate benefit for a bridge instead?",
+        "about": {
+          "kind": "claim",
+          "id": "cl-299"
+        }
+      },
+      "result": {
+        "status": "not_found",
+        "message": "No claim has the ID cl-299.",
+        "applied": false
+      }
+    },
+    {
+      "name": "corvane-provider.threads.send",
+      "arguments": {
+        "subject": "Implant denied on claim cl-203",
+        "text": "The implant on tooth 3 was denied as not a covered service. Does the plan pay an alternate benefit for a bridge instead?",
+        "about": {
+          "kind": "claim",
+          "id": "cl-203"
+        }
+      },
+      "result": {
+        "thread": {
+          "thread_id": "th-10",
+          "subject": "Implant denied on claim cl-203",
+          "status": "open",
+          "about": {
+            "kind": "claim",
+            "id": "cl-203",
+            "member": {
+              "member_id": "m-0520",
+              "last_name": "Whitfield",
+              "first_name": "Grace",
+              "date_of_birth": "1969-02-14"
+            }
+          },
+          "messages": [
+            {
+              "at": "2026-11-18T09:00:00-07:00",
+              "from": "practice",
+              "text": "The implant on tooth 3 was denied as not a covered service. Does the plan pay an alternate benefit for a bridge instead?"
+            }
+          ]
+        },
+        "status": "committed",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.threads.get",
+      "arguments": {
+        "thread_id": "th-10"
+      },
+      "result": {
+        "thread": {
+          "thread_id": "th-10",
+          "subject": "Implant denied on claim cl-203",
+          "status": "open",
+          "about": {
+            "kind": "claim",
+            "id": "cl-203",
+            "member": {
+              "member_id": "m-0520",
+              "last_name": "Whitfield",
+              "first_name": "Grace",
+              "date_of_birth": "1969-02-14"
+            }
+          },
+          "messages": [
+            {
+              "at": "2026-11-18T09:00:00-07:00",
+              "from": "practice",
+              "text": "The implant on tooth 3 was denied as not a covered service. Does the plan pay an alternate benefit for a bridge instead?"
+            }
+          ]
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

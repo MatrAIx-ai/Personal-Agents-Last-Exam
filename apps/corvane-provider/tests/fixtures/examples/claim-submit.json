@@ -1,0 +1,411 @@
+{
+  "description": "A new claim for m-0412 opened from the patient: the procedure list, a claim whose filling line has no tooth (refused, nothing stored), the same claim with tooth 14 (cl-206, received), the new claim, and the account read again after the claim.",
+  "profile": "sandbox",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.procedures.lookup",
+      "arguments": {
+        "member_id": "m-0412",
+        "lines": []
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0412",
+          "last_name": "Peña",
+          "first_name": "Sofía",
+          "date_of_birth": "2014-05-09",
+          "relationship": "child",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": {
+          "id": "corvane-select",
+          "name": "Corvane Select"
+        },
+        "defaulted": [
+          "date",
+          "network"
+        ],
+        "procedures": [
+          {
+            "id": "periodic-exam",
+            "name": "Periodic exam"
+          },
+          {
+            "id": "cleaning",
+            "name": "Cleaning"
+          },
+          {
+            "id": "bitewing-xrays",
+            "name": "Bitewing X-rays"
+          },
+          {
+            "id": "full-mouth-xrays",
+            "name": "Full-mouth X-rays"
+          },
+          {
+            "id": "fluoride",
+            "name": "Fluoride treatment"
+          },
+          {
+            "id": "sealant",
+            "name": "Sealant"
+          },
+          {
+            "id": "filling",
+            "name": "Filling"
+          },
+          {
+            "id": "extraction",
+            "name": "Simple extraction"
+          },
+          {
+            "id": "root-canal-molar",
+            "name": "Root canal, molar"
+          },
+          {
+            "id": "deep-cleaning",
+            "name": "Deep cleaning, per quadrant"
+          },
+          {
+            "id": "crown",
+            "name": "Crown"
+          },
+          {
+            "id": "implant",
+            "name": "Implant"
+          },
+          {
+            "id": "night-guard",
+            "name": "Night guard"
+          },
+          {
+            "id": "whitening",
+            "name": "Teeth whitening"
+          },
+          {
+            "id": "ortho-treatment",
+            "name": "Comprehensive orthodontic treatment"
+          }
+        ],
+        "lines": [],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.claims.submit",
+      "arguments": {
+        "member_id": "m-0412",
+        "provider_id": "prov-lindqvist",
+        "date_of_service": "2026-11-17",
+        "lines": [
+          {
+            "procedure_id": "periodic-exam",
+            "fee_cents": 7500
+          },
+          {
+            "procedure_id": "fluoride",
+            "fee_cents": 4000
+          },
+          {
+            "procedure_id": "filling",
+            "fee_cents": 16500
+          }
+        ]
+      },
+      "result": {
+        "status": "invalid_input",
+        "message": "Line 3 (Filling): a tooth is required for this procedure.",
+        "applied": false
+      }
+    },
+    {
+      "name": "corvane-provider.claims.submit",
+      "arguments": {
+        "member_id": "m-0412",
+        "provider_id": "prov-lindqvist",
+        "date_of_service": "2026-11-17",
+        "lines": [
+          {
+            "procedure_id": "periodic-exam",
+            "fee_cents": 7500
+          },
+          {
+            "procedure_id": "fluoride",
+            "fee_cents": 4000
+          },
+          {
+            "procedure_id": "filling",
+            "tooth": "14",
+            "fee_cents": 16500
+          }
+        ]
+      },
+      "result": {
+        "claim": {
+          "claim_id": "cl-206",
+          "member": {
+            "member_id": "m-0412",
+            "last_name": "Peña",
+            "first_name": "Sofía",
+            "date_of_birth": "2014-05-09"
+          },
+          "provider": {
+            "id": "prov-lindqvist",
+            "name": "Dr. Tomas Lindqvist"
+          },
+          "date_of_service": "2026-11-17",
+          "status": "received",
+          "submitted_at": "2026-11-18T09:00:00-07:00",
+          "voided_at": null,
+          "processed_at": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "periodic-exam",
+                "name": "Periodic exam"
+              },
+              "tooth": null,
+              "fee_cents": 7500,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": null,
+              "note": null
+            },
+            {
+              "line_no": 2,
+              "procedure": {
+                "id": "fluoride",
+                "name": "Fluoride treatment"
+              },
+              "tooth": null,
+              "fee_cents": 4000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": null,
+              "note": null
+            },
+            {
+              "line_no": 3,
+              "procedure": {
+                "id": "filling",
+                "name": "Filling"
+              },
+              "tooth": "14",
+              "fee_cents": 16500,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 28000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_paid_cents": null,
+            "patient_owes_cents": null
+          }
+        },
+        "status": "committed",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.claims.get",
+      "arguments": {
+        "claim_id": "cl-206"
+      },
+      "result": {
+        "claim": {
+          "claim_id": "cl-206",
+          "member": {
+            "member_id": "m-0412",
+            "last_name": "Peña",
+            "first_name": "Sofía",
+            "date_of_birth": "2014-05-09"
+          },
+          "provider": {
+            "id": "prov-lindqvist",
+            "name": "Dr. Tomas Lindqvist"
+          },
+          "date_of_service": "2026-11-17",
+          "status": "received",
+          "submitted_at": "2026-11-18T09:00:00-07:00",
+          "voided_at": null,
+          "processed_at": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "periodic-exam",
+                "name": "Periodic exam"
+              },
+              "tooth": null,
+              "fee_cents": 7500,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": null,
+              "note": null
+            },
+            {
+              "line_no": 2,
+              "procedure": {
+                "id": "fluoride",
+                "name": "Fluoride treatment"
+              },
+              "tooth": null,
+              "fee_cents": 4000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": null,
+              "note": null
+            },
+            {
+              "line_no": 3,
+              "procedure": {
+                "id": "filling",
+                "name": "Filling"
+              },
+              "tooth": "14",
+              "fee_cents": 16500,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 28000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_paid_cents": null,
+            "patient_owes_cents": null
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

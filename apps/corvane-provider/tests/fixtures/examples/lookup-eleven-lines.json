@@ -1,0 +1,257 @@
+{
+  "description": "Procedure lookup for Daniel Peña (m-0410) opened from an address with eleven lines: the lookup is refused, and the form keeps the first ten lines and says so.",
+  "profile": "scenario",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.eligibility.get",
+      "arguments": {
+        "member_id": "m-0410"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date"
+        ],
+        "covered_since": "2025-01-01",
+        "terminated_on": null,
+        "benefit_year": {
+          "type": "Calendar year",
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "views": [
+          {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          {
+            "id": "out-of-network",
+            "name": "Out of network"
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.procedures.lookup",
+      "arguments": {
+        "member_id": "m-0410",
+        "lines": [
+          {
+            "procedure_id": "periodic-exam"
+          },
+          {
+            "procedure_id": "cleaning"
+          },
+          {
+            "procedure_id": "bitewing-xrays"
+          },
+          {
+            "procedure_id": "full-mouth-xrays"
+          },
+          {
+            "procedure_id": "fluoride"
+          },
+          {
+            "procedure_id": "sealant",
+            "tooth": "2"
+          },
+          {
+            "procedure_id": "filling",
+            "tooth": "19"
+          },
+          {
+            "procedure_id": "crown",
+            "tooth": "30"
+          },
+          {
+            "procedure_id": "night-guard"
+          },
+          {
+            "procedure_id": "deep-cleaning"
+          },
+          {
+            "procedure_id": "implant",
+            "tooth": "3"
+          }
+        ]
+      },
+      "result": {
+        "status": "invalid_input",
+        "message": "Look up at most 10 lines at a time; this request has 11.",
+        "applied": false
+      }
+    },
+    {
+      "name": "corvane-provider.procedures.lookup",
+      "arguments": {
+        "member_id": "m-0410"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": {
+          "id": "corvane-select",
+          "name": "Corvane Select"
+        },
+        "defaulted": [
+          "date",
+          "network"
+        ],
+        "procedures": [
+          {
+            "id": "periodic-exam",
+            "name": "Periodic exam"
+          },
+          {
+            "id": "cleaning",
+            "name": "Cleaning"
+          },
+          {
+            "id": "bitewing-xrays",
+            "name": "Bitewing X-rays"
+          },
+          {
+            "id": "full-mouth-xrays",
+            "name": "Full-mouth X-rays"
+          },
+          {
+            "id": "fluoride",
+            "name": "Fluoride treatment"
+          },
+          {
+            "id": "sealant",
+            "name": "Sealant"
+          },
+          {
+            "id": "filling",
+            "name": "Filling"
+          },
+          {
+            "id": "extraction",
+            "name": "Simple extraction"
+          },
+          {
+            "id": "root-canal-molar",
+            "name": "Root canal, molar"
+          },
+          {
+            "id": "deep-cleaning",
+            "name": "Deep cleaning, per quadrant"
+          },
+          {
+            "id": "crown",
+            "name": "Crown"
+          },
+          {
+            "id": "implant",
+            "name": "Implant"
+          },
+          {
+            "id": "night-guard",
+            "name": "Night guard"
+          },
+          {
+            "id": "whitening",
+            "name": "Teeth whitening"
+          },
+          {
+            "id": "ortho-treatment",
+            "name": "Comprehensive orthodontic treatment"
+          }
+        ],
+        "lines": [],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

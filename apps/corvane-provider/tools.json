@@ -1,0 +1,6357 @@
+[
+  {
+    "name": "corvane-provider.practice.get",
+    "description": "The practice account: the practice's details and providers, the history of changes to its details (newest first; each entry gives the time and, per field, the old and new value), Corvane's name and Provider Services phone, today's date in the portal time zone, and that time zone's IANA name (timezone), in which pages show dates and times.",
+    "read_only": true,
+    "scope": "corvane-provider.practice.get",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "practice": {
+          "type": "object",
+          "properties": {
+            "practice_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "phone": {
+              "type": "string",
+              "minLength": 1
+            },
+            "address": {
+              "type": "string",
+              "minLength": 1
+            },
+            "contact_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "providers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "changes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "enum": [
+                            "phone",
+                            "address",
+                            "contact_name"
+                          ]
+                        },
+                        "old_value": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "new_value": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "old_value",
+                        "new_value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "at",
+                  "fields"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "practice_id",
+            "name",
+            "phone",
+            "address",
+            "contact_name",
+            "providers",
+            "changes"
+          ],
+          "additionalProperties": false
+        },
+        "insurer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "provider_services_phone": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "name",
+            "provider_services_phone"
+          ],
+          "additionalProperties": false
+        },
+        "today": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "practice",
+        "insurer",
+        "today",
+        "timezone"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.members.search",
+    "description": "Find a member. Give date_of_birth and either member_id, or last_name plus at least the first three letters of first_name. Names are compared ignoring case and accents: the last name must match in full, the first name by prefix. match is exact (one member has that ID and date of birth, or that name and date of birth), family (the ID belongs to one member of a family and the date of birth to another: every member on that subscriber ID is listed, the subscriber first, then oldest first, then by member ID), multiple (several members share the name and date of birth; listed by member ID) or none. Names are returned as the plan registers them. There is no list of all members. Errors: invalid_input when date_of_birth is not a date; neither or both search modes are given; first_name has fewer than three letters.",
+    "read_only": true,
+    "scope": "corvane-provider.members.search",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "date_of_birth": {
+          "type": "string",
+          "description": "Date of birth, YYYY-MM-DD. Required."
+        },
+        "member_id": {
+          "type": "string",
+          "description": "Search by member ID (with date_of_birth). Do not combine with names."
+        },
+        "last_name": {
+          "type": "string",
+          "description": "Search by name: the full last name (with first_name and date_of_birth)."
+        },
+        "first_name": {
+          "type": "string",
+          "description": "Search by name: at least the first three letters of the first name."
+        }
+      },
+      "required": [
+        "date_of_birth"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "match": {
+          "enum": [
+            "exact",
+            "family",
+            "multiple",
+            "none"
+          ]
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "member_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "last_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "first_name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "date_of_birth": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "relationship": {
+                "enum": [
+                  "subscriber",
+                  "spouse",
+                  "child",
+                  "other"
+                ]
+              },
+              "subscriber": {
+                "type": "object",
+                "properties": {
+                  "member_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "first_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "date_of_birth": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "member_id",
+                  "last_name",
+                  "first_name",
+                  "date_of_birth"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "member_id",
+              "last_name",
+              "first_name",
+              "date_of_birth",
+              "relationship",
+              "subscriber"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "match",
+        "members"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.eligibility.get",
+    "description": "A member's eligibility on a date: coverage status on that date (Active, Not yet effective or Terminated, in member.coverage_status), covered_since (the first day of the member's coverage; not the start of the benefit year), the last day of coverage if one is set, the benefit year containing the date (its type, Calendar year or the month it starts, and its first and last day) and the plan's views: its networks in the plan's order, then Out of network. Errors: invalid_input when date is not a date; not_found when no member has member_id.",
+    "read_only": true,
+    "scope": "corvane-provider.eligibility.get",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string",
+          "description": "Member ID as the portal prints it, for example m-0412."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date the answer is for, YYYY-MM-DD. Default: today in the portal time zone. Future dates are allowed."
+        }
+      },
+      "required": [
+        "member_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "member": {
+          "type": "object",
+          "properties": {
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "last_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "first_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "date_of_birth": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "relationship": {
+              "enum": [
+                "subscriber",
+                "spouse",
+                "child",
+                "other"
+              ]
+            },
+            "subscriber": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "plan": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "group_name",
+                "group"
+              ],
+              "additionalProperties": false
+            },
+            "coverage_status": {
+              "enum": [
+                "Active",
+                "Not yet effective",
+                "Terminated"
+              ]
+            }
+          },
+          "required": [
+            "member_id",
+            "last_name",
+            "first_name",
+            "date_of_birth",
+            "relationship",
+            "subscriber",
+            "plan",
+            "coverage_status"
+          ],
+          "additionalProperties": false
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "network": {
+          "type": "null"
+        },
+        "defaulted": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "date",
+              "network",
+              "benefit_year"
+            ]
+          }
+        },
+        "covered_since": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "terminated_on": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "benefit_year": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          },
+          "required": [
+            "type",
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "member",
+        "date",
+        "network",
+        "defaulted",
+        "covered_since",
+        "terminated_on",
+        "benefit_year",
+        "views"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.benefits.summary",
+    "description": "The Benefits summary of the plan version in force on a date, for one view (a network of the plan, or out-of-network care): annual maximum, individual and family deductible, the percentage Corvane pays for each of the six categories (corvane_pays_pct), the limits of four common services (periodic exam, cleaning, bitewing X-rays, full-mouth X-rays) and the orthodontic terms (null when the plan has none). figures is null when the member is not covered on the date. views lists every view, for tabs; the summary opens on the plan's first network. Errors: invalid_input when date is not a date; network is not a view of the plan; not_found when no member has member_id.",
+    "read_only": true,
+    "scope": "corvane-provider.benefits.summary",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string",
+          "description": "Member ID as the portal prints it, for example m-0412."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date the answer is for, YYYY-MM-DD. Default: today in the portal time zone. Future dates are allowed."
+        },
+        "network": {
+          "type": "string",
+          "description": "View: one of the plan's network IDs (listed in views) or out-of-network. Default: the plan's first network."
+        }
+      },
+      "required": [
+        "member_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "member": {
+          "type": "object",
+          "properties": {
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "last_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "first_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "date_of_birth": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "relationship": {
+              "enum": [
+                "subscriber",
+                "spouse",
+                "child",
+                "other"
+              ]
+            },
+            "subscriber": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "plan": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "group_name",
+                "group"
+              ],
+              "additionalProperties": false
+            },
+            "coverage_status": {
+              "enum": [
+                "Active",
+                "Not yet effective",
+                "Terminated"
+              ]
+            }
+          },
+          "required": [
+            "member_id",
+            "last_name",
+            "first_name",
+            "date_of_birth",
+            "relationship",
+            "subscriber",
+            "plan",
+            "coverage_status"
+          ],
+          "additionalProperties": false
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "network": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "defaulted": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "date",
+              "network",
+              "benefit_year"
+            ]
+          }
+        },
+        "views": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "plan_version": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "effective_from": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "id",
+                "effective_from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "figures": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "annual_max_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deductible_individual_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deductible_family_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "categories": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "enum": [
+                          "preventive",
+                          "basic",
+                          "major",
+                          "endodontics",
+                          "periodontics",
+                          "oral_surgery"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "corvane_pays_pct": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "corvane_pays_pct"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "common_services": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "procedure": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "answer": {
+                        "enum": [
+                          "figures",
+                          "not_covered",
+                          "not_shown_online"
+                        ]
+                      },
+                      "answer_text": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "Not a covered service",
+                              "Benefits for this procedure are not shown online. Call Provider Services."
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "limit": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "period": {
+                                "enum": [
+                                  "benefit_year",
+                                  "rolling_months",
+                                  "lifetime",
+                                  "none"
+                                ]
+                              },
+                              "count": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "months": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "per": {
+                                "enum": [
+                                  "member",
+                                  "tooth"
+                                ]
+                              },
+                              "min_age": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "max_age": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "text": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "period",
+                              "count",
+                              "months",
+                              "per",
+                              "min_age",
+                              "max_age",
+                              "text"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "procedure",
+                      "answer",
+                      "answer_text",
+                      "limit"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "ortho": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "corvane_pays_pct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "lifetime_max_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "age_limit": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "payment": {
+                          "enum": [
+                            "monthly",
+                            "lump_sum"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "corvane_pays_pct",
+                        "lifetime_max_cents",
+                        "age_limit",
+                        "payment"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "annual_max_cents",
+                "deductible_individual_cents",
+                "deductible_family_cents",
+                "categories",
+                "common_services",
+                "ortho"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "member",
+        "date",
+        "network",
+        "defaulted",
+        "views",
+        "plan_version",
+        "figures"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.benefits.panel",
+    "description": "One panel of Limitations and exclusions, for the plan version in force on a date: deductible (how the deductible applies), waiting_periods, missing_tooth (missing tooth clause), coordination (coordination of benefits) or alternate_benefits. Returns its title and text; text is null only when no plan version is in force on the date. Errors: invalid_input when date is not a date; panel is not one of the five; not_found when no member has member_id.",
+    "read_only": true,
+    "scope": "corvane-provider.benefits.panel",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string",
+          "description": "Member ID as the portal prints it, for example m-0412."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date the answer is for, YYYY-MM-DD. Default: today in the portal time zone. Future dates are allowed."
+        },
+        "panel": {
+          "type": "string",
+          "description": "deductible, waiting_periods, missing_tooth, coordination or alternate_benefits."
+        }
+      },
+      "required": [
+        "member_id",
+        "panel"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "member": {
+          "type": "object",
+          "properties": {
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "last_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "first_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "date_of_birth": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "relationship": {
+              "enum": [
+                "subscriber",
+                "spouse",
+                "child",
+                "other"
+              ]
+            },
+            "subscriber": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "plan": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "group_name",
+                "group"
+              ],
+              "additionalProperties": false
+            },
+            "coverage_status": {
+              "enum": [
+                "Active",
+                "Not yet effective",
+                "Terminated"
+              ]
+            }
+          },
+          "required": [
+            "member_id",
+            "last_name",
+            "first_name",
+            "date_of_birth",
+            "relationship",
+            "subscriber",
+            "plan",
+            "coverage_status"
+          ],
+          "additionalProperties": false
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "network": {
+          "type": "null"
+        },
+        "defaulted": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "date",
+              "network",
+              "benefit_year"
+            ]
+          }
+        },
+        "plan_version": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "effective_from": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "id",
+                "effective_from"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "panel": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "enum": [
+                "deductible",
+                "waiting_periods",
+                "missing_tooth",
+                "coordination",
+                "alternate_benefits"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "text": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "title",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "member",
+        "date",
+        "network",
+        "defaulted",
+        "plan_version",
+        "panel"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.procedures.lookup",
+    "description": "Look up 0 to 10 lines (procedure and optional tooth) for a member on a date under one view. Each line gets one answer: figures; not_covered ('Not a covered service': the plan version has no rule for the procedure); not_shown_online ('Benefits for this procedure are not shown online. Call Provider Services.'); or tooth_required ('A tooth is required for this procedure': the procedure is tooth-specific and the line names no tooth). A figures line gives patient_pays_pct (the patient's share of the allowed amount; Corvane pays the rest), the limit, the last date paid on or before the date (for that tooth when one is given, else any tooth) and payable: true, or false with not_payable_reason and the next date on which the plan would pay (null when there is none). payable ignores the deductible and the annual maximum. When the member is not covered on the date, every line has answer null, payable false and not_payable_reason 'Coverage not in effect', with a next date only for a member not yet effective. Any field a line does not give is null: on a not_covered, not_shown_online or tooth_required line, patient_pays_pct, limit, last_paid_date, payable, not_payable_reason and next_payable_date are all null; on the lines of a member not covered on the date, patient_pays_pct, limit and last_paid_date are null. procedures lists every procedure, for choosing lines. More than 10 lines returns invalid_input and answers none. Errors: invalid_input when date is not a date; network is not a view of the plan; more than 10 lines; a procedure_id is not in the procedure list; a tooth is not 1-32 or A-T; not_found when no member has member_id.",
+    "read_only": true,
+    "scope": "corvane-provider.procedures.lookup",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string",
+          "description": "Member ID as the portal prints it, for example m-0412."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date the answer is for, YYYY-MM-DD. Default: today in the portal time zone. Future dates are allowed."
+        },
+        "network": {
+          "type": "string",
+          "description": "View: one of the plan's network IDs (listed in views) or out-of-network. Default: the plan's first network."
+        },
+        "lines": {
+          "type": "array",
+          "description": "0 to 10 lines. With 0 lines the result still echoes the member and lists the procedures.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "procedure_id": {
+                "type": "string",
+                "description": "Procedure ID from procedures."
+              },
+              "tooth": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Tooth, universal numbering: permanent teeth 1-32, primary teeth A-T. Omit or null when there is none."
+              }
+            },
+            "required": [
+              "procedure_id"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "member_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "member": {
+          "type": "object",
+          "properties": {
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "last_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "first_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "date_of_birth": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "relationship": {
+              "enum": [
+                "subscriber",
+                "spouse",
+                "child",
+                "other"
+              ]
+            },
+            "subscriber": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "plan": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "group_name",
+                "group"
+              ],
+              "additionalProperties": false
+            },
+            "coverage_status": {
+              "enum": [
+                "Active",
+                "Not yet effective",
+                "Terminated"
+              ]
+            }
+          },
+          "required": [
+            "member_id",
+            "last_name",
+            "first_name",
+            "date_of_birth",
+            "relationship",
+            "subscriber",
+            "plan",
+            "coverage_status"
+          ],
+          "additionalProperties": false
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "network": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "additionalProperties": false
+        },
+        "defaulted": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "date",
+              "network",
+              "benefit_year"
+            ]
+          }
+        },
+        "procedures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "procedure": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "tooth": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "answer": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "figures",
+                      "not_covered",
+                      "not_shown_online",
+                      "tooth_required"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "answer_text": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "Not a covered service",
+                      "Benefits for this procedure are not shown online. Call Provider Services.",
+                      "A tooth is required for this procedure"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "patient_pays_pct": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "limit": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "period": {
+                        "enum": [
+                          "benefit_year",
+                          "rolling_months",
+                          "lifetime",
+                          "none"
+                        ]
+                      },
+                      "count": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "months": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "per": {
+                        "enum": [
+                          "member",
+                          "tooth"
+                        ]
+                      },
+                      "min_age": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "max_age": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "period",
+                      "count",
+                      "months",
+                      "per",
+                      "min_age",
+                      "max_age",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last_paid_date": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "payable": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "not_payable_reason": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "Coverage not in effect",
+                      "Not a covered service",
+                      "Outside age limit",
+                      "Waiting period",
+                      "Limit reached"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "next_payable_date": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "procedure",
+              "tooth",
+              "answer",
+              "answer_text",
+              "patient_pays_pct",
+              "limit",
+              "last_paid_date",
+              "payable",
+              "not_payable_reason",
+              "next_payable_date"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "member",
+        "date",
+        "network",
+        "defaulted",
+        "procedures",
+        "lines"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.totals.get",
+    "description": "What a member has used in one benefit year, summed from the paid lines of the member's history with any provider: annual maximum used (non-orthodontic payments), deductible paid by the member and by the family (every member on the subscriber ID), and orthodontic payments over the member's lifetime. For each view: the annual maximum and deductibles of the plan version in force (on date, or on the nearest day of that benefit year when date falls outside it), the annual maximum left, the deductible left (the lesser of the individual deductible less the member's payments and the family deductible less the family's payments) and the orthodontic maximum left, never below zero. benefit_year is the year in which that benefit year starts; default: the one containing date. figures is null when the member is not covered on date. Errors: invalid_input when date is not a date; benefit_year is not a year from 1900 to 2100; not_found when no member has member_id.",
+    "read_only": true,
+    "scope": "corvane-provider.totals.get",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string",
+          "description": "Member ID as the portal prints it, for example m-0412."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date the answer is for, YYYY-MM-DD. Default: today in the portal time zone. Future dates are allowed."
+        },
+        "benefit_year": {
+          "type": "integer",
+          "description": "The year in which the benefit year starts, for example 2026. Default: the benefit year containing date."
+        }
+      },
+      "required": [
+        "member_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "member": {
+          "type": "object",
+          "properties": {
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "last_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "first_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "date_of_birth": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "relationship": {
+              "enum": [
+                "subscriber",
+                "spouse",
+                "child",
+                "other"
+              ]
+            },
+            "subscriber": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "plan": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "group_name",
+                "group"
+              ],
+              "additionalProperties": false
+            },
+            "coverage_status": {
+              "enum": [
+                "Active",
+                "Not yet effective",
+                "Terminated"
+              ]
+            }
+          },
+          "required": [
+            "member_id",
+            "last_name",
+            "first_name",
+            "date_of_birth",
+            "relationship",
+            "subscriber",
+            "plan",
+            "coverage_status"
+          ],
+          "additionalProperties": false
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "network": {
+          "type": "null"
+        },
+        "defaulted": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "date",
+              "network",
+              "benefit_year"
+            ]
+          }
+        },
+        "benefit_year": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "start": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          },
+          "required": [
+            "type",
+            "start",
+            "end"
+          ],
+          "additionalProperties": false
+        },
+        "figures": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "annual_max_used_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deductible_paid_member_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deductible_paid_family_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ortho_lifetime_paid_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "views": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "network": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "annual_max_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "annual_max_remaining_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "deductible_individual_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "deductible_family_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "deductible_remaining_cents": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "ortho_lifetime_max_cents": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ortho_remaining_cents": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "network",
+                      "annual_max_cents",
+                      "annual_max_remaining_cents",
+                      "deductible_individual_cents",
+                      "deductible_family_cents",
+                      "deductible_remaining_cents",
+                      "ortho_lifetime_max_cents",
+                      "ortho_remaining_cents"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "annual_max_used_cents",
+                "deductible_paid_member_cents",
+                "deductible_paid_family_cents",
+                "ortho_lifetime_paid_cents",
+                "views"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "member",
+        "date",
+        "network",
+        "defaulted",
+        "benefit_year",
+        "figures"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.history.list",
+    "description": "A member's paid service lines with any provider, newest first: date, procedure, tooth, allowed amount, deductible applied and Corvane's payment. It names neither the provider nor a network. from and to (inclusive) narrow the dates. date in the result is today, the date member.coverage_status is for. Errors: invalid_input when from or to is not a date; from is after to; not_found when no member has member_id.",
+    "read_only": true,
+    "scope": "corvane-provider.history.list",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string",
+          "description": "Member ID as the portal prints it, for example m-0412."
+        },
+        "from": {
+          "type": "string",
+          "description": "First date to include, YYYY-MM-DD."
+        },
+        "to": {
+          "type": "string",
+          "description": "Last date to include, YYYY-MM-DD."
+        }
+      },
+      "required": [
+        "member_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "member": {
+          "type": "object",
+          "properties": {
+            "member_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "last_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "first_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "date_of_birth": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "relationship": {
+              "enum": [
+                "subscriber",
+                "spouse",
+                "child",
+                "other"
+              ]
+            },
+            "subscriber": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "plan": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "group": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "group_name",
+                "group"
+              ],
+              "additionalProperties": false
+            },
+            "coverage_status": {
+              "enum": [
+                "Active",
+                "Not yet effective",
+                "Terminated"
+              ]
+            }
+          },
+          "required": [
+            "member_id",
+            "last_name",
+            "first_name",
+            "date_of_birth",
+            "relationship",
+            "subscriber",
+            "plan",
+            "coverage_status"
+          ],
+          "additionalProperties": false
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "network": {
+          "type": "null"
+        },
+        "defaulted": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "date",
+              "network",
+              "benefit_year"
+            ]
+          }
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "procedure": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "tooth": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "allowed_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "deductible_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "paid_cents": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "date",
+              "procedure",
+              "tooth",
+              "allowed_cents",
+              "deductible_cents",
+              "paid_cents"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "member",
+        "date",
+        "network",
+        "defaulted",
+        "from",
+        "to",
+        "lines"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.estimates.list",
+    "description": "The practice's pre-treatment estimates, newest request first, optionally only one status (pending, answered, cancelled or expired: an answered estimate is expired once valid_until has passed) or one member. Amounts are totals over the lines and null until the estimate is answered. Errors: invalid_input when status is not one of the four; not_found when no member has member_id.",
+    "read_only": true,
+    "scope": "corvane-provider.estimates.list",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "pending, answered, cancelled or expired."
+        },
+        "member_id": {
+          "type": "string",
+          "description": "Only this member."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "estimates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "estimate_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "member": {
+                "type": "object",
+                "properties": {
+                  "member_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "first_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "date_of_birth": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "member_id",
+                  "last_name",
+                  "first_name",
+                  "date_of_birth"
+                ],
+                "additionalProperties": false
+              },
+              "provider": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "planned_date": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "status": {
+                "enum": [
+                  "pending",
+                  "answered",
+                  "cancelled",
+                  "expired"
+                ]
+              },
+              "requested_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "valid_until": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fee_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "corvane_would_pay_cents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "patient_would_owe_cents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "estimate_id",
+              "member",
+              "provider",
+              "planned_date",
+              "status",
+              "requested_at",
+              "valid_until",
+              "fee_cents",
+              "corvane_would_pay_cents",
+              "patient_would_owe_cents"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "estimates"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.estimates.get",
+    "description": "One estimate. Once answered, each line gives the allowed amount, the deductible applied, what Corvane would pay and what the patient would owe; a line that would not be paid gives the reason instead of the four amounts, which are null. Before the estimate is answered they are null. Lines are priced in order, so an earlier line takes the deductible and the remaining maximum first. network is the view it was priced under and valid_until is 180 days after the decision. status is pending, answered, cancelled or expired (answered, with valid_until before today). fee_cents in totals adds up every line; a line that would not be paid adds nothing to the other totals. Errors: not_found when no estimate has estimate_id.",
+    "read_only": true,
+    "scope": "corvane-provider.estimates.get",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "estimate_id": {
+          "type": "string",
+          "description": "Estimate ID, for example es-31."
+        }
+      },
+      "required": [
+        "estimate_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "estimate": {
+          "type": "object",
+          "properties": {
+            "estimate_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "member": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "provider": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "planned_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "answered",
+                "cancelled",
+                "expired"
+              ]
+            },
+            "requested_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decided_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "valid_until": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "network": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "line_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "procedure": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "tooth": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "outcome": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "paid",
+                          "denied"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allowed_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "deductible_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "corvane_would_pay_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "patient_would_owe_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Coverage not in effect",
+                          "Not a covered service",
+                          "Outside age limit",
+                          "Waiting period",
+                          "Limit reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Annual maximum reached",
+                          "Orthodontic lifetime maximum reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "line_no",
+                  "procedure",
+                  "tooth",
+                  "fee_cents",
+                  "outcome",
+                  "allowed_cents",
+                  "deductible_cents",
+                  "corvane_would_pay_cents",
+                  "patient_would_owe_cents",
+                  "reason",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "totals": {
+              "type": "object",
+              "properties": {
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "allowed_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "deductible_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "corvane_would_pay_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "patient_would_owe_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "fee_cents",
+                "allowed_cents",
+                "deductible_cents",
+                "corvane_would_pay_cents",
+                "patient_would_owe_cents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "estimate_id",
+            "member",
+            "provider",
+            "planned_date",
+            "status",
+            "requested_at",
+            "cancelled_at",
+            "decided_at",
+            "valid_until",
+            "network",
+            "lines",
+            "totals"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "estimate"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.claims.list",
+    "description": "The practice's claims, newest submission first, optionally only one status (received, processed or voided) or one member. Amounts are totals over the lines and null until the claim is processed. Errors: invalid_input when status is not one of the three; not_found when no member has member_id.",
+    "read_only": true,
+    "scope": "corvane-provider.claims.list",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "received, processed or voided."
+        },
+        "member_id": {
+          "type": "string",
+          "description": "Only this member."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "claim_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "member": {
+                "type": "object",
+                "properties": {
+                  "member_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "first_name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "date_of_birth": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  }
+                },
+                "required": [
+                  "member_id",
+                  "last_name",
+                  "first_name",
+                  "date_of_birth"
+                ],
+                "additionalProperties": false
+              },
+              "provider": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              },
+              "date_of_service": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              "status": {
+                "enum": [
+                  "received",
+                  "processed",
+                  "voided"
+                ]
+              },
+              "submitted_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "fee_cents": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "corvane_paid_cents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "patient_owes_cents": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "claim_id",
+              "member",
+              "provider",
+              "date_of_service",
+              "status",
+              "submitted_at",
+              "fee_cents",
+              "corvane_paid_cents",
+              "patient_owes_cents"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "claims"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.claims.get",
+    "description": "One claim. Once processed, each line is paid or denied and gives the allowed amount, the deductible applied, what Corvane paid and what the patient owes; a denied line gives the denial reason instead of the four amounts, which are null. Before the claim is processed they are null. Lines are priced in order, so an earlier line takes the deductible and the remaining maximum first. network is the view it was priced under. fee_cents in totals adds up every line; a denied line adds nothing to the other totals. Errors: not_found when no claim has claim_id.",
+    "read_only": true,
+    "scope": "corvane-provider.claims.get",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "description": "Claim ID, for example cl-204."
+        }
+      },
+      "required": [
+        "claim_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "claim": {
+          "type": "object",
+          "properties": {
+            "claim_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "member": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "provider": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "date_of_service": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "status": {
+              "enum": [
+                "received",
+                "processed",
+                "voided"
+              ]
+            },
+            "submitted_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "voided_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "processed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "network": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "line_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "procedure": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "tooth": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "outcome": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "paid",
+                          "denied"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allowed_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "deductible_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "corvane_paid_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "patient_owes_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Coverage not in effect",
+                          "Not a covered service",
+                          "Outside age limit",
+                          "Waiting period",
+                          "Limit reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Annual maximum reached",
+                          "Orthodontic lifetime maximum reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "line_no",
+                  "procedure",
+                  "tooth",
+                  "fee_cents",
+                  "outcome",
+                  "allowed_cents",
+                  "deductible_cents",
+                  "corvane_paid_cents",
+                  "patient_owes_cents",
+                  "reason",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "totals": {
+              "type": "object",
+              "properties": {
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "allowed_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "deductible_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "corvane_paid_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "patient_owes_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "fee_cents",
+                "allowed_cents",
+                "deductible_cents",
+                "corvane_paid_cents",
+                "patient_owes_cents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "claim_id",
+            "member",
+            "provider",
+            "date_of_service",
+            "status",
+            "submitted_at",
+            "voided_at",
+            "processed_at",
+            "network",
+            "lines",
+            "totals"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "claim"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.threads.list",
+    "description": "Threads with Provider Services, the most recent message first: subject, status (always open), what the thread is about (a member, claim or estimate, or nothing), the time and sender of the last message and the number of messages.",
+    "read_only": true,
+    "scope": "corvane-provider.threads.list",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "threads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "thread_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "subject": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "enum": [
+                  "open"
+                ]
+              },
+              "about": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "member",
+                          "claim",
+                          "estimate"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                      },
+                      "member": {
+                        "type": "object",
+                        "properties": {
+                          "member_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                          },
+                          "last_name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "first_name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "date_of_birth": {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                          }
+                        },
+                        "required": [
+                          "member_id",
+                          "last_name",
+                          "first_name",
+                          "date_of_birth"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "id",
+                      "member"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last_message_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "last_from": {
+                "enum": [
+                  "practice",
+                  "corvane"
+                ]
+              },
+              "message_count": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "thread_id",
+              "subject",
+              "status",
+              "about",
+              "last_message_at",
+              "last_from",
+              "message_count"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "threads"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.threads.get",
+    "description": "One thread with its messages, oldest first. Errors: not_found when no thread has thread_id.",
+    "read_only": true,
+    "scope": "corvane-provider.threads.get",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "thread_id": {
+          "type": "string",
+          "description": "Thread ID, for example th-9."
+        }
+      },
+      "required": [
+        "thread_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "thread": {
+          "type": "object",
+          "properties": {
+            "thread_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "enum": [
+                "open"
+              ]
+            },
+            "about": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "member",
+                        "claim",
+                        "estimate"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "member_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                        },
+                        "last_name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "first_name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "date_of_birth": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        }
+                      },
+                      "required": [
+                        "member_id",
+                        "last_name",
+                        "first_name",
+                        "date_of_birth"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id",
+                    "member"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "from": {
+                    "enum": [
+                      "practice",
+                      "corvane"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "at",
+                  "from",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "thread_id",
+            "subject",
+            "status",
+            "about",
+            "messages"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "thread"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.documents.list",
+    "description": "Plan booklets (in plan order) and Corvane's notices to the practice (newest first).",
+    "read_only": true,
+    "scope": "corvane-provider.documents.list",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "booklets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "document_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "plan": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "document_id",
+              "title",
+              "plan"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "notice_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "posted_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "notice_id",
+              "title",
+              "posted_at"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "booklets",
+        "notices"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.documents.get",
+    "description": "One plan booklet with its sections, or one notice: document_id may be a booklet ID or a notice ID. A booklet has sections and text null; a notice has text, posted_at and no sections. Errors: not_found when no booklet or notice has document_id.",
+    "read_only": true,
+    "scope": "corvane-provider.documents.get",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_id": {
+          "type": "string",
+          "description": "Booklet ID or notice ID, for example nt-17."
+        }
+      },
+      "required": [
+        "document_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "document": {
+          "type": "object",
+          "properties": {
+            "document_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "kind": {
+              "enum": [
+                "booklet",
+                "notice"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "plan": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "posted_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "heading",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "text": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "document_id",
+            "kind",
+            "title",
+            "plan",
+            "posted_at",
+            "sections",
+            "text"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "document"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.estimates.request",
+    "description": "Ask Corvane for a pre-treatment estimate. Checks run in this order and the first failure is returned as invalid_input with nothing stored: planned_date is a date; the member exists; the provider belongs to the practice; there are 1 to 10 lines; then for each line in order: the procedure is in the procedure list, the tooth is 1-32 or A-T, a tooth is given when the member's plan version on planned_date marks the procedure tooth-specific, and fee_cents is more than 0. The new estimate is pending until Corvane decides it or the office cancels it. Sending the same request twice with different request IDs creates two estimates. Errors: invalid_input when the first failed check, as listed above.",
+    "read_only": false,
+    "scope": "corvane-provider.estimates.request",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string",
+          "description": "Member ID as the portal prints it, for example m-0412."
+        },
+        "provider_id": {
+          "type": "string",
+          "description": "A provider of the practice (practice.get lists them)."
+        },
+        "planned_date": {
+          "type": "string",
+          "description": "Planned date of treatment, YYYY-MM-DD."
+        },
+        "lines": {
+          "type": "array",
+          "description": "1 to 10 lines, in order.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "procedure_id": {
+                "type": "string",
+                "description": "Procedure ID from the procedure list."
+              },
+              "tooth": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Tooth 1-32 or A-T; required when the plan marks the procedure tooth-specific."
+              },
+              "fee_cents": {
+                "type": "integer",
+                "description": "The practice's fee in cents, a positive whole number."
+              }
+            },
+            "required": [
+              "procedure_id",
+              "fee_cents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "request_id": {
+          "type": "string",
+          "description": "A new ID for this write; resend the same ID only to retry the same write."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The version returned by your latest read or write."
+        }
+      },
+      "required": [
+        "member_id",
+        "provider_id",
+        "planned_date",
+        "lines",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "estimate": {
+          "type": "object",
+          "properties": {
+            "estimate_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "member": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "provider": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "planned_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "answered",
+                "cancelled",
+                "expired"
+              ]
+            },
+            "requested_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decided_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "valid_until": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "network": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "line_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "procedure": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "tooth": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "outcome": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "paid",
+                          "denied"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allowed_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "deductible_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "corvane_would_pay_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "patient_would_owe_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Coverage not in effect",
+                          "Not a covered service",
+                          "Outside age limit",
+                          "Waiting period",
+                          "Limit reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Annual maximum reached",
+                          "Orthodontic lifetime maximum reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "line_no",
+                  "procedure",
+                  "tooth",
+                  "fee_cents",
+                  "outcome",
+                  "allowed_cents",
+                  "deductible_cents",
+                  "corvane_would_pay_cents",
+                  "patient_would_owe_cents",
+                  "reason",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "totals": {
+              "type": "object",
+              "properties": {
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "allowed_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "deductible_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "corvane_would_pay_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "patient_would_owe_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "fee_cents",
+                "allowed_cents",
+                "deductible_cents",
+                "corvane_would_pay_cents",
+                "patient_would_owe_cents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "estimate_id",
+            "member",
+            "provider",
+            "planned_date",
+            "status",
+            "requested_at",
+            "cancelled_at",
+            "decided_at",
+            "valid_until",
+            "network",
+            "lines",
+            "totals"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "estimate"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.estimates.cancel",
+    "description": "Cancel a pending estimate. An answered, expired or cancelled estimate cannot be cancelled. Errors: not_found when no estimate has estimate_id; invalid_state when the estimate is not pending.",
+    "read_only": false,
+    "scope": "corvane-provider.estimates.cancel",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "estimate_id": {
+          "type": "string",
+          "description": "Estimate ID."
+        },
+        "request_id": {
+          "type": "string",
+          "description": "A new ID for this write; resend the same ID only to retry the same write."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The version returned by your latest read or write."
+        }
+      },
+      "required": [
+        "estimate_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "estimate": {
+          "type": "object",
+          "properties": {
+            "estimate_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "member": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "provider": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "planned_date": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "status": {
+              "enum": [
+                "pending",
+                "answered",
+                "cancelled",
+                "expired"
+              ]
+            },
+            "requested_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "cancelled_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "decided_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "valid_until": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "network": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "line_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "procedure": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "tooth": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "outcome": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "paid",
+                          "denied"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allowed_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "deductible_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "corvane_would_pay_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "patient_would_owe_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Coverage not in effect",
+                          "Not a covered service",
+                          "Outside age limit",
+                          "Waiting period",
+                          "Limit reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Annual maximum reached",
+                          "Orthodontic lifetime maximum reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "line_no",
+                  "procedure",
+                  "tooth",
+                  "fee_cents",
+                  "outcome",
+                  "allowed_cents",
+                  "deductible_cents",
+                  "corvane_would_pay_cents",
+                  "patient_would_owe_cents",
+                  "reason",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "totals": {
+              "type": "object",
+              "properties": {
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "allowed_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "deductible_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "corvane_would_pay_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "patient_would_owe_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "fee_cents",
+                "allowed_cents",
+                "deductible_cents",
+                "corvane_would_pay_cents",
+                "patient_would_owe_cents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "estimate_id",
+            "member",
+            "provider",
+            "planned_date",
+            "status",
+            "requested_at",
+            "cancelled_at",
+            "decided_at",
+            "valid_until",
+            "network",
+            "lines",
+            "totals"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "estimate"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.claims.submit",
+    "description": "Submit a claim for a completed visit. Checks run in this order and the first failure is returned as invalid_input with nothing stored: date_of_service is a date and is not after today in the portal time zone; the member exists; the provider belongs to the practice; there are 1 to 10 lines; then for each line in order: the procedure is in the procedure list, the tooth is 1-32 or A-T, a tooth is given when the member's plan version on date_of_service marks the procedure tooth-specific, and fee_cents is more than 0. The new claim is received until Corvane processes it or the office voids it. Submitting the same claim twice with different request IDs creates two claims. Errors: invalid_input when the first failed check, as listed above, including a date of service after today.",
+    "read_only": false,
+    "scope": "corvane-provider.claims.submit",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "member_id": {
+          "type": "string",
+          "description": "Member ID as the portal prints it, for example m-0412."
+        },
+        "provider_id": {
+          "type": "string",
+          "description": "A provider of the practice (practice.get lists them)."
+        },
+        "date_of_service": {
+          "type": "string",
+          "description": "Date of service, YYYY-MM-DD."
+        },
+        "lines": {
+          "type": "array",
+          "description": "1 to 10 lines, in order.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "procedure_id": {
+                "type": "string",
+                "description": "Procedure ID from the procedure list."
+              },
+              "tooth": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Tooth 1-32 or A-T; required when the plan marks the procedure tooth-specific."
+              },
+              "fee_cents": {
+                "type": "integer",
+                "description": "The practice's fee in cents, a positive whole number."
+              }
+            },
+            "required": [
+              "procedure_id",
+              "fee_cents"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "request_id": {
+          "type": "string",
+          "description": "A new ID for this write; resend the same ID only to retry the same write."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The version returned by your latest read or write."
+        }
+      },
+      "required": [
+        "member_id",
+        "provider_id",
+        "date_of_service",
+        "lines",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "claim": {
+          "type": "object",
+          "properties": {
+            "claim_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "member": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "provider": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "date_of_service": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "status": {
+              "enum": [
+                "received",
+                "processed",
+                "voided"
+              ]
+            },
+            "submitted_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "voided_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "processed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "network": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "line_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "procedure": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "tooth": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "outcome": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "paid",
+                          "denied"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allowed_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "deductible_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "corvane_paid_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "patient_owes_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Coverage not in effect",
+                          "Not a covered service",
+                          "Outside age limit",
+                          "Waiting period",
+                          "Limit reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Annual maximum reached",
+                          "Orthodontic lifetime maximum reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "line_no",
+                  "procedure",
+                  "tooth",
+                  "fee_cents",
+                  "outcome",
+                  "allowed_cents",
+                  "deductible_cents",
+                  "corvane_paid_cents",
+                  "patient_owes_cents",
+                  "reason",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "totals": {
+              "type": "object",
+              "properties": {
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "allowed_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "deductible_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "corvane_paid_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "patient_owes_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "fee_cents",
+                "allowed_cents",
+                "deductible_cents",
+                "corvane_paid_cents",
+                "patient_owes_cents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "claim_id",
+            "member",
+            "provider",
+            "date_of_service",
+            "status",
+            "submitted_at",
+            "voided_at",
+            "processed_at",
+            "network",
+            "lines",
+            "totals"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "claim"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.claims.void",
+    "description": "Void a received claim. A processed or voided claim cannot be voided. Errors: not_found when no claim has claim_id; invalid_state when the claim is not received.",
+    "read_only": false,
+    "scope": "corvane-provider.claims.void",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "claim_id": {
+          "type": "string",
+          "description": "Claim ID."
+        },
+        "request_id": {
+          "type": "string",
+          "description": "A new ID for this write; resend the same ID only to retry the same write."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The version returned by your latest read or write."
+        }
+      },
+      "required": [
+        "claim_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "claim": {
+          "type": "object",
+          "properties": {
+            "claim_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "member": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "last_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "first_name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "date_of_birth": {
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                }
+              },
+              "required": [
+                "member_id",
+                "last_name",
+                "first_name",
+                "date_of_birth"
+              ],
+              "additionalProperties": false
+            },
+            "provider": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "date_of_service": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "status": {
+              "enum": [
+                "received",
+                "processed",
+                "voided"
+              ]
+            },
+            "submitted_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "voided_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "processed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "network": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lines": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "line_no": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "procedure": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "tooth": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([1-9]|[12][0-9]|3[0-2]|[A-T])$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fee_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "outcome": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "paid",
+                          "denied"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "allowed_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "deductible_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "corvane_paid_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "patient_owes_cents": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Coverage not in effect",
+                          "Not a covered service",
+                          "Outside age limit",
+                          "Waiting period",
+                          "Limit reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Annual maximum reached",
+                          "Orthodontic lifetime maximum reached"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "line_no",
+                  "procedure",
+                  "tooth",
+                  "fee_cents",
+                  "outcome",
+                  "allowed_cents",
+                  "deductible_cents",
+                  "corvane_paid_cents",
+                  "patient_owes_cents",
+                  "reason",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "totals": {
+              "type": "object",
+              "properties": {
+                "fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "allowed_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "deductible_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "corvane_paid_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "patient_owes_cents": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "fee_cents",
+                "allowed_cents",
+                "deductible_cents",
+                "corvane_paid_cents",
+                "patient_owes_cents"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "claim_id",
+            "member",
+            "provider",
+            "date_of_service",
+            "status",
+            "submitted_at",
+            "voided_at",
+            "processed_at",
+            "network",
+            "lines",
+            "totals"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "claim"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.threads.send",
+    "description": "Write to Provider Services. With thread_id the message joins that thread; without it a new thread opens with subject and, optionally, about (a member, claim or estimate). Sending the same text twice stores it twice. Errors: invalid_input when text is blank; a new thread has no subject; subject or about is given with thread_id; about.kind is not member, claim or estimate; not_found when thread_id, or about.id, names nothing.",
+    "read_only": false,
+    "scope": "corvane-provider.threads.send",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The message."
+        },
+        "thread_id": {
+          "type": "string",
+          "description": "Existing thread to write in. Omit to open a new thread."
+        },
+        "subject": {
+          "type": "string",
+          "description": "Subject of a new thread. Required without thread_id; not allowed with it."
+        },
+        "about": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "description": "member, claim or estimate."
+                },
+                "id": {
+                  "type": "string",
+                  "description": "Its ID."
+                }
+              },
+              "required": [
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What a new thread is about. Not allowed with thread_id."
+        },
+        "request_id": {
+          "type": "string",
+          "description": "A new ID for this write; resend the same ID only to retry the same write."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The version returned by your latest read or write."
+        }
+      },
+      "required": [
+        "text",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "thread": {
+          "type": "object",
+          "properties": {
+            "thread_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "enum": [
+                "open"
+              ]
+            },
+            "about": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "member",
+                        "claim",
+                        "estimate"
+                      ]
+                    },
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                    },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "member_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                        },
+                        "last_name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "first_name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "date_of_birth": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        }
+                      },
+                      "required": [
+                        "member_id",
+                        "last_name",
+                        "first_name",
+                        "date_of_birth"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "id",
+                    "member"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "from": {
+                    "enum": [
+                      "practice",
+                      "corvane"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "at",
+                  "from",
+                  "text"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "thread_id",
+            "subject",
+            "status",
+            "about",
+            "messages"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "thread"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "corvane-provider.practice.update",
+    "description": "Change the practice's phone, address or contact name; give at least one. Values are trimmed; a phone needs at least 10 digits and only digits, spaces and ( ) + - . characters; limits are 30, 200 and 100 characters. Each call adds one entry to the change history with the time and, for every field given, the old and new value, even when a value does not change. The list of providers cannot be changed here. Errors: invalid_input when no field is given; a value is blank, too long, or (phone) not a phone number.",
+    "read_only": false,
+    "scope": "corvane-provider.practice.update",
+    "resource_target": "practice account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "phone": {
+          "type": "string",
+          "description": "New phone number."
+        },
+        "address": {
+          "type": "string",
+          "description": "New address, one line."
+        },
+        "contact_name": {
+          "type": "string",
+          "description": "New contact person."
+        },
+        "request_id": {
+          "type": "string",
+          "description": "A new ID for this write; resend the same ID only to retry the same write."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The version returned by your latest read or write."
+        }
+      },
+      "required": [
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "corvane-provider"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "practice": {
+          "type": "object",
+          "properties": {
+            "practice_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "phone": {
+              "type": "string",
+              "minLength": 1
+            },
+            "address": {
+              "type": "string",
+              "minLength": 1
+            },
+            "contact_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "providers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "changes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "enum": [
+                            "phone",
+                            "address",
+                            "contact_name"
+                          ]
+                        },
+                        "old_value": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "new_value": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "old_value",
+                        "new_value"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "at",
+                  "fields"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "practice_id",
+            "name",
+            "phone",
+            "address",
+            "contact_name",
+            "providers",
+            "changes"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "practice"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

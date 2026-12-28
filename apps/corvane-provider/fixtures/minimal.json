@@ -1,0 +1,590 @@
+{
+  "account_id": "quellwood-dental",
+  "owner_person_id": "person-rhea",
+  "timezone": "America/Phoenix",
+  "insurer": {
+    "name": "Corvane",
+    "provider_services_phone": "1-800-555-0142",
+    "common_service_ids": [
+      "periodic-exam",
+      "cleaning",
+      "bitewing-xrays",
+      "full-mouth-xrays"
+    ]
+  },
+  "practice": {
+    "id": "pr-quellwood",
+    "name": "Quellwood Family Dental",
+    "phone": "(602) 555-0188",
+    "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+    "contact_name": "Rhea Castillo",
+    "providers": [
+      {
+        "id": "prov-okafor",
+        "name": "Dr. Amara Okafor"
+      },
+      {
+        "id": "prov-lindqvist",
+        "name": "Dr. Tomas Lindqvist"
+      }
+    ],
+    "changes": []
+  },
+  "networks": [
+    {
+      "id": "corvane-select",
+      "name": "Corvane Select"
+    },
+    {
+      "id": "corvane-broad",
+      "name": "Corvane Broad"
+    }
+  ],
+  "procedures": [
+    {
+      "id": "periodic-exam",
+      "name": "Periodic exam",
+      "category": "preventive",
+      "orthodontic": false
+    },
+    {
+      "id": "cleaning",
+      "name": "Cleaning",
+      "category": "preventive",
+      "orthodontic": false
+    },
+    {
+      "id": "bitewing-xrays",
+      "name": "Bitewing X-rays",
+      "category": "preventive",
+      "orthodontic": false
+    },
+    {
+      "id": "full-mouth-xrays",
+      "name": "Full-mouth X-rays",
+      "category": "preventive",
+      "orthodontic": false
+    },
+    {
+      "id": "fluoride",
+      "name": "Fluoride treatment",
+      "category": "preventive",
+      "orthodontic": false
+    },
+    {
+      "id": "sealant",
+      "name": "Sealant",
+      "category": "preventive",
+      "orthodontic": false
+    },
+    {
+      "id": "filling",
+      "name": "Filling",
+      "category": "basic",
+      "orthodontic": false
+    },
+    {
+      "id": "extraction",
+      "name": "Simple extraction",
+      "category": "oral_surgery",
+      "orthodontic": false
+    },
+    {
+      "id": "root-canal-molar",
+      "name": "Root canal, molar",
+      "category": "endodontics",
+      "orthodontic": false
+    },
+    {
+      "id": "deep-cleaning",
+      "name": "Deep cleaning, per quadrant",
+      "category": "periodontics",
+      "orthodontic": false
+    },
+    {
+      "id": "crown",
+      "name": "Crown",
+      "category": "major",
+      "orthodontic": false
+    },
+    {
+      "id": "implant",
+      "name": "Implant",
+      "category": "major",
+      "orthodontic": false
+    },
+    {
+      "id": "night-guard",
+      "name": "Night guard",
+      "orthodontic": false
+    },
+    {
+      "id": "whitening",
+      "name": "Teeth whitening",
+      "orthodontic": false
+    },
+    {
+      "id": "ortho-treatment",
+      "name": "Comprehensive orthodontic treatment",
+      "orthodontic": true
+    }
+  ],
+  "plans": [
+    {
+      "id": "plan-tessaline",
+      "name": "Tessaline Schools Dental PPO",
+      "group_name": "Tessaline Schools",
+      "group": "TS-40218",
+      "network_ids": [
+        "corvane-select",
+        "corvane-broad"
+      ],
+      "benefit_year_start_month": 1,
+      "versions": [
+        {
+          "id": "plan-tessaline-2025",
+          "effective_from": "2025-01-01",
+          "views": {
+            "corvane-select": {
+              "annual_max_cents": 150000,
+              "deductible_individual_cents": 5000,
+              "deductible_family_cents": 15000,
+              "category_pct": {
+                "preventive": 100,
+                "basic": 80,
+                "major": 50,
+                "endodontics": 80,
+                "periodontics": 80,
+                "oral_surgery": 80
+              },
+              "ortho": {
+                "pct": 50,
+                "lifetime_max_cents": 150000,
+                "age_limit": 19,
+                "payment": "monthly"
+              }
+            },
+            "corvane-broad": {
+              "annual_max_cents": 125000,
+              "deductible_individual_cents": 7500,
+              "deductible_family_cents": 22500,
+              "category_pct": {
+                "preventive": 100,
+                "basic": 70,
+                "major": 50,
+                "endodontics": 70,
+                "periodontics": 70,
+                "oral_surgery": 70
+              },
+              "ortho": {
+                "pct": 50,
+                "lifetime_max_cents": 100000,
+                "age_limit": 19,
+                "payment": "monthly"
+              }
+            },
+            "out-of-network": {
+              "annual_max_cents": 100000,
+              "deductible_individual_cents": 10000,
+              "deductible_family_cents": 30000,
+              "category_pct": {
+                "preventive": 80,
+                "basic": 60,
+                "major": 40,
+                "endodontics": 60,
+                "periodontics": 60,
+                "oral_surgery": 60
+              },
+              "ortho": {
+                "pct": 40,
+                "lifetime_max_cents": 100000,
+                "age_limit": 19,
+                "payment": "lump_sum"
+              }
+            }
+          },
+          "rules": {
+            "periodic-exam": {
+              "shown_online": true,
+              "tooth_required": false,
+              "deductible_applies": false,
+              "waiting_months": 0,
+              "limit": {
+                "period": "benefit_year",
+                "count": 2,
+                "per": "member"
+              },
+              "allowed_cents": {
+                "corvane-select": 5500,
+                "corvane-broad": 6000,
+                "out-of-network": 7500
+              }
+            },
+            "cleaning": {
+              "shown_online": true,
+              "tooth_required": false,
+              "deductible_applies": false,
+              "waiting_months": 0,
+              "limit": {
+                "period": "benefit_year",
+                "count": 2,
+                "per": "member"
+              },
+              "allowed_cents": {
+                "corvane-select": 9000,
+                "corvane-broad": 9800,
+                "out-of-network": 12000
+              }
+            },
+            "bitewing-xrays": {
+              "shown_online": true,
+              "tooth_required": false,
+              "deductible_applies": false,
+              "waiting_months": 0,
+              "limit": {
+                "period": "benefit_year",
+                "count": 1,
+                "per": "member"
+              },
+              "allowed_cents": {
+                "corvane-select": 6000,
+                "corvane-broad": 6500,
+                "out-of-network": 8000
+              }
+            },
+            "full-mouth-xrays": {
+              "shown_online": true,
+              "tooth_required": false,
+              "deductible_applies": false,
+              "waiting_months": 0,
+              "limit": {
+                "period": "rolling_months",
+                "count": 1,
+                "per": "member",
+                "months": 60
+              },
+              "allowed_cents": {
+                "corvane-select": 11000,
+                "corvane-broad": 12000,
+                "out-of-network": 15000
+              }
+            },
+            "fluoride": {
+              "shown_online": true,
+              "tooth_required": false,
+              "deductible_applies": false,
+              "waiting_months": 0,
+              "limit": {
+                "period": "benefit_year",
+                "count": 2,
+                "per": "member",
+                "max_age": 18
+              },
+              "allowed_cents": {
+                "corvane-select": 3500,
+                "corvane-broad": 3800,
+                "out-of-network": 4500
+              }
+            },
+            "sealant": {
+              "shown_online": true,
+              "tooth_required": false,
+              "deductible_applies": false,
+              "waiting_months": 0,
+              "limit": {
+                "period": "lifetime",
+                "count": 1,
+                "per": "tooth",
+                "max_age": 15
+              },
+              "allowed_cents": {
+                "corvane-select": 4200,
+                "corvane-broad": 4800,
+                "out-of-network": 5500
+              },
+              "pct_override": {
+                "corvane-select": 90,
+                "corvane-broad": 80
+              }
+            },
+            "filling": {
+              "shown_online": true,
+              "tooth_required": true,
+              "deductible_applies": true,
+              "waiting_months": 0,
+              "limit": {
+                "period": "rolling_months",
+                "count": 1,
+                "months": 24,
+                "per": "tooth"
+              },
+              "allowed_cents": {
+                "corvane-select": 14000,
+                "corvane-broad": 15500,
+                "out-of-network": 19000
+              }
+            },
+            "extraction": {
+              "shown_online": true,
+              "tooth_required": true,
+              "deductible_applies": true,
+              "waiting_months": 0,
+              "limit": {
+                "period": "lifetime",
+                "count": 1,
+                "per": "tooth"
+              },
+              "allowed_cents": {
+                "corvane-select": 16000,
+                "corvane-broad": 17500,
+                "out-of-network": 21000
+              }
+            },
+            "root-canal-molar": {
+              "shown_online": true,
+              "tooth_required": true,
+              "deductible_applies": true,
+              "waiting_months": 0,
+              "limit": {
+                "period": "lifetime",
+                "count": 1,
+                "per": "tooth"
+              },
+              "allowed_cents": {
+                "corvane-select": 95000,
+                "corvane-broad": 105000,
+                "out-of-network": 130000
+              }
+            },
+            "deep-cleaning": {
+              "shown_online": false,
+              "tooth_required": false,
+              "deductible_applies": true,
+              "waiting_months": 0,
+              "limit": {
+                "period": "rolling_months",
+                "count": 4,
+                "per": "member",
+                "months": 24
+              },
+              "allowed_cents": {
+                "corvane-select": 21000,
+                "corvane-broad": 23000,
+                "out-of-network": 28000
+              }
+            },
+            "crown": {
+              "shown_online": true,
+              "tooth_required": true,
+              "deductible_applies": true,
+              "waiting_months": 12,
+              "limit": {
+                "period": "rolling_months",
+                "count": 1,
+                "months": 60,
+                "per": "tooth"
+              },
+              "allowed_cents": {
+                "corvane-select": 105000,
+                "corvane-broad": 115000,
+                "out-of-network": 140000
+              }
+            },
+            "night-guard": {
+              "shown_online": true,
+              "tooth_required": false,
+              "deductible_applies": true,
+              "waiting_months": 0,
+              "limit": {
+                "period": "rolling_months",
+                "count": 1,
+                "per": "member",
+                "months": 36,
+                "min_age": 16
+              },
+              "allowed_cents": {
+                "corvane-select": 40000,
+                "corvane-broad": 45000,
+                "out-of-network": 55000
+              },
+              "pct_override": {
+                "corvane-select": 50,
+                "corvane-broad": 50,
+                "out-of-network": 40
+              }
+            },
+            "ortho-treatment": {
+              "shown_online": true,
+              "tooth_required": false,
+              "deductible_applies": false,
+              "waiting_months": 0,
+              "limit": {
+                "period": "none",
+                "per": "member",
+                "max_age": 18
+              },
+              "allowed_cents": {
+                "corvane-select": 500000,
+                "corvane-broad": 550000,
+                "out-of-network": 600000
+              }
+            }
+          },
+          "panels": {
+            "deductible": "The deductible applies to basic, major, endodontic, periodontic and oral surgery services and to night guards. It does not apply to diagnostic and preventive services or to orthodontics. Each member pays the individual deductible once per benefit year; once the family has paid the family deductible, no member of the family pays more deductible that year. Deductible paid for care in any network counts toward the deductible of every network.",
+            "waiting_periods": "Crowns are covered after 12 months of continuous coverage, counted from the first day of the member's coverage. Other services have no waiting period. This plan does not waive waiting periods for prior coverage.",
+            "missing_tooth": "A bridge, implant or denture that replaces a tooth missing before the member's coverage started is not covered.",
+            "coordination": "When a member is covered by two dental plans, the plan that covers the member as an employee pays first. For a child covered by both parents, the plan of the parent whose birthday falls earlier in the year pays first. The second plan pays what remains of its own benefit, up to the patient's share.",
+            "alternate_benefits": "When more than one treatment can restore a tooth, the plan pays for the least costly treatment that meets accepted standards. The patient pays the difference for a more costly treatment chosen with the dentist."
+          }
+        }
+      ]
+    }
+  ],
+  "members": [
+    {
+      "id": "m-0101",
+      "subscriber_id": "m-0101",
+      "relationship": "subscriber",
+      "last_name": "Brooks",
+      "first_name": "Nadia",
+      "date_of_birth": "1990-06-15",
+      "plan_id": "plan-tessaline",
+      "effective_on": "2025-01-01"
+    },
+    {
+      "id": "m-0102",
+      "subscriber_id": "m-0101",
+      "relationship": "child",
+      "last_name": "Brooks",
+      "first_name": "Leo",
+      "date_of_birth": "2016-04-22",
+      "plan_id": "plan-tessaline",
+      "effective_on": "2025-01-01"
+    }
+  ],
+  "services": [
+    {
+      "id": "sv-1001",
+      "member_id": "m-0101",
+      "date": "2026-02-03",
+      "procedure_id": "cleaning",
+      "allowed_cents": 9000,
+      "paid_cents": 9000,
+      "deductible_cents": 0
+    },
+    {
+      "id": "sv-1002",
+      "member_id": "m-0101",
+      "date": "2026-02-03",
+      "procedure_id": "periodic-exam",
+      "allowed_cents": 5500,
+      "paid_cents": 5500,
+      "deductible_cents": 0
+    },
+    {
+      "id": "sv-1003",
+      "member_id": "m-0102",
+      "date": "2026-03-10",
+      "procedure_id": "sealant",
+      "tooth": "3",
+      "allowed_cents": 4200,
+      "paid_cents": 3780,
+      "deductible_cents": 0
+    }
+  ],
+  "claims": [
+    {
+      "id": "cl-101",
+      "member_id": "m-0101",
+      "provider_id": "prov-okafor",
+      "date_of_service": "2026-08-04",
+      "status": "processed",
+      "submitted_at": "2026-08-04T16:30:00-07:00",
+      "processed_at": "2026-08-11T10:00:00-07:00",
+      "network_id": "corvane-select",
+      "lines": [
+        {
+          "procedure_id": "periodic-exam",
+          "fee_cents": 7500,
+          "outcome": "paid",
+          "allowed_cents": 5500,
+          "deductible_cents": 0,
+          "paid_cents": 5500,
+          "patient_cents": 0
+        },
+        {
+          "procedure_id": "cleaning",
+          "fee_cents": 11000,
+          "outcome": "paid",
+          "allowed_cents": 9000,
+          "deductible_cents": 0,
+          "paid_cents": 9000,
+          "patient_cents": 0
+        }
+      ]
+    },
+    {
+      "id": "cl-102",
+      "member_id": "m-0102",
+      "provider_id": "prov-lindqvist",
+      "date_of_service": "2026-11-12",
+      "status": "received",
+      "submitted_at": "2026-11-12T15:10:00-07:00",
+      "lines": [
+        {
+          "procedure_id": "fluoride",
+          "fee_cents": 4000
+        }
+      ]
+    }
+  ],
+  "estimates": [
+    {
+      "id": "es-11",
+      "member_id": "m-0101",
+      "provider_id": "prov-okafor",
+      "planned_date": "2026-12-08",
+      "status": "pending",
+      "requested_at": "2026-11-13T09:45:00-07:00",
+      "lines": [
+        {
+          "procedure_id": "crown",
+          "tooth": "19",
+          "fee_cents": 125000
+        }
+      ]
+    }
+  ],
+  "threads": [
+    {
+      "id": "th-1",
+      "subject": "Sealant on tooth 14",
+      "about": {
+        "kind": "member",
+        "id": "m-0102"
+      },
+      "messages": [
+        {
+          "at": "2026-11-16T10:00:00-07:00",
+          "from": "practice",
+          "text": "Leo had a sealant on tooth 3 at another office in March. Would a sealant on tooth 14 be covered?"
+        },
+        {
+          "at": "2026-11-16T15:30:00-07:00",
+          "from": "corvane",
+          "text": "Yes. Sealants are covered once per tooth for members under age 16, and we have none on file for tooth 14."
+        }
+      ]
+    }
+  ],
+  "documents": [],
+  "notices": [
+    {
+      "id": "nt-1",
+      "title": "Provider Services holiday hours",
+      "posted_at": "2026-11-02T08:00:00-07:00",
+      "text": "Provider Services is closed on November 26 and December 25, 2026. The portal stays available on both days."
+    }
+  ]
+}

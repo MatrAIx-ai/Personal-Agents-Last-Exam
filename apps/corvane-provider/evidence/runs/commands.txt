@@ -1,0 +1,40 @@
+# Every command of the evidence run, in order, with its exit code.
+# Candidate: c12055fd (the App's last code commit b6ff967c merged with upstream main ee1be4bf).
+# Base for the CI-equivalent checks: ee1be4bf. node22 = Node 22.22.2, node18 = Node 18.20.8.
+# Local paths are replaced by the names in angle brackets.
+
+# 2026-12-15T01:59:12Z candidate c12055fdb54c9d877856370a004fc84e394ddf73 base ee1be4bf7f991443a531f49180a6b27f900ba746
+npm-ci	exit 0	2026-12-15T01:59:12Z -> 2026-12-15T01:59:13Z	env PATH=<node22 bin>:$PATH npm ci
+playwright-install	exit 0	2026-12-15T01:59:13Z -> 2026-12-15T01:59:14Z	env PATH=<node22 bin>:$PATH npx playwright install chromium
+node22.22.2-versions	exit 0	2026-12-15T01:59:14Z -> 2026-12-15T01:59:15Z	env PATH=<node22 bin>:$PATH sh -c node --version; npx playwright --version
+node22.22.2-app-verify	exit 0	2026-12-15T01:59:15Z -> 2026-12-15T01:59:16Z	node22 runtime/cli.cjs verify --app apps/corvane-provider --output <candidate checkout>/.artifacts/evidence-run/node-22.22.2/app-verify.json
+node22.22.2-business	exit 0	2026-12-15T01:59:16Z -> 2026-12-15T01:59:17Z	node22 --test apps/corvane-provider/tests/business.test.cjs
+node22.22.2-check-dataset	exit 0	2026-12-15T01:59:17Z -> 2026-12-15T01:59:18Z	node22 apps/corvane-provider/tools/check-dataset.cjs
+node22.22.2-build-dataset-check	exit 0	2026-12-15T01:59:18Z -> 2026-12-15T01:59:18Z	node22 apps/corvane-provider/tools/build-dataset.cjs --check
+node22.22.2-build-tools-check	exit 0	2026-12-15T01:59:18Z -> 2026-12-15T01:59:18Z	node22 apps/corvane-provider/tools/build-tools.cjs --check
+node22.22.2-coverage-report	exit 0	2026-12-15T01:59:18Z -> 2026-12-15T01:59:18Z	node22 apps/corvane-provider/tools/coverage-report.cjs
+node22.22.2-mcp	exit 0	2026-12-15T01:59:18Z -> 2026-12-15T01:59:25Z	node22 apps/corvane-provider/tests/mcp.cjs
+node22.22.2-browser	exit 0	2026-12-15T01:59:25Z -> 2026-12-15T02:01:35Z	env PATH=<node22 bin>:$PATH PALE_WEB_REPORT_DIR=<candidate checkout>/.artifacts/evidence-run/node-22.22.2/browser node22 apps/corvane-provider/tests/browser.cjs
+node22.22.2-contracts-check	exit 0	2026-12-15T02:01:35Z -> 2026-12-15T02:01:35Z	node22 runtime/build-contracts.cjs --check
+node22.22.2-app-example	exit 0	2026-12-15T02:01:35Z -> 2026-12-15T02:01:35Z	sh -c cd apps/corvane-provider && 'node22' examples/run.cjs
+node22.22.2-ci-select-apps	exit 0	2026-12-15T02:01:35Z -> 2026-12-15T02:01:35Z	node22 runtime/ci/select-apps.cjs . ee1be4bf7f991443a531f49180a6b27f900ba746
+node22.22.2-ci-npm-test	exit 0	2026-12-15T02:01:35Z -> 2026-12-15T02:02:01Z	env PATH=<node22 bin>:$PATH node22 runtime/tests/run.cjs
+node22.22.2-ci-verify-submissions	exit 0	2026-12-15T02:02:01Z -> 2026-12-15T02:02:02Z	node22 runtime/ci/verify-submissions.cjs . <candidate checkout>/.artifacts/evidence-run/node-22.22.2/submissions ee1be4bf7f991443a531f49180a6b27f900ba746
+node18.20.8-versions	exit 0	2026-12-15T02:02:02Z -> 2026-12-15T02:02:04Z	env PATH=<node22 bin>:$PATH sh -c node --version; npx playwright --version
+node18.20.8-app-verify	exit 0	2026-12-15T02:02:04Z -> 2026-12-15T02:02:05Z	node18 runtime/cli.cjs verify --app apps/corvane-provider --output <candidate checkout>/.artifacts/evidence-run/node-18.20.8/app-verify.json
+node18.20.8-business	exit 0	2026-12-15T02:02:05Z -> 2026-12-15T02:02:06Z	node18 --test apps/corvane-provider/tests/business.test.cjs
+node18.20.8-check-dataset	exit 0	2026-12-15T02:02:06Z -> 2026-12-15T02:02:07Z	node18 apps/corvane-provider/tools/check-dataset.cjs
+node18.20.8-build-dataset-check	exit 0	2026-12-15T02:02:07Z -> 2026-12-15T02:02:07Z	node18 apps/corvane-provider/tools/build-dataset.cjs --check
+node18.20.8-build-tools-check	exit 0	2026-12-15T02:02:07Z -> 2026-12-15T02:02:07Z	node18 apps/corvane-provider/tools/build-tools.cjs --check
+node18.20.8-coverage-report	exit 0	2026-12-15T02:02:07Z -> 2026-12-15T02:02:07Z	node18 apps/corvane-provider/tools/coverage-report.cjs
+node18.20.8-mcp	exit 0	2026-12-15T02:02:07Z -> 2026-12-15T02:02:15Z	node18 apps/corvane-provider/tests/mcp.cjs
+node18.20.8-browser	exit 0	2026-12-15T02:02:15Z -> 2026-12-15T02:04:44Z	env PATH=<node22 bin>:$PATH PALE_WEB_REPORT_DIR=<candidate checkout>/.artifacts/evidence-run/node-18.20.8/browser node18 apps/corvane-provider/tests/browser.cjs
+node18.20.8-contracts-check	exit 0	2026-12-15T02:04:44Z -> 2026-12-15T02:04:44Z	node18 runtime/build-contracts.cjs --check
+node18.20.8-app-example	exit 0	2026-12-15T02:04:44Z -> 2026-12-15T02:04:44Z	sh -c cd apps/corvane-provider && 'node18' examples/run.cjs
+node18.20.8-ci-select-apps	exit 0	2026-12-15T02:04:44Z -> 2026-12-15T02:04:44Z	node18 runtime/ci/select-apps.cjs . ee1be4bf7f991443a531f49180a6b27f900ba746
+node18.20.8-ci-npm-test	exit 0	2026-12-15T02:04:44Z -> 2026-12-15T02:05:17Z	env PATH=<node22 bin>:$PATH node18 runtime/tests/run.cjs
+node18.20.8-ci-verify-submissions	exit 0	2026-12-15T02:05:17Z -> 2026-12-15T02:05:19Z	node18 runtime/ci/verify-submissions.cjs . <candidate checkout>/.artifacts/evidence-run/node-18.20.8/submissions ee1be4bf7f991443a531f49180a6b27f900ba746
+base-runtime-compatibility	exit 0	2026-12-15T02:05:19Z -> 2026-12-15T02:05:21Z	node22 <base checkout>/runtime/ci/verify-submissions.cjs <clean candidate checkout> <candidate checkout>/.artifacts/evidence-run/base-runtime-compatibility ee1be4bf7f991443a531f49180a6b27f900ba746
+web-host-test	exit 0	2026-12-15T02:05:21Z -> 2026-12-15T02:05:23Z	env PATH=<node22 bin>:$PATH node22 --test runtime/web/host.test.cjs
+web-browser-test	exit 0	2026-12-15T02:05:23Z -> 2026-12-15T02:05:40Z	env PATH=<node22 bin>:$PATH node22 runtime/web/browser.test.cjs
+# 2026-12-15T02:05:40Z DONE

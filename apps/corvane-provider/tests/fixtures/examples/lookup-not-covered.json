@@ -1,0 +1,247 @@
+{
+  "description": "Carmen Peña (m-0411), Terminated, opened with two lines in the address: she has no coverage on the day, so each line answers only No: Coverage not in effect, with no next date.",
+  "profile": "scenario",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.eligibility.get",
+      "arguments": {
+        "member_id": "m-0411"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0411",
+          "last_name": "Peña",
+          "first_name": "Carmen",
+          "date_of_birth": "1986-08-25",
+          "relationship": "spouse",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Terminated"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date"
+        ],
+        "covered_since": "2025-01-01",
+        "terminated_on": "2026-09-30",
+        "benefit_year": {
+          "type": "Calendar year",
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "views": [
+          {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          {
+            "id": "out-of-network",
+            "name": "Out of network"
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.procedures.lookup",
+      "arguments": {
+        "member_id": "m-0411",
+        "lines": [
+          {
+            "procedure_id": "periodic-exam"
+          },
+          {
+            "procedure_id": "crown",
+            "tooth": "30"
+          }
+        ]
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0411",
+          "last_name": "Peña",
+          "first_name": "Carmen",
+          "date_of_birth": "1986-08-25",
+          "relationship": "spouse",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Terminated"
+        },
+        "date": "2026-11-18",
+        "network": {
+          "id": "corvane-select",
+          "name": "Corvane Select"
+        },
+        "defaulted": [
+          "date",
+          "network"
+        ],
+        "procedures": [
+          {
+            "id": "periodic-exam",
+            "name": "Periodic exam"
+          },
+          {
+            "id": "cleaning",
+            "name": "Cleaning"
+          },
+          {
+            "id": "bitewing-xrays",
+            "name": "Bitewing X-rays"
+          },
+          {
+            "id": "full-mouth-xrays",
+            "name": "Full-mouth X-rays"
+          },
+          {
+            "id": "fluoride",
+            "name": "Fluoride treatment"
+          },
+          {
+            "id": "sealant",
+            "name": "Sealant"
+          },
+          {
+            "id": "filling",
+            "name": "Filling"
+          },
+          {
+            "id": "extraction",
+            "name": "Simple extraction"
+          },
+          {
+            "id": "root-canal-molar",
+            "name": "Root canal, molar"
+          },
+          {
+            "id": "deep-cleaning",
+            "name": "Deep cleaning, per quadrant"
+          },
+          {
+            "id": "crown",
+            "name": "Crown"
+          },
+          {
+            "id": "implant",
+            "name": "Implant"
+          },
+          {
+            "id": "night-guard",
+            "name": "Night guard"
+          },
+          {
+            "id": "whitening",
+            "name": "Teeth whitening"
+          },
+          {
+            "id": "ortho-treatment",
+            "name": "Comprehensive orthodontic treatment"
+          }
+        ],
+        "lines": [
+          {
+            "procedure": {
+              "id": "periodic-exam",
+              "name": "Periodic exam"
+            },
+            "tooth": null,
+            "answer": null,
+            "answer_text": null,
+            "patient_pays_pct": null,
+            "limit": null,
+            "last_paid_date": null,
+            "payable": false,
+            "not_payable_reason": "Coverage not in effect",
+            "next_payable_date": null
+          },
+          {
+            "procedure": {
+              "id": "crown",
+              "name": "Crown"
+            },
+            "tooth": "30",
+            "answer": null,
+            "answer_text": null,
+            "patient_pays_pct": null,
+            "limit": null,
+            "last_paid_date": null,
+            "payable": false,
+            "not_payable_reason": "Coverage not in effect",
+            "next_payable_date": null
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

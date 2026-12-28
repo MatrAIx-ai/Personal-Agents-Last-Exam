@@ -1,0 +1,161 @@
+{
+  "description": "Hand-written synthetic employer plans; no figure is taken from a real plan. group is the group number and group_name the invented employer. Each version lists its three views (the plan's networks in page order, then out-of-network) and how far its allowed amounts rise over the 2025 amounts of procedures.json, per view, in percent (rounded to whole dollars). rules applies to every version of the plan: every procedure of procedures.json has a rule unless it is excluded or never covered; not_shown_online, waiting_months and pct_override change the default rule. A procedure without a category needs a pct_override for every view. panels names the clause texts in clauses.json; a version may replace single panels. In the delivered dataset every benefit year is the calendar year.",
+  "plans": [
+    {
+      "id": "plan-tessaline",
+      "name": "Tessaline Schools Dental PPO",
+      "group": "TS-40218",
+      "group_name": "Tessaline Schools",
+      "network_ids": ["corvane-select", "corvane-broad"],
+      "benefit_year_start_month": 1,
+      "rules": {
+        "exclude": ["implant", "implant-crown", "sports-guard", "laughing-gas"],
+        "not_shown_online": ["deep-cleaning", "gum-graft"],
+        "waiting_months": {"crown": 12, "onlay": 12, "post-and-core": 12, "bridge-tooth": 12, "denture-full": 12, "denture-partial": 12},
+        "pct_override": {
+          "sealant": {"corvane-select": 90, "corvane-broad": 80},
+          "desensitizing": {"corvane-select": 80, "corvane-broad": 70, "out-of-network": 60},
+          "night-guard": {"corvane-select": 50, "corvane-broad": 50, "out-of-network": 40}
+        }
+      },
+      "panels": "tessaline",
+      "versions": [
+        {
+          "id": "plan-tessaline-2025",
+          "effective_from": "2025-01-01",
+          "allowed_increase_pct": {"corvane-select": 0, "corvane-broad": 0, "out-of-network": 0},
+          "views": {
+            "corvane-select": {"annual_max_cents": 150000, "deductible_individual_cents": 5000, "deductible_family_cents": 15000,
+              "category_pct": {"preventive": 100, "basic": 80, "major": 50, "endodontics": 80, "periodontics": 80, "oral_surgery": 80},
+              "ortho": {"pct": 50, "lifetime_max_cents": 150000, "age_limit": 19, "payment": "monthly"}},
+            "corvane-broad": {"annual_max_cents": 125000, "deductible_individual_cents": 7500, "deductible_family_cents": 22500,
+              "category_pct": {"preventive": 100, "basic": 70, "major": 50, "endodontics": 70, "periodontics": 70, "oral_surgery": 70},
+              "ortho": {"pct": 50, "lifetime_max_cents": 100000, "age_limit": 19, "payment": "monthly"}},
+            "out-of-network": {"annual_max_cents": 100000, "deductible_individual_cents": 10000, "deductible_family_cents": 30000,
+              "category_pct": {"preventive": 80, "basic": 60, "major": 40, "endodontics": 60, "periodontics": 60, "oral_surgery": 60},
+              "ortho": {"pct": 40, "lifetime_max_cents": 100000, "age_limit": 19, "payment": "lump_sum"}}
+          }
+        },
+        {
+          "id": "plan-tessaline-2026",
+          "effective_from": "2026-01-01",
+          "allowed_increase_pct": {"corvane-select": 3, "corvane-broad": 2, "out-of-network": 0},
+          "views": {
+            "corvane-select": {"annual_max_cents": 150000, "deductible_individual_cents": 7500, "deductible_family_cents": 22500,
+              "category_pct": {"preventive": 100, "basic": 80, "major": 50, "endodontics": 80, "periodontics": 80, "oral_surgery": 80},
+              "ortho": {"pct": 50, "lifetime_max_cents": 150000, "age_limit": 19, "payment": "monthly"}},
+            "corvane-broad": {"annual_max_cents": 125000, "deductible_individual_cents": 10000, "deductible_family_cents": 30000,
+              "category_pct": {"preventive": 100, "basic": 70, "major": 50, "endodontics": 70, "periodontics": 70, "oral_surgery": 70},
+              "ortho": {"pct": 50, "lifetime_max_cents": 100000, "age_limit": 19, "payment": "monthly"}},
+            "out-of-network": {"annual_max_cents": 100000, "deductible_individual_cents": 15000, "deductible_family_cents": 45000,
+              "category_pct": {"preventive": 80, "basic": 60, "major": 40, "endodontics": 60, "periodontics": 60, "oral_surgery": 60},
+              "ortho": {"pct": 40, "lifetime_max_cents": 100000, "age_limit": 19, "payment": "lump_sum"}}
+          },
+          "panels": {"deductible": "tessaline-2026"}
+        }
+      ]
+    },
+    {
+      "id": "plan-varrow",
+      "name": "Varrow Freight Dental Plan",
+      "group": "VF-77105",
+      "group_name": "Varrow Freight",
+      "network_ids": ["corvane-broad", "corvane-select"],
+      "benefit_year_start_month": 1,
+      "rules": {
+        "exclude": ["implant", "implant-crown", "sports-guard", "laughing-gas", "ortho-treatment", "ortho-monthly", "retainer"],
+        "not_shown_online": ["deep-cleaning", "biopsy"],
+        "waiting_months": {},
+        "pct_override": {
+          "sealant": {"corvane-broad": 80, "corvane-select": 90},
+          "filling-large": {"corvane-broad": 70},
+          "desensitizing": {"corvane-broad": 80, "corvane-select": 80, "out-of-network": 60},
+          "night-guard": {"corvane-broad": 50, "corvane-select": 50, "out-of-network": 40}
+        }
+      },
+      "panels": "varrow",
+      "versions": [
+        {
+          "id": "plan-varrow-2025",
+          "effective_from": "2025-01-01",
+          "allowed_increase_pct": {"corvane-broad": 0, "corvane-select": 0, "out-of-network": 0},
+          "views": {
+            "corvane-broad": {"annual_max_cents": 100000, "deductible_individual_cents": 5000, "deductible_family_cents": 15000,
+              "category_pct": {"preventive": 100, "basic": 80, "major": 50, "endodontics": 80, "periodontics": 80, "oral_surgery": 80}},
+            "corvane-select": {"annual_max_cents": 120000, "deductible_individual_cents": 5000, "deductible_family_cents": 15000,
+              "category_pct": {"preventive": 100, "basic": 80, "major": 60, "endodontics": 80, "periodontics": 80, "oral_surgery": 80}},
+            "out-of-network": {"annual_max_cents": 75000, "deductible_individual_cents": 10000, "deductible_family_cents": 30000,
+              "category_pct": {"preventive": 80, "basic": 60, "major": 40, "endodontics": 60, "periodontics": 60, "oral_surgery": 60}}
+          }
+        },
+        {
+          "id": "plan-varrow-2026",
+          "effective_from": "2026-01-01",
+          "allowed_increase_pct": {"corvane-broad": 2, "corvane-select": 3, "out-of-network": 0},
+          "views": {
+            "corvane-broad": {"annual_max_cents": 120000, "deductible_individual_cents": 5000, "deductible_family_cents": 15000,
+              "category_pct": {"preventive": 100, "basic": 80, "major": 50, "endodontics": 80, "periodontics": 80, "oral_surgery": 80}},
+            "corvane-select": {"annual_max_cents": 140000, "deductible_individual_cents": 5000, "deductible_family_cents": 15000,
+              "category_pct": {"preventive": 100, "basic": 80, "major": 60, "endodontics": 80, "periodontics": 80, "oral_surgery": 80}},
+            "out-of-network": {"annual_max_cents": 90000, "deductible_individual_cents": 10000, "deductible_family_cents": 30000,
+              "category_pct": {"preventive": 80, "basic": 60, "major": 40, "endodontics": 60, "periodontics": 60, "oral_surgery": 60}}
+          }
+        }
+      ]
+    },
+    {
+      "id": "plan-selvrain",
+      "name": "Selvrain County Employees Dental Plan",
+      "group": "SC-22694",
+      "group_name": "Selvrain County",
+      "network_ids": ["corvane-select", "corvane-broad"],
+      "benefit_year_start_month": 1,
+      "rules": {
+        "exclude": [],
+        "not_shown_online": ["implant", "implant-crown"],
+        "waiting_months": {"crown": 12, "onlay": 12, "bridge-tooth": 12, "denture-full": 12, "denture-partial": 12, "implant": 12, "implant-crown": 12},
+        "pct_override": {
+          "desensitizing": {"corvane-select": 90, "corvane-broad": 80, "out-of-network": 70},
+          "night-guard": {"corvane-select": 60, "corvane-broad": 50, "out-of-network": 40},
+          "sports-guard": {"corvane-select": 80, "corvane-broad": 70, "out-of-network": 50},
+          "laughing-gas": {"corvane-select": 50, "corvane-broad": 50, "out-of-network": 50}
+        }
+      },
+      "panels": "selvrain",
+      "versions": [
+        {
+          "id": "plan-selvrain-2025",
+          "effective_from": "2025-01-01",
+          "allowed_increase_pct": {"corvane-select": 0, "corvane-broad": 0, "out-of-network": 0},
+          "views": {
+            "corvane-select": {"annual_max_cents": 200000, "deductible_individual_cents": 2500, "deductible_family_cents": 7500,
+              "category_pct": {"preventive": 100, "basic": 90, "major": 60, "endodontics": 90, "periodontics": 90, "oral_surgery": 90},
+              "ortho": {"pct": 60, "lifetime_max_cents": 200000, "age_limit": 19, "payment": "monthly"}},
+            "corvane-broad": {"annual_max_cents": 175000, "deductible_individual_cents": 5000, "deductible_family_cents": 15000,
+              "category_pct": {"preventive": 100, "basic": 80, "major": 50, "endodontics": 80, "periodontics": 80, "oral_surgery": 80},
+              "ortho": {"pct": 50, "lifetime_max_cents": 150000, "age_limit": 19, "payment": "monthly"}},
+            "out-of-network": {"annual_max_cents": 150000, "deductible_individual_cents": 10000, "deductible_family_cents": 30000,
+              "category_pct": {"preventive": 90, "basic": 70, "major": 40, "endodontics": 70, "periodontics": 70, "oral_surgery": 70},
+              "ortho": {"pct": 40, "lifetime_max_cents": 100000, "age_limit": 19, "payment": "lump_sum"}}
+          }
+        },
+        {
+          "id": "plan-selvrain-2026",
+          "effective_from": "2026-01-01",
+          "allowed_increase_pct": {"corvane-select": 3, "corvane-broad": 2, "out-of-network": 0},
+          "views": {
+            "corvane-select": {"annual_max_cents": 200000, "deductible_individual_cents": 2500, "deductible_family_cents": 7500,
+              "category_pct": {"preventive": 100, "basic": 90, "major": 60, "endodontics": 90, "periodontics": 90, "oral_surgery": 90},
+              "ortho": {"pct": 60, "lifetime_max_cents": 200000, "age_limit": 19, "payment": "monthly"}},
+            "corvane-broad": {"annual_max_cents": 175000, "deductible_individual_cents": 5000, "deductible_family_cents": 15000,
+              "category_pct": {"preventive": 100, "basic": 80, "major": 50, "endodontics": 80, "periodontics": 80, "oral_surgery": 80},
+              "ortho": {"pct": 50, "lifetime_max_cents": 150000, "age_limit": 19, "payment": "monthly"}},
+            "out-of-network": {"annual_max_cents": 150000, "deductible_individual_cents": 10000, "deductible_family_cents": 30000,
+              "category_pct": {"preventive": 90, "basic": 70, "major": 40, "endodontics": 70, "periodontics": 70, "oral_surgery": 70},
+              "ortho": {"pct": 40, "lifetime_max_cents": 100000, "age_limit": 19, "payment": "lump_sum"}}
+          }
+        }
+      ]
+    }
+  ]
+}

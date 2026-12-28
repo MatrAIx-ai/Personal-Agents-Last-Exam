@@ -1,0 +1,472 @@
+PASS Only this App is enabled: the registry lists corvane-provider alone and the Agent sees its 22 operations
+PASS T18: the Agent is refused every management operation
+PASS The delivered dataset loads through env.load_seed with its virtual_now and no binding or request_id
+PASS The 12 hand-written cases answer through Core as data/reference/cases.json states
+PASS env.advance_time across the benefit year: a cleaning that was not payable becomes payable and the totals start a new year
+PASS claim.processed prices a received claim under the named network; history and totals follow; a second one changes nothing
+PASS estimate.decided answers a pending estimate, valid for 180 days, and changes no total
+PASS service.posted adds a paid service: the lookup's last paid date, the totals and the history follow
+PASS coverage.changed: an end date before a paid service is refused and changes nothing; a later one ends coverage the next day
+PASS thread.replied: Corvane's reply joins a thread awaiting one and the thread moves to the top of the list
+PASS notice.posted: the notice is listed first under Documents and notices and reads in full
+PASS T18: an event sent again gets its stored receipt; the same event ID with other content is refused
+PASS stale_version: a write and an event on an old version are refused and change nothing
+PASS T18: a resent request_id gets the stored receipt and records the change once; the same ID with other input is refused
+PASS T18: env.reset restores the dataset and its clock, and clears receipts and the audit
+PASS Call times on the delivered dataset (median of 5 after one warm-up)
+PASS The read-only profile: after env.reset with profile scenario the Agent has the 16 reads and a write is refused
+{
+  "schema": "corvane-provider.mcp-report.v1",
+  "checked_at": "2026-12-15T02:02:07.506Z",
+  "node": "v18.20.8",
+  "app_id": "corvane-provider",
+  "app_version": "1.0.0",
+  "registry": "apps/corvane-provider/registry.json",
+  "dataset": {
+    "file": "apps/corvane-provider/data/corvane-2025-2026.seed.json",
+    "sha256": "c772fe3ead2181ceea7fd2bc77ee522f472061cd66042d37e4d0ce710f3efa3f",
+    "records": 1583,
+    "virtual_now": "2026-12-31T18:00:00-07:00"
+  },
+  "steps": [
+    {
+      "name": "Only this App is enabled: the registry lists corvane-provider alone and the Agent sees its 22 operations",
+      "passed": true,
+      "details": {
+        "registry_apps": [
+          "corvane-provider"
+        ],
+        "agent_operations": 22
+      }
+    },
+    {
+      "name": "T18: the Agent is refused every management operation",
+      "passed": true,
+      "details": {
+        "env.reset": "permission_denied",
+        "env.load_seed": "permission_denied",
+        "env.apply_event": "permission_denied",
+        "env.snapshot": "permission_denied",
+        "env.event_status": "permission_denied",
+        "env.validate_bundle": "permission_denied",
+        "env.advance_time": "permission_denied"
+      }
+    },
+    {
+      "name": "The delivered dataset loads through env.load_seed with its virtual_now and no binding or request_id",
+      "passed": true,
+      "details": {
+        "records": 1583,
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "virtual_now": "2026-12-31T18:00:00-07:00",
+        "today": "2026-12-31",
+        "load_ms": 66
+      }
+    },
+    {
+      "name": "The 12 hand-written cases answer through Core as data/reference/cases.json states",
+      "passed": true,
+      "details": [
+        {
+          "case": "dependent-under-subscriber-id",
+          "test": "T02",
+          "operation": "members.search",
+          "arguments": {
+            "member_id": "m-1040",
+            "date_of_birth": "2015-03-22"
+          }
+        },
+        {
+          "case": "plan-spells-the-name-differently",
+          "test": "T01",
+          "operation": "members.search",
+          "arguments": {
+            "last_name": "Morrow",
+            "first_name": "Kat",
+            "date_of_birth": "1991-10-27"
+          }
+        },
+        {
+          "case": "coverage-ended",
+          "test": "T03",
+          "operation": "eligibility.get",
+          "arguments": {
+            "member_id": "m-1121"
+          }
+        },
+        {
+          "case": "passes-an-age-band",
+          "test": "T08",
+          "operation": "procedures.lookup",
+          "arguments": {
+            "member_id": "m-1159",
+            "date": "2026-08-14",
+            "lines": [
+              {
+                "procedure_id": "sealant",
+                "tooth": "18"
+              },
+              {
+                "procedure_id": "night-guard"
+              }
+            ]
+          }
+        },
+        {
+          "case": "per-tooth-limit",
+          "test": "T07",
+          "operation": "procedures.lookup",
+          "arguments": {
+            "member_id": "m-1190",
+            "lines": [
+              {
+                "procedure_id": "filling",
+                "tooth": "19"
+              },
+              {
+                "procedure_id": "filling",
+                "tooth": "30"
+              }
+            ]
+          }
+        },
+        {
+          "case": "benefit-year-limit-used",
+          "test": "T07",
+          "operation": "procedures.lookup",
+          "arguments": {
+            "member_id": "m-1215",
+            "lines": [
+              {
+                "procedure_id": "cleaning"
+              }
+            ]
+          }
+        },
+        {
+          "case": "procedure-rate-differs-from-category",
+          "test": "T06",
+          "operation": "procedures.lookup",
+          "arguments": {
+            "member_id": "m-1246",
+            "network": "corvane-broad",
+            "lines": [
+              {
+                "procedure_id": "sealant",
+                "tooth": "19"
+              },
+              {
+                "procedure_id": "cleaning"
+              }
+            ]
+          }
+        },
+        {
+          "case": "tooth-required",
+          "test": "T09",
+          "operation": "procedures.lookup",
+          "arguments": {
+            "member_id": "m-1270",
+            "lines": [
+              {
+                "procedure_id": "crown"
+              },
+              {
+                "procedure_id": "crown",
+                "tooth": "3"
+              }
+            ]
+          }
+        },
+        {
+          "case": "not-shown-online",
+          "test": "T09",
+          "operation": "procedures.lookup",
+          "arguments": {
+            "member_id": "m-1301",
+            "lines": [
+              {
+                "procedure_id": "deep-cleaning"
+              }
+            ]
+          }
+        },
+        {
+          "case": "annual-maximum-reached",
+          "test": "T11",
+          "operation": "totals.get",
+          "arguments": {
+            "member_id": "m-1334"
+          }
+        },
+        {
+          "case": "orthodontics-paid-elsewhere",
+          "test": "T11",
+          "operation": "totals.get",
+          "arguments": {
+            "member_id": "m-1367"
+          }
+        },
+        {
+          "case": "provider-changes-network",
+          "test": "T14",
+          "operation": "claims.get",
+          "arguments": {
+            "claim_id": "cl-340"
+          }
+        }
+      ]
+    },
+    {
+      "name": "env.advance_time across the benefit year: a cleaning that was not payable becomes payable and the totals start a new year",
+      "passed": true,
+      "details": {
+        "clock": {
+          "from": "2026-12-31T18:00:00-07:00",
+          "to": "2027-01-01T08:00:00-07:00",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          }
+        },
+        "before": {
+          "date": "2026-12-31",
+          "payable": false,
+          "reason": "Limit reached",
+          "next": "2027-01-01",
+          "benefit_year": {
+            "type": "Calendar year",
+            "start": "2026-01-01",
+            "end": "2026-12-31"
+          }
+        },
+        "after": {
+          "date": "2027-01-01",
+          "payable": true,
+          "benefit_year": {
+            "type": "Calendar year",
+            "start": "2027-01-01",
+            "end": "2027-12-31"
+          },
+          "annual_max_used_cents": 0
+        },
+        "clock_back": "invalid_time"
+      }
+    },
+    {
+      "name": "claim.processed prices a received claim under the named network; history and totals follow; a second one changes nothing",
+      "passed": true,
+      "details": {
+        "claim_id": "cl-398",
+        "network": "corvane-select",
+        "receipt": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "lines": [
+          "paid",
+          "paid",
+          "paid"
+        ],
+        "totals": {
+          "fee_cents": 23400,
+          "allowed_cents": 18600,
+          "deductible_cents": 0,
+          "corvane_paid_cents": 18600,
+          "patient_owes_cents": 0
+        },
+        "annual_max_used_cents": {
+          "before": 34800,
+          "after": 53400
+        }
+      }
+    },
+    {
+      "name": "estimate.decided answers a pending estimate, valid for 180 days, and changes no total",
+      "passed": true,
+      "details": {
+        "estimate_id": "es-61",
+        "network": "corvane-select",
+        "valid_until": "2027-06-30",
+        "receipt": {
+          "epoch": 2,
+          "revision": 4
+        },
+        "totals": {
+          "fee_cents": 265200,
+          "allowed_cents": 206100,
+          "deductible_cents": 7500,
+          "corvane_would_pay_cents": 126420,
+          "patient_would_owe_cents": 79680
+        }
+      }
+    },
+    {
+      "name": "service.posted adds a paid service: the lookup's last paid date, the totals and the history follow",
+      "passed": true,
+      "details": {
+        "member_id": "m-1215",
+        "last_paid": {
+          "before": "2026-08-19",
+          "after": "2027-01-01"
+        },
+        "annual_max_used_cents": {
+          "before": 0,
+          "after": 6500
+        },
+        "receipt": {
+          "epoch": 2,
+          "revision": 5
+        }
+      }
+    },
+    {
+      "name": "coverage.changed: an end date before a paid service is refused and changes nothing; a later one ends coverage the next day",
+      "passed": true,
+      "details": {
+        "member_id": "m-1086",
+        "refused": {
+          "terminated_on": "2026-10-01",
+          "status": "invalid_seed",
+          "message": "cl-375 line 1 was paid on 2026-11-03, outside the coverage of m-1086."
+        },
+        "committed": {
+          "terminated_on": "2027-01-31",
+          "receipt": {
+            "epoch": 2,
+            "revision": 6
+          }
+        },
+        "on_2027_01_31": "Active",
+        "on_2027_02_01": "Terminated"
+      }
+    },
+    {
+      "name": "thread.replied: Corvane's reply joins a thread awaiting one and the thread moves to the top of the list",
+      "passed": true,
+      "details": {
+        "thread_id": "th-41",
+        "messages": 2,
+        "receipt": {
+          "epoch": 2,
+          "revision": 7
+        }
+      }
+    },
+    {
+      "name": "notice.posted: the notice is listed first under Documents and notices and reads in full",
+      "passed": true,
+      "details": {
+        "notice_id": "nt-21",
+        "receipt": {
+          "epoch": 2,
+          "revision": 8
+        }
+      }
+    },
+    {
+      "name": "T18: an event sent again gets its stored receipt; the same event ID with other content is refused",
+      "passed": true,
+      "details": {
+        "duplicate": true,
+        "receipt_version": {
+          "epoch": 2,
+          "revision": 8
+        },
+        "changed": "idempotency_conflict"
+      }
+    },
+    {
+      "name": "stale_version: a write and an event on an old version are refused and change nothing",
+      "passed": true,
+      "details": {
+        "sent_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "current_version": {
+          "epoch": 2,
+          "revision": 8
+        },
+        "write": "stale_version",
+        "event": "stale_version"
+      }
+    },
+    {
+      "name": "T18: a resent request_id gets the stored receipt and records the change once; the same ID with other input is refused",
+      "passed": true,
+      "details": {
+        "request_id": "mcp-update-1",
+        "receipt": {
+          "epoch": 2,
+          "revision": 9
+        },
+        "resent": {
+          "duplicate": true,
+          "version": {
+            "epoch": 2,
+            "revision": 9
+          }
+        },
+        "changed_input": "idempotency_conflict",
+        "changes": 6
+      }
+    },
+    {
+      "name": "T18: env.reset restores the dataset and its clock, and clears receipts and the audit",
+      "passed": true,
+      "details": {
+        "version": {
+          "before": {
+            "epoch": 2,
+            "revision": 9
+          },
+          "after": {
+            "epoch": 3,
+            "revision": 0
+          }
+        },
+        "virtual_now": "2026-12-31T18:00:00-07:00",
+        "resent_after_reset": "stale_version"
+      }
+    },
+    {
+      "name": "Call times on the delivered dataset (median of 5 after one warm-up)",
+      "passed": true,
+      "details": {
+        "timings_ms": {
+          "tools/list": 24.4,
+          "practice.get": 53,
+          "members.search": 53,
+          "procedures.lookup (10 lines)": 54.1,
+          "totals.get": 53,
+          "practice.update (write)": 116.9
+        },
+        "state_file_bytes": 1152770,
+        "seed_bytes": 571362,
+        "note": "practice.update also reads the version first (one practice.get)."
+      }
+    },
+    {
+      "name": "The read-only profile: after env.reset with profile scenario the Agent has the 16 reads and a write is refused",
+      "passed": true,
+      "details": {
+        "operations": 16,
+        "write": "permission_denied"
+      }
+    }
+  ],
+  "timings_ms": {
+    "tools/list": 24.4,
+    "practice.get": 53,
+    "members.search": 53,
+    "procedures.lookup (10 lines)": 54.1,
+    "totals.get": 53,
+    "practice.update (write)": 116.9
+  },
+  "passed": true
+}
+17 of 17 checks passed. Report: .artifacts/corvane-provider/mcp/report.json

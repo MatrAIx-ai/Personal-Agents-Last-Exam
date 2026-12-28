@@ -1,0 +1,167 @@
+{
+  "description": "Documents and notices under the read-only profile: the Tessaline booklet and two notices newest first, the booklet with its sections, both notices, and a document ID that names nothing.",
+  "profile": "scenario",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.documents.list",
+      "arguments": {},
+      "result": {
+        "booklets": [
+          {
+            "document_id": "bk-tessaline",
+            "title": "Tessaline Schools Dental PPO plan booklet",
+            "plan": {
+              "id": "plan-tessaline",
+              "name": "Tessaline Schools Dental PPO"
+            }
+          }
+        ],
+        "notices": [
+          {
+            "notice_id": "nt-17",
+            "title": "Provider Services holiday hours",
+            "posted_at": "2026-11-02T08:00:00-07:00"
+          },
+          {
+            "notice_id": "nt-16",
+            "title": "Estimate requests answered within 10 business days",
+            "posted_at": "2026-10-01T08:00:00-07:00"
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.documents.get",
+      "arguments": {
+        "document_id": "bk-tessaline"
+      },
+      "result": {
+        "document": {
+          "document_id": "bk-tessaline",
+          "kind": "booklet",
+          "title": "Tessaline Schools Dental PPO plan booklet",
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO"
+          },
+          "posted_at": null,
+          "sections": [
+            {
+              "heading": "Who is covered",
+              "text": "Employees of Tessaline Schools, their spouses and their children up to age 26. Coverage starts on the first day of the month after enrollment."
+            },
+            {
+              "heading": "Your benefit year",
+              "text": "Benefits run on the calendar year, January 1 to December 31. Limits counted per benefit year, the annual maximum and the deductible start over on January 1."
+            },
+            {
+              "heading": "Networks",
+              "text": "This plan works with the Corvane Select and Corvane Broad networks. Care outside both networks is covered at lower percentages."
+            },
+            {
+              "heading": "Orthodontics",
+              "text": "Orthodontic treatment is covered when it starts before age 19, up to a lifetime maximum that does not count toward the annual maximum."
+            }
+          ],
+          "text": null
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.documents.get",
+      "arguments": {
+        "document_id": "nt-17"
+      },
+      "result": {
+        "document": {
+          "document_id": "nt-17",
+          "kind": "notice",
+          "title": "Provider Services holiday hours",
+          "plan": null,
+          "posted_at": "2026-11-02T08:00:00-07:00",
+          "sections": [],
+          "text": "Provider Services is closed on November 26 and December 25, 2026. The portal stays available on both days."
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.documents.get",
+      "arguments": {
+        "document_id": "nt-16"
+      },
+      "result": {
+        "document": {
+          "document_id": "nt-16",
+          "kind": "notice",
+          "title": "Estimate requests answered within 10 business days",
+          "plan": null,
+          "posted_at": "2026-10-01T08:00:00-07:00",
+          "sections": [],
+          "text": "From October 1, 2026, Corvane answers pre-treatment estimate requests within 10 business days. An answered estimate is valid for 180 days."
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.documents.get",
+      "arguments": {
+        "document_id": "nt-99"
+      },
+      "result": {
+        "status": "not_found",
+        "message": "No booklet or notice has the ID nt-99.",
+        "applied": false
+      }
+    }
+  ]
+}

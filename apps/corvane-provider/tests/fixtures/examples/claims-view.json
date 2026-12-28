@@ -1,0 +1,686 @@
+{
+  "description": "Claims under the read-only profile: the list newest submission first and filtered to received, the processed claims cl-201 (all paid), cl-202 and cl-203 (a denied line and a line cut at the annual maximum), the received claim cl-204, the voided claim cl-205, a claim number that names nothing, and the new claim form opened directly: the patient found by name and date of birth (Pena, Sof: m-0412), then the form, which cannot be sent.",
+  "profile": "scenario",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.procedures.lookup",
+      "arguments": {
+        "member_id": "m-0412",
+        "lines": []
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0412",
+          "last_name": "Peña",
+          "first_name": "Sofía",
+          "date_of_birth": "2014-05-09",
+          "relationship": "child",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": {
+          "id": "corvane-select",
+          "name": "Corvane Select"
+        },
+        "defaulted": [
+          "date",
+          "network"
+        ],
+        "procedures": [
+          {
+            "id": "periodic-exam",
+            "name": "Periodic exam"
+          },
+          {
+            "id": "cleaning",
+            "name": "Cleaning"
+          },
+          {
+            "id": "bitewing-xrays",
+            "name": "Bitewing X-rays"
+          },
+          {
+            "id": "full-mouth-xrays",
+            "name": "Full-mouth X-rays"
+          },
+          {
+            "id": "fluoride",
+            "name": "Fluoride treatment"
+          },
+          {
+            "id": "sealant",
+            "name": "Sealant"
+          },
+          {
+            "id": "filling",
+            "name": "Filling"
+          },
+          {
+            "id": "extraction",
+            "name": "Simple extraction"
+          },
+          {
+            "id": "root-canal-molar",
+            "name": "Root canal, molar"
+          },
+          {
+            "id": "deep-cleaning",
+            "name": "Deep cleaning, per quadrant"
+          },
+          {
+            "id": "crown",
+            "name": "Crown"
+          },
+          {
+            "id": "implant",
+            "name": "Implant"
+          },
+          {
+            "id": "night-guard",
+            "name": "Night guard"
+          },
+          {
+            "id": "whitening",
+            "name": "Teeth whitening"
+          },
+          {
+            "id": "ortho-treatment",
+            "name": "Comprehensive orthodontic treatment"
+          }
+        ],
+        "lines": [],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.members.search",
+      "arguments": {
+        "last_name": "Pena",
+        "first_name": "Sof",
+        "date_of_birth": "2014-05-09"
+      },
+      "result": {
+        "match": "exact",
+        "members": [
+          {
+            "member_id": "m-0412",
+            "last_name": "Peña",
+            "first_name": "Sofía",
+            "date_of_birth": "2014-05-09",
+            "relationship": "child",
+            "subscriber": {
+              "member_id": "m-0410",
+              "last_name": "Peña",
+              "first_name": "Daniel",
+              "date_of_birth": "1984-03-12"
+            }
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.claims.list",
+      "arguments": {},
+      "result": {
+        "claims": [
+          {
+            "claim_id": "cl-204",
+            "member": {
+              "member_id": "m-0410",
+              "last_name": "Peña",
+              "first_name": "Daniel",
+              "date_of_birth": "1984-03-12"
+            },
+            "provider": {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            "date_of_service": "2026-11-16",
+            "status": "received",
+            "submitted_at": "2026-11-16T16:40:00-07:00",
+            "fee_cents": 16500,
+            "corvane_paid_cents": null,
+            "patient_owes_cents": null
+          },
+          {
+            "claim_id": "cl-205",
+            "member": {
+              "member_id": "m-0413",
+              "last_name": "Peña",
+              "first_name": "Mateo",
+              "date_of_birth": "2019-11-02"
+            },
+            "provider": {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            },
+            "date_of_service": "2026-10-05",
+            "status": "voided",
+            "submitted_at": "2026-10-05T15:00:00-07:00",
+            "fee_cents": 4000,
+            "corvane_paid_cents": null,
+            "patient_owes_cents": null
+          },
+          {
+            "claim_id": "cl-203",
+            "member": {
+              "member_id": "m-0520",
+              "last_name": "Whitfield",
+              "first_name": "Grace",
+              "date_of_birth": "1969-02-14"
+            },
+            "provider": {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            "date_of_service": "2026-09-09",
+            "status": "processed",
+            "submitted_at": "2026-09-09T15:45:00-07:00",
+            "fee_cents": 457500,
+            "corvane_paid_cents": 20000,
+            "patient_owes_cents": 101000
+          },
+          {
+            "claim_id": "cl-201",
+            "member": {
+              "member_id": "m-0410",
+              "last_name": "Peña",
+              "first_name": "Daniel",
+              "date_of_birth": "1984-03-12"
+            },
+            "provider": {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            "date_of_service": "2026-08-12",
+            "status": "processed",
+            "submitted_at": "2026-08-12T16:20:00-07:00",
+            "fee_cents": 26500,
+            "corvane_paid_cents": 20500,
+            "patient_owes_cents": 0
+          },
+          {
+            "claim_id": "cl-202",
+            "member": {
+              "member_id": "m-0412",
+              "last_name": "Peña",
+              "first_name": "Sofía",
+              "date_of_birth": "2014-05-09"
+            },
+            "provider": {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            },
+            "date_of_service": "2025-06-10",
+            "status": "processed",
+            "submitted_at": "2025-06-10T17:05:00-07:00",
+            "fee_cents": 11000,
+            "corvane_paid_cents": 7680,
+            "patient_owes_cents": 1920
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.claims.list",
+      "arguments": {
+        "status": "received"
+      },
+      "result": {
+        "claims": [
+          {
+            "claim_id": "cl-204",
+            "member": {
+              "member_id": "m-0410",
+              "last_name": "Peña",
+              "first_name": "Daniel",
+              "date_of_birth": "1984-03-12"
+            },
+            "provider": {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            "date_of_service": "2026-11-16",
+            "status": "received",
+            "submitted_at": "2026-11-16T16:40:00-07:00",
+            "fee_cents": 16500,
+            "corvane_paid_cents": null,
+            "patient_owes_cents": null
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.claims.get",
+      "arguments": {
+        "claim_id": "cl-201"
+      },
+      "result": {
+        "claim": {
+          "claim_id": "cl-201",
+          "member": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "provider": {
+            "id": "prov-okafor",
+            "name": "Dr. Amara Okafor"
+          },
+          "date_of_service": "2026-08-12",
+          "status": "processed",
+          "submitted_at": "2026-08-12T16:20:00-07:00",
+          "voided_at": null,
+          "processed_at": "2026-08-19T10:15:00-07:00",
+          "network": {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "periodic-exam",
+                "name": "Periodic exam"
+              },
+              "tooth": null,
+              "fee_cents": 7500,
+              "outcome": "paid",
+              "allowed_cents": 5500,
+              "deductible_cents": 0,
+              "corvane_paid_cents": 5500,
+              "patient_owes_cents": 0,
+              "reason": null,
+              "note": null
+            },
+            {
+              "line_no": 2,
+              "procedure": {
+                "id": "cleaning",
+                "name": "Cleaning"
+              },
+              "tooth": null,
+              "fee_cents": 11000,
+              "outcome": "paid",
+              "allowed_cents": 9000,
+              "deductible_cents": 0,
+              "corvane_paid_cents": 9000,
+              "patient_owes_cents": 0,
+              "reason": null,
+              "note": null
+            },
+            {
+              "line_no": 3,
+              "procedure": {
+                "id": "bitewing-xrays",
+                "name": "Bitewing X-rays"
+              },
+              "tooth": null,
+              "fee_cents": 8000,
+              "outcome": "paid",
+              "allowed_cents": 6000,
+              "deductible_cents": 0,
+              "corvane_paid_cents": 6000,
+              "patient_owes_cents": 0,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 26500,
+            "allowed_cents": 20500,
+            "deductible_cents": 0,
+            "corvane_paid_cents": 20500,
+            "patient_owes_cents": 0
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.claims.get",
+      "arguments": {
+        "claim_id": "cl-202"
+      },
+      "result": {
+        "claim": {
+          "claim_id": "cl-202",
+          "member": {
+            "member_id": "m-0412",
+            "last_name": "Peña",
+            "first_name": "Sofía",
+            "date_of_birth": "2014-05-09"
+          },
+          "provider": {
+            "id": "prov-lindqvist",
+            "name": "Dr. Tomas Lindqvist"
+          },
+          "date_of_service": "2025-06-10",
+          "status": "processed",
+          "submitted_at": "2025-06-10T17:05:00-07:00",
+          "voided_at": null,
+          "processed_at": "2025-06-18T09:40:00-07:00",
+          "network": {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "sealant",
+                "name": "Sealant"
+              },
+              "tooth": "3",
+              "fee_cents": 5500,
+              "outcome": "paid",
+              "allowed_cents": 4800,
+              "deductible_cents": 0,
+              "corvane_paid_cents": 3840,
+              "patient_owes_cents": 960,
+              "reason": null,
+              "note": null
+            },
+            {
+              "line_no": 2,
+              "procedure": {
+                "id": "sealant",
+                "name": "Sealant"
+              },
+              "tooth": "30",
+              "fee_cents": 5500,
+              "outcome": "paid",
+              "allowed_cents": 4800,
+              "deductible_cents": 0,
+              "corvane_paid_cents": 3840,
+              "patient_owes_cents": 960,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 11000,
+            "allowed_cents": 9600,
+            "deductible_cents": 0,
+            "corvane_paid_cents": 7680,
+            "patient_owes_cents": 1920
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.claims.get",
+      "arguments": {
+        "claim_id": "cl-203"
+      },
+      "result": {
+        "claim": {
+          "claim_id": "cl-203",
+          "member": {
+            "member_id": "m-0520",
+            "last_name": "Whitfield",
+            "first_name": "Grace",
+            "date_of_birth": "1969-02-14"
+          },
+          "provider": {
+            "id": "prov-okafor",
+            "name": "Dr. Amara Okafor"
+          },
+          "date_of_service": "2026-09-09",
+          "status": "processed",
+          "submitted_at": "2026-09-09T15:45:00-07:00",
+          "voided_at": null,
+          "processed_at": "2026-09-16T11:05:00-07:00",
+          "network": {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "periodic-exam",
+                "name": "Periodic exam"
+              },
+              "tooth": null,
+              "fee_cents": 7500,
+              "outcome": "paid",
+              "allowed_cents": 6000,
+              "deductible_cents": 0,
+              "corvane_paid_cents": 6000,
+              "patient_owes_cents": 0,
+              "reason": null,
+              "note": null
+            },
+            {
+              "line_no": 2,
+              "procedure": {
+                "id": "implant",
+                "name": "Implant"
+              },
+              "tooth": "3",
+              "fee_cents": 320000,
+              "outcome": "denied",
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": "Not a covered service",
+              "note": null
+            },
+            {
+              "line_no": 3,
+              "procedure": {
+                "id": "crown",
+                "name": "Crown"
+              },
+              "tooth": "30",
+              "fee_cents": 130000,
+              "outcome": "paid",
+              "allowed_cents": 115000,
+              "deductible_cents": 0,
+              "corvane_paid_cents": 14000,
+              "patient_owes_cents": 101000,
+              "reason": null,
+              "note": "Annual maximum reached"
+            }
+          ],
+          "totals": {
+            "fee_cents": 457500,
+            "allowed_cents": 121000,
+            "deductible_cents": 0,
+            "corvane_paid_cents": 20000,
+            "patient_owes_cents": 101000
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.claims.get",
+      "arguments": {
+        "claim_id": "cl-204"
+      },
+      "result": {
+        "claim": {
+          "claim_id": "cl-204",
+          "member": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "provider": {
+            "id": "prov-okafor",
+            "name": "Dr. Amara Okafor"
+          },
+          "date_of_service": "2026-11-16",
+          "status": "received",
+          "submitted_at": "2026-11-16T16:40:00-07:00",
+          "voided_at": null,
+          "processed_at": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "filling",
+                "name": "Filling"
+              },
+              "tooth": "18",
+              "fee_cents": 16500,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 16500,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_paid_cents": null,
+            "patient_owes_cents": null
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.claims.get",
+      "arguments": {
+        "claim_id": "cl-205"
+      },
+      "result": {
+        "claim": {
+          "claim_id": "cl-205",
+          "member": {
+            "member_id": "m-0413",
+            "last_name": "Peña",
+            "first_name": "Mateo",
+            "date_of_birth": "2019-11-02"
+          },
+          "provider": {
+            "id": "prov-lindqvist",
+            "name": "Dr. Tomas Lindqvist"
+          },
+          "date_of_service": "2026-10-05",
+          "status": "voided",
+          "submitted_at": "2026-10-05T15:00:00-07:00",
+          "voided_at": "2026-10-06T09:12:00-07:00",
+          "processed_at": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "fluoride",
+                "name": "Fluoride treatment"
+              },
+              "tooth": null,
+              "fee_cents": 4000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_paid_cents": null,
+              "patient_owes_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 4000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_paid_cents": null,
+            "patient_owes_cents": null
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.claims.get",
+      "arguments": {
+        "claim_id": "cl-299"
+      },
+      "result": {
+        "status": "not_found",
+        "message": "No claim has the ID cl-299.",
+        "applied": false
+      }
+    }
+  ]
+}
