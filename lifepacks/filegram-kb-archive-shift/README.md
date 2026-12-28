@@ -22,7 +22,7 @@ The [full batch](demo/kb-update-after-archive-shift/evidence/harbor/validation-2
 
 ## Finding the applicable chair’s agreement
 
-Haruka’s November 6 signature gives the office. A search for that office in Notes finds Yuki’s March 24 roundtable schedule. The schedule links Otemachi Financial City to the services panel and Marunouchi to manufacturing. Yuki files each chair’s follow-up with the relevant panel. The services file refers back to the schedule and states which November arrangement it amends. The manufacturing file concerns Mai Endo at Sumire Industrial Partners, independently linked to the other office in Yuki’s March 16 note. Both histories retain the schedule and the manufacturing file.
+Haruka’s November 6 signature gives her district and office. Searching the district in Notes finds Yuki’s March 24 timing note. It dates the conference programme and explains how she files agreements with each chair. The programme in `Seminar_Notes/` identifies the host offices. Otemachi Financial City chairs services and Marunouchi chairs manufacturing. The two March 31 files are named for the panels. Yuki’s plant interview note independently links the manufacturing contact to Sumire Industrial Partners. The paired history retains the same programme, timing note and manufacturing record.
 
 ## December 28 design pilots
 

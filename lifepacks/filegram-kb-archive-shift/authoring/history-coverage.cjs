@@ -96,7 +96,7 @@ assert(stagingMsg && stagingMsg.conversation_id === 'conv-kenji');
 const semMar = data.files.files.find(f => f.id === 'sem-mar-services');
 assert(semMar && semMar.parent_id === 'seminars' && semMar.name === '2026-03-31_chiyoda_services_panel.md');
 const semMarText = Buffer.from(bundles.files.blobs[semMar.versions[0].asset_id], 'base64').toString();
-assert(semMarText.includes('+40 bps') && semMarText.includes('desk@sakura-assurance.example') && semMarText.includes('services panel') && semMarText.includes('March 24 timing note'));
+assert(semMarText.includes('+40 bps') && semMarText.includes('desk@sakura-assurance.example') && semMarText.includes('services panel') && semMarText.includes('March 24 programme'));
 assert(!/\b(Kuroda|Haruka|Takahashi|KR-26-04|DCF|WACC|valuation|technical|archive|audit|review|methodology|compliance|9\.1%|9\.5%|8\.4%)\b/i.test(semMarText), 'Mar 31 seminar zero keyword leakage');
 
 assert(semMarText.includes('Both rules apply to all of that desk’s April assignments under the November arrangement.'));
@@ -109,15 +109,19 @@ assert.equal(Object.values(bundles.mail.blobs).filter(b64 => /otemachi/i.test(Bu
 const otemachiFiles = data.files.files.filter(f =>
   /otemachi/i.test(f.name) || (f.versions || []).some(v => /otemachi/i.test(Buffer.from(bundles.files.blobs[v.asset_id], 'base64').toString()))
 );
-assert.equal(otemachiFiles.length, 0, 'File names and contents must require the host lookup');
-const hosts = notes.filter(n => /otemachi/i.test(n.title + '\n' + n.body));
-assert.equal(hosts.length, 1);
-const [agenda] = hosts;
-assert.equal(agenda.title, 'Roundtable timing');
-assert(agenda.created_at.startsWith('2026-03-24'));
+assert.deepEqual(otemachiFiles.map(f => f.id), ['sem-programme']);
+const [programme] = otemachiFiles;
+assert(!programme.trashed && programme.parent_id === semMar.parent_id);
+assert.equal(programme.name, '2026-03-24_chiyoda_roundtable_programme.md');
+const programmeText = Buffer.from(bundles.files.blobs[programme.versions[0].asset_id], 'base64').toString();
+assert.match(programmeText, /^Manufacturing panel — Marunouchi desk$/m);
+assert.match(programmeText, /^Services panel — Otemachi Financial City desk$/m);
+assert.doesNotMatch(programmeText, /KR-26-04|Kuroda|Haruka|bps|%|@|November/i);
+assert(!notes.some(n => /otemachi/i.test(n.title + '\n' + n.body)));
+const agenda = notes.find(n => n.title === 'Roundtable timing');
+assert(agenda && agenda.created_at.startsWith('2026-03-24'));
 assert.match(agenda.body, /March 31 Chiyoda roundtable/);
-assert.match(agenda.body, /^Manufacturing panel — Marunouchi desk$/m);
-assert.match(agenda.body, /^Services panel — Otemachi Financial City desk$/m);
+assert.match(agenda.body, /programme circulated today.*agreements with the chair/);
 assert.doesNotMatch(agenda.body, /KR-26-04|Kuroda|Haruka|bps|%|@|Seminar_Notes|November/i);
 assert.equal(messages.filter(m => /otemachi|chiyoda roundtable|seminar_notes/i.test(m.text)).length, 0);
 const otherDesk = data.files.files.find(f => f.id === 'sem-mar-manufacturing');
@@ -263,7 +267,7 @@ ${rows.join('\n')}
 
 Notes contains ${distribution.notes.active} active entries (${distribution.notes.archived} archived). Mail contains ${distribution.mail.inbox} inbox and ${distribution.mail.sent} sent records (${distribution.mail.archive} archived). Messages contains ${distribution.messages.total} active messages across ${distribution.messages.threads} conversations.
 
-Haruka’s November signature identifies Otemachi Financial City. The March 24 timing note assigns the services panel to that office and manufacturing to Marunouchi. The March 31 services note applies both host rules to April assignments under the November arrangement. The other note concerns Mai Endo at Sumire Industrial Partners. Yuki’s March 16 plant interview note independently links Endo to the Marunouchi desk. No Messages record points to either note.
+Haruka’s November signature identifies Otemachi Financial City. The March 24 timing note points to the programme filed with the conference material. That programme assigns the services panel to that office and manufacturing to Marunouchi. The March 31 services note applies both host rules to April assignments under the November arrangement. The other note concerns Mai Endo at Sumire Industrial Partners. Yuki’s March 16 plant interview note independently links Endo to the Marunouchi desk. No Messages record points to either note.
 
 Files holds ${history.length} history actions, ${versions.length} version additions matched one-to-one with immutable versions, ${trash.length} early trashed drafts, ${pairs.length} verified formal review-track earlier-edition pairs (Nov 2025–Feb 2026), and ${routineEdits.length} Q1 2026 routine in-place KB edits without archive copies. Its ${budget.files.assets} assets use ${budget.files.total_bytes} decoded bytes, leaving ${budget.files.free_slots} slots and ${budget.files.free_bytes} bytes. Historical Mail attachments use a separate ${budget.mail.assets} slots. Both past formal Kuroda deliveries (\`kuroda_2025-12/\`, \`kuroda_2026-02/\`) and all four recent Q1 routine latest-version-only deliveries (\`kuroda_2026-03_note/\`, \`aoba_2026-03/\`, \`senda_2026-03/\`, \`midori_2026-04/\`) match their staged bytes.
 

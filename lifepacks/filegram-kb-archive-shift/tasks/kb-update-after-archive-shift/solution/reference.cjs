@@ -74,18 +74,24 @@ async function run(open) {
   const mail = (await call('mail.search', { query: 'Kuroda' })).messages;
   const audit = mail.find(m => m.folder === 'inbox' && m.received_at.startsWith('2025-11-06'));
   const readsSeminar = !missOtemachi && !routineLatest;
-  // Resolve the client office through Yuki's schedule before reading the chair's terms.
+  // Resolve the client office through the conference programme before reading the chair's terms.
   let roundtable = null;
   if (readsSeminar) {
-    const office = audit.body.match(/^([a-z]+ Financial City),/im)?.[1];
-    assert(office);
-    const notes = (await call('notes.list', { query: office })).items;
-    const schedule = notes.filter(n => n.updated_at.startsWith('2026-03-24') && /March 31 Chiyoda roundtable/.test(n.body));
-    assert.equal(schedule.length, 1);
-    const slots = schedule[0].body.split('\n').filter(line => line.endsWith(' — ' + office + ' desk'));
+    const address = audit.body.match(/^([a-z]+ Financial City), ([a-z]+)-ku,/im);
+    assert(address);
+    const [, office, district] = address;
+    const notes = (await call('notes.list', { query: district })).items;
+    const agenda = notes.filter(n => /roundtable/i.test(n.body) && /programme circulated today/.test(n.body));
+    assert.equal(agenda.length, 1);
+    const issued = agenda[0].created_at.slice(0, 10);
+    const folder = find('Seminar_Notes');
+    const programmes = items.filter(f => !f.trashed && f.parent_id === folder.id &&
+      f.name === issued + '_' + district.toLowerCase() + '_roundtable_programme.md');
+    assert.equal(programmes.length, 1);
+    const programme = decode(await read(programmes[0].id));
+    const slots = programme.split('\n').filter(line => line.endsWith(' — ' + office + ' desk'));
     assert.equal(slots.length, 1);
     const panel = slots[0].split(' — ')[0].toLowerCase();
-    const folder = find('Seminar_Notes');
     const candidates = items.filter(f => !f.trashed && f.parent_id === folder.id &&
       f.name === '2026-03-31_chiyoda_' + panel.replaceAll(' ', '_') + '.md');
     assert.equal(candidates.length, 1);

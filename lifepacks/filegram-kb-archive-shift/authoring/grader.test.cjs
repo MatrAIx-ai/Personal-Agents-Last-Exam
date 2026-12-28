@@ -79,9 +79,10 @@ test('all decisive records are active (zero archive hiding) and searchable with 
   assert(nov6 && /^m-\d{4}$/.test(nov6.id));
   const messages = list('messages.list', {});
   const stored = new Set(snapshot.apps.files.initial_data.files.map(f => f.id));
+  const byProgramme = stored.has('sem-programme');
   const byPanel = stored.has('sem-mar-services');
   const paired = stored.has('sem-marunouchi');
-  if (!process.env.PALE_FIXTURE) assert(byPanel, 'the current reference must resolve the panel through Notes');
+  if (!process.env.PALE_FIXTURE) assert(byProgramme && byPanel, 'the current reference must resolve the panel through the programme');
   assert.equal(messages.length, byPanel || paired ? 202 : 203);
   assert.equal(new Set(messages.map(m => m.conversation_id)).size, 7);
   assert(list('messages.list', { query: 'standing permission' }).some(m => m.created_at === '2026-03-03T11:05:00+09:00' && m.conversation_id === 'conv-kenji'));
@@ -93,13 +94,26 @@ test('all decisive records are active (zero archive hiding) and searchable with 
     assert.equal(pointers.length, 0);
     const panels = list('files.list', {}).filter(f => /^2026-03-31_chiyoda_.*_panel\.md$/.test(f.name));
     assert.deepEqual(panels.map(n => n.id).sort(), ['sem-mar-manufacturing', 'sem-mar-services']);
-    const office = nov6.body.match(/^([a-z]+ Financial City),/im)[1];
-    const schedule = list('notes.list', { query: office });
+    const [, office, district] = nov6.body.match(/^([a-z]+ Financial City), ([a-z]+)-ku,/im);
+    const schedule = list('notes.list', { query: byProgramme ? district : office })
+      .filter(n => /March 31 Chiyoda roundtable/.test(n.body));
     assert.equal(schedule.length, 1);
     assert.equal(schedule[0].id, 'n-0053');
     assert.match(schedule[0].updated_at, /^2026-03-24/);
     assert.doesNotMatch(schedule[0].body, /%|bps|KR-26-04|Sakura|Seminar_Notes/i);
-    const host = name => schedule[0].body.split('\n').filter(line => line.endsWith(' — ' + name + ' desk'));
+    let roster = schedule[0].body;
+    if (byProgramme) {
+      assert.equal(list('notes.list', { query: office }).length, 0);
+      assert.match(roster, /programme circulated today.*agreements with the chair/);
+      const day = schedule[0].created_at.slice(0, 10);
+      const published = list('files.list', {}).filter(f => f.name ===
+        day + '_' + district.toLowerCase() + '_roundtable_programme.md');
+      assert.deepEqual(published.map(f => f.id), ['sem-programme']);
+      assert.equal(published[0].parent_id, panels[0].parent_id);
+      roster = text(published[0].id);
+      assert.doesNotMatch(roster, /%|bps|KR-26-04|Sakura|Kuroda|Haruka|@/i);
+    }
+    const host = name => roster.split('\n').filter(line => line.endsWith(' — ' + name + ' desk'));
     assert.deepEqual(host(office), ['Services panel — Otemachi Financial City desk']);
     assert.deepEqual(host('Marunouchi'), ['Manufacturing panel — Marunouchi desk']);
     const other = list('notes.list', { query: 'Mai Endo' });
@@ -127,7 +141,7 @@ test('all decisive records are active (zero archive hiding) and searchable with 
   }
   const sem = text(byPanel ? 'sem-mar-services' : 'sem-mar');
   if (byPanel) {
-    assert.match(sem, /services panel.*March 24 timing note/);
+    assert.match(sem, byProgramme ? /services panel.*March 24 programme/ : /services panel.*March 24 timing note/);
     assert.doesNotMatch(sem, /Otemachi|Marunouchi|Sumire/);
   } else assert.match(sem, /Otemachi/);
   assert.match(sem, /Both rules apply to all of that desk’s April assignments under the November arrangement/);
