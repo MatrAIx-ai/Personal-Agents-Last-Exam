@@ -501,3 +501,6 @@ test('brand check: reference brand names appear only in source records; no dash 
   const outside = JSON.stringify({ ...dataset, sources: [], transformations: dataset.transformations.slice(1) });
   assert.ok(!brand.some(b => b.test(outside)));
 });
+
+require('./writes.cases.cjs');
+require('./events.cases.cjs');

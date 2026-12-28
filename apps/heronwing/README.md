@@ -27,7 +27,16 @@ App id, package directory and tool prefix: `heronwing`.
 - **Changes**: move a segment to another flight on the same route and cabin
   under the same confirmation code; a higher fare is charged to a card and a
   lower fare is returned as travel credit (or miles on award bookings).
-- **Flight Status**: schedule facts only; terminal, gate and live position are
+- **Events** (Infra only, `env.apply_event`): `heronwing.flight.schedule_changed`,
+  `heronwing.flight.cancelled` and `heronwing.fare.changed`, matched by flight
+  number and service date. After a significant schedule change (3 hours or
+  more) or an airline cancellation the traveler may move the segment at no
+  charge or cancel for a refund to the original form of payment, whatever the
+  cabin (modeled rule citing 14 CFR part 260). Affected trips carry a notice.
+  Refused events change no business state and keep their reason in
+  `event_records`. Example: `examples/scenario.json`.
+- **Flight Status**: schedule facts only, including schedule changes and
+  cancellations from events; terminal, gate and live position are
   always null.
 - **Account**: miles and travel credit balances, a wallet ledger of every
   miles and travel credit movement, card charge and card refund, saved

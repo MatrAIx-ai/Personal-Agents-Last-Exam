@@ -2,6 +2,7 @@
 const { fail, references, newYorkInstant } = require('./common.cjs');
 const K = require('./catalog.cjs');
 const { segmentParty } = require('./operations.cjs');
+const L = require('./live.cjs');
 
 const at = v => Date.parse(v);
 function validateSeed(ctx, data) {
@@ -34,14 +35,16 @@ function validateSeed(ctx, data) {
       segIds.add(s.id);
       const flight = K.getFlight(s.from_code, s.to_code, s.date, s.flight_number);
       if (!flight || K.flightKey(flight) !== s.flight_key) fail('invalid_seed', `Booking ${b.id} references a flight that is not in the schedule for its date.`);
-      const update = (data.flight_updates || []).filter(u => u.flight_key === s.flight_key).at(-1);
-      const times = update && update.status === 'schedule_changed' ? [update.new_depart_local, update.new_arrive_local] : [flight.depart_local, flight.arrive_local];
-      if (s.depart_local !== times[0] || s.arrive_local !== times[1]) fail('invalid_seed', `Booking ${b.id} flight times do not match the schedule.`);
+      // Active reservations follow the schedule as the run sees it; cancelled ones keep the times they had.
+      const live = b.status === 'active' ? L.overlay(data, K.getFlight(s.from_code, s.to_code, s.date, s.flight_number)) : flight;
+      if (b.status === 'active' && (s.depart_local !== live.depart_local || s.arrive_local !== live.arrive_local)) fail('invalid_seed', `Booking ${b.id} flight times do not match the schedule.`);
       const prod = K.fareProduct(s.fare_product_id);
       if (!prod || prod.rule !== s.fare_rule) fail('invalid_seed', 'Segment fare rule does not match its fare product.');
       const cell = flight.fares.find(x => x.product_id === s.fare_product_id);
       const changed = (data.fare_changes || []).some(x => x.flight_key === s.flight_key && x.product_id === s.fare_product_id && x.total_cents === s.adult_total_cents);
-      if (!cell || (cell.total_cents !== s.adult_total_cents && !changed)) fail('invalid_seed', `Booking ${b.id} price is not the schedule fare.`);
+      // A free change after a disruption keeps the price that was paid.
+      const freeMove = b.changes.some(x => x.free_change && x.to_flight_key === s.flight_key);
+      if (!cell || (cell.total_cents !== s.adult_total_cents && !changed && !freeMove)) fail('invalid_seed', `Booking ${b.id} price is not the schedule fare.`);
       if (s.child_total_cents !== K.childTotalFor(s.adult_total_cents)) fail('invalid_seed', 'Child fare must be 85% of the adult total.');
       if (s.data_source !== flight.provenance.kind) fail('invalid_seed', 'Segment data source does not match the flight.');
       const p = segmentParty(s, b.adults, b.children);
@@ -64,7 +67,7 @@ function validateSeed(ctx, data) {
     } else if (b.cancelled_at !== null || b.refund !== null) {
       fail('invalid_seed', 'Only cancelled bookings carry a cancellation and refund.');
     }
-    if (b.status === 'completed' && b.segments.some(s => newYorkInstant(s.date, s.depart_local) > now)) fail('invalid_seed', 'A completed trip must have departed before the current time.');
+    if (b.status === 'completed' && b.segments.some(s => s.status !== 'cancelled_by_airline' && newYorkInstant(s.date, s.depart_local) > now)) fail('invalid_seed', 'A completed trip must have departed before the current time.');
     if (late(b.created_at) || (b.cancelled_at && late(b.cancelled_at)) || b.changes.some(x => late(x.at))) fail('invalid_seed', 'Booking records cannot be after the current time.');
   }
   for (const u of data.flight_updates) if (!K.flightByKey(u.flight_key) || late(u.at)) fail('invalid_seed', 'A flight update references an unknown flight or a later time.');

@@ -61,6 +61,7 @@ const SEGMENT_FIELDS = {
   id: str({ pattern: '^seg-[12]$' }), direction: { enum: ['outbound', 'return'] }, flight_key: FLIGHT_KEY, ...SCHEDULE,
   fare_product_id: PRODUCT, fare_rule: RULE, adult_total_cents: int(), child_total_cents: int(), status: SEG_STATUS,
   original_depart_local: nullable(HHMM), original_arrive_local: nullable(HHMM), data_source: { enum: ['real', 'synthetic'] },
+  disruption: nullable({ enum: ['schedule_change', 'airline_cancellation'] }),
 };
 const SEGMENT = obj(SEGMENT_FIELDS);
 const SEGMENT_VIEW = obj({ ...SEGMENT_FIELDS, duration_label: TEXT(10, 1), fare_product_name: TEXT(40, 1), party_fare_cents: int(), party_taxes_cents: int(), party_total_cents: int() });
@@ -144,7 +145,7 @@ const DEFS = [
     { booking_id: ID }, ['booking_id'], { booking: BOOKING_VIEW, preview: REFUND }],
   ['bookings.change_options', true, 'Flights on a new date on the same route and in the same cabin that a segment of an active reservation can move to, each with the exact fare difference in cash (and in miles for award bookings).',
     { booking_id: ID, segment_id: str({ pattern: '^seg-[12]$' }), new_date: DATE }, ['booking_id', 'segment_id', 'new_date'],
-    { booking_id: ID, segment_id: str(), fare_product_id: PRODUCT, fare_product_name: TEXT(40, 1), old_total_cents: int(), old_miles_value: int(), payment_method: PAYMENT, options: arr(obj({ offer: OFFER, new_total_cents: int(), diff_cents: anyInt, diff_miles: anyInt })) }],
+    { booking_id: ID, segment_id: str(), fare_product_id: PRODUCT, fare_product_name: TEXT(40, 1), old_total_cents: int(), old_miles_value: int(), payment_method: PAYMENT, free_change: bool, options: arr(obj({ offer: OFFER, new_total_cents: int(), diff_cents: anyInt, diff_miles: anyInt })) }],
   ['bookings.change', false, 'Move one segment of an active reservation to another flight on the same route in the same cabin, under the same confirmation code. A higher fare is charged to a card (required); a lower fare is returned as travel credit. On award bookings the miles difference is spent or returned, and a card pays a miles shortfall at 1 cent per mile.',
     { booking_id: ID, segment_id: str({ pattern: '^seg-[12]$' }), new_date: DATE, new_flight_number: FLIGHT_NUMBER, ...CARD_IN }, ['booking_id', 'segment_id', 'new_date', 'new_flight_number'],
     { booking: BOOKING_VIEW, diff_cents: anyInt, diff_miles: anyInt, settled_by: { enum: ['none', 'card', 'travel_credit', 'miles'] } }],

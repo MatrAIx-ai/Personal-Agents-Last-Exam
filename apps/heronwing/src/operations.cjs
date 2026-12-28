@@ -63,37 +63,51 @@ function getAccount(data) {
   };
 }
 
-// Refund of a whole reservation by fare rule and payment method. The preview
-// and the cancel run this same function, so they always agree.
+// Refund of a whole reservation. The preview and the cancel run this same
+// function, so they always agree. Normal fare rules: First Class to the
+// original form of payment, Main Cabin and Extra Legroom as new travel credit
+// (cash) or miles returned (award). Modeled rule (14 CFR part 260): when a
+// segment was cancelled by the airline or had a significant schedule change,
+// the whole reservation refunds to the original form of payment whatever the
+// cabin. Miles earned on the booking are clawed back in every case.
+function refundBasis(booking) {
+  const live = booking.segments.filter(s => s.status !== 'cancelled');
+  if (live.some(s => s.disruption === 'airline_cancellation')) return 'airline_cancellation';
+  if (live.some(s => s.disruption === 'schedule_change')) return 'schedule_change';
+  return 'fare_rule';
+}
 function computeRefund(data, booking) {
+  const basis = refundBasis(booking);
   const r = {
     booking_id: booking.id, code: booking.code, payment_method: booking.payment_method, card_last4: booking.card_last4,
-    total_paid_cents: booking.total_cents, refund_basis: 'fare_rule',
+    total_paid_cents: booking.total_cents, refund_basis: basis,
     card_refund_cents: 0, travel_credit_restored_cents: 0, travel_credit_issued_cents: 0,
     miles_returned: 0, miles_clawed_back: 0, lines: [], summary: '',
   };
-  const open = booking.segments.filter(segmentOpen);
+  const ORIGINAL = basis === 'fare_rule' ? 'Refunded to your original form of payment' : basis === 'airline_cancellation'
+    ? 'Flight cancelled by Heronwing: refunded to your original form of payment' : 'Significant schedule change: refunded to your original form of payment';
+  const line = (s, outcome, cents, milesAmount) => r.lines.push({ segment_id: s.id, flight_number: s.flight_number, route: `${s.from_code} to ${s.to_code}`, fare_product_name: K.fareProduct(s.fare_product_id).name, outcome, amount_cents: cents, amount_miles: milesAmount });
+  const live = booking.segments.filter(s => s.status !== 'cancelled');
   if (booking.payment_method === 'miles') {
     r.miles_returned = booking.miles_used;
-    r.card_refund_cents = booking.card_charged_cents;
-    for (const s of open) {
-      const value = segmentParty(s, booking.adults, booking.children).party_total_cents;
-      r.lines.push({ segment_id: s.id, flight_number: s.flight_number, route: `${s.from_code} to ${s.to_code}`, fare_product_name: K.fareProduct(s.fare_product_id).name, outcome: 'Miles returned to your Heronwing Miles account', amount_cents: 0, amount_miles: K.milesPriceFor(value) });
-    }
+    // A card that paid a miles shortfall on a change follows the fare rule too.
+    const toCard = basis !== 'fare_rule' || live.every(s => s.fare_rule === 'refundable');
+    if (toCard) r.card_refund_cents = booking.card_charged_cents; else r.travel_credit_issued_cents = booking.card_charged_cents;
+    for (const s of live) line(s, basis === 'fare_rule' ? 'Miles returned to your Heronwing Miles account' : ORIGINAL, 0, K.milesPriceFor(segmentParty(s, booking.adults, booking.children).party_total_cents));
   } else {
     let refundable = 0;
-    for (const s of open) {
+    for (const s of live) {
       const value = segmentParty(s, booking.adults, booking.children).party_total_cents;
-      let outcome;
-      if (s.fare_rule === 'refundable') { refundable += value; outcome = 'Refunded to your original form of payment'; }
-      else { r.travel_credit_issued_cents += value; outcome = 'Issued as travel credit for future travel'; }
-      r.lines.push({ segment_id: s.id, flight_number: s.flight_number, route: `${s.from_code} to ${s.to_code}`, fare_product_name: K.fareProduct(s.fare_product_id).name, outcome, amount_cents: value, amount_miles: 0 });
+      if (basis !== 'fare_rule' || s.fare_rule === 'refundable') { refundable += value; line(s, ORIGINAL, value, 0); }
+      else { r.travel_credit_issued_cents += value; line(s, 'Issued as travel credit for future travel', value, 0); }
     }
     r.travel_credit_restored_cents = Math.min(refundable, booking.travel_credit_used_cents);
     r.card_refund_cents = refundable - r.travel_credit_restored_cents;
   }
   if (booking.miles_earned > 0) r.miles_clawed_back = Math.min(booking.miles_earned, data.account.miles_balance + r.miles_returned);
   const parts = [];
+  if (basis === 'airline_cancellation') parts.push('Flight cancelled by Heronwing');
+  if (basis === 'schedule_change') parts.push('Significant schedule change');
   if (r.card_refund_cents) parts.push(`${dollars(r.card_refund_cents)} back to your card`);
   if (r.travel_credit_restored_cents) parts.push(`${dollars(r.travel_credit_restored_cents)} back to your travel credit`);
   if (r.travel_credit_issued_cents) parts.push(`${dollars(r.travel_credit_issued_cents)} issued as travel credit`);
@@ -125,7 +139,7 @@ function segmentFrom(id, direction, flight, prod, adultTotal) {
     duration_min: flight.duration_min, aircraft: flight.aircraft || null, stops: flight.stops, via_code: flight.via_code, layover_label: flight.layover_label,
     fare_product_id: prod.id, fare_rule: prod.rule, adult_total_cents: adultTotal, child_total_cents: K.childTotalFor(adultTotal),
     status: 'active', original_depart_local: flight.original_depart_local, original_arrive_local: flight.original_arrive_local,
-    data_source: flight.provenance.kind,
+    data_source: flight.provenance.kind, disruption: null,
   };
 }
 
@@ -218,8 +232,8 @@ function cancelBooking(ctx, data, args, previewOnly) {
 function operableSegment(ctx, booking, segmentId) {
   const seg = booking.segments.find(s => s.id === segmentId);
   if (!seg) fail('not_found', 'That flight is not on this reservation.');
-  if (!segmentOpen(seg)) fail('invalid_state', "That flight is cancelled and can't be changed.");
-  if (departed(ctx, seg)) fail('invalid_state', 'That flight has already departed.');
+  if (seg.status === 'cancelled') fail('invalid_state', "That flight is cancelled and can't be changed.");
+  if (segmentOpen(seg) && departed(ctx, seg)) fail('invalid_state', 'That flight has already departed.');
   return seg;
 }
 
@@ -242,13 +256,13 @@ function changeOptions(ctx, data, args) {
     const offer = L.buildOffer(f, booking.adults, booking.children);
     const fare = offer.fares.find(x => x.product_id === seg.fare_product_id);
     if (!fare || fare.sold_out) continue;
-    const q = changeQuote(booking, seg, fare);
-    options.push({ offer, new_total_cents: fare.party_total_cents, diff_cents: q.diffCents, diff_miles: q.diffMiles });
+    const q = seg.disruption ? { diffCents: 0, diffMiles: 0 } : changeQuote(booking, seg, fare);
+    options.push({ offer, new_total_cents: seg.disruption ? old : fare.party_total_cents, diff_cents: q.diffCents, diff_miles: q.diffMiles });
   }
   return {
     booking_id: booking.id, segment_id: seg.id, fare_product_id: seg.fare_product_id, fare_product_name: K.fareProduct(seg.fare_product_id).name,
     old_total_cents: old, old_miles_value: booking.payment_method === 'miles' ? K.milesPriceFor(old) : 0,
-    payment_method: booking.payment_method, options,
+    payment_method: booking.payment_method, free_change: Boolean(seg.disruption), options,
   };
 }
 
@@ -258,7 +272,10 @@ function changeBooking(ctx, data, args) {
   const seg = operableSegment(ctx, booking, args.segment_id);
   const r = resolveLeg(ctx, data, { from_code: seg.from_code, to_code: seg.to_code, date: args.new_date, flight_number: args.new_flight_number, fare_product_id: seg.fare_product_id });
   if (r.flight.flight_key === seg.flight_key) fail('no_change', 'This is already the flight on the reservation.');
-  const next = segmentFrom(seg.id, seg.direction, r.flight, r.prod, r.adultTotal);
+  // After an airline cancellation or a significant schedule change the move is
+  // free: the segment keeps what was paid and no difference is settled.
+  const free = Boolean(seg.disruption);
+  const next = segmentFrom(seg.id, seg.direction, r.flight, r.prod, free ? seg.adult_total_cents : r.adultTotal);
   const other = booking.segments.find(s => s.id !== seg.id && segmentOpen(s));
   if (other) {
     const first = seg.direction === 'outbound' ? next : other, second = seg.direction === 'outbound' ? other : next;
@@ -269,7 +286,9 @@ function changeBooking(ctx, data, args) {
   const newParty = segmentParty(next, booking.adults, booking.children);
   const diffCents = newParty.party_total_cents - oldParty.party_total_cents;
   let diffMiles = 0, milesMove = 0, creditMove = 0, cardCharge = 0, cardLast4 = null, settled = 'none';
-  if (booking.payment_method === 'miles') {
+  if (free) {
+    // nothing to settle
+  } else if (booking.payment_method === 'miles') {
     diffMiles = K.milesPriceFor(newParty.party_total_cents) - K.milesPriceFor(oldParty.party_total_cents);
     if (diffMiles > 0 && acct.miles_balance < diffMiles) {
       if (!hasCard(args)) fail('insufficient_miles', `This change needs ${miles(diffMiles)} more miles and your balance is ${miles(acct.miles_balance)}. Add a card to pay the difference.`);
@@ -291,7 +310,7 @@ function changeBooking(ctx, data, args) {
   }
   booking.changes.push({
     at: ctx.virtual_now, segment_id: seg.id, from_flight_key: seg.flight_key, to_flight_key: next.flight_key,
-    difference_cents: diffCents, difference_miles: diffMiles, settled_by: settled, free_change: false,
+    difference_cents: diffCents, difference_miles: diffMiles, settled_by: settled, free_change: free,
   });
   next.status = 'changed';
   booking.segments[booking.segments.indexOf(seg)] = next;

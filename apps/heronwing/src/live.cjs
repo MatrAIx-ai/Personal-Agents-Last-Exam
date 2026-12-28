@@ -8,19 +8,23 @@ const latest = (list, test) => { let hit = null; for (const x of list || []) if 
 const flightUpdate = (data, key) => latest(data.flight_updates, u => u.flight_key === key);
 const fareChange = (data, key, productId) => latest(data.fare_changes, c => c.flight_key === key && c.product_id === productId);
 
+const dayOffset = (dep, arr) => (arr < dep ? 1 : 0);
+// The latest schedule change gives the times; a cancellation gives the status.
 function overlay(data, f) {
   if (!f) return null;
   const key = K.flightKey(f);
-  const update = flightUpdate(data, key);
+  const updates = (data.flight_updates || []).filter(u => u.flight_key === key);
+  const timed = updates.filter(u => u.status === 'schedule_changed').at(-1);
   f.flight_key = key;
-  f.flight_status = update ? update.status : 'scheduled';
+  f.flight_status = updates.some(u => u.status === 'cancelled') ? 'cancelled' : timed ? 'schedule_changed' : 'scheduled';
   f.original_depart_local = null;
   f.original_arrive_local = null;
-  if (update && update.status === 'schedule_changed') {
+  if (timed) {
     f.original_depart_local = f.depart_local;
     f.original_arrive_local = f.arrive_local;
-    f.depart_local = update.new_depart_local;
-    f.arrive_local = update.new_arrive_local;
+    f.depart_local = timed.new_depart_local;
+    f.arrive_local = timed.new_arrive_local;
+    f.arrive_day_offset = dayOffset(timed.new_depart_local, timed.new_arrive_local);
   }
   for (const cell of f.fares) {
     const change = fareChange(data, key, cell.product_id);
@@ -58,4 +62,4 @@ function buildOffer(f, adults, children) {
   };
 }
 
-module.exports = { overlay, liveFlight, liveRoute, buildOffer, flightUpdate, fareChange };
+module.exports = { dayOffset, overlay, liveFlight, liveRoute, buildOffer, flightUpdate, fareChange };

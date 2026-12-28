@@ -763,6 +763,19 @@
                     "real",
                     "synthetic"
                   ]
+                },
+                "disruption": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "schedule_change",
+                        "airline_cancellation"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               },
               "required": [
@@ -788,7 +801,8 @@
                 "status",
                 "original_depart_local",
                 "original_arrive_local",
-                "data_source"
+                "data_source",
+                "disruption"
               ],
               "additionalProperties": false
             },
