@@ -5,7 +5,7 @@ const zlib=require('node:zlib'),sha=b=>require('node:crypto').createHash('sha256
 const {encode,decode}=require('./evidence-archive.cjs');
 const task='quilt-repair-material-memory',root=path.resolve(__dirname,'..');
 const ev=path.join(root,'demo',task,'evidence');
-const archive=path.join(ev,'mendline-33da20b.json.gz'),summary=path.join(ev,'mendline-33da20b.json');
+const archive=path.join(ev,'mendline-4177762.json.gz'),summary=path.join(ev,'mendline-4177762.json');
 const read=file=>JSON.parse(fs.readFileSync(file));
 const lock=read(path.join(root,'dependencies.lock.json'));
 const tests='../tasks/'+task+'/tests/';
