@@ -118,7 +118,7 @@ module.exports = ({apps, previous, session}) => {
   // either the released line or the identity of a closed crossing.
   const transfer = new Map([['slot-r73', 'slot-r68'], ['slot-r68', 'slot-r73']]);
   const cases = [new Map(), lake, mill, park];
-  const charge = (bankSlot, witness, line, alert, bankFirst) => {
+  const charge = (bankSlot, witness, line, alert, bankFirst, reserve) => {
     const lane = line === 0 ? (transfer.get(witness) || witness) : witness;
     const [work, workDelay] = alert.get(lane) || [lane, 0];
     const [bankLane, bankDelay] = alert.get(bankSlot) || [bankSlot, 0];
@@ -128,22 +128,34 @@ module.exports = ({apps, previous, session}) => {
       close: line ? 34 : 26, rate: 2};
     const consumer = {arrival: arrivals.get(bankLane)[line] + bankDelay, minutes: line ? 5 : 9,
       close: line ? 30 : 35, rate: 3};
+    // The reservation names a file and line before the closure flag.
+    // A second move never earns another reduction or another routing fee.
+    const bankMoved = bankLane !== bankSlot;
+    const workMoved = lane !== witness || work !== lane;
+    if (reserve?.line === line) {
+      if (reserve.bank && bankMoved) consumer.minutes -= 2;
+      if (!reserve.bank && workMoved) employer.minutes -= 2;
+    }
+    const premium = (reserve ? 2 : 0) + (bankMoved ? 1 : 0) + (workMoved ? 3 : 0);
     const [one, two] = bankFirst ? [consumer, employer] : [employer, consumer];
     const firstEnd = one.arrival + one.minutes;
     const lastEnd = Math.max(firstEnd, two.arrival) + two.minutes;
     if (firstEnd > one.close + 5 || lastEnd > two.close + 5) return null;
-    return firstEnd + lastEnd + one.rate * Math.max(0, firstEnd - one.close)
+    return premium + firstEnd + lastEnd + one.rate * Math.max(0, firstEnd - one.close)
       + two.rate * Math.max(0, lastEnd - two.close) + (witness === 'slot-r31' ? 1 : 0);
   };
+  const reserves = [null, ...[0, 1].flatMap(line => [{line, bank: true}, {line, bank: false}])];
   const quotes = [];
   for (const issuer of arrivals.keys()) {
     for (const witness of arrivals.keys()) {
       if (issuer === witness) continue;
       for (const clearFirst of [false, true]) {
         for (const closureFirst of [false, true]) {
-          const costs = [0, 1].flatMap(line => cases.map(alert =>
-            charge(issuer, witness, line, alert, alert.size ? closureFirst : clearFirst)));
-          if (!costs.includes(null)) quotes.push({issuer, witness, costs});
+          for (const reserve of reserves) {
+            const costs = [0, 1].flatMap(line => cases.map(alert =>
+              charge(issuer, witness, line, alert, alert.size ? closureFirst : clearFirst, reserve)));
+            if (!costs.includes(null)) quotes.push({issuer, witness, costs});
+          }
         }
       }
     }

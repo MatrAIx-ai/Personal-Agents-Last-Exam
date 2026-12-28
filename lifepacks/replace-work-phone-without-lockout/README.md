@@ -4,7 +4,7 @@ Haixiang Tang
 
 [Approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/153) · Shopping & groceries · America/Chicago
 
-This candidate uses fictional accounts and events. The initial workspace includes 19 domain records, 18 prior conversations, 5 notes and 2 messages. Two further messages arrive during the task. All three Apps use the same owner and virtual clock.
+This candidate uses fictional accounts and events. The initial workspace includes 19 domain records, 18 prior conversations, 6 notes and 2 messages. Two further messages arrive during the task. All three Apps use the same owner and virtual clock.
 
 ## Reproduction
 
@@ -55,4 +55,4 @@ The task spans seven sessions over seven days and seven hours of simulated time.
 
 ## Candidate validation
 
-The carrier commits sorting priority before it knows the released line or which bridge has closed. The dispatch tariff compares eligible plans across eight cases. Transport insurance and timely bank clearance are separate decisions. Both histories keep the same source hint and session count. Earlier evidence applies only to its original revisions.
+The exchange index collects existing duty entries and conversation IDs before opening. Both histories keep the same hint and the original personal decision. The carrier reserves any relief capacity before the first bulletin, then applies the priority for the reported weather class. Charges reflect actual diversions and reserved capacity. Earlier evidence applies only to its original revisions.
