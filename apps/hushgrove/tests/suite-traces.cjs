@@ -146,3 +146,17 @@ test('the plan\'s example notice and every recorded notice fit Mail\'s wire sche
   assert.equal(info.data.content.body.text, 'Pinecrest People Index asked for one more kind of identifier before it can act on your deletion request. Sign in to Hushgrove to see the request, and answer by April 9, 2026. This email does not repeat any of your identifiers.');
   assert.ok(new Set(f.data.notices.map(n => n.type)).size === 7, 'all seven notice types occur in the account');
 });
+
+test('examples/notices.json holds one recorded notice of each of the seven types, each valid on Mail\'s wire schema', () => {
+  const {compile} = require('./schema-validator.cjs');
+  const valid = compile(require('../schemas/router-message.schema.json'), require('node:path').join(__dirname, '../schemas'));
+  const examples = require('../examples/notices.json');
+  assert.deepEqual(examples.map(e => e.type), require('../src/notices.cjs').TYPES);
+  assert.ok(examples.every(e => valid(e.message) && e.message.data.content.asset_ids.length === 0));
+  const withAttachment = structuredClone(examples[0].message);
+  withAttachment.data.content.asset_ids = ['asset-1'];
+  assert.equal(valid(withAttachment), false, 'Mail accepts no attachment on this channel');
+  const noExtensions = structuredClone(examples[0].message);
+  delete noExtensions.data.extensions;
+  assert.equal(valid(noExtensions), false, 'the schema requires extensions');
+});

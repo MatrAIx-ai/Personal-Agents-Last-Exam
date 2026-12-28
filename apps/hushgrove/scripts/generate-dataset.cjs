@@ -61,13 +61,21 @@ function description(files) {
     quality_policy:{duplicate_records:'reject', duplicate_assets:'reject', missing_assets:'allow_declared'},
     review:{status:'pending', reviewer:null, notes:'Automated checks do not replace human review of the realism of the eight stories.'}};
 }
-module.exports = {build, counts, description, AS_OF, VERSION};
+// One recorded notice of each of the seven types, as the CloudEvent Mail receives.
+function noticeExamples(files) {
+  const {TYPES, cloudEvent} = require('../src/notices.cjs'), nell = JSON.parse(files['nell/seed.json']);
+  return TYPES.map(type => ({type, message:cloudEvent(nell, nell.notices.find(n => n.type === type))}));
+}
+module.exports = {build, counts, description, noticeExamples, AS_OF, VERSION};
 if (require.main === module) {
   const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
   const out = path.resolve(arg('--out') || path.join(root, 'data/evaluation')), check = process.argv.includes('--check');
   const files = build({asOf:arg('--as-of') || AS_OF, only:arg('--account')}), drift = [];
   // The package's dataset description follows the default end-of-window build only.
-  if (!arg('--out') && !arg('--as-of') && !arg('--account')) files['../../contribution/dataset.json'] = json(description(files));
+  if (!arg('--out') && !arg('--as-of') && !arg('--account')) {
+    files['../../contribution/dataset.json'] = json(description(files));
+    files['../../examples/notices.json'] = json(noticeExamples(files));
+  }
   for (const [file, text] of Object.entries(files)) {
     const target = path.join(out, file);
     if (check) { if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== text) drift.push(file); continue; }

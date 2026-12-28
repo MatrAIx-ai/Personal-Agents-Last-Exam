@@ -199,5 +199,7 @@ function validateSeed(ctx, data) {
   }
 }
 
-module.exports = {validateSeed, records:data => [...data.identifiers, ...data.items, ...data.requests, ...data.complaints],
-  objects:data => [...data.identifiers, ...data.items, ...data.requests, ...data.complaints, ...data.authorizations].map(r => r.id), references:() => []};
+// Core counts records against a bundle's expected count, and counts objects for a
+// seed loaded without one, so both name the same records.
+const records = data => [...data.identifiers, ...data.items, ...data.requests, ...data.complaints, ...data.authorizations];
+module.exports = {validateSeed, records, objects:data => records(data).map(r => r.id), references:() => []};
