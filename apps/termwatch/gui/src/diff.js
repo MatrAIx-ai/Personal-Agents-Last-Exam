@@ -64,11 +64,22 @@ export function diffView(s,history,controls) {
   return content;
 }
 
-export function undoView(s,controls,draft='') {
+// An undo draft belongs to this tab, this run and this revision. Do not put
+// free text into the URL, the browser's history state or persistent storage.
+const drafts=new Map();
+let draftEpoch;
+const cancelUndo=id=>link('Cancel','diff',{id},{class:'button',onclick:()=>drafts.delete(id)});
+
+export function undoView(s,controls) {
   const {refresh,go}=controls;
   const r=s.change;
+  if (s.version.epoch!==draftEpoch) {
+    drafts.clear();
+    draftEpoch=s.version.epoch;
+  }
   const reason=el('input',{type:'text',name:'reason',required:true,maxlength:300,
-    autocomplete:'off',placeholder:'Explain why you are undoing this change',value:draft});
+    autocomplete:'off',placeholder:'Explain why you are undoing this change',value:drafts.get(r.id)??''});
+  reason.addEventListener('input',()=>drafts.set(r.id,reason.value));
   const error=block('form-feedback');
   error.setAttribute('role','alert');
   const preview=btn('Review correction',e=>{
@@ -80,22 +91,22 @@ export function undoView(s,controls,draft='') {
     }
     error.replaceChildren();
     undoDialog(s,reason.value.trim(),result=>{
+      drafts.delete(r.id);
       go('diff',{id:result.change.id},{message:'Correction saved as a new revision.',replace:true});
     },refresh,message=>go('diff',{id:r.id},{message,replace:true,bad:true}));
   },{class:'primary'});
-  const cancel=()=>link('Cancel','diff',{id:r.id},{class:'button'});
   return el('section',{},heading('Undo change to '+r.name+' ('+r.item+')'),
     block('tabs',link('Original change','diff',{id:r.id}),link('View history','history',{id:r.item})),
     el('p',{},'Review the inverse for ',strong(termName(r)),'. This will add a revision. Other terms and patrol marks will stay in place.'),
     block('revision-info',strong(shortName(r)),' · ',isolated(r.editor),' · ',exact(r.at)),
     panels(s,true),label('Reason for undo',reason),error,
-    block('actions',cancel(),preview));
+    block('actions',cancelUndo(r.id),preview));
 }
 
 export function stalePreview(id,message,reason,go) {
   return el('section',{},heading('Review required'),note(message,true),
     el('p',{},'Your reason is still here. Open a new preview before confirming the undo.'),
     label('Reason for undo',el('input',{type:'text',name:'reason',value:reason,readonly:true})),
-    block('actions',link('Cancel','diff',{id},{class:'button'}),
+    block('actions',cancelUndo(id),
       btn('Refresh preview',()=>go('undo',{id},{draft:reason}),{class:'primary'})));
 }

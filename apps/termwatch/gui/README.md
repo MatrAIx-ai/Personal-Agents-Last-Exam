@@ -11,7 +11,11 @@ From the PALE repository root run `node apps/termwatch/scripts/demo.cjs` and ope
 | `#/undo?id=2567952526` | Check the proposed inverse. Supply a reason, review the correction, then confirm or cancel. A stale preview requires a new review. |
 | `#/watchlist` | Edit expiry or remove the watch. Choose Watch history to filter earlier settings, including expired ones. |
 
-The example revision is in the full seed. With `--smoke` use `demo1`. The comparison stacks on a narrow screen. Language names depend on the browser’s locale data. The exact language code remains visible. Right-to-left text uses bidirectional isolation. Appearance controls last for the current page session.
+The example revision is in the full seed. With `--smoke` use `demo1`. The comparison stacks on a narrow screen. Right-to-left text uses bidirectional isolation. Appearance controls last for the current page session.
+
+Back and Forward restore your place in each list. Saving a watch keeps the list in place and shows a dismissible message if you have scrolled. The tab keeps a separate undo reason for each revision until you cancel, save, reset the run or reload the page.
+
+The [local language table](src/languages.js) pairs each code with its English name from [Wikidata’s term language list](https://www.wikidata.org/w/api.php?action=query&meta=wbcontentlanguages&wbclcontext=term&wbclprop=code%7Cname&uselang=en&format=json&formatversion=2), retrieved on 28 December 2026. It covers all 122 evaluation codes and the extra smoke code `de`. The browser’s locale data is a fallback for additional codes introduced by a peer. Opening a view makes no request to Wikidata.
 
 Every modification has a separate confirmation. A newly opened confirmation starts on Cancel, disables the write button for 650 ms and ignores multi-click activations. Escape cancels before submission. After a lost reply, retrying sends the same request. You can also check the saved state instead. A confirmed undo replaces the spent preview in browser history. A restricted session reports the unavailable action.
 

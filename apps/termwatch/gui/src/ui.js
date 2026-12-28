@@ -1,4 +1,5 @@
 import {el} from '/shared/client.js';
+import {languages} from './languages.js';
 
 export {el};
 export const $=q=>document.querySelector(q);
@@ -11,7 +12,7 @@ export const btn=(title,handle,attrs={})=>el('button',{type:'button',onclick:han
 export const submit=(name,cls='primary')=>el('button',{type:'submit',class:cls},name);
 export const isolated=s=>el('bdi',{dir:'auto'},s);
 export const value=s=>s===null?el('em',{class:'empty'},'No value'):isolated(s);
-export const termName=r=>r.field+' / '+r.language;
+export const termName=r=>r.field+' / '+languageName(r.language);
 export const date=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 export const time=t=>new Date(t).toISOString().slice(11,16);
 export const stamp=t=>time(t)+', '+date(t);
@@ -19,6 +20,8 @@ export const exact=t=>new Date(t).toISOString().slice(11,23).replace(/\.000$/,''
 export const watchUntil=w=>w.expires===null?'Permanent':'Until '+exact(w.expires);
 export const day=s=>new Date(s).toISOString().slice(0,10);
 export const languageName=code=>{
+  if (Object.hasOwn(languages,code)) return languages[code]+' ('+code+')';
+  // A scenario may supply additional languages in a peer edit.
   try {
     const name=new Intl.DisplayNames('en',{type:'language',fallback:'none'}).of(code);
     return name && name!==code ? name+' ('+code+')' : code;

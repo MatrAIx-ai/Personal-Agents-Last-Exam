@@ -9,6 +9,31 @@ const feedback=$('#feedback');
 let serial=0;
 let booted=false;
 
+// Restore after the async list request. The browser would otherwise restore
+// against the old (often much shorter) page. Only an opaque key goes into history.
+const positions=new Map();
+let entry;
+function scrollTarget() {
+  // WebKit creates each new fragment entry with automatic restoration.
+  history.scrollRestoration='manual';
+  if (entry && page.getAttribute('aria-busy')==='false' && !page.querySelector('.problem')) {
+    positions.set(entry,window.scrollY);
+  }
+  if (!history.state?.termwatch) history.replaceState({termwatch:crypto.randomUUID()},'');
+  entry=history.state.termwatch;
+  return positions.get(entry)||0;
+}
+
+function announce(message,bad,top,nearTop) {
+  const box=note(message,bad);
+  if (top>0) {
+    box.classList.add('floating');
+    if (nearTop) box.classList.add('bottom');
+    box.append(btn('×',()=>box.remove(),{'aria-label':'Dismiss message',class:'plain'}));
+  }
+  feedback.replaceChildren(box);
+}
+
 function go(name,args={},{message='',draft,replace=false,bad=false}={}) {
   if (locked()) return;
   const to=path(name,args);
@@ -17,11 +42,11 @@ function go(name,args={},{message='',draft,replace=false,bad=false}={}) {
     if (replace) history.replaceState(null,'',to);
     else history.pushState(null,'',to);
   }
-  void render(message,draft,bad);
+  void render({message,draft,bad});
 }
 
 function controls(s,view,p,epoch) {
-  const done=message=>render(message);
+  const done=message=>render({message});
   const refresh=(problem,reason)=>{
     if (epoch!==serial) return;
     if (view==='undo' && reason!==undefined) {
@@ -29,13 +54,16 @@ function controls(s,view,p,epoch) {
       document.title='Review required · Termwatch';
       $('#workspace').focus();
       window.scrollTo(0,0);
-    } else void render(problem,undefined,!!problem);
+    } else void render({message:problem,bad:!!problem});
   };
   const watch=item=>{
     const permitted=s.permitted.watch || (item.watch && s.permitted.unwatch);
     const title=item.watch?'Edit watch':'Watch';
     const star=btn((item.watch?'★ ':'☆ ')+title,()=>{
-      if (epoch===serial) watchDialog(item,s,done,refresh);
+      if (epoch!==serial) return;
+      // Place a floating confirmation away from the row the user clicked.
+      const nearTop=star.getBoundingClientRect().top<window.innerHeight/2;
+      watchDialog(item,s,message=>render({message,nearTop}),refresh);
     },{class:'watch button','aria-label':title+' '+item.name,disabled:!permitted,
       title:!permitted?'Watch changes unavailable for this account':item.watch?watchUntil(item.watch):'Add to your private watchlist'});
     return star;
@@ -56,9 +84,10 @@ function identity(s,view) {
   }
 }
 
-async function render(message='',draft,bad=false) {
+async function render({message='',draft,bad=false,nearTop=false}={}) {
   if (locked()) return;
   const current=++serial;
+  const top=scrollTarget();
   dismiss();
   const {page:view,args:p}=route();
   page.inert=true;
@@ -78,11 +107,11 @@ async function render(message='',draft,bad=false) {
       if (current!==serial) return;
       if (!sameVersion(history.version,s.version)) throw Error('The item changed while opening the diff. Refresh it.');
       content=diffView(s,history,c);
-    } else if (view==='undo') content=undoView(s,c,draft);
+    } else if (view==='undo') content=undoView(s,c);
     else content=listView(s,view,p,c);
     identity(s,view);
     page.replaceChildren(content);
-    if (message) feedback.replaceChildren(note(message,bad));
+    if (message) announce(message,bad,top,nearTop);
   } catch (error) {
     if (current!==serial) return;
     const explanation = error.code==='invalid_arguments'?'Check the dates, filter values or item ID.':error.message;
@@ -90,15 +119,15 @@ async function render(message='',draft,bad=false) {
     if (draft) errorPage.append(el('p',{},strong('Saved reason'),' · ',draft));
     errorPage.append(block('actions',link('Recent changes','changes'),
       view==='undo'&&p.id?link('Review original change','diff',{id:p.id}):null,
-      btn('Try again',()=>render('',draft))));
+      btn('Try again',()=>render({draft}))));
     page.replaceChildren(errorPage);
   } finally {
     if (current===serial) {
       page.inert=false;
       page.setAttribute('aria-busy','false');
       document.title=(page.querySelector('h1')?.textContent||'Review')+' · Termwatch';
-      window.scrollTo(0,0);
       if (booted) $('#workspace').focus({preventScroll:true});
+      window.scrollTo(0,page.querySelector('.problem')?0:top);
       booted=true;
     }
   }
@@ -123,7 +152,15 @@ document.addEventListener('click',e=>{
     void render();
   }
 });
-session().then(()=>render()).catch(e=>{
-  page.setAttribute('aria-busy','false');
-  page.replaceChildren(note(e.message,true));
-});
+async function connect() {
+  page.setAttribute('aria-busy','true');
+  try {
+    await session();
+    await render();
+  } catch (error) {
+    page.setAttribute('aria-busy','false');
+    page.replaceChildren(block('problem',heading('Unable to connect'),note(error.message,true),
+      btn('Try again',connect)));
+  }
+}
+void connect();
