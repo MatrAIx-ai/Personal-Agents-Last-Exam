@@ -34,8 +34,14 @@ Routes live in the URL hash, so reload, back/forward and direct visits restore t
 | `#/account/claims`, `#/account/claims/:claim_id`, `#/account/claims/new` | Remedy claims (App-modeled), claim detail, claim form |
 | `#/account/watchlist`, `#/account/saved`, `#/account/alerts`, `#/account/preferences` | Watchlist, saved recalls, alert history, email preferences |
 
-Writes send the version of the last read and keep one `request_id` per intended change. A page that is out of date
-shows the conflict and a Refresh button instead of overwriting. A remedy can be requested only from an exact match;
+Writes send the version of the last read. Each write control keeps one `request_id`: a button for as long as it is
+on the page, a form until one of its fields is edited. A second press, or a retry after a lost answer, repeats the
+same request and Core answers with the first receipt (`duplicate: true`), so nothing is applied twice. The control is
+disabled while its request is pending, and for a moment after the page is redrawn a press on a write control that
+now sits where the pressed one was is ignored, so a press meant for "Submit claim" never lands on a control that
+moved into its place. Saving never turns into its opposite in place (a saved recall shows a disabled "Saved"), and
+destructive actions (withdraw a claim, remove a product) sit in their own panel and ask to confirm. A page that is
+out of date shows the conflict and a Refresh button instead of overwriting. A remedy can be requested only from an exact match;
 a direct visit to the claim form for any other pair is refused by the App (`match_not_exact`) and the message shown.
 
 ## Pictures

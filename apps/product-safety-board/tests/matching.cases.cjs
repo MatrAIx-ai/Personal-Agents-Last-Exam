@@ -42,7 +42,7 @@ test('near-miss: a field present on both sides that disagrees is a confirmed mis
   assert.equal(helmet.result, 'mismatch');
   assert.match(field(helmet.confirmed_mismatches[0], 'sold_date').detail, /outside the sold window 2022-01-01 to 2026-08-31/);
   assert.equal(heater.result, 'mismatch', 'a date outside the window decides even though the UPC is missing');
-  assert.deepEqual(heater.confirmed_mismatches[0].reasons.sort(), ['sold_date', 'upc']);
+  assert.deepEqual(heater.confirmed_mismatches[0].reasons.sort(), ['model', 'sold_date', 'upc']);
   // The same brand, an earlier high chair recall with a window that does not cover the purchase.
   const chair = check(fixture({ seed: HH('hh-01') }), 'prd-hh-01-01').results[0];
   assert.ok(chair.confirmed_mismatches.some(m => m.recall_id === 'psb-rcl-26061' && field(m, 'sold_date').status === 'mismatch'));
@@ -60,7 +60,7 @@ test('missing fields: insufficient data is unknown or possible, never a mismatch
   assert.equal(p[1].result, 'possible');
   // Missing UPC where the recall lists UPCs and the date fits: possible, not exact.
   const f = fixture({ seed: HH('hh-06') });
-  const added = f.call(T('products.add'), { name: 'Hampton Bay Halwin 52-Inch Ceiling Fan', brand: 'Hampton Bay', purchased_at: '2024-05-01', retailer: 'The Home Depot' });
+  const added = f.call(T('products.add'), { name: 'Hampton Bay Halwin 52-Inch Ceiling Fan', brand: 'Hampton Bay', model: 'AK396H-MBK', purchased_at: '2024-05-01', retailer: 'The Home Depot' });
   const fan = check(f, added.product.product_id).results[0];
   assert.equal(fan.result, 'possible');
   assert.equal(field(fan.matches.find(m => m.recall_id === 'psb-rcl-26702'), 'upc').status, 'missing');
@@ -82,7 +82,7 @@ test('recall text not yet in effect caps the result at possible', () => {
   const seed = structuredClone(HH('hh-06'));
   seed.products = [];
   const f = fixture({ seed, now: '2026-08-14T12:00:00-04:00' });
-  const p = f.call(T('products.add'), { name: 'Hampton Bay Halwin 52-Inch Ceiling Fan', brand: 'Hampton Bay', upc: '840059614922', purchased_at: '2024-05-01' }).product;
+  const p = f.call(T('products.add'), { name: 'Hampton Bay Halwin 52-Inch Ceiling Fan', brand: 'Hampton Bay', model: 'AK396H-MBK', upc: '840059614922', purchased_at: '2024-05-01' }).product;
   const m = check(f, p.product_id).results[0].matches.find(x => x.recall_id === 'psb-rcl-26702');
   assert.equal(m.result, 'possible');
   assert.equal(field(m, 'recall_text').status, 'uncertain');
@@ -109,7 +109,7 @@ test('claims: only an exact match may be claimed', () => {
   assert.match(ok.label, /App-modeled/);
   const possible = fixture({ seed: HH('hh-02') }).call(T('claims.create'), { product_id: 'prd-hh-02-02', recall_id: 'psb-rcl-25248', remedy_option: 'Replace' });
   assert.equal(possible.status, 'match_not_exact');
-  assert.match(possible.message, /is possible \(not confirmed: sold_date\)/);
+  assert.match(possible.message, /is possible \(not confirmed: model, sold_date\)/);
   const unknown = fixture({ seed: HH('hh-04') }).call(T('claims.create'), { product_id: 'prd-hh-04-01', recall_id: 'psb-rcl-27117', remedy_option: 'Repair' });
   assert.equal(unknown.status, 'match_not_exact');
   const mismatch = fixture({ seed: HH('hh-03') }).call(T('claims.create'), { product_id: 'prd-hh-03-03', recall_id: 'psb-rcl-25203', remedy_option: 'Repair' });
@@ -129,7 +129,8 @@ test('claims: a recall not visible at the current time cannot be claimed', () =>
 test('claims: draft, submit, withdraw; Mail copies queued on submit', () => {
   const f = fixture({ seed: HH('hh-05') });
   const c = f.call(T('claims.create'), { product_id: 'prd-hh-05-02', recall_id: 'psb-rcl-27115', remedy_option: 'Refund' }).claim;
-  assert.equal(f.data.outbox.length, 0, 'a draft sends nothing');
+  const claimCopies = () => f.data.outbox.filter(n => n.object_type === 'remedy_claim').length;
+  assert.equal(claimCopies(), 0, 'a draft sends nothing');
   const s = f.call(T('claims.submit'), { claim_id: c.claim_id }).claim;
   assert.equal(s.status, 'submitted');
   assert.equal(f.data.outbox.at(-1).object_type, 'remedy_claim');
@@ -169,7 +170,7 @@ test('match alerts: once per pair, again only on an upgrade to exact', () => {
   assert.deepEqual(p.new_alerts.map(a => a.recall_id), ['psb-rcl-25248']);
   assert.match(p.new_alerts[0].title, /may match/);
   assert.equal(f.call(T('products.update'), { product_id: p.product.product_id, patch: { retailer: 'Amazon.com' } }).new_alerts.length, 0, 'still possible: no repeat');
-  const up = f.call(T('products.update'), { product_id: p.product.product_id, patch: { purchased_at: '2024-03-02', purchased_approx: null } });
+  const up = f.call(T('products.update'), { product_id: p.product.product_id, patch: { model: 'BS-30KP365', purchased_at: '2024-03-02', purchased_approx: null } });
   assert.equal(up.new_alerts.length, 1);
   assert.match(up.new_alerts[0].title, /^Recall matches/);
   assert.equal(f.data.outbox.length, 2);

@@ -29,16 +29,21 @@ const money = c => c == null ? '' : '$' + (c / 100).toFixed(2);
 const RESULT_WORDS = { exact: 'Exact match', possible: 'Possible match', unknown: 'Not enough information', mismatch: 'Does not match', no_match: 'No recall found' };
 const CLAIM_WORDS = { draft: 'Draft', submitted: 'Submitted', needs_info: 'Needs information', acknowledged: 'Acknowledged', approved: 'Approved', rejected: 'Rejected', fulfilled: 'Fulfilled', closed: 'Closed', withdrawn: 'Withdrawn' };
 const FIELD_WORDS = { recall_text: 'Recall text', manufacturer: 'Brand', product: 'Product name', upc: 'UPC', model: 'Model', sold_date: 'Purchase date', retailer: 'Retailer' };
+// Email copy status, from the delivery result the App recorded for the copy.
+const EMAIL_WORDS = { pending_delivery: 'Email copy queued, not yet delivered', delivered: 'Email copy delivered to your inbox', delivery_failed: 'Email copy could not be delivered',
+  delivery_unknown: 'Email copy delivery not confirmed', not_queued_yet: 'New: an email copy is queued at your next update', none: 'No email copy (email alerts were off)', before_run: '' };
 const STATUS_WORDS = { match: 'Matches', mismatch: 'Disagrees', missing: 'Not given', not_listed: 'Not listed', partial: 'Partly', unknown: 'Unknown', unavailable: 'Unavailable' };
 
-const state = { csrf: '', version: null, now: null, pending: new Map(), busy: false };
+const state = { csrf: '', version: null, now: null, busy: false, flash: null, guard: null };
 const app = document.querySelector('#app');
-const status = el('p', { id: 'status', role: 'status', 'aria-live': 'polite' }, 'Connecting...');
-const main = el('main', { class: 'pb-main', id: 'main' });
-const navList = el('ul'), today = el('span', { class: 'today' }), alertsLink = el('a', { href: '#/account/alerts', 'data-nav': 'alerts' }, 'Alerts');
+const status = el('p', { id: 'status', role: 'status', 'aria-live': 'polite' });
+const main = el('main', { class: 'pb-main', id: 'main', tabindex: '-1' });
+const navList = el('ul'), today = el('span', { class: 'today' }), who = el('span', { class: 'who' }), alertsLink = el('a', { href: '#/account/alerts', 'data-nav': 'alerts' }, 'Alerts');
 
-function showError(e) { status.textContent = e.message; status.dataset.error = 'true'; }
-function ok(message) { status.textContent = message; delete status.dataset.error; }
+// The status line shows the result of the last action until the next one; navigation alone does not clear it.
+function setStatus(text, error = false) { status.textContent = text; if (error) status.dataset.error = 'true'; else delete status.dataset.error; }
+function showError(e) { setStatus(e.message, true); status.scrollIntoView({ block: 'nearest' }); }
+function ok(message) { setStatus(message); }
 async function request(url, method = 'GET', body) {
   const r = await fetch(url, { method, headers: method === 'POST' ? { 'Content-Type': 'application/json', 'X-Pale-CSRF': state.csrf } : {}, ...(body ? { body: JSON.stringify(body) } : {}) });
   const out = await r.json(); if (!r.ok) throw Error(out.error || 'Request failed'); return out;
@@ -54,26 +59,70 @@ async function call(name, args = {}) {
   if (!['ok', 'committed'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || txt(r.message) || r.status), { code: r.status });
   return r;
 }
-// One request_id per intended change: reused if the same change is retried after an unknown outcome.
-async function write(name, args, done, next) {
-  if (state.busy) return;
-  const key = name + JSON.stringify(args) + JSON.stringify(state.version);
-  if (!state.pending.has(key)) state.pending.set(key, 'web-' + crypto.randomUUID());
+// Writes. Each control (a button, or a form until its fields are edited) keeps one request_id, so a second press
+// or a retry after a lost answer repeats the same request and Core returns the first receipt instead of applying
+// it twice. The control is disabled while the request is pending. For a moment after the page is redrawn, a press
+// on a write control that sits where the pressed control was is ignored, so a second press meant for the old
+// control never lands on a new one that moved into its place (a "Withdraw" after "Submit", the next row's "Remove").
+const GUARD_MS = 1200;
+function controlsOf(control) { return !control ? [] : control.tagName === 'FORM' ? [...control.querySelectorAll('button[type=submit], button:not([type])')] : [control]; }
+const areaOf = control => { const b = controlsOf(control)[0] || control; const r = b?.getBoundingClientRect?.(); return r ? { l: r.left, t: r.top, r: r.right, b: r.bottom } : null; };
+function guarded(control) {
+  const g = state.guard;
+  if (!g || Date.now() > g.until || !g.area) return false;
+  const a = areaOf(control);
+  return !!a && a.l < g.area.r && a.r > g.area.l && a.t < g.area.b && a.b > g.area.t;
+}
+async function write(name, args, { done, next, control } = {}) {
+  if (state.busy || guarded(control)) return null;
+  const area = areaOf(control);
+  if (control && !control.dataset.requestId) control.dataset.requestId = 'web-' + crypto.randomUUID();
+  const requestId = control ? control.dataset.requestId : 'web-' + crypto.randomUUID();
   state.busy = true; app.setAttribute('aria-busy', 'true');
+  for (const b of controlsOf(control)) b.disabled = true;
   try {
-    const r = await call(name, { ...args, expected_version: state.version, request_id: state.pending.get(key) });
-    state.pending.delete(key);
+    const r = await call(name, { ...args, expected_version: state.version, request_id: requestId });
+    state.flash = { text: done || 'Saved.' };
     const target = next ? next(r) : null;
+    state.guard = { until: Date.now() + GUARD_MS, area, hash: target || location.hash };
     if (target && target !== location.hash) location.hash = target; else await render();
-    ok(done || 'Saved.');
     return r;
   } catch (e) {
-    if (e.code) state.pending.delete(key);
+    // A refused request changed nothing; the next press is a new change. A lost answer keeps the request_id.
+    if (e.code && control) delete control.dataset.requestId;
     showError(e);
     if (e.code === 'stale_version') main.prepend(el('p', { class: 'note', 'data-conflict': 'true' }, 'Something else changed this account. ', el('button', { class: 'btn', type: 'button', onclick: () => render().then(() => ok('Refreshed.')) }, 'Refresh')));
-  } finally { state.busy = false; app.setAttribute('aria-busy', 'false'); }
+    return null;
+  } finally {
+    state.busy = false; app.setAttribute('aria-busy', 'false');
+    for (const b of controlsOf(control)) if (b.isConnected) b.disabled = false;
+  }
 }
-const button = (label, name, args, done, cls = 'btn', next) => el('button', { type: 'button', class: cls, 'data-action': name.replace('product-safety-board.', ''), onclick: () => write(name, args, done, next) }, label);
+const button = (label, name, args, done, cls = 'btn', next) => {
+  const b = el('button', { type: 'button', class: cls, 'data-action': name.replace('product-safety-board.', '') }, label);
+  b.addEventListener('click', () => write(name, args, { done, next, control: b }));
+  return b;
+};
+// A form whose submit is one write. Editing any field starts a new change (a new request_id).
+function writeForm(attrs, build, ...children) {
+  const form = el('form', attrs, ...children);
+  form.addEventListener('input', () => { delete form.dataset.requestId; });
+  form.addEventListener('submit', e => { e.preventDefault(); const w = build(); if (w) write(w.name, w.args, { done: w.done, next: w.next, control: form }); });
+  return form;
+}
+// Destructive actions ask once more, in place, before they run.
+function confirmButton(label, confirmLabel, name, args, done, next) {
+  const wrap = el('span', { class: 'confirm' });
+  const ask = el('button', { type: 'button', class: 'btn danger', 'data-action': 'ask-' + name.replace('product-safety-board.', '') }, label);
+  ask.addEventListener('click', () => {
+    if (guarded(ask)) return;
+    const yes = button(confirmLabel, name, args, done, 'btn danger', next);
+    const no = el('button', { type: 'button', class: 'btn', onclick: () => wrap.replaceChildren(ask) }, 'Cancel');
+    wrap.replaceChildren(el('span', { class: 'meta' }, 'Are you sure? '), yes, no);
+  });
+  wrap.append(ask);
+  return wrap;
+}
 
 function route() {
   const [path, query] = location.hash.replace(/^#/, '').split('?');
@@ -144,10 +193,15 @@ const pages = {
   async recall(id) {
     const res = await call(T('recalls.get'), { recall_id: id }), r = res.recall;
     const watched = (await call(T('watchlist.list'))).watchlist;
-    const first = r.manufacturers[0] || r.importers[0] || r.distributors[0], firm = first ? (typeof first === 'string' ? first : first.name || '').split(/,| dba /)[0].trim() : null;
+    // Firms are part of the detail text; while that text is not in effect they are null, and no firm is offered.
+    const first = (r.manufacturers || [])[0] || (r.importers || [])[0] || (r.distributors || [])[0];
+    const firm = first ? (typeof first === 'string' ? first : first.name || '').split(/,| dba /)[0].trim() : null;
+    // Saving never turns into its opposite in place: once saved, that spot shows a disabled "Saved" and removal
+    // is a separate control at the end of the row.
     const tools = el('div', { class: 'tools' },
-      res.saved ? button('Remove from saved', T('saved.remove'), { recall_id: id }, 'Removed from saved recalls.') : button('Save this recall', T('saved.add'), { recall_id: id }, 'Recall saved.', 'btn primary'),
-      firm && !watched.some(w => w.kind === 'manufacturer' && w.value.toLowerCase() === firm.toLowerCase()) ? button('Watch ' + txt(firm), T('watchlist.add'), { kind: 'manufacturer', value: firm }, 'Added to your watchlist.') : null);
+      el('span', { class: 'slot' }, res.saved ? el('button', { type: 'button', class: 'btn primary', disabled: true, 'data-state': 'saved' }, 'Saved') : button('Save this recall', T('saved.add'), { recall_id: id }, 'Recall saved.', 'btn primary')),
+      firm && !watched.some(w => w.kind === 'manufacturer' && w.value.toLowerCase() === firm.toLowerCase()) ? button('Watch ' + txt(firm), T('watchlist.add'), { kind: 'manufacturer', value: firm }, 'Added to your watchlist.') : null,
+      res.saved ? el('span', { class: 'push-right' }, button('Remove from saved', T('saved.remove'), { recall_id: id }, 'Removed from saved recalls.', 'btn link')) : null);
     const label = x => typeof x === 'string' ? x : [x.name, x.company, x.text].find(Boolean) || '';
     const names = list => list.length ? el('ul', {}, list.map(x => el('li', {}, txt(label(x))))) : el('p', { class: 'meta' }, 'None listed.');
     const textOk = r.text_status === 'available';
@@ -168,7 +222,7 @@ const pages = {
         textOk ? [section('Description', lines(r.description)), section('Remedy details', lines(r.remedy)), section('Incidents/Injuries', lines(r.injuries)),
           section(txt(r.sold_at_label || 'Sold At'), lines(r.sold_at)), section('Manufacturers', names(r.manufacturers)), section('Importers', names(r.importers)),
           section('Distributors', names(r.distributors)), section('Retailers', names(r.retailers)), section('Manufactured in', el('p', {}, r.manufactured_in.join(', ') || 'Not listed.')),
-          section('UPCs', el('p', {}, r.upcs.join(', ') || 'None listed.')), section('Models', el('p', {}, r.models.join(', ') || 'None listed.')),
+          section('UPCs', el('p', {}, r.upcs.join(', ') || 'None listed.')), section('Model numbers', el('p', {}, r.models.join(', ') || 'The recall names no model number.'), r.models.length ? el('p', { class: 'meta' }, 'As named in the recall text.') : null),
           r.joint_recalls.length ? section('Joint recalls', el('ul', {}, r.joint_recalls.map(j => el('li', {}, txt(label(j)))))) : null] : null,
         el('p', { class: 'meta source' }, 'Real recall record, crawled ' + fmtDate(r.source.crawled_at) + '. Shown on this site since ' + fmt(r.visible_from) + '.')));
   },
@@ -207,28 +261,30 @@ const pages = {
         : el('p', { class: 'meta' }, 'A remedy can be requested only for an exact match.'));
     const serial = el('input', { name: 'serial', value: p.serial || '', 'aria-label': 'Serial number' }), contact = el('input', { type: 'checkbox', name: 'contact_by_firm', checked: true });
     const reg = p.registration ? el('p', {}, 'Registration card ' + p.registration.card_id + ' sent ' + fmt(p.registration.registered_at) + '.')
-      : el('form', { class: 'inline', 'aria-label': 'Register product', onsubmit: e => { e.preventDefault(); write(T('products.register'), { product_id: id, contact_by_firm: contact.checked, ...(serial.value ? { serial: serial.value } : {}) }, 'Product registered.'); } },
+      : writeForm({ class: 'inline', 'aria-label': 'Register product' }, () => ({ name: T('products.register'), args: { product_id: id, contact_by_firm: contact.checked, ...(serial.value ? { serial: serial.value } : {}) }, done: 'Product registered.' }),
         el('label', { class: 'field' }, 'Serial number', serial), el('label', { class: 'check' }, contact, 'The firm may contact me about safety issues'), el('button', { class: 'btn', type: 'submit', 'data-action': 'products.register' }, 'Send registration card'));
     return el('article', { 'data-product-id': id }, backLink('#/account/products', 'My Products'),
       el('h2', { class: 'page-title' }, p.name),
       el('dl', { class: 'deflist' }, [['Brand', p.brand], ['Type', p.type], ['Model', p.model], ['UPC', p.upc], ['Serial', p.serial], ['Bought', p.purchased_at ? fmtDate(p.purchased_at) : p.purchased_approx], ['Retailer', p.retailer], ['Price', money(p.price_cents)], ['Order', p.order_ref]]
         .filter(([, v]) => v).map(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
       p.stop_use ? el('p', { class: 'note', 'data-stop-use': 'true' }, 'Marked stop-use on ' + fmt(p.stop_use.at) + (p.stop_use.note ? ': ' + p.stop_use.note : '.')) : null,
-      el('div', { class: 'tools' }, !p.stop_use ? button('Mark as stopped using', T('products.mark_stop_use'), { product_id: id }, 'Marked as stopped using.') : null,
-        button('Remove from My Products', T('products.remove'), { product_id: id }, 'Product removed.', 'btn danger', () => '#/account/products')),
+      el('div', { class: 'tools' }, !p.stop_use ? button('Mark as stopped using', T('products.mark_stop_use'), { product_id: id }, 'Marked as stopped using.') : null),
       el('section', { class: 'panel', 'aria-label': 'Recall check' }, el('h3', {}, 'Recall check: ', el('span', { class: 'result ' + check.result, id: 'check-result' }, RESULT_WORDS[check.result])),
         check.matches.length ? check.matches.map(match) : el('p', {}, 'No published recall matches this product at this time.'),
         el('p', { class: 'meta' }, txt(check.note)),
         check.confirmed_mismatch_count ? el('details', {}, el('summary', {}, check.confirmed_mismatch_count + ' similar recall' + (check.confirmed_mismatch_count === 1 ? '' : 's') + ' ruled out'), check.confirmed_mismatches.map(match)) : null),
       el('section', { class: 'panel', 'aria-label': 'Registration' }, el('h3', {}, 'Product registration'), reg),
-      claims.length ? el('section', { class: 'panel' }, el('h3', {}, 'Remedy claims'), el('ul', {}, claims.map(c => el('li', {}, el('a', { href: '#/account/claims/' + c.claim_id }, c.claim_id + ': ' + CLAIM_WORDS[c.status]))))) : null);
+      claims.length ? el('section', { class: 'panel' }, el('h3', {}, 'Remedy claims'), el('ul', {}, claims.map(c => el('li', {}, el('a', { href: '#/account/claims/' + c.claim_id }, c.claim_id + ': ' + CLAIM_WORDS[c.status]))))) : null,
+      el('section', { class: 'panel danger-zone', 'aria-label': 'Remove product' }, el('h3', {}, 'Remove this product'),
+        el('p', { class: 'meta' }, 'Removing a product deletes it from My Products. A product with an open remedy claim cannot be removed.'),
+        confirmButton('Remove from My Products', 'Yes, remove it', T('products.remove'), { product_id: id }, 'Product removed.', () => '#/account/products')));
   },
   addProduct() {
     const f = (name, label, attrs = {}) => el('label', { class: 'field' }, label, el('input', { name, ...attrs }));
-    const form = el('form', { class: 'panel form', 'aria-label': 'Add a product', onsubmit: e => {
-      e.preventDefault(); const args = {};
-      for (const [k, v] of new FormData(e.target)) if (v) args[k] = k === 'price_cents' ? Math.round(Number(v) * 100) : v;
-      write(T('products.add'), args, 'Product added.', r => '#/account/products/' + encodeURIComponent(r.product.product_id)); } },
+    const form = writeForm({ class: 'panel form', 'aria-label': 'Add a product' }, () => {
+      const args = {};
+      for (const [k, v] of new FormData(form)) if (v) args[k] = k === 'price_cents' ? Math.round(Number(v) * 100) : v;
+      return { name: T('products.add'), args, done: 'Product added.', next: r => '#/account/products/' + encodeURIComponent(r.product.product_id) }; },
       f('name', 'Product name *', { required: true, maxlength: 200 }), f('brand', 'Brand'), f('type', 'Product type'), f('model', 'Model number'),
       f('upc', 'UPC (12 digits under the bar code)', { inputmode: 'numeric', pattern: '[0-9 \\-]{12,17}' }), f('serial', 'Serial number'),
       f('purchased_at', 'Purchase date', { type: 'date' }), f('retailer', 'Where you bought it'), f('price_cents', 'Price paid ($)', { type: 'number', min: 0, step: '0.01' }),
@@ -254,8 +310,8 @@ const pages = {
     const note = el('textarea', { name: 'note', rows: 3, maxlength: 2000 });
     return el('section', {}, backLink('#/account/products/' + encodeURIComponent(pid), p.name), el('h2', { class: 'page-title' }, 'Request a remedy'),
       el('p', { class: 'note' }, 'App-modeled remedy claim: the agency site hands consumers off to the recalling firm. This App models the request so it can be tracked here.'),
-      el('form', { class: 'panel form', 'aria-label': 'Remedy claim', onsubmit: e => { e.preventDefault();
-        write(T('claims.create'), { product_id: pid, recall_id: rid, remedy_option: opt.value, ...(note.value ? { note: note.value } : {}) }, 'Claim saved as a draft.', res => '#/account/claims/' + res.claim.claim_id); } },
+      writeForm({ class: 'panel form', 'aria-label': 'Remedy claim' }, () => ({ name: T('claims.create'), args: { product_id: pid, recall_id: rid, remedy_option: opt.value, ...(note.value ? { note: note.value } : {}) },
+        done: 'Claim saved as a draft. Submit it to send it to the firm.', next: res => '#/account/claims/' + res.claim.claim_id }),
         el('dl', { class: 'deflist' }, el('dt', {}, 'Product'), el('dd', {}, p.name), el('dt', {}, 'Recall'), el('dd', {}, r.recall_number + ': ' + txt(r.title))),
         el('label', { class: 'field' }, 'Remedy offered by the firm', opt), el('label', { class: 'field' }, 'Note to the firm (optional)', note),
         el('div', { class: 'row' }, el('button', { class: 'btn primary', type: 'submit', 'data-action': 'claims.create' }, 'Save claim'), el('a', { class: 'btn', href: '#/account/products/' + encodeURIComponent(pid) }, 'Cancel'))));
@@ -263,9 +319,12 @@ const pages = {
   async claim(id) {
     const r = await call(T('claims.get'), { claim_id: id }), c = r.claim;
     const info = el('textarea', { name: 'info', rows: 3, required: true });
-    const actions = el('div', { class: 'tools' },
-      c.status === 'draft' ? button('Submit claim', T('claims.submit'), { claim_id: id }, 'Claim submitted.', 'btn primary') : null,
-      ['draft', 'submitted', 'needs_info'].includes(c.status) ? button('Withdraw claim', T('claims.withdraw'), { claim_id: id }, 'Claim withdrawn.', 'btn danger') : null);
+    // Submit and withdraw never share a place: withdrawal sits in its own panel below and asks to confirm, and it is
+    // offered only where the App allows it (draft or submitted).
+    const actions = c.status === 'draft' ? el('div', { class: 'tools' }, button('Submit claim', T('claims.submit'), { claim_id: id }, 'Claim submitted.', 'btn primary')) : null;
+    const withdraw = ['draft', 'submitted'].includes(c.status) ? el('section', { class: 'panel danger-zone', 'aria-label': 'Withdraw claim' }, el('h3', {}, 'Withdraw this claim'),
+      el('p', { class: 'meta' }, 'A withdrawn claim cannot be reopened; you can start a new one later.'),
+      confirmButton('Withdraw claim', 'Yes, withdraw it', T('claims.withdraw'), { claim_id: id }, 'Claim withdrawn.')) : null;
     return el('article', { 'data-claim-id': id, 'data-status': c.status }, backLink('#/account/claims', 'My remedy claims'),
       el('h2', { class: 'page-title' }, 'Remedy claim ' + c.claim_id), el('p', { class: 'note' }, txt(r.label)),
       el('dl', { class: 'deflist' }, el('dt', {}, 'Status'), el('dd', { id: 'claim-status' }, CLAIM_WORDS[c.status]),
@@ -275,9 +334,10 @@ const pages = {
         c.fulfillment ? [el('dt', {}, 'Fulfillment'), el('dd', {}, c.fulfillment.kind + (c.fulfillment.tracking_ref ? ', tracking ' + c.fulfillment.tracking_ref : ''))] : null),
       c.remedy_changed ? el('p', { class: 'note', 'data-remedy-changed': 'true' }, 'The remedy for this recall changed on ' + fmt(c.remedy_changed.at) + ' to ' + c.remedy_changed.remedy_options.join(', ') + '. ' + (c.remedy_changed.option_still_offered ? 'Your option is still offered.' : 'Your option is no longer offered.')) : null,
       actions,
-      c.status === 'needs_info' ? el('form', { class: 'panel form', 'aria-label': 'Provide information', onsubmit: e => { e.preventDefault(); write(T('claims.provide_info'), { claim_id: id, info: info.value }, 'Information sent.'); } },
+      c.status === 'needs_info' ? writeForm({ class: 'panel form', 'aria-label': 'Provide information' }, () => ({ name: T('claims.provide_info'), args: { claim_id: id, info: info.value }, done: 'Information sent.' }),
         el('label', { class: 'field' }, 'Information the firm asked for', info), el('button', { class: 'btn primary', type: 'submit', 'data-action': 'claims.provide_info' }, 'Send information')) : null,
-      el('section', { class: 'panel' }, el('h3', {}, 'History'), el('ol', { class: 'history' }, c.history.map(h => el('li', {}, fmt(h.at) + ': ' + (h.from ? CLAIM_WORDS[h.from] + ' to ' : '') + CLAIM_WORDS[h.to] + (h.note ? ' (' + h.note + ')' : ''))))));
+      el('section', { class: 'panel' }, el('h3', {}, 'History'), el('ol', { class: 'history' }, c.history.map(h => el('li', {}, fmt(h.at) + ': ' + (h.from ? CLAIM_WORDS[h.from] + ' to ' : '') + CLAIM_WORDS[h.to] + (h.note ? ' (' + h.note + ')' : ''))))),
+      withdraw);
   },
   async watchlist() {
     const w = (await call(T('watchlist.list'))).watchlist;
@@ -285,7 +345,7 @@ const pages = {
     const value = el('input', { name: 'value', required: true, maxlength: 200, 'aria-label': 'Watch for' });
     return el('section', { 'aria-label': 'Watchlist' }, el('h2', { class: 'page-title' }, 'Watchlist'),
       el('p', { class: 'meta' }, 'You get an alert when a newly published recall mentions an entry.'),
-      el('form', { class: 'search', 'aria-label': 'Add to watchlist', onsubmit: e => { e.preventDefault(); write(T('watchlist.add'), { kind: kind.value, value: value.value }, 'Added to your watchlist.'); } },
+      writeForm({ class: 'search', 'aria-label': 'Add to watchlist' }, () => ({ name: T('watchlist.add'), args: { kind: kind.value, value: value.value }, done: 'Added to your watchlist.' }),
         kind, value, el('button', { class: 'btn primary', type: 'submit', 'data-action': 'watchlist.add' }, 'Add')),
       w.length ? w.map(x => el('div', { class: 'list-row', 'data-entry-id': x.entry_id }, el('div', {}, el('strong', {}, x.value), el('small', {}, ' ' + x.kind + ', added ' + fmt(x.added_at))),
         button('Remove', T('watchlist.remove'), { entry_id: x.entry_id }, 'Removed from your watchlist.'))) : el('p', { class: 'note plain' }, 'Nothing on your watchlist yet.'));
@@ -300,7 +360,7 @@ const pages = {
     const a = (await call(T('alerts.list'))).alerts;
     return el('section', { 'aria-label': 'Alerts' }, el('h2', { class: 'page-title' }, 'Alert history'),
       a.length ? a.map(x => el('div', { class: 'alert-row' + (x.acknowledged_at ? ' read' : ''), 'data-alert-id': x.alert_id },
-        el('div', {}, el('div', { class: 'meta' }, fmt(x.at), x.notification_id ? ' | Email copy sent to your inbox' : ''), el('strong', {}, txt(x.title)), el('p', {}, txt(x.detail)),
+        el('div', {}, el('div', { class: 'meta' }, fmt(x.at), EMAIL_WORDS[x.email_status] ? ' | ' + EMAIL_WORDS[x.email_status] : ''), el('strong', {}, txt(x.title)), el('p', {}, txt(x.detail)),
           x.recall_id ? el('a', { href: '#/recalls/' + x.recall_id }, 'See the recall') : null, x.claim_id ? [' | ', el('a', { href: '#/account/claims/' + x.claim_id }, 'See the claim')] : null),
         x.acknowledged_at ? el('span', { class: 'meta' }, 'Read') : button('Mark as read', T('alerts.acknowledge'), { alert_id: x.alert_id }, 'Alert marked as read.')))
         : el('p', { class: 'note plain' }, 'No alerts yet.'));
@@ -310,10 +370,10 @@ const pages = {
     const boxes = [['recall_alerts', 'Email me recall alerts for My Products and my watchlist'], ['claim_updates', 'Email me remedy claim updates'], ['report_updates', 'Email me incident report updates']]
       .map(([k, l]) => [k, el('input', { type: 'checkbox', name: k, checked: p[k] }), l]);
     return el('section', {}, el('h2', { class: 'page-title' }, 'Email preferences'),
-      el('form', { class: 'panel form', 'aria-label': 'Preferences', onsubmit: e => { e.preventDefault();
+      writeForm({ class: 'panel form', 'aria-label': 'Preferences' }, () => {
         const patch = {}; for (const [k, box] of boxes) if (box.checked !== p[k]) patch[k] = box.checked;
-        if (!Object.keys(patch).length) return ok('No changes to save.');
-        write(T('preferences.update'), { patch }, 'Preferences saved.'); } },
+        if (!Object.keys(patch).length) { ok('No changes to save.'); return null; }
+        return { name: T('preferences.update'), args: { patch }, done: 'Preferences saved.' }; },
         boxes.map(([, box, l]) => el('label', { class: 'check' }, box, l)), el('button', { class: 'btn primary', type: 'submit' }, 'Save preferences')));
   }
 };
@@ -327,7 +387,7 @@ const NAV = [['#/', 'Home', r => !r.parts.length], ['#/recalls', 'Recalls', r =>
   ['#/account', 'Account', r => r.parts[0] === 'account' && (!r.parts[1] || r.parts[1] === 'preferences')]];
 
 let ticket = 0;
-async function render() {
+async function render({ top = false } = {}) {
   const t = ++ticket, r = route();
   app.setAttribute('aria-busy', 'true');
   try {
@@ -341,7 +401,13 @@ async function render() {
     navList.replaceChildren(...NAV.map(([href, label, on]) => el('li', {}, el('a', { href, 'aria-current': on(r) ? 'page' : false }, label))));
     main.replaceChildren(view);
     document.title = ((view.querySelector('.page-title') || view.querySelector('h2'))?.textContent || 'Product Safety Board') + ' | Product Safety Board';
-    if (status.dataset.error !== 'true') ok('Signed in as ' + acct.display_name + '.');
+    who.textContent = 'Signed in as ' + acct.display_name;
+    // The message of the action that led here stays visible on the new page; it is not replaced by anything else.
+    const shown = state.flash;
+    if (shown) { ok(shown.text); state.flash = null; }
+    // A new page opens at its top (with the message in view); a redraw after an action on the same page keeps it.
+    if (top) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+    else if (shown) status.scrollIntoView({ block: 'nearest' });
   } catch (e) { if (t === ticket) { main.replaceChildren(el('p', { class: 'note' }, e.message, ' ', el('a', { href: '#/' }, 'Go to the home page'))); showError(e); } }
   finally { if (t === ticket) app.setAttribute('aria-busy', 'false'); }
 }
@@ -350,14 +416,16 @@ app.replaceChildren(
   el('div', { class: 'gov-banner' }, el('div', { class: 'pb-wrap' }, 'A simulated government website for testing. Recall records are real public records; accounts are fictional.')),
   el('header', { class: 'pb-top' }, el('div', { class: 'pb-wrap pb-mast' },
     el('a', { class: 'logo', href: '#/' }, el('span', { class: 'seal', 'aria-hidden': 'true' }, 'PSB'), el('span', {}, el('strong', {}, 'Product Safety Board'), el('small', {}, 'Keeping consumers safe'))),
-    el('div', { class: 'right' }, today, alertsLink, el('a', { href: '#/account/preferences', 'data-nav': 'preferences' }, 'Preferences')))),
+    el('div', { class: 'right' }, who, today, alertsLink, el('a', { href: '#/account/preferences', 'data-nav': 'preferences' }, 'Preferences')))),
   el('nav', { class: 'pb-nav', 'aria-label': 'Main' }, el('div', { class: 'pb-wrap' }, navList)),
   el('div', { class: 'pb-wrap' }, status),
   main,
   el('footer', { class: 'pb-foot' }, el('div', { class: 'pb-wrap' },
     el('p', {}, 'Product Safety Board is a simulated agency website. Recall records are real public records (2025 to 2026), shown from the day each was published. Accounts, products and remedy claims are generated or App-modeled.'),
     el('p', {}, 'Not in this build: news releases, product safety warnings, incident reports and category alert sign-up (no data collected or not built yet). Most recall photos are not included in this package.'))));
-window.addEventListener('hashchange', () => { delete status.dataset.error; render(); });
+window.addEventListener('hashchange', () => {
+  if (state.guard && state.guard.hash !== location.hash) state.guard = null;   // the user went elsewhere: no guard
+  if (!state.flash) setStatus(''); render({ top: true }); });
 (async () => {
   try {
     const token = new URLSearchParams(location.hash.slice(1)).get('access');

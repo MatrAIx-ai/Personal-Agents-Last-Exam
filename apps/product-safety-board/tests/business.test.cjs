@@ -17,7 +17,7 @@ const HH = id => require(`../fixtures/households/${id}.json`);
 const noHold = s => { const c = structuredClone(s); c.content.held_back = []; return c; };
 const fixture = (o = {}) => base({ ...o, seed: noHold(o.seed || HH('hh-01')) });
 // A consumer with no products yet, so the clock can be set anywhere in the dataset window.
-const at = now => { const seed = structuredClone(HH('hh-01')); seed.products = []; return fixture({ seed, now }); };
+const at = now => { const seed = structuredClone(HH('hh-01')); seed.products = []; seed.alerts = []; seed.match_log = []; return fixture({ seed, now }); };
 
 test('dataset: 996 real records, unique IDs, provenance on every record', () => {
   assert.equal(recalls.length, 996);
@@ -79,7 +79,8 @@ test('search filters: product, manufacturer, hazard, category, dates, UPC, model
   assert.equal(s({ upc: '840059614923' }).total, 0);
   assert.deepEqual(s({ model: 'DM0004' }).results.map(r => r.recall_id), [FINGER]);
   assert.equal(s({ model: 'DM000' }).total, 0, 'model is a whole word');
-  assert.match(s({ model: 'DM0004' }).note, /structured model/);
+  assert.match(s({ model: 'DM0004' }).note, /read from the recall text/);
+  assert.deepEqual(s({ model: 'bhc-001' }).results.map(r => r.recall_id), [HARPPA, 'psb-rcl-26061'], 'model search ignores case and separators');
   const fire = s({ hazard: 'fire', date_from: '2026-01-01', limit: 100 });
   assert.equal(fire.total, 104);
   for (const r of fire.results) { assert.ok(r.date >= '2026-01-01'); assert.match(r.hazard.toLowerCase(), /fire/); }
@@ -207,3 +208,4 @@ test('declared events that are not built return not_implemented and change nothi
 require('./matching.cases.cjs');
 require('./notifications.cases.cjs');
 require('./events.cases.cjs');
+require('./review.cases.cjs');

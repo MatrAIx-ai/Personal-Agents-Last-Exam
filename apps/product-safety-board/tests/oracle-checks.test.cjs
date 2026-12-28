@@ -143,6 +143,7 @@ test('hazard keyword pins (heuristic as-is, incl. the electrocution artifact)', 
 });
 
 test('household seeds: 6, generated, match classes, no invented UPC/model', () => {
+  const named = new Set(require('../dataset/recall-models.json').recalls.flatMap(x => x.models));
   assert.strictEqual(households.length, 6);
   const classes = new Set();
   const byId = new Map(recalls.map((r) => [r.id, r]));
@@ -150,7 +151,8 @@ test('household seeds: 6, generated, match classes, no invented UPC/model', () =
     assert.ok(Array.isArray(h.ownedProducts));
     for (const p of h.ownedProducts) {
       classes.add(p.matchClass);
-      assert.strictEqual(p.model, null);
+      // A model is either absent or copied from a model number a real recall names in its text.
+      assert.ok(p.model === null || named.has(p.model), 'model named by a recall: ' + p.model);
       if (p.upc !== null) {
         // The only non-null UPC is copied from its source record.
         assert.ok(p.recallId && byId.get(p.recallId).upcs.includes(p.upc),

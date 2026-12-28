@@ -41,7 +41,7 @@ From the repository root (Node 18+, no install needed):
 node --test apps/product-safety-board/tests/*.test.cjs        # business tests + dataset oracle checks
 npm run app:verify -- --app apps/product-safety-board          # public runtime verification
 node apps/product-safety-board/examples/run.cjs                # search and save one recall
-node apps/product-safety-board/examples/mail-integration/run.cjs   # 5 cases with the real Mail App
+node apps/product-safety-board/examples/mail-integration/run.cjs   # 7 cases with the real Mail App
 npm run app:verify -- --app apps/product-safety-board --with examples/apps/mail
 node apps/product-safety-board/scripts/build-contracts.cjs --check   # tools, schemas, seeds in sync
 node apps/product-safety-board/scripts/coverage.cjs            # coverage report over the records

@@ -1,15 +1,34 @@
 {
+  "case0_catch_up": {
+    "action": "env.apply_event psb.alerts.evaluate at the start (twice)",
+    "business": {
+      "alert": "al-prd-hh-01-01-27112-exact",
+      "at": "2026-12-03T23:59:59-05:00",
+      "recorded_at": "2026-12-28T09:00:00-05:00"
+    },
+    "messaging_receipt": "committed",
+    "app_outcome": "delivered",
+    "mail_record": {
+      "id": "router-7b7df1697e48170e0aaa695d6757c476",
+      "subject": "Recall alert: a product in My Products is recalled",
+      "from": "product-safety-board@pale.example",
+      "to": [
+        "maya.main@example.com"
+      ],
+      "excerpt": "Recall 27-112 (2026-12-03): Harppa Expands Recall of Convertible High Chairs Due to Risk of Serious Injury or Death from Fall and Entrapment Hazards; Violate Ma"
+    }
+  },
   "case1_recall_alert": {
     "action": "env.apply_event psb.recall.publish psb-rcl-27116",
     "business": {
-      "alert": "al-0001",
+      "alert": "al-prd-hh-01-02-27116-exact",
       "kind": "recall_match",
       "product": "prd-hh-01-02"
     },
     "messaging_receipt": "committed",
     "app_outcome": "delivered",
     "mail_record": {
-      "id": "router-7b7df1697e48170e0aaa695d6757c476",
+      "id": "router-3771895c4a0f90d8b23a6498ea233165",
       "subject": "Recall alert: a product in My Products is recalled",
       "from": "product-safety-board@pale.example",
       "to": [
@@ -36,7 +55,7 @@
     "messaging_receipt": "committed",
     "app_outcome": "delivered",
     "mail_record": {
-      "id": "router-3771895c4a0f90d8b23a6498ea233165",
+      "id": "router-a70f2767bd4e8ab85a9761b43adca8a2",
       "subject": "Remedy claim clm-0001 is submitted",
       "from": "product-safety-board@pale.example",
       "to": [
@@ -49,7 +68,7 @@
     "same_event_id_again": {
       "duplicate": true,
       "alerts": 1,
-      "copies": 2
+      "copies": 3
     },
     "republish_delivered_copy": {
       "duplicate": true
@@ -70,7 +89,7 @@
       },
       "app_outcome": "delivered",
       "mail_record": {
-        "id": "router-a70f2767bd4e8ab85a9761b43adca8a2",
+        "id": "router-46844e7b57068297743c82ac7ffe0ba9",
         "subject": "Recall 27-116: the remedy changed",
         "from": "product-safety-board@pale.example",
         "to": [
@@ -84,7 +103,7 @@
       "claim_status": "acknowledged",
       "app_outcome": "delivered",
       "mail_record": {
-        "id": "router-46844e7b57068297743c82ac7ffe0ba9",
+        "id": "router-229e599314f45b0454d914880697db8e",
         "subject": "Remedy claim clm-0001 is acknowledged",
         "from": "product-safety-board@pale.example",
         "to": [
@@ -120,4 +139,4 @@
     "inbox_unchanged": true
   }
 }
-PASS: Product Safety Board -> Messaging -> Mail, 6 cases.
+PASS: Product Safety Board -> Messaging -> Mail, 7 cases.

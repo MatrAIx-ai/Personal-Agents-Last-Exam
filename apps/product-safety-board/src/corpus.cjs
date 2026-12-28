@@ -15,11 +15,14 @@ const { fail, ms, endOfDayET } = require('./util.cjs');
 
 const FILE = path.join(__dirname, '../dataset/recalls.json');
 const POOL = path.join(__dirname, '../dataset/image-pool.json');
+const MODELS = path.join(__dirname, '../dataset/recall-models.json');
 const DATASET_ID = 'product-safety-board-cpsc-2025-2026';
 const recallId = number => 'psb-rcl-' + number;
 const categoryId = id => 'psb-cat-' + id;
 const digits = v => String(v || '').replace(/\D/g, '');
-const lower = v => String(v || '').toLowerCase();
+// Lower case, with apostrophes (straight or curly) and accents dropped, so "children's" and "children’s" read alike.
+const lower = v => String(v || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’‘`´]/g, '');
+const normModel = v => lower(v).replace(/[^a-z0-9]/g, '');
 
 let cache = null;
 function corpus() {
@@ -27,6 +30,8 @@ function corpus() {
   const bytes = fs.readFileSync(FILE);
   const raw = JSON.parse(bytes.toString('utf8'));
   const pool = new Map(JSON.parse(fs.readFileSync(POOL, 'utf8')).images.map(i => [i.poolKey, i]));
+  // Model numbers parsed from each record's text at build time (scripts/build-models.cjs).
+  const parsed = new Map(JSON.parse(fs.readFileSync(MODELS, 'utf8')).recalls.map(m => [m.recall_id, m]));
   const records = raw.recalls.map(r => {
     const visible_from = endOfDayET(r.date);
     const text_from = r.historyUnavailable && r.lastPublishDate > r.date ? endOfDayET(r.lastPublishDate) : visible_from;
@@ -37,7 +42,9 @@ function corpus() {
       identity_text: lower([r.title, r.productName, ...r.products.map(p => p.name), r.number, r.recallNumberRaw].join(' ')),
       detail_text: lower([r.description, r.hazard, r.remedy, r.soldAt, ...firms, ...r.countries, ...r.products.map(p => p.description)].join(' ')),
       firm_text: lower([r.title, ...firms].join(' ')),
-      upcs: r.upcs.map(digits)
+      upcs: r.upcs.map(digits),
+      models: [...new Set([...r.models, ...(parsed.get(recallId(r.recallNumberRaw))?.models || [])])],
+      model_parse: parsed.get(recallId(r.recallNumberRaw))?.method || 'none'
     };
   });
   const byId = new Map(records.map(x => [x.recall_id, x]));
@@ -73,7 +80,7 @@ function image(im) {
 // Current detail values at `now`: the corpus text, then each event revision in order.
 function effective(x, content, now) {
   const r = x.r, revs = revisionsAt(content, x.recall_id, now);
-  const v = { remedy: r.remedy, remedy_options: [...r.remedyOptions], units: r.units, upcs: [...r.upcs], models: [...r.models], sold_at: r.soldAt };
+  const v = { remedy: r.remedy, remedy_options: [...r.remedyOptions], units: r.units, upcs: [...r.upcs], models: [...x.models], sold_at: r.soldAt };
   for (const rev of revs) {
     const c = rev.changes;
     if (c.remedy !== undefined) v.remedy = c.remedy;
@@ -107,6 +114,7 @@ function detail(x, content, now) {
     units: gated(e.units), injuries: gated(r.injuries), sold_at_label: r.soldAtLabel || null, sold_at: gated(e.sold_at),
     retailers: gated(r.extraRetailers), importers: gated(r.importers), distributors: gated(r.distributors), manufacturers: gated(r.manufacturers),
     manufactured_in: gated([...new Set(r.countries)]), upcs: text ? e.upcs : [], models: text ? e.models : [],
+    models_source: text ? (x.model_parse === 'none' && !e.revisions.some(v => (v.changes.add_models || []).length) ? 'none named' : 'parsed from the recall text') : null,
     contact: gated({ text: r.contact, website: r.contactWebsite, email: r.contactEmail, phone: r.contactPhone }),
     joint_recalls: gated(r.inconjunctions), images: r.images.map(image),
     revisions: e.revisions.map(v => ({ revision_id: v.revision_id, at: v.at, kind: v.kind, note: v.note, origin: v.origin, source_recall_id: v.source_recall_id || null })),
@@ -142,17 +150,24 @@ function search(args, content, now) {
     if (upc && !(text && effective(x, content, now).upcs.map(digits).includes(upc))) return false;
     if (modelRe) {
       const e = text ? effective(x, content, now) : null;
-      const structured = e ? e.models.some(m => lower(m) === model) : false;
+      const structured = e ? e.models.some(m => normModel(m) === normModel(model)) : false;
       if (!structured && !(text && modelRe.test(lower([r.title, r.description, ...r.products.map(p => p.description)].join(' '))))) return false;
     }
-    if (words.length) { const all = x.identity_text + ' ' + (text ? x.detail_text : ''); if (!words.every(w => all.includes(w))) return false; }
+    if (words.length) {
+      // The query box also takes a UPC (digits, separators ignored) or a model number (case and separators ignored).
+      const q = lower(args.query).trim(), qDigits = digits(q), qModel = normModel(q);
+      const upcHit = text && /^[0-9 -]+$/.test(q) && qDigits.length >= 8 && effective(x, content, now).upcs.some(u => digits(u) === qDigits);
+      const modelHit = text && qModel.length >= 3 && /\d/.test(qModel) && effective(x, content, now).models.some(m => normModel(m) === qModel);
+      const all = x.identity_text + ' ' + (text ? x.detail_text : '');
+      if (!upcHit && !modelHit && !words.every(w => all.includes(w))) return false;
+    }
     return true;
   });
   const dir = args.sort === 'date_asc' ? 1 : -1;
   hits.sort((a, b) => dir * (a.r.date.localeCompare(b.r.date) || a.r.id - b.r.id));
   const offset = args.offset || 0, limit = args.limit || 20;
   const out = { total: hits.length, offset, limit, results: hits.slice(offset, offset + limit).map(x => summary(x, content, now)) };
-  if (model) out.note = 'No source record carries a structured model number; model search matches the model as a whole word in the title, description or product description, or in a model added by an event revision.';
+  if (model) out.note = 'Model numbers are read from the recall text (no source record has a separate model field); the search also matches the model as a whole word in the title or description.';
   return out;
 }
 module.exports = { corpus, recallId, digits, find, isVisible, visibleFrom, textAvailable, summary, detail, effective, categories, search, image, DATE_RE };

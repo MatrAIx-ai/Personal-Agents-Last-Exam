@@ -1,7 +1,7 @@
 [
   {
     "name": "product-safety-board.recalls.search",
-    "description": "Search recalls published at the current time. Filters: words anywhere in the record (query), product name, manufacturer or other firm, hazard text, category, recall date range (YYYY-MM-DD), UPC (exact digits) and model number (whole word in the record text; no source record carries a structured model). Newest first by default.",
+    "description": "Search recalls published at the current time. Filters: words anywhere in the record (query), product name, manufacturer or other firm, hazard text, category, recall date range (YYYY-MM-DD), UPC (exact digits) and model number (the model numbers each recall names in its text, parsed at build time into dataset/recall-models.json; case and separators ignored). The query box also takes a UPC or a model number. Newest first by default.",
     "read_only": true,
     "scope": "product-safety-board.recalls.search",
     "resource_target": "active consumer account",
@@ -433,7 +433,7 @@
   },
   {
     "name": "product-safety-board.account.get",
-    "description": "The active consumer: profile, alert preferences and record counts, plus as_of (the run's current time). The account and household are generated.",
+    "description": "The active consumer: profile, alert preferences and record counts (alerts include those due but not yet recorded), plus as_of (the run's current time). The account and household are generated.",
     "read_only": true,
     "scope": "product-safety-board.account.get",
     "resource_target": "active consumer account",
@@ -999,7 +999,7 @@
   },
   {
     "name": "product-safety-board.alerts.list",
-    "description": "Alert history, newest first.",
+    "description": "Alert history, newest first, with the email status of each alert from its recorded delivery result. Alerts that became due as the clock moved (a recall turned public and matches a product or a watchlist entry) are listed at once with recorded: false and are recorded, with their email copy, at the next write or event.",
     "read_only": true,
     "scope": "product-safety-board.alerts.list",
     "resource_target": "active consumer account",

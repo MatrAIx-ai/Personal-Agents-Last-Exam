@@ -21,6 +21,8 @@ const NOT_IMPLEMENTED = {
   'subscriptions.subscribe': 'Recall alert subscriptions are not built in this version.',
   'subscriptions.unsubscribe': 'Recall alert subscriptions are not built in this version.'
 };
+const READS = new Set(['recalls.search', 'recalls.get', 'recalls.categories', 'news.search', 'news.get', 'warnings.list', 'warnings.get', 'account.get', 'products.list',
+  'products.get', 'products.check_recalls', 'watchlist.list', 'saved.list', 'reports.list', 'reports.get', 'claims.list', 'claims.get', 'alerts.list', 'subscriptions.list']);
 const PREFERENCES = ['recall_alerts', 'claim_updates', 'report_updates'];
 const WATCH_KINDS = ['product', 'manufacturer', 'keyword'];
 const CLAIM_LABEL = 'App-modeled: the real site hands consumers off to the recalling firm.';
@@ -67,12 +69,24 @@ function byId(list, key, id, what) {
   if (!item) fail('not_found', `${what} ${id} does not exist.`);
   return item;
 }
+// Email copy status of an alert, from the recorded delivery result of its Mail copy.
+function emailStatus(d, a) {
+  if (a.recorded === false) return 'not_queued_yet';
+  if (!a.notification_id) return a.origin === 'seed' ? 'before_run' : 'none';
+  const n = d.outbox.find(x => x.notification_id === a.notification_id);
+  return n ? n.status : 'none';
+}
+function alertList(d, now) {
+  return [...d.alerts.map(a => ({ ...copy(a), recorded: true })), ...N.previewDue(d, now)].map(a => ({ ...a, email_status: emailStatus(d, a) }))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || b.alert_id.localeCompare(a.alert_id));
+}
 function account(d, now, ctx) {
   const person = ctx.binding.people.find(p => p.person_id === d.owner_person_id);
+  const due = N.dueAlerts(d, now).length;
   return { account_id: d.account_id, household_id: d.household_id, display_name: d.consumer.display_name, person_name: person?.name || null,
     email: d.consumer.email, preferences: copy(d.consumer.preferences), generated: copy(d.consumer.generated),
     counts: { products: d.products.length, watchlist: d.watchlist.length, saved: d.saved.length, reports: d.reports.length, claims: d.claims.length,
-      subscriptions: d.subscriptions.length, alerts: d.alerts.length, unacknowledged_alerts: d.alerts.filter(a => !a.acknowledged_at).length } };
+      subscriptions: d.subscriptions.length, alerts: d.alerts.length + due, unacknowledged_alerts: d.alerts.filter(a => !a.acknowledged_at).length + due, unrecorded_alerts: due } };
 }
 
 const handlers = {
@@ -92,7 +106,8 @@ const handlers = {
   'reports.get': (d, now, a) => ({ report: copy(byId(d.reports, 'report_id', a.report_id, 'Report')) }),
   'claims.list': d => ({ claims: copy(d.claims), label: CLAIM_LABEL }),
   'claims.get': (d, now, a) => ({ claim: copy(byId(d.claims, 'claim_id', a.claim_id, 'Claim')), label: CLAIM_LABEL }),
-  'alerts.list': (d, now, a) => ({ alerts: d.alerts.filter(x => !a.unacknowledged_only || !x.acknowledged_at).slice().reverse() }),
+  'alerts.list': (d, now, a) => ({ alerts: alertList(d, now).filter(x => !a.unacknowledged_only || !x.acknowledged_at),
+    note: 'Alerts with recorded: false became due as the clock moved; they are recorded, with their email copy, at the next change to this account.' }),
   'subscriptions.list': d => ({ subscriptions: copy(d.subscriptions) }),
 
   'products.add': (d, now, a, ctx) => {
@@ -100,14 +115,14 @@ const handlers = {
     const product = { product_id: nextId(d, 'prd'), name: null, brand: null, type: null, model: null, upc: null, serial: null, purchased_at: null, purchased_approx: null,
       retailer: null, price_cents: null, order_ref: null, used_by: null, gift_recipient: null, ...fields, registration: null, stop_use: null, added_at: now, origin: 'consumer' };
     d.products.push(product);
-    const alerts = N.matchAlerts(d, now, [product.product_id], 'product added');
+    const alerts = N.recordDue(d, now);
     return { product: copy(product), new_alerts: copy(alerts) };
   },
   'products.update': (d, now, a, ctx) => {
     const product = byId(d.products, 'product_id', a.product_id, 'Product');
     if (!Object.keys(a.patch).length) fail('invalid_arguments', 'Nothing to update.');
     Object.assign(product, cleanProduct(d, now, ctx, a.patch, product));
-    const alerts = N.matchAlerts(d, now, [product.product_id], 'product updated');
+    const alerts = N.recordDue(d, now);
     return { product: copy(product), new_alerts: copy(alerts) };
   },
   'products.remove': (d, now, a) => {
@@ -219,6 +234,8 @@ function handleTool(ctx, data, name, args) {
   if (!h) fail('not_found', 'Unknown tool.');
   const now = ctx.virtual_now;
   if (!now || Number.isNaN(ms(now))) fail('invalid_configuration', 'Virtual now is missing.');
+  // Every write first records the alerts that became due as the clock moved (see src/notify.cjs).
+  if (!READS.has(op)) N.recordDue(data, now);
   const result = h(data, now, args, ctx);
   return { data, result };
 }

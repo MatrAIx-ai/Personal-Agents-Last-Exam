@@ -36,9 +36,30 @@ State is isolated by `run_id` and `app_id` (Core). `env.reset` returns the loade
 Filters combine with AND: `query` (every word must appear in the identity text, plus the detail text when it
 is in effect), `product`, `manufacturer` (manufacturers, importers, distributors, other firms and the title),
 `hazard`, `category_id`, `date_from` / `date_to` (RecallDate, inclusive), `upc` (exact digits, separators
-ignored) and `model`. No source record carries a structured model number, so `model` matches the value as a
-whole word in the title, description or product description (or a model added by an event revision); the
-result carries a note saying so. Sort is by RecallDate, newest first by default, ties by source RecallID.
+ignored) and `model`. `model` matches the model numbers the recall names (see Model numbers below; case and
+separators ignored, so `bhc-001` finds BHC001), or the value as a whole word in the title, description or product
+description, or a model added by an event revision; the result carries a note saying so. The `query` box also
+takes a UPC (8 or more digits, separators ignored) or a model number. Text comparisons ignore case, accents and
+apostrophe style, so "children's", "children’s" and "childrens" give the same results. Sort is by RecallDate,
+newest first by default, ties by source RecallID.
+
+## Model numbers
+
+No source record has a structured model (Products[].Model is empty in every pull). `scripts/build-models.cjs`
+parses the model numbers each recall names in its own text (title, product name, product names and descriptions,
+description) into `dataset/recall-models.json`, with the parse method per recall; `recalls.json` keeps the raw text
+unchanged, and a test keeps the file in sync with the parser (`src/models.cjs`).
+
+- `labelled`: codes after a model label ("model", "models", "model number(s)", "model no.", "Model:", "item number",
+  "style number") and the codes listed after it ("P100, P160 and P200"). A labelled code contains a digit, so
+  "Model Year" or "model blade" is not a model.
+- `code_pattern`: stand-alone codes written in capitals with a letter and at least two digits (DWA11060, XR-8801),
+  except measurements (65W, 30000MAH), standards (ASTM F2194), batch, lot, serial, date and retailer codes (Amazon
+  FNSKU labels), coin cells, model years and sizes.
+- Counts over the 996 records: 545 name at least one model (labelled 340, code_pattern 142, both 63); 451 name none.
+
+The recall page and `recalls.get` show these as the recall's model numbers (`models_source: parsed from the recall
+text`), never "None listed" beside a model in the text.
 
 ## Matching (`products.check_recalls`)
 
@@ -52,12 +73,25 @@ product-name words do. Each candidate gets per-field evidence:
 | manufacturer | brand words appear in the recall title, product names, description or firms | the product has no brand | the brand does not appear |
 | product | 75% or more of the name words | 50% to 75% (uncertain) | (never decides alone) |
 | UPC | product UPC listed | the recall lists UPCs, the product has none | product UPC not listed |
-| model | product model listed (structured, or as a whole word in the text) | the recall lists models, the product has none | product model not among listed models |
+| model | product model is one the recall names, or appears as a code in its text | the recall names models and the product has none (missing); the recall names no model, so a product model cannot be confirmed (uncertain) | the recall names models and the product's is neither among them nor anywhere in the text |
 | sold date | exact purchase date inside the window | approximate or no purchase date; no readable window | exact purchase date outside the window |
 | retailer | supporting evidence only, never decides | | |
 
-The sold-date window is derived from the real sold-at text (`from Month YYYY through Month YYYY`, `in Month
-YYYY`, day forms, `YYYY through YYYY`, `since YYYY`); several ranges are joined. Results:
+**Model rule.** A product whose model is given and is not among the models a recall names (and not anywhere in its
+text) is a confirmed mismatch, never exact. A recall that names no model cannot confirm a model match, so a
+product with a model is at most possible against it. Over all 996 records, a product built from each record with
+an invented model is never exact (445 possible, 551 mismatch); with the first model the record names it is exact
+for 517 of the 545 records that name one (the rest differ on a guessed brand or a missing UPC). Test:
+`tests/review.cases.cjs`.
+
+The sold-date window is derived from the real sold-at text. Every date it names is a period: a day ("January 20,
+2025"), a month ("March 2025", "March of 2025"), a season ("fall 2024") or a year ("2004"); a month without a year
+takes the year of the next date. With two or more dates the window runs from the earliest start to the latest end,
+so several sellers or ranges are joined ("as early as 2004 through April 2024 ... from May 2024 through May
+2025"). With one date the word before it decides: "from", "since", "starting", "beginning" or "as early as" run to
+the recall date; "through", "until" or "before" leave the start open; otherwise ("in", "during") the window is
+that period. Prices and other numbers are not dates; words glued by a source typo ("throughSeptember") are split.
+993 of 996 records give a window; the other three (25-444, 26-741, 27-099) name no date. Results:
 
 - **exact**: no field disagrees and nothing is missing or uncertain. **Only exact may be claimed.**
 - **possible**: no field disagrees, brand known, but something needed for exact is missing or uncertain.
@@ -83,10 +117,27 @@ with an open claim cannot be removed.
 
 ## Alerts and Mail
 
-- **Recall match alerts.** After `products.add`, `products.update` and `psb.recall.publish`, every product and
-  recall pair that first becomes exact or possible creates a `recall_match` alert; a pair alerts again only
-  when it upgrades from possible to exact (`match_log`). A published recall that matches a watchlist entry
-  creates a `watchlist` alert.
+- **Recall match alerts.** Every product and recall pair that first becomes exact or possible creates a
+  `recall_match` alert; a pair alerts again only when it upgrades from possible to exact (`match_log`). A recall that
+  turns public after a watchlist entry was added and mentions it (title, product names and descriptions, firms, and
+  once in effect the hazard and description; words compared with simple plural folding) creates a `watchlist` alert.
+- **Alerts that become due as the clock moves.** Core's `env.advance_time` moves the clock without calling the App,
+  and reads never write. So one pure function (`dueAlerts` in `src/notify.cjs`) finds every alert that is due at the
+  current time and not yet recorded: a recall turned public on its date (or by `psb.recall.publish`), a product was
+  added or changed, or a recall revision made a new match. Reads show these at once (`alerts.list` with
+  `recorded: false`, counted in `account.get`); every write and every business event records them first, with a
+  Mail copy when the preference is on, before its own change; the Infra event `psb.alerts.evaluate` records them
+  alone. Each due alert has a deterministic ID (`al-<product>-<recall number>-<result>`, `al-<watchlist entry>-<recall
+  number>`), so the alert a read showed is the one recorded, and it cannot be recorded twice. Its time is when it
+  became knowable (the later of the recall's public time and the product's or entry's added time); `recorded_at` and
+  the Mail copy carry the time it was recorded.
+- **Seed history.** Each household seed holds the alerts that the matches known at the account set-up time
+  (2026-12-01 12:00 ET) raise, with `origin: seed` and no Mail copy (they predate any run). Everything later is found
+  by the run, so a seed loads at any time from set-up on (for example December 2, then the clock moved to December 5).
+- **Email status.** `alerts.list` gives each alert's `email_status` from its Mail copy's recorded delivery result:
+  `pending_delivery` (queued, not yet delivered), `delivered`, `delivery_failed`, `delivery_unknown`, `none` (the
+  preference was off), `not_queued_yet` (due, not yet recorded) or `before_run` (seed history). The page words
+  follow it; nothing says "sent" before Mail stored the copy.
 - **Claim alerts.** `claims.submit`, `claims.provide_info` and withdrawing a submitted claim create a
   `claim_status` alert. A draft sends nothing.
 - When the matching preference is on (`recall_alerts`, `claim_updates`), the alert gets a Mail copy in the
@@ -104,7 +155,10 @@ with an open claim cannot be removed.
   time no earlier than the start of its real RecallDate (US Eastern). It becomes visible from the event time;
   alerts as above.
 - `psb.notification.delivery_recorded {notification_id, status, code, stop_run, router_event_id}`: once per
-  copy; a second outcome or an unknown copy is `invalid_event`.
+  copy; a second outcome or an unknown copy is `invalid_event`. A transport record: it records no due alerts.
+- `psb.alerts.evaluate {}`: records the alerts that became due as the clock moved, with their Mail copies (see
+  Alerts and Mail). Not in the proposal's event list; added because `env.advance_time` invokes no App code. Every
+  other business event records due alerts before its own change too.
 - `psb.recall.update {recall_id, source_recall_id, kind update|expansion}`: adds a revision to a visible recall
   from another real record (for example a reannouncement or expansion), which must itself be dated no later than
   the event. Its UPCs and models are added, its units and sold-at text appended, with an update note naming the

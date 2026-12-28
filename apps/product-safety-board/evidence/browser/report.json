@@ -29,9 +29,30 @@
     "Watchlist add writes through MCP",
     "Preferences write through MCP",
     "Back returns to the previous page",
+    "Wrong model: 27-141 is not an exact match and offers no remedy request",
+    "Wrong model: a claim on 27-141 is refused",
+    "Recall page lists the model the record names",
+    "Double press: Save claim creates one draft",
+    "Double press: Submit claim submits once and never withdraws",
+    "Withdraw sits apart and asks to confirm",
+    "Double press: Save this recall saves and does not unsave",
+    "Double press: Remove on Saved removes one entry",
+    "Double press: watchlist Add adds one entry",
+    "Double press: Remove on Watchlist removes one entry",
+    "Double press: Add product creates one product",
+    "Double press: registration card is sent once, without an error",
+    "Double press: Mark as stopped using records once, without an error",
+    "Double press: Mark as read acknowledges one alert",
+    "Dec 2: only the alert history of the seed",
+    "Dec 5: the Harppa recall, public on Dec 3, shows as a new alert",
+    "The next update records the alert and queues its Mail copy once",
+    "Email status says queued, not delivered",
+    "A failed delivery is shown as failed",
+    "Gated recall 26-702 on Aug 14 opens with the not-yet-published note",
     "Phone width has no horizontal scroll",
     "No page errors",
     "No request leaves the local Host",
+    "The favicon is served by the Host",
     "The page never loads the dataset file"
   ],
   "sequences": [
@@ -87,13 +108,31 @@
       "workflow": "add a product",
       "start": "Add a product form",
       "action": "Name, brand, UPC, date; Add product",
-      "result": "product prd-0001 with recall check Exact match"
+      "result": "product prd-0001 with recall check Possible match"
     },
     {
       "workflow": "stale form conflict",
       "start": "Product page loaded before another change",
       "action": "Mark as stopped using",
       "result": "This page changed since it was loaded. Refresh the page before trying again."
+    },
+    {
+      "workflow": "claim with a wrong model (error path)",
+      "start": "Product DEWALT DW3106, claim form for 27-141",
+      "action": "Save claim",
+      "result": "Only an exact match can be claimed. prd-0002 against psb-rcl-27141 is a confirmed mismatch (disagrees: model). Nothing was changed."
+    },
+    {
+      "workflow": "double press on Submit claim",
+      "start": "Draft claim page",
+      "action": "Submit claim pressed twice, 450 ms apart",
+      "result": "claim submitted once; history draft, submitted"
+    },
+    {
+      "workflow": "recall turns public as the clock moves",
+      "start": "hh-01 loaded at Dec 2, alerts page",
+      "action": "clock to Dec 5; Mark as read; delivery rejected",
+      "result": "alert for 27-112 recorded once; email status queued, then could not be delivered"
     }
   ]
 }

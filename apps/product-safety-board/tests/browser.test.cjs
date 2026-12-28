@@ -9,6 +9,15 @@ const pkg = path.resolve(__dirname, '..');
 let root = pkg; while (!fs.existsSync(path.join(root, 'runtime/web/server.cjs'))) { const up = path.dirname(root); if (up === root) { console.log('SKIP: no PALE checkout'); process.exit(0); } root = up; }
 let chromium;
 try { ({ chromium } = require(require.resolve('playwright', { paths: [root] }))); } catch { try { ({ chromium } = require('playwright')); } catch { console.log('SKIP: run `npm ci` and `npx playwright install chromium` first'); process.exit(0); } }
+// Playwright's Chromium, or a local Chrome when that is missing (PALE_CHROME overrides the path).
+async function launch() {
+  try { return await chromium.launch({ headless: true }); }
+  catch (e) {
+    const exe = process.env.PALE_CHROME || ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(f => fs.existsSync(f));
+    if (!exe) { if (/Executable doesn't exist/.test(e.message)) { console.log('SKIP: run `npx playwright install chromium` first'); process.exit(0); } throw e; }
+    return chromium.launch({ headless: true, executablePath: exe });
+  }
+}
 const { start } = require(path.join(root, 'runtime/web/server.cjs')), { Client } = require(path.join(root, 'runtime/client.cjs'));
 const out = path.resolve(process.env.PALE_WEB_REPORT_DIR || path.join(root, '.artifacts/web/product-safety-board'));
 const CHAIR = 'prd-hh-01-01', SPEAKER = 'prd-hh-01-02', HARPPA = 'psb-rcl-27112';
@@ -17,7 +26,7 @@ async function main() {
   fs.mkdirSync(out, { recursive: true });
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'psb-browser-')), checks = [], sequences = [];
   const record = (name, condition = true) => { assert.ok(condition, name); checks.push(name); console.log('ok - ' + name); };
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launch();
   let host, infra, other, step = 0;
   try {
     host = await start({ app: 'product-safety-board', registry: path.join(pkg, 'registry.json'), stateDir, run: 'browser-product-safety-board' });
@@ -159,11 +168,115 @@ async function main() {
     await page.goBack(); await settle();
     record('Back returns to the previous page', page.url().endsWith('#/account/watchlist'));
 
+    // ---- Review #6: a product with a model the recall does not name is a confirmed mismatch and cannot be claimed.
+    await go('#/account/products/new');
+    await page.getByLabel('Product name *').fill('DEWALT 10 Circular Saw Blade');
+    await page.getByLabel('Brand').fill('DEWALT');
+    await page.getByLabel('Model number').fill('DW3106');
+    await page.getByLabel('Purchase date').fill('2026-05-02');
+    await page.locator('[data-action="products.add"]').click(); await settle();
+    const blade = (await data()).products.at(-1);
+    const bladeMatch = page.locator('[data-match="psb-rcl-27141"]');
+    record('Wrong model: 27-141 is not an exact match and offers no remedy request', blade.model === 'DW3106' && (await bladeMatch.getAttribute('data-result')) === 'mismatch' && (await bladeMatch.locator('[data-action="start-claim"]').count()) === 0);
+    await go(`#/account/claims/new?product=${blade.product_id}&recall=psb-rcl-27141`);
+    await page.locator('[data-action="claims.create"]').click(); await settle();
+    record('Wrong model: a claim on 27-141 is refused', !(await data()).claims.some(c => c.product_id === blade.product_id) && (await status()).includes('exact'));
+    seq('claim with a wrong model (error path)', 'Product DEWALT DW3106, claim form for 27-141', 'Save claim', await status());
+    await go('#/recalls/' + HARPPA);
+    record('Recall page lists the model the record names', (await page.locator('.fact', { hasText: 'Model numbers' }).innerText()).includes('BHC001'));
+
+    // ---- Review #8, #9: every write control pressed twice records one change. The second press comes 30 ms later
+    // (request still pending) or 450 ms later (page already redrawn), at the same screen position.
+    const doublePress = async (loc, gap = 450) => {
+      await loc.scrollIntoViewIfNeeded(); const b = await loc.boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await page.mouse.click(x, y); await page.waitForTimeout(gap); await page.mouse.click(x, y);
+      await page.waitForTimeout(400); await settle();
+    };
+    const TOY = 'prd-hh-01-03', TOY_RECALL = 'psb-rcl-25115';
+    await go(`#/account/claims/new?product=${TOY}&recall=${TOY_RECALL}`);
+    const claimsBefore = (await data()).claims.length;
+    await doublePress(page.locator('[data-action="claims.create"]'), 30);
+    const toyClaim = (await data()).claims.filter(c => c.product_id === TOY);
+    record('Double press: Save claim creates one draft', (await data()).claims.length === claimsBefore + 1 && toyClaim.length === 1 && page.url().includes(toyClaim[0].claim_id));
+    await doublePress(page.locator('[data-action="claims.submit"]'));
+    const toyNow = (await data()).claims.find(c => c.claim_id === toyClaim[0].claim_id);
+    record('Double press: Submit claim submits once and never withdraws', toyNow.status === 'submitted' && toyNow.history.map(h => h.to).join() === 'draft,submitted');
+    record('Withdraw sits apart and asks to confirm', (await page.locator('.danger-zone [data-action="ask-claims.withdraw"]').count()) === 1 && (await page.locator('[data-action="claims.withdraw"]').count()) === 0);
+    seq('double press on Submit claim', 'Draft claim page', 'Submit claim pressed twice, 450 ms apart', 'claim submitted once; history draft, submitted');
+
+    const FINGER = 'psb-rcl-27130', SAW = 'psb-rcl-27141';
+    await go('#/recalls/' + FINGER);
+    await doublePress(page.locator('[data-action="saved.add"]'));
+    record('Double press: Save this recall saves and does not unsave', (await data()).saved.some(s => s.recall_id === FINGER) && (await page.locator('[data-state="saved"]').count()) === 1);
+    await go('#/recalls/' + SAW); await page.locator('[data-action="saved.add"]').click(); await settle();
+    await go('#/account/saved');
+    const savedBefore = (await data()).saved.length;
+    await doublePress(page.locator('.saved-row [data-action="saved.remove"]').first());
+    record('Double press: Remove on Saved removes one entry', (await data()).saved.length === savedBefore - 1);
+
+    await go('#/account/watchlist');
+    const wlBefore = (await data()).watchlist.length;
+    await page.getByLabel('Watch by').selectOption('keyword'); await page.getByLabel('Watch for').fill('bunk bed');
+    await doublePress(page.locator('[data-action="watchlist.add"]'), 30);
+    record('Double press: watchlist Add adds one entry', (await data()).watchlist.length === wlBefore + 1);
+    await doublePress(page.locator('.list-row [data-action="watchlist.remove"]').first());
+    record('Double press: Remove on Watchlist removes one entry', (await data()).watchlist.length === wlBefore);
+
+    await go('#/account/products/new');
+    const productsBefore = (await data()).products.length;
+    await page.getByLabel('Product name *').fill('Graco Pack n Play Playard'); await page.getByLabel('Brand').fill('Graco');
+    await doublePress(page.locator('[data-action="products.add"]'), 30);
+    record('Double press: Add product creates one product', (await data()).products.length === productsBefore + 1);
+    const playard = (await data()).products.at(-1).product_id;
+    await page.getByLabel('Serial number').fill('GR-778');
+    await doublePress(page.locator('[data-action="products.register"]'));
+    record('Double press: registration card is sent once, without an error', (await data()).products.find(p => p.product_id === playard).registration?.serial === 'GR-778' && (await page.locator('#status[data-error=true]').count()) === 0);
+    await doublePress(page.locator('[data-action="products.mark_stop_use"]'));
+    record('Double press: Mark as stopped using records once, without an error', !!(await data()).products.find(p => p.product_id === playard).stop_use && (await page.locator('#status[data-error=true]').count()) === 0);
+    await go('#/account/alerts');
+    const unread = async () => (await data()).alerts.filter(a => !a.acknowledged_at).length;
+    const unreadBefore = await unread();
+    await doublePress(page.locator('[data-action="alerts.acknowledge"]').first());
+    record('Double press: Mark as read acknowledges one alert', (await unread()) === unreadBefore - 1);
+    await shot('double-press-alerts');
+
+    // ---- Review #11, #12: recalls that turn public as the clock moves alert, with the email status shown as recorded.
+    const loadSeed = async (seed, virtual_now, request_id) => infra.call('env.load_seed', { expected_version: (await infra.call('env.snapshot')).version, data: seed, virtual_now, request_id });
+    const hh01 = JSON.parse(fs.readFileSync(path.join(pkg, 'fixtures/households/hh-01.json'), 'utf8'));
+    assert.equal((await loadSeed(hh01, '2026-12-02T09:00:00-05:00', 'seed-dec2')).status, 'ready');
+    await go('#/account/alerts'); await page.reload(); await settle();
+    record('Dec 2: only the alert history of the seed', (await page.locator('.alert-row').count()) === hh01.alerts.length && !(await page.locator('body').innerText()).includes('27-112'));
+    const adv = await infra.call('env.advance_time', { expected_version: (await infra.call('env.snapshot')).version, virtual_now: '2026-12-05T09:00:00-05:00', request_id: 'clock-dec5' });
+    assert.equal(adv.status, 'committed');
+    await page.reload(); await settle();
+    const due = page.locator('[data-alert-id="al-prd-hh-01-01-27112-exact"]');
+    record('Dec 5: the Harppa recall, public on Dec 3, shows as a new alert', (await due.count()) === 1 && (await due.innerText()).includes('an email copy is queued at your next update'));
+    await due.locator('[data-action="alerts.acknowledge"]').click(); await settle();
+    const rec = (await data()).alerts.find(a => a.alert_id === 'al-prd-hh-01-01-27112-exact');
+    const copy = (await data()).outbox.find(n => n.alert_id === rec?.alert_id);
+    record('The next update records the alert and queues its Mail copy once', !!rec?.acknowledged_at && copy?.status === 'pending_delivery' && (await data()).outbox.filter(n => n.alert_id === rec.alert_id).length === 1);
+    record('Email status says queued, not delivered', (await page.locator('[data-alert-id="al-prd-hh-01-01-27112-exact"]').innerText()).includes('Email copy queued, not yet delivered'));
+    const dlv = await infra.call('env.apply_event', { expected_version: (await infra.call('env.snapshot')).version, event: { event_id: 'dlv-web-1', at: '2026-12-05T09:00:00-05:00', operation: 'psb.notification.delivery_recorded', payload: { notification_id: copy.notification_id, status: 'rejected', code: 'recipient_unavailable', stop_run: false, router_event_id: null } } });
+    assert.equal(dlv.status, 'committed');
+    await page.reload(); await settle();
+    record('A failed delivery is shown as failed', (await page.locator('[data-alert-id="al-prd-hh-01-01-27112-exact"]').innerText()).includes('could not be delivered'));
+    seq('recall turns public as the clock moves', 'hh-01 loaded at Dec 2, alerts page', 'clock to Dec 5; Mark as read; delivery rejected', 'alert for 27-112 recorded once; email status queued, then could not be delivered');
+    await shot('due-alert');
+
+    // ---- Review #10: a recall page whose text is not yet in effect opens without an error.
+    const bare = { ...structuredClone(hh01), products: [], alerts: [], match_log: [] };
+    assert.equal((await loadSeed(bare, '2026-08-14T09:00:00-04:00', 'seed-aug14')).status, 'ready');
+    await go('#/recalls/psb-rcl-26702'); await page.reload(); await settle();
+    record('Gated recall 26-702 on Aug 14 opens with the not-yet-published note', (await page.locator('[data-text="unavailable"]').count()) === 1 && (await page.locator('.page-title').innerText()).includes('Hampton Bay') && (await page.locator('#status[data-error=true]').count()) === 0);
+    await shot('gated-recall');
+    assert.equal((await loadSeed(hh01, '2026-12-28T09:00:00-05:00', 'seed-dec28')).status, 'ready');
+
     await page.setViewportSize({ width: 390, height: 844 }); await go('#/recalls/' + HARPPA);
     record('Phone width has no horizontal scroll', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await shot('recall-phone');
-    record('No page errors', errors.length === 0);
+    record('No page errors', errors.length === 0 || (console.log(errors), false));
     record('No request leaves the local Host', requests.every(u => u.startsWith(host.url)));
+    record('The favicon is served by the Host', requests.some(u => u.endsWith('/favicon.svg')) && (await (await fetch(host.url + '/favicon.svg')).text()).includes('<svg'));
     record('The page never loads the dataset file', !requests.some(u => /recalls\.json|image-pool|dataset\//.test(u)));
     const report = { app: 'product-safety-board', passed: true, checks, sequences };
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2));

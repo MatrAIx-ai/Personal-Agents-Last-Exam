@@ -1,16 +1,17 @@
 # Evidence index
 
-Verified on 2026-12-28 in the PR checkout (base 2f51282 plus the Stage 4 to 6 working tree), Node v22.23.5,
+Verified on 2026-12-28 in the PR checkout (base dc1dc5c plus the review fixes in the working tree), Node v22,
 commands from the repository root:
 
 | Command | Result |
 | --- | --- |
-| `node --test apps/product-safety-board/tests/*.test.cjs` | 45 tests, 45 pass, 0 fail (34 business incl. 12 matching, 6 notification and 4 event cases; 10 oracle; the browser test file counts as 1) |
-| `npm run app:verify -- --app apps/product-safety-board --with examples/apps/mail` | `passed: true`, 75 checks passed |
-| `npm run app:verify -- --app apps/product-safety-board` | `passed: true`, 75 checks passed |
-| `node apps/product-safety-board/examples/mail-integration/run.cjs` | `PASS: Product Safety Board -> Messaging -> Mail, 6 cases.` Full output: `mail-integration.txt` |
-| `node apps/product-safety-board/tests/browser.test.cjs` | `PASS 31 browser checks` (Playwright 1.63.0, Chromium headless, 1440 x 900 and 390 x 844). Screenshots and `report.json`: `browser/` |
+| `node --test apps/product-safety-board/tests/*.test.cjs` | 55 tests, 55 pass, 0 fail (44 business incl. 12 matching, 6 notification, 4 event and 10 review cases; 10 oracle; the browser test file counts as 1) |
+| `npm run app:verify -- --app apps/product-safety-board --with examples/apps/mail` | `passed: true`, 73 checks passed |
+| `npm run app:verify -- --app apps/product-safety-board` | `passed: true`, 73 checks passed |
+| `node apps/product-safety-board/examples/mail-integration/run.cjs` | `PASS: Product Safety Board -> Messaging -> Mail, 7 cases.` Full output: `mail-integration.txt` |
+| `node apps/product-safety-board/tests/browser.test.cjs` | `PASS 52 browser checks` (Playwright 1.56.1 with the local Chrome when its Chromium is missing, headless, 1440 x 900 and 390 x 844). `report.json`: `browser/` |
 | `node apps/product-safety-board/scripts/build-contracts.cjs --check` | Contracts are up to date. |
+| `node apps/product-safety-board/scripts/build-models.cjs --check` | dataset/recall-models.json is up to date. |
 | `node apps/product-safety-board/scripts/coverage.cjs` | 996 records; OK: coverage.json matches records |
 | Layout comparison (`layout/`) | Incomplete: App pages measured, reference pages not captured (cpsc.gov not reachable from this environment). See `layout/README.md` |
 
@@ -65,13 +66,16 @@ allowed transitions only. `psb.report.status_change` and `psb.news.publish` retu
 Each case reports the initiating action, the Messaging receipt, the outcome recorded in App state and the
 record actually stored in Maya's Mail inbox (`mail.search`, `mail.get`):
 
+0. **catch-up**: on seed hh-01 at the start time, `psb.alerts.evaluate` records the alert that became due after the
+   account set-up (the Harppa high chair recall 27-112, public December 3): alert `al-prd-hh-01-01-27112-exact`,
+   receipt `committed`, copy `delivered`. A second evaluate records nothing.
 1. **recall_alert**: `psb.recall.publish psb-rcl-27116` on seed hh-01. The AnkerWork speaker becomes an exact
-   match; alert `al-0001` committed; receipt `committed`; copy recorded `delivered`; Mail subject "Recall alert:
+   match; alert `al-prd-hh-01-02-27116-exact` committed; receipt `committed`; copy recorded `delivered`; Mail subject "Recall alert:
    a product in My Products is recalled".
 2. **remedy_claim**: the agent calls `claims.create` and `claims.submit` over Agent MCP. Receipt `committed`,
    copy `delivered`, Mail subject "Remedy claim clm-0001 is submitted". A draft on another exact match sends
    nothing. A claim on a confirmed mismatch is refused with `match_not_exact`.
-3. **duplicates**: the same publish event_id again is a Core duplicate (still 1 alert, 2 copies), and
+3. **duplicates**: the same publish event_id again is a Core duplicate (still 1 alert for the recall, no new copy), and
    republishing a delivered copy is a Messaging duplicate. The inbox is unchanged.
 4. **missing recipient**: the consumer's person has no Mail account. The receipt is `rejected` with code
    `recipient_unavailable`. The alert and the published recall stay committed, the copy is recorded

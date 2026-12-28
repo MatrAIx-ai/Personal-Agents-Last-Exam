@@ -10,21 +10,7 @@ const M = require('./matching.cjs');
 const { CLAIM_EVENT_TRANSITIONS, OPEN, move } = require('./operations.cjs');
 
 // The six proposal events plus the delivery record (Chenngzz-style "keep the delivery result in App state").
-const DECLARED = ['psb.recall.publish', 'psb.recall.update', 'psb.recall.remedy_change', 'psb.news.publish', 'psb.report.status_change', 'psb.claim.status_change', 'psb.notification.delivery_recorded'];
-
-function watchlistAlerts(d, now, recallId) {
-  const x = C.corpus().byId.get(recallId), r = x.r;
-  const text = (r.title + ' ' + r.productName + ' ' + x.firms.join(' ')).toLowerCase();
-  const out = [];
-  for (const w of d.watchlist) {
-    if (!w.value.toLowerCase().split(/\s+/).every(t => text.includes(t))) continue;
-    const a = N.alert(d, now, { kind: 'watchlist', recall_id: recallId, title: `Watchlist: ${w.kind} "${w.value}" in a new recall`, detail: `Recall ${r.number}: ${r.title}` });
-    N.queue(d, now, { kind: 'recall_alert', alert: a, preference: 'recall_alerts', object_type: 'recall_alert', object_id: recallId,
-      title: `Recall alert: "${w.value}" on your watchlist`, body: `Recall ${r.number} (${r.date}) mentions "${w.value}" from your watchlist:\n${r.title}\n\nSee the recall page for the hazard and the remedy.` });
-    out.push(a);
-  }
-  return out;
-}
+const DECLARED = ['psb.recall.publish', 'psb.recall.update', 'psb.recall.remedy_change', 'psb.news.publish', 'psb.report.status_change', 'psb.claim.status_change', 'psb.notification.delivery_recorded', 'psb.alerts.evaluate'];
 
 function visibleRecall(d, id, now) {
   const x = C.corpus().byId.get(id);
@@ -48,8 +34,7 @@ const handlers = {
     if (d.content.released.some(r => r.recall_id === id)) fail('invalid_event', `${id} was already published in this run.`);
     if (ms(now) < ms(startOfDayET(x.r.date))) fail('invalid_event', `${id} cannot be published before its real recall date ${x.r.date}.`);
     d.content.released.push({ recall_id: id, at: now, event_id: e.event_id });
-    N.matchAlerts(d, now, null, 'recall published', [id]);
-    watchlistAlerts(d, now, id);
+    N.recordDue(d, now);
     return d;
   },
   // A new revision of a visible recall from a crawled expansion or reannouncement record: its UPCs, models, units and
@@ -69,7 +54,7 @@ const handlers = {
       changes: { add_upcs: src.r.upcs.map(C.digits).filter(u => u.length >= 6), add_models: [...src.r.models], units: [cur.units, src.r.units].filter(Boolean).join('; ').slice(0, 200),
         sold_at: [cur.sold_at, src.r.soldAt].filter(Boolean).join('\n').slice(0, 2000) } };
     d.content.revisions.push(rev);
-    const created = N.matchAlerts(d, now, null, 'recall ' + p.kind, [p.recall_id]);
+    const created = N.recordDue(d, now).filter(a => a.recall_id === p.recall_id);
     for (const a of created) a.detail = (a.detail + ' ' + rev.note).slice(0, 2000);
     return d;
   },
@@ -116,6 +101,11 @@ const handlers = {
     N.claimNotice(d, now, c, words[p.to]);
     return d;
   },
+  // Records the alerts that became due as the clock moved (env.advance_time calls no App code), with their Mail
+  // copies. Every other business event and every write does the same first; this event does only that.
+  'psb.alerts.evaluate'(ctx, d) {
+    return d;
+  },
   // Records the Messaging outcome of one queued Mail copy. The business record it belongs to is untouched.
   'psb.notification.delivery_recorded'(ctx, d, e) {
     const n = d.outbox.find(x => x.notification_id === e.payload.notification_id);
@@ -131,6 +121,8 @@ function applyEvent(ctx, data, event) {
   const h = handlers[event.operation];
   if (!h) fail('not_implemented', `${event.operation} is declared but not implemented in this version.`);
   if (ms(event.at) !== ms(ctx.virtual_now)) fail('invalid_event', 'Event time must be the virtual now.');
+  // Due alerts are recorded before the event's own change; a delivery record is transport only and records none.
+  if (event.operation !== 'psb.notification.delivery_recorded') N.recordDue(data, ctx.virtual_now);
   return h(ctx, data, event);
 }
-module.exports = { applyEvent, EVENT_TYPES, DECLARED, watchlistAlerts };
+module.exports = { applyEvent, EVENT_TYPES, DECLARED };

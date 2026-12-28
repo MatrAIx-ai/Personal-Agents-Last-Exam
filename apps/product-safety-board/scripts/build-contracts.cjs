@@ -31,7 +31,7 @@ const page = { limit: { type: 'integer', minimum: 1, maximum: 100 }, offset: { t
 
 // [suffix (proposal name without "psb."), read_only, description, input properties, required inputs, result keys]
 const DEFS = [
-  ['recalls.search', true, 'Search recalls published at the current time. Filters: words anywhere in the record (query), product name, manufacturer or other firm, hazard text, category, recall date range (YYYY-MM-DD), UPC (exact digits) and model number (whole word in the record text; no source record carries a structured model). Newest first by default.',
+  ['recalls.search', true, 'Search recalls published at the current time. Filters: words anywhere in the record (query), product name, manufacturer or other firm, hazard text, category, recall date range (YYYY-MM-DD), UPC (exact digits) and model number (the model numbers each recall names in its text, parsed at build time into dataset/recall-models.json; case and separators ignored). The query box also takes a UPC or a model number. Newest first by default.',
     { query: TEXT(200), product: TEXT(200), manufacturer: TEXT(200), hazard: TEXT(200), category_id: ID, date_from: DATE, date_to: DATE, upc: str({ pattern: '^[0-9 -]{6,20}$' }), model: TEXT(80), sort: { enum: ['date_desc', 'date_asc'] }, ...page }, [], ['total', 'offset', 'limit', 'results']],
   ['recalls.get', true, 'One recall with all detail fields, images, update notes and the revisions in effect at the current time. Text that was last published after the current time is reported unavailable rather than shown early.', { recall_id: RECALL }, ['recall_id'], ['recall', 'saved']],
   ['recalls.categories', true, 'Product categories (from the source records) with how many recalls in each are published at the current time.', {}, [], ['categories', 'uncategorized_visible_recalls']],
@@ -39,7 +39,7 @@ const DEFS = [
   ['news.get', true, 'One news release.', {}, [], []],
   ['warnings.list', true, 'List product safety warnings.', {}, [], []],
   ['warnings.get', true, 'One product safety warning.', {}, [], []],
-  ['account.get', true, 'The active consumer: profile, alert preferences and record counts, plus as_of (the run\'s current time). The account and household are generated.', {}, [], ['account']],
+  ['account.get', true, 'The active consumer: profile, alert preferences and record counts (alerts include those due but not yet recorded), plus as_of (the run\'s current time). The account and household are generated.', {}, [], ['account']],
   ['products.list', true, 'My Products: household products the consumer owns, with model, UPC, serial, purchase date, store, order reference, user and gift recipient.', {}, [], ['products']],
   ['products.get', true, 'One product in My Products.', { product_id: ID }, ['product_id'], ['product']],
   ['products.check_recalls', true, 'Match My Products (or one product) against the recalls visible at the current time. Each product gets exact, possible, unknown (insufficient data), mismatch (confirmed mismatch only) or no_match, with per-field evidence (manufacturer, product, UPC, model, sold-date window, retailer as support). Only exact may be claimed. No match is never proof of safety.', { product_id: ID }, [], ['checked_at', 'results', 'claim_rule', 'note']],
@@ -49,7 +49,7 @@ const DEFS = [
   ['reports.get', true, 'One incident report.', { report_id: ID }, ['report_id'], ['report']],
   ['claims.list', true, 'Remedy claims (App-modeled; the real site hands consumers off to the recalling firm).', {}, [], ['claims', 'label']],
   ['claims.get', true, 'One remedy claim (App-modeled).', { claim_id: ID }, ['claim_id'], ['claim', 'label']],
-  ['alerts.list', true, 'Alert history, newest first.', { unacknowledged_only: { type: 'boolean' } }, [], ['alerts']],
+  ['alerts.list', true, 'Alert history, newest first, with the email status of each alert from its recorded delivery result. Alerts that became due as the clock moved (a recall turned public and matches a product or a watchlist entry) are listed at once with recorded: false and are recorded, with their email copy, at the next write or event.', { unacknowledged_only: { type: 'boolean' } }, [], ['alerts']],
   ['subscriptions.list', true, 'Recall alert email subscriptions.', {}, [], ['subscriptions']],
   ['products.add', false, 'Add a product to My Products. The UPC must have a valid check digit; the purchase date cannot be after today; user and gift recipient are person references from the run binding. New exact or possible recall matches create alerts (and a Mail copy when recall alerts are on).', PRODUCT_INPUT, ['name'], ['product', 'new_alerts']],
   ['products.update', false, 'Change fields of a product in My Products (same checks as add). New exact or possible matches create alerts.', { product_id: ID, patch: obj(PRODUCT_INPUT, []) }, ['product_id', 'patch'], ['product', 'new_alerts']],
@@ -109,7 +109,8 @@ const CLAIM = obj({ claim_id: ID, product_id: ID, recall_id: RECALL, remedy_opti
   history: { type: 'array', items: obj({ at: TIME, from: nullable(CLAIM_STATUS), to: CLAIM_STATUS, by: { enum: ['consumer', 'event'] }, note: nullable(TEXT(2000)) }) },
   label: { const: 'App-modeled remedy claim' } });
 const ALERT = obj({ alert_id: ID, kind: { enum: ['recall_match', 'watchlist', 'subscription', 'remedy_change', 'claim_status', 'report_status'] }, at: TIME,
-  recall_id: nullable(RECALL), product_id: nullable(ID), claim_id: nullable(ID), title: TEXT(300), detail: TEXT(2000), acknowledged_at: nullable(TIME), notification_id: nullable(ID) });
+  recall_id: nullable(RECALL), product_id: nullable(ID), claim_id: nullable(ID), title: TEXT(300), detail: TEXT(2000), acknowledged_at: nullable(TIME), notification_id: nullable(ID),
+  origin: { enum: ['seed', 'run'] }, recorded_at: TIME }, ['alert_id', 'kind', 'at', 'recall_id', 'product_id', 'claim_id', 'title', 'detail', 'acknowledged_at', 'notification_id']);
 const NOTIFICATION = obj({ notification_id: ID, kind: { enum: ['recall_alert', 'remedy_claim', 'report', 'news_alert'] }, alert_id: nullable(ID), time: TIME,
   recipient_person_id: nullable(ID), title: str({ minLength: 1, maxLength: 200 }), body: str({ minLength: 1, maxLength: 20000 }),
   object_type: { enum: ['recall_alert', 'remedy_claim', 'report', 'news_alert'] }, object_id: ID,
@@ -146,7 +147,8 @@ const EVENT_PAYLOADS = {
   'psb.report.status_change': obj({ report_id: ID, to: { enum: ['under_review', 'sent_to_manufacturer', 'published', 'not_published'] }, manufacturer_comment: TEXT(5000) }, ['report_id', 'to']),
   'psb.claim.status_change': obj({ claim_id: ID, to: { enum: ['acknowledged', 'approved', 'fulfilled', 'closed', 'needs_info', 'rejected'] }, reason: TEXT(2000),
     fulfillment: obj({ kind: { enum: ['refund', 'replacement', 'repair', 'other'] }, tracking_ref: TEXT(200) }, ['kind']) }, ['claim_id', 'to']),
-  'psb.notification.delivery_recorded': obj({ notification_id: ID, status: { enum: ['committed', 'rejected', 'unknown', 'halted'] }, code: nullable(str()), stop_run: { type: 'boolean' }, router_event_id: nullable(str()) })
+  'psb.notification.delivery_recorded': obj({ notification_id: ID, status: { enum: ['committed', 'rejected', 'unknown', 'halted'] }, code: nullable(str()), stop_run: { type: 'boolean' }, router_event_id: nullable(str()) }),
+  'psb.alerts.evaluate': obj({}, [])
 };
 assert.deepEqual(Object.keys(EVENT_PAYLOADS), DECLARED);
 for (const t of EVENT_TYPES) assert.ok(DECLARED.includes(t));
@@ -183,7 +185,17 @@ function householdSeed(h) {
     content: { held_back: HELD_BACK[h.id] || [], released: [], revisions: [] }, counters: {}
   };
 }
-const seeds = Object.fromEntries(households.households.map(h => ['fixtures/households/' + h.id + '.json', householdSeed(h)]));
+// Alert history up to the account set-up time: the alerts the matches known then would have raised. They predate
+// any run, so they carry no Mail copy (origin "seed"). Matches that become due later are found by the run itself.
+const N = require('../src/notify.cjs');
+function withHistory(seed) {
+  const prefs = { ...seed.consumer.preferences };
+  seed.consumer.preferences.recall_alerts = false;
+  for (const a of N.recordDue(seed, SETUP)) a.origin = 'seed';
+  seed.consumer.preferences = prefs;
+  return seed;
+}
+const seeds = Object.fromEntries(households.households.map(h => ['fixtures/households/' + h.id + '.json', withHistory(householdSeed(h))]));
 const clock = require('../fixtures/clock.json');
 for (const s of Object.values(seeds)) model.validateSeed({ app_id: APP, binding, virtual_now: clock.initial_time }, s);
 

@@ -89,7 +89,7 @@ test('claim status: allowed transitions with Mail copies; illegal moves refused;
   const claim = f.call(T('claims.get'), { claim_id: c.claim_id }).claim;
   assert.deepEqual(claim.history.map(h => h.to), ['draft', 'submitted', 'needs_info', 'submitted', 'acknowledged', 'approved', 'fulfilled', 'closed']);
   assert.equal(claim.fulfillment.tracking_ref, 'trk-psb-0192');
-  assert.deepEqual(f.data.outbox.map(n => n.title.replace(/^Remedy claim clm-0001 is /, '')), ['submitted', 'needs info', 'submitted', 'acknowledged', 'approved', 'fulfilled', 'closed']);
+  assert.deepEqual(f.data.outbox.filter(n => n.object_type === 'remedy_claim').map(n => n.title.replace(/^Remedy claim clm-0001 is /, '')), ['submitted', 'needs info', 'submitted', 'acknowledged', 'approved', 'fulfilled', 'closed']);
   assert.equal(st('rejected', {}, 9).status, 'invalid_event');
   assert.equal(f.call(T('products.remove'), { product_id: 'prd-hh-05-03' }).status, 'committed', 'a closed claim no longer blocks removal');
   assert.equal(f.event(ev('psb.claim.status_change', { claim_id: 'clm-9999', to: 'approved' }, '2026-12-29T19:00:00-05:00', 'x')).status, 'invalid_event');

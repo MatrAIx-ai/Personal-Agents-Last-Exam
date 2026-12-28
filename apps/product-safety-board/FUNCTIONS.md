@@ -10,14 +10,14 @@ All functions are MCP tools on the Agent connection (`service.cjs --role agent`)
 
 | Tool | Proposal name | Effect | Status | Inputs (`?` optional) | What it does |
 | --- | --- | --- | --- | --- | --- |
-| `product-safety-board.recalls.search` | `psb.recalls.search` | read | implemented | query?, product?, manufacturer?, hazard?, category_id?, date_from?, date_to?, upc?, model?, sort?, limit?, offset? | Search recalls published at the current time. Filters: words anywhere in the record (query), product name, manufacturer or other firm, hazard text, category, recall date range (YYYY-MM-DD), UPC (exact digits) and model number (whole word in the record text; no source record carries a structured model). Newest first by default. |
+| `product-safety-board.recalls.search` | `psb.recalls.search` | read | implemented | query?, product?, manufacturer?, hazard?, category_id?, date_from?, date_to?, upc?, model?, sort?, limit?, offset? | Search recalls published at the current time. Filters: words anywhere in the record (query), product name, manufacturer or other firm, hazard text, category, recall date range (YYYY-MM-DD), UPC (exact digits) and model number (the model numbers each recall names in its text, parsed at build time into dataset/recall-models.json; case and separators ignored). The query box also takes a UPC or a model number. Newest first by default. |
 | `product-safety-board.recalls.get` | `psb.recalls.get` | read | implemented | recall_id | One recall with all detail fields, images, update notes and the revisions in effect at the current time. Text that was last published after the current time is reported unavailable rather than shown early. |
 | `product-safety-board.recalls.categories` | `psb.recalls.categories` | read | implemented | none | Product categories (from the source records) with how many recalls in each are published at the current time. |
 | `product-safety-board.news.search` | `psb.news.search` | read | not_implemented | - | Search news releases. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list. |
 | `product-safety-board.news.get` | `psb.news.get` | read | not_implemented | - | One news release. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list. |
 | `product-safety-board.warnings.list` | `psb.warnings.list` | read | not_implemented | - | List product safety warnings. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list. |
 | `product-safety-board.warnings.get` | `psb.warnings.get` | read | not_implemented | - | One product safety warning. The dataset holds recall records only: no news releases or product safety warnings were collected, so there is nothing to list. |
-| `product-safety-board.account.get` | `psb.account.get` | read | implemented | none | The active consumer: profile, alert preferences and record counts, plus as_of (the run's current time). The account and household are generated. |
+| `product-safety-board.account.get` | `psb.account.get` | read | implemented | none | The active consumer: profile, alert preferences and record counts (alerts include those due but not yet recorded), plus as_of (the run's current time). The account and household are generated. |
 | `product-safety-board.products.list` | `psb.products.list` | read | implemented | none | My Products: household products the consumer owns, with model, UPC, serial, purchase date, store, order reference, user and gift recipient. |
 | `product-safety-board.products.get` | `psb.products.get` | read | implemented | product_id | One product in My Products. |
 | `product-safety-board.products.check_recalls` | `psb.products.check_recalls` | read | implemented | product_id? | Match My Products (or one product) against the recalls visible at the current time. Each product gets exact, possible, unknown (insufficient data), mismatch (confirmed mismatch only) or no_match, with per-field evidence (manufacturer, product, UPC, model, sold-date window, retailer as support). Only exact may be claimed. No match is never proof of safety. |
@@ -27,7 +27,7 @@ All functions are MCP tools on the Agent connection (`service.cjs --role agent`)
 | `product-safety-board.reports.get` | `psb.reports.get` | read | implemented | report_id | One incident report. |
 | `product-safety-board.claims.list` | `psb.claims.list` | read | implemented | none | Remedy claims (App-modeled; the real site hands consumers off to the recalling firm). |
 | `product-safety-board.claims.get` | `psb.claims.get` | read | implemented | claim_id | One remedy claim (App-modeled). |
-| `product-safety-board.alerts.list` | `psb.alerts.list` | read | implemented | unacknowledged_only? | Alert history, newest first. |
+| `product-safety-board.alerts.list` | `psb.alerts.list` | read | implemented | unacknowledged_only? | Alert history, newest first, with the email status of each alert from its recorded delivery result. Alerts that became due as the clock moved (a recall turned public and matches a product or a watchlist entry) are listed at once with recorded: false and are recorded, with their email copy, at the next write or event. |
 | `product-safety-board.subscriptions.list` | `psb.subscriptions.list` | read | implemented | none | Recall alert email subscriptions. |
 | `product-safety-board.products.add` | `psb.products.add` | write | implemented | name, brand?, type?, model?, upc?, serial?, purchased_at?, purchased_approx?, retailer?, price_cents?, order_ref?, used_by?, gift_recipient? | Add a product to My Products. The UPC must have a valid check digit; the purchase date cannot be after today; user and gift recipient are person references from the run binding. New exact or possible recall matches create alerts (and a Mail copy when recall alerts are on). |
 | `product-safety-board.products.update` | `psb.products.update` | write | implemented | product_id, patch | Change fields of a product in My Products (same checks as add). New exact or possible matches create alerts. |
@@ -61,5 +61,6 @@ All functions are MCP tools on the Agent connection (`service.cjs --role agent`)
 | `psb.report.status_change` | declared, returns not_implemented |
 | `psb.claim.status_change` | implemented |
 | `psb.notification.delivery_recorded` | implemented |
+| `psb.alerts.evaluate` | implemented |
 
 Payloads: `schemas/events.schema.json`. Rules and effects: `SPEC.md`.
