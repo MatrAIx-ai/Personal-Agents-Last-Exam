@@ -130,9 +130,11 @@ const iconButton=(kind,label,onclick,cls='')=>{const b=el('button',{type:'button
 // /previews/<record id>.jpg (gui/public/previews/, built by scripts/build-previews.cjs). Previews are
 // not App state and never come over MCP; they only say what a record looks like, and no write
 // changes a picture. Tiles, covers, pickers and thumbnails show the preview. The viewer shows the
-// image file that fernshelf.items.read returns for the 64 items that carry one (the preview is the
-// same file, so it is shown at once and replaced by the bytes when the read answers), and the
-// preview at its natural size for every other item. An item the reference library does not hold
+// record's viewer picture, /viewer/<record id>.jpg (gui/public/viewer/, the same photograph, long edge
+// 1280 px or the photograph's own size if smaller), fitted to the viewer and never enlarged past its
+// own pixels. For the 64 items that carry an image file the viewer still reads it through
+// fernshelf.items.read (its name is shown in the details, its SHA-256 is kept on the picture); that
+// file is 360 px, the runtime's asset size, so it is not what the viewer draws. An item the reference library does not hold
 // shows the picture of the record its `picture` field names (the photo the event that added it
 // named, or the contribution a saved copy came from); an added item whose event named none shows
 // one of the packaged photographs, chosen from its ID, so no tile is ever an empty box.
@@ -188,11 +190,12 @@ function pump(){while(inFlight<2&&queue.length){const {job,resolve,reject}=queue
 // arrives, and the browser fetches pictures well ahead of the window (lazy loading). Captions are
 // never printed on a tile: they are its accessible name and tooltip.
 const TYPE_ICON=i=>i.state==='trashed'?'trash':i.kind==='video'?'video':i.source==='screenshot'?'screenshot':'photo';
-function picture(box,src,item,{large=false,natural=false,data={}}={}){
+function picture(box,src,item,{large=false,natural=false,viewer=false,data={}}={}){
+ if(viewer&&src.startsWith('/previews/'))src='/viewer/'+src.slice(10);
  const img=el('img',{src,alt:item.caption||titleOf(item),decoding:'async',loading:large?'eager':'lazy',...data});
  img.addEventListener('error',()=>{box.dataset.failed='true';});
  // In the viewer the picture's own box is the fitted photograph (its aspect ratio), centred in the area, as Immich's.
- if(large){box.style.setProperty('--a',String(aspect(item)));img.addEventListener('load',()=>{if(img.naturalWidth&&img.naturalHeight)box.style.setProperty('--a',String(img.naturalWidth/img.naturalHeight));});}
+ if(large){box.style.setProperty('--a',String(aspect(item)));img.addEventListener('load',()=>{if(img.naturalWidth&&img.naturalHeight){box.style.setProperty('--a',String(img.naturalWidth/img.naturalHeight));box.style.setProperty('--nw',img.naturalWidth+'px');box.style.setProperty('--nh',img.naturalHeight+'px');}});}
  box.replaceChildren(img);box.classList.remove('pending','none');box.classList.add('loaded');box.classList.toggle('natural',natural);
  return img;
 }
@@ -201,11 +204,11 @@ function media(item,{large=false,known=true,onImage=null,eager=false}={}){
  const note=item.state==='trashed'?'In the trash':item.backed_up===false?'Waiting to back up':item.kind==='video'?'Video · metadata only':'No image file';
  const hasFile=item.has_file??(item.file?true:!known),reading=large&&hasFile&&item.state!=='trashed'&&item.state!=='purged'&&can(T.read);
  const pid=previewId(item),src=pid?'/previews/'+pid+'.jpg':null;
- if(src)picture(box,src,item,{large:large||eager,natural:large&&!reading});
+ if(src)picture(box,src,item,{large:large||eager,viewer:large});
  else{box.classList.add(reading?'pending':'none');box.append(icon(TYPE_ICON(item)));if(large)box.append(el('small',{},reading?'Loading image…':note));}
  if(reading){
   // The viewer: the image file through items.read on the Agent connection.
-  const show=img=>{picture(box,img.url,item,{large:true,data:{'data-sha256':img.sha256}});onImage?.(img);};
+  const show=img=>{box.dataset.sha256=img.sha256;box.querySelector('img')?.setAttribute('data-sha256',img.sha256);onImage?.(img);};
   const load=()=>(images.has(item.id)?Promise.resolve(images.get(item.id)):later(()=>box.isConnected?look(T.read,{id:item.id}):Promise.resolve(null),true).then(r=>{
    if(!r)return null;
    const bytes=Uint8Array.from(atob(r.file.base64),c=>c.charCodeAt(0)),img={url:URL.createObjectURL(new Blob([bytes],{type:r.file.mime_type})),sha256:r.file.sha256,filename:r.file.filename};
@@ -1474,7 +1477,9 @@ button.on{color:#c2416b;border-color:#f0c6d4;background:#fff5f8}
 .fs-day-head small{font-size:11px;font-weight:400;color:#6b7788;overflow:hidden;text-overflow:ellipsis}
 .fs-day-tiles{display:flex;flex-wrap:wrap;gap:4px}
 .fs-day-tiles::after{content:'';flex:9999 1 0}
-.fs-tile,body[data-app=fernshelf] .record.fs-tile{position:relative;display:block;flex:var(--a,1) 1 calc(var(--a,1) * var(--row));height:var(--row);max-width:100%;min-width:60px;padding:0;border:0;border-radius:0;overflow:hidden;background:#e9edf1}
+/* A tile has its photo's own proportions at the row height wherever it is (a lone tile, a small grid in a card,
+   a dialog or a picker never stretches to the width); only the justified rows of the timeline size tiles otherwise. */
+.fs-tile,body[data-app=fernshelf] .record.fs-tile{position:relative;display:block;flex:0 0 auto;width:calc(var(--a,1) * var(--row));height:var(--row);max-width:100%;padding:0;border:0;border-radius:0;overflow:hidden;background:#e9edf1}
 .fs-days.flat .fs-tile{max-width:calc(var(--a,1) * var(--row) * 1.6)}
 body[data-app=fernshelf] .record.fs-tile[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--accent)}
 .fs-tile:hover .fs-media img,.fs-tile:focus-visible .fs-media img{filter:brightness(.88)}
@@ -1673,8 +1678,10 @@ dialog.fs-viewer::backdrop{background:#000}
 .fs-stage .fs-media.large{position:absolute;inset:0;aspect-ratio:auto;margin:0;border-radius:0;background:#000;color:#8a96a6}
 .fs-stage{container-type:size}
 .fs-stage .fs-media.large{display:flex;align-items:center;justify-content:center}
-.fs-stage .fs-media.large:not(.natural) img{width:min(100cqw,calc(100cqh * var(--a,1)));height:min(100cqh,calc(100cqw / var(--a,1)));max-width:none;max-height:none;flex:none;background:#000}
+.fs-stage .fs-media.large:not(.natural) img{width:min(100cqw,calc(100cqh * var(--a,1)),var(--nw,100cqw));height:min(100cqh,calc(100cqw / var(--a,1)),var(--nh,100cqh));max-width:none;max-height:none;flex:none;background:#000}
 .fs-vtop{position:absolute;left:0;right:0;top:0;height:56px;display:flex;align-items:center;gap:10px;padding:0 10px;color:#fff;z-index:2}
+/* As Immich's viewer: a dark shade behind the top bar, so its title and buttons read on any photo. */
+.fs-vtop::before{content:'';position:absolute;left:0;right:0;top:0;height:110px;background:linear-gradient(rgba(0,0,0,0.65) 0px,rgba(0,0,0,0.6) 56px,rgba(0,0,0,0) 110px);pointer-events:none;z-index:-1}
 .fs-vtitle{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}
 .fs-vbtn{border:0;background:transparent;color:#fff;font-size:22px;width:42px;height:42px;border-radius:50%;padding:0;line-height:1}
 .fs-vbtn:hover{background:#ffffff22}

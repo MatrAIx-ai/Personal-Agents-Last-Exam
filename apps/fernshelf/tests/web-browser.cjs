@@ -51,7 +51,7 @@ const {settle} = require('../scripts/page-settle.cjs');
     // centred), as Immich's image element is, not the whole area with the photo letterboxed inside it.
     const fittedBox = p => viewerOpen(p).locator('.fs-stage .fs-media img').evaluate(async i => { if (!i.complete) await new Promise(r => i.addEventListener('load', r, {once: true}));
       const r = i.getBoundingClientRect(), s = i.closest('.fs-stage').getBoundingClientRect(), want = i.naturalWidth / i.naturalHeight;
-      return {ratio: Math.abs(r.width / r.height - want) < 0.02, fills: i.parentElement.classList.contains('natural') || Math.abs(r.width - s.width) < 2 || Math.abs(r.height - s.height) < 2, centred: Math.abs((r.left + r.right) - (s.left + s.right)) < 3 && Math.abs((r.top + r.bottom) - (s.top + s.bottom)) < 3, w: r.width, h: r.height}; });
+      return {ratio: Math.abs(r.width / r.height - want) < 0.02, fills: i.parentElement.classList.contains('natural') || Math.abs(r.width - i.naturalWidth) < 1 || Math.abs(r.width - s.width) < 2 || Math.abs(r.height - s.height) < 2, centred: Math.abs((r.left + r.right) - (s.left + s.right)) < 3 && Math.abs((r.top + r.bottom) - (s.top + s.bottom)) < 3, w: r.width, h: r.height}; });
     // At phone width the navigation is a drawer opened from the top bar.
     // An album page takes the whole window; its back button returns to the views and their navigation.
     const navIn = async (p, label) => { await closeViewer(p); if (await p.locator('.fs-album-back').isVisible()) { await p.locator('.fs-album-back').click(); await p.locator('#app[aria-busy=false]').waitFor(); }
@@ -107,11 +107,12 @@ const {settle} = require('../scripts/page-settle.cjs');
     check('Page opens from the access link and shows the photo grid; each tile shows its preview (/previews/<id>.jpg)',
       await firstTile.locator('img').getAttribute('src') === '/previews/' + await firstTile.getAttribute('data-record-id') + '.jpg');
     check('Access token removed from the address bar', !page.url().includes('access='));
-    // The viewer shows an item's image file through items.read: the bytes are the catalogued image.
+    // The viewer reads an item's image file through items.read (the bytes are the catalogued image, kept on the
+    // picture) and draws the record's viewer picture, the same photograph at viewer size.
     const catalog = require('../contribution/assets.catalog.json');
     await page.locator('#records [data-record-id="it-2611-0931"]').first().click(); await viewerOpen(page).waitFor();
     const sha = await viewerOpen(page).locator('.fs-stage img[data-sha256]').getAttribute('data-sha256');
-    check('Viewer: the picture of an item with an image file is its bytes from items.read (the catalogued image)', catalog.assets.find(a => a.subjects[0].object_id === 'it-2611-0931').integrity.sha256 === sha);
+    check('Viewer: an item with an image file is read through items.read (the catalogued image) and drawn from its viewer picture', catalog.assets.find(a => a.subjects[0].object_id === 'it-2611-0931').integrity.sha256 === sha && await viewerOpen(page).locator('.fs-stage img').getAttribute('src') === '/viewer/it-2611-0931.jpg');
     await closeViewer();
     // The library views are one column: the grid starts with the newest item and no photo panel sits beside it.
     const photos = (await mcp.call('fernshelf.items.search', {limit: 200})).rows.filter(r => r.state === 'active' && !r.archived);
@@ -815,8 +816,8 @@ const {settle} = require('../scripts/page-settle.cjs');
     for (const [label, viewport, extra] of [['1280 px', {width: 1280, height: 900}, {}], ['390 px', {width: 390, height: 844}, {isMobile: true, hasTouch: true}]]) {
       const pc = await browser.newContext({viewport, ...extra}), v = await pc.newPage(); v.setDefaultTimeout(45000);
       const badPreviews = [];
-      v.on('requestfailed', rq => { if (rq.url().includes('/previews/')) badPreviews.push(rq.url()); });
-      v.on('response', rs => { if (rs.url().includes('/previews/') && rs.status() !== 200) badPreviews.push(rs.status() + ' ' + rs.url()); });
+      v.on('requestfailed', rq => { if (/\/(previews|viewer)\//.test(rq.url())) badPreviews.push(rq.url()); });
+      v.on('response', rs => { if (/\/(previews|viewer)\//.test(rs.url()) && rs.status() !== 200) badPreviews.push(rs.status() + ' ' + rs.url()); });
       v.on('pageerror', e => errors.push(label + ' pictures pageerror: ' + e.message));
       v.on('console', m => { if (m.type() === 'error' && !/status of 400/.test(m.text())) errors.push(label + ' pictures console: ' + m.text()); });
       await v.goto(ph.accessUrl); await v.locator('#app[aria-busy=false]').waitFor(); await v.locator('#records .fs-tile').first().waitFor();
@@ -847,6 +848,10 @@ const {settle} = require('../scripts/page-settle.cjs');
           }
           return out;
         });
+        // Review of 29 December, point 3: every tile on the screen (the timeline's rows, a card's small grid, a
+        // dialog, a picker) has its photo's own proportions; none is stretched into a strip.
+        const shapes = await v.evaluate(() => [...document.querySelectorAll('.fs-tile')].filter(t => t.getBoundingClientRect().width > 0).map(t => { const r = t.getBoundingClientRect(), a = Number(t.style.getPropertyValue('--a')) || 1; return {id: t.dataset.recordId, a, w: r.width, h: r.height}; }).filter(t => Math.abs(t.w / t.h - t.a) > 0.04 * t.a + 2 / t.h));
+        check(label + ' ' + what + ': every tile has its photo\'s proportions (none stretched to the width)', shapes.length === 0, shapes.slice(0, 5));
         if (rows.tiles) check(label + ' ' + what + ': no tile larger than its picture, and no photo narrower than 3:1 alone in a full-width row (' + rows.tiles + ' tiles)', !rows.enlarged.length && !rows.lone.length, rows);
         report.pictures = report.pictures || [];
         report.pictures.push({viewport: label, view: what, tiles: r.tiles, decoded: r.decoded, failed: r.failed + badPreviews.length});
@@ -868,8 +873,64 @@ const {settle} = require('../scripts/page-settle.cjs');
       await v.locator('#records [data-record-id="' + noFile.id + '"]').first().click(); await viewerOpen(v).waitFor(); await v.locator('#app[aria-busy=false]').waitFor();
       await pictures('Viewer (item without an image file)', 'viewer-preview');
       const stageImg = await viewerOpen(v).locator('.fs-stage img').evaluate(n => ({src: n.getAttribute('src'), nw: n.naturalWidth, nh: n.naturalHeight, w: n.getBoundingClientRect().width, h: n.getBoundingClientRect().height}));
-      check(label + ' Viewer: an item without an image file shows its preview, at no more than its natural size', stageImg.src === '/previews/' + noFile.id + '.jpg' && stageImg.w <= stageImg.nw + 0.5 && stageImg.h <= stageImg.nh + 0.5, stageImg);
+      check(label + ' Viewer: an item without an image file shows its viewer picture, at no more than its natural size', stageImg.src === '/viewer/' + noFile.id + '.jpg' && stageImg.w <= stageImg.nw + 0.5 && stageImg.h <= stageImg.nh + 0.5, stageImg);
       await closeViewer(v);
+      // Review of 29 December, point 1: the viewer shows a sharp picture that fills it, for every kind of photo
+      // (with an image file, without one, portrait, panorama, the newest, a member's contribution): the
+      // viewer picture (/viewer/<id>.jpg), fitted to the area, as large as the area allows unless the
+      // photograph itself is smaller (then at its own size, never enlarged), and never less sharp than
+      // 1 picture pixel per screen pixel where the photograph has the pixels.
+      const sample = ['it-2611-0931', 'it-2612-0536', 'it-2612-0541', noFile.id, 'it-2612-0526', 'it-2612-0529', 'it-2610-0369'];
+      for (const id of sample) {
+        const t = v.locator('#records [data-record-id="' + id + '"]').first();
+        await v.evaluate(id => document.querySelector('#records [data-record-id="' + id + '"]')?.scrollIntoView(), id);
+        check(label + ' 1: ' + id + ' is on Photos', await t.count() === 1);
+        await t.click(); await viewerOpen(v).waitFor(); await v.locator('#app[aria-busy=false]').waitFor();
+        for (const info of [true, false]) {
+          const hidden = await viewerOpen(v).evaluate(d => d.classList.contains('no-info'));
+          if (hidden === info) await viewerOpen(v).evaluate(d => d.querySelector('.fs-info-toggle').click());
+          await v.waitForTimeout(150);
+          const m = await viewerOpen(v).locator('.fs-stage img').evaluate(async i => { if (!i.complete) await new Promise(r => i.addEventListener('load', r, {once: true}));
+            const r = i.getBoundingClientRect(), s = i.closest('.fs-stage').getBoundingClientRect(), a = i.naturalWidth / i.naturalHeight, fit = Math.min(s.width, s.height * a);
+            return {src: i.getAttribute('src'), nw: i.naturalWidth, nh: i.naturalHeight, w: r.width, h: r.height, fit, sw: s.width, sh: s.height}; });
+          const want = Math.min(m.fit, m.nw);
+          if (m.sw > 40) check(label + ' 1 (' + id + ', info ' + (info ? 'open' : 'closed') + '): the viewer picture is fitted to the viewer, never enlarged',
+            m.src === '/viewer/' + id + '.jpg' && Math.abs(m.w - want) < 2 && m.w <= m.nw + 0.5 && m.nw >= Math.min(1280, 0.95 * m.fit) || m.src === '/viewer/' + id + '.jpg' && m.nw < 0.95 * m.fit && Math.abs(m.w - m.nw) < 1, m);
+        }
+        await closeViewer(v);
+      }
+      // Point 2: a shade behind the viewer's top bar; on the brightest photographs the bar's title and
+      // buttons have a contrast of at least 4.5:1 to the brightest pixels behind them (measured from the
+      // picture and the shade's own gradient), with the info panel open and closed.
+      for (const id of ['it-2612-0536', 'it-2610-0370', 'it-2612-0537', 'it-2611-0508']) {
+        await v.evaluate(id => document.querySelector('#records [data-record-id="' + id + '"]')?.scrollIntoView(), id);
+        const t = v.locator('#records [data-record-id="' + id + '"]').first(); check(label + ' 2: ' + id + ' is on Photos', await t.count() === 1);
+        await t.click(); await viewerOpen(v).waitFor(); await v.locator('#app[aria-busy=false]').waitFor();
+        for (const info of [true, false]) {
+          const hidden = await viewerOpen(v).evaluate(d => d.classList.contains('no-info'));
+          if (hidden === info) await viewerOpen(v).evaluate(d => d.querySelector('.fs-info-toggle').click());
+          await v.waitForTimeout(150);
+          const c = await viewerOpen(v).evaluate(async d => {
+            const i = d.querySelector('.fs-stage img'); if (!i.complete) await new Promise(r => i.addEventListener('load', r, {once: true}));
+            const bar = d.querySelector('.fs-vtop'), shade = getComputedStyle(bar, '::before'), stops = [...shade.backgroundImage.matchAll(/rgba?\(([^)]*)\)\s*([\d.]+)px/g)].map(m => ({a: Number(m[1].split(',')[3] ?? 1), y: Number(m[2])}));
+            const br = bar.getBoundingClientRect(), alphaAt = y => { y -= br.top; for (let k = 1; k < stops.length; k++) if (y <= stops[k].y) return stops[k - 1].a + (stops[k].a - stops[k - 1].a) * (y - stops[k - 1].y) / (stops[k].y - stops[k - 1].y || 1); return stops.length ? stops.at(-1).a : 0; };
+            const ir = i.getBoundingClientRect(), cv = document.createElement('canvas'); cv.width = ir.width; cv.height = ir.height; const g = cv.getContext('2d'); g.drawImage(i, 0, 0, ir.width, ir.height);
+            const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, out = [];
+            for (const b of [...bar.querySelectorAll('.fs-vbtn, .fs-vtitle')].filter(b => b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility !== 'hidden' && getComputedStyle(b).display !== 'none')) {
+              const r = b.getBoundingClientRect(), x0 = Math.max(r.left, ir.left), x1 = Math.min(r.right, ir.right), y0 = Math.max(r.top, ir.top), y1 = Math.min(r.bottom, ir.bottom);
+              if (x1 - x0 < 2 || y1 - y0 < 2) { out.push({label: b.getAttribute('aria-label') || 'title', over: 'the black stage', ratio: 21}); continue; }
+              const px = g.getImageData(x0 - ir.left, y0 - ir.top, x1 - x0, y1 - y0).data, ls = [];
+              for (let k = 0; k < px.length; k += 4) { const a = alphaAt(y0 + Math.floor(k / 4 / (x1 - x0))); ls.push(0.2126 * lin(px[k] * (1 - a)) + 0.7152 * lin(px[k + 1] * (1 - a)) + 0.0722 * lin(px[k + 2] * (1 - a))); }
+              ls.sort((p, q) => p - q); const L = ls[Math.floor(ls.length * 0.95)], fg = getComputedStyle(b).color.match(/\d+/g).map(Number), Lf = 0.2126 * lin(fg[0]) + 0.7152 * lin(fg[1]) + 0.0722 * lin(fg[2]);
+              out.push({label: b.getAttribute('aria-label') || 'title', ratio: Math.round((Math.max(L, Lf) + 0.05) / (Math.min(L, Lf) + 0.05) * 100) / 100});
+            }
+            return {shade: shade.backgroundImage, stops, out};
+          });
+          check(label + ' 2 (' + id + ', info ' + (info ? 'open' : 'closed') + '): a shade lies behind the viewer\'s top bar and its title and buttons read at 4.5:1 or more on the photo',
+            /linear-gradient/.test(c.shade) && c.out.length > 0 && c.out.every(o => o.ratio >= 4.5), c);
+        }
+        await closeViewer(v);
+      }
       // A stack's strip of versions.
       await v.locator('#records [data-record-id="' + stackCover.id + '"]').first().click(); await viewerOpen(v).waitFor(); await v.locator('#app[aria-busy=false]').waitFor();
       await viewerOpen(v).locator('.fs-strip .fs-strip-thumb').first().waitFor({state: 'attached'});

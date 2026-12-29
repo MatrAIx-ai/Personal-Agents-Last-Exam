@@ -65,11 +65,11 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
     });
 
     await t.test('previews are served from the declared static root gui/public, and nothing else is', async () => {
-      // contribution/gui.json declares gui/public (it holds only previews/) as the page's static root.
+      // contribution/gui.json declares gui/public (it holds only previews/ and viewer/) as the page's static root.
       const web = require('../contribution/gui.json').extensions.find(e => e.namespace === 'pale.web').data;
       assert.equal(web.root, 'gui/public');
       assert.equal(web.public, undefined, 'no second published directory');
-      assert.deepEqual(fs.readdirSync(path.join(pkg, 'gui/public')), ['previews']);
+      assert.deepEqual(fs.readdirSync(path.join(pkg, 'gui/public')).sort(), ['previews', 'viewer']);
       // A preview is a same-origin JPEG, the bytes of the file, with or without the session; an
       // asset-backed preview is the asset file itself.
       for (const [id, file] of [['it-2611-0931', 'gui/public/previews/it-2611-0931.jpg'], ['it-2406-0101', 'gui/public/previews/it-2406-0101.jpg'], ['ct-omar-0004', 'gui/public/previews/ct-omar-0004.jpg']])
@@ -81,6 +81,13 @@ test('Fernshelf page on the shared Web Host (sandbox profile)', async t => {
           assert.deepEqual([...bytes.slice(0, 2)], [0xff, 0xd8], id + ' is a JPEG');
           assert.ok(bytes.equals(fs.readFileSync(path.join(pkg, file))), id + ' is the file in ' + file);
         }
+      // The viewer's pictures are served the same way (review of 29 December, point 1).
+      for (const id of ['it-2611-0931', 'it-2612-0536', 'ct-omar-0004']) {
+        const r = await s.get('/viewer/' + id + '.jpg', {Cookie: s.cookie});
+        assert.equal(r.status, 200, id);
+        assert.match(r.headers.get('content-type'), /^image\/jpeg/);
+        assert.ok(Buffer.from(await r.arrayBuffer()).equals(fs.readFileSync(path.join(pkg, 'gui/public/viewer/' + id + '.jpg'))), id + ' is its viewer picture');
+      }
       assert.ok(fs.readFileSync(path.join(pkg, 'gui/public/previews/it-2611-0931.jpg')).equals(fs.readFileSync(path.join(pkg, 'assets/IMG_20261114_153148.jpg'))), 'the asset-backed preview is the asset file');
       // Paths outside the root, sources, missing previews and query strings are refused.
       for (const p of ['/previews/../../tools.json', '/previews/%2e%2e/%2e%2e/app.json', '/%2e%2e/src/app.js', '/previews/..%2f..%2fsrc%2fapp.js', '/previews/it-0000-0000.jpg',

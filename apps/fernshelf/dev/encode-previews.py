@@ -7,7 +7,9 @@ this crop alone), applies the derivation (none, shiftN = a neighbouring crop for
 burst or a near-duplicate, warmer, mono = black and white, crop = the edited crop, top = the upper
 70 % of the frame, which leaves out spectators close to the camera; ops joined by + apply in order), scales the long
 edge to `long` pixels (never up), and writes a baseline JPEG without metadata at the highest quality
-that stays within `target` bytes (not below quality 16).
+that stays within `target` bytes (not below quality 16); a job with `quality` instead (the viewer's
+pictures) is written progressive at that quality, or lower (not below 50) where needed to stay
+within `target`.
    python3 dev/encode-previews.py JOBS.json
 """
 import io, json, sys
@@ -79,7 +81,15 @@ def main():
         w, h = im.size
         size = (long, max(1, round(long * h / w))) if w >= h else (max(1, round(long * w / h)), long)
         im = im.resize(size, Image.LANCZOS)
-        data = encode(im, j['target'])
+        if 'quality' in j:
+            for q in range(j['quality'], 49, -2):
+                b = io.BytesIO()
+                im.save(b, 'JPEG', quality=q, optimize=True, progressive=True, subsampling=2)
+                data = b.getvalue()
+                if len(data) <= j['target']:
+                    break
+        else:
+            data = encode(im, j['target'])
         with open(j['out'], 'wb') as f:
             f.write(data)
         print(j['out'].rsplit('/', 1)[-1], size[0], size[1], len(data))
