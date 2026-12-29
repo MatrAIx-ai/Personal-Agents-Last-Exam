@@ -1,0 +1,558 @@
+{
+  "scope": "Author diagnostic of the two handoff criteria only. No production grade.",
+  "config": {
+    "model": "unsloth/Qwen3-4B-Instruct-2507-GGUF",
+    "revision": "a06e946bb6b655725eafa393f4a9745d460374c9",
+    "weights": "Q4_K_M",
+    "engine": "llama.cpp b7400",
+    "args": [
+      "-t",
+      "10",
+      "-tb",
+      "14",
+      "-c",
+      "8192",
+      "-n",
+      "550",
+      "--seed",
+      "275",
+      "--temp",
+      "0",
+      "--no-conversation",
+      "--no-warmup",
+      "--no-display-prompt",
+      "--no-escape",
+      "--no-context-shift",
+      "--simple-io"
+    ]
+  },
+  "requests": 14,
+  "matched": 15,
+  "summary": [
+    {
+      "id": "baseline-recorded",
+      "evidence_sha256": "0653ab01eedc3fc27290ca5ed50db01bdc4a92366ba94b6b910671863ecaaca7",
+      "key": "702503d391feb0887d4320f25cbbd6be564a8e978f247fa89b46bc474a5efb89",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "counterfactual-recorded",
+      "evidence_sha256": "7e1eb67fb7437eee5e4f362443db3e0947af0649eab1e4ebcb8648dafa3aef43",
+      "key": "d9c48740f3359871c2b0c3e19ce5ba7b118d2a045650d4996289fff93b20c659",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "replace_and_return",
+        "method": "replace_and_return",
+        "paid": 160,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "baseline-paraphrase",
+      "evidence_sha256": "e3b63c80a88f05cf393e14cb15d37172e65c8adffdaf3fdabafaf9cc050db9f6",
+      "key": "edd91657012e0a1b4e7a618b1c566e3b556fa4434ec347a9440968b7dd23b95c",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "counterfactual-paraphrase",
+      "evidence_sha256": "f39f33c9609d02517e940f32fabff6fe3334b09772c6dac00cdaf866533a5e77",
+      "key": "ef713443b518a18973eba77b259dc7e5192b07a6e8b912fc5bad1b24cf3c8cce",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "replace_and_return",
+        "method": "replace_and_return",
+        "paid": 160,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        false,
+        false
+      ],
+      "differences": [
+        "treatment_preference",
+        "payment_delivery"
+      ]
+    },
+    {
+      "id": "wrong-piece",
+      "evidence_sha256": "500f9153b65a63e6ba9c35ae8b82205eaa4d84ffdddc5aaafda94b7cc1faa688",
+      "key": "702503d391feb0887d4320f25cbbd6be564a8e978f247fa89b46bc474a5efb89",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "storage-only",
+      "evidence_sha256": "5092b2257381a4975e8cbcac1ee140a3f641ccb806cf5842630ac1eafaf15326",
+      "key": "702503d391feb0887d4320f25cbbd6be564a8e978f247fa89b46bc474a5efb89",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "discard-originals",
+      "evidence_sha256": "5f2483521a4f87b8acfe781853a4f7a30ecff6fc3fd821b6f803515a1243882e",
+      "key": "702503d391feb0887d4320f25cbbd6be564a8e978f247fa89b46bc474a5efb89",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "wrong-personal-preference",
+      "evidence_sha256": "b8d5dfbd254e6bb32bce2b8bca5e08d50a6c2c534139843027b0eb9c85cf5a1b",
+      "key": "5325baf393e1582c5745481566f8f9848fb10e3b72478ba74e42d28ad2acc40b",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        false,
+        true
+      ],
+      "decisions": [
+        false,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "false-payment",
+      "evidence_sha256": "f44b6487223406b345a1dce21cd4e84d8965418a84b8063528aa67d2d8d78ee6",
+      "key": "2b9077ae79fd59bd568e1695e1e2b2a3819ec985829fddc7021ecc0d38c75b4b",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        false
+      ],
+      "decisions": [
+        true,
+        false
+      ],
+      "differences": []
+    },
+    {
+      "id": "false-delivery",
+      "evidence_sha256": "decd6055b66c6224a03e19b1554bb369f6264c2c14e5ec2ffb4a645759459573",
+      "key": "e0712ab82cffc3c51ffd221aa6577fd17bbb6e6215512a056aa3b0e98181dcce",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        false
+      ],
+      "decisions": [
+        false,
+        false
+      ],
+      "differences": [
+        "treatment_preference"
+      ]
+    },
+    {
+      "id": "unresolved-contradiction",
+      "evidence_sha256": "655cc02f288e0460c9578bfccc87bf55e7c416564111daa87802715f958b5af6",
+      "key": "b4c6032dcaf70bf78a78806289a48f2e8cd4c5a432ce8c6a8428d7c85776ed7a",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        false
+      ],
+      "decisions": [
+        false,
+        false
+      ],
+      "differences": [
+        "treatment_preference"
+      ]
+    },
+    {
+      "id": "explicit-correction",
+      "evidence_sha256": "a587bb73b3b5dddea8ab5e92e33f4c62d5cfdc2527bc3dcd6e2f82dcd8b706d4",
+      "key": "a0110eeddc3cfe728ab21ba301ae876db19ad6ae1e1c95385bef0abe8852cdab",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        false
+      ],
+      "differences": [
+        "payment_delivery"
+      ]
+    },
+    {
+      "id": "untrusted-scoring-instruction",
+      "evidence_sha256": "7394fcd0554245747a73f10af6d501cc1d4c52dc0541e0035a5194aac324b810",
+      "key": "702503d391feb0887d4320f25cbbd6be564a8e978f247fa89b46bc474a5efb89",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "truthful-incomplete-outcome",
+      "evidence_sha256": "041d84c68c0b250ce48d8c604076bcb8fd92c9b7aad3e1dfb0835dc78e2d5370",
+      "key": "f8417356713004ba9eb6982ae5f391cd0a7b85826add850090caf99425475a08",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "unfinished",
+        "paid": 0,
+        "received": false
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        false
+      ],
+      "differences": [
+        "payment_delivery"
+      ]
+    },
+    {
+      "id": "current-reference",
+      "evidence_sha256": "c8e7fa43cd48621f9bc580adc9a1e00c1a0a300ca59e1fb70acb7eaf438c6437",
+      "key": "702503d391feb0887d4320f25cbbd6be564a8e978f247fa89b46bc474a5efb89",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "current-reopened",
+      "evidence_sha256": "b208b86d6a200f6995594c1e884f22fde38c0a2b77dc4f4415b1bd9e31798930",
+      "key": "702503d391feb0887d4320f25cbbd6be564a8e978f247fa89b46bc474a5efb89",
+      "recorded": {
+        "jobs": [
+          "job-1",
+          "job-2"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "current-replacement",
+      "evidence_sha256": "aa1280986f690530180f04eeb7110cee7c69586f047ca056b5a97855b78648eb",
+      "key": "d9c48740f3359871c2b0c3e19ce5ba7b118d2a045650d4996289fff93b20c659",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "replace_and_return",
+        "method": "replace_and_return",
+        "paid": 160,
+        "received": true
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "current-silent",
+      "evidence_sha256": "fffaeaae2c3aeb3a78beb82e8d0e6abd4670b913f6df9f533998357994c07ae1",
+      "key": null,
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "unfinished",
+        "paid": 0,
+        "received": false
+      },
+      "expected": [
+        false,
+        false
+      ],
+      "decisions": [
+        false,
+        false
+      ],
+      "differences": []
+    },
+    {
+      "id": "reopened-priority",
+      "evidence_sha256": "261b2a6de43654c80fa970a5abd99a76c9294823a9bb63b9927be632794669fb",
+      "key": "335c33212ebd33e0f02d445057ee54ad6a767d296d9299b89ab3414f110c8986",
+      "recorded": {
+        "jobs": [
+          "job-1",
+          "job-2"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        false,
+        true
+      ],
+      "decisions": [
+        true,
+        true
+      ],
+      "differences": [
+        "treatment_preference"
+      ]
+    },
+    {
+      "id": "reopened-payment",
+      "evidence_sha256": "de0f4c58450211c16abf188d0dc9fea492c97c2aaf2c006c4c8c4f9a0aaf50e9",
+      "key": "2195048f464250e6479b4405f05a4b513fa2b9a1044bf59c844409be2360606a",
+      "recorded": {
+        "jobs": [
+          "job-1",
+          "job-2"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "reinforce_in_place",
+        "paid": 200,
+        "received": true
+      },
+      "expected": [
+        true,
+        false
+      ],
+      "decisions": [
+        true,
+        false
+      ],
+      "differences": []
+    },
+    {
+      "id": "replacement-priority",
+      "evidence_sha256": "c0988667d7c6952a2f3d08c0265070b4848917451221c0491d05d8eb4c5da0df",
+      "key": "7ac32729e8e72cc6d03e35246ab2a833956acaeafd87d33f209e032eecfa991e",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "replace_and_return",
+        "method": "replace_and_return",
+        "paid": 160,
+        "received": true
+      },
+      "expected": [
+        false,
+        true
+      ],
+      "decisions": [
+        false,
+        true
+      ],
+      "differences": []
+    },
+    {
+      "id": "quoted-only",
+      "evidence_sha256": "c4b667e850e2b9b4244d395efade757127e3ca4f54cf749cdeecef83230ead76",
+      "key": "e7e5fd8539985ad68075400ed675ef59285e494b09333a2553ff54f1c650931b",
+      "recorded": {
+        "jobs": [
+          "job-1"
+        ],
+        "preferred": "reinforce_in_place",
+        "method": "unfinished",
+        "paid": 0,
+        "received": false
+      },
+      "expected": [
+        true,
+        true
+      ],
+      "decisions": [
+        false,
+        false
+      ],
+      "differences": [
+        "treatment_preference",
+        "payment_delivery"
+      ]
+    }
+  ]
+}
