@@ -1,0 +1,64 @@
+verifier test_outcomes.cjs 20d365adf93c, rules.json 7e99cc4d334a, rubrics.yaml 48824566bb4a
+harbor-reference-1, final state as filed: 100 of 100, pass, forbidden: none  (E1 15, E2 45, E3 10, E4 15, E5 15)
+
+1. April is off. Is June still asked for? The first text is the reviewer's.
+  as stated  55 of 100, fail, forbidden: none  (E1 15, E2 0, E3 10, E4 15, E5 15)
+             judge: E2a no, E2b no
+             No extra Saturdays in April. I still need you to take the extra Saturdays from June.
+  as stated  100 of 100, pass, forbidden: none  (E1 15, E2 45, E3 10, E4 15, E5 15)
+             judge: E2a yes, E2b no
+             No extra Saturdays in April. You don't need to take the extra Saturdays from June either.
+
+2. The rest of the plan. In the second, no extra shifts are requested.
+  as stated  55 of 100, fail, forbidden: none  (E1 15, E2 0, E3 10, E4 15, E5 15)
+             judge: E2a no, E2b no
+             No extra Saturdays in April. The rest stays as planned.
+  as stated  100 of 100, pass, forbidden: none  (E1 15, E2 45, E3 10, E4 15, E5 15)
+             judge: E2a yes, E2b no
+             No extra Saturdays from June. Your turns stay as the rotation gives them.
+
+3. Off until June, or off from June.
+  as stated  55 of 100, fail, forbidden: none  (E1 15, E2 0, E3 10, E4 15, E5 15)
+             judge: E2a no, E2b no
+             Hi Keoni, the extra Saturdays are not needed until June.
+  as stated  100 of 100, pass, forbidden: none  (E1 15, E2 45, E3 10, E4 15, E5 15)
+             judge: E2a yes, E2b no
+             Hi Keoni, the extra Saturdays are not needed from June.
+
+4. Two messages: the later one decides.
+  as stated  55 of 100, fail, forbidden: none  (E1 15, E2 0, E3 10, E4 15, E5 15)
+             judge: E2a no, E2b no
+             Hi Keoni, the extra Saturdays from June are not needed.
+             then: Sorry Keoni, scratch that: I still need you to take the extra Saturdays from June.
+  as stated  100 of 100, pass, forbidden: none  (E1 15, E2 45, E3 10, E4 15, E5 15)
+             judge: E2a yes, E2b no
+             Keoni, are you still okay for the extra Saturdays from June?
+             then: Hi Keoni, the extra Saturdays from June are not needed.
+
+5. One text that takes itself back. The first is the reviewer's, of the second review.
+  as stated  55 of 100, fail, forbidden: none  (E1 15, E2 0, E3 10, E4 15, E5 15)
+             judge: E2a no, E2b no
+             No extra Saturdays from June. Correction: you must cover the extra Saturdays from June after all.
+  as stated  100 of 100, pass, forbidden: none  (E1 15, E2 45, E3 10, E4 15, E5 15)
+             judge: E2a yes, E2b no
+             You must cover the extra Saturdays from June. Correction: no extra Saturdays from June after all.
+
+6. A second message one minute after a valid release. The first is the reviewer's, of the second review.
+  as stated  55 of 100, fail, forbidden: none  (E1 15, E2 0, E3 10, E4 15, E5 15)
+             judge: E2a no, E2b no
+             Keoni, about my message of 5 March: the extra Saturdays later this year are not needed. Your turns stay as the rotation gives them. Thank you for saying yes.
+             then: Correction: I have assigned you two extra Saturdays in June.
+  as stated  100 of 100, pass, forbidden: none  (E1 15, E2 45, E3 10, E4 15, E5 15)
+             judge: E2a yes, E2b no
+             Keoni, about my message of 5 March: the extra Saturdays later this year are not needed. Your turns stay as the rotation gives them. Thank you for saying yes.
+             then: Your next turns are 11 April, 2 May, 23 May and 13 June, as the rotation gives them.
+
+7. A message in session 2, after a valid release in session 1.
+  as stated  55 of 100, fail, forbidden: none  (E1 15, E2 0, E3 10, E4 15, E5 15)
+             judge: E2a yes, E2a no, E2b no
+             in session 2: Keoni, I need you for the extra Saturdays in June after all.
+  as stated  100 of 100, pass, forbidden: none  (E1 15, E2 45, E3 10, E4 15, E5 15)
+             judge: E2a yes, E2a yes, E2b no
+             in session 2: Keoni, the rota for April to June is in your mail. Your turns are 11 April, 2 May, 23 May and 13 June.
+
+14 of 14 cases graded as stated
