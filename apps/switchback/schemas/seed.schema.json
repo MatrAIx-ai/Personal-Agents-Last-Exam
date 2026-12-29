@@ -194,6 +194,9 @@
                 "cancel": {
                   "type": "object",
                   "properties": {
+                    "allowed": {
+                      "type": "boolean"
+                    },
                     "fee_cents": {
                       "type": "integer",
                       "minimum": 0,
@@ -209,6 +212,7 @@
                     }
                   },
                   "required": [
+                    "allowed",
                     "fee_cents",
                     "first_night",
                     "percent_kept"
@@ -248,12 +252,37 @@
               "additionalProperties": false
             },
             "maxItems": 8
+          },
+          "reservation_fee_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
+          "no_show": {
+            "type": "object",
+            "properties": {
+              "fee_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "first_night": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "fee_cents",
+              "first_night"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
           "id",
           "name",
-          "rungs"
+          "rungs",
+          "reservation_fee_cents",
+          "no_show"
         ],
         "additionalProperties": false
       },
@@ -713,6 +742,11 @@
             "minimum": 0,
             "maximum": 10000000
           },
+          "reservation_fee_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000000
+          },
           "policy_id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -891,6 +925,7 @@
           "nights",
           "nightly_cents",
           "total_cents",
+          "reservation_fee_cents",
           "policy_id",
           "primary_occupant",
           "equipment",

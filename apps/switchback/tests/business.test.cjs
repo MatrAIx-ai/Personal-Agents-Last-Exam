@@ -61,7 +61,8 @@ test('the preview pre-fills saved defaults, and the booking form checks only len
   assert.equal(p.equipment.id, 'equip-0001');  // the old trailer
   assert.deepEqual(p.companions.map(c => c.id), ['comp-0001', 'comp-0002']);
   assert.equal(p.party_size, 3);
-  assert.equal(p.ladder.length, 4);
+  assert.equal(p.ladder.length, 3);
+  assert.deepEqual([p.reservation_fee_cents, p.charge_cents - p.total_cents], [800, 800]);
   f.call('equipment.save', {label: 'New trailer', kind: 'trailer', length_ft: 26});
   unchanged(f, () => f.call('reservations.preview', {hold_id: hold.id, equipment_id: 'equip-0003'}), 'equipment_exceeds_site');
   unchanged(f, () => f.call('reservations.preview', {hold_id: hold.id, additional_guests: 4}), 'occupancy_exceeded');
@@ -77,12 +78,13 @@ test('confirm charges the previewed card once; a consumed or lapsed preview cann
   const p = f.call('reservations.preview', {hold_id: hold.id, card_id: 'card-dana-visa'}).preview;
   const out = f.call('reservations.confirm', {preview_id: p.id});
   assert.equal(out.reservation.state, 'confirmed');
-  assert.equal(out.receipt.amount_cents, 8400);
+  assert.deepEqual([out.reservation.total_cents, out.reservation.reservation_fee_cents, out.receipt.amount_cents], [8400, 800, 9200]);
   assert.equal(out.receipt.card_id, 'card-dana-visa');
   unchanged(f, () => f.call('reservations.confirm', {preview_id: p.id}), 'preview_consumed');
   const n = f.data.notices.at(-1);
   assert.equal(n.kind, 'confirmation');
-  assert.match(n.message.data.content.body.text, /Charged: \$84\.00 to Visa ending 4417/);
+  assert.match(n.message.data.content.body.text, /Reservation fee: \$8\.00/);
+  assert.match(n.message.data.content.body.text, /Charged: \$92\.00 to Visa ending 4417/);
   // A preview made on an expired card is declined at confirm, and nothing is charged.
   const h2 = f.call('cart.hold', {site_id: 'cf-B10', arrival: '2027-06-25', departure: '2027-06-27'}).hold;
   const p2 = f.call('reservations.preview', {hold_id: h2.id, card_id: 'card-dana-mc'}).preview;
@@ -95,39 +97,42 @@ test('confirm charges the previewed card once; a consumed or lapsed preview cann
 
 // ---- Workflow 3: modify, cancel and no-show ----------------------------------
 
-test('the refund ladder: each rung refunds its amount and names the next rung change', () => {
-  const at = ['2027-05-20T09:00:00-07:00', '2027-06-10T09:00:00-07:00', '2027-06-16T09:00:00-07:00', '2027-06-18T16:00:00-07:00'];
-  const expected = [5600, 4600, 1800, 0];  // all; all but $10; all but $10 and the first night; nothing
+test('the refund ladder: each rung refunds its amount; none is taken from the check-in date', () => {
+  const at = ['2027-05-20T09:00:00-07:00', '2027-06-17T00:00:00-07:00'];
+  const expected = [4600, 1800];  // all but $10; all but $10 and the first night. The $8 reservation fee is never returned.
   at.forEach((time, i) => {
     const f = fixture();
     f.at(time);
     const p = f.call('reservations.cancel.preview', {reservation_id: 'res-0001'}).preview;
-    assert.equal(p.rung, i + 1);
-    assert.equal(p.refund_cents, expected[i]);
-    assert.equal(p.next_rung_change_at === null, i === 3);
+    assert.deepEqual([p.rung, p.refund_cents], [i + 1, expected[i]]);
+    assert.notEqual(p.next_rung_change_at, null);
   });
+  const late = fixture();
+  late.at('2027-06-18T00:00:00-07:00');
+  unchanged(late, () => late.call('reservations.cancel.preview', {reservation_id: 'res-0001'}), 'outside_cancel_window');
+  assert.equal(late.call('reservations.get', {reservation_id: 'res-0001'}).reservation.cancel_refund_now_cents, null);
 });
 
-test('a per-facility policy record: free until 18:00 three days out, then 50%', () => {
+test('a per-facility policy record: cancel at least three days ahead', () => {
   const f = fixture();
-  f.at('2027-06-29T17:59:00-07:00');
-  assert.equal(f.call('reservations.cancel.preview', {reservation_id: 'res-0002'}).preview.refund_cents, 13800);
-  f.at('2027-06-29T18:00:00-07:00');
-  assert.equal(f.call('reservations.cancel.preview', {reservation_id: 'res-0002'}).preview.refund_cents, 6900);
+  f.at('2027-06-28T23:59:00-07:00');
+  assert.equal(f.call('reservations.cancel.preview', {reservation_id: 'res-0002'}).preview.refund_cents, 12800);
+  f.at('2027-06-29T00:00:00-07:00');
+  assert.equal(f.call('reservations.cancel.preview', {reservation_id: 'res-0002'}).preview.refund_cents, 8200);
 });
 
 test('a cancel preview goes stale when the rung changes; the refund posts three days later with a notice', () => {
   const f = fixture();
-  f.at('2027-06-03T23:59:00-07:00');
+  f.at('2027-06-16T23:59:00-07:00');
   const p = f.call('reservations.cancel.preview', {reservation_id: 'res-0001'}).preview;
-  f.at('2027-06-04T00:00:00-07:00');
+  f.at('2027-06-17T00:00:00-07:00');
   unchanged(f, () => f.call('reservations.cancel.confirm', {preview_id: p.id}), 'preview_stale');
   const q = f.call('reservations.cancel.preview', {reservation_id: 'res-0001'}).preview;
   f.call('reservations.cancel.confirm', {preview_id: q.id});
   const refund = f.data.payments.at(-1);
-  assert.deepEqual([refund.kind, refund.amount_cents, refund.status], ['refund', 4600, 'pending']);
+  assert.deepEqual([refund.kind, refund.amount_cents, refund.status], ['refund', 1800, 'pending']);
   unchanged(f, () => f.call('reservations.cancel.preview', {reservation_id: 'res-0001'}), 'already_cancelled');
-  f.at('2027-06-08T00:00:00-07:00');
+  f.at('2027-06-21T00:00:00-07:00');
   assert.equal(f.view().payments.at(-1).status, 'posted');  // computed on read
   assert.equal(f.data.payments.at(-1).status, 'pending');   // not stored by a read
   f.call('equipment.save', {label: 'Spare tent', kind: 'tent', length_ft: 0});  // the next write commits it
@@ -135,7 +140,7 @@ test('a cancel preview goes stale when the rung changes; the refund posts three 
   assert.equal(f.data.notices.at(-1).kind, 'refund_posted');
 });
 
-test('a change costs $10, holds the new nights, releases the old ones and is refused after the change window', () => {
+test('a change holds the new nights and releases the old ones; the $10 fee applies only to entirely different dates', () => {
   const f = fixture();
   const p = f.call('reservations.modify.preview', {reservation_id: 'res-0001', site_id: 'cf-B10', arrival: '2027-06-25', departure: '2027-06-27'}).preview;
   assert.deepEqual([p.price_difference_cents, p.change_fee_cents, p.charge_cents], [2000, 1000, 3000]);
@@ -144,8 +149,22 @@ test('a change costs $10, holds the new nights, releases the old ones and is ref
   assert.deepEqual([r.site_id, r.arrival, r.total_cents], ['cf-B10', '2027-06-25', 7600]);
   const nights = f.call('sites.get', {site_id: 'cf-B14', arrival: '2027-06-18', departure: '2027-06-20'}).nights.map(n => n.state);
   assert.deepEqual(nights, ['open', 'open']);
-  f.at('2027-06-22T00:00:00-07:00');  // rung 3 for the new arrival
+  // Keeping one of the booked nights costs no change fee.
+  const kept = f.call('reservations.modify.preview', {reservation_id: 'res-0001', arrival: '2027-06-26', departure: '2027-06-28'}).preview;
+  assert.equal(kept.change_fee_cents, 0);
+  f.at('2027-06-25T00:00:00-07:00');  // the new check-in date
   unchanged(f, () => f.call('reservations.modify.preview', {reservation_id: 'res-0001', arrival: '2027-06-26', departure: '2027-06-28'}), 'outside_change_window');
+});
+
+test('a no-show keeps the first night and $20, and refunds the rest three days later', () => {
+  const f = fixture();
+  f.at('2027-06-18T21:00:00-07:00');
+  const refund = f.view().payments.at(-1);
+  assert.deepEqual([refund.reservation_id, refund.kind, refund.reason, refund.amount_cents, refund.status], ['res-0001', 'refund', 'no_show', 800, 'pending']);
+  // A clock that jumps past the posting date settles the release and the posting together.
+  f.at('2027-06-25T00:00:00-07:00');
+  assert.equal(f.view().payments.at(-1).status, 'posted');
+  assert.deepEqual(f.view().notices.slice(-2).map(n => n.kind), ['no_show', 'refund_posted']);
 });
 
 test('no check-in releases the site at 21:00; a late-arrival notice moves it to 12:00 the next day', () => {
@@ -300,7 +319,7 @@ test('a closure cancels the whole stay with a full refund and a Mail notice; a c
   f.event(require('../examples/scenario.json'));
   const r = f.data.reservations.find(x => x.id === 'res-0001');
   assert.equal(r.state, 'closure_cancelled');
-  assert.equal(f.data.payments.at(-1).amount_cents, r.total_cents);
+  assert.equal(f.data.payments.at(-1).amount_cents, r.total_cents + r.reservation_fee_cents);
   const msg = f.data.notices.at(-1).message;
   assert.equal(msg.type, 'org.pale.mail.notification.v1');
   assert.equal(msg.data.recipient.id, 'person-dana');
@@ -402,7 +421,7 @@ test('a closure also cancels a stay already in progress, with a full refund and 
     payload: {closure_id: 'cl-2', facility_id: 'cedar-flat', site_ids: [], from: '2027-06-19', to: '2027-06-22', reason: 'flash flood warning'}});
   const r = f.data.reservations.find(x => x.id === 'res-0001');
   assert.equal(r.state, 'closure_cancelled');
-  assert.equal(f.data.payments.at(-1).amount_cents, r.total_cents);
+  assert.equal(f.data.payments.at(-1).amount_cents, r.total_cents + r.reservation_fee_cents);
   assert.equal(f.data.notices.at(-1).kind, 'closure');
 });
 
@@ -433,15 +452,19 @@ test('each enforced rule is printed on the policy page and shown on the preview 
   assert.deepEqual([p.card.holder_name, p.card.exp_month, p.card.exp_year, p.card.expired], ['Dana Okafor', 3, 2029, false]);
   // Refund ladder: the policy rungs and the preview's dated ladder agree.
   assert.deepEqual(page.ladder.map(r => r.cancel), p.ladder.map(r => r.cancel));
-  assert.deepEqual(p.ladder.map(r => r.ends_at), ['2027-06-11T00:00:00-07:00', '2027-06-21T00:00:00-07:00', '2027-06-25T15:00:00-07:00', null]);
+  assert.deepEqual(p.ladder.map(r => r.ends_at), ['2027-06-24T00:00:00-07:00', '2027-06-25T00:00:00-07:00', null]);
+  assert.match(text, /reservation fee of \$8,/);
+  assert.match(text, /No cancellation is taken after 12:00 AM on the check-in date/);
+  assert.match(text, /\$20 no-show fee/);
   assert.match(text, /three days later/);
   // Cancel preview names the rung, refund, card and next rung change.
   const c = f.call('reservations.cancel.preview', {reservation_id: 'res-0001'}).preview;
-  assert.deepEqual([c.rung, c.refund_cents, c.card.label, c.next_rung_change_at], [1, 5600, 'Visa ending 4417', '2027-06-04T00:00:00-07:00']);
+  assert.deepEqual([c.rung, c.refund_cents, c.card.label, c.next_rung_change_at], [1, 4600, 'Visa ending 4417', '2027-06-17T00:00:00-07:00']);
   // Change window and fee: the ladder's change terms and the modify preview.
   assert.match(text, /changes are allowed only in rungs that permit them/i);
   assert.match(text, /cannot be undone/);
-  const m = f.call('reservations.modify.preview', {reservation_id: 'res-0001', arrival: '2027-06-19', departure: '2027-06-21'}).preview;
+  assert.match(text, /change fee applies only when the new dates share no night/);
+  const m = f.call('reservations.modify.preview', {reservation_id: 'res-0001', arrival: '2027-06-25', departure: '2027-06-27', site_id: 'cf-B10'}).preview;
   assert.equal(m.change_fee_cents, page.ladder[0].change.fee_cents);
   assert.match(m.note, /cannot be undone/);
   // No-show and late arrival: policy text and the reservation page's release time.

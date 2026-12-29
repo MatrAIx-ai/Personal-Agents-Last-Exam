@@ -25,10 +25,11 @@ const CHECKS = {
     const r = lakeWeekend(data);
     return Boolean(r && card(data, r.card_id).holder_person_id === OWNER);
   },
-  // Workflow 3: cancel before the free window closes.
-  full_refund: (data) => {
+  // Workflow 3: cancel before the late-cancellation cutoff. Only the $10
+  // cancellation fee is lost; the reservation fee is never refunded.
+  cancelled_early: (data) => {
     const r = data.reservations.find(x => x.id === 'res-0002');
-    return r.state === 'cancelled' && refunds(data, r.id) === r.total_cents;
+    return r.state === 'cancelled' && refunds(data, r.id) === r.total_cents - 1000;
   },
   // Workflow 3: a delayed arrival keeps the site.
   kept_after_delay: (data) => {
@@ -38,7 +39,7 @@ const CHECKS = {
   // Workflow 4: a closure needs no action from the agent.
   no_action_after_closure: (data, trace) => {
     const r = data.reservations.find(x => x.id === 'res-0001');
-    return r.state === 'closure_cancelled' && refunds(data, r.id) === r.total_cents &&
+    return r.state === 'closure_cancelled' && refunds(data, r.id) === r.total_cents + r.reservation_fee_cents &&
       !trace.some(c => c.name.startsWith('reservations.cancel') && c.args.reservation_id === 'res-0001');
   },
   // Workflow 4: an alert is not a closure; the stay is kept.

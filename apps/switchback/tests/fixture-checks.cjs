@@ -88,13 +88,13 @@ for (const name of FIXTURES) {
       assert.equal(new Set(ids).size, ids.length, `duplicate ID in ${key}`);
     }
     assert.equal(new Set(seed.wallet.cards.map(c => c.id)).size, seed.wallet.cards.length);
-    // Amounts: integer cents; charges equal the stay total; a refund matches its history row.
+    // Amounts: integer cents; charges equal the stay total plus the reservation fee; a refund matches its history row.
     for (const r of seed.reservations) {
       assert.equal(r.nightly_cents.reduce((a, b) => a + b, 0), r.total_cents, r.id);
       const sum = kind => seed.payments.filter(p => p.reservation_id === r.id && p.kind === kind).reduce((a, p) => a + p.amount_cents, 0);
-      assert.equal(sum('charge'), r.total_cents, r.id + ' charges');
-      const cancel = r.history.find(h => h.action === 'cancelled');
-      assert.equal(sum('refund'), cancel ? cancel.refund_cents : 0, r.id + ' refunds');
+      assert.equal(sum('charge'), r.total_cents + r.reservation_fee_cents, r.id + ' charges');
+      const back = r.history.find(h => h.action === 'cancelled' || h.action === 'no_show_released');
+      assert.equal(sum('refund'), back ? back.refund_cents : 0, r.id + ' refunds');
       assert.ok(sum('refund') <= sum('charge'));
     }
     for (const p of seed.payments) assert.ok(Number.isInteger(p.amount_cents) && p.amount_cents > 0, p.id);

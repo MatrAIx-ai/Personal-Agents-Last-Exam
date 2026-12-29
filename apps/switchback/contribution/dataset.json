@@ -10,7 +10,7 @@
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Synthetic records written by fixtures/generate.cjs from a fixed seed: fixtures/minimal.json, the manifest seed (3 facilities, 12 sites, 27 reservations from 2025-01-02, 31 payments). The $10 change fee is modelled on the reference's rules page; the 15-minute hold, release schedule, refund ladders, cutoffs and alert effects are Switchback's own. Its clock (2027-05-20) lies after the coverage window, so it is the full-window source.",
+      "description": "Synthetic records written by fixtures/generate.cjs from a fixed seed: fixtures/minimal.json, the manifest seed (3 facilities, 12 sites, 27 reservations from 2025-01-02, 31 payments). The reservation fee, cancellation, late-cancellation, change and no-show terms follow the reference's rules page (source recgov-rules); the 15-minute hold, release schedule, 21:00 release and alert effects are Switchback's own. Its clock (2027-05-20) lies after the coverage window, so it is the full-window source.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -204,13 +204,13 @@
     {
       "source_id": "recgov-rules",
       "kind": "collected",
-      "description": "Recreation.gov Reservation Rules and Policies page, read for one modelled rule: a $10 change fee for switching to dates entirely outside the original reservation. No text, data or assets were copied.",
+      "description": "Recreation.gov Rules and Reservation Policies page, read for the charges: reservation service fee, cancellation and late-cancellation terms, change fee and no-show fee. Only these facts are used; no text or assets were copied.",
       "uri": "https://www.recreation.gov/rules-reservation-policies",
       "license": "Rule reference only; nothing redistributed",
       "usage": "permitted",
       "collection": {
         "method": "Read the public page in a browser-equivalent client",
-        "collected_at": "2026-11-24T06:29:30Z"
+        "collected_at": "2026-12-29T06:00:00Z"
       },
       "generation": null
     }
@@ -218,9 +218,9 @@
   "transformations": [
     "Real catalogue: scripts/extract-real-data.cjs reads the RIDB full export and the hand-transcribed facts of the agency pages (both outside the repository) and writes fixtures/real/extract.json. Kept as published: site attributes (electric hookup as its highest amperage, maximum vehicle length, accessibility, hike-in distance, maximum people, pets), fees by site type, season and reservation-season dates, cancellation terms, alert dates and terms, campground, recreation area, loop and site names, coordinates, RIDB facility IDs and listing links. Changed: descriptions and alert text written in our own words. Added: invented ratings and review counts. No person named. Record IDs are the App's own. Sites for more than 50 people, management and host sites are left out; at the three lake campgrounds only the odd-numbered sites, the reservable ones, are kept.",
     "Labels: fixtures/provenance/<fixture>.json marks each facility, site, policy, closure and alert real, mixed or synthetic with its source IDs; mixed records carry a note saying what was inferred or set (vague season wording read as dates, a 2027 opening assumed, an alert end between two snapshots, a few sites set to \"pets not allowed\" or unknown so the proposal's filters have something to exclude).",
-    "Account records are synthetic and consistent with the real catalogue: stays only on open nights at sites that fit the saved trailer, priced at the real nightly fee; cancellations keep the real $10 service fee.",
+    "Account records are synthetic and consistent with the real catalogue: stays only on open nights at sites that fit the saved trailer, priced at the real nightly fee; cancellations keep the real $10 cancellation fee and the $8 reservation fee, and no-shows keep the first night and $20.",
     "Fixed UTC offsets per facility, the one in force at the fixture clock (-06:00 or -07:00); amounts in cents; IDs stable across resets. Each real site keeps the ID its position had in the earlier catalogue.",
-    "Rule modelled on the reference (source recgov-rules, accessed 2026-11-24T06:29:30Z): $10 change fee for a date or site change. In the larger fixtures the policy records carry the published terms instead of the proposal's ladder.",
+    "Charges follow the reference's published rules (source recgov-rules, accessed 2026-12-29T06:00:00Z): an $8 reservation fee that is not refunded, a $10 cancellation fee, the first night also kept from the day before arrival, no cancellation from the check-in date, a $10 change fee only for entirely different dates and a $20 no-show fee with the first night. They replace the proposal's ladder in every fixture.",
     "Switchback-defined rules: the 15-minute cart hold, the 180-day 07:00 release (the sources also book six months ahead), the 21:00 no-show release and 12:00 late-arrival release, the three-day refund posting, alert effects on stays and on the electric filter, and closures cancelling whole stays.",
     "Seeded history starts on or after 2025-01-01; task clocks and scenario events are on or after 2026-01-01 (maintainer date rule, enforced by a test).",
     "Each fixture has a default scenario schedule of 30-50 events in fixtures/schedules/. Claim instants were drawn once from OS entropy (crypto.randomInt) into fixtures/evaluator/*.claim-times.json and are never regenerated; no tool or page reads either directory. With the real seasons, 16 of 24 high-country claims and 8 of 24 desert-rivers claims keep their earlier site and nights; the others keep their ID and instant and move to open nights after it.",

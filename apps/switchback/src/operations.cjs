@@ -180,7 +180,9 @@ const WRITES = {
     const nightly = R.price(s, h.nights);
     const draft = {facility_id: f.id, site_id: s.id, arrival: h.arrival, departure: h.departure,
       nights: h.nights, nightly_cents: nightly, total_cents: nightly.reduce((a, b) => a + b, 0), policy_id: f.policy_id};
-    const p = previewRecord(ctx, data, {kind: 'book', hold_id: h.id, ...draft, ...who, card_id: c.id}, h.expires_at);
+    const fee = R.policy(data, f.policy_id).reservation_fee_cents;
+    const p = previewRecord(ctx, data, {kind: 'book', hold_id: h.id, ...draft, ...who, card_id: c.id,
+      reservation_fee_cents: fee, charge_cents: draft.total_cents + fee}, h.expires_at);
     return {preview: {...copy(p), card: V.cardView(data, c, now), ladder: V.ladder(data, draft)}};
   },
   'reservations.confirm'(ctx, data, args, now) {
@@ -193,7 +195,7 @@ const WRITES = {
     if (R.cardExpired(c, now)) fail('payment_declined', `${R.cardLabel(c)} is expired.`);
     const r = {id: nextId(data.reservations, 'res'), facility_id: p.facility_id, site_id: p.site_id,
       arrival: p.arrival, departure: p.departure, nights: p.nights, nightly_cents: p.nightly_cents,
-      total_cents: p.total_cents, policy_id: p.policy_id, primary_occupant: p.primary_occupant,
+      total_cents: p.total_cents, reservation_fee_cents: p.reservation_fee_cents, policy_id: p.policy_id, primary_occupant: p.primary_occupant,
       equipment: p.equipment, companions: p.companions, party_size: p.party_size, pets: p.pets,
       card_id: c.id, state: 'confirmed', late_arrival: false,
       created_at: ctx.virtual_now, updated_at: ctx.virtual_now, history: []};
@@ -201,14 +203,15 @@ const WRITES = {
     data.reservations.push(r);
     h.status = 'converted';
     p.consumed_at = ctx.virtual_now;
-    const pay = charge(ctx, data, {reservation_id: r.id, card_id: c.id, amount_cents: r.total_cents, reason: 'booking'});
+    const pay = charge(ctx, data, {reservation_id: r.id, card_id: c.id, amount_cents: p.charge_cents, reason: 'booking'});
     const f = R.facility(data, r.facility_id);
     notify(ctx, data, {kind: 'confirmation', object_type: 'reservation', object_id: r.id,
       title: `Confirmed: ${f.name}, ${atSite(s)}, ${stay(r.arrival, r.departure)} (reservation number ${ref(r.id)})`,
       fields: [['Reservation number', ref(r.id)], ['Campground', f.name], ['Site', siteName(s)],
         ['Stay', stay(r.arrival, r.departure)], ['Primary occupant', r.primary_occupant.display_name],
         ['Party', r.party_size], ['Equipment', r.equipment ? `${r.equipment.label}, ${r.equipment.length_ft} ft` : 'none'],
-        ['Charged', `${money(r.total_cents)} to ${R.cardLabel(c)}`]]});
+        ['Use fee', money(r.total_cents)], ['Reservation fee', money(r.reservation_fee_cents)],
+        ['Charged', `${money(p.charge_cents)} to ${R.cardLabel(c)}`]]});
     return {reservation: V.reservationView(data, r, now), receipt: copy(pay)};
   },
   'reservations.late_arrival'(ctx, data, args, now) {
@@ -228,11 +231,11 @@ const WRITES = {
   'reservations.modify.preview'(ctx, data, args, now) {
     const r = R.reservation(data, args.reservation_id);
     ensureLive(data, r, now);
-    const rung = R.currentRung(data, r, now), fee = R.changeFee(r, rung.rung);
-    if (fee === null) fail('outside_change_window', 'Changes are not allowed in the current refund rung.');
+    const rung = R.currentRung(data, r, now);
+    if (!rung.rung.change.allowed) fail('outside_change_window', 'Changes are not allowed in the current refund rung.');
     const s = R.site(data, args.site_id || r.site_id);
     if (s.facility_id !== r.facility_id) fail('different_facility', 'A change stays within the same facility; cancel and book again instead.');
-    const dates = nightList(args.arrival, args.departure);
+    const dates = nightList(args.arrival, args.departure), fee = R.changeFee(r, rung.rung, dates);
     // A new change preview supersedes this reservation's earlier ones: their
     // holds are released, so previewing again does not collide with them.
     for (const h of data.holds) if (h.purpose === 'modify' && h.reservation_id === r.id && R.holdActive(h, now)) h.status = 'released';
@@ -276,9 +279,10 @@ const WRITES = {
     const r = R.reservation(data, args.reservation_id);
     ensureLive(data, r, now, {cancel: true});
     const rung = R.currentRung(data, r, now), refund = R.cancelRefund(r, rung.rung);
+    if (refund === null) fail('outside_cancel_window', 'Cancellations close at 12:00 AM on the check-in date. Only campground staff can change or cancel this stay now.');
     const expires = Math.min(now + R.HOLD_MINUTES * MINUTE, rung.ends_at === null ? Infinity : rung.ends_at);
     const p = previewRecord(ctx, data, {kind: 'cancel', reservation_id: r.id, rung: rung.index + 1,
-      refund_cents: refund, card_id: r.card_id, next_rung_change_at: R.nextRungChange(data, r, now)}, iso(expires, offsetFor(data, r.id)));
+      refund_cents: refund, reservation_fee_cents: r.reservation_fee_cents, card_id: r.card_id, next_rung_change_at: R.nextRungChange(data, r, now)}, iso(expires, offsetFor(data, r.id)));
     return {preview: {...copy(p), card: V.cardView(data, card(data, r.card_id), now)}};
   },
   'reservations.cancel.confirm'(ctx, data, args, now) {
@@ -295,6 +299,7 @@ const WRITES = {
       title: `Cancelled: reservation number ${ref(r.id)}, refund ${money(p.refund_cents)}`,
       fields: [['Reservation number', ref(r.id)], ['Stay', stay(r.arrival, r.departure)], ['Refund period', p.rung],
         ['Refund', `${money(p.refund_cents)} to ${R.cardLabel(c)}`],
+        ['Reservation fee', `${money(r.reservation_fee_cents)}, not refunded`],
         ['Refund posts', p.refund_cents > 0 ? day(iso(now + R.REFUND_DELAY_DAYS * DAY, offsetFor(data, r.id))) : 'no refund']]});
     return {reservation: V.reservationView(data, r, now)};
   },

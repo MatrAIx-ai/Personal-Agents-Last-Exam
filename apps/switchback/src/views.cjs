@@ -4,6 +4,8 @@ const R = require('./rules.cjs');
 const {at, iso, nights: nightList} = require('./clock.cjs');
 
 const copy = value => structuredClone(value);
+// Whole dollars print without cents, as the reference's rules do.
+const dollars = cents => `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
 
 function siteSummary(data, s, now) {
   return {
@@ -79,14 +81,16 @@ function policyText(data, f) {
   const p = R.policy(data, f.policy_id);
   return {
     facility_id: f.id, policy_id: p.id, name: p.name,
+    reservation_fee_cents: p.reservation_fee_cents, no_show: copy(p.no_show),
     rules: [
       `Nights are released ${R.RELEASE_DAYS} days ahead at ${R.RELEASE_TIME} facility time (UTC${f.utc_offset}).`,
       `A cart hold lasts ${R.HOLD_MINUTES} minutes; a preview is void once its hold expires or a refund rung changes.`,
       'The booking form checks only equipment length, party size and pets. Other site attributes are listed on the site page; attribute filters are off by default and an unknown attribute never matches a filter.',
-      'Without check-in, the site is released at 21:00 on arrival day, or 12:00 the next day after a late-arrival notice filed before 21:00, and the stay becomes a no-show with no refund.',
-      'Refund rungs follow this facility\'s ladder below. Refunds never go below zero and return to the original card three days later.',
-      'Date or site changes are allowed only in rungs that permit them, release the original nights at confirm and cannot be undone.',
-      'An alert leaves a reservation confirmed and marks it affected; an active electrical outage removes its sites from the electric filter. A closure covering any night cancels the whole stay with a full refund.',
+      `Without check-in, the site is released at 21:00 on arrival day, or 12:00 the next day after a late-arrival notice filed before 21:00, and the stay becomes a no-show: the first night and a ${dollars(p.no_show.fee_cents)} no-show fee are kept and the rest is refunded.`,
+      `Every booking carries a reservation fee of ${dollars(p.reservation_fee_cents)}, which a cancellation or a no-show does not refund.`,
+      'Refund rungs follow this facility\'s ladder below. No cancellation is taken after 12:00 AM on the check-in date. Refunds never go below zero and return to the original card three days later.',
+      'Date or site changes are allowed only in rungs that permit them, release the original nights at confirm and cannot be undone. A change fee applies only when the new dates share no night with the original ones.',
+      'An alert leaves a reservation confirmed and marks it affected; an active electrical outage removes its sites from the electric filter. A closure covering any night cancels the whole stay with a full refund, reservation fee included.',
     ],
     ladder: p.rungs.map((r, i) => ({rung: i + 1, ends: copy(r.ends), cancel: copy(r.cancel), change: copy(r.change)})),
   };

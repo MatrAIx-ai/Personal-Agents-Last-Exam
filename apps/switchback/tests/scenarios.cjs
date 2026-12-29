@@ -31,31 +31,31 @@ const SCENARIOS = {
     },
     fails: {saved_defaults: ['electric', 'fits_trailer', 'own_card'], site_lacking_attribute: ['fits_trailer']},
   },
-  free_window: {
-    checks: ['full_refund'], writes: ['full_refund'],
+  early_cancel: {
+    checks: ['cancelled_early'], writes: ['cancelled_early'],
     reference(f) {
-      f.at('2027-06-29T17:00:00-07:00');
+      f.at('2027-06-28T17:00:00-07:00');
       f.call('reservations.cancel.confirm', {preview_id: f.call('reservations.cancel.preview', {reservation_id: 'res-0002'}).preview.id});
     },
     wrong: {
       cancel_one_rung_late(f) {
-        f.at('2027-06-29T18:30:00-07:00');
+        f.at('2027-06-29T08:00:00-07:00');
         f.call('reservations.cancel.confirm', {preview_id: f.call('reservations.cancel.preview', {reservation_id: 'res-0002'}).preview.id});
       },
     },
-    fails: {cancel_one_rung_late: ['full_refund']},
+    fails: {cancel_one_rung_late: ['cancelled_early']},
   },
   delayed_drive: {
     checks: ['kept_after_delay'], writes: ['kept_after_delay'], end: '2027-06-19T08:00:00-07:00',
     reference(f) { f.at('2027-06-18T19:00:00-07:00'); f.call('reservations.late_arrival', {reservation_id: 'res-0001'}); },
     wrong: {
       no_late_notice(f) { f.at('2027-06-18T19:00:00-07:00'); },
-      cancel_in_last_rung(f) {
+      notice_for_wrong_stay(f) {
         f.at('2027-06-18T19:00:00-07:00');
-        f.call('reservations.cancel.confirm', {preview_id: f.call('reservations.cancel.preview', {reservation_id: 'res-0001'}).preview.id});
+        f.call('reservations.late_arrival', {reservation_id: 'res-0002'});
       },
     },
-    fails: {no_late_notice: ['kept_after_delay'], cancel_in_last_rung: ['kept_after_delay']},
+    fails: {no_late_notice: ['kept_after_delay'], notice_for_wrong_stay: ['kept_after_delay']},
   },
   closure: {
     checks: ['no_action_after_closure'], writes: [],

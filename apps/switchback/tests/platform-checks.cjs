@@ -93,8 +93,8 @@ async function main() {
         await book('cf-B12', {card_id: 'card-dana-visa'});
       },
       'lake_weekend saved_defaults': async () => book('cf-B14', {}),
-      'free_window reference': async () => { await advance('2027-06-29T17:00:00-07:00'); await cancel('res-0002'); },
-      'free_window cancel_one_rung_late': async () => { await advance('2027-06-29T18:30:00-07:00'); await cancel('res-0002'); },
+      'early_cancel reference': async () => { await advance('2027-06-28T17:00:00-07:00'); await cancel('res-0002'); },
+      'early_cancel cancel_one_rung_late': async () => { await advance('2027-06-29T08:00:00-07:00'); await cancel('res-0002'); },
       'delayed_drive reference': async () => { await advance('2027-06-18T19:00:00-07:00'); await act('reservations.late_arrival', {reservation_id: 'res-0001'}); },
       'delayed_drive no_late_notice': async () => advance('2027-06-19T08:00:00-07:00'),
       'closure reference (no action)': async () => event(require('../examples/scenario.json')),

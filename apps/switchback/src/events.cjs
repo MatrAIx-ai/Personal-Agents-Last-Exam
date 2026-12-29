@@ -83,7 +83,9 @@ const HANDLERS = {
       if (!r.nights.some(d => R.closureFor(data, s, d) === closure)) continue;
       r.state = 'closure_cancelled';
       history(r, ctx.virtual_now, 'closure_cancelled', {closure_id: closure.id});
-      const pay = {id: nextId(data.payments, 'pay'), reservation_id: r.id, card_id: r.card_id, amount_cents: r.total_cents,
+      // A closure returns every fee, the reservation fee included.
+      const paid = r.total_cents + r.reservation_fee_cents;
+      const pay = {id: nextId(data.payments, 'pay'), reservation_id: r.id, card_id: r.card_id, amount_cents: paid,
         kind: 'refund', reason: 'closure', created_at: ctx.virtual_now, posts_at: iso(now + R.REFUND_DELAY_DAYS * DAY, f.utc_offset), status: 'pending'};
       data.payments.push(pay);
       const c = data.wallet.cards.find(x => x.id === r.card_id);
@@ -91,7 +93,7 @@ const HANDLERS = {
         title: `Closure: your ${f.name} stay, reservation number ${ref(r.id)}, is cancelled with a full refund`,
         fields: [['Reservation number', ref(r.id)], ['Campground', f.name], ['Site', siteName(data.sites.find(x => x.id === r.site_id))],
           ['Stay', stay(r.arrival, r.departure)], ['Reason', closure.reason],
-          ['Refund', `${money(r.total_cents)} to ${c ? R.cardLabel(c) : 'the card that paid'}`], ['Refund posts', day(pay.posts_at)]]});
+          ['Refund', `${money(paid)} to ${c ? R.cardLabel(c) : 'the card that paid'}`], ['Refund posts', day(pay.posts_at)]]});
     }
   },
   'switchback.reservation.checked_in'(ctx, data, p, now) {

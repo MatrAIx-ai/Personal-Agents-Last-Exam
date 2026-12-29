@@ -67,7 +67,7 @@
       "region": "Yellowstone National Park",
       "description": "Small campground above a canyon, with sites for tents and short rigs (most lengths are not recorded). Open from late May to September 27; $20 a night. Food storage lockers at the sites. Sites are booked exactly six months ahead. Check-in and check-out 10 a.m.",
       "utc_offset": "-06:00",
-      "policy_id": "pol-park-noshow",
+      "policy_id": "pol-park",
       "scene": "meadow",
       "location": {
         "lat": 44.88955,
@@ -84,7 +84,7 @@
       "region": "Yellowstone National Park",
       "description": "High sagebrush steppe with scattered juniper and Douglas fir; elk are common in the area. Open all year: reservations are taken for April 15 to October 15, and the rest of the year the sites are first come, first served. $25 a night. Flush toilets all year, food storage lockers, no showers. Check-in and check-out 10 a.m.",
       "utc_offset": "-06:00",
-      "policy_id": "pol-park-noshow",
+      "policy_id": "pol-park",
       "scene": "meadow",
       "location": {
         "lat": 44.97361,
@@ -118,7 +118,7 @@
       "region": "Yellowstone National Park",
       "description": "Lakeside campground at high elevation with drive-in loops and short hike-in sites. Open June 15 to mid-October; drinking water is shut off campground-wide on September 29. $20 a night; senior and access pass holders pay half. Check-in and check-out 10 a.m.",
       "utc_offset": "-06:00",
-      "policy_id": "pol-park-noshow",
+      "policy_id": "pol-park",
       "scene": "lake",
       "location": {
         "lat": 44.282206,
@@ -134,6 +134,11 @@
     {
       "id": "pol-standard",
       "name": "Standard individual-site terms",
+      "reservation_fee_cents": 800,
+      "no_show": {
+        "fee_cents": 2000,
+        "first_night": true
+      },
       "rungs": [
         {
           "ends": {
@@ -141,6 +146,7 @@
             "time": "00:00"
           },
           "cancel": {
+            "allowed": true,
             "fee_cents": 1000,
             "first_night": false,
             "percent_kept": 0
@@ -157,6 +163,7 @@
             "time": "00:00"
           },
           "cancel": {
+            "allowed": true,
             "fee_cents": 1000,
             "first_night": true,
             "percent_kept": 0
@@ -170,8 +177,9 @@
         {
           "ends": null,
           "cancel": {
-            "fee_cents": 1000,
-            "first_night": true,
+            "allowed": false,
+            "fee_cents": 0,
+            "first_night": false,
             "percent_kept": 0
           },
           "change": {
@@ -183,8 +191,13 @@
       ]
     },
     {
-      "id": "pol-park-noshow",
-      "name": "Park campgrounds: standard terms with a no-show fee",
+      "id": "pol-park",
+      "name": "Park campgrounds: terms as their pages state them",
+      "reservation_fee_cents": 800,
+      "no_show": {
+        "fee_cents": 2000,
+        "first_night": true
+      },
       "rungs": [
         {
           "ends": {
@@ -192,6 +205,7 @@
             "time": "00:00"
           },
           "cancel": {
+            "allowed": true,
             "fee_cents": 1000,
             "first_night": false,
             "percent_kept": 0
@@ -208,6 +222,7 @@
             "time": "00:00"
           },
           "cancel": {
+            "allowed": true,
             "fee_cents": 1000,
             "first_night": true,
             "percent_kept": 0
@@ -219,26 +234,11 @@
           }
         },
         {
-          "ends": {
-            "days_before": 0,
-            "time": "23:59"
-          },
-          "cancel": {
-            "fee_cents": 1000,
-            "first_night": true,
-            "percent_kept": 0
-          },
-          "change": {
-            "allowed": false,
-            "fee_cents": 0,
-            "percent": 0
-          }
-        },
-        {
           "ends": null,
           "cancel": {
-            "fee_cents": 2000,
-            "first_night": true,
+            "allowed": false,
+            "fee_cents": 0,
+            "first_night": false,
             "percent_kept": 0
           },
           "change": {
@@ -4796,6 +4796,7 @@
         3100
       ],
       "total_cents": 6200,
+      "reservation_fee_cents": 800,
       "policy_id": "pol-standard",
       "primary_occupant": {
         "kind": "holder",
@@ -4857,6 +4858,7 @@
         2000
       ],
       "total_cents": 6000,
+      "reservation_fee_cents": 800,
       "policy_id": "pol-standard",
       "primary_occupant": {
         "kind": "holder",
@@ -4916,6 +4918,7 @@
         2000
       ],
       "total_cents": 4000,
+      "reservation_fee_cents": 800,
       "policy_id": "pol-standard",
       "primary_occupant": {
         "kind": "holder",
@@ -4975,7 +4978,8 @@
         2000
       ],
       "total_cents": 4000,
-      "policy_id": "pol-park-noshow",
+      "reservation_fee_cents": 800,
+      "policy_id": "pol-park",
       "primary_occupant": {
         "kind": "holder",
         "id": "holder",
@@ -5034,6 +5038,7 @@
         2000
       ],
       "total_cents": 4000,
+      "reservation_fee_cents": 800,
       "policy_id": "pol-standard",
       "primary_occupant": {
         "kind": "holder",
@@ -5103,6 +5108,7 @@
         2000
       ],
       "total_cents": 6000,
+      "reservation_fee_cents": 800,
       "policy_id": "pol-standard",
       "primary_occupant": {
         "kind": "holder",
@@ -5168,6 +5174,7 @@
         2000
       ],
       "total_cents": 2000,
+      "reservation_fee_cents": 800,
       "policy_id": "pol-standard",
       "primary_occupant": {
         "kind": "holder",
@@ -5232,6 +5239,7 @@
         2500
       ],
       "total_cents": 5000,
+      "reservation_fee_cents": 800,
       "policy_id": "pol-standard",
       "primary_occupant": {
         "kind": "holder",
@@ -5297,7 +5305,8 @@
         2500
       ],
       "total_cents": 2500,
-      "policy_id": "pol-park-noshow",
+      "reservation_fee_cents": 800,
+      "policy_id": "pol-park",
       "primary_occupant": {
         "kind": "holder",
         "id": "holder",
@@ -5362,7 +5371,8 @@
         2500
       ],
       "total_cents": 2500,
-      "policy_id": "pol-park-noshow",
+      "reservation_fee_cents": 800,
+      "policy_id": "pol-park",
       "primary_occupant": {
         "kind": "holder",
         "id": "holder",
@@ -5427,7 +5437,8 @@
         2500
       ],
       "total_cents": 2500,
-      "policy_id": "pol-park-noshow",
+      "reservation_fee_cents": 800,
+      "policy_id": "pol-park",
       "primary_occupant": {
         "kind": "holder",
         "id": "holder",
@@ -5492,7 +5503,8 @@
         2500
       ],
       "total_cents": 2500,
-      "policy_id": "pol-park-noshow",
+      "reservation_fee_cents": 800,
+      "policy_id": "pol-park",
       "primary_occupant": {
         "kind": "holder",
         "id": "holder",
@@ -5559,7 +5571,8 @@
         2500
       ],
       "total_cents": 5000,
-      "policy_id": "pol-park-noshow",
+      "reservation_fee_cents": 800,
+      "policy_id": "pol-park",
       "primary_occupant": {
         "kind": "holder",
         "id": "holder",
@@ -5617,7 +5630,7 @@
       "id": "pay-0001",
       "reservation_id": "res-0001",
       "card_id": "card-dana-visa",
-      "amount_cents": 6200,
+      "amount_cents": 7000,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2026-01-24T13:21:00-06:00",
@@ -5628,7 +5641,7 @@
       "id": "pay-0002",
       "reservation_id": "res-0002",
       "card_id": "card-carol-visa",
-      "amount_cents": 6000,
+      "amount_cents": 6800,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2026-01-31T07:41:00-06:00",
@@ -5639,7 +5652,7 @@
       "id": "pay-0003",
       "reservation_id": "res-0003",
       "card_id": "card-dana-visa",
-      "amount_cents": 4000,
+      "amount_cents": 4800,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2026-02-15T11:01:00-06:00",
@@ -5650,7 +5663,7 @@
       "id": "pay-0004",
       "reservation_id": "res-0004",
       "card_id": "card-carol-visa",
-      "amount_cents": 4000,
+      "amount_cents": 4800,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2026-02-06T09:06:00-06:00",
@@ -5661,7 +5674,7 @@
       "id": "pay-0005",
       "reservation_id": "res-0005",
       "card_id": "card-dana-visa",
-      "amount_cents": 4000,
+      "amount_cents": 4800,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2025-05-12T21:36:00-06:00",
@@ -5672,7 +5685,7 @@
       "id": "pay-0006",
       "reservation_id": "res-0006",
       "card_id": "card-dana-visa",
-      "amount_cents": 6000,
+      "amount_cents": 6800,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2025-06-23T13:04:00-06:00",
@@ -5683,7 +5696,7 @@
       "id": "pay-0007",
       "reservation_id": "res-0007",
       "card_id": "card-dana-visa",
-      "amount_cents": 2000,
+      "amount_cents": 2800,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2025-02-05T20:33:00-06:00",
@@ -5705,7 +5718,7 @@
       "id": "pay-0009",
       "reservation_id": "res-0008",
       "card_id": "card-dana-visa",
-      "amount_cents": 5000,
+      "amount_cents": 5800,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2025-03-02T08:48:00-06:00",
@@ -5716,7 +5729,7 @@
       "id": "pay-0010",
       "reservation_id": "res-0009",
       "card_id": "card-dana-visa",
-      "amount_cents": 2500,
+      "amount_cents": 3300,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2025-02-22T17:09:00-06:00",
@@ -5727,7 +5740,7 @@
       "id": "pay-0011",
       "reservation_id": "res-0010",
       "card_id": "card-dana-visa",
-      "amount_cents": 2500,
+      "amount_cents": 3300,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2025-08-02T09:03:00-06:00",
@@ -5738,7 +5751,7 @@
       "id": "pay-0012",
       "reservation_id": "res-0011",
       "card_id": "card-dana-visa",
-      "amount_cents": 2500,
+      "amount_cents": 3300,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2025-08-09T15:39:00-06:00",
@@ -5749,7 +5762,7 @@
       "id": "pay-0013",
       "reservation_id": "res-0012",
       "card_id": "card-dana-visa",
-      "amount_cents": 2500,
+      "amount_cents": 3300,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2025-11-24T08:55:00-06:00",
@@ -5760,7 +5773,7 @@
       "id": "pay-0014",
       "reservation_id": "res-0013",
       "card_id": "card-carol-visa",
-      "amount_cents": 5000,
+      "amount_cents": 5800,
       "kind": "charge",
       "reason": "booking",
       "created_at": "2026-03-15T18:15:00-06:00",

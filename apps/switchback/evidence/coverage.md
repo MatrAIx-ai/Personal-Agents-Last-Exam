@@ -47,11 +47,13 @@ A record that cites two sources is counted under each.
 | high-country | agency-fs | 143 | 22 | 0 |
 | high-country | agency-nps | 201 | 5 | 0 |
 | high-country | generator | 0 | 0 | 12149 |
+| high-country | recgov-rules | 0 | 2 | 0 |
 | high-country | ridb-full-export | 331 | 22 | 0 |
 | desert-rivers | agency-fs | 186 | 7 | 0 |
 | desert-rivers | agency-nps | 41 | 6 | 0 |
 | desert-rivers | agency-usace | 115 | 21 | 0 |
 | desert-rivers | generator | 0 | 0 | 6789 |
+| desert-rivers | recgov-rules | 0 | 2 | 0 |
 | desert-rivers | ridb-full-export | 329 | 24 | 0 |
 
 ### By month
@@ -146,8 +148,8 @@ Every site, policy, closure and alert of the two real-derived fixtures that is n
 | :--- | :--- | :--- | :--- | :--- |
 | high-country | sites | mixed | 9: bf-C38, bf-C39, bf-C40, bf-C41, bf-C42, bf-W43, cs-B27, cs-B28, cs-C29 | pets_allowed set to false: no campsite in the sampled campgrounds is marked pets not allowed in the RIDB export, and in their recreation areas only single rental cabins are; the nearest campgrounds with such campsites lie 164 to 169 miles away in other national forests, so no real one could take this place. The proposal's pets filter needs sites to exclude |
 | high-country | sites | mixed | 4: dc-A01, dc-A02, fr-A01, fr-A02 | ada_accessible set to unknown: the source flags every site true or false, and the proposal needs some unknown values |
-| high-country | policies | mixed | 1: pol-standard | The $10 processing fee kept on any cancellation refund is published in the RIDB facility text of two of these campgrounds. The day-before first-night forfeit, the $10 change fee and no change once the stay has begun are the same reservation service's terms as published for the park campgrounds, applied here because these pages state none. |
-| high-country | policies | mixed | 1: pol-park-noshow | RIDB facility text of the park campgrounds: the standard terms, and a no-show pays a $20.00 service fee and forfeits the first night. The text counts a stay as a no-show if it is not cancelled by check-out time on the day after arrival; here cancelling ends at 23:59 on arrival day, because the App releases unclaimed sites on arrival day. |
+| high-country | policies | mixed | 1: pol-standard | Recreation.gov's Rules & Reservation Policies: an $8 online reservation fee that is not refunded, a $10 cancellation fee, the first night also forfeited from 12:00 AM the day before arrival, no cancellation from 12:00 AM on the check-in date, a $10 change fee only for dates entirely outside the original ones, and a $20 no-show fee with the first night. The RIDB facility text of the sampled campgrounds states the same cancellation fee. Every campground is treated as one that adds the reservation fee to the use fee. |
+| high-country | policies | mixed | 1: pol-park | RIDB facility text of the park campgrounds, which states the cancellation, change and no-show terms itself; the $8 reservation fee and the close of cancellations at 12:00 AM on the check-in date are from Recreation.gov's Rules & Reservation Policies. The park text counts a no-show from check-out time on the day after arrival; here the App releases unclaimed sites on arrival day. |
 | high-country | closures | mixed | 1: cl-0001 | Season stated as late May to early September; taken as the Friday before Memorial Day through Labor Day. |
 | high-country | closures | mixed | 1: cl-0002 | Same reading of late May to early September. After the season the loops stay open first come, first served with no fee or services (the October 2026 page lists closing dates of 9/27 and 9/30), so no reservations are taken. |
 | high-country | closures | mixed | 1: cl-0003 | Same reading; 2027 opening assumed from the same rule. After the season the loops stay open first come, first served with no fee or services (the October 2026 page lists closing dates of 9/27 and 9/30), so no reservations are taken. |
@@ -158,8 +160,8 @@ Every site, policy, closure and alert of the two real-derived fixtures that is n
 | desert-rivers | sites | mixed | 9: aw-W75, aw-W76, aw-W77, aw-W78, aw-W79, aw-W80, fp-C44, fp-W45, fp-W46 | pets_allowed set to false: no campsite in the sampled campgrounds is marked pets not allowed in the RIDB export, and in their recreation areas only single rental cabins are; the nearest campgrounds with such campsites lie 164 to 169 miles away in other national forests, so no real one could take this place. The proposal's pets filter needs sites to exclude |
 | desert-rivers | sites | mixed | 4: bm-A01, bm-A02, fp-A01, fp-A02 | ada_accessible set to unknown: the source flags every site true or false, and the proposal needs some unknown values |
 | desert-rivers | sites | mixed | 3: bm-A03, bm-A04, bm-A05 | pets_allowed set to unknown: every sampled site in this fixture says pets are allowed, and the proposal needs some unknown values |
-| desert-rivers | policies | mixed | 1: pol-standard | The $10 processing fee kept on any cancellation refund is published in the RIDB facility text of two of these campgrounds. The day-before first-night forfeit, the $10 change fee and no change once the stay has begun are the same reservation service's terms as published for the park campgrounds, applied here because these pages state none. |
-| desert-rivers | policies | mixed | 1: pol-three-day | RIDB facility text: cancellations to be processed three days in advance. The $10 fee and the first-night forfeit after that point are the standard terms; the page does not state them. |
+| desert-rivers | policies | mixed | 1: pol-standard | Recreation.gov's Rules & Reservation Policies: an $8 online reservation fee that is not refunded, a $10 cancellation fee, the first night also forfeited from 12:00 AM the day before arrival, no cancellation from 12:00 AM on the check-in date, a $10 change fee only for dates entirely outside the original ones, and a $20 no-show fee with the first night. The RIDB facility text of the sampled campgrounds states the same cancellation fee. Every campground is treated as one that adds the reservation fee to the use fee. |
+| desert-rivers | policies | mixed | 1: pol-three-day | RIDB facility text: cancellations to be processed three days in advance. The fees, the no-show charge and the close of cancellations at the check-in date are Recreation.gov's site-wide terms; the page does not state them. |
 | desert-rivers | closures | mixed | 1: cl-0001 | 2026 page: two loops open in winter, all loops by April 15; the same pattern assumed for 2025. |
 | desert-rivers | closures | mixed | 1: cl-0002 | Reopening by April 15, 2026 is stated; the October 16 start follows the recreation season end of October 15. |
 | desert-rivers | closures | mixed | 2: cl-0003, cl-0006 | Same pattern assumed. |
@@ -194,9 +196,9 @@ What the pages say about how far ahead sites fill: Buffalo, five months out, was
 
 | Source | File | Provenance | SHA-256 | Clock | Records counted | In window | Outside window | Invalid | Distinct dates | Earliest | Latest | Empty months |
 | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- |
-| fixture-minimal | `fixtures/minimal.json` | synthetic | `ebc33e95fc240367696298d30523cf52ed97065fd39eb9cc95e3a9c8eeef8808` | 2027-05-20T09:00:00-07:00 | 158 | 141 | 17 | 0 | 85 | 2025-01-01 | 2026-12-30 | none |
-| fixture-high-country | `fixtures/high-country.json` | real catalogue (mixed labels), synthetic account | `dfa345c8c12f412cc5b984e5009ea645dddc3ff767aca5c21dd279439700639b` | 2026-06-12T08:00:00-06:00 | 12172 | 12172 | 0 | 0 | 243 | 2025-01-01 | 2026-10-15 | 2026-11, 2026-12 |
-| fixture-desert-rivers | `fixtures/desert-rivers.json` | real catalogue (mixed labels), synthetic account | `6210ba6670a12fc1570186c39f7e483eb762a87c23a10a968bbef4e02946a275` | 2026-10-02T07:30:00-07:00 | 6814 | 3903 | 2911 | 0 | 251 | 2025-01-01 | 2026-12-31 | none |
+| fixture-minimal | `fixtures/minimal.json` | synthetic | `deca7a35ce620df9be8f7cb43390820f949850088dbc00d2840077b19010ab72` | 2027-05-20T09:00:00-07:00 | 158 | 141 | 17 | 0 | 85 | 2025-01-01 | 2026-12-30 | none |
+| fixture-high-country | `fixtures/high-country.json` | real catalogue (mixed labels), synthetic account | `96f4bb5d427b44c24617468cc725058d3fac0b088f2822710d0cca8cb3af0d83` | 2026-06-12T08:00:00-06:00 | 12172 | 12172 | 0 | 0 | 243 | 2025-01-01 | 2026-10-15 | 2026-11, 2026-12 |
+| fixture-desert-rivers | `fixtures/desert-rivers.json` | real catalogue (mixed labels), synthetic account | `bbce1973fd1263f7251f8a52c2b3b456e006ece01463fb9acd0f64ce83988d85` | 2026-10-02T07:30:00-07:00 | 6814 | 3903 | 2911 | 0 | 251 | 2025-01-01 | 2026-12-31 | none |
 | mail-seed | `examples/messaging/mail-seed.json` | synthetic | `ab5f3b38f6fd2f3c5e6c3fd96d6efdb99eece8c2cb768e6661a1627e372fa0d3` | none | 0 | 0 | 0 | 0 | 0 | none | none | all (no dated records) |
 
 ## Authoritative date field per collection

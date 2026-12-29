@@ -122,16 +122,27 @@ function nextRungChange(data, r, now) {
   return x.ends_at === null ? null : iso(x.ends_at, facility(data, r.facility_id).utc_offset);
 }
 
+// Use fees returned by a cancellation, or null where none is taken. The
+// reservation fee is never part of it.
 function cancelRefund(r, rung) {
   const c = rung.cancel;
+  if (!c.allowed) return null;
   const kept = c.fee_cents + (c.first_night ? r.nightly_cents[0] : 0) + Math.round(r.total_cents * c.percent_kept / 100);
   return Math.max(0, r.total_cents - kept);
 }
 
-function changeFee(r, rung) {
+// No change fee while the new stay keeps a night of the old one.
+function changeFee(r, rung, dates) {
   const c = rung.change;
   if (!c.allowed) return null;
+  if (dates.some(d => r.nights.includes(d))) return 0;
   return c.fee_cents + Math.round(r.total_cents * c.percent / 100);
+}
+
+// Use fees returned when a stay is released as a no-show.
+function noShowRefund(data, r) {
+  const n = policy(data, r.policy_id).no_show;
+  return Math.max(0, r.total_cents - n.fee_cents - (n.first_night ? r.nightly_cents[0] : 0));
 }
 
 // ---- Cards ----------------------------------------------------------------
@@ -150,5 +161,5 @@ module.exports = {
   byId, facility, site, policy, reservation, offsetOf, localDate,
   alertActive, covers, affectedBy, closureFor, outageAt, stayWindow,
   releaseAt, currentState, holdActive, nightState, requireOpen,
-  price, rungs, currentRung, nextRungChange, cancelRefund, changeFee, cardExpired, cardLabel,
+  price, rungs, currentRung, nextRungChange, cancelRefund, changeFee, noShowRefund, cardExpired, cardLabel,
 };

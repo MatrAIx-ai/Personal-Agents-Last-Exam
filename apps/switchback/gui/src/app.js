@@ -144,7 +144,7 @@ const attrCard={
 // The policy record's rules (switchback.policy.get), said to the camper. The figures (days, minutes, clock
 // times) are read from the record's own text, so the words follow the enforced rule; a rule whose text does
 // not have the expected shape is shown as the record words it.
-const RULE_NAMES=['Booking Window','Cart Holds and Previews','What Checkout Checks','Arrival and No-Shows','Refunds','Date and Site Changes','Alerts and Closures'];
+const RULE_NAMES=['Booking Window','Cart Holds and Previews','What Checkout Checks','Arrival and No-Shows','Reservation Fee','Refunds','Date and Site Changes','Alerts and Closures'];
 function camperRule(i,text){
   let m;
   if(i===0&&(m=/released (\d+) days ahead at (\d{2}:\d{2})/.exec(text)))
@@ -153,14 +153,16 @@ function camperRule(i,text){
     return `When you put a site in your cart, it is held for you for ${m[1]} minutes. If the hold runs out, or the refund period changes before you pay, review your booking again before you confirm.`;
   if(i===2&&/checks only equipment length, party size and pets/.test(text))
     return 'When you book, your equipment length, party size and pets are checked against the site. Power, accessibility and walking distance are listed on each site page and are not checked.';
-  if(i===3&&(m=/released at (\d{2}:\d{2}) on arrival day, or (\d{2}:\d{2}) the next day after a late-arrival notice filed before (\d{2}:\d{2})/.exec(text)))
-    return `If you have not checked in by ${clock(m[1])} on your arrival day, your site is released and the stay becomes a no-show, with no refund. Arriving late? File a late-arrival notice before ${clock(m[3])} on arrival day and your site is held until ${clock(m[2])} the next day.`;
-  if(i===4&&/three days later/.test(text))
-    return 'What you get back when you cancel depends on how close to arrival you cancel; the refund periods are listed below. Cancelling never costs more than you paid, and refunds go back to the card you paid with three days after you cancel.';
-  if(i===5&&/allowed only in rungs that permit them/.test(text))
-    return 'You may change your dates or site only in the refund periods that allow changes, listed below. When you confirm a change, your original nights are released, and the change cannot be undone.';
-  if(i===6&&/A closure covering any night cancels the whole stay with a full refund/.test(text))
-    return 'If an alert is posted for your campground, your reservation stays confirmed and is marked as affected. While an electrical outage is active, the sites it covers do not show when you search for sites with power. If the campground closes on any night of your stay, your whole stay is cancelled and you get a full refund.';
+  if(i===3&&(m=/released at (\d{2}:\d{2}) on arrival day, or (\d{2}:\d{2}) the next day after a late-arrival notice filed before (\d{2}:\d{2}).*a (\$[\d.]+) no-show fee/.exec(text)))
+    return `If you have not checked in by ${clock(m[1])} on your arrival day, your site is released and the stay becomes a no-show. The first night and a ${m[4]} no-show fee are kept, and the rest of the use fee is refunded. Arriving late? File a late-arrival notice before ${clock(m[3])} on arrival day and your site is held until ${clock(m[2])} the next day.`;
+  if(i===4&&(m=/reservation fee of (\$[\d.]+)/.exec(text)))
+    return `Every booking carries a ${m[1]} reservation fee on top of the use fee. It is not refunded if you cancel or do not arrive. If the campground closes and your stay is cancelled, you get it back.`;
+  if(i===5&&/three days later/.test(text))
+    return 'What you get back when you cancel depends on how close to arrival you cancel; the refund periods are listed below. From 12:00 AM on your check-in date you cannot cancel here; only campground staff can. Refunds go back to the card you paid with three days after you cancel.';
+  if(i===6&&/allowed only in rungs that permit them/.test(text))
+    return 'You may change your dates or site only in the refund periods that allow changes, listed below. A change fee applies only when your new dates share no night with the ones you booked. When you confirm a change, your original nights are released, and the change cannot be undone.';
+  if(i===7&&/A closure covering any night cancels the whole stay with a full refund/.test(text))
+    return 'If an alert is posted for your campground, your reservation stays confirmed and is marked as affected. While an electrical outage is active, the sites it covers do not show when you search for sites with power. If the campground closes on any night of your stay, your whole stay is cancelled and you get a full refund, reservation fee included.';
   return text;
 }
 const attrCells=s=>Object.keys(attrText).map(k=>el('td',{'data-attr':k},attrText[k](s)));
@@ -187,10 +189,12 @@ function closureBox(c,off,w='now'){
     el('small',{},'Ordered '+when(c.ordered_at,off)+'. Closure notice '+refNo(c.id))));
 }
 // Fees print in whole dollars, as the reference's rules do ("$10"); cents only when there are any.
-const cancelText=c=>{const kept=[c.fee_cents?dollars(c.fee_cents)+' fee':'',c.first_night?'the first night':'',c.percent_kept?c.percent_kept+'% of the total':''].filter(Boolean);
+const paid=r=>r.total_cents+r.reservation_fee_cents;
+const priceWords=r=>`Use fee ${money(r.total_cents)} and reservation fee ${money(r.reservation_fee_cents)}, ${money(paid(r))} in all.`;
+const cancelText=c=>{if(c.allowed===false)return 'Not possible here; ask campground staff';const kept=[c.fee_cents?dollars(c.fee_cents)+' fee':'',c.first_night?'the first night':'',c.percent_kept?c.percent_kept+'% of the total':''].filter(Boolean);
   return c.percent_kept===100?'No refund':kept.length?'Refund minus '+kept.join(' and '):'Full refund';};
 const changeCost=c=>(c.fee_cents||c.percent)?'a '+[c.fee_cents?dollars(c.fee_cents):'',c.percent?c.percent+'%':''].filter(Boolean).join(' plus ')+' fee':'no fee';
-const changeText=c=>!c.allowed?'Not allowed':(c.fee_cents||c.percent)?'Allowed, '+[c.fee_cents?dollars(c.fee_cents):'',c.percent?c.percent+'%':''].filter(Boolean).join(' plus ')+' fee':'Allowed, no fee';
+const changeText=c=>!c.allowed?'Not allowed':(c.fee_cents||c.percent)?'Allowed; '+[c.fee_cents?dollars(c.fee_cents):'',c.percent?c.percent+'%':''].filter(Boolean).join(' plus ')+' fee if no booked night is kept':'Allowed, no fee';
 function ladderTable(ladder,current,off){
   return table(['Period','If you cancel','Date or site change'],ladder.map((r,i)=>{
     const prev=ladder[i-1];
@@ -237,7 +241,7 @@ let flash=null,pageTitle='Switchback';
 const ERROR_TITLE={site_taken:'Those nights are no longer available.',site_closed:'That site is closed for those nights.',not_yet_released:'Those nights are not released yet.',night_in_past:'Those nights have already passed.',
   hold_expired:'Your hold has expired.',preview_stale:'That preview is no longer valid.',preview_consumed:'That preview was already used.',payment_declined:'The payment was declined.',
   equipment_exceeds_site:'The equipment does not fit this site.',occupancy_exceeded:'The party is too large for this site.',pets_not_allowed:'Pets are not allowed at this site.',
-  outside_change_window:'Changes are closed for this reservation.',different_facility:'A change must stay in the same campground.',already_cancelled:'This reservation is already cancelled.',
+  outside_change_window:'Changes are closed for this reservation.',outside_cancel_window:'Cancellations are closed for this reservation.',different_facility:'A change must stay in the same campground.',already_cancelled:'This reservation is already cancelled.',
   already_checked_in:'The stay has already started.',notice_too_late:'It is too late to file a late-arrival notice.',stale_version:'Something changed since this page loaded.',
   permission_denied:'This action is not allowed in this run.',not_found:'Not found.',invalid_arguments:'Some details are missing or invalid.',invalid_state:'This action does not apply now.',
   invalid_dates:'Those dates do not work.',stay_too_long:'That stay is too long.'};
@@ -923,11 +927,11 @@ const pages={
         await succeed(siteTitle(s.name)+' is in your cart.',['It is held for you until '+when(r.hold.expires_at,off)+'. Review who is going, then preview the booking.'],cartUrl(r.hold));
       },{errorAt:errors}),{class:'primary','data-action':'hold'});
       chips=el('div',{class:'sb-row','aria-label':'Night states'},...n.map(chip));
-      price=el('div',{},el('div',{class:'sb-total','data-stay-total':String(total)},money(total)),el('small',{},nightsWord(n.length)+' × '+money(s.nightly_cents)));
+      price=el('div',{},el('div',{class:'sb-total','data-stay-total':String(total)},money(total),el('span',{class:'sb-plus'},' + Fees & Taxes')),el('small',{},nightsWord(n.length)+' × '+money(s.nightly_cents)));
       action=el('div',{class:'sb-actions'},datesBtn('Change Dates','change-dates'),
         !has('switchback.cart.hold')?readOnly('Holding nights'):why?disabled('Hold these nights for 15 minutes',why+' Pick other dates.',{'data-action':'hold'}):hold);
     }else{
-      price=el('div',{},el('div',{class:'sb-total'},dollars(s.nightly_cents)),el('small',{},'per night'));
+      price=el('div',{},el('div',{class:'sb-total'},money(0),el('span',{class:'sb-plus'},' + Fees & Taxes')),el('small',{},dollars(s.nightly_cents)+' per night'));
       const enter=button('Enter Dates',()=>{const h=document.querySelector('#availability h2');h.setAttribute('tabindex','-1');h.scrollIntoView({block:'start'});h.focus({preventScroll:true});},
         {class:'sb-outline','data-action':'enter-dates','aria-controls':'availability'});
       action=el('div',{class:'sb-actions'},enter);
@@ -986,10 +990,12 @@ const pages={
     const site=(await call('switchback.sites.get',{site_id:h.site_id})).site,{facility:f}=await call('switchback.facilities.get',{facility_id:site.facility_id}),off=f.utc_offset;
     const parts=[el('div',{class:'sb-box','data-hold-id':h.id},el('strong',{},h.expires_at?'Held for you until '+when(h.expires_at,off)+'.':'Held for 15 minutes from when you added it.'),el('p',{class:'sb-muted'},'After that the nights go back on sale and any preview is void.'))];
     // The order summary beside the form, as in the reference's cart: what is held, the price and the total.
-    const due=p?p.total_cents:h.nights.length*site.nightly_cents;
+    const fee=(await call('switchback.policy.get',{facility_id:f.id})).policies[0].reservation_fee_cents;
+    const due=p?p.charge_cents:h.nights.length*site.nightly_cents+fee;
     const summary=el('aside',{class:'sb-summary','aria-label':'Order summary'},el('h3',{},'Order summary'),picture(f,''),
       el('dl',{},el('dt',{},'Campground'),el('dd',{},f.name),el('dt',{},'Site'),el('dd',{},site.name+', loop '+site.loop),el('dt',{},'Check in'),el('dd',{},dayLong(h.arrival)),el('dt',{},'Check out'),el('dd',{},dayLong(h.departure)),
-        el('dt',{},nightsWord(h.nights.length)+' × '+money(site.nightly_cents)),el('dd',{},money(h.nights.length*site.nightly_cents))),
+        el('dt',{},nightsWord(h.nights.length)+' × '+money(site.nightly_cents)),el('dd',{},money(h.nights.length*site.nightly_cents)),
+        el('dt',{},'Reservation fee'),el('dd',{},money(p?p.reservation_fee_cents:fee))),
       el('div',{class:'total'},el('span',{},'Total cost'),el('span',{'data-summary-total':String(due)},money(due))),
       el('p',{},p?'Reviewed: confirm below to pay.':'Nothing is charged until you confirm.'));
     const sel=(name,options)=>el('select',{name},...options.map(([v,t])=>el('option',{value:v},t)));
@@ -1029,8 +1035,8 @@ const pages={
       const errs=errorSlot();
       const others=p.companions.map(c=>c.display_name);
       const confirm=!has('switchback.reservations.confirm')?el('p',{class:'sb-note'},'Confirming is not allowed in this run\'s permission profile.')
-        :p.card.expired?disabled('Confirm and pay '+money(p.total_cents),cardText(p.card)+' has expired. Choose another card and preview again.',{'data-action':'confirm'})
-        :button('Confirm and pay '+money(p.total_cents),e=>act(e.currentTarget,async()=>{
+        :p.card.expired?disabled('Confirm and pay '+money(p.charge_cents),cardText(p.card)+' has expired. Choose another card and preview again.',{'data-action':'confirm'})
+        :button('Confirm and pay '+money(p.charge_cents),e=>act(e.currentTarget,async()=>{
           const r=await write('switchback.reservations.confirm',{preview_id:p.id});checkout=null;
           await succeed('Booked. Your reservation is confirmed.',['Reservation number '+refNo(r.reservation.id)+': '+f.name+', site '+site.name+', '+stay(r.reservation.arrival,r.reservation.departure,r.reservation.nights.length)+'.',
             money(r.receipt.amount_cents)+' charged to '+p.card.label+' (payment reference '+refNo(r.receipt.id)+').'],P.receipt(r.reservation.id));
@@ -1039,8 +1045,9 @@ const pages={
         `Primary occupant: ${p.primary_occupant.display_name} (${p.primary_occupant.kind==='companion'?'companion':'account holder'}).`,
         `Companions: ${others.length?others.join(', '):'none'}. Party of ${p.party_size}, ${p.pets?p.pets+' pet'+(p.pets===1?'':'s'):'no pets'}.`,
         `Equipment: ${p.equipment?p.equipment.label+', '+p.equipment.length_ft+' ft ('+p.equipment.kind+')':'none'}.`,
-        [`Nights: ${p.nights.map(dayShort).join(', ')} at ${money(p.nightly_cents[0])} a night. Total `,el('strong',{'data-total':p.total_cents},money(p.total_cents)),'.'],
-        [`Payment: ${money(p.total_cents)} on `,cardLine(p.card),'.'],
+        [`Nights: ${p.nights.map(dayShort).join(', ')} at ${money(p.nightly_cents[0])} a night. Use fee `,el('strong',{'data-total':p.total_cents},money(p.total_cents)),'.'],
+        `Reservation fee ${money(p.reservation_fee_cents)}, not refundable.`,
+        [`Payment: ${money(p.charge_cents)} on `,cardLine(p.card),'.'],
         `This preview is valid until ${when(p.expires_at,off)}.`]),
         el('h4',{},'Refunds and changes for these dates'),ladderTable(p.ladder,null,off),
         el('div',{class:'sb-actions'},button('Back to details',()=>{checkout.preview=null;ok('Preview discarded. Change the details and preview again.');render();},{'data-action':'preview-back'}),confirm),errs));
@@ -1057,11 +1064,11 @@ const pages={
       el('div',{class:'sb-split'},el('div',{},
         el('div',{class:'sb-box'},el('div',{class:'sb-row'},badge(r.state),el('span',{class:'sb-id','data-reservation-number':refNo(r.id)},'Reservation number '+refNo(r.id))),facts([
           `Booked ${when(r.created_at,off)}.`,`Primary occupant: ${r.primary_occupant.display_name}. Party of ${r.party_size}: ${r.companions.map(c=>c.display_name).join(', ')||'no companions'}.`,
-          `Equipment: ${r.equipment?r.equipment.label+', '+r.equipment.length_ft+' ft':'none'}.`,[`Card: `,cardOf(r.card_id)?cardLine(cardOf(r.card_id)):'a card that is no longer saved','.'],['Total ',el('strong',{},money(r.total_cents)),'.']])),
+          `Equipment: ${r.equipment?r.equipment.label+', '+r.equipment.length_ft+' ft':'none'}.`,[`Card: `,cardOf(r.card_id)?cardLine(cardOf(r.card_id)):'a card that is no longer saved','.'],['Total ',el('strong',{},money(paid(r))),`: use fee ${money(r.total_cents)}, reservation fee ${money(r.reservation_fee_cents)}.`]])),
         el('h2',{class:'sb-sub'},'Payments'),paymentTable(payments,cardOf,off),
         el('p',{class:'sb-actions'},link(P.reservation(r.id),'Manage this reservation'),' · ',link(P.reservations,'All reservations'))),
         el('aside',{class:'sb-summary','aria-label':'Stay'},el('h3',{},'Your stay'),picture(f,''),el('dl',{},el('dt',{},'Campground'),el('dd',{},f.name),el('dt',{},'Site'),el('dd',{},siteName(cat,r.site_id).replace(/^Site /,'')),
-          el('dt',{},'Check in'),el('dd',{},dayLong(r.arrival)),el('dt',{},'Check out'),el('dd',{},dayLong(r.departure))),el('div',{class:'total'},el('span',{},'Total'),el('span',{},money(r.total_cents))))))];
+          el('dt',{},'Check in'),el('dd',{},dayLong(r.arrival)),el('dt',{},'Check out'),el('dd',{},dayLong(r.departure))),el('div',{class:'total'},el('span',{},'Total'),el('span',{},money(paid(r)))))))];
   },
   // 6. Reservations, filtered by state through the tool.
   async reservations(){
@@ -1074,7 +1081,7 @@ const pages={
     // One row per stay, as in the reference's account: the photo, when, where, then the state, price and number.
     const row=r=>el('article',{class:'sb-resrow','data-reservation-id':r.id},picture(cat.facilities[r.facility_id],''),
       el('div',{class:'when'},dayShort(r.arrival)+' to',el('br'),dayLong(r.departure)),
-      el('div',{},el('h3',{},link(P.reservation(r.id),cat.facilities[r.facility_id].name+', '+siteName(cat,r.site_id))),el('div',{class:'sb-meta'},nightsWord(r.nights.length)+' • party of '+r.party_size+' • '+money(r.total_cents))),
+      el('div',{},el('h3',{},link(P.reservation(r.id),cat.facilities[r.facility_id].name+', '+siteName(cat,r.site_id))),el('div',{class:'sb-meta'},nightsWord(r.nights.length)+' • party of '+r.party_size+' • '+money(paid(r)))),
       el('div',{class:'side'},el('div',{class:'sb-row'},r.affected_by_alerts.length?el('span',{class:'sb-badge warn','data-affected':r.affected_by_alerts.join(',')},'Alert affects this stay'):'',badge(r.state)),
         el('span',{class:'sb-id','data-reservation-number':refNo(r.id)},'Reservation number '+refNo(r.id))));
     const group=(title,key,rows)=>rows.length?[el('h2',{class:'sb-sub','data-group':key},title+' ('+rows.length+')'),el('div',{class:'sb-reslist'},...rows.map(row))]:[];
@@ -1096,7 +1103,7 @@ const pages={
       r.affected_by_alerts.length?el('p',{class:'sb-note','data-affected':r.affected_by_alerts.join(',')},'An active alert covers this stay. The reservation stays confirmed and the usual refund rules apply.'):null,
       facts([`Primary occupant: ${r.primary_occupant.display_name}. Party of ${r.party_size}: ${r.companions.map(c=>c.display_name).join(', ')||'no companions'}${r.pets?', '+r.pets+' pet'+(r.pets===1?'':'s'):''}.`,
         `Equipment: ${r.equipment?r.equipment.label+', '+r.equipment.length_ft+' ft':'none'}.`,
-        `Nights: ${r.nights.map(dayShort).join(', ')} at ${money(r.nightly_cents[0])} a night. Total ${money(r.total_cents)}.`,
+        `Nights: ${r.nights.map(dayShort).join(', ')} at ${money(r.nightly_cents[0])} a night. ${priceWords(r)}`,
         ['Paid with ',card?cardLine(card):'a card that is no longer saved','.'],
         ['confirmed','checked_in'].includes(r.state)?`Without check-in the site is released at ${when(r.release_at,off)}${r.late_arrival?' (a late-arrival notice is on file)':''}.`:null,
         r.cancel_refund_now_cents!==null&&r.cancel_refund_now_cents!==undefined?['If you cancel now you get ',el('strong',{'data-refund-now':r.cancel_refund_now_cents},money(r.cancel_refund_now_cents)),' back'+(r.next_rung_change_at?'; this changes at '+when(r.next_rung_change_at,off):'')+'.']:null]),
@@ -1105,7 +1112,7 @@ const pages={
       // Change panel: shown only while the current rung allows changes.
       const modOut=el('div',{class:'result'}),modErr=errorSlot();
       let modBody;
-      if(!rung.change.allowed)modBody=el('p',{class:'sb-muted','data-reason':''},'Changes are closed for this stay: the current refund period does not allow date or site changes. You can still cancel.');
+      if(!rung.change.allowed)modBody=el('p',{class:'sb-muted','data-reason':''},'Changes are closed for this stay: the current refund period does not allow date or site changes.'+(rung.cancel.allowed?' You can still cancel.':''));
       else if(!has('switchback.reservations.modify.preview'))modBody=readOnly('Changing a reservation');
       else{
         const site=el('select',{name:'site_id'},...sites.map(s=>el('option',{value:s.id,selected:s.id===r.site_id},siteTitle(s.name)+', loop '+s.loop)));
@@ -1124,7 +1131,7 @@ const pages={
               await succeed('Change confirmed.',[`Reservation ${number} is now ${sname(p.site_id)}, ${stay(p.arrival,p.departure,p.nights.length)}.`,
                 `Change fee ${money(p.change_fee_cents)}; charged now ${money(p.charge_cents)}; refunded ${money(p.refund_cents)}, on ${p.card.label}. The original nights were released.`]);
             },{errorAt:modErr}),{class:'primary','data-action':'modify-confirm'});
-          modOut.replaceChildren(el('h4',{},'Review the change'),facts([`New stay: ${sname(p.site_id)}, ${stay(p.arrival,p.departure,p.nights.length)}, total ${money(p.total_cents)}.`,
+          modOut.replaceChildren(el('h4',{},'Review the change'),facts([`New stay: ${sname(p.site_id)}, ${stay(p.arrival,p.departure,p.nights.length)}, use fee ${money(p.total_cents)}.`,
             `Price difference ${money(p.price_difference_cents)}. Change fee ${money(p.change_fee_cents)}.`,
             [`You pay ${money(p.charge_cents)} now and get ${money(p.refund_cents)} back, on `,cardLine(p.card),'.'],
             `This preview is valid until ${when(p.expires_at,off)}.`]),el('p',{class:'sb-note'},p.note),
@@ -1132,23 +1139,25 @@ const pages={
               if(has('switchback.cart.release'))await write('switchback.cart.release',{hold_id:p.hold_id});
               modOut.replaceChildren();previewed=null;modCheck();ok('Change discarded; the reservation is unchanged and the held nights are released.');},{errorAt:modErr}),{'data-action':'modify-back'}),confirm));
         },{errorAt:modErr}).then(modCheck);});
-        modBody=el('div',{},el('p',{class:'sb-muted'},`Changes stay within ${f.name} and carry ${changeCost(rung.change)} in the current period. Confirming releases the original nights and cannot be undone.`),modForm);
+        modBody=el('div',{},el('p',{class:'sb-muted'},`Changes stay within ${f.name}. ${rung.change.fee_cents||rung.change.percent?'A change that keeps one of your booked nights has no fee; entirely different dates carry '+changeCost(rung.change)+'.':'Changes carry no fee in the current period.'} Confirming releases the original nights and cannot be undone.`),modForm);
       }
       parts.push(el('section',{class:'sb-panel','aria-label':'Modify','data-panel':'modify'},el('h3',{},'Change dates or site'),modBody,modErr,modOut));
       // Cancel panel.
       const canOut=el('div',{class:'result'}),canErr=errorSlot();
       // While the cancellation is previewed, Preview cancellation is disabled with the reason until Keep reservation closes it.
       let canShown=false,canCheck=()=>{};const canWhy=reasonText();
-      const preview=!has('switchback.reservations.cancel.preview')?readOnly('Cancelling'):button('Preview cancellation',e=>act(e.currentTarget,async()=>{
+      const preview=!rung.cancel.allowed?el('p',{class:'sb-muted','data-reason':''},'Cancellations closed at 12:00 AM on your check-in date. Only the campground staff can cancel this stay now.')
+        :!has('switchback.reservations.cancel.preview')?readOnly('Cancelling'):button('Preview cancellation',e=>act(e.currentTarget,async()=>{
         const p=(await write('switchback.reservations.cancel.preview',{reservation_id:r.id})).preview;ok('Cancellation preview ready.');canShown=true;
         const confirm=!has('switchback.reservations.cancel.confirm')?el('p',{class:'sb-note'},'Confirming is not allowed in this run\'s permission profile.')
           :button('Confirm cancellation',ev=>act(ev.currentTarget,async()=>{
             await write('switchback.reservations.cancel.confirm',{preview_id:p.id});
             await succeed('Reservation cancelled.',[`Reservation ${number}, ${f.name} ${sname(r.site_id)}, ${stay(r.arrival,r.departure)} is cancelled.`,
-              p.refund_cents?`${money(p.refund_cents)} goes back to ${p.card.label}; refunds post three days after cancelling.`:'No refund is due in this period.']);
+              p.refund_cents?`${money(p.refund_cents)} goes back to ${p.card.label}; refunds post three days after cancelling.`:'No refund is due in this period.',
+              `The ${money(p.reservation_fee_cents)} reservation fee is not refunded.`]);
           },{errorAt:canErr}),{class:'primary','data-action':'cancel-confirm'});
         canOut.replaceChildren(el('h4',{},'Review the cancellation'),facts([['Refund: ',el('strong',{'data-refund':p.refund_cents},money(p.refund_cents)),' to ',cardLine(p.card),', posting three days after you confirm.'],
-          `Refund period ${p.rung} of ${r.ladder.length}: ${cancelText(r.ladder[p.rung-1].cancel).toLowerCase()}.`,
+          `Refund period ${p.rung} of ${r.ladder.length}: ${cancelText(r.ladder[p.rung-1].cancel).toLowerCase()}. The ${money(p.reservation_fee_cents)} reservation fee is not refunded.`,
           p.next_rung_change_at?`The refund changes at ${when(p.next_rung_change_at,off)}.`:null,`This preview is valid until ${when(p.expires_at,off)}.`]),
           el('div',{class:'sb-actions'},button('Keep reservation',()=>{canOut.replaceChildren();canErr.replaceChildren();canShown=false;canCheck();ok('Nothing was cancelled.');},{'data-action':'cancel-back'}),confirm));
       },{errorAt:canErr}).then(()=>canCheck()),{'data-action':'cancel-preview'});
@@ -1166,7 +1175,7 @@ const pages={
         },{'data-action':'late-arrival'}),lateErr));
     }else if(r.state==='checked_in')parts.push(el('p',{class:'sb-muted','data-reason':''},'The stay has started, so it can no longer be changed or cancelled here.'));
     const say=h=>({confirmed:'Booked',checked_in:'Checked in',completed:'Stay completed',cancelled:'Cancelled'+(h.refund_cents!==undefined?', refund '+money(h.refund_cents):''),
-      no_show_released:'Released as a no-show (no refund)',late_arrival_notice:'Late-arrival notice filed',closure_cancelled:'Cancelled by a campground closure'+(h.closure_id?' (closure notice '+refNo(h.closure_id)+')':'')+', full refund',
+      no_show_released:'Released as a no-show'+(h.refund_cents?', refund '+money(h.refund_cents):' (no refund)'),late_arrival_notice:'Late-arrival notice filed',closure_cancelled:'Cancelled by a campground closure'+(h.closure_id?' (closure notice '+refNo(h.closure_id)+')':'')+', full refund',
       modified:h.from?`Changed from ${sname(h.from.site_id)}, ${stay(h.from.arrival,h.from.departure)}`:'Changed'}[h.action]||human(h.action));
     parts.push(el('h2',{class:'sb-sub'},'History'),el('ol',{class:'sb-timeline'},...r.history.map(h=>el('li',{'data-history':h.action},el('span',{class:'sb-meta'},when(h.at,off)),el('span',{},say(h))))),
       el('h2',{class:'sb-sub'},'Payments'),paymentTable(payments,cardOf,off));
@@ -1238,13 +1247,24 @@ const pages={
     const toc=el('details',{open:''},el('summary',{},'Table of Contents'),el('ul',{},...groups.map(g=>el('li',{},el('a',{href:'#'+anchor(g,'top')},headOf(g)),
       el('ul',{},el('li',{},el('a',{href:'#'+anchor(g,'fees')},'Fees and Definitions')),...RULE.map((t,i)=>el('li',{},el('a',{href:'#'+anchor(g,i)},t))),el('li',{},el('a',{href:'#'+anchor(g,'ladder')},'Refunds and Changes')))))));
     pageTitle=id?'Rules and reservation policies: '+name(id):'Rules and reservation policies';
-    const fees=g=>{const changeFee=g.ladder.find(r=>r.change.allowed&&(r.change.fee_cents||r.change.percent));
-      const row=(t,d)=>el('div',{class:'sb-defrow'},el('dt',{},t),el('dd',{},d));
-      return el('dl',{class:'sb-defs'},row('Nightly fee:','Each site has its own price per night, shown on the campground and site pages. The total is the sum of the nights.'),
-        row('Change fee:',changeFee?'A fee of '+changeCost(changeFee.change).replace(/^a /,'').replace(/ fee$/,'')+' applies when you change dates or site in a period that allows changes.':'Changes carry no fee in the periods that allow them.'),
-        row('Cancellation fee:','What a cancellation keeps depends on the period: '+g.ladder.map(r=>cancelText(r.cancel).toLowerCase()).join(', then ')+'.'),
-        row('Refund periods:',g.ladder.length+' periods, each ending a set time before arrival. The period you are in when you cancel or change decides the terms.'),
-        row('Refund:','A full or partial return of what was paid, to the card that paid.'));};
+    const fees=g=>{
+      const changing=g.ladder.find(r=>r.change.allowed&&(r.change.fee_cents||r.change.percent)),cancelling=g.ladder.find(r=>r.cancel.allowed!==false);
+      const changeFee=changing?dollars(changing.change.fee_cents):'none',cancelFee=cancelling?dollars(cancelling.cancel.fee_cents):'none',booking=dollars(g.reservation_fee_cents);
+      const row=(t,d)=>el('div',{class:'sb-defrow'},el('dt',{},t),el('dd',{},d)),sub=(t,...d)=>[el('h4',{},t),...d.map(x=>el('p',{},x))];
+      return el('div',{},el('dl',{class:'sb-defs'},
+        row('Use fee:','Each site has its own price per night, shown on the campground and site pages. The use fee is the sum of the nights.'),
+        row('Reservation fee:','Paid on top of the use fee to make a reservation and guarantee the site. Reservation fees are non-refundable.'),
+        row('Change fee:','A fee that may apply if you change your reservation.'),
+        row('Cancellation fee:','A fee withheld from the refund when you cancel.'),
+        row('No-show:','A camper who does not check in and filed no late-arrival notice.'),
+        row('Refund:','A full or partial return of what was paid, to the card that paid.')),
+        el('h4',{},'Service Fees'),el('div',{'data-fees':'service'},table(['Reservable Inventory','Online Website'],[el('tr',{},el('td',{},'Campsites'),el('td',{},booking))])),
+        el('h4',{},'Inventory Type Fees'),el('div',{'data-fees':'inventory'},table(['Inventory Type','Use Fee','Reservation Fee','Change Fee','Cancellation Fee','Refunds Allowed'],
+          [el('tr',{},el('td',{},'Camping'),el('td',{},'Varies by site'),el('td',{},booking),el('td',{},changeFee),el('td',{},cancelFee),el('td',{},'Yes'))])),
+        ...sub('Late Cancellations','Cancelling close to arrival costs more: in the later refund periods the first night is kept as well as the cancellation fee. A late cancellation of a one-night stay keeps the whole use fee.',
+          'No cancellation is taken from 12:00 AM on the check-in date.'),
+        ...sub('Changing a Reservation','There is no change fee if you extend or shorten a stay and keep at least one booked night, or switch sites for the same dates. Entirely different dates cost the change fee.'),
+        ...sub('No-Shows','A no-show pays a '+dollars(g.no_show.fee_cents)+' fee and forfeits the first night. The rest of the use fee is refunded.'));};
     return [el('div',{class:'sb-wrap'},el('article',{class:'sb-rules'},el('div',{class:'sb-flash-slot'}),
       el('h1',{'data-page-title':'policy'},'Rules & Reservation Policies'),
       el('div',{class:'sb-pick'},picker),toc,
@@ -1283,7 +1303,7 @@ const pages={
       el('figcaption',{},el('strong',{},p.title),el('br'),p.author+'. '+p.license+'. ',el('a',{href:p.source_page,rel:'noopener',target:'_blank'},'Source page'))))))];
   }
 };
-const PAYMENT={booking:'Booking',change:'Change',cancellation:'Cancellation',closure:'Closure'};
+const PAYMENT={booking:'Booking',change:'Change',cancellation:'Cancellation',closure:'Closure',no_show:'No-show'};
 const PAY_STATUS={pending:'Pending',posted:'Posted',settled:'Settled'};
 function paymentTable(payments,cardOf,off){
   return table(['Date','What','Amount','Card','Posts','Status'],payments.map(p=>el('tr',{'data-payment-id':p.id},el('td',{},when(p.created_at,off)),

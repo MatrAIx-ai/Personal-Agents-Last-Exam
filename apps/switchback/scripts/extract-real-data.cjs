@@ -87,6 +87,7 @@ function sourceIds(list, manifest) {
   const out = new Set();
   for (const name of String(list || '').split(',').map(x => x.trim()).filter(Boolean)) {
     if (name === 'ridb') { out.add('ridb-full-export'); continue; }
+    if (name === 'recgov-rules') { out.add(name); continue; }
     const m = manifest[name];
     if (!m) throw Error('Unknown source page ' + name);
     const uri = m.uri.replace(/^https:\/\/web\.archive\.org\/web\/\d+id_\//, '');

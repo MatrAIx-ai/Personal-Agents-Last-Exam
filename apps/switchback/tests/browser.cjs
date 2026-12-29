@@ -375,7 +375,7 @@ async function smallText(page) {
       preview.card_id === 'card-carol-visa' && preview.equipment.id === 'equip-0001' && (await text()).includes('Carol Okafor'));
     const previewText = await page.locator('[data-preview-id]').innerText();
     record('The preview reads as labelled sentences with readable dates and no raw values',
-      previewText.includes('Primary occupant: Dana Okafor (account holder).') && previewText.includes('Payment: $84.00 on') && !isoLike.test(previewText) && !previewText.includes('{}'));
+      previewText.includes('Primary occupant: Dana Okafor (account holder).') && previewText.includes('Use fee $84.00.') && previewText.includes('Reservation fee $8.00') && previewText.includes('Payment: $92.00 on') && !isoLike.test(previewText) && !previewText.includes('{}'));
     await page.locator('[data-action=preview-back]').click(); await page.locator('[data-preview-id]').waitFor({state: 'detached'}); await idle();
     record('Back to details discards the preview and keeps the hold', await page.locator('[data-preview-id]').count() === 0 && (await snapshot()).holds.at(-1).status === 'active');
     await page.getByRole('form', {name: 'Checkout details'}).locator('[name=card_id]').selectOption('card-dana-mc');
@@ -387,16 +387,16 @@ async function smallText(page) {
     await page.locator('[data-preview-id] [data-card-id=card-dana-visa]').waitFor(); await idle();
     preview = (await snapshot()).previews.at(-1);
     record('The preview shows the tool\'s total, ladder and paying card', (await snapshot()).previews.length > before && preview.card_id === 'card-dana-visa' &&
-      (await page.locator('[data-total]').getAttribute('data-total')) === String(preview.total_cents) && (await page.locator('[data-preview-id] [data-rung]').count()) === 4);
+      (await page.locator('[data-total]').getAttribute('data-total')) === String(preview.total_cents) && (await page.locator('[data-preview-id] [data-rung]').count()) === 3);
     record('Checkout shows the booking steps and an order summary with the preview total',
       JSON.stringify(await page.locator('.sb-steps li').evaluateAll(l => l.map(e => [e.dataset.step, e.getAttribute('aria-current')]))) === JSON.stringify([['Hold', null], ['Details', null], ['Review', 'step'], ['Confirmation', null]]) &&
-      (await page.locator('[data-summary-total]').getAttribute('data-summary-total')) === String(preview.total_cents));
+      (await page.locator('[data-summary-total]').getAttribute('data-summary-total')) === String(preview.charge_cents));
     await shot('4-checkout');
     await page.locator('[data-action=confirm]').click(); await page.locator('#page[data-page=receipt]').waitFor();
     const receiptFlash = await flash('success');
     const booked = (await snapshot()).reservations.at(-1), charge = (await snapshot()).payments.at(-1);
     record('Confirm books through reservations.confirm; the receipt page keeps the receipt (reservation, amount, payment ID) visible',
-      booked.card_id === 'card-dana-visa' && booked.site_id === 'cf-B12' && receiptFlash.includes('Reservation number ' + refNo(booked.id)) && receiptFlash.includes('payment reference ' + refNo(charge.id)) && receiptFlash.includes('$84.00'));
+      booked.card_id === 'card-dana-visa' && booked.site_id === 'cf-B12' && receiptFlash.includes('Reservation number ' + refNo(booked.id)) && receiptFlash.includes('payment reference ' + refNo(charge.id)) && receiptFlash.includes('$92.00'));
     record('The receipt page names the campground and site, with IDs secondary', (await page.locator('h1').innerText()).includes('Reservation confirmed') && (await text()).includes('Cedar Flat · Site B12') &&
       new URL(page.url()).pathname === '/account/reservations/' + refNo(booked.id) + '/receipt');
     await shot('5-receipt');
@@ -411,7 +411,7 @@ async function smallText(page) {
     record('A change to past nights shows night_in_past inside the change panel', await inlineError('[data-panel=modify]') === 'night_in_past');
     await modify.locator('[name=arrival]').fill('2027-06-19'); await modify.locator('[name=departure]').fill('2027-06-21');
     await page.locator('[data-action=modify-preview]').click(); await page.locator('[data-action=modify-confirm]').waitFor();
-    record('The change preview shows the $10 change fee and that it cannot be undone', /Change fee \$10\.00/.test(await text()) && (await text()).includes('cannot be undone'));
+    record('A change that keeps a booked night previews no change fee, and says it cannot be undone', /Change fee \$0\.00/.test(await text()) && (await text()).includes('cannot be undone'));
     record('An earlier error is cleared when the next action starts', await page.locator('[data-panel=modify] .sb-error').count() === 0);
     await page.locator('[data-action=modify-back]').click(); await page.locator('[data-action=modify-confirm]').waitFor({state: 'detached'});
     record('Discard change leaves the reservation unchanged', (await snapshot()).reservations.find(r => r.id === 'res-0001').arrival === '2027-06-18' && await page.locator('[data-action=modify-confirm]').count() === 0);
@@ -421,7 +421,7 @@ async function smallText(page) {
     const changed = await flash('success');
     let r1 = (await snapshot()).reservations.find(r => r.id === 'res-0001');
     record('Modify confirm moves the stay and the receipt (new dates, fee) stays on the re-rendered page',
-      r1.arrival === '2027-06-19' && r1.departure === '2027-06-21' && changed.includes('Sat, Jun 19 to Mon, Jun 21, 2027') && changed.includes('Change fee $10.00'));
+      r1.arrival === '2027-06-19' && r1.departure === '2027-06-21' && changed.includes('Sat, Jun 19 to Mon, Jun 21, 2027') && changed.includes('Change fee $0.00'));
     await page.locator('[data-action=late-arrival]').click(); await page.locator('dialog[open]').waitFor();
     await page.locator('[data-dialog=cancel]').click();
     record('The late-arrival notice asks first; Go back files nothing', (await snapshot()).reservations.find(r => r.id === 'res-0001').late_arrival === false);
@@ -438,7 +438,7 @@ async function smallText(page) {
     record('Keep reservation closes the preview and cancels nothing', await page.locator('[data-action=cancel-confirm]').count() === 0 && (await snapshot()).reservations.find(r => r.id === 'res-0002').state === 'confirmed');
     await page.locator('[data-action=cancel-preview]').click(); await page.locator('[data-action=cancel-confirm]').click();
     const cancelled = await flash('success');
-    record('Cancel confirm cancels the stay and the refund receipt stays visible', (await snapshot()).reservations.find(r => r.id === 'res-0002').state === 'cancelled' && cancelled.includes('$138.00'));
+    record('Cancel confirm cancels the stay and the refund receipt stays visible', (await snapshot()).reservations.find(r => r.id === 'res-0002').state === 'cancelled' && cancelled.includes('$128.00') && cancelled.includes('$8.00 reservation fee is not refunded'));
     record('A cancelled stay has no modify, cancel or late-arrival panel', await page.locator('[data-panel]').count() === 0);
     record('Reservation pages print no raw timestamps', !isoLike.test(await text()));
 

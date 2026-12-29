@@ -72,20 +72,19 @@ function isoAt(t, off) {
 }
 
 const rung = (ends, cancel, change) => ({ends, cancel, change});
+// Recreation.gov's site-wide terms (its Rules & Reservation Policies page).
+const cancel = (fee_cents, first_night) => ({allowed: true, fee_cents, first_night, percent_kept: 0});
+const change = {allowed: true, fee_cents: 1000, percent: 0};
+const terms = (id, name, days) => ({id, name, reservation_fee_cents: 800, no_show: {fee_cents: 2000, first_night: true}, rungs: [
+  rung({days_before: days, time: '00:00'}, cancel(1000, false), change),
+  rung({days_before: 0, time: '00:00'}, cancel(1000, true), change),
+  rung(null, {allowed: false, fee_cents: 0, first_night: false, percent_kept: 0}, {allowed: false, fee_cents: 0, percent: 0})]});
 const POLICY = {
-  standard: {id: 'pol-standard', name: 'Standard campground ladder', rungs: [
-    rung({days_before: 14, time: '00:00'}, {fee_cents: 0, first_night: false, percent_kept: 0}, {allowed: true, fee_cents: 1000, percent: 0}),
-    rung({days_before: 4, time: '00:00'}, {fee_cents: 1000, first_night: false, percent_kept: 0}, {allowed: true, fee_cents: 1000, percent: 0}),
-    rung({days_before: 0, time: '15:00'}, {fee_cents: 1000, first_night: true, percent_kept: 0}, {allowed: false, fee_cents: 0, percent: 0}),
-    rung(null, {fee_cents: 0, first_night: false, percent_kept: 100}, {allowed: false, fee_cents: 0, percent: 0})]},
-  flex: {id: 'pol-flex-3day', name: 'Free until three days out, then 50%', rungs: [
-    rung({days_before: 3, time: '18:00'}, {fee_cents: 0, first_night: false, percent_kept: 0}, {allowed: true, fee_cents: 0, percent: 0}),
-    rung(null, {fee_cents: 0, first_night: false, percent_kept: 50}, {allowed: true, fee_cents: 0, percent: 50})]},
-  week: {id: 'pol-week-out', name: 'Group loops: free until a week out, then first night kept', rungs: [
-    rung({days_before: 7, time: '12:00'}, {fee_cents: 0, first_night: false, percent_kept: 0}, {allowed: true, fee_cents: 1000, percent: 0}),
-    rung({days_before: 0, time: '15:00'}, {fee_cents: 1000, first_night: true, percent_kept: 0}, {allowed: false, fee_cents: 0, percent: 0}),
-    rung(null, {fee_cents: 0, first_night: false, percent_kept: 100}, {allowed: false, fee_cents: 0, percent: 0})]},
+  standard: terms('pol-standard', 'Standard individual-site terms', 1),
+  threeday: terms('pol-three-day', 'Cancel at least three days ahead', 3),
 };
+// What a no-show gets back: everything but the first night and the no-show fee.
+const noShowRefund = (r, p) => Math.max(0, r.total_cents - p.no_show.fee_cents - r.nightly_cents[0]);
 
 // ---- minimal.json: the manifest seed -----------------------------------------
 // This function is the M1 generator unchanged; its random draws, and so the
@@ -97,10 +96,10 @@ function minimal() {
   const pick = list => list[Math.floor(rand() * list.length)];
   const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
   const stamp = (date, hh, mm) => `${date}T${pad(hh)}:${pad(mm)}:00${OFF}`;
-  const policies = [POLICY.standard, POLICY.flex];
+  const policies = [POLICY.standard, POLICY.threeday];
   const facilities = [
     {id: 'cedar-flat', name: 'Cedar Flat', region: 'Upper Sawtooth Lake', description: 'Lakeside loops under old cedars, open all year (loops B and C are plowed in winter); paved roads to loop B, gravel to loop C.', utc_offset: OFF, policy_id: 'pol-standard'},
-    {id: 'lakeshore', name: 'Lakeshore', region: 'North Basin', description: 'Open sites along the north shore, sixty miles from Pine Hollow.', utc_offset: OFF, policy_id: 'pol-flex-3day'},
+    {id: 'lakeshore', name: 'Lakeshore', region: 'North Basin', description: 'Open sites along the north shore, sixty miles from Pine Hollow.', utc_offset: OFF, policy_id: 'pol-three-day'},
     {id: 'pine-hollow', name: 'Pine Hollow', region: 'South Fork', description: 'Small forest campground, open all year, with walk-in tent sites by the creek.', utc_offset: OFF, policy_id: 'pol-standard'},
   ];
   const S = (id, facility_id, name, loop, electric_amps, max_vehicle_ft, ada_accessible, walk_in_ft, max_occupancy, pets_allowed, nightly_cents) =>
@@ -146,12 +145,13 @@ function minimal() {
   function reservation({site, arrival, departure, state, created, card = 'card-dana-visa', hist}) {
     const s = siteBy[site], n = nights(arrival, departure), nightly = n.map(() => s.nightly_cents);
     const f = facilities.find(x => x.id === s.facility_id);
+    const fee = policies.find(x => x.id === f.policy_id).reservation_fee_cents;
     const r = {id: nextRes(), facility_id: f.id, site_id: site, arrival, departure, nights: n, nightly_cents: nightly,
-      total_cents: nightly.reduce((a, b) => a + b, 0), policy_id: f.policy_id, primary_occupant: holder,
+      total_cents: nightly.reduce((a, b) => a + b, 0), reservation_fee_cents: fee, policy_id: f.policy_id, primary_occupant: holder,
       equipment: equipment[0], companions: party, party_size: 3, pets: 0, card_id: card, state, late_arrival: false,
       created_at: created, updated_at: (hist || [{at: created}]).at(-1).at, history: hist || [{at: created, action: 'confirmed'}]};
     reservations.push(r);
-    payments.push({id: nextPay(), reservation_id: r.id, card_id: card, amount_cents: r.total_cents, kind: 'charge', reason: 'booking', created_at: created, posts_at: created, status: 'posted'});
+    payments.push({id: nextPay(), reservation_id: r.id, card_id: card, amount_cents: r.total_cents + fee, kind: 'charge', reason: 'booking', created_at: created, posts_at: created, status: 'posted'});
     return r;
   }
 
@@ -179,15 +179,19 @@ function minimal() {
       reservation({...p, state: 'completed', hist: [{at: p.created, action: 'confirmed'},
         {at: stamp(p.arrival, int(15, 19), int(0, 59)), action: 'checked_in'}, {at: `${p.departure}T12:00:00${off}`, action: 'completed'}]});
     } else if (roll < 0.9) {
-      // Cancelled between booking and arrival, in the free rung.
+      // Cancelled well before arrival: the $10 cancellation fee is kept.
       const lead = Math.round((Date.parse(`${p.arrival}T00:00:00Z`) - Date.parse(p.created)) / 86400000);
       const at = stamp(addDays(p.arrival, -Math.max(15, Math.floor(lead / 2))), int(8, 20), int(0, 59));
       const r = reservation({...p, state: 'cancelled', hist: [{at: p.created, action: 'confirmed'}, {at, action: 'cancelled', refund_cents: 0}]});
-      r.history[1].refund_cents = r.total_cents;
-      payments.push({id: nextPay(), reservation_id: r.id, card_id: r.card_id, amount_cents: r.total_cents, kind: 'refund', reason: 'cancellation', created_at: at,
+      r.history[1].refund_cents = r.total_cents - 1000;
+      payments.push({id: nextPay(), reservation_id: r.id, card_id: r.card_id, amount_cents: r.history[1].refund_cents, kind: 'refund', reason: 'cancellation', created_at: at,
         posts_at: new Date(Date.parse(at) + 3 * 86400000).toISOString().replace('.000Z', 'Z'), status: 'posted'});
     } else {
-      reservation({...p, state: 'no_show', hist: [{at: p.created, action: 'confirmed'}, {at: `${p.arrival}T21:00:00${off}`, action: 'no_show_released'}]});
+      const at = `${p.arrival}T21:00:00${off}`;
+      const r = reservation({...p, state: 'no_show', hist: [{at: p.created, action: 'confirmed'}, {at, action: 'no_show_released'}]});
+      const back = r.history[1].refund_cents = noShowRefund(r, policies.find(x => x.id === r.policy_id));
+      if (back > 0) payments.push({id: nextPay(), reservation_id: r.id, card_id: r.card_id, amount_cents: back, kind: 'refund', reason: 'no_show', created_at: at,
+        posts_at: isoAt(Date.parse(at) + 3 * 86400000, off), status: 'posted'});
     }
   }
 
@@ -281,7 +285,8 @@ const fitsTrailer = (s, trailer, people) => (s.walk_in_ft === 0 || s.walk_in_ft 
   s.max_vehicle_ft >= trailer.length_ft && s.max_occupancy >= people;
 
 // Policy records from the real terms (fixtures/real/extract.json, "policies").
-const realPolicy = key => { const p = REAL.policies[key]; return {id: p.id, name: p.name, rungs: p.rungs.map(([ends, cancel, change]) => rung(ends, cancel, change))}; };
+const realPolicy = key => { const p = REAL.policies[key]; return {id: p.id, name: p.name, reservation_fee_cents: p.reservation_fee_cents, no_show: p.no_show,
+  rungs: p.rungs.map(([ends, cancel, change]) => rung(ends, cancel, change))}; };
 
 // A local time in the extract ("2025-05-01T08:00", or relative to the clock as
 // "clock-10" / "clock-11 09:00") as an instant in the facility's offset.
@@ -402,12 +407,13 @@ function large(name, calibration = null) {
     const gear = s.max_vehicle_ft !== null && s.max_vehicle_ft >= equipment[0].length_ft ? equipment[0] : equipment[1];
     hist = hist || [{at: created, action: 'confirmed'}];
     const r = {id: id4('res', ++resN), facility_id: f.id, site_id: site, arrival, departure, nights: n, nightly_cents: nightly,
-      total_cents: nightly.reduce((a, b) => a + b, 0), policy_id: f.policy_id, primary_occupant: holder,
+      total_cents: nightly.reduce((a, b) => a + b, 0), reservation_fee_cents: policies.find(x => x.id === f.policy_id).reservation_fee_cents,
+      policy_id: f.policy_id, primary_occupant: holder,
       equipment: gear, companions: party, party_size: party.length + 1, pets: 0, card_id: card, state, late_arrival: false,
       created_at: created, updated_at: hist.at(-1).at, history: hist};
     reservations.push(r);
     if (state !== 'cancelled') for (const d of n) taken.add(site + '|' + d);
-    payments.push({id: id4('pay', ++payN), reservation_id: r.id, card_id: card, amount_cents: r.total_cents, kind: 'charge', reason: 'booking',
+    payments.push({id: id4('pay', ++payN), reservation_id: r.id, card_id: card, amount_cents: r.total_cents + r.reservation_fee_cents, kind: 'charge', reason: 'booking',
       created_at: created, posts_at: created, status: 'posted'});
     return r;
   }
@@ -470,11 +476,15 @@ function large(name, calibration = null) {
       const at = stamp(fid, addDays(arrival, -int(15, 19)), int(8, 20), int(0, 59));
       if (at <= created) continue;
       const r = reservation({site, arrival, departure, state: 'cancelled', created, card, hist: [{at: created, action: 'confirmed'}, {at, action: 'cancelled'}]});
-      r.history[1].refund_cents = r.total_cents - 1000;  // the $10 service fee is kept
+      r.history[1].refund_cents = r.total_cents - 1000;  // the $10 cancellation fee is kept
       payments.push({id: id4('pay', ++payN), reservation_id: r.id, card_id: card, amount_cents: r.history[1].refund_cents, kind: 'refund', reason: 'cancellation',
         created_at: at, posts_at: isoAt(Date.parse(at) + 3 * 86400000, off(fid)), status: 'posted'});
     } else {
-      reservation({site, arrival, departure, state: 'no_show', created, card, hist: [{at: created, action: 'confirmed'}, {at: stamp(fid, arrival, 21, 0), action: 'no_show_released'}]});
+      const at = stamp(fid, arrival, 21, 0);
+      const r = reservation({site, arrival, departure, state: 'no_show', created, card, hist: [{at: created, action: 'confirmed'}, {at, action: 'no_show_released'}]});
+      const back = r.history[1].refund_cents = noShowRefund(r, policies.find(x => x.id === r.policy_id));
+      if (back > 0) payments.push({id: id4('pay', ++payN), reservation_id: r.id, card_id: card, amount_cents: back, kind: 'refund', reason: 'no_show',
+        created_at: at, posts_at: isoAt(Date.parse(at) + 3 * 86400000, off(fid)), status: 'posted'});
     }
   }
 
@@ -598,12 +608,11 @@ function fillQuietMonths(name, seed, {seed: number, clock}) {
   const gear0 = seed.equipment[0], gear1 = seed.equipment[1];
   const party = seed.companions.filter(c => c.default_party).map(c => ({id: c.id, display_name: c.display_name, person_id: c.person_id}));
   const holder = {kind: 'holder', id: 'holder', display_name: seed.holder.display_name};
-  // minimal keeps its earlier fit rule and full refunds, so its records do not
-  // move; the larger fixtures use the trailer fit and keep the $10 service fee
-  // of the real standard terms on a cancellation.
+  // minimal keeps its earlier fit rule, so its records do not move; the larger
+  // fixtures use the trailer fit. Both keep the $10 cancellation fee.
   const fits = name === 'minimal' ? s => s.loop !== 'W' && s.max_vehicle_ft !== null && s.max_vehicle_ft > 0 && s.max_occupancy >= party.length + 1
     : s => fitsTrailer(s, gear0, party.length + 1);
-  const feeKept = name === 'minimal' ? 0 : 1000;
+  const feeKept = 1000;
   const added = [];
 
   function stay(fid, arrival, created, cancelled) {
@@ -616,12 +625,13 @@ function fillQuietMonths(name, seed, {seed: number, clock}) {
     if (cancelled) hist.push({at: stamp(fid, addDays(arrival, -int(15, 25)), int(8, 20), int(0, 59)), action: 'cancelled', refund_cents: total - feeKept});
     else hist.push({at: stamp(fid, arrival, int(14, 19), int(0, 59)), action: 'checked_in'}, {at: stamp(fid, departure, 12, 0), action: 'completed'});
     if (hist[1].at <= created) return false;
+    const fee = seed.policies.find(x => x.id === f.policy_id).reservation_fee_cents;
     const r = {id: next(seed.reservations, 'res'), facility_id: fid, site_id: s.id, arrival, departure, nights: list, nightly_cents: nightly,
-      total_cents: total, policy_id: f.policy_id, primary_occupant: holder,
+      total_cents: total, reservation_fee_cents: fee, policy_id: f.policy_id, primary_occupant: holder,
       equipment: s.max_vehicle_ft >= gear0.length_ft ? gear0 : gear1, companions: party, party_size: party.length + 1, pets: 0, card_id: card,
       state: cancelled ? 'cancelled' : 'completed', late_arrival: false, created_at: created, updated_at: hist.at(-1).at, history: hist};
     seed.reservations.push(r);
-    seed.payments.push({id: next(seed.payments, 'pay'), reservation_id: r.id, card_id: card, amount_cents: total, kind: 'charge', reason: 'booking',
+    seed.payments.push({id: next(seed.payments, 'pay'), reservation_id: r.id, card_id: card, amount_cents: total + fee, kind: 'charge', reason: 'booking',
       created_at: created, posts_at: created, status: 'posted'});
     if (cancelled) seed.payments.push({id: next(seed.payments, 'pay'), reservation_id: r.id, card_id: card, amount_cents: total - feeKept, kind: 'refund',
       reason: 'cancellation', created_at: hist[1].at, posts_at: isoAt(Date.parse(hist[1].at) + 3 * 86400000, off(fid)), status: 'posted'});

@@ -4,6 +4,7 @@
 const R = require('./rules.cjs');
 const {ms, at, addDays, iso} = require('./clock.cjs');
 const {notify, money, ref, day, when, siteName} = require('./notices.cjs');
+const {nextId} = require('./ids.cjs');
 
 function history(r, at_, action, extra = {}) {
   r.history.push({at: at_, action, ...extra});
@@ -26,17 +27,29 @@ function settle(ctx, data) {
   for (const p of data.payments) {
     if (p.kind === 'refund' && p.status === 'pending' && now >= ms(p.posts_at)) due.push({t: ms(p.posts_at), kind: 'refund', p});
   }
-  due.sort((a, b) => a.t - b.t || (a.r || a.p).id.localeCompare((b.r || b.p).id));
-  for (const item of due) {
+  const order = (a, b) => a.t - b.t || (a.r || a.p).id.localeCompare((b.r || b.p).id);
+  due.sort(order);
+  // An index loop: a no-show's refund joins the queue and may itself be due.
+  for (let i = 0; i < due.length; i++) {
+    const item = due[i];
     const r = item.r || data.reservations.find(x => x.id === item.p.reservation_id);
     const stamp = iso(item.t, R.facility(data, r.facility_id).utc_offset);
     if (item.kind === 'no_show') {
       item.r.state = 'no_show';
-      history(item.r, stamp, 'no_show_released');
+      const refund = R.noShowRefund(data, item.r);
+      history(item.r, stamp, 'no_show_released', {refund_cents: refund});
+      if (refund > 0) {
+        const pay = {id: nextId(data.payments, 'pay'), reservation_id: item.r.id, card_id: item.r.card_id, amount_cents: refund,
+          kind: 'refund', reason: 'no_show', created_at: stamp, status: 'pending',
+          posts_at: iso(item.t + R.REFUND_DELAY_DAYS * R.DAY, R.facility(data, item.r.facility_id).utc_offset)};
+        data.payments.push(pay);
+        if (ms(pay.posts_at) <= now) due.push(...due.splice(i + 1).concat({t: ms(pay.posts_at), kind: 'refund', p: pay}).sort(order));
+      }
       notify(ctx, data, {kind: 'no_show', object_type: 'reservation', object_id: item.r.id,
         title: `No check-in: reservation number ${ref(item.r.id)} was released`,
         fields: [['Reservation number', ref(item.r.id)], ['Site', siteName(data.sites.find(x => x.id === item.r.site_id))], ['Arrival', day(item.r.arrival)],
-          ['Released at', when(stamp)], ['Refund', money(0)]]});
+          ['Released at', when(stamp)], ['No-show charge', `first night and ${money(R.policy(data, item.r.policy_id).no_show.fee_cents)} fee`],
+          ['Refund', money(refund)]]});
     } else if (item.kind === 'completed') {
       item.r.state = 'completed';
       history(item.r, stamp, 'completed');
