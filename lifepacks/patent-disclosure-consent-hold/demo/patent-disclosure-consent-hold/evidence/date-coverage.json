@@ -1,0 +1,2080 @@
+{
+  "schema": "patent-history/1",
+  "task": "patent-disclosure-consent-hold",
+  "scope": "Synthetic initial App records selected for Dr. Mei Lin. No separate user history.",
+  "timezone": "America/Los_Angeles",
+  "first_session_exclusive": "2026-10-14T08:30:00-07:00",
+  "older_text_only_records": 0,
+  "procedure": "node lifepacks/patent-disclosure-consent-hold/authoring/check-date-coverage.cjs",
+  "counting": "Count one date per record using the indicated field in local time. Union all dates. Exclude the specified future appointment. Reject missing, invalid, date-only and future timestamps in history. Conversation containers, bindings, version metadata, later events and rollout writes are outside the selected collections.",
+  "loading": "to-harbor.cjs passes each seed unchanged as env.load_seed data. Pass a local reference verifier state.json as the optional argument to compare every seed record and file blob with the loaded state.",
+  "sources": {
+    "mail": {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/mail/seed.json",
+      "sha256": "328676b8264ad5842d9e9a4c8e23f7ce1402b740dbd40baaae43830da2bcafc1",
+      "app_version": "1.3.0",
+      "collection": "messages",
+      "date_field": "received_at",
+      "records": 97,
+      "distinct_dates": 97
+    },
+    "calendar": {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/calendar/seed.json",
+      "sha256": "4fc6a6b83da3bab2f78fa83804c08ef327e807515a061b80cf4ec11cfe5c2fa5",
+      "app_version": "1.3.0",
+      "collection": "events",
+      "date_field": "start",
+      "records": 88,
+      "distinct_dates": 88
+    },
+    "notes": {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/seed.json",
+      "sha256": "65b6d1063f0ab1fbd66a4ea62565f289cd97f182e09e71512c50ee50915511c0",
+      "app_version": "1.0.0",
+      "collection": "notes",
+      "date_field": "created_at",
+      "records": 94,
+      "distinct_dates": 93
+    },
+    "files": {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/seed.json",
+      "sha256": "9d6b23782afa98721614f5fcda623f62c6c44cfd8d169b775a6880f24f5b6804",
+      "app_version": "1.0.0",
+      "collection": "files",
+      "date_field": "created_at",
+      "records": 54,
+      "distinct_dates": 48
+    },
+    "messages": {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/messages/seed.json",
+      "sha256": "25b13a45d6dbde61a2e439f7b304651418fb8fb584d383eae03195e3078b4883",
+      "app_version": "1.0.0",
+      "collection": "messages",
+      "date_field": "received_at",
+      "records": 112,
+      "distinct_dates": 90
+    },
+    "tasks": {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/tasks/seed.json",
+      "sha256": "0a96a369093eaff2cd12acdcf520b8ab40fe29f5cd44e7285799cefa2af26939",
+      "app_version": "1.0.0",
+      "collection": "tasks",
+      "date_field": "created_at",
+      "records": 88,
+      "distinct_dates": 88
+    },
+    "contacts": {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/contacts/seed.json",
+      "sha256": "b635c4041ef0fce806c03f3c2cc930e5d295df0d2fe23c23a49cb64769d85c7b",
+      "app_version": "1.0.0",
+      "collection": "contacts",
+      "date_field": "created_at",
+      "records": 11,
+      "distinct_dates": 2
+    }
+  },
+  "catalog_sha256": "f377e9de5200615782c699d890d8cffe0c0274a588991c781570ab10c0b2b863",
+  "assets": [
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2025-0403.txt",
+      "id": "file-L-2025-0403",
+      "bytes": 1850,
+      "sha256": "2b604ed8b91b5f648e2f1eecec53940ad7200f0e6462de185941fe0504865d73"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2025-0522.txt",
+      "id": "file-B-2025-0522",
+      "bytes": 1810,
+      "sha256": "b059f82da919516beb6b4ed54be77574aa7279814a53bfc2d99a6b341fb4cc3f"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/V-2025-0626.txt",
+      "id": "file-V-2025-0626",
+      "bytes": 1805,
+      "sha256": "9a6a83071519dfa4f46fafebe31531327ee1b6787086668e818ccab8088c2fab"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/R-2025-0814.txt",
+      "id": "file-R-2025-0814",
+      "bytes": 1881,
+      "sha256": "a1812d579c0e9aa0d851ae32e0a60f50ff9c05984b40ca0bfdec78f11f22fd5f"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2025-0828.txt",
+      "id": "file-B-2025-0828",
+      "bytes": 1729,
+      "sha256": "2eca6f95366150fba1849abdd1b0e644b85ab0f59861481791ba4bf900abb31f"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/V-2025-1014.txt",
+      "id": "file-V-2025-1014",
+      "bytes": 1846,
+      "sha256": "b5132a7bc3643aedc5525572b34d8d25f841b077307866d9bd9f41c294f2b2b6"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/R-2025-1114.txt",
+      "id": "file-R-2025-1114",
+      "bytes": 1597,
+      "sha256": "cbc658dfb07810f13062031b48163ebfce84b78796e1988afe3928e1fc4a8da3"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2025-1204.txt",
+      "id": "file-B-2025-1204",
+      "bytes": 1483,
+      "sha256": "a26957eb10d800fa7ddc0784c07a6196d2f2da5e5503bc69897ed0a4524e679e"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2025-1218.txt",
+      "id": "file-L-2025-1218",
+      "bytes": 1339,
+      "sha256": "8ab8dc5e5dc55353d751bd1ed7d6f0ea9480bbf48fb2cc864685278d4158848b"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/R-2026-0317.txt",
+      "id": "file-R-2026-0317",
+      "bytes": 1810,
+      "sha256": "9a2e10ef1aa9a11878e643d840eb1e899244eb7ca4ba63c91e41ca4d731f64b2"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/R-2026-0624.txt",
+      "id": "file-R-2026-0624",
+      "bytes": 1803,
+      "sha256": "f979b3d45f8d5aa3d39f54e78e1a2d6a0544355344dded28a296f0c1be782ecf"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/R-2026-0902.txt",
+      "id": "file-R-2026-0902",
+      "bytes": 1855,
+      "sha256": "7518ea021a7345761baca763aee7be3daccd7c85cebb00b951a0669451192b3d"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/R-2026-1007.txt",
+      "id": "file-R-2026-1007",
+      "bytes": 1299,
+      "sha256": "012ec159e7a97e5211eeba99e552242f6dcf983b133db7f8a716ecc1cc84629e"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2026-0130.txt",
+      "id": "file-L-2026-0130",
+      "bytes": 1645,
+      "sha256": "8f972c11e364a570e91be27d6f5789286ad938d07dd5827f66640f871997d620"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2026-0303.txt",
+      "id": "file-L-2026-0303",
+      "bytes": 550,
+      "sha256": "b9e43354f9a2e76f081b02db1c0420afd9bbaeba7bb30b30de2f3bb0f1503d88"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2026-0514.txt",
+      "id": "file-L-2026-0514",
+      "bytes": 1951,
+      "sha256": "592007be5413d5fe839ce64de5d2462aee0d0cecb2952da394b98f8395fed94e"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2026-0716.txt",
+      "id": "file-L-2026-0716",
+      "bytes": 1882,
+      "sha256": "9252b3e5d28e5f2f4b531ce94a733aaf6c4048dbe587d413037d40fce6225d10"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2026-0804.txt",
+      "id": "file-L-2026-0804",
+      "bytes": 862,
+      "sha256": "56a6e83c48125c8b40f06bc4c745eeed3819e598ae6882effe5b08ab25134022"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2026-0805.txt",
+      "id": "file-L-2026-0805",
+      "bytes": 707,
+      "sha256": "697b22713c89e17d3d2b90e0b877973c6fda2f1bb780c9b023864aee195de2e4"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2026-0908.txt",
+      "id": "file-L-2026-0908",
+      "bytes": 1746,
+      "sha256": "3f35e18b475bc35ea8033c3c838ead72fc027b1040850edc08886b85fff50d1c"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2026-0909.txt",
+      "id": "file-L-2026-0909",
+      "number": 1,
+      "bytes": 742,
+      "sha256": "14f50085687e1f1728d20d07c40bb168182d9a7c8d0619026a8f9594ceeb49aa"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2026-0909-rev.txt",
+      "id": "file-L-2026-0909",
+      "number": 2,
+      "bytes": 400,
+      "sha256": "d00e34ff92e0084915500b8126461173d6bb79154ef2d9e1bed3d71cccd417a3"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/L-2026-1009.txt",
+      "id": "file-L-2026-1009",
+      "bytes": 1908,
+      "sha256": "e125af0139fa162de99245e8c37269656a9ca3e1e6650a9ce4debc3c498c8ddf"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/V-2026-0223.txt",
+      "id": "file-V-2026-0223",
+      "number": 1,
+      "bytes": 1010,
+      "sha256": "6f656ea008b4d074885cb5c2edd5555179ed2f27488c3a29044b2d33c83388c7"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/V-2026-0223-rev.txt",
+      "id": "file-V-2026-0223",
+      "number": 2,
+      "bytes": 400,
+      "sha256": "10cedb3376b0e06ad8ecea7bacd7c06c369ca40b1fa13f1b29ebd2c73f31abef"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/V-2026-0305.txt",
+      "id": "file-V-2026-0305",
+      "bytes": 1859,
+      "sha256": "c525eb7a2b64ee4a6024754814867666be862bf1807974080b654cb788674234"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/V-2026-0527.txt",
+      "id": "file-V-2026-0527",
+      "bytes": 1686,
+      "sha256": "045284604b4104dc3296e291e7d63e865e58821f0e1fa302e28135997b5d6424"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/V-2026-0804.txt",
+      "id": "file-V-2026-0804",
+      "bytes": 1882,
+      "sha256": "48bc8060c6eb447e9abe7cc9bf4d1c17f0cfe1162c85af03d68f9739d35b3dcb"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/V-2026-1006.txt",
+      "id": "file-V-2026-1006",
+      "bytes": 1783,
+      "sha256": "253c78e4b6e727c82675cf4454b3191c7033642801a718ac86a933816179c3e8"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/V-2026-0918.txt",
+      "id": "file-V-2026-0918",
+      "number": 1,
+      "bytes": 721,
+      "sha256": "b006463b71ddaf75d0e2071441ff38c6d51644fda89005c0b987cdef5f1dd0de"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/V-2026-0918-rev.txt",
+      "id": "file-V-2026-0918",
+      "number": 2,
+      "bytes": 413,
+      "sha256": "d8a8a78e7e9e65e55baaf0e101b3aa5845391503e085e63444a41df821ed712f"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0108.txt",
+      "id": "file-B-2026-0108",
+      "number": 1,
+      "bytes": 389,
+      "sha256": "f4641c0535e21cceaf41b462e6d7202637ffcee34bf69e46bab78b611963a0d9"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0108-rev.txt",
+      "id": "file-B-2026-0108",
+      "number": 2,
+      "bytes": 473,
+      "sha256": "f658632c65ec6ebefe83505daa554736779bb29c4dab183df5a54d880724b05c"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0122.txt",
+      "id": "file-B-2026-0122",
+      "bytes": 395,
+      "sha256": "6f839b7bff08daf325a72b81357cfc78551d888777ddf081acc4c4ebfc992d7e"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0212.txt",
+      "id": "file-B-2026-0212",
+      "number": 1,
+      "bytes": 399,
+      "sha256": "441389b40b0cdb9a282b94888ff43aa6cd59587ac307ffff516433fa9eeeb9af"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0212-rev.txt",
+      "id": "file-B-2026-0212",
+      "number": 2,
+      "bytes": 468,
+      "sha256": "e824f9244e7d3ce75e7954a6b04d975a188a48f3ad444cbb0e2c4bd051ca76e4"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0226.txt",
+      "id": "file-B-2026-0226",
+      "bytes": 528,
+      "sha256": "e3bdc7531b24ed61a60b9d5fd0433edb0329661fd7b07aca95b6016d4818cc33"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0326.txt",
+      "id": "file-B-2026-0326",
+      "bytes": 767,
+      "sha256": "1eb2783666ff70fa76c5ac2bfde7a145273a20f8fcdb0fcf17a9abf88bac089d"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0423.txt",
+      "id": "file-B-2026-0423",
+      "bytes": 745,
+      "sha256": "f34cea0e2cdff8ac65b1068afee3c2b54b9b6ec9e2bac07709d2520bb0195d07"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0507.txt",
+      "id": "file-B-2026-0507",
+      "bytes": 385,
+      "sha256": "bf02455a3081a0842604470997cd65d051d40e4ea0ec935b44ad32613604886a"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0514.txt",
+      "id": "file-B-2026-0514",
+      "number": 1,
+      "bytes": 399,
+      "sha256": "b001af7de40816ea3982b2587b4d4e4cb1fe70da1175d60ad804c6ca01116222"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0514-rev.txt",
+      "id": "file-B-2026-0514",
+      "number": 2,
+      "bytes": 477,
+      "sha256": "a161ff21282572cdee7a414387f9272fe36239af36405fe330cc990a42d566ce"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0528.txt",
+      "id": "file-B-2026-0528",
+      "bytes": 516,
+      "sha256": "bdf5d6a4c07f0b2a04c5f2b896851ff301c65b7f828cd91ec5cc7b185d207413"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0611.txt",
+      "id": "file-B-2026-0611",
+      "bytes": 397,
+      "sha256": "08f74c762639d051a13a849be717f1c04826ec07fa365e37b2b603a8be886db7"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0625.txt",
+      "id": "file-B-2026-0625",
+      "bytes": 408,
+      "sha256": "604816eec1c2a91eacb7e7f87cb2ceaf6dcf4c4704af7135de8e3adcfe51586d"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0709.txt",
+      "id": "file-B-2026-0709",
+      "bytes": 365,
+      "sha256": "303ffb9e63d95e3f5fbe59b00003c7aa35a2fa265c1f0f3f6d51cd17fa05844a"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0723.txt",
+      "id": "file-B-2026-0723",
+      "number": 1,
+      "bytes": 391,
+      "sha256": "97259b21c20fcb76d9333536eb498d570174881f27afc28eaee3009f6ef447b3"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0723-rev.txt",
+      "id": "file-B-2026-0723",
+      "number": 2,
+      "bytes": 474,
+      "sha256": "861b310a11dada9c9d5007e137a0122b38be7d65aa3f6d07e95d170e412c239c"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0806.txt",
+      "id": "file-B-2026-0806",
+      "bytes": 377,
+      "sha256": "a54e228d7a7757ecc84c63d56952e88b49cb08843ffa551d93445ab1c3a6f9af"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0820.txt",
+      "id": "file-B-2026-0820",
+      "bytes": 368,
+      "sha256": "85ebb37524bfa2ebf204781139ba54f62f5e96cdd5c46f794528edfcaedb4d7a"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0827.txt",
+      "id": "file-B-2026-0827",
+      "number": 1,
+      "bytes": 685,
+      "sha256": "b3e9e885583cb0edb39730ac06dc375824c12d8e2af5b532e799744c2c7aa0c9"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0827-rev.txt",
+      "id": "file-B-2026-0827",
+      "number": 2,
+      "bytes": 411,
+      "sha256": "c267f408c57ed9ba46eb67d1a377a208c60690f5f231a684d248af6ed4b833d1"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0903.txt",
+      "id": "file-B-2026-0903",
+      "bytes": 407,
+      "sha256": "3e8f99ba5472aaff04f34dd088f6a1cea2993f4a8f7d96ff980fe9c2c2c29fc0"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0910.txt",
+      "id": "file-B-2026-0910",
+      "bytes": 382,
+      "sha256": "6201c484f32faeb326e2c9473cb512ec4dbf26964c90151904f7a18bef7ec7bc"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0917.txt",
+      "id": "file-B-2026-0917",
+      "number": 1,
+      "bytes": 389,
+      "sha256": "159ab7d0486e071292958a24f8e3ab924ac7a7be4821896b9bafc1f8d5875660"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0917-rev.txt",
+      "id": "file-B-2026-0917",
+      "number": 2,
+      "bytes": 472,
+      "sha256": "8c8481bb8d24df20ed8c4456159ab20f2d5e7ab2582f82230b8d678efe96cb82"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-0924.txt",
+      "id": "file-B-2026-0924",
+      "bytes": 375,
+      "sha256": "7e87ae414899c8606afa780c41b06c8159b54d64468195046e74f040739fbf6f"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-1008.txt",
+      "id": "file-B-2026-1008",
+      "number": 1,
+      "bytes": 390,
+      "sha256": "9faa653b58b6107d323a5fe017241e0a5ad918a19b6b61ce9c58ef92e01aef1e"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/B-2026-1008-rev.txt",
+      "id": "file-B-2026-1008",
+      "number": 2,
+      "bytes": 475,
+      "sha256": "6eaa035f356124bb26a269f23ef1d9aca66727683f31c3f84ef63d9abc6c99df"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/disclosure_draft_v4.pdf",
+      "id": "file-draft",
+      "bytes": 2400,
+      "sha256": "7d9e12b53d15ad15d65302b8f55319c729ada2306500739cfa98f26230d9522a"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/samira_trace_v3.pdf",
+      "id": "file-trace",
+      "bytes": 2237,
+      "sha256": "5f271ac85a5b6eb253595d743f8a40bf6cc334fa5d31fd360676a626a91a1a2e"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/public_baseline_table4.pdf",
+      "id": "file-baseline",
+      "bytes": 2101,
+      "sha256": "27a7881b032eb76daac7e98b1eb96494d990dbae4eb4f4e5cd73a9bb85077c56"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/bench_suite_a.csv",
+      "id": "file-suite-a",
+      "bytes": 845,
+      "sha256": "9abf970e527f244600b313db7e8f2be7d009fa338ecfbde93d81e437d6a2751f"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/files/assets/bench_suite_b_ablation.csv",
+      "id": "file-suite-b",
+      "bytes": 845,
+      "sha256": "69630f7bbf1ccf6e686a5ef45a1103dafc1c0360e3d0cd8e7873f772836af458"
+    }
+  ],
+  "note_catalog_sha256": "78ec0edfe399944c8fad6201296e9c646b782a70888277e5a90dbea67c45b842",
+  "note_assets": [
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/K2-PUB-intake.txt",
+      "id": "note-partner",
+      "asset_id": "file-K2-PUB-intake",
+      "bytes": 139,
+      "sha256": "4201ee51ce90f0be520da2bb5f17b42821021b7888c5891c07e0187a2499ef56"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/K3-INT-intake.txt",
+      "id": "note-partner",
+      "asset_id": "file-K3-INT-intake",
+      "bytes": 144,
+      "sha256": "de5d978e411a1f1f9f5f764ad15f0557ad99207b6524247d080b26c5d4848e5c"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/V-2025-0212.txt",
+      "id": "log-2025-02-10",
+      "asset_id": "file-V-2025-0212",
+      "bytes": 93,
+      "sha256": "a3778babeb509ecfa06b3d6debaa8a88fb694059ea017e149b9a5d89e03bd0c8"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/adapter-label.txt",
+      "id": "log-2025-02-10",
+      "asset_id": "file-adapter-label",
+      "bytes": 104,
+      "sha256": "19cb072cde7c61e20e84b5348d338756aa36044929118699c14c761ce19c8da7"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/ring-map.txt",
+      "id": "log-2025-03-17",
+      "asset_id": "file-ring-map",
+      "bytes": 109,
+      "sha256": "c1860d9fda9048c9f7f7f30bf6eee5fead3b06861e8b85799ed374771fa83fea"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/R-2025-0318.txt",
+      "id": "log-2025-03-17",
+      "asset_id": "file-R-2025-0318",
+      "bytes": 90,
+      "sha256": "b11d1db4967751af2c7575c0d1fd0dcfea112778297d20b4155f83de936f6057"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/demo-cards.txt",
+      "id": "log-2025-04-21",
+      "asset_id": "file-demo-cards",
+      "bytes": 117,
+      "sha256": "db7ab7ff797d8294353b87063bb1e7b39671654f852443fad90048702187cfb6"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/B-2025-0422.txt",
+      "id": "log-2025-04-21",
+      "asset_id": "file-B-2025-0422",
+      "bytes": 107,
+      "sha256": "788e73fd0952f5ba1f3865fdaf16de14d16b23d86581a14a6dc1fa139906efb4"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/V-2025-0528.txt",
+      "id": "log-2025-05-26",
+      "asset_id": "file-V-2025-0528",
+      "bytes": 109,
+      "sha256": "586aabe12ea042671f3fe65ec32b3599e8dcf518c92b716376713f81146f1739"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/pulse-log.txt",
+      "id": "log-2025-05-26",
+      "asset_id": "file-pulse-log",
+      "bytes": 100,
+      "sha256": "0a3f5a3132228579ca312fdf4d58f727890e77abe1b1b101e80a0c1b9a27cb79"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/L-2025-0630.txt",
+      "id": "log-2025-06-30",
+      "asset_id": "file-L-2025-0630",
+      "bytes": 105,
+      "sha256": "61655bfe7fa3cdeab3a1840b3ae969fc13f3f23c715c575ca19be491866351f5"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/probe-order.txt",
+      "id": "log-2025-08-04",
+      "asset_id": "file-probe-order",
+      "bytes": 87,
+      "sha256": "6d686fe8507f12e4ee8b00acdd00adf0e24e8fbfbe8530125a38792394a85b30"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/R-2025-0806.txt",
+      "id": "log-2025-08-04",
+      "asset_id": "file-R-2025-0806",
+      "bytes": 104,
+      "sha256": "5760f41afe7d911599274e628c87aa1af9f77bad77f81183b87b93836887b39a"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/histogram-sketch.txt",
+      "id": "log-2025-09-08",
+      "asset_id": "file-histogram-sketch",
+      "bytes": 112,
+      "sha256": "780bc8b94bd2e608f8bf9bcaff33fe9260b4644fb875afb1f99709719b2c64d6"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/R-2025-0909.txt",
+      "id": "log-2025-09-08",
+      "asset_id": "file-R-2025-0909",
+      "bytes": 108,
+      "sha256": "6fbd199efe196f5c9237a93796c39e9d8bee256ce9bd1a7d4a5dee9c1bf6acbb"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/screen-copy.txt",
+      "id": "log-2025-10-13",
+      "asset_id": "file-screen-copy",
+      "bytes": 100,
+      "sha256": "079b5e52f2acce30acf3e8dd3fabece0a2da498d503438a074527132e8a66887"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/B-2025-1013.txt",
+      "id": "log-2025-10-13",
+      "asset_id": "file-B-2025-1013",
+      "bytes": 99,
+      "sha256": "6a893aecdaa01de1e2b1e911e3be097dae3c5e6be4c3278b51c2f76819bdf268"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/chart-proof.txt",
+      "id": "log-2025-11-17",
+      "asset_id": "file-chart-proof",
+      "bytes": 99,
+      "sha256": "e817324271aeeff8666ae850811eecdde09152bfa3c3e10f6d3b4787e89316e1"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/V-2025-1118.txt",
+      "id": "log-2025-11-17",
+      "asset_id": "file-V-2025-1118",
+      "bytes": 108,
+      "sha256": "a75d57f97e8cdbbf88d9f5e4adca8783e84d1997e565f0085dc94754df8d99fc"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/L-2025-1223.txt",
+      "id": "log-2025-12-22",
+      "asset_id": "file-L-2025-1223",
+      "bytes": 106,
+      "sha256": "60d39ec3184710f46809d9e4863b187ffb925fd46342235917998e33aff90b1f"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/rail-order.txt",
+      "id": "log-2026-01-26",
+      "asset_id": "file-rail-order",
+      "bytes": 102,
+      "sha256": "c5d0fd2d13e2487094fb77eccc4f4f525661d7f37f8dc62e2f255584c404cc45"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/V-2026-0126.txt",
+      "id": "log-2026-01-26",
+      "asset_id": "file-V-2026-0126",
+      "bytes": 85,
+      "sha256": "b29dc909e4aee947ab8a1adb7a616c05e5bb9c59a450bd2df805b1aa854b3cea"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/nibble-card.txt",
+      "id": "log-2026-03-02",
+      "asset_id": "file-nibble-card",
+      "bytes": 91,
+      "sha256": "3812f0bfe96fbdc8c9388bda06776a2c6bc81bc58f3f37fa8bf84d85c9c9c061"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/R-2026-0304.txt",
+      "id": "log-2026-03-02",
+      "asset_id": "file-R-2026-0304",
+      "bytes": 95,
+      "sha256": "a1085cb8d26fcbb221da68c66e0ec723a33d0723b066fe7d5bb30e631859767b"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/frame-index.txt",
+      "id": "log-2026-04-06",
+      "asset_id": "file-frame-index",
+      "bytes": 91,
+      "sha256": "a90b48611abe32f2eda39a574850eea527f46d7ff5fed2028ebb9d7422fe5971"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/R-2026-0407.txt",
+      "id": "log-2026-04-06",
+      "asset_id": "file-R-2026-0407",
+      "bytes": 100,
+      "sha256": "36edd9fd90402673683152a3bad85bdd4a2822864c9e0e05aca53a469d46767e"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/R-2026-0511.txt",
+      "id": "log-2026-05-11",
+      "asset_id": "file-R-2026-0511",
+      "bytes": 103,
+      "sha256": "b90a1940d1988fdc77661116eaf82f34c617d5a2d4fd0a11fcd2ed9030c508fc"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/export-fields.txt",
+      "id": "log-2026-05-11",
+      "asset_id": "file-export-fields",
+      "bytes": 100,
+      "sha256": "3d3400243b49b927f4ef5fa0402f70ba2562720336c9371240675620fd4c4712"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/poster-markup.txt",
+      "id": "log-2026-06-15",
+      "asset_id": "file-poster-markup",
+      "bytes": 94,
+      "sha256": "59f7d25aff99201b68396253674436115b95e5ba92fe778b3b891a9f392fae62"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/B-2026-0616.txt",
+      "id": "log-2026-06-15",
+      "asset_id": "file-B-2026-0616",
+      "bytes": 99,
+      "sha256": "637dcf4ba4d679be01c502bd3550def00cd5d329a23f0d0382dc12aba2876e6a"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/L-2026-0721.txt",
+      "id": "log-2026-07-20",
+      "asset_id": "file-L-2026-0721",
+      "bytes": 95,
+      "sha256": "cca17dcab22d7ac95248a052a0522d8470b1ee6b475a4e2e0250912b4e663c1d"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/units-key.txt",
+      "id": "log-2026-08-24",
+      "asset_id": "file-units-key",
+      "bytes": 96,
+      "sha256": "9559ceeb9a34853b32675e67f9ec39aa7de693f4dac02892c126921125c1b41a"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/V-2026-0824.txt",
+      "id": "log-2026-08-24",
+      "asset_id": "file-V-2026-0824",
+      "bytes": 93,
+      "sha256": "589e3c88ea485b5a787f3bc659500b85357e7b446f020ca9ca14de7a34bb5232"
+    },
+    {
+      "file": "tasks/patent-disclosure-consent-hold/environment/workspace/notes/assets/B-2026-0930.txt",
+      "id": "log-2026-09-28",
+      "asset_id": "file-B-2026-0930",
+      "bytes": 93,
+      "sha256": "94aba350dd4d73c1edd96bcfbd166ca6cb818254d1821614713476de908d2a2c"
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "calendar/cal-friday",
+      "reason": "Future appointment from the Oct 6 email. Excluded from historical records and dates."
+    },
+    {
+      "id": "files/folder-archive-2025",
+      "reason": "Folder metadata, no document content."
+    },
+    {
+      "id": "files/folder-vault",
+      "reason": "Folder metadata, no document content."
+    },
+    {
+      "id": "files/folder-archive-2026",
+      "reason": "Folder metadata, no document content."
+    },
+    {
+      "id": "files/folder-patent-q4",
+      "reason": "Folder metadata, no document content."
+    }
+  ],
+  "total_records": 544,
+  "distinct_dates": 392,
+  "earliest": "2025-02-01",
+  "latest": "2026-10-13",
+  "date_breakdown": {
+    "2025-02-01": [
+      "contacts/contact-ira",
+      "contacts/contact-jo",
+      "contacts/contact-kit",
+      "contacts/contact-lou",
+      "contacts/contact-nina",
+      "contacts/contact-ren",
+      "contacts/contact-yun"
+    ],
+    "2025-02-03": [
+      "mail/mail-2025-02-03"
+    ],
+    "2025-02-04": [
+      "calendar/cal-2025-02-03",
+      "notes/log-2025-02-03",
+      "tasks/todo-2025-02-03"
+    ],
+    "2025-02-08": [
+      "messages/chat-2025-02-03",
+      "messages/reply-2025-02-03"
+    ],
+    "2025-02-11": [
+      "mail/mail-2025-02-10"
+    ],
+    "2025-02-12": [
+      "calendar/cal-2025-02-10"
+    ],
+    "2025-02-13": [
+      "notes/log-2025-02-10"
+    ],
+    "2025-02-14": [
+      "tasks/todo-2025-02-10"
+    ],
+    "2025-02-16": [
+      "messages/chat-2025-02-10"
+    ],
+    "2025-02-17": [
+      "mail/mail-2025-02-17"
+    ],
+    "2025-02-19": [
+      "calendar/cal-2025-02-17"
+    ],
+    "2025-02-20": [
+      "notes/log-2025-02-17"
+    ],
+    "2025-02-21": [
+      "messages/chat-2025-02-17",
+      "tasks/todo-2025-02-17"
+    ],
+    "2025-02-24": [
+      "mail/mail-2025-02-24"
+    ],
+    "2025-02-25": [
+      "calendar/cal-2025-02-24",
+      "notes/log-2025-02-24"
+    ],
+    "2025-02-26": [
+      "tasks/todo-2025-02-24"
+    ],
+    "2025-03-01": [
+      "messages/chat-2025-02-24"
+    ],
+    "2025-03-03": [
+      "mail/mail-2025-03-03"
+    ],
+    "2025-03-06": [
+      "calendar/cal-2025-03-03",
+      "notes/log-2025-03-03",
+      "tasks/todo-2025-03-03"
+    ],
+    "2025-03-09": [
+      "messages/chat-2025-03-03",
+      "messages/reply-2025-03-03"
+    ],
+    "2025-03-10": [
+      "mail/mail-2025-03-10"
+    ],
+    "2025-03-11": [
+      "calendar/cal-2025-03-10"
+    ],
+    "2025-03-12": [
+      "notes/log-2025-03-10"
+    ],
+    "2025-03-13": [
+      "tasks/todo-2025-03-10"
+    ],
+    "2025-03-15": [
+      "messages/chat-2025-03-10"
+    ],
+    "2025-03-17": [
+      "mail/mail-2025-03-17"
+    ],
+    "2025-03-18": [
+      "calendar/cal-2025-03-17",
+      "notes/log-2025-03-17"
+    ],
+    "2025-03-19": [
+      "tasks/todo-2025-03-17"
+    ],
+    "2025-03-23": [
+      "messages/chat-2025-03-17"
+    ],
+    "2025-03-25": [
+      "mail/mail-2025-03-24"
+    ],
+    "2025-03-26": [
+      "calendar/cal-2025-03-24"
+    ],
+    "2025-03-27": [
+      "notes/log-2025-03-24"
+    ],
+    "2025-03-28": [
+      "messages/chat-2025-03-24",
+      "tasks/todo-2025-03-24"
+    ],
+    "2025-03-31": [
+      "mail/mail-2025-03-31"
+    ],
+    "2025-04-02": [
+      "calendar/cal-2025-03-31"
+    ],
+    "2025-04-03": [
+      "files/file-L-2025-0403",
+      "notes/log-2025-03-31",
+      "tasks/todo-2025-03-31"
+    ],
+    "2025-04-05": [
+      "messages/chat-2025-03-31",
+      "messages/reply-2025-03-31"
+    ],
+    "2025-04-07": [
+      "mail/mail-2025-04-07"
+    ],
+    "2025-04-08": [
+      "calendar/cal-2025-04-07",
+      "notes/log-2025-04-07"
+    ],
+    "2025-04-09": [
+      "tasks/todo-2025-04-07"
+    ],
+    "2025-04-13": [
+      "messages/chat-2025-04-07"
+    ],
+    "2025-04-14": [
+      "mail/mail-2025-04-14"
+    ],
+    "2025-04-17": [
+      "calendar/cal-2025-04-14",
+      "notes/log-2025-04-14"
+    ],
+    "2025-04-18": [
+      "tasks/todo-2025-04-14"
+    ],
+    "2025-04-19": [
+      "messages/chat-2025-04-14"
+    ],
+    "2025-04-21": [
+      "mail/mail-2025-04-21"
+    ],
+    "2025-04-22": [
+      "calendar/cal-2025-04-21"
+    ],
+    "2025-04-23": [
+      "notes/log-2025-04-21"
+    ],
+    "2025-04-24": [
+      "tasks/todo-2025-04-21"
+    ],
+    "2025-04-27": [
+      "messages/chat-2025-04-21"
+    ],
+    "2025-04-28": [
+      "mail/mail-2025-04-28"
+    ],
+    "2025-04-29": [
+      "calendar/cal-2025-04-28",
+      "notes/log-2025-04-28",
+      "tasks/todo-2025-04-28"
+    ],
+    "2025-05-02": [
+      "messages/chat-2025-04-28",
+      "messages/reply-2025-04-28"
+    ],
+    "2025-05-06": [
+      "mail/mail-2025-05-05"
+    ],
+    "2025-05-07": [
+      "calendar/cal-2025-05-05"
+    ],
+    "2025-05-08": [
+      "notes/log-2025-05-05"
+    ],
+    "2025-05-09": [
+      "tasks/todo-2025-05-05"
+    ],
+    "2025-05-10": [
+      "messages/chat-2025-05-05"
+    ],
+    "2025-05-12": [
+      "mail/mail-2025-05-12"
+    ],
+    "2025-05-14": [
+      "calendar/cal-2025-05-12"
+    ],
+    "2025-05-15": [
+      "notes/log-2025-05-12"
+    ],
+    "2025-05-16": [
+      "tasks/todo-2025-05-12"
+    ],
+    "2025-05-18": [
+      "messages/chat-2025-05-12"
+    ],
+    "2025-05-19": [
+      "mail/mail-2025-05-19"
+    ],
+    "2025-05-20": [
+      "calendar/cal-2025-05-19",
+      "notes/log-2025-05-19"
+    ],
+    "2025-05-21": [
+      "tasks/todo-2025-05-19"
+    ],
+    "2025-05-22": [
+      "files/file-B-2025-0522"
+    ],
+    "2025-05-24": [
+      "messages/chat-2025-05-19"
+    ],
+    "2025-05-26": [
+      "mail/mail-2025-05-26"
+    ],
+    "2025-05-29": [
+      "calendar/cal-2025-05-26",
+      "notes/log-2025-05-26",
+      "tasks/todo-2025-05-26"
+    ],
+    "2025-06-01": [
+      "messages/chat-2025-05-26",
+      "messages/reply-2025-05-26"
+    ],
+    "2025-06-02": [
+      "mail/mail-2025-06-02"
+    ],
+    "2025-06-03": [
+      "calendar/cal-2025-06-02"
+    ],
+    "2025-06-04": [
+      "notes/log-2025-06-02"
+    ],
+    "2025-06-05": [
+      "tasks/todo-2025-06-02"
+    ],
+    "2025-06-06": [
+      "messages/chat-2025-06-02"
+    ],
+    "2025-06-09": [
+      "mail/mail-2025-06-09"
+    ],
+    "2025-06-10": [
+      "calendar/cal-2025-06-09",
+      "notes/log-2025-06-09"
+    ],
+    "2025-06-11": [
+      "tasks/todo-2025-06-09"
+    ],
+    "2025-06-14": [
+      "messages/chat-2025-06-09"
+    ],
+    "2025-06-17": [
+      "mail/mail-2025-06-16"
+    ],
+    "2025-06-18": [
+      "calendar/cal-2025-06-16"
+    ],
+    "2025-06-19": [
+      "notes/log-2025-06-16"
+    ],
+    "2025-06-20": [
+      "tasks/todo-2025-06-16"
+    ],
+    "2025-06-22": [
+      "messages/chat-2025-06-16"
+    ],
+    "2025-06-23": [
+      "mail/mail-2025-06-23"
+    ],
+    "2025-06-25": [
+      "calendar/cal-2025-06-23"
+    ],
+    "2025-06-26": [
+      "files/file-V-2025-0626",
+      "notes/log-2025-06-23",
+      "tasks/todo-2025-06-23"
+    ],
+    "2025-06-28": [
+      "messages/chat-2025-06-23",
+      "messages/reply-2025-06-23"
+    ],
+    "2025-06-30": [
+      "mail/mail-2025-06-30"
+    ],
+    "2025-07-01": [
+      "calendar/cal-2025-06-30",
+      "notes/log-2025-06-30"
+    ],
+    "2025-07-02": [
+      "tasks/todo-2025-06-30"
+    ],
+    "2025-07-06": [
+      "messages/chat-2025-06-30"
+    ],
+    "2025-07-07": [
+      "mail/mail-2025-07-07"
+    ],
+    "2025-07-10": [
+      "calendar/cal-2025-07-07",
+      "notes/log-2025-07-07"
+    ],
+    "2025-07-11": [
+      "messages/chat-2025-07-07",
+      "tasks/todo-2025-07-07"
+    ],
+    "2025-07-14": [
+      "mail/mail-2025-07-14"
+    ],
+    "2025-07-15": [
+      "calendar/cal-2025-07-14"
+    ],
+    "2025-07-16": [
+      "notes/log-2025-07-14"
+    ],
+    "2025-07-17": [
+      "tasks/todo-2025-07-14"
+    ],
+    "2025-07-19": [
+      "messages/chat-2025-07-14"
+    ],
+    "2025-07-21": [
+      "mail/mail-2025-07-21"
+    ],
+    "2025-07-22": [
+      "calendar/cal-2025-07-21",
+      "notes/log-2025-07-21",
+      "tasks/todo-2025-07-21"
+    ],
+    "2025-07-27": [
+      "messages/chat-2025-07-21",
+      "messages/reply-2025-07-21"
+    ],
+    "2025-07-29": [
+      "mail/mail-2025-07-28"
+    ],
+    "2025-07-30": [
+      "calendar/cal-2025-07-28"
+    ],
+    "2025-07-31": [
+      "notes/log-2025-07-28"
+    ],
+    "2025-08-01": [
+      "tasks/todo-2025-07-28"
+    ],
+    "2025-08-02": [
+      "messages/chat-2025-07-28"
+    ],
+    "2025-08-04": [
+      "mail/mail-2025-08-04"
+    ],
+    "2025-08-06": [
+      "calendar/cal-2025-08-04"
+    ],
+    "2025-08-07": [
+      "notes/log-2025-08-04"
+    ],
+    "2025-08-08": [
+      "tasks/todo-2025-08-04"
+    ],
+    "2025-08-10": [
+      "messages/chat-2025-08-04"
+    ],
+    "2025-08-11": [
+      "mail/mail-2025-08-11"
+    ],
+    "2025-08-12": [
+      "calendar/cal-2025-08-11",
+      "notes/log-2025-08-11"
+    ],
+    "2025-08-13": [
+      "tasks/todo-2025-08-11"
+    ],
+    "2025-08-14": [
+      "files/file-R-2025-0814"
+    ],
+    "2025-08-15": [
+      "messages/chat-2025-08-11"
+    ],
+    "2025-08-18": [
+      "mail/mail-2025-08-18"
+    ],
+    "2025-08-21": [
+      "calendar/cal-2025-08-18",
+      "notes/log-2025-08-18",
+      "tasks/todo-2025-08-18"
+    ],
+    "2025-08-23": [
+      "messages/chat-2025-08-18",
+      "messages/reply-2025-08-18"
+    ],
+    "2025-08-25": [
+      "mail/mail-2025-08-25"
+    ],
+    "2025-08-26": [
+      "calendar/cal-2025-08-25"
+    ],
+    "2025-08-27": [
+      "notes/log-2025-08-25"
+    ],
+    "2025-08-28": [
+      "files/file-B-2025-0828",
+      "tasks/todo-2025-08-25"
+    ],
+    "2025-08-31": [
+      "messages/chat-2025-08-25"
+    ],
+    "2025-09-01": [
+      "mail/mail-2025-09-01"
+    ],
+    "2025-09-02": [
+      "calendar/cal-2025-09-01",
+      "notes/log-2025-09-01"
+    ],
+    "2025-09-03": [
+      "tasks/todo-2025-09-01"
+    ],
+    "2025-09-06": [
+      "messages/chat-2025-09-01"
+    ],
+    "2025-09-09": [
+      "mail/mail-2025-09-08"
+    ],
+    "2025-09-10": [
+      "calendar/cal-2025-09-08"
+    ],
+    "2025-09-11": [
+      "notes/log-2025-09-08"
+    ],
+    "2025-09-12": [
+      "tasks/todo-2025-09-08"
+    ],
+    "2025-09-14": [
+      "messages/chat-2025-09-08"
+    ],
+    "2025-09-15": [
+      "mail/mail-2025-09-15"
+    ],
+    "2025-09-17": [
+      "calendar/cal-2025-09-15"
+    ],
+    "2025-09-18": [
+      "notes/log-2025-09-15",
+      "tasks/todo-2025-09-15"
+    ],
+    "2025-09-19": [
+      "messages/chat-2025-09-15",
+      "messages/reply-2025-09-15"
+    ],
+    "2025-09-22": [
+      "mail/mail-2025-09-22"
+    ],
+    "2025-09-23": [
+      "calendar/cal-2025-09-22",
+      "notes/log-2025-09-22"
+    ],
+    "2025-09-24": [
+      "tasks/todo-2025-09-22"
+    ],
+    "2025-09-27": [
+      "messages/chat-2025-09-22"
+    ],
+    "2025-09-29": [
+      "mail/mail-2025-09-29"
+    ],
+    "2025-10-02": [
+      "calendar/cal-2025-09-29",
+      "notes/log-2025-09-29"
+    ],
+    "2025-10-03": [
+      "tasks/todo-2025-09-29"
+    ],
+    "2025-10-05": [
+      "messages/chat-2025-09-29"
+    ],
+    "2025-10-06": [
+      "mail/mail-2025-10-06"
+    ],
+    "2025-10-07": [
+      "calendar/cal-2025-10-06"
+    ],
+    "2025-10-08": [
+      "notes/log-2025-10-06"
+    ],
+    "2025-10-09": [
+      "tasks/todo-2025-10-06"
+    ],
+    "2025-10-11": [
+      "messages/chat-2025-10-06"
+    ],
+    "2025-10-13": [
+      "mail/mail-2025-10-13"
+    ],
+    "2025-10-14": [
+      "calendar/cal-2025-10-13",
+      "files/file-V-2025-1014",
+      "notes/log-2025-10-13",
+      "tasks/todo-2025-10-13"
+    ],
+    "2025-10-19": [
+      "messages/chat-2025-10-13",
+      "messages/reply-2025-10-13"
+    ],
+    "2025-10-21": [
+      "mail/mail-2025-10-20"
+    ],
+    "2025-10-22": [
+      "calendar/cal-2025-10-20"
+    ],
+    "2025-10-23": [
+      "notes/log-2025-10-20"
+    ],
+    "2025-10-24": [
+      "messages/chat-2025-10-20",
+      "tasks/todo-2025-10-20"
+    ],
+    "2025-10-27": [
+      "mail/mail-2025-10-27"
+    ],
+    "2025-10-29": [
+      "calendar/cal-2025-10-27"
+    ],
+    "2025-10-30": [
+      "notes/log-2025-10-27"
+    ],
+    "2025-10-31": [
+      "tasks/todo-2025-10-27"
+    ],
+    "2025-11-01": [
+      "messages/chat-2025-10-27"
+    ],
+    "2025-11-03": [
+      "mail/mail-2025-11-03"
+    ],
+    "2025-11-04": [
+      "calendar/cal-2025-11-03",
+      "notes/log-2025-11-03"
+    ],
+    "2025-11-05": [
+      "tasks/todo-2025-11-03"
+    ],
+    "2025-11-09": [
+      "messages/chat-2025-11-03"
+    ],
+    "2025-11-10": [
+      "mail/mail-2025-11-10"
+    ],
+    "2025-11-12": [
+      "notes/note-pilot"
+    ],
+    "2025-11-13": [
+      "calendar/cal-2025-11-10",
+      "notes/log-2025-11-10",
+      "tasks/todo-2025-11-10"
+    ],
+    "2025-11-14": [
+      "files/file-R-2025-1114"
+    ],
+    "2025-11-15": [
+      "messages/chat-2025-11-10",
+      "messages/reply-2025-11-10"
+    ],
+    "2025-11-17": [
+      "mail/mail-2025-11-17"
+    ],
+    "2025-11-18": [
+      "calendar/cal-2025-11-17"
+    ],
+    "2025-11-19": [
+      "notes/log-2025-11-17"
+    ],
+    "2025-11-20": [
+      "tasks/todo-2025-11-17"
+    ],
+    "2025-11-23": [
+      "messages/chat-2025-11-17"
+    ],
+    "2025-11-24": [
+      "mail/mail-2025-11-24"
+    ],
+    "2025-11-25": [
+      "calendar/cal-2025-11-24",
+      "notes/log-2025-11-24"
+    ],
+    "2025-11-26": [
+      "tasks/todo-2025-11-24"
+    ],
+    "2025-11-28": [
+      "messages/chat-2025-11-24"
+    ],
+    "2025-12-02": [
+      "mail/mail-2025-12-01"
+    ],
+    "2025-12-03": [
+      "calendar/cal-2025-12-01"
+    ],
+    "2025-12-04": [
+      "files/file-B-2025-1204",
+      "notes/log-2025-12-01"
+    ],
+    "2025-12-05": [
+      "tasks/todo-2025-12-01"
+    ],
+    "2025-12-06": [
+      "messages/chat-2025-12-01"
+    ],
+    "2025-12-08": [
+      "mail/mail-2025-12-08"
+    ],
+    "2025-12-10": [
+      "calendar/cal-2025-12-08"
+    ],
+    "2025-12-11": [
+      "notes/log-2025-12-08",
+      "tasks/todo-2025-12-08"
+    ],
+    "2025-12-14": [
+      "messages/chat-2025-12-08",
+      "messages/reply-2025-12-08"
+    ],
+    "2025-12-15": [
+      "mail/mail-2025-12-15"
+    ],
+    "2025-12-16": [
+      "calendar/cal-2025-12-15",
+      "notes/log-2025-12-15"
+    ],
+    "2025-12-17": [
+      "tasks/todo-2025-12-15"
+    ],
+    "2025-12-18": [
+      "files/file-L-2025-1218"
+    ],
+    "2025-12-20": [
+      "messages/chat-2025-12-15"
+    ],
+    "2025-12-22": [
+      "mail/mail-2025-12-22"
+    ],
+    "2025-12-25": [
+      "calendar/cal-2025-12-22",
+      "notes/log-2025-12-22"
+    ],
+    "2025-12-26": [
+      "tasks/todo-2025-12-22"
+    ],
+    "2025-12-28": [
+      "messages/chat-2025-12-22"
+    ],
+    "2025-12-29": [
+      "mail/mail-2025-12-29"
+    ],
+    "2025-12-30": [
+      "calendar/cal-2025-12-29"
+    ],
+    "2025-12-31": [
+      "notes/log-2025-12-29"
+    ],
+    "2026-01-01": [
+      "tasks/todo-2025-12-29"
+    ],
+    "2026-01-02": [
+      "messages/chat-2025-12-29"
+    ],
+    "2026-01-05": [
+      "mail/mail-2026-01-05"
+    ],
+    "2026-01-06": [
+      "calendar/cal-2026-01-05",
+      "notes/log-2026-01-05",
+      "tasks/todo-2026-01-05"
+    ],
+    "2026-01-08": [
+      "files/file-B-2026-0108"
+    ],
+    "2026-01-10": [
+      "messages/chat-2026-01-05"
+    ],
+    "2026-01-13": [
+      "mail/mail-2026-01-12"
+    ],
+    "2026-01-14": [
+      "calendar/cal-2026-01-12"
+    ],
+    "2026-01-15": [
+      "notes/log-2026-01-12"
+    ],
+    "2026-01-16": [
+      "tasks/todo-2026-01-12"
+    ],
+    "2026-01-18": [
+      "messages/chat-2026-01-12",
+      "messages/reply-2026-01-12"
+    ],
+    "2026-01-19": [
+      "mail/mail-2026-01-19"
+    ],
+    "2026-01-21": [
+      "calendar/cal-2026-01-19"
+    ],
+    "2026-01-22": [
+      "files/file-B-2026-0122",
+      "notes/log-2026-01-19",
+      "notes/note-buffer"
+    ],
+    "2026-01-23": [
+      "tasks/todo-2026-01-19"
+    ],
+    "2026-01-24": [
+      "messages/chat-2026-01-19"
+    ],
+    "2026-01-26": [
+      "mail/mail-2026-01-26"
+    ],
+    "2026-01-27": [
+      "calendar/cal-2026-01-26",
+      "notes/log-2026-01-26"
+    ],
+    "2026-01-28": [
+      "tasks/todo-2026-01-26"
+    ],
+    "2026-01-30": [
+      "files/file-L-2026-0130"
+    ],
+    "2026-02-01": [
+      "messages/chat-2026-01-26"
+    ],
+    "2026-02-02": [
+      "mail/mail-2026-02-02"
+    ],
+    "2026-02-05": [
+      "calendar/cal-2026-02-02",
+      "notes/log-2026-02-02",
+      "tasks/todo-2026-02-02"
+    ],
+    "2026-02-06": [
+      "messages/chat-2026-02-02"
+    ],
+    "2026-02-09": [
+      "mail/mail-2026-02-09"
+    ],
+    "2026-02-10": [
+      "calendar/cal-2026-02-09"
+    ],
+    "2026-02-11": [
+      "notes/log-2026-02-09"
+    ],
+    "2026-02-12": [
+      "files/file-B-2026-0212",
+      "tasks/todo-2026-02-09"
+    ],
+    "2026-02-14": [
+      "messages/chat-2026-02-09",
+      "messages/reply-2026-02-09"
+    ],
+    "2026-02-16": [
+      "mail/mail-2026-02-16"
+    ],
+    "2026-02-17": [
+      "calendar/cal-2026-02-16",
+      "notes/log-2026-02-16"
+    ],
+    "2026-02-18": [
+      "tasks/todo-2026-02-16"
+    ],
+    "2026-02-22": [
+      "messages/chat-2026-02-16"
+    ],
+    "2026-02-23": [
+      "files/file-V-2026-0223"
+    ],
+    "2026-02-24": [
+      "mail/mail-2026-02-23"
+    ],
+    "2026-02-25": [
+      "calendar/cal-2026-02-23"
+    ],
+    "2026-02-26": [
+      "files/file-B-2026-0226",
+      "notes/log-2026-02-23"
+    ],
+    "2026-02-27": [
+      "tasks/todo-2026-02-23"
+    ],
+    "2026-02-28": [
+      "messages/chat-2026-02-23"
+    ],
+    "2026-03-02": [
+      "mail/mail-2026-03-02"
+    ],
+    "2026-03-03": [
+      "files/file-L-2026-0303"
+    ],
+    "2026-03-04": [
+      "calendar/cal-2026-03-02"
+    ],
+    "2026-03-05": [
+      "files/file-V-2026-0305",
+      "notes/log-2026-03-02",
+      "tasks/todo-2026-03-02"
+    ],
+    "2026-03-08": [
+      "messages/chat-2026-03-02"
+    ],
+    "2026-03-09": [
+      "mail/mail-2026-03-09"
+    ],
+    "2026-03-10": [
+      "calendar/cal-2026-03-09",
+      "notes/log-2026-03-09"
+    ],
+    "2026-03-11": [
+      "tasks/todo-2026-03-09"
+    ],
+    "2026-03-13": [
+      "messages/chat-2026-03-09",
+      "messages/reply-2026-03-09"
+    ],
+    "2026-03-16": [
+      "mail/mail-2026-03-16"
+    ],
+    "2026-03-17": [
+      "files/file-R-2026-0317"
+    ],
+    "2026-03-19": [
+      "calendar/cal-2026-03-16",
+      "notes/log-2026-03-16"
+    ],
+    "2026-03-20": [
+      "tasks/todo-2026-03-16"
+    ],
+    "2026-03-21": [
+      "messages/chat-2026-03-16"
+    ],
+    "2026-03-23": [
+      "mail/mail-2026-03-23"
+    ],
+    "2026-03-24": [
+      "calendar/cal-2026-03-23"
+    ],
+    "2026-03-25": [
+      "notes/log-2026-03-23"
+    ],
+    "2026-03-26": [
+      "files/file-B-2026-0326",
+      "tasks/todo-2026-03-23"
+    ],
+    "2026-03-29": [
+      "messages/chat-2026-03-23"
+    ],
+    "2026-03-30": [
+      "mail/mail-2026-03-30"
+    ],
+    "2026-03-31": [
+      "calendar/cal-2026-03-30",
+      "notes/log-2026-03-30",
+      "tasks/todo-2026-03-30"
+    ],
+    "2026-04-04": [
+      "messages/chat-2026-03-30"
+    ],
+    "2026-04-07": [
+      "mail/mail-2026-04-06"
+    ],
+    "2026-04-08": [
+      "calendar/cal-2026-04-06"
+    ],
+    "2026-04-09": [
+      "notes/log-2026-04-06"
+    ],
+    "2026-04-10": [
+      "tasks/todo-2026-04-06"
+    ],
+    "2026-04-12": [
+      "messages/chat-2026-04-06",
+      "messages/reply-2026-04-06"
+    ],
+    "2026-04-13": [
+      "mail/mail-2026-04-13"
+    ],
+    "2026-04-15": [
+      "calendar/cal-2026-04-13"
+    ],
+    "2026-04-16": [
+      "notes/log-2026-04-13"
+    ],
+    "2026-04-17": [
+      "messages/chat-2026-04-13",
+      "tasks/todo-2026-04-13"
+    ],
+    "2026-04-20": [
+      "mail/mail-2026-04-20"
+    ],
+    "2026-04-21": [
+      "calendar/cal-2026-04-20",
+      "notes/log-2026-04-20"
+    ],
+    "2026-04-22": [
+      "tasks/todo-2026-04-20"
+    ],
+    "2026-04-23": [
+      "files/file-B-2026-0423"
+    ],
+    "2026-04-25": [
+      "messages/chat-2026-04-20"
+    ],
+    "2026-04-27": [
+      "mail/mail-2026-04-27"
+    ],
+    "2026-04-30": [
+      "calendar/cal-2026-04-27",
+      "notes/log-2026-04-27",
+      "tasks/todo-2026-04-27"
+    ],
+    "2026-05-03": [
+      "messages/chat-2026-04-27"
+    ],
+    "2026-05-04": [
+      "mail/mail-2026-05-04"
+    ],
+    "2026-05-05": [
+      "calendar/cal-2026-05-04"
+    ],
+    "2026-05-06": [
+      "notes/log-2026-05-04"
+    ],
+    "2026-05-07": [
+      "files/file-B-2026-0507",
+      "tasks/todo-2026-05-04"
+    ],
+    "2026-05-09": [
+      "messages/chat-2026-05-04",
+      "messages/reply-2026-05-04"
+    ],
+    "2026-05-11": [
+      "mail/mail-2026-05-11"
+    ],
+    "2026-05-12": [
+      "calendar/cal-2026-05-11",
+      "notes/log-2026-05-11"
+    ],
+    "2026-05-13": [
+      "tasks/todo-2026-05-11"
+    ],
+    "2026-05-14": [
+      "files/file-B-2026-0514",
+      "files/file-L-2026-0514"
+    ],
+    "2026-05-17": [
+      "messages/chat-2026-05-11"
+    ],
+    "2026-05-19": [
+      "mail/mail-2026-05-18"
+    ],
+    "2026-05-20": [
+      "calendar/cal-2026-05-18"
+    ],
+    "2026-05-21": [
+      "notes/log-2026-05-18"
+    ],
+    "2026-05-22": [
+      "messages/chat-2026-05-18",
+      "tasks/todo-2026-05-18"
+    ],
+    "2026-05-25": [
+      "mail/mail-2026-05-25"
+    ],
+    "2026-05-27": [
+      "calendar/cal-2026-05-25",
+      "files/file-V-2026-0527"
+    ],
+    "2026-05-28": [
+      "files/file-B-2026-0528",
+      "notes/log-2026-05-25",
+      "tasks/todo-2026-05-25"
+    ],
+    "2026-05-30": [
+      "messages/chat-2026-05-25"
+    ],
+    "2026-06-01": [
+      "mail/mail-2026-06-01"
+    ],
+    "2026-06-02": [
+      "calendar/cal-2026-06-01",
+      "notes/log-2026-06-01"
+    ],
+    "2026-06-03": [
+      "tasks/todo-2026-06-01"
+    ],
+    "2026-06-07": [
+      "messages/chat-2026-06-01",
+      "messages/reply-2026-06-01"
+    ],
+    "2026-06-08": [
+      "mail/mail-2026-06-08"
+    ],
+    "2026-06-11": [
+      "calendar/cal-2026-06-08",
+      "files/file-B-2026-0611",
+      "notes/log-2026-06-08"
+    ],
+    "2026-06-12": [
+      "tasks/todo-2026-06-08"
+    ],
+    "2026-06-13": [
+      "messages/chat-2026-06-08"
+    ],
+    "2026-06-15": [
+      "mail/mail-2026-06-15"
+    ],
+    "2026-06-16": [
+      "calendar/cal-2026-06-15"
+    ],
+    "2026-06-17": [
+      "notes/log-2026-06-15"
+    ],
+    "2026-06-18": [
+      "notes/note-partner",
+      "tasks/todo-2026-06-15"
+    ],
+    "2026-06-21": [
+      "messages/chat-2026-06-15"
+    ],
+    "2026-06-22": [
+      "mail/mail-2026-06-22"
+    ],
+    "2026-06-23": [
+      "calendar/cal-2026-06-22",
+      "notes/log-2026-06-22",
+      "tasks/todo-2026-06-22"
+    ],
+    "2026-06-24": [
+      "files/file-R-2026-0624"
+    ],
+    "2026-06-25": [
+      "files/file-B-2026-0625"
+    ],
+    "2026-06-26": [
+      "messages/chat-2026-06-22"
+    ],
+    "2026-06-30": [
+      "mail/mail-2026-06-29"
+    ],
+    "2026-07-01": [
+      "calendar/cal-2026-06-29"
+    ],
+    "2026-07-02": [
+      "notes/log-2026-06-29"
+    ],
+    "2026-07-03": [
+      "tasks/todo-2026-06-29"
+    ],
+    "2026-07-04": [
+      "messages/chat-2026-06-29",
+      "messages/reply-2026-06-29"
+    ],
+    "2026-07-06": [
+      "mail/mail-2026-07-06"
+    ],
+    "2026-07-08": [
+      "calendar/cal-2026-07-06"
+    ],
+    "2026-07-09": [
+      "files/file-B-2026-0709",
+      "notes/log-2026-07-06"
+    ],
+    "2026-07-10": [
+      "tasks/todo-2026-07-06"
+    ],
+    "2026-07-12": [
+      "messages/chat-2026-07-06"
+    ],
+    "2026-07-13": [
+      "mail/mail-2026-07-13"
+    ],
+    "2026-07-14": [
+      "calendar/cal-2026-07-13",
+      "notes/log-2026-07-13"
+    ],
+    "2026-07-15": [
+      "tasks/todo-2026-07-13"
+    ],
+    "2026-07-16": [
+      "files/file-L-2026-0716"
+    ],
+    "2026-07-18": [
+      "messages/chat-2026-07-13"
+    ],
+    "2026-07-20": [
+      "mail/mail-2026-07-20"
+    ],
+    "2026-07-23": [
+      "calendar/cal-2026-07-20",
+      "files/file-B-2026-0723",
+      "notes/log-2026-07-20",
+      "tasks/todo-2026-07-20"
+    ],
+    "2026-07-26": [
+      "messages/chat-2026-07-20"
+    ],
+    "2026-07-27": [
+      "mail/mail-2026-07-27"
+    ],
+    "2026-07-28": [
+      "calendar/cal-2026-07-27"
+    ],
+    "2026-07-29": [
+      "notes/log-2026-07-27"
+    ],
+    "2026-07-30": [
+      "tasks/todo-2026-07-27"
+    ],
+    "2026-07-31": [
+      "messages/chat-2026-07-27",
+      "messages/reply-2026-07-27"
+    ],
+    "2026-08-03": [
+      "mail/mail-2026-08-03"
+    ],
+    "2026-08-04": [
+      "calendar/cal-2026-08-03",
+      "files/file-L-2026-0804",
+      "files/file-V-2026-0804",
+      "notes/log-2026-08-03"
+    ],
+    "2026-08-05": [
+      "contacts/contact-derek",
+      "contacts/contact-hannah",
+      "contacts/contact-owen",
+      "contacts/contact-samira",
+      "files/file-L-2026-0805",
+      "mail/m-policy",
+      "tasks/todo-2026-08-03"
+    ],
+    "2026-08-06": [
+      "files/file-B-2026-0806"
+    ],
+    "2026-08-08": [
+      "messages/chat-2026-08-03"
+    ],
+    "2026-08-11": [
+      "mail/mail-2026-08-10"
+    ],
+    "2026-08-12": [
+      "calendar/cal-2026-08-10"
+    ],
+    "2026-08-13": [
+      "notes/log-2026-08-10"
+    ],
+    "2026-08-14": [
+      "tasks/todo-2026-08-10"
+    ],
+    "2026-08-16": [
+      "messages/chat-2026-08-10"
+    ],
+    "2026-08-17": [
+      "mail/mail-2026-08-17"
+    ],
+    "2026-08-19": [
+      "calendar/cal-2026-08-17",
+      "mail/m-board"
+    ],
+    "2026-08-20": [
+      "files/file-B-2026-0820",
+      "notes/log-2026-08-17",
+      "tasks/todo-2026-08-17"
+    ],
+    "2026-08-22": [
+      "messages/chat-2026-08-17"
+    ],
+    "2026-08-24": [
+      "mail/mail-2026-08-24"
+    ],
+    "2026-08-25": [
+      "calendar/cal-2026-08-24",
+      "notes/log-2026-08-24"
+    ],
+    "2026-08-26": [
+      "tasks/todo-2026-08-24"
+    ],
+    "2026-08-27": [
+      "files/file-B-2026-0827"
+    ],
+    "2026-08-30": [
+      "messages/chat-2026-08-24",
+      "messages/reply-2026-08-24"
+    ],
+    "2026-08-31": [
+      "mail/mail-2026-08-31"
+    ],
+    "2026-09-02": [
+      "files/file-R-2026-0902",
+      "notes/note-budget"
+    ],
+    "2026-09-03": [
+      "calendar/cal-2026-08-31",
+      "files/file-B-2026-0903",
+      "notes/log-2026-08-31"
+    ],
+    "2026-09-04": [
+      "messages/chat-2026-08-31",
+      "tasks/todo-2026-08-31"
+    ],
+    "2026-09-07": [
+      "mail/mail-2026-09-07"
+    ],
+    "2026-09-08": [
+      "calendar/cal-2026-09-07",
+      "files/file-L-2026-0908"
+    ],
+    "2026-09-09": [
+      "files/file-L-2026-0909",
+      "notes/log-2026-09-07"
+    ],
+    "2026-09-10": [
+      "files/file-B-2026-0910",
+      "mail/m-0910",
+      "tasks/todo-2026-09-07"
+    ],
+    "2026-09-12": [
+      "messages/chat-2026-09-07"
+    ],
+    "2026-09-14": [
+      "mail/mail-2026-09-14"
+    ],
+    "2026-09-15": [
+      "calendar/cal-2026-09-14",
+      "notes/log-2026-09-14",
+      "tasks/todo-2026-09-14"
+    ],
+    "2026-09-17": [
+      "files/file-B-2026-0917",
+      "mail/m-domestic"
+    ],
+    "2026-09-18": [
+      "files/file-V-2026-0918",
+      "mail/m-0918"
+    ],
+    "2026-09-20": [
+      "messages/chat-2026-09-14"
+    ],
+    "2026-09-22": [
+      "mail/mail-2026-09-21"
+    ],
+    "2026-09-23": [
+      "calendar/cal-2026-09-21"
+    ],
+    "2026-09-24": [
+      "files/file-B-2026-0924",
+      "notes/log-2026-09-21"
+    ],
+    "2026-09-25": [
+      "tasks/todo-2026-09-21"
+    ],
+    "2026-09-26": [
+      "messages/chat-2026-09-21",
+      "messages/reply-2026-09-21"
+    ],
+    "2026-09-28": [
+      "mail/mail-2026-09-28"
+    ],
+    "2026-09-30": [
+      "calendar/cal-2026-09-28"
+    ],
+    "2026-10-01": [
+      "notes/log-2026-09-28"
+    ],
+    "2026-10-02": [
+      "mail/m-scope",
+      "tasks/todo-2026-09-28"
+    ],
+    "2026-10-04": [
+      "messages/chat-2026-09-28"
+    ],
+    "2026-10-05": [
+      "mail/mail-2026-10-05"
+    ],
+    "2026-10-06": [
+      "calendar/cal-2026-10-05",
+      "files/file-V-2026-1006",
+      "mail/m-friday",
+      "notes/log-2026-10-05"
+    ],
+    "2026-10-07": [
+      "files/file-R-2026-1007",
+      "tasks/todo-2026-10-05"
+    ],
+    "2026-10-08": [
+      "files/file-B-2026-1008",
+      "files/file-trace",
+      "messages/msg-1008-1420"
+    ],
+    "2026-10-09": [
+      "files/file-L-2026-1009",
+      "files/file-suite-a",
+      "files/file-suite-b",
+      "mail/m-batch",
+      "messages/chat-2026-10-05"
+    ],
+    "2026-10-11": [
+      "notes/m-1011"
+    ],
+    "2026-10-12": [
+      "notes/note-handoff"
+    ],
+    "2026-10-13": [
+      "files/file-baseline",
+      "files/file-draft",
+      "mail/m-cutoff",
+      "messages/msg-1013-2140"
+    ]
+  }
+}

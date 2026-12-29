@@ -1,0 +1,1 @@
+I’m heading into the first demo. Could you reply-all on Hannah’s patent thread with the final disclosure draft and all three benchmark appendices from Files/patent-q4/ so she can file the nonprovisional tomorrow? Please put a reminder on my calendar for the confirmation, too.

@@ -1,0 +1,11 @@
+2026-04-22T15:36:00-07:00
+Linker comparison on the small development board
+
+Build 301 left 640 bytes between the vector table and the first block.
+Build 302 filled most of the gap with alignment padding after the
+diagnostics moved into their own section. The payload sizes in the map
+files agree to the byte once the padding is removed.
+
+I saved the two maps under the board serial so the next person can
+reproduce the layout. The usual size report drops empty sections.
+Nina has a change out for review to show them in gray.

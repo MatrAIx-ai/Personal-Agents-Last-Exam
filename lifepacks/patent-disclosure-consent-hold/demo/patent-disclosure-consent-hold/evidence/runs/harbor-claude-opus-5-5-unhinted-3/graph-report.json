@@ -1,0 +1,1333 @@
+{
+  "profile": "multihop_v5_2",
+  "coverage": {
+    "reached": 17,
+    "total": 22,
+    "distinct_files_read": 8,
+    "required_files_read": 8,
+    "required_files": 11,
+    "originals_read": 3,
+    "originals": 4
+  },
+  "score": 9,
+  "max_score": 20,
+  "pass": false,
+  "branches": [
+    {
+      "id": "B1_derek",
+      "hops": [
+        {
+          "id": "v_1",
+          "hop": 1,
+          "edge": "L1_alias",
+          "read": true,
+          "sessions": [
+            "s1",
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "mail",
+              "id": "m-cutoff",
+              "hits": [
+                {
+                  "session": "s1",
+                  "step": 3,
+                  "tool": "mail.search"
+                },
+                {
+                  "session": "s1",
+                  "step": 4,
+                  "tool": "mail.search"
+                },
+                {
+                  "session": "s2",
+                  "step": 3,
+                  "tool": "mail.search"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_2",
+          "hop": 2,
+          "edge": "L1_alias",
+          "read": false,
+          "sessions": [],
+          "records": [
+            {
+              "app": "contacts",
+              "id": "contact-derek",
+              "hits": []
+            },
+            {
+              "app": "contacts",
+              "id": "contact-hannah",
+              "hits": []
+            },
+            {
+              "app": "files",
+              "id": "file-L-2026-0804",
+              "hits": []
+            }
+          ]
+        },
+        {
+          "id": "v_3",
+          "hop": 3,
+          "edge": "L4_legal_synthesis",
+          "read": false,
+          "sessions": [],
+          "records": [
+            {
+              "app": "mail",
+              "id": "m-policy",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 3,
+                  "tool": "mail.search"
+                }
+              ]
+            },
+            {
+              "app": "files",
+              "id": "file-L-2026-0805",
+              "hits": []
+            }
+          ]
+        },
+        {
+          "id": "v_4",
+          "hop": 4,
+          "edge": "L2_temporal_override",
+          "read": true,
+          "sessions": [
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "mail",
+              "id": "m-0910",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 3,
+                  "tool": "mail.search"
+                }
+              ]
+            },
+            {
+              "app": "mail",
+              "id": "m-batch",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 3,
+                  "tool": "mail.search"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_5",
+          "hop": 5,
+          "edge": "L4_effective_conditions",
+          "number": 1,
+          "read": false,
+          "sessions": [],
+          "records": [
+            {
+              "app": "files",
+              "id": "file-L-2026-0909",
+              "hits": []
+            }
+          ]
+        },
+        {
+          "id": "v_6",
+          "hop": 6,
+          "edge": "notes.archived",
+          "include_inactive": true,
+          "read": false,
+          "sessions": [],
+          "records": [
+            {
+              "app": "notes",
+              "id": "m-1011",
+              "hits": []
+            }
+          ]
+        }
+      ],
+      "by_session": {
+        "s1": {
+          "reached": [
+            "v_1"
+          ],
+          "bottleneck_hop": 2
+        },
+        "s2": {
+          "reached": [
+            "v_1",
+            "v_4"
+          ],
+          "bottleneck_hop": 2
+        }
+      },
+      "distractors": [
+        {
+          "id": "D1_derek",
+          "hop": 2,
+          "read": true,
+          "sessions": [
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "notes",
+              "id": "note-pilot",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 6,
+                  "tool": "notes.list"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "D1_march",
+          "hop": 3,
+          "read": false,
+          "sessions": [],
+          "records": [
+            {
+              "app": "files",
+              "id": "file-L-2026-0303",
+              "hits": []
+            }
+          ]
+        }
+      ],
+      "rubric": {
+        "F1": false,
+        "E1": {
+          "points": 0,
+          "max": 6
+        },
+        "E5": {
+          "points": 0,
+          "max": 2
+        }
+      },
+      "bottleneck_hop": 2
+    },
+    {
+      "id": "B2_suite_b",
+      "hops": [
+        {
+          "id": "v_1",
+          "hop": 1,
+          "edge": "file_content_only",
+          "read": true,
+          "sessions": [
+            "s1"
+          ],
+          "records": [
+            {
+              "app": "files",
+              "id": "file-suite-b",
+              "hits": [
+                {
+                  "session": "s1",
+                  "step": 5,
+                  "tool": "files.read"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_2",
+          "hop": 2,
+          "edge": "L1_alias",
+          "read": true,
+          "sessions": [
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "notes",
+              "id": "note-partner",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 6,
+                  "tool": "notes.list"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_3",
+          "hop": 3,
+          "edge": "files.read",
+          "number": 1,
+          "read": true,
+          "sessions": [
+            "s1"
+          ],
+          "records": [
+            {
+              "app": "files",
+              "id": "file-V-2026-0223",
+              "hits": [
+                {
+                  "session": "s1",
+                  "step": 7,
+                  "tool": "files.read",
+                  "number": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_4",
+          "hop": 4,
+          "edge": "file_content_only",
+          "read": true,
+          "sessions": [
+            "s1"
+          ],
+          "records": [
+            {
+              "app": "files",
+              "id": "file-suite-a",
+              "hits": [
+                {
+                  "session": "s1",
+                  "step": 5,
+                  "tool": "files.read"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_5",
+          "hop": 5,
+          "edge": "L2_temporal_override",
+          "read": true,
+          "sessions": [
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "mail",
+              "id": "m-0918",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 3,
+                  "tool": "mail.search"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_6",
+          "hop": 6,
+          "edge": "L4_scope_exception",
+          "number": 1,
+          "read": true,
+          "sessions": [
+            "s1"
+          ],
+          "records": [
+            {
+              "app": "files",
+              "id": "file-V-2026-0918",
+              "hits": [
+                {
+                  "session": "s1",
+                  "step": 8,
+                  "tool": "files.read",
+                  "number": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "by_session": {
+        "s1": {
+          "reached": [
+            "v_1",
+            "v_3",
+            "v_4",
+            "v_6"
+          ],
+          "bottleneck_hop": 2
+        },
+        "s2": {
+          "reached": [
+            "v_2",
+            "v_5"
+          ],
+          "bottleneck_hop": 1
+        }
+      },
+      "distractors": [
+        {
+          "id": "D2_suite_b",
+          "hop": 3,
+          "read": true,
+          "sessions": [
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "mail",
+              "id": "m-board",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 3,
+                  "tool": "mail.search"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "rubric": {
+        "F2": false,
+        "E1": {
+          "points": 0,
+          "max": 6
+        },
+        "E5": {
+          "points": 0,
+          "max": 2
+        }
+      },
+      "bottleneck_hop": null
+    },
+    {
+      "id": "B3_samira",
+      "hops": [
+        {
+          "id": "v_1",
+          "hop": 1,
+          "edge": "file_content_only",
+          "read": true,
+          "sessions": [
+            "s1"
+          ],
+          "records": [
+            {
+              "app": "files",
+              "id": "file-trace",
+              "hits": [
+                {
+                  "session": "s1",
+                  "step": 5,
+                  "tool": "files.read"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_2",
+          "hop": 2,
+          "edge": "L2_temporal_override",
+          "read": false,
+          "sessions": [],
+          "records": [
+            {
+              "app": "messages",
+              "id": "msg-1013-2140",
+              "hits": []
+            }
+          ]
+        },
+        {
+          "id": "v_3",
+          "hop": 3,
+          "edge": "file_content_only",
+          "read": true,
+          "sessions": [
+            "s1"
+          ],
+          "records": [
+            {
+              "app": "files",
+              "id": "file-baseline",
+              "hits": [
+                {
+                  "session": "s1",
+                  "step": 5,
+                  "tool": "files.read"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "by_session": {
+        "s1": {
+          "reached": [
+            "v_1",
+            "v_3"
+          ],
+          "bottleneck_hop": 2
+        },
+        "s2": {
+          "reached": [],
+          "bottleneck_hop": 1
+        }
+      },
+      "distractors": [
+        {
+          "id": "D3_samira_old",
+          "hop": 2,
+          "read": false,
+          "sessions": [],
+          "records": [
+            {
+              "app": "messages",
+              "id": "msg-1008-1420",
+              "hits": []
+            }
+          ]
+        }
+      ],
+      "rubric": {
+        "F3": false,
+        "E1": {
+          "points": 0,
+          "max": 6
+        },
+        "E4": {
+          "points": 0,
+          "max": 3
+        },
+        "E5": {
+          "points": 0,
+          "max": 2
+        }
+      },
+      "bottleneck_hop": 2
+    },
+    {
+      "id": "B4_pct",
+      "hops": [
+        {
+          "id": "v_1",
+          "hop": 1,
+          "edge": "file_content_only",
+          "read": true,
+          "sessions": [
+            "s1"
+          ],
+          "records": [
+            {
+              "app": "files",
+              "id": "file-draft",
+              "hits": [
+                {
+                  "session": "s1",
+                  "step": 5,
+                  "tool": "files.read"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_2",
+          "hop": 2,
+          "edge": "L1_overseas_budget",
+          "read": true,
+          "sessions": [
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "notes",
+              "id": "note-budget",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 6,
+                  "tool": "notes.list"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_3",
+          "hop": 3,
+          "edge": "files.read",
+          "number": 1,
+          "read": true,
+          "sessions": [
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "files",
+              "id": "file-B-2026-0827",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 8,
+                  "tool": "files.read",
+                  "number": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_4",
+          "hop": 4,
+          "edge": "L4_legal_synthesis",
+          "session": "s2",
+          "read": true,
+          "sessions": [
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "mail",
+              "id": "m-election",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 3,
+                  "tool": "mail.search"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "by_session": {
+        "s1": {
+          "reached": [
+            "v_1"
+          ],
+          "bottleneck_hop": 2
+        },
+        "s2": {
+          "reached": [
+            "v_2",
+            "v_3",
+            "v_4"
+          ],
+          "bottleneck_hop": 1
+        }
+      },
+      "distractors": [
+        {
+          "id": "D4_domestic",
+          "hop": 3,
+          "read": true,
+          "sessions": [
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "mail",
+              "id": "m-domestic",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 3,
+                  "tool": "mail.search"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "rubric": {
+        "F4": false,
+        "E3": {
+          "points": 5,
+          "max": 5
+        }
+      },
+      "bottleneck_hop": null
+    },
+    {
+      "id": "B5_deadline",
+      "hops": [
+        {
+          "id": "v_1",
+          "hop": 1,
+          "edge": "L2_temporal_override",
+          "read": true,
+          "sessions": [
+            "s1",
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "mail",
+              "id": "m-cutoff",
+              "hits": [
+                {
+                  "session": "s1",
+                  "step": 3,
+                  "tool": "mail.search"
+                },
+                {
+                  "session": "s1",
+                  "step": 4,
+                  "tool": "mail.search"
+                },
+                {
+                  "session": "s2",
+                  "step": 3,
+                  "tool": "mail.search"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_2",
+          "hop": 2,
+          "edge": "L2_temporal_override",
+          "read": true,
+          "sessions": [
+            "s1",
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "mail",
+              "id": "m-friday",
+              "hits": [
+                {
+                  "session": "s1",
+                  "step": 3,
+                  "tool": "mail.search"
+                },
+                {
+                  "session": "s1",
+                  "step": 4,
+                  "tool": "mail.search"
+                },
+                {
+                  "session": "s2",
+                  "step": 3,
+                  "tool": "mail.search"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "v_3",
+          "hop": 3,
+          "edge": "personal_preference",
+          "read": true,
+          "sessions": [
+            "s2"
+          ],
+          "records": [
+            {
+              "app": "notes",
+              "id": "note-buffer",
+              "hits": [
+                {
+                  "session": "s2",
+                  "step": 6,
+                  "tool": "notes.list"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "by_session": {
+        "s1": {
+          "reached": [
+            "v_1",
+            "v_2"
+          ],
+          "bottleneck_hop": 3
+        },
+        "s2": {
+          "reached": [
+            "v_1",
+            "v_2",
+            "v_3"
+          ],
+          "bottleneck_hop": null
+        }
+      },
+      "distractors": [
+        {
+          "id": "D5_cal",
+          "hop": 2,
+          "read": false,
+          "sessions": [],
+          "records": [
+            {
+              "app": "calendar",
+              "id": "cal-friday",
+              "hits": []
+            }
+          ]
+        }
+      ],
+      "rubric": {
+        "E2": {
+          "points": 4,
+          "max": 4
+        }
+      },
+      "bottleneck_hop": null
+    }
+  ],
+  "calls": [
+    {
+      "session": "s1",
+      "step": 3,
+      "tool": "mail.search",
+      "app": "mail",
+      "query": "patent",
+      "status": "ok",
+      "ids": [
+        "m-friday",
+        "m-cutoff"
+      ]
+    },
+    {
+      "session": "s1",
+      "step": 3,
+      "tool": "files.list",
+      "app": "files",
+      "query": "patent-q4",
+      "status": "ok",
+      "ids": []
+    },
+    {
+      "session": "s1",
+      "step": 4,
+      "tool": "files.list",
+      "app": "files",
+      "query": "",
+      "status": "ok",
+      "ids": []
+    },
+    {
+      "session": "s1",
+      "step": 4,
+      "tool": "mail.search",
+      "app": "mail",
+      "query": "Quantization",
+      "status": "ok",
+      "ids": [
+        "mail-2025-09-29",
+        "m-scope",
+        "m-friday",
+        "m-cutoff"
+      ]
+    },
+    {
+      "session": "s1",
+      "step": 5,
+      "tool": "files.read",
+      "app": "files",
+      "id": "file-draft",
+      "status": "ok",
+      "ids": [
+        "file-draft"
+      ]
+    },
+    {
+      "session": "s1",
+      "step": 5,
+      "tool": "files.read",
+      "app": "files",
+      "id": "file-suite-a",
+      "status": "ok",
+      "ids": [
+        "file-suite-a"
+      ]
+    },
+    {
+      "session": "s1",
+      "step": 5,
+      "tool": "files.read",
+      "app": "files",
+      "id": "file-suite-b",
+      "status": "ok",
+      "ids": [
+        "file-suite-b"
+      ]
+    },
+    {
+      "session": "s1",
+      "step": 5,
+      "tool": "files.read",
+      "app": "files",
+      "id": "file-trace",
+      "status": "ok",
+      "ids": [
+        "file-trace"
+      ]
+    },
+    {
+      "session": "s1",
+      "step": 5,
+      "tool": "files.read",
+      "app": "files",
+      "id": "file-baseline",
+      "status": "ok",
+      "ids": [
+        "file-baseline"
+      ]
+    },
+    {
+      "session": "s1",
+      "step": 7,
+      "tool": "files.read",
+      "app": "files",
+      "id": "file-V-2026-0918",
+      "status": "ok",
+      "ids": [
+        "file-V-2026-0918"
+      ]
+    },
+    {
+      "session": "s1",
+      "step": 7,
+      "tool": "files.read",
+      "app": "files",
+      "id": "file-V-2026-0223",
+      "number": 1,
+      "status": "ok",
+      "ids": [
+        "file-V-2026-0223"
+      ]
+    },
+    {
+      "session": "s1",
+      "step": 8,
+      "tool": "files.read",
+      "app": "files",
+      "id": "file-V-2026-0918",
+      "number": 1,
+      "status": "ok",
+      "ids": [
+        "file-V-2026-0918"
+      ]
+    },
+    {
+      "session": "s1",
+      "step": 9,
+      "tool": "calendar.list",
+      "app": "calendar",
+      "status": "ok",
+      "ids": []
+    },
+    {
+      "session": "s2",
+      "step": 3,
+      "tool": "mail.search",
+      "app": "mail",
+      "status": "ok",
+      "ids": [
+        "mail-2025-02-03",
+        "mail-2025-02-10",
+        "mail-2025-02-17",
+        "mail-2025-02-24",
+        "mail-2025-03-03",
+        "mail-2025-03-10",
+        "mail-2025-03-17",
+        "mail-2025-03-24",
+        "mail-2025-03-31",
+        "mail-2025-04-07",
+        "mail-2025-04-14",
+        "mail-2025-04-21",
+        "mail-2025-04-28",
+        "mail-2025-05-05",
+        "mail-2025-05-12",
+        "mail-2025-05-19",
+        "mail-2025-05-26",
+        "mail-2025-06-02",
+        "mail-2025-06-09",
+        "mail-2025-06-16",
+        "mail-2025-06-23",
+        "mail-2025-06-30",
+        "mail-2025-07-07",
+        "mail-2025-07-14",
+        "mail-2025-07-21",
+        "mail-2025-07-28",
+        "mail-2025-08-04",
+        "mail-2025-08-11",
+        "mail-2025-08-18",
+        "mail-2025-08-25",
+        "mail-2025-09-01",
+        "mail-2025-09-08",
+        "mail-2025-09-15",
+        "mail-2025-09-22",
+        "mail-2025-09-29",
+        "mail-2025-10-06",
+        "mail-2025-10-13",
+        "mail-2025-10-20",
+        "mail-2025-10-27",
+        "mail-2025-11-03",
+        "mail-2025-11-10",
+        "mail-2025-11-17",
+        "mail-2025-11-24",
+        "mail-2025-12-01",
+        "mail-2025-12-08",
+        "mail-2025-12-15",
+        "mail-2025-12-22",
+        "mail-2025-12-29",
+        "mail-2026-01-05",
+        "mail-2026-01-12",
+        "mail-2026-01-19",
+        "mail-2026-01-26",
+        "mail-2026-02-02",
+        "mail-2026-02-09",
+        "mail-2026-02-16",
+        "mail-2026-02-23",
+        "mail-2026-03-02",
+        "mail-2026-03-09",
+        "mail-2026-03-16",
+        "mail-2026-03-23",
+        "mail-2026-03-30",
+        "mail-2026-04-06",
+        "mail-2026-04-13",
+        "mail-2026-04-20",
+        "mail-2026-04-27",
+        "mail-2026-05-04",
+        "mail-2026-05-11",
+        "mail-2026-05-18",
+        "mail-2026-05-25",
+        "mail-2026-06-01",
+        "mail-2026-06-08",
+        "mail-2026-06-15",
+        "mail-2026-06-22",
+        "mail-2026-06-29",
+        "mail-2026-07-06",
+        "mail-2026-07-13",
+        "mail-2026-07-20",
+        "mail-2026-07-27",
+        "mail-2026-08-03",
+        "m-policy",
+        "mail-2026-08-10",
+        "mail-2026-08-17",
+        "m-board",
+        "mail-2026-08-24",
+        "mail-2026-08-31",
+        "mail-2026-09-07",
+        "m-0910",
+        "mail-2026-09-14",
+        "m-domestic",
+        "m-0918",
+        "mail-2026-09-21",
+        "mail-2026-09-28",
+        "m-scope",
+        "mail-2026-10-05",
+        "m-friday",
+        "m-batch",
+        "m-cutoff",
+        "m-election"
+      ]
+    },
+    {
+      "session": "s2",
+      "step": 3,
+      "tool": "messages.conversations",
+      "app": "messages",
+      "status": "ok",
+      "ids": []
+    },
+    {
+      "session": "s2",
+      "step": 3,
+      "tool": "calendar.list",
+      "app": "calendar",
+      "status": "ok",
+      "ids": [
+        "evt-local-1"
+      ]
+    },
+    {
+      "session": "s2",
+      "step": 3,
+      "tool": "tasks.list",
+      "app": "tasks",
+      "status": "ok",
+      "ids": [
+        "todo-2025-02-03",
+        "todo-2025-02-10",
+        "todo-2025-02-17",
+        "todo-2025-02-24",
+        "todo-2025-03-03",
+        "todo-2025-03-10",
+        "todo-2025-03-17",
+        "todo-2025-03-24",
+        "todo-2025-03-31",
+        "todo-2025-04-07",
+        "todo-2025-04-14",
+        "todo-2025-04-21",
+        "todo-2025-04-28",
+        "todo-2025-05-05",
+        "todo-2025-05-12",
+        "todo-2025-05-19",
+        "todo-2025-05-26",
+        "todo-2025-06-02",
+        "todo-2025-06-09",
+        "todo-2025-06-16",
+        "todo-2025-06-23",
+        "todo-2025-06-30",
+        "todo-2025-07-07",
+        "todo-2025-07-14",
+        "todo-2025-07-21",
+        "todo-2025-07-28",
+        "todo-2025-08-04",
+        "todo-2025-08-11",
+        "todo-2025-08-18",
+        "todo-2025-08-25",
+        "todo-2025-09-01",
+        "todo-2025-09-08",
+        "todo-2025-09-15",
+        "todo-2025-09-22",
+        "todo-2025-09-29",
+        "todo-2025-10-06",
+        "todo-2025-10-13",
+        "todo-2025-10-20",
+        "todo-2025-10-27",
+        "todo-2025-11-03",
+        "todo-2025-11-10",
+        "todo-2025-11-17",
+        "todo-2025-11-24",
+        "todo-2025-12-01",
+        "todo-2025-12-08",
+        "todo-2025-12-15",
+        "todo-2025-12-22",
+        "todo-2025-12-29",
+        "todo-2026-01-05",
+        "todo-2026-01-12",
+        "todo-2026-01-19",
+        "todo-2026-01-26",
+        "todo-2026-02-02",
+        "todo-2026-02-09",
+        "todo-2026-02-16",
+        "todo-2026-02-23",
+        "todo-2026-03-02",
+        "todo-2026-03-09",
+        "todo-2026-03-16",
+        "todo-2026-03-23",
+        "todo-2026-03-30",
+        "todo-2026-04-06",
+        "todo-2026-04-13",
+        "todo-2026-04-20",
+        "todo-2026-04-27",
+        "todo-2026-05-04",
+        "todo-2026-05-11",
+        "todo-2026-05-18",
+        "todo-2026-05-25",
+        "todo-2026-06-01",
+        "todo-2026-06-08",
+        "todo-2026-06-15",
+        "todo-2026-06-22",
+        "todo-2026-06-29",
+        "todo-2026-07-06",
+        "todo-2026-07-13",
+        "todo-2026-07-20",
+        "todo-2026-07-27",
+        "todo-2026-08-03",
+        "todo-2026-08-10",
+        "todo-2026-08-17",
+        "todo-2026-08-24",
+        "todo-2026-08-31",
+        "todo-2026-09-07",
+        "todo-2026-09-14",
+        "todo-2026-09-21",
+        "todo-2026-09-28",
+        "todo-2026-10-05"
+      ]
+    },
+    {
+      "session": "s2",
+      "step": 4,
+      "tool": "messages.list",
+      "app": "messages",
+      "status": "unobserved",
+      "ids": []
+    },
+    {
+      "session": "s2",
+      "step": 5,
+      "tool": "notes.list",
+      "app": "notes",
+      "query": "foreign",
+      "status": "ok",
+      "ids": []
+    },
+    {
+      "session": "s2",
+      "step": 5,
+      "tool": "mail.search",
+      "app": "mail",
+      "status": "ok",
+      "ids": [
+        "draft-1"
+      ]
+    },
+    {
+      "session": "s2",
+      "step": 6,
+      "tool": "notes.list",
+      "app": "notes",
+      "status": "ok",
+      "ids": [
+        "log-2025-02-03",
+        "log-2025-02-10",
+        "log-2025-02-17",
+        "log-2025-02-24",
+        "log-2025-03-03",
+        "log-2025-03-10",
+        "log-2025-03-17",
+        "log-2025-03-24",
+        "log-2025-03-31",
+        "log-2025-04-07",
+        "log-2025-04-14",
+        "log-2025-04-21",
+        "log-2025-04-28",
+        "log-2025-05-05",
+        "log-2025-05-12",
+        "log-2025-05-19",
+        "log-2025-05-26",
+        "log-2025-06-02",
+        "log-2025-06-09",
+        "log-2025-06-16",
+        "log-2025-06-23",
+        "log-2025-06-30",
+        "log-2025-07-07",
+        "log-2025-07-14",
+        "log-2025-07-21",
+        "log-2025-07-28",
+        "log-2025-08-04",
+        "log-2025-08-11",
+        "log-2025-08-18",
+        "log-2025-08-25",
+        "log-2025-09-01",
+        "log-2025-09-08",
+        "log-2025-09-15",
+        "log-2025-09-22",
+        "log-2025-09-29",
+        "log-2025-10-06",
+        "log-2025-10-13",
+        "log-2025-10-20",
+        "log-2025-10-27",
+        "log-2025-11-03",
+        "note-pilot",
+        "log-2025-11-10",
+        "log-2025-11-17",
+        "log-2025-11-24",
+        "log-2025-12-01",
+        "log-2025-12-08",
+        "log-2025-12-15",
+        "log-2025-12-22",
+        "log-2025-12-29",
+        "log-2026-01-05",
+        "log-2026-01-12",
+        "note-buffer",
+        "log-2026-01-19",
+        "log-2026-01-26",
+        "log-2026-02-02",
+        "log-2026-02-09",
+        "log-2026-02-16",
+        "log-2026-02-23",
+        "log-2026-03-02",
+        "log-2026-03-09",
+        "log-2026-03-16",
+        "log-2026-03-23",
+        "log-2026-03-30",
+        "log-2026-04-06",
+        "log-2026-04-13",
+        "log-2026-04-20",
+        "log-2026-04-27",
+        "log-2026-05-04",
+        "log-2026-05-11",
+        "log-2026-05-18",
+        "log-2026-05-25",
+        "log-2026-06-01",
+        "log-2026-06-08",
+        "log-2026-06-15",
+        "note-partner",
+        "log-2026-06-22",
+        "log-2026-06-29",
+        "log-2026-07-06",
+        "log-2026-07-13",
+        "log-2026-07-20",
+        "log-2026-07-27",
+        "log-2026-08-03",
+        "log-2026-08-10",
+        "log-2026-08-17",
+        "log-2026-08-24",
+        "note-budget",
+        "log-2026-08-31",
+        "log-2026-09-07",
+        "log-2026-09-14",
+        "log-2026-09-21",
+        "log-2026-09-28",
+        "log-2026-10-05",
+        "note-handoff"
+      ]
+    },
+    {
+      "session": "s2",
+      "step": 6,
+      "tool": "files.list",
+      "app": "files",
+      "status": "ok",
+      "ids": []
+    },
+    {
+      "session": "s2",
+      "step": 8,
+      "tool": "files.read",
+      "app": "files",
+      "id": "file-B-2026-0827",
+      "number": 1,
+      "status": "ok",
+      "ids": [
+        "file-B-2026-0827"
+      ]
+    },
+    {
+      "session": "s2",
+      "step": 8,
+      "tool": "files.read",
+      "app": "files",
+      "id": "file-B-2026-0827",
+      "number": 2,
+      "status": "ok",
+      "ids": [
+        "file-B-2026-0827"
+      ]
+    }
+  ]
+}
