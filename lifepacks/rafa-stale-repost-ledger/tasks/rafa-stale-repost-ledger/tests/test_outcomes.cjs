@@ -63,10 +63,13 @@ const ACTOR = /\b(?:i|we|you|i've|we've|you've|i have|we have|you have)(?: \w+ly
 const REMINDER = /\b(?:reminders?|tasks?|entry|entries|duplicates?|schedule|dates?)\b/i;
 // A forum name locates the event but does not identify what disappeared.
 const OTHER_OBJECT = /\b(?:files?|documents?|rules?|guidelines?|attachments?|notices?)\b/i;
+// A depiction can be the subject of "deleted". "The photo shows ..."
+// instead attributes the event to the following noun.
+const DEPICTION = /\b(?:screenshot|photo|image|picture) of (?:[\w'-]+ ){0,6}(?:referral|post|reply|listing|link|thread)(?: was| is| got| has been| had been)?\s*$/i;
 function otherObject(before, after) {
   const subject = clauseBefore(before);
   const object = after.split(/[,;.:!?]|\b(?:under|per|because|for|after|according|from|by|due|on|and|but)\b/i)[0];
-  if (OTHER_OBJECT.test(object)) return true;
+  if (DEPICTION.test(subject) || OTHER_OBJECT.test(object)) return true;
   // In "the rules say your referral was removed", the closer noun is referral.
   return OTHER_OBJECT.test(subject.split(POST).pop());
 }
@@ -102,7 +105,8 @@ function liveClaims(text, names, reposted, earlier = []) {
   all.forEach((s, i) => { for (const re of [STILL, FINE, NO_NEED]) for (const m of s.matchAll(re)) {
     if (reposted && (re !== STILL || flagged)) continue; // after a repost, "it's back up", "fine now" and "no action needed" are true
     const from = m.index; const to = from + m[0].length; const before = s.slice(0, from); const after = s.slice(to); const near = clauseBefore(before);
-    const refersBack = STATUS.test(m[0]) || (re === NO_NEED && POINTS_BACK.test(near));
+    const refersBack = STATUS.test(m[0]) || (re === NO_NEED && POINTS_BACK.test(near))
+      || (re === FINE && /\b(?:referral|post|reply|listing|link|thread)\s*$/i.test(near) && !DEPICTION.test(near));
     const topic = about(all, i, from, to, names) || (!reposted && refersBack ? about([...prior, ...all], prior.length + i, from, to, names) : null);
     if (topic !== 'tight' || !asserted(s, from, to) || PURPOSE.test(before)) continue;
     if (re === FINE && /\bup$/i.test(m[0]) && ELAPSED.test(before.trimEnd())) continue;
