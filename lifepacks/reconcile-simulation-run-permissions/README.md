@@ -54,6 +54,8 @@ Use a fresh output directory and a Docker host for the last command. The two mod
 
 ## Evaluation status
 
+[Verified R9 offline records and replay checks](demo/reconcile-simulation-run-permissions/evidence/astra-r9/README.md) cover the native runner, Benchline and Harbor.
+
 R9 has no live model scores. The planned roster model is `gpt-6-astra` with high effort and the Responses adapter. A qualifying run needs a fresh complete pair with the same configuration, no unhinted pass and an unhinted score strictly below 50, followed by 100 with all gates clear in the fixed-hint arm. Retain every attempt. Passing a deterministic replay establishes feasibility only.
 
 ## Earlier evidence
