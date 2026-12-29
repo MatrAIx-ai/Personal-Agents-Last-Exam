@@ -24,7 +24,7 @@ function error(e){
     alert.textContent=text;
     alert.scrollIntoView({block:'nearest'});
   }else{
-    message(text,'error');
+    message(text,e.connection?'error connection':'error');
     if(e.field){
       e.field.closest('label').before(status);
       e.field.focus({preventScroll:true});
@@ -39,7 +39,7 @@ async function request(url,method='GET',body){
       ...(method==='POST'?{body:JSON.stringify(body)}:{})});
     data=await response.json();
   }catch{
-    throw Error('We couldn’t reach Seatline. Check your connection and try again.');
+    throw Object.assign(Error('We couldn’t reach Seatline. Check your connection and try again.'),{connection:true});
   }
   if(!response.ok)throw Error(data.error||'Request failed');
   return data;
@@ -101,7 +101,12 @@ async function action(fn){
   busy=true;generation++;content.setAttribute('aria-busy','true');
   try{return await fn();}finally{busy=false;content.removeAttribute('aria-busy');}
 }
-async function refresh(){adopt(await call('workspace.get'));render();}
+function refreshed(result){
+  adopt(result);
+  if(status.classList.contains('error'))message();
+  render();
+}
+async function refresh(){refreshed(await call('workspace.get'));}
 async function readPage(commit){
   if(busy)return;
   const start=++generation;
@@ -124,11 +129,14 @@ async function poll(){
   try{
     const fresh=await call('workspace.get');
     if(start!==generation||dialog.open||busy)return;
+    // Connectivity can recover without a revision change. A background read
+    // must leave confirmations and business refusals in place.
+    if(status.classList.contains('connection'))message();
     if(version.epoch===fresh.version.epoch&&version.revision===fresh.version.revision&&now===fresh.now)return;
     adopt(fresh);render();
   }catch{
     // A background read cannot replace the result of a foreground action.
-    if(start===generation&&!dialog.open&&!status.textContent)message('Unable to update tickets. Check your connection and refresh.','error');
+    if(start===generation&&!dialog.open&&!status.textContent)message('Unable to update tickets. Check your connection and refresh.','error connection');
   }finally{polling=false;}
 }
 // A quick second tap can hit a different button under the old one. Guard only
@@ -179,7 +187,14 @@ function display(next,id,result,y=0){
   message();render();scrollTo(0,y);transitioned();
 }
 async function go(next,id=null,y=0){
-  await readPage(result=>display(next,id,result,y));
+  await readPage(result=>{
+    // Save the list position on this history entry, before pushing the detail.
+    // A new visit from the navigation bar should still start at the top.
+    if(id&&!detailId&&section===next&&(next==='My tickets'||next==='Refunds')){
+      history.replaceState({list:next,y:scrollY,epoch:version.epoch},'');
+    }
+    display(next,id,result,y);
+  });
 }
 async function finish(next){
   display(next,null,await call('workspace.get'));
@@ -188,6 +203,14 @@ async function restore(){
   const [route,id]=location.hash.slice(2).split('/');
   const result=await call('workspace.get'),data=result.workspace;
   const preview=route==='review'&&data.previews.find(p=>p.id===id&&p.kind==='purchase');
+  // A reload can land back on a review whose confirmation already committed.
+  if(preview?.used_by){
+    const order=data.orders.find(o=>o.id===preview.used_by&&o.preview_id===preview.id);
+    if(order){
+      address('order/'+order.id,'Order '+order.order_number,true);
+      return display('My tickets',order.id,result);
+    }
+  }
   if(preview||route==='event'&&data.shows.some(s=>s.id===id)){
     loadingReview=!!preview;
     try{await loadEvent(preview?preview.show_id:id,result);}finally{loadingReview=false;}
@@ -206,7 +229,9 @@ async function restore(){
   if(route==='order'&&data.orders.some(o=>o.id===id))return display('My tickets',id,result);
   if(route==='refund'&&data.refunds.some(o=>o.id===id))return display('Refunds',id,result);
   const next=Object.keys(sections).find(n=>sections[n]===route)||'Discover';
-  display(next,null,result,next==='Discover'?listY:0);
+  const saved=history.state;
+  const y=saved?.list===next&&saved.epoch===result.version.epoch?saved.y:0;
+  display(next,null,result,next==='Discover'?listY:y);
 }
 function closeDialog(){
  dialog.close();
@@ -225,13 +250,13 @@ function focusKey(node){
     node.tagName,node.getAttribute('aria-label')||node.getAttribute('data-seat')||
     (node.tagName==='INPUT'?node.parentElement.textContent:node.textContent)].join('|');
 }
-function render(){
+function render({keepReview=false}={}){
   if(content.contains(status))content.before(status);
   const active=document.activeElement;
   const key=content.contains(active)||nav.contains(active)||active.closest('#lookup')?focusKey(active):null;
   document.querySelector('.owner-name').textContent=w.owner_name;
   document.querySelector('#lookup').replaceChildren();
-  if(loadingReview)document.title='Review · Seatline';
+  if(loadingReview||keepReview)document.title='Review · Seatline';
   else if(showId)address('event/'+showId,show(showId).title+' · Seats');
   else if(detailId&&section==='My tickets')address('order/'+detailId,'Order '+orderNumber(detailId));
   else if(detailId&&section==='Refunds'){
@@ -240,7 +265,7 @@ function render(){
     else { detailId=null; address('refunds','Refunds',true); }
   }
   else address(sections[section],section);
-  nav.replaceChildren(...['Discover','My tickets','Transfers','Refunds','Activity'].map(n=>button(n,()=>go(n),section===n?'active':'')),button('Refresh',()=>readPage(r=>{adopt(r);render();}),'refresh'));content.replaceChildren();if(section==='Discover')showId?details():discover();else if(section==='My tickets')wallet();else if(section==='Transfers')transfers();else if(section==='Refunds')refunds();else activity();
+  nav.replaceChildren(...['Discover','My tickets','Transfers','Refunds','Activity'].map(n=>button(n,()=>go(n),section===n?'active':'')),button('Refresh',()=>readPage(refreshed),'refresh'));content.replaceChildren();if(section==='Discover')showId?details():discover();else if(section==='My tickets')wallet();else if(section==='Transfers')transfers();else if(section==='Refunds')refunds();else activity();
   if(key){
     const controls=document.querySelectorAll('nav button,main button,main input,main select,#lookup input');
     [...controls].find(node=>focusKey(node)===key)?.focus({preventScroll:true});
@@ -500,7 +525,21 @@ function attendeeAges(ids){
 async function checkout() {
   const ids=[...selected];
   attendeeAges(ids);
-  const hold=(await write('holds.create',{show_id:showId,seat_ids:ids})).hold;
+  let hold;
+  try{
+    ({hold}=await write('holds.create',{show_id:showId,seat_ids:ids}));
+  }catch(e){
+    if(e.code!=='seat_unavailable')throw e;
+    // The unsuccessful hold has no receipt. Refresh before telling the
+    // customer which seats they need to replace. details() keeps viable seats.
+    await refresh();
+    const lost=ids.filter(id=>!selected.has(id)).map(id=>seat(id).label);
+    if(!lost.length)throw e;
+    const kept=[...selected].map(id=>seat(id).label);
+    const remaining=kept.length?kept.join(', ')+(kept.length===1?' is':' are')+' still selected. ':'';
+    throw Error(lost.join(', ')+(lost.length===1?' is':' are')+' no longer available. '+
+      remaining+'Choose '+(lost.length===1?'another seat.':'replacement seats.'));
+  }
   selected.clear();
   // Keep the held seats editable even if the preview request loses its reply.
   w.holds.push(hold);
@@ -533,18 +572,52 @@ function review(preview,previousTotal){
       + (transferOpen(preview.policy_snapshot) ? ' Transfers close ' + date(preview.policy_snapshot.transfer_deadline,
         {hour:'numeric',minute:'2-digit'}) + ' PT.' : ' Transfers are closed.')),
     button('Confirm purchase', () => action(async () => {
+      let receipt;
       try {
-        const result = await write('purchases.confirm', {preview_id: preview.id}, observed);
-        extraNames=[];
-        for(const id of hold.seat_ids)ages.delete(id);
-        await finish('My tickets');
-        message('Order confirmed · '+orderNumber(result.order.id),'confirmation');
+        receipt=await write('purchases.confirm',{preview_id:preview.id},observed);
       } catch (problem) {
-        if (version.epoch!==observed.epoch||!['stale_version', 'stale_preview'].includes(problem.code)) throw problem;
+        if(problem.connection){
+          problem.message='We lost the connection before we could verify your order. Reconnect and press Confirm purchase again to check the same request.';
+          throw problem;
+        }
+        if(version.epoch!==observed.epoch||!['stale_version','stale_preview'].includes(problem.code))throw problem;
         await refresh();
-        await purchasePreview(hold, preview.amount_cents);
+        const existing=w.orders.find(o=>o.preview_id===preview.id);
+        if(existing)return showPurchase(existing.id,observed.epoch,{workspace:w,now,version},true);
+        return purchasePreview(hold,preview.amount_cents);
       }
+      extraNames=[];
+      for(const id of hold.seat_ids)ages.delete(id);
+      // Confirmation succeeded. A failed follow-up read must never send us
+      // back through purchases.confirm or create another preview for this hold.
+      const {order,tickets}=receipt;
+      let fresh;
+      try{
+        fresh=await call('workspace.get');
+      }catch{
+        // Closing the receipt offline must also leave the map non-purchasable
+        // for the seats we just bought.
+        hold.display_status='consumed';
+        w.tickets.push(...tickets);
+        if(dialog.open)dialog.close();
+        render({keepReview:true});
+        document.title='Order confirmed · Seatline';
+        open('Order confirmed',
+          el('p',{role:'alert'},'Your purchase is confirmed. Reconnect to view your order.'),
+          el('strong',{},event.title),
+          row('Seats',order.seat_ids.map(id=>seat(id).label).join(', ')),
+          row('Paid',money(order.total_cents,order.currency)),
+          button('View order',()=>action(async()=>showPurchase(order.id,observed.epoch,await call('workspace.get'),true)),'primary wide'));
+        return;
+      }
+      showPurchase(order.id,observed.epoch,fresh);
     }), 'primary wide'));
+}
+function showPurchase(id,epoch,fresh,detail=false){
+  const found=fresh.version.epoch===epoch&&fresh.workspace.orders.some(order=>order.id===id);
+  display('My tickets',found&&detail?id:null,fresh);
+  if(found)message('Order confirmed · '+orderNumber(id),'confirmation');
+  else message('The account changed. Check the original account for your order.','error');
 }
 const orderById = id => w.orders.find(order => order.id === id);
 const orderNumber = id => orderById(id).order_number;
