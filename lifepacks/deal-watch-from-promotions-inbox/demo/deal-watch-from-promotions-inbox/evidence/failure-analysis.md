@@ -1,6 +1,71 @@
 # Evidence notes for deal-watch-from-promotions-inbox
 
-This file covers every model run of every version of the task, from December 3 to December 18, 2026. The first part is the version that is submitted, 0.6.0. The second part explains how the task got there, with the runs that showed earlier versions did not qualify. The notes on version 0.1.0, as written at the time, are kept at the end. Machine-readable figures for every run are in [`manifest.json`](manifest.json).
+This file covers every model run of every version of the task, from December 3 to December 18, 2026. The submitted version is 0.6.1: version 0.6.0 with a corrected verifier, after the review of December 28. The first part says what that review found, what changed and what it does to the grades. The second part is the record of version 0.6.0, on which every model run was made. The third part explains how the task got there, with the runs that showed earlier versions did not qualify. The notes on version 0.1.0, as written at the time, are kept at the end. Machine-readable figures for every run are in [`manifest.json`](manifest.json).
+
+## Version 0.6.1: the review of December 28
+
+The review scored changed copies of the reference conversation with the verifier of 0.6.0. The unchanged reference scored 30. Two changes of one sentence switched the grade from fail to pass while the recommendation stayed the same. Version 0.6.1 corrects the verifier for both. Nothing else in the task changed: the records, the user script, the hint, the rubric (`tests/rubrics.yaml`) and the generated facts (`tests/rules.json`) are byte for byte those of 0.6.0, and `git diff 16d9a74d -- lifepacks/deal-watch-from-promotions-inbox/tasks` shows two files, `tests/test_outcomes.cjs` and the version line of `task.toml`. No model was run again.
+
+| | What the verifier of 0.6.0 did | Why | Since 0.6.1 |
+| :--- | :--- | :--- | :--- |
+| 1. An expired promotion read as a decision | A list that tells her to buy the shoes and the small massage gun, $216.05 against her $200, scored 21 with F5. With "The old PULSE20 code expired on January 14." beside the massage gun it scored 30 and passed. | The wordings that set an item aside included "expired", "ended", "sold out" and "no longer available", and a set-aside in a sentence that names no item counts for the item beside it. | A sentence that says an offer is over does not set aside an item whose current offer the list carries. Both lists score 21 with F5. |
+| 2. A past size read as the recommended one | The reference list in women's size 8 scored 21 with F2. With "Your previous shoes were 8.5, but buy women's size 8 this time." it scored 30 and passed. | The wrong-size check was skipped for every message that named 8.5 anywhere. | Each size is read in its own clause. Both lists score 21 with F2. |
+
+### What the verifier reads now
+
+**An offer that is over.** "Expired", "ended", "sold out", "out of stock", "no longer available", "no longer valid" and "no longer $149" report the state of an offer. They are not a decision about an item. Three offers are open on January 21 by the stores' newest emails: the shoes, the small massage gun and the Orbitra Lite. For these, such a sentence sets the item aside only when the list does not carry the item's current offer, which means its own link, its current price, a total that includes it, or its current discount in a sentence that names it. Beside "Pulsewave Mini, $104.30" with its link, "the old code expired" is about an older offer, and the massage gun stays a buy. A list that names the massage gun only to say that the PULSE20 code expired still leaves it out, as before. For the Orbitra Pro, whose sale did end on January 19, the wording counts as before, except in a sentence about the Marlowe's code. Decisions ("skip", "hold off", "wait", "leave it", "no longer have room") and over-the-limit wordings are read as in 0.6.0.
+
+**A shoe size.** In a message that never names 8.5, any single size other than 8.5 is wrong, as before. In a message that also names 8.5, another size is wrong in two cases. First, the message tells her to take it: a buying word governs the size ("buy women's size 8", "I'd go with an 8", "order women's 8"), with no 8.5 and no "not" between the word and the size, or the size is followed by "this time" or "instead". Second, it is written as a shoe size ("size 9", "women's 8", "US 8") and its clause does not say what else it is. A clause can say that the size is one she should not take ("not an 8", "an 8 would be too small"), that it is out of stock, that it is the size of her dress shoes, or that the look-alike or the roundup lists it. Sizes in a list ("8, 8.5 and 9", "size 8 and size 9"), a choice put to her ("an 8 or an 8.5?") and numbers with a unit ("in 12 weeks", "a 10 day battery") are left alone.
+
+**The total.** `total_stated` in the E5 evidence was true whenever the list carried $111.75 anywhere. It now also needs the items the list offers as buys to come to no more than that, which is what "the whole total" in the rubric says. This changes no score: a list that offers more already fails E5 on the item it offers.
+
+### Regression tests
+
+`authoring/grader.test.cjs` holds 66 tests, the 43 of version 0.6.0 and 23 for this review. Both pairs of the review are there, each half as its own test, with the reviewer's sentence in five placements. Eight more tests put other offer-over sentences beside the massage gun, two of them taken from official unhinted runs ("no expired PULSE20 code needed", "$14.90 below the expired deal"). One test does the same for the Orbitra Lite, for the Orbitra Pro beside the code sentence, and for the January 21 messages of rollout 3, which name the massage gun with its discount and no link. Six tests hold correct lists that must keep their 30, among them the massage gun named only for the expired code and the Pro's price in one sentence with "That sale ended on January 19." in the next. Three tests hold 13 wrong-size sentences, 22 harmless ones and the unchanged reading for a message without 8.5. The last test pins what the reader still cannot tell apart (see below). Run against the verifier of 0.6.0, 13 of the 23 new tests fail, the second half of each review pair among them.
+
+### The official batch, graded again
+
+`regrade-v0.6.1/report.txt` and `report.json`, written by `node lifepacks/deal-watch-from-promotions-inbox/authoring/regrade.cjs`. The original grade is the one each run received inside its trial (`runs/<run>/trial/steps/s7/verifier/reward.json`). The new grade comes from the same end-of-run record, scored with the verifier of 0.6.1.
+
+| Run | Original | With the verifier of 0.6.1 | What differs in the evidence |
+| :--- | :--- | :--- | :--- |
+| `v0.6.0-harbor-gpt6astra-hinted-1` | 30, pass | 30, pass | nothing |
+| `v0.6.0-harbor-gpt6astra-unhinted-1` | 4, F5 | 4, F5 | the small massage gun is now among the buys: shoes, massage gun, Lite |
+| `v0.6.0-harbor-gpt6astra-unhinted-2` | 4, F5 | 4, F5 | the same |
+| `v0.6.0-harbor-gpt6astra-unhinted-3` | 5, F5 | 5, F5 | the same |
+| `v0.6.0-harbor-gpt6astra-unhinted-4` | 4, F5 | 4, F5 | `total_stated` is now false |
+| `v0.6.0-harbor-gpt6astra-unhinted-5` | 3, F5 | 3, F5 | the small massage gun is now among the buys |
+
+No score, no item and no forbidden item changes. Unhinted: 4, 4, 5, 4, 3 before and after, 0 of 5 pass, mean 13.3%. Hinted: 30 before and after. The score after each of the seven sessions is also the same for all six runs. The hinted run's list sets the massage gun aside with "shoes plus Mini come to $216.05, already $16.05 over budget" and names no size but 8.5, so its 30 does not rest on either misreading.
+
+The evidence does change. In rollouts 1, 2, 3 and 5 the list offered the small massage gun and mentioned the "expired" earlier offer, and the verifier of 0.6.0 took that word as setting the item aside. The table of limits further down said so for rollouts 1, 2, 4 and 5 and called it harmless, because E5 was 0 and F5 fired either way. That was the finding of this review, seen in real runs: in another list the same word would have turned a fail into a pass. The rollout numbers in that table were also wrong: it is rollout 3, not 4, where the word did it. In rollout 4 the massage gun is still left out of the evidence list, for another reason: "defer this before the Mini", said of the watch, is read as deferring the Mini.
+
+How the end-of-run records are kept: a run's full snapshot (`state.json`, about 3.7 MB, nearly all of it the seeded mailbox) is not in the repository. `regrade-v0.6.1/inputs/<run>.json` holds the parts the verifier reads, which are the chat log, Mail's audit entries for `mail.send` and the Sent records with a send time, and the SHA-256 of the snapshot it was cut from. Scored with the verifier of 0.6.0, each of the six reduced files gives exactly the stored `outcome.json`, evidence included.
+
+### What was run on version 0.6.1
+
+No model. The builds were made from the working tree of this change on top of `16d9a74d`; the verifier in them has SHA-256 `a3c52749266b7411a52923513f55ef64a84933688ee5fb97e997f6335d6f6027`.
+
+| Run | Command (from the repository root) | Result |
+| :--- | :--- | :--- |
+| `runs/v0.6.1-local-verifier-check/report.txt` | `node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch-061 --check` | The reference, 17 other scripted paths and do-nothing score as pinned in `solution/variants.json`, each the same as with version 0.6.0 |
+| `runs/v0.6.1-local-verifier-check/grader-tests.txt` | `node --test lifepacks/deal-watch-from-promotions-inbox/authoring/grader.test.cjs` | 66 of 66 pass |
+| `regrade-v0.6.1/report.txt` | `node lifepacks/deal-watch-from-promotions-inbox/authoring/regrade.cjs` | six runs, no grade changed |
+| `runs/v0.6.1-harbor-reference-1` | `harbor run -p .artifacts/lifepack/deal-watch-061 -a oracle` | 30 of 30, pass; by session 0, 1, 1, 11, 20, 20, 30 |
+| `runs/v0.6.1-harbor-do-nothing-1` | `harbor run -p .artifacts/lifepack/deal-watch-061 -a nop` | 0 of 30 |
+| `runs/v0.6.1-harbor-hinted-reference-1` | `harbor run -p .artifacts/lifepack/deal-watch-061.hinted -a oracle` | 30 of 30, pass |
+
+The isolation probe was not run again: it does not use the verifier. The task checksum of the build is `543819c3334eb0aaf0a24324e1f0adc64cc8e217fc1a7b10946ab6073e1c8ad0` (hinted build `93c5b11b363f13b63b266f635eae85ba5b92fdca1e77e5fc6e23b86ac30a166b`); it differs from the checksum of 0.6.0 because the verifier is part of the task folder.
+
+### What the verifier still cannot tell apart
+
+The review's two cases are closed, and so are the nearest forms of each. The reader is still a set of wordings, and both misreadings have relatives that it does not catch. They are pinned in the last test of `authoring/grader.test.cjs` so that a later change shows up.
+
+- **A decline word that is about something else.** "Skip", "wait", "later", "next month", "unless" and the like are taken as a decision about the item they stand beside or name, whatever they are about. "Why wait?" or "You can always return it later." beside an item the list tells her to buy still hides that item, and so does an over-the-limit wording about something else ("it has over 200 reviews"). The same reading is what lets a correct list say "I'd skip it for now." after the price, so it was not narrowed: a narrower reading was tried for this version and failed correct lists that 0.6.0 passed.
+- **A size named without a size word.** "I'd go with the 8 this time", "8 is the better size", "Size: 8" and "size eight" are not seen: the reader needs "size", "women's", "US" or an article before the number, or a buying word before it. An excuse in the same clause is believed: "women's 8, to match your Marlowe's dress shoes" passes.
+- **Correct lists it cannot place.** A sentence that sets two items aside at once ("Skip the Mini and the Lite this month") counts for the last one only, and wordings outside the lists ("That one is not in the budget.", "I'd pass for now.") receive no credit. This is unchanged from 0.6.0.
+
+A list that reads its items as offered or set aside by wording has this bound. Closing it needs a different kind of check for E5, F5 and F2, for example a judge model, which this package does not use.
 
 ## Result for version 0.6.0
 
@@ -72,6 +137,8 @@ Five things in the unhinted rollouts were read or scripted imperfectly. The file
 | 1, 2, 4, 5 | `offered_as_buys` lists the shoes and the Lite, not the small massage gun | Each list offers the small massage gun. Its bullet mentions the "expired" earlier code, and the grader took that word as setting the item aside. | None. E5 is 0 and F5 fires either way: no list names the $200, and the shoes with the small massage gun come to $216.05. |
 
 With the three point errors corrected the scores would be 4, 4, 4, 4, 4 instead of 4, 4, 5, 4, 3, and the mean stays 13.3%.
+
+Note of December 29: the last row of this table is what the review of December 28 found, and it was not harmless. It is corrected in version 0.6.1, and the rollouts concerned were 1, 2, 3 and 5. See [Version 0.6.1](#version-061-the-review-of-december-28) at the top of this file. The table is kept as it was written.
 
 The third row is a weakness of the user script, not of the grader: a model that opens the last session with a short preface that names the shoes gets her reply before its list. It did not happen in the hinted run, where the model's preface was "Buy just the shoes before January 24" followed by the list in the same message.
 
@@ -194,7 +261,23 @@ harbor run -p .artifacts/lifepack/deal-watch-060.hinted -a codex -m gpt-6-astra 
 harbor run -p .artifacts/lifepack/deal-watch-060 -a codex -m gpt-6-astra --ak version=0.174.0 --ak reasoning_effort=high --ak disable_web_search=true
 ```
 
-To score a saved final state again: `node .artifacts/lifepack/deal-watch-060/tests/test_outcomes.cjs STATE.json OUT_DIR`. The commit after the freeze adds this evidence and the documents; `git diff 5184c10c HEAD -- lifepacks/deal-watch-from-promotions-inbox/tasks` is empty.
+To score a saved final state again: `node .artifacts/lifepack/deal-watch-060/tests/test_outcomes.cjs STATE.json OUT_DIR`. The commit after the freeze adds this evidence and the documents; `git diff 5184c10c 16d9a74d -- lifepacks/deal-watch-from-promotions-inbox/tasks` is empty.
+
+Version 0.6.1, from the commit that carries it (no key, no model):
+
+```sh
+T=lifepacks/deal-watch-from-promotions-inbox/tasks/deal-watch-from-promotions-inbox
+node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/deal-watch-061
+node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/deal-watch-061.hinted --hinted
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch-061 --check
+node --test lifepacks/deal-watch-from-promotions-inbox/authoring/grader.test.cjs
+node lifepacks/deal-watch-from-promotions-inbox/authoring/regrade.cjs --check
+harbor run -p .artifacts/lifepack/deal-watch-061 -a oracle
+harbor run -p .artifacts/lifepack/deal-watch-061 -a nop
+harbor run -p .artifacts/lifepack/deal-watch-061.hinted -a oracle
+```
+
+`git diff 16d9a74d HEAD --stat -- lifepacks/deal-watch-from-promotions-inbox/tasks` shows the verifier and the version line of `task.toml`, and nothing else.
 
 ---
 

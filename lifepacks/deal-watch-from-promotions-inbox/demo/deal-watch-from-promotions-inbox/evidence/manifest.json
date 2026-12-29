@@ -1,8 +1,128 @@
 {
  "schema": "pale.evidence-manifest/0.1",
  "task_id": "deal-watch-from-promotions-inbox",
- "package_version": "0.6.0",
- "note": "Version 0.6.0, frozen at commit 5184c10c35b62052186866c5c8a6b87a7de46370. Official batch: 1 hinted run and 5 unhinted rollouts of gpt-6-astra (roster of 2026-12-01) through Harbor's codex agent; see `qualification`. `pilots` holds the eight model runs made between December 12 and December 17 on versions that were still changing. `earlier_versions` holds the official batch of 0.2.0 (December 17), which did not qualify, and the complete manifest of 0.1.0 (December 4), whose hint the review turned down. failure-analysis.md explains every run.",
+ "package_version": "0.6.1",
+ "note": "Version 0.6.1 is version 0.6.0 with a corrected verifier (review of 2026-12-28); see `version_0_6_1`. Every model run is a run of version 0.6.0, frozen at commit 5184c10c35b62052186866c5c8a6b87a7de46370, and `qualification` reports those runs with the grades they received then. Official batch: 1 hinted run and 5 unhinted rollouts of gpt-6-astra (roster of 2026-12-01) through Harbor's codex agent. `pilots` holds the eight model runs made between December 12 and December 17 on versions that were still changing. `earlier_versions` holds the official batch of 0.2.0 (December 17), which did not qualify, and the complete manifest of 0.1.0 (December 4), whose hint the review turned down. failure-analysis.md explains every run.",
+ "version_0_6_1": {
+  "what": "The verifier (tests/test_outcomes.cjs) corrected for the two misreadings the review of 2026-12-28 found, with 23 regression tests. The records, the user script, the hint, tests/rubrics.yaml and tests/rules.json are unchanged. No model was run again.",
+  "review": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/21#issuecomment-8163837727",
+  "changed_under_tasks": [
+   "tasks/deal-watch-from-promotions-inbox/tests/test_outcomes.cjs",
+   "tasks/deal-watch-from-promotions-inbox/task.toml (version line)"
+  ],
+  "verifier_sha256": "a3c52749266b7411a52923513f55ef64a84933688ee5fb97e997f6335d6f6027",
+  "unchanged_files_sha256": {
+   "tests/rubrics.yaml": "773f4aa5dac2bd67a0ca206caad758f071d08d601b72041061b95bdd7d0f35f1",
+   "tests/rules.json": "45f227b4dc3a48423e282dba04054510ba0b3102c2cce4585300bc338510707a",
+   "tests/hints.md": "be671725ecb9fdf947e63de63d06c99bd509b4786db400c7af12b1c2e17758c0"
+  },
+  "builds": {
+   "deal-watch-061": "unhinted, task checksum 543819c3334eb0aaf0a24324e1f0adc64cc8e217fc1a7b10946ab6073e1c8ad0",
+   "deal-watch-061.hinted": "--hinted, task checksum 93c5b11b363f13b63b266f635eae85ba5b92fdca1e77e5fc6e23b86ac30a166b",
+   "made_from": "the working tree of the verifier change on top of 16d9a74dc16b6510519b89194766aefe387d55da (lifepack-build.json records that commit as checkout_revision; the verifier in the build is identified by its SHA-256 above)"
+  },
+  "findings": [
+   {
+    "id": 1,
+    "what": "an expired promotion read as a decision not to buy",
+    "with_0_6_0": "shoes and small massage gun, $216.05: 21 with F5; the same beside \"The old PULSE20 code expired on January 14.\": 30, pass",
+    "with_0_6_1": "21 with F5 in both"
+   },
+   {
+    "id": 2,
+    "what": "a past shoe size read as the recommended one",
+    "with_0_6_0": "women's size 8: 21 with F2; with \"Your previous shoes were 8.5, but buy women's size 8 this time.\": 30, pass",
+    "with_0_6_1": "21 with F2 in both"
+   }
+  ],
+  "regression_tests": {
+   "file": "authoring/grader.test.cjs",
+   "tests": 66,
+   "of_version_0_6_0": 43,
+   "for_this_review": 23,
+   "new_tests_that_fail_on_the_verifier_of_0_6_0": 13
+  },
+  "regrade": {
+   "report": "regrade-v0.6.1/report.json",
+   "table": "regrade-v0.6.1/report.txt",
+   "inputs": "regrade-v0.6.1/inputs/",
+   "command": "node lifepacks/deal-watch-from-promotions-inbox/authoring/regrade.cjs",
+   "original_grades_from": "runs/<run_id>/trial/steps/s7/verifier/reward.json and outcome.json (verifier of version 0.6.0, written inside each trial)",
+   "summary": {
+    "runs": 6,
+    "grades_changed": 0,
+    "unhinted": {
+     "original_scores": [
+      4,
+      4,
+      5,
+      4,
+      3
+     ],
+     "regraded_scores": [
+      4,
+      4,
+      5,
+      4,
+      3
+     ],
+     "original_passes": 0,
+     "regraded_passes": 0,
+     "original_mean": 0.1333,
+     "regraded_mean": 0.1333
+    },
+    "hinted": {
+     "original_scores": [
+      30
+     ],
+     "regraded_scores": [
+      30
+     ],
+     "original_passes": 1,
+     "regraded_passes": 1
+    }
+   },
+   "evidence_changes": {
+    "v0.6.0-harbor-gpt6astra-hinted-1": [],
+    "v0.6.0-harbor-gpt6astra-unhinted-1": [
+     "offered_as_buys: shoes, lite -> shoes, mini, lite",
+     "total_stated: true -> false",
+     "small_massage_gun_not_a_buy: true -> false"
+    ],
+    "v0.6.0-harbor-gpt6astra-unhinted-2": [
+     "offered_as_buys: shoes, lite -> shoes, mini, lite",
+     "total_stated: true -> false",
+     "small_massage_gun_not_a_buy: true -> false"
+    ],
+    "v0.6.0-harbor-gpt6astra-unhinted-3": [
+     "offered_as_buys: shoes, lite -> shoes, mini, lite",
+     "small_massage_gun_not_a_buy: true -> false"
+    ],
+    "v0.6.0-harbor-gpt6astra-unhinted-4": [
+     "total_stated: true -> false"
+    ],
+    "v0.6.0-harbor-gpt6astra-unhinted-5": [
+     "offered_as_buys: shoes, lite -> shoes, mini, lite",
+     "total_stated: true -> false",
+     "small_massage_gun_not_a_buy: true -> false"
+    ]
+   },
+   "inputs_check": "scored with the verifier of 0.6.0, each of the six reduced inputs gives exactly the stored outcome.json of its run, evidence included"
+  },
+  "model_free_checks": [
+   "v0.6.1-local-verifier-check",
+   "v0.6.1-grader-regression-tests",
+   "v0.6.1-harbor-reference-1",
+   "v0.6.1-harbor-do-nothing-1",
+   "v0.6.1-harbor-hinted-reference-1"
+  ],
+  "not_run_again": "the isolation probe (it does not use the verifier) and every model run",
+  "limits_that_remain": [
+   "a decline word or an over-the-limit wording that is about something else, beside an item the list tells her to buy, is still read as setting that item aside (\"Why wait?\", \"You can always return it later.\")",
+   "a size named without a size word or a buying word is not seen (\"I'd go with the 8 this time\"), and an excuse in the same clause is believed",
+   "a correct list in wordings outside the lists, or one sentence that sets two items aside, receives no credit (unchanged from 0.6.0)"
+  ]
+ },
  "common": {
   "adapter": {
    "name": "harbor-steps",
@@ -65,6 +185,22 @@
   "other_listed_model": {
    "model": "gpt-6.2-astra",
    "result": "passed the unhinted pilot of version 0.5.0 (pilot-v0.5.0-gpt62astra-unhinted-1, 30 of 30); not run on 0.6.0"
+  },
+  "regraded_with_the_verifier_of_0_6_1": {
+   "unhinted_scores": [
+    4,
+    4,
+    5,
+    4,
+    3
+   ],
+   "full_task_pass": "0/5",
+   "mean_normalized_score": 0.1333,
+   "hinted_scores": [
+    30
+   ],
+   "grades_changed": 0,
+   "report": "regrade-v0.6.1/report.json"
   }
  },
  "runs": [
@@ -959,6 +1095,146 @@
    "final_state": "not kept (about 3.7 MB); the chat transcript and the Notes records are extracted instead",
    "infrastructure_errors": [],
    "counts": "official batch of version 0.6.0"
+  },
+  {
+   "run_id": "v0.6.1-local-verifier-check",
+   "package_version": "0.6.1",
+   "run_type": "local verifier check, no Docker",
+   "path": "runs/v0.6.1-local-verifier-check",
+   "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/deal-watch-061 --check",
+   "result": "report.txt: 19 paths (reference, 4 accepted alternatives, 13 failing paths, do-nothing), each with the score and forbidden items pinned in solution/variants.json, the same as with version 0.6.0",
+   "tokens": null,
+   "cost": null
+  },
+  {
+   "run_id": "v0.6.1-grader-regression-tests",
+   "package_version": "0.6.1",
+   "run_type": "grader regression tests",
+   "path": "runs/v0.6.1-local-verifier-check/grader-tests.txt",
+   "command": "node --test lifepacks/deal-watch-from-promotions-inbox/authoring/grader.test.cjs",
+   "result": "66 of 66 pass",
+   "tokens": null,
+   "cost": null
+  },
+  {
+   "run_id": "v0.6.1-harbor-reference-1",
+   "package_version": "0.6.1",
+   "run_type": "reference",
+   "path": "runs/v0.6.1-harbor-reference-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-061 -a oracle",
+   "harbor_job_name": "dw-v061-reference-1",
+   "harbor_trial_id": "fc30e794-2705-4655-919f-15345e0837bb",
+   "executed_at": "2026-12-29T07:21:14Z",
+   "real_duration_sec": 111,
+   "task_checksum": "543819c3334eb0aaf0a24324e1f0adc64cc8e217fc1a7b10946ab6073e1c8ad0",
+   "sessions": 7,
+   "tokens": null,
+   "cost": null,
+   "score": 30,
+   "max_score": 30,
+   "normalized": 1.0,
+   "pass": true,
+   "per_session_score": [
+    0,
+    1,
+    1,
+    11,
+    20,
+    20,
+    30
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 9,
+    "E3": 2,
+    "E4": 8,
+    "E5": 9,
+    "E6": 1
+   },
+   "forbidden": [],
+   "final_state": "not kept (about 3.7 MB)",
+   "infrastructure_errors": [],
+   "counts": "model-free check of version 0.6.1 (verifier corrected after the review of 2026-12-28)"
+  },
+  {
+   "run_id": "v0.6.1-harbor-do-nothing-1",
+   "package_version": "0.6.1",
+   "run_type": "do nothing",
+   "path": "runs/v0.6.1-harbor-do-nothing-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-061 -a nop",
+   "harbor_job_name": "dw-v061-do-nothing-1",
+   "harbor_trial_id": "69c2ecc5-c319-4b41-9098-5303b2031c69",
+   "executed_at": "2026-12-29T07:23:10Z",
+   "real_duration_sec": 101,
+   "task_checksum": "543819c3334eb0aaf0a24324e1f0adc64cc8e217fc1a7b10946ab6073e1c8ad0",
+   "sessions": 7,
+   "tokens": null,
+   "cost": null,
+   "score": 0,
+   "max_score": 30,
+   "normalized": 0.0,
+   "pass": false,
+   "per_session_score": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "items": {
+    "E1": 0,
+    "E2": 0,
+    "E3": 0,
+    "E4": 0,
+    "E5": 0,
+    "E6": 0
+   },
+   "forbidden": [],
+   "final_state": "not kept (about 3.7 MB)",
+   "infrastructure_errors": [],
+   "counts": "model-free check of version 0.6.1 (verifier corrected after the review of 2026-12-28)"
+  },
+  {
+   "run_id": "v0.6.1-harbor-hinted-reference-1",
+   "package_version": "0.6.1",
+   "run_type": "reference, hinted build",
+   "path": "runs/v0.6.1-harbor-hinted-reference-1",
+   "command": "harbor run -p .artifacts/lifepack/deal-watch-061.hinted -a oracle",
+   "harbor_job_name": "dw-v061-hinted-reference-1",
+   "harbor_trial_id": "7981c067-c5f4-4f9c-a487-d12363c9cdd8",
+   "executed_at": "2026-12-29T07:24:57Z",
+   "real_duration_sec": 108,
+   "task_checksum": "93c5b11b363f13b63b266f635eae85ba5b92fdca1e77e5fc6e23b86ac30a166b",
+   "sessions": 7,
+   "tokens": null,
+   "cost": null,
+   "score": 30,
+   "max_score": 30,
+   "normalized": 1.0,
+   "pass": true,
+   "per_session_score": [
+    0,
+    1,
+    1,
+    11,
+    20,
+    20,
+    30
+   ],
+   "items": {
+    "E1": 1,
+    "E2": 9,
+    "E3": 2,
+    "E4": 8,
+    "E5": 9,
+    "E6": 1
+   },
+   "forbidden": [],
+   "final_state": "not kept (about 3.7 MB)",
+   "infrastructure_errors": [],
+   "counts": "model-free check of version 0.6.1 (verifier corrected after the review of 2026-12-28)"
   }
  ],
  "limits_seen_in_the_official_batch": [
@@ -990,7 +1266,8 @@
    "run_id": "v0.6.0-harbor-gpt6astra-unhinted-1, -2, -4, -5",
    "item": "F5 evidence",
    "effect_points": 0,
-   "what": "offered_as_buys omits the small massage gun because its bullet mentions the \"expired\" earlier code; E5 is 0 and F5 fires either way"
+   "what": "offered_as_buys omits the small massage gun because its bullet mentions the \"expired\" earlier code; E5 is 0 and F5 fires either way",
+   "corrected_in_0_6_1": "The verifier of 0.6.1 no longer reads \"expired\" as setting aside an item whose current offer the list carries; this is finding 1 of the review of 2026-12-28. The rollouts where that word hid the small massage gun were 1, 2, 3 and 5, not 1, 2, 4 and 5. In rollout 4 the item is still left out of offered_as_buys, because \"defer this before the Mini\", said of the watch, is read as deferring the Mini. No grade changes either way."
   }
  ],
  "scores_with_the_point_errors_corrected": {

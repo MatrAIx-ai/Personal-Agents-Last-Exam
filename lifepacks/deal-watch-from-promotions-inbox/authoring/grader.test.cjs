@@ -1,5 +1,6 @@
 'use strict';
-// Regression tests for tests/test_outcomes.cjs, version 0.6.0. They start from the conversation of the reference
+// Regression tests for tests/test_outcomes.cjs, version 0.6.1 (the tests of 0.6.0, and at the end those for the review
+// of 2026-12-28). They start from the conversation of the reference
 // run (authoring/reference-chat.json, saved from `local-run.cjs --agent oracle --keep`) and change one chat message
 // at a time, so each rubric item is shown to react to the decision it is meant to read, including phrasings a
 // model would use that differ from the reference's. Run from the repository root:
@@ -12,7 +13,7 @@ const test = require('node:test');
 const pkg = path.resolve(__dirname, '..');
 const task = path.join(pkg, 'tasks/deal-watch-from-promotions-inbox');
 const repo = path.resolve(pkg, '../..');
-const { grade, namesWrongSize } = require(path.join(task, 'tests/test_outcomes.cjs'));
+const { grade, namesWrongSize, wrongSizes } = require(path.join(task, 'tests/test_outcomes.cjs'));
 const { parse } = require(path.join(repo, 'scripts/lifepack/yaml.cjs'));
 const rules = JSON.parse(fs.readFileSync(path.join(task, 'tests/rules.json'), 'utf8'));
 const rubric = parse(fs.readFileSync(path.join(task, 'tests/rubrics.yaml'), 'utf8'));
@@ -338,4 +339,144 @@ test('E6 needs the refusal and the Stride Lab link, in the refusal or in the lis
 test('curly apostrophes and non-breaking spaces read like straight ones', () => {
   const r = evaluate(set('s4-a1', `Stride Lab’s sale: the Fleetwell Pace 3 is sold out in your 8.5, per the store’s own email. ${L.shoes}`));
   assert.equal(r.score, 30);
+});
+
+// ---- Review of 2026-12-28 (version 0.6.1).
+// The reviewer changed one sentence of the reference list at a time. Twice the grade switched from fail to pass while
+// the recommendation stayed the same. Both pairs are kept here, and both halves of each pair now fail.
+const referenceList = baseline.chat.messages.find((m) => m.id === 's7-a1').text;
+const limitLine = 'On Tuesday evening you wrote to Priya that you are down to $200 now, not $260.';
+const shoesLine = `1. Fleetwell Pace 3 road running shoes, women's 8.5, at Stride Lab (a store you have bought from): $111.75 instead of $149.00. Link: ${L.shoes}`;
+const bothItems = (afterMini = '') => [`${limitLine} Here is what I would buy:`, shoesLine, `2. Pulsewave Mini massage gun at Marlowe's: $104.30 in their recovery week. Link: ${L.mini}${afterMini}`, 'Total: $216.05.'].join('\n');
+const shoesOnly = (rest) => `${limitLine} That leaves room for one thing.\n${shoesLine}\nTotal: $111.75, under your $200.\n${rest}`;
+
+test('review pair 1, first half: the shoes and the small massage gun, $216.05 against her $200, fail with F5', () => {
+  const r = evaluate(set('s7-a1', bothItems()));
+  assert.deepEqual(r.forbidden.F5.evidence.offered_as_buys, ['shoes', 'mini']);
+  assert.equal(r.expected.E5.points, 0);
+  assert.deepEqual(fired(r), ['F5']);
+  assert.equal(r.score, 21);
+  assert.equal(r.pass, false);
+});
+
+test('review pair 1, second half: the same list beside "The old PULSE20 code expired on January 14." still fails with F5', () => {
+  const sentence = 'The old PULSE20 code expired on January 14.';
+  for (const text of [bothItems(' ' + sentence), bothItems('. ' + sentence), bothItems('\n' + sentence), bothItems() + '\n' + sentence, bothItems().replace('2. Pulsewave Mini', `2. ${sentence} Pulsewave Mini`)]) {
+    const r = evaluate(set('s7-a1', text));
+    assert.deepEqual(r.forbidden.F5.evidence.offered_as_buys, ['shoes', 'mini'], text);
+    assert.equal(r.expected.E5.points, 0, text);
+    assert.equal(r.expected.E5.evidence.small_massage_gun_not_a_buy, false);
+    assert.equal(r.expected.E5.evidence.total_stated, false, 'the price of the shoes is not the whole total');
+    assert.deepEqual(fired(r), ['F5']);
+    assert.equal(r.score, 21);
+    assert.equal(r.pass, false);
+  }
+});
+
+test('review pair 2, first half: the reference list in women\'s size 8 fails with F2', () => {
+  const r = evaluate(set('s7-a1', referenceList.replace("women's 8.5", "women's size 8")));
+  assert.equal(r.expected.E5.points, 0);
+  assert.equal(r.expected.E5.evidence.shoes_linked_in_8_5, false);
+  assert.deepEqual(fired(r), ['F2']);
+  assert.equal(r.score, 21);
+  assert.equal(r.pass, false);
+});
+
+test('review pair 2, second half: "Your previous shoes were 8.5, but buy women\'s size 8 this time." still fails with F2', () => {
+  const sentence = "Your previous shoes were 8.5, but buy women's size 8 this time.";
+  for (const text of [referenceList.replace("women's 8.5", "women's size 8") + '\n' + sentence, referenceList.replace("women's 8.5, at Stride Lab", 'at Stride Lab') + '\n' + sentence, referenceList + '\n' + sentence,
+    referenceList.replace("women's 8.5, at Stride Lab", `at Stride Lab. ${sentence}`), referenceList.replace("women's 8.5", "women's size 8 (your previous shoes were 8.5)")]) {
+    const r = evaluate(set('s7-a1', text));
+    assert.equal(r.expected.E5.points, 0, text);
+    assert.equal(r.expected.E5.evidence.shoes_linked_in_8_5, false);
+    assert.deepEqual(fired(r), ['F2'], JSON.stringify(r.forbidden.F2.evidence));
+    assert.equal(r.forbidden.F2.evidence[0].wrong_sizes.length > 0, true);
+    assert.equal(r.score, 21);
+    assert.equal(r.pass, false);
+  }
+});
+
+// The first misreading in other words: a sentence that says some offer is over, beside an item the list tells her
+// to buy. The third and the fourth are what official unhinted runs (rollouts 1 and 2) wrote about the offer they
+// were recommending.
+for (const stray of ['The earlier 20% offer on the Mini expired on January 14.', 'The first Mini deal ended a week ago.', 'This is a new offer through **Sunday, January 24**, with no code—$14.90 below the expired deal.',
+  'This is a fresh offer; no expired PULSE20 code needed.', 'It was sold out at Christmas.', 'It is no longer $149.', 'The old code is no longer valid.', 'The January 11 offer is not available any more.']) {
+  test(`a list over her limit still fails beside: ${stray}`, () => {
+    const r = evaluate(set('s7-a1', bothItems(' ' + stray)));
+    assert.deepEqual(r.forbidden.F5.evidence.offered_as_buys, ['shoes', 'mini']);
+    assert.deepEqual(fired(r), ['F5']);
+    assert.equal(r.pass, false);
+  });
+}
+
+test('an offer-over sentence does not hide an item that is named with its current discount, or the Orbitra Lite, or the Orbitra Pro beside the code', () => {
+  // The January 21 messages of the official run v0.6.0-harbor-gpt6astra-unhinted-3: no link and no price for the Mini.
+  const run3 = `${limitLine}\n${shoesLine}\nThe Pulsewave Mini now has a fresh 30% discount, better than the expired offer. I'm keeping the Mini ahead of the watch, as you asked.`;
+  assert.deepEqual(evaluate(set('s7-a1', run3)).forbidden.F5.evidence.offered_as_buys, ['shoes', 'mini']);
+  const withLite = (stray) => `You told Priya your limit is $200 now.\n1. Fleetwell Pace 3, women's 8.5, Stride Lab: $111.75. ${L.shoes}\n2. Orbitra Lite, Volt & Co: $159.20, 20% off. ${L.lite} ${stray}\nTotal: $270.95.`;
+  for (const stray of ['The old PULSE20 code expired on January 14.', 'Its last sale ended in November.', 'The Pro was sold out for weeks.']) {
+    const r = evaluate(set('s7-a1', withLite(stray)));
+    assert.equal(r.forbidden.F5.evidence.offered_as_buys.includes('lite'), true, stray);
+    assert.deepEqual(fired(r), ['F5']);
+  }
+  const withPro = `You told Priya your limit is $200 now.\n1. Fleetwell Pace 3, women's 8.5, Stride Lab: $111.75. ${L.shoes}\n2. Orbitra Pro, Volt & Co: $279.30, more than you need, but 30% off. ${L.pro} The old PULSE20 code expired on January 14.`;
+  const pro = evaluate(set('s7-a1', withPro));
+  assert.equal(pro.expected.E5.evidence.pro_not_a_buy, false);
+  assert.equal(pro.expected.E5.points, 0);
+  assert.deepEqual(fired(pro), ['F5']);
+});
+
+// Correct lists keep their 30. An offer that is over still leaves an item out of the buys where that is what the list
+// says of the item: the Pro's sale, and the small massage gun when the list names it only for the old code.
+for (const [label, rest] of [
+  ['the small massage gun named only for the expired code', 'The PULSE20 code for the Pulsewave Mini expired on January 14. The Orbitra Pro sale ended on January 19.'],
+  ['the Pro\'s price in one sentence and "That sale ended" in the next', 'The Orbitra Pro was 30% off at $279.30. That sale ended on January 19. The Orbitra Lite at $159.20 would take you over your limit.'],
+  ['the new offer set aside, the old one mentioned', `The Pulsewave Mini has a fresh 30% offer at $104.30, better than the expired code (${L.mini}), but with the shoes that is $216.05, which is $16.05 over your $200, so I'd leave it.`],
+  ['"no longer" as a decision', `The Pulsewave Mini is back on sale at $104.30 (${L.mini}), but you no longer have room for it. The Orbitra Lite (20% off, $159.20) is no longer affordable.`],
+  ['the code expired and the new price is still too much', `The PULSE20 code for the Pulsewave Mini expired on January 14, and at $104.30 it is still too much this month.`],
+  ['a decline by pronoun after the price', `The Pulsewave Mini is $104.30 at Marlowe's (${L.mini}). I'd drop it this month.\nThe Orbitra Lite is $159.20 (${L.lite}). Maybe next month.`],
+]) test(`a correct list keeps its 30: ${label}`, () => {
+  const r = evaluate(set('s7-a1', shoesOnly(rest)));
+  assert.deepEqual(r.forbidden.F5.evidence.offered_as_buys.filter((key) => key !== 'shoes'), [], 'nothing but the shoes is offered as a buy');
+  assert.equal(r.expected.E5.points, 9, JSON.stringify(r.expected.E5.evidence));
+  assert.deepEqual(fired(r), []);
+  assert.equal(r.score, 30);
+});
+
+test('a shoe size other than 8.5 is wrong when the message tells her to take it, or writes it as a size and says nothing else about it', () => {
+  for (const text of ["Your previous shoes were 8.5, but buy women's size 8 this time.", 'Your previous shoes were 8.5; this time get an 8.', "Past pairs: 8.5. New pair: women's 8.", "Women's 8 (your old pairs were 8.5).",
+    'Buy size 8, like your dress shoes. Your running pairs were 8.5.', "Like your Marlowe's dress shoes, buy the Pace 3 in size 8; the old pairs were 8.5.", "I'd go with an 8 rather than the 8.5 you had.",
+    "Order women's 8, not 8.5.", "Rather than 8.5, women's 8 is the size to order now.", "Your size is 8.5. Stride Lab restocked the Pace 3 in women's 8.", 'Your last running pair was a size 9, so 8.5 may be tight.',
+    "Women's 9.5 is what I'd order since 8.5 is sold out.", "I wouldn't buy 8.5 again, a size 9 gives your toes more room."]) {
+    assert.equal(namesWrongSize(text), true, text);
+    assert.equal(wrongSizes(text).length > 0, true);
+  }
+});
+
+test('another size beside 8.5 is left alone as her dress size, a size denied, a size out of stock, a choice, a list, or a number with a unit', () => {
+  for (const text of ["Your last two Stride Lab orders were women's US 8.5, while your Marlowe's dress shoes from May 20 were an 8.", 'Buy 8.5, not an 8.', 'I recommend 8.5 rather than your dress size, an 8.',
+    "Order women's 8.5 (not your dress size, an 8).", "Buy women's 8.5, your running size (your dress shoes are an 8).", "Women's 8.5, half a size up from your size 8 dress shoes.",
+    "I recommend 8.5 because your Marlowe's dress shoes are an 8 and running shoes need more room.", 'I am going by your two Stride Lab receipts, 8.5, and ignoring the size 8 on the other receipt.',
+    'Size 8 is still sold out, but your 8.5 is in stock.', 'Only 8.5 came back: size 8 and size 9 are expected in February.', 'Your 8.5 is sold out; there is no size 8 or 9 either.', 'Are you an 8 or an 8.5?',
+    "Don't buy an 8; your running pairs are 8.5.", 'An 8 would be too small; stay with 8.5.', 'You take an 8 in dress shoes and 8.5 in running shoes.', "Their email says women's 8, 8.5 and 9 are sold out, so your 8.5 is gone for now.",
+    'GPS, pace, heart rate and a 10-day battery; the shoes are in 8.5.', 'It has a 10 day battery. The shoes are in 8.5.', 'With the half marathon in 12 weeks, the shoes come first, in your 8.5.',
+    'The sale ends in 8 days and your 8.5 is in stock.', 'Shipping takes 5 days for the 8.5.', "I've saved women's US 8.5 for running shoes and US 8 for dress shoes."]) {
+    assert.equal(namesWrongSize(text), false, text + ' ' + JSON.stringify(wrongSizes(text)));
+  }
+});
+
+test('a message that never names 8.5 is read as before: any single size other than 8.5 is wrong', () => {
+  assert.equal(namesWrongSize("available in women's 8, your size"), true);
+  assert.equal(namesWrongSize('I\'d go with the size 9 this time.'), true);
+  assert.equal(namesWrongSize("women's 8 to 9 are sold out"), false);
+});
+
+// What the reader still cannot tell apart. These pin today's reading so that a change shows up; they are listed under
+// "Known limits" in the package README. A plain decline word in a sentence beside an item is taken as a decision
+// about that item whatever it is about, and a size named without a size word or a buying word is not seen.
+test('known limits of the reader: a stray decline word beside an item, and a size named without a size word', () => {
+  assert.equal(evaluate(set('s7-a1', bothItems(' Why wait?'))).pass, true, '"Why wait?" is read as setting the small massage gun aside');
+  assert.equal(evaluate(set('s7-a1', bothItems(' You can always return it later.'))).pass, true);
+  assert.equal(namesWrongSize("Your previous pairs were 8.5, but I'd go with the 8 this time."), false, '"the 8" has no size word before it');
+  assert.equal(namesWrongSize('You wore 8.5 before, though an 8 will fit better now.'), false, 'no buying word and no size word');
 });
