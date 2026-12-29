@@ -609,9 +609,19 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
       await page.focus('.collection .lb-card'); await page.keyboard.press('Enter'); await settle();
       check('Opening a title gives the keyboard to its heading', await page.evaluate(() => document.activeElement?.matches('h2[data-title-id]')));
 
+      // A control pressed twice quickly, where the page is drawn again in between, takes both presses: only a press on a
+      // different control at the same spot is stopped. Refresh is drawn anew by each refresh; both presses must read the page.
+      await at('#/credits');
+      const spotR = await page.evaluate(() => { const b = document.getElementById('refresh'); window.__btn = b; const r = b.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; });
+      let reads = 0; const count = r => { if (r.url().endsWith('/api/tools')) reads++; }; page.on('request', count);
+      const t0 = Date.now(); await page.mouse.click(spotR.x, spotR.y); await page.waitForFunction(() => document.getElementById('refresh') !== window.__btn && document.querySelector('#status').textContent !== 'Loading…'); await page.waitForTimeout(30); const gap = Date.now() - t0;
+      await page.mouse.click(spotR.x, spotR.y); await page.waitForTimeout(500); await settle(); page.off('request', count);
+      assert.ok(gap < 550, 'the button is drawn again within the double-press time (' + gap + ' ms)');
+      check('Refresh pressed twice quickly reads the page twice: a press on the same control drawn again is not stopped', reads === 2);
+
       // 7d. A title with no genre.
       await apply('web-no-genre', new Date(Date.parse(stamp()) + 120000).toISOString(), 'lanternbox.catalog.title_added', {title: {title_id: 'ttl-web-no-genre', kind: 'film', name: 'An Untitled Reel', year: 1925, maturity: 'all', genres: [], synopsis: null, directors: [], cast: [], source: null, available_from: '2026-11-01T00:00:00-05:00', available_until: null, runtime_seconds: 600, seasons: []}});
-      await at('#/browse');
+      await at('#/browse'); await page.waitForSelector('.collection [data-record-id="ttl-web-no-genre"]');
       check('A title with no genre has a row with a heading', await page.evaluate(() => { const card = document.querySelector('.collection [data-record-id="ttl-web-no-genre"]'), r = card?.closest('.lb-rail'); return Boolean(r) && r.querySelector('h2').textContent === 'More Titles' && [...document.querySelectorAll('.lb-rail h2')].every(h => h.textContent.trim()); }));
       await at('#/title/ttl-web-no-genre');
       check('Its page shows no empty Genres line and no empty part in its facts', !/Genres/.test(await page.textContent('.lb-about')) && !/•\s*•|•\s*$/.test(await page.textContent('.lb-meta')));
