@@ -40,17 +40,18 @@ NODE
 
 ## Account history and navigation
 
-The default package opens Nia's delivered history with 12 additional February departures. The independent workflow fixture starts after the first four captures. The browser runs in Pacific/Honolulu. ISO offsets are retained when displaying local service times, including UTC for the historical timetable.
+The default package opens Nia's delivered history with 12 additional February departures. The independent workflow fixture starts after the first five captures. The browser runs in Pacific/Honolulu. ISO offsets are retained when displaying local service times, including UTC for the historical timetable.
 
 | Reference | Web Host capture | Check |
 | --- | --- | --- |
+| [Live TfL planner, Level 1](../../../apps/transitwallet/evidence/layout/shots-ref/planner.jpg) · [source](https://tfl.gov.uk/plan-a-journey/) | [Planner](screenshots/planner.png) | 0.5590. Browse all rides or filter by stops and travel day. |
 | [Booking form](reference/dial-a-ride-plan.png) | [Where to?](screenshots/search.png) | Pickup, destination and day narrow twelve scheduled services to one. Passenger count filters capacity. Each booking is for one rider. |
 | [Route choice](reference/dial-a-ride-choice.png) | [Ride details](screenshots/ride.png) | Back restores the filter. Forward and reload preserve the ride. The Chicago street images are area context for the fictional network. [Map credit and licence](https://www.openstreetmap.org/copyright) |
 | [Oyster statement](reference/oyster-52.png) | [Wallet](screenshots/wallet.png) | Direct link and date range with the balance carried from earlier entries. |
 | [Oyster account](reference/oyster-50.png) | [Notifications](screenshots/notices.png) | An incoming operator notice joins the existing 42 records. |
 | Private operational states | [Lift update](screenshots/lift.png), [boarding failure](screenshots/failure.png), [expired hold](screenshots/expired.png) | The current timetable and the departure snapshot have separate roles. No journey is required for a booking to appear in history. |
 
-The [layout measurements](../../../apps/transitwallet/evidence/layout/README.md) cover eight candidate pages. No valid original DOM was available. No score is claimed. See [the local image catalogue](../../../apps/transitwallet/contribution/assets.catalog.json) for sources and checksums. Rebuild the default with `node datasets/transitwallet/2025-2026/package-seed.cjs` after generating the history, then regenerate its package digest.
+[Layout report · 0.5590 · pass](../../../apps/transitwallet/evidence/layout/report/index.html) · [measurements, sources and exclusions](../../../apps/transitwallet/evidence/layout/README.md). Open the HTML report from a checkout. The live originals were measured on 2026-12-28. See [the local image catalogue](../../../apps/transitwallet/contribution/assets.catalog.json) for sources and checksums. Rebuild the default with `node datasets/transitwallet/2025-2026/package-seed.cjs` after generating the history, then regenerate its package digest.
 
 The replacement-run audit checks all nine alternatives, including the seven in the review. Each uses the same operator, stops and fare as the displaced departure. Regenerating the payment history changes the closing balances to $255.00 for Nia, $349.50 for Sam and $300.50 for Jo. Jo's request on 5 November precedes the booking and describes a contingency for the outbound service on 9 November.
 
@@ -74,7 +75,7 @@ Haixiang Tang · references captured or checked on 2026-11-30. The implementatio
 - **Level 2** is a published screenshot or form. The row gives the reason the live state could not be captured.
 - **Level 3 — no reference image** uses the official instructions. The row describes which layout or controls informed the implementation.
 
-The [reviewer’s evidence guidance](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/149#issuecomment-7298643661) accepts the published TfL Go image if a further browser attempt cannot reach the planner, and accepts the published Dial-a-Ride scheduling and Oyster examples. A fresh Chrome tab stopped at TfL’s verification screen on 2026-11-30. An earlier request returned HTTP 403. Neither attempt reached route results.
+The [reviewer’s evidence guidance](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/149#issuecomment-7298643661) accepts the published TfL Go image if a further browser attempt cannot reach the planner, and accepts the published Dial-a-Ride scheduling and Oyster examples. A fresh Chrome tab stopped at TfL’s verification screen on 2026-11-30. An earlier request returned HTTP 403. Neither attempt reached route results. The December 28 visit reached the live planning form shown above.
 
 | Workflow | Reference, source and reason for using it | Implementation and corresponding placement |
 | --- | --- | --- |

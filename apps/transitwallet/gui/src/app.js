@@ -269,12 +269,19 @@ function servicesPage() {
       .filter(s => ['from','to'].every((key,i) => endpoints(s)[i].toLowerCase().includes((query.get(key)||'').trim().toLowerCase())))
       .filter(s => !query.get('seats') || s.free_capacity >= Number(query.get('seats')))
       .sort((a,b) => Date.parse(a.depart_at) - Date.parse(b.depart_at));
-    return [el('section', {class: 'planner'},
+    const search = el('section', {class: 'planner search-map'},
       el('div', {}, el('h2', {}, 'Where to?'), filterForm([
         ['from','Pickup','search'], ['to','Destination','search'], ['date','Travel date','date'],
         ['seats','Passengers','number',{min: 1, placeholder: '1'}]
       ], 'Schedule'), el('small', {}, 'Search by available seats. Each reservation is for one passenger.')),
-      services.length ? map(services[0]) : null),
+      services.length ? map(services[0]) : null);
+    if (!['from','to','date','seats','all'].some(k => query.has(k))) {
+      return [search, el('div', {class:'timetable'},
+        el('p', {}, services.length ? services.length + ' departures on the timetable' : 'No scheduled departures'),
+        button('Browse all rides', () => go('services', {all:1}))),
+        el('p', {class:'guidance'}, 'Choose a date to check fares and accessible boarding. Times are local to the service. A free hold reserves your place until the confirmation deadline.')];
+    }
+    return [search,
       el('h2', {}, services.length ? 'Ride options' : 'No matching services'),
       ...services.map(s => el('section', {class: 'option'}, map(s), el('div', {},
         el('h3', {}, s.label), el('p', {}, provider(s.provider_actor_id)),
@@ -293,7 +300,7 @@ function servicesPage() {
     metadata('Reservations', selected.reservation_open && selected.status === 'available' ? 'Open' : 'Closed'),
     metadata('Reserve before', when(selected.reserve_before)), metadata('Confirm before', when(selected.confirm_before)),
     metadata('Cancel before', when(selected.cancel_before)),
-    links(button('All services', () => go('services')), equipment ?
+    links(button('All services', () => go('services', {all:1})), equipment ?
       action('Hold for free', 'booking.hold', {service_id: selected.id, equipment_id: equipment.id},
         'Free hold placed. No money was debited.', true) : null))];
 }

@@ -19,7 +19,17 @@ for (const report of ['app-public', 'app-base', 'app-workflow', 'mcp', 'base-mcp
   assert.equal(result.package_sha256, digest, report);
 }
 const layout = path.join(app, 'evidence/layout');
-for (const view of Object.values(require(path.join(layout, 'candidate.json')))) {
+const referencePages = require(path.join(layout,'reference.json'));
+const appPages = require(path.join(layout,'candidate.json'));
+const required = id==='transitwallet' ? ['planner'] : ['choice','coverage','estimate','home'];
+assert.deepEqual(Object.keys(referencePages).sort(),required);
+assert.deepEqual(Object.keys(appPages).sort(),required);
+const extra = id==='transitwallet' ? require(path.join(layout,'additional.json')) : {};
+if (id==='transitwallet') {
+  assert.deepEqual(Object.keys(extra).sort(),Object.keys(require(path.join(layout,'exclusions.json'))).sort());
+  assert.equal(Object.keys(extra).length,7);
+}
+for (const view of [...Object.values(appPages),...Object.values(extra),...Object.values(referencePages)]) {
   assert.ok(!view.measurement_error && view.viewport === 1280);
   assert.ok(fs.statSync(path.join(layout, view.shot)).size);
 }

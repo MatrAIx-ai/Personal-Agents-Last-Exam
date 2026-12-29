@@ -41,8 +41,17 @@ async function main(){
       item.url=pages[name];
       item.shot=item.shot.replaceAll('\\','/');
     }
+    if(id==='transitwallet'){
+      const extra={};
+      for(const key of Object.keys(require(path.join(out,'exclusions.json')))){
+        if(!data[key])throw Error('Missing private view '+key);
+        extra[key]=data[key];
+        delete data[key];
+      }
+      fs.writeFileSync(path.join(out,'additional.json'),JSON.stringify(extra,null,2)+'\n');
+    }
     fs.writeFileSync(f,JSON.stringify(data,null,2)+'\n');
-    if(fs.existsSync(path.join(out,'reference.json')))await python('layout_compare',['reference.json','candidate.json','--title',id,'--quiet']);
+    await python('layout_compare',['reference.json','candidate.json','--title',id]);
   }finally{
     await Promise.allSettled([host?.close(),infra?.close()]);
     pkg.cleanup();

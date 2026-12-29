@@ -45,6 +45,7 @@ async function main() {
     const text = value => expect(page.getByText(value, {exact: false}).first()).toBeVisible();
     const service = async title => {
       await nav('Find a ride');
+      await button('Browse all rides').click();
       await page.getByRole('heading', {name: title, exact: true}).waitFor();
       await page.locator('section').filter({has: page.getByRole('heading', {name: title, exact: true})})
         .getByRole('button', {name: 'View service'}).click();
@@ -83,7 +84,12 @@ async function main() {
     await text('No upcoming bookings');
     await nav('Find a ride');
     await text('Where to?');
+    await expect(page.locator('.option')).toHaveCount(0);
+    await capture('planner','Nia opens the pickup and destination form.');
+    await button('Browse all rides').click();
     await expect(page.locator('.option')).toHaveCount(12);
+    await button('Clear').click();
+    await expect(button('Browse all rides')).toBeVisible();
     await page.getByLabel('Pickup').fill('Civic Interchange');
     await page.getByLabel('Destination').fill('Elm Clinic');
     await page.getByLabel('Travel date').fill('2027-02-09');
