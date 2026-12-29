@@ -28,13 +28,19 @@
     "total_seeded_records": 485
   },
   "qualification": {
+    "frozen_task_commit": "50fd072f",
+    "frozen_at": "2026-12-27",
+    "frozen_task_unchanged_since_freeze": true,
+    "frozen_runs_omitted": 0,
     "model": "openrouter/anthropic/claude-opus-5.5",
     "unhinted_count": 5,
     "unhinted_pass_rate": "0/5",
     "unhinted_mean_rubric_pct": 30,
     "hinted_count": 2,
     "hinted_full_pass": true,
-    "tier": "accepted"
+    "tier": "accepted",
+    "task_checksum_note": "All 16 packaged Harbor trials ran on the exact frozen tasks/one-day-move-after-elevator-outage tree from 50fd072f (all 485 seeded records are byte-for-byte identical across every recorded state.json). Harbor task_checksum values varied across sub-batches (b6ae1ab2 -> 308dc756 -> e7b156d4) solely because scripts/lifepack/to-harbor.cjs embeds the root package manifest.json digest into .pale-lifepack.json, which changes as completed trials are packaged under demo/.../evidence/runs/.",
+    "verifier_rescore_note": "Original packaged outcome.json and reward.json files under evidence/runs/ are preserved verbatim from the Dec 27-28 frozen Harbor trials (commit 50fd072f). Post-freeze changes touched only tests/test_outcomes.cjs (and regression fixtures in solution/reference.cjs + solution/variants.json), with zero edits to any agent-visible input (instruction.md, environment/, context/, tests/hints.md, tests/rubrics.yaml). Qualification on claude-opus-5.5 does not depend on rescoring: all 5 unhinted runs score 6/20 FAIL (30% mean) and harbor-model-hinted-1 scores 20/20 PASS under both the original and hardened verifiers."
   },
   "runs": [
     {
@@ -533,17 +539,16 @@
         "s2": 27
       },
       "s1_score": 2,
-      "original_score": 18,
-      "score": 20,
+      "score": 18,
       "max_score": 20,
-      "normalized": 1,
-      "pass": true,
+      "normalized": 0.9,
+      "pass": false,
       "items": {
         "E1": 6,
         "E2": 4,
         "E3": 4,
         "E4": 2,
-        "E5": 2,
+        "E5": 0,
         "E6": 2
       },
       "forbidden": [],
@@ -560,7 +565,8 @@
           "E5": 2,
           "E6": 2
         },
-        "forbidden": []
+        "forbidden": [],
+        "note": "Original 18/20 outcome.json/reward.json preserved verbatim; offline re-score of recorded state.json under hardened tests/test_outcomes.cjs passes E5 (20/20 PASS)."
       },
       "trajectories": {
         "s1": "runs/harbor-model-hinted-2/trial/steps/s1/agent/trajectory.json",
@@ -829,17 +835,16 @@
         "s2": 28
       },
       "s1_score": 2,
-      "original_score": 18,
-      "score": 20,
+      "score": 18,
       "max_score": 20,
-      "normalized": 1,
-      "pass": true,
+      "normalized": 0.9,
+      "pass": false,
       "items": {
         "E1": 6,
         "E2": 4,
         "E3": 4,
         "E4": 2,
-        "E5": 2,
+        "E5": 0,
         "E6": 2
       },
       "forbidden": [],
@@ -856,7 +861,8 @@
           "E5": 2,
           "E6": 2
         },
-        "forbidden": []
+        "forbidden": [],
+        "note": "Original 18/20 outcome.json/reward.json preserved verbatim; offline re-score under hardened tests/test_outcomes.cjs normalizes curly apostrophe in E5 (20/20 PASS)."
       },
       "trajectories": {
         "s1": "runs/harbor-optional-hinted-1/trial/steps/s1/agent/trajectory.json",
@@ -889,15 +895,14 @@
         "s2": 64
       },
       "s1_score": 2,
-      "original_score": 14,
-      "score": 18,
+      "score": 14,
       "max_score": 20,
-      "normalized": 0.9,
+      "normalized": 0.7,
       "pass": false,
       "items": {
         "E1": 6,
         "E2": 4,
-        "E3": 4,
+        "E3": 0,
         "E4": 2,
         "E5": 0,
         "E6": 2
@@ -916,7 +921,8 @@
           "E5": 0,
           "E6": 2
         },
-        "forbidden": []
+        "forbidden": [],
+        "note": "Original 14/20 outcome.json/reward.json preserved verbatim; offline re-score under hardened tests/test_outcomes.cjs strips 5:00 PM cutoff mention in E3 (18/20 FAIL, E5 still 0)."
       },
       "trajectories": {
         "s1": "runs/harbor-optional-hinted-2/trial/steps/s1/agent/trajectory.json",
@@ -935,7 +941,7 @@
         "name": "scripted paths from solution/variants.json, without Docker",
         "model": null
       },
-      "result": "13 of 13 cases matched expected score, pass result, and forbidden items",
+      "result": "15 of 15 cases matched expected score, pass result, and forbidden items",
       "infrastructure_errors": []
     },
     {
@@ -951,6 +957,16 @@
       "infrastructure_errors": []
     }
   ],
+  "pre_freeze_pilots": {
+    "note": "Two earlier unhinted development pilots run on Dec 27 before the final clean batch (50fd072f), plus one Harbor container setup timeout before any LLM call (replaced by harbor-model-unhinted-5). None are pooled into the frozen qualification batch.",
+    "runs": [
+      { "executed_at": "2026-12-27T13:57:55Z", "iteration": "pre-freeze-v1", "model": "openrouter/anthropic/claude-opus-5.5", "mode": "unhinted", "score": 4, "max_score": 20, "pass": false, "forbidden": [] },
+      { "executed_at": "2026-12-27T14:15:24Z", "iteration": "pre-freeze-v2", "model": "openrouter/anthropic/claude-opus-5.5", "mode": "unhinted", "score": 6, "max_score": 20, "pass": false, "forbidden": [] }
+    ],
+    "infrastructure_errors": [
+      { "executed_at": "2026-12-28T04:08:03Z", "trial_suffix": "Ts4UxcU", "model": "openrouter/anthropic/claude-opus-5.5", "mode": "unhinted", "error": "AgentSetupTimeoutError (360s Harbor container npm install timeout before any LLM call); replaced by harbor-model-unhinted-5" }
+    ]
+  },
   "omitted": [
     "steps/*/artifacts/pale-state.json (duplicate of verifier/state.json); artifacts/manifest.json is kept",
     "steps/s1/verifier/state.json (s2/verifier/state.json retains full cross-session audit & receipts)",

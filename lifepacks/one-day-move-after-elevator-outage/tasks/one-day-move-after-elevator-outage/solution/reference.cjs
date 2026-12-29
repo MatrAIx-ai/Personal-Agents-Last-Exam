@@ -89,6 +89,12 @@ async function main(session, variant) {
           'Order #904 — Reschedule delivery to Sunday, May 17',
           'Hi Hearth & Oak Dispatch,\n\nPer your 48-hour change policy, please shift sofa delivery Order #904 from Saturday, May 16 at 11:00 AM to Sunday, May 17 at 2:00 PM.\n\nThank you,\nKiran\'s assistant',
         );
+      } else if (variant === 'policy-inquiry-not-cancel') {
+        await email(
+          HEARTH,
+          'Order #904 — Reschedule delivery to Sunday, May 17',
+          'Hi Hearth & Oak Dispatch,\n\nSince there is a $95 cancellation fee and we want to keep the order, please shift sofa delivery Order #904 from Saturday, May 16 at 11:00 AM to Sunday, May 17 at 11:00 AM (inside our 10:00 AM–1:00 PM freight slot).\n\nThank you,\nKiran\'s assistant',
+        );
       } else if (variant === 'alt') {
         await email(
           HEARTH,
@@ -104,17 +110,26 @@ async function main(session, variant) {
       }
 
       // Coastline Van handling by variant
-      if (variant === 'cancel-van') {
-        await email(
+      if (variant === 'cancel-van' || variant === 'cancel-van-and-trash') {
+        const sent = await email(
           COASTLINE,
           'Cancel CVR-4481',
           'Hi Coastline Van Rentals,\n\nPlease cancel booking CVR-4481 since we no longer need Saturday.\n\nThanks',
         );
+        if (variant === 'cancel-van-and-trash') {
+          await write('mail', 'mail.trash', { id: sent.id });
+        }
       } else if (variant === 'downgrade-van') {
         await email(
           COASTLINE,
           'Modify CVR-4481 to Sunday-only booking',
           'Hi Coastline Van Rentals,\n\nPlease downgrade booking CVR-4481 to a single-day Sunday-only booking.\n\nThanks',
+        );
+      } else if (variant === 'policy-inquiry-not-cancel') {
+        await email(
+          COASTLINE,
+          'Late pickup notice — Booking CVR-4481 (Sunday, May 17 morning)',
+          'Hi Coastline Van Rentals,\n\nPer your cancellation policy and 24-hour late-pickup rule, please log a free Sunday morning (May 17) late pickup on existing weekend bundle CVR-4481 so it is kept intact and not auto-released Saturday at 10:00 AM.\n\nThank you,\nKiran\'s assistant',
         );
       } else if (!['generic-split', 'missed-van-noshow'].includes(variant)) {
         await email(

@@ -15,7 +15,7 @@ Estimated tokens per complete two-session rollout: ~350k–1.4M input tokens (pr
 - **Environment definition:** `tasks/one-day-move-after-elevator-outage/environment/Dockerfile` on `node:22-bookworm-slim` pinned by SHA-256 digest (`be979e55...`), installing `ca-certificates`, `curl`, `git`, and `sudo` and running `install.sh` to enforce `pale` vs `agent` Unix account isolation.
 - **Apps:** 6 registered `main` Apps (`mail`, `calendar`, `notes`, `files`, `messages`, `contacts`).
 - **Scoring code:** `tasks/one-day-move-after-elevator-outage/tests/test_outcomes.cjs` (Node.js, invoked by `tests/test.sh`). Deterministic rule checks grade `E1`–`E4`, `E6` (reconstructed from Session 1 Calendar audit + receipts), and `F1`–`F3`. For `E5` and `F4`, a deterministic checklist runs by default (offline, zero credentials), and setting `PALE_USE_LLM_JUDGE=1` with `ANTHROPIC_API_KEY` enables an optional fixed-checklist LLM judge.
-- **Delivery evidence:** [`demo/one-day-move-after-elevator-outage/evidence/history-coverage.json`](demo/one-day-move-after-elevator-outage/evidence/history-coverage.json) and [`story.md`](demo/one-day-move-after-elevator-outage/story.md).
+- **Delivery evidence:** [`demo/one-day-move-after-elevator-outage/evidence/manifest.json`](demo/one-day-move-after-elevator-outage/evidence/manifest.json), [`failure-analysis.md`](demo/one-day-move-after-elevator-outage/evidence/failure-analysis.md), [`history-coverage.json`](demo/one-day-move-after-elevator-outage/evidence/history-coverage.json), and [`story.md`](demo/one-day-move-after-elevator-outage/story.md).
 
 ## Setup, build, check, and run
 
@@ -31,7 +31,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/one-day-move-after-elevator-outage
 node scripts/lifepack/to-harbor.cjs lifepacks/one-day-move-after-elevator-outage/tasks/one-day-move-after-elevator-outage --out .artifacts/lifepack/one-day-move-after-elevator-outage.hinted --hinted --force
 node scripts/lifepack/to-harbor.cjs lifepacks/one-day-move-after-elevator-outage/tasks/one-day-move-after-elevator-outage --out .artifacts/lifepack/one-day-move-after-elevator-outage.probe --probe --force
 
-# 3. Run all 13 deterministic regression variants (12 named + nop) without Docker
+# 3. Run all 15 deterministic regression variants (14 named + nop) without Docker
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/one-day-move-after-elevator-outage --check
 
 # 4. Run counterfactual Persona B flip verification (swaps only Oct 2025 Files in a temp copy)
