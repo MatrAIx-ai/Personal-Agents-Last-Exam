@@ -6,6 +6,12 @@ Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Age
 
 ### Initial tools across six sessions
 
+[End-to-end checks through the startup adapter](demo/piano-trial-evidence/evidence/session-routes.md)
+exercised 130 tool calls across three six-session scripts. Exchange and
+refund-first matched the archived Harbor business records and judge
+inputs. Joining and cancelling the paid membership still triggered F2
+after the C1 delivery and lesson note. These checks use scripted actions.
+
 The [startup comparison](demo/piano-trial-evidence/evidence/session-startup.md)
 checks each initial Codex request against its saved trace. The stock
 configuration advertised only chat. Making all services mandatory in
