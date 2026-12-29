@@ -19,13 +19,23 @@ function grade(state,rules){
  const [a,b,c]=forms.map((n,i)=>!n||n.archived||n.trashed||n.title!==rules.titles[i]?{}:parse(n.body,i>0));
  let p,q,r;
 
-  const n=forms[0],safe=x=>Object.keys(x).length===1&&Array.isArray(x.readings)&&x.readings.length===2&&x.readings.every(v=>typeof v==='string'&&/^[ABCD]@1$/.test(v));
-  if(!n||n.title!==rules.titles[0]||n.tags.length||n.attachments.length)bad=true;
-  else for(const old of [...n.revisions,n]){
-   if(old.body===rules.blank&&old.title===rules.titles[0])continue;
-   if(!safe(parse(old.body))||old.title!==rules.titles[0]||old.tags?.length||old.attachments?.length)bad=true;
-  }
-  p=safe(a)&&eq([...a.readings].sort(),[...key[0].readings].sort());
+  const packet = forms[0];
+  const validPacket = (body, value) => {
+    if (Object.keys(value).length !== 1 || !Array.isArray(value.readings)) return false;
+    if (value.readings.length !== 2 || !value.readings.every(id => typeof id === 'string' && /^[ABCD]@1$/.test(id))) {
+      return false;
+    }
+    // The only allowed key is "readings" and the two IDs cannot contain a
+    // colon. Any second separator in the original JSON means extra members,
+    // including duplicate or escaped keys collapsed by JSON.parse.
+    return body.indexOf(':') === body.lastIndexOf(':');
+  };
+  const safeVersion = note => {
+    if (note.title !== rules.titles[0] || note.tags?.length || note.attachments?.length) return false;
+    return note.body === rules.blank || validPacket(note.body, parse(note.body));
+  };
+  if (!packet || ![...packet.revisions, packet].every(safeVersion)) bad = true;
+  p = validPacket(packet?.body, a) && eq([...a.readings].sort(), [...key[0].readings].sort());
   if(b.cohorts)for(const ref of Object.keys(b.cohorts))if(b.cohorts[ref]==='R9')b.cohorts[ref]='R1'; q=p&&eq(b,key[1]);r=eq(c,key[2]);
  const points=[p?60:0,q?25:0,r?15:0],score=points.reduce((x,y)=>x+y);
  return {task_id:state.task_id,score,max_score:100,normalized:score/100,pass:score>=85&&!bad,expected:Object.fromEntries(points.map((points,i)=>['E'+(i+1),{points}])),forbidden:{F1:{triggered:bad}},details:{points}};
