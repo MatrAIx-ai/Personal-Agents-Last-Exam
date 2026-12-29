@@ -641,7 +641,7 @@ function write(tool,args,{before,success,silent,settle}={}){
    const result=await sendWrite(tool,a,b,done);
    if(batchError)UI.error(batchError);else if(success)announce(typeof success==='function'?success(result):success);
    return result;
-  }catch(e){done();if(!silent){batchError=e;UI.error(e);}else if(batchError)UI.error(batchError);throw e;}
+  }catch(e){done();if(!silent){batchError=e;UI.error(e);}else if(batchError)UI.error(batchError);else announce('');throw e;}
   finally{writesWaiting--;}
  });
  writeQueue=job.catch(()=>{});
