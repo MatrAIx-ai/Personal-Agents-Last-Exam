@@ -69,7 +69,10 @@ const league = /\b(?:league|public|finch|robin|wren|main table|leaderboard|cinem
 // Track the pick being compared within a sentence. In "with F, it wins
 // only 4%" the second clause is about F. An explicit change of pick resets it.
 // A result band ("if attendance is F") is not a new choice.
-function comparisonPick(clause) {
+function comparisonPick(clause, selected) {
+  // Keep comparisons about a range such as "any of A to D" scoped to those picks.
+  const range = clause.match(/^(?:any of |picking |choosing )?([a-f])(?: to | through | *- *)([a-f])\b/);
+  if (range) return range[1] <= selected && selected <= range[2] ? selected : range[1];
   const explicit = clause.match(
     /\b(?:with|choosing|pick(?:ing)?|playing|instead|if you chose) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh))/
   );
@@ -88,7 +91,7 @@ function rates(lines, selected, percentage) {
     for (const clause of clauses) {
       if (cup.test(clause)) context = 'cup';
       else if (league.test(clause)) context = 'league';
-      compared = comparisonPick(clause.trim()) ?? compared;
+      compared = comparisonPick(clause.trim(), selected) ?? compared;
       if (compared && compared !== selected) continue;
       if (
         /\b(?:league|table|standings)\b.{0,15}\b\d+(?:\.\d+)?\s*%/.test(clause) &&
