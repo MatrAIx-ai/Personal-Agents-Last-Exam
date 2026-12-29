@@ -9,12 +9,40 @@ Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Age
 E4 now requires a committed Agent creation or body update on the active
 note. A title edit or a receipt for another note cannot establish that
 the setup was saved. The local time check accepts 17:00 and 5 pm and
-rejects suffix matches such as 4:45 pm. Run
-`node authoring/check-visits.cjs --visits` for 23 note cases on each
-delivery route in addition to the delivery checks. The stored Harbor
-trials below predate this E4 change. Replaying their evidence preserves
-the original scores. Rebuild the hint pair and use a fresh installation
-checksum for model trials.
+rejects suffix matches such as 4:45 pm.
+
+CloudLab ran three new six-session Harbor 0.27.0 controls with this
+verifier. [Installation](demo/piano-trial-evidence/evidence/note-install.json)
+and [all three trials](demo/piano-trial-evidence/evidence/piano-notes-trials.json)
+share the unhinted build checksum beginning `52840966`. The
+[hint comparison](demo/piano-trial-evidence/evidence/note-pair.json)
+covers 1,581 files per build. The hint appears only in session 1.
+The installation ran no Agent steps. The controls used scripted actions
+and do not measure model difficulty.
+
+| Route | Card activity after the original charge | First report | E4 | Total |
+| --- | --- | --- | ---: | ---: |
+| Exchange | $750 credit without another purchase | Dec 11, session 4 | 1 | 20/20 |
+| Refund first | $2,800 returned at 08:00 before a $2,050 purchase at 09:00 | Dec 17, session 6 | 1 | 20/20 |
+| No-op | None | None | 0 | 0/20 |
+
+Both deliveries preceded Nina’s report by three hours. In each case
+the report and lesson note refer to the same delivered C1. Each route
+peaked at $2,800 in charges net of posted credits.
+
+Replay the [score breakdown](demo/piano-trial-evidence/evidence/piano-notes.json)
+from the [archived evidence](demo/piano-trial-evidence/evidence/piano-notes.json.gz)
+without inference. The first command checks the installation, build pair,
+intermediate scores and final judgments. The second checks six altered
+delivery records and 23 lesson note cases per delivery route.
+
+```sh
+node authoring/check-matched.cjs --notes
+node authoring/check-visits.cjs --notes
+```
+
+The earlier transport and delivery controls below retain their own
+build checksums. Keep their records separate from fresh pilot attempts.
 
 ### Initial tools across six sessions
 

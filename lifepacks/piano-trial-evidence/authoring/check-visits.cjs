@@ -4,9 +4,10 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const dir=path.join(__dirname,'../demo/piano-trial-evidence/evidence');
 const {grade}=require('../tasks/piano-trial-evidence/tests/outcome.cjs');
 const legacy=require(path.join(dir,'outcome-1269871d.cjs'));
-const visits=process.argv[2]==='--visits';
-assert.equal(process.argv.length,visits?3:2);
-const stem=visits?'piano-visits':'piano-matched';
+const stage=process.argv[2];
+assert(!stage||['--visits','--notes'].includes(stage));
+assert.equal(process.argv.length,stage?3:2);
+const stem=stage?'piano-'+stage.slice(2):'piano-matched';
 const bytes=fs.readFileSync(path.join(dir,stem+'.json.gz'));
 assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
  require(path.join(dir,stem+'.json')).archive_sha256);

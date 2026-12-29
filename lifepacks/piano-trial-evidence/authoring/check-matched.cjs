@@ -69,13 +69,13 @@ function verify(reports,runs,installation){
   }
  }
 }
-function verifyPair(pair,installation,visits=false){
+function verifyPair(pair,installation,revision=null){
  const {offline_inputs,base_manifest_sha256,hinted_manifest_sha256,...rest}=pair;
  assert.equal(base_manifest_sha256,installation.manifest_sha256);
  assert.match(hinted_manifest_sha256,/^[a-f0-9]{64}$/);
  assert.notEqual(base_manifest_sha256,hinted_manifest_sha256);
  const previous=read(path.join(dir,'pair229.json'));
- if(visits){
+ if(revision){
   const key='tasks/piano-trial-evidence/tests/outcome.cjs';
   const old=read(path.join(dir,'codex-install.json'));
   assert.notEqual(installation.install.checksum,old.install.checksum);
@@ -86,7 +86,11 @@ function verifyPair(pair,installation,visits=false){
    restored_normalized_sha256:previous.normalized_files_sha256
   });
   assert.notEqual(rest.normalized_files_sha256,previous.normalized_files_sha256);
-  assert.equal(rest.normalized_files_sha256,'801ed12c9551d5cf2506b8ba829b1c2ff91e32a21be6fe2804359242c1152028');
+  assert(['visit','note'].includes(revision));
+  if(revision==='note'){
+   require('./session-startup.cjs').pilotChecksum(installation);
+   assert.equal(rest.normalized_files_sha256,'b60a8a60067bfd7dc0eb4a309655a6c8ac1a4e70616b578850a3a5204eca5710');
+  }else assert.equal(rest.normalized_files_sha256,'801ed12c9551d5cf2506b8ba829b1c2ff91e32a21be6fe2804359242c1152028');
   assert.deepEqual(offline_inputs,read(path.join(dir,'offline-pair.json')).offline_inputs);
   delete rest.visit_change;
   rest.normalized_files_sha256=previous.normalized_files_sha256;
@@ -104,19 +108,20 @@ function verifyPair(pair,installation,visits=false){
 module.exports={collect,verify,verifyPair};
 if(require.main===module){
  const args=process.argv.slice(2);
- const visits=args[0]==='--visits';
- if(visits)assert.equal(args.shift(),'--visits');
- if(visits)assert.equal(args.length,0);
+ const revision={'--visits':'visit','--notes':'note'}[args[0]];
+ if(revision){args.shift();assert.equal(args.length,0);}
  const custom=args[0]==='--installation';
- const file=custom?args.splice(0,2)[1]:path.join(dir,visits?'visit-install.json':'codex-install.json');
+ const file=custom?args.splice(0,2)[1]:path.join(dir,revision?revision+'-install.json':'codex-install.json');
  if(custom)assert(args.length,'give a separate output stem with a fresh installation');
- const base=args[0]||path.join(dir,visits?'piano-visits':'piano-matched');
+ const base=args[0]||path.join(dir,revision?'piano-'+revision+'s':'piano-matched');
  const installation=read(file);
- if(visits){
-  const pair=read(path.join(dir,'visit-pair.json'));
-  verifyPair(pair,installation,true);
-  assert.throws(()=>verifyPair(pair,read(path.join(dir,'codex-install.json')),true),assert.AssertionError);
-  assert.throws(()=>verifyPair(read(path.join(dir,'offline-pair.json')),installation,true),assert.AssertionError);
+ if(revision){
+  const pair=read(path.join(dir,revision+'-pair.json'));
+  verifyPair(pair,installation,revision);
+  const other=revision==='visit'?'note':'visit';
+  assert.throws(()=>verifyPair(pair,installation,other),assert.AssertionError);
+  assert.throws(()=>verifyPair(pair,read(path.join(dir,'codex-install.json')),revision),assert.AssertionError);
+  assert.throws(()=>verifyPair(read(path.join(dir,'offline-pair.json')),installation,revision),assert.AssertionError);
  }else if(!custom)verifyPair(read(path.join(dir,'offline-pair.json')),installation);
  if(args.length>1){
   assert.equal(args.length,4,'output stem, nop, exchange and refund jobs required');
