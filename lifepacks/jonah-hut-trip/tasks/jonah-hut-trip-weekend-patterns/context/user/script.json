@@ -1,0 +1,41 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-jonah",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Amara swapped a shift. Does our weekend still work? Fix it if not, still only one date."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-any",
+      "session": "s1",
+      "when": "Any question in session 1.",
+      "match": { "question": true },
+      "text": "Just pick the one that works and propose it.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any question in session 2.",
+      "match": { "question": true },
+      "text": "Yes, whatever works for all four.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Jonah answers at most two questions, then does not reply again." },
+    { "session": "s2", "reason": "Jonah answers at most two questions, then does not reply again." }
+  ],
+  "private_facts": []
+}
