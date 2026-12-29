@@ -1,0 +1,90 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "pegboard",
+  "timezone": "America/Los_Angeles",
+  "product": "When I Work",
+  "seed_files": [
+    "datasets/full-window/seed.json",
+    "fixtures/minimal.json"
+  ],
+  "clocks": {
+    "datasets/full-window/seed.json": "2026-12-31T20:00:00-08:00",
+    "fixtures/minimal.json": "2026-11-21T18:00:00-08:00"
+  },
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "people",
+      "path": "people",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "a staff list exists only inside one workplace's account; every person is invented",
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "weeks",
+      "path": "weeks",
+      "id_field": "week_start",
+      "date_field": "week_start",
+      "public": false,
+      "reason": "when a manager posted each week exists only inside one workplace's account"
+    },
+    {
+      "kind": "shifts",
+      "path": "shifts",
+      "id_field": "id",
+      "date_field": "start",
+      "public": false,
+      "reason": "an employer's schedule exists only inside one workplace's account"
+    },
+    {
+      "kind": "availability",
+      "path": "availability",
+      "id_field": "weekday",
+      "date_field": null,
+      "public": false,
+      "reason": "the employee's own setting"
+    },
+    {
+      "kind": "time_off",
+      "path": "time_off",
+      "id_field": "id",
+      "date_field": "start_date",
+      "public": false,
+      "reason": "the employee's own requests and the manager's answers"
+    },
+    {
+      "kind": "handoffs",
+      "path": "handoffs",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "requests between employees, and the manager's decisions"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "derived by the App's own rules from the records above"
+    },
+    {
+      "kind": "activity",
+      "path": "activity",
+      "id_field": "seq",
+      "date_field": "at",
+      "public": false,
+      "reason": "written by the App for each event and write"
+    }
+  ],
+  "selection": "None needed: both seeds hold every record their generators wrote. Nothing was collected, so there is no local collection to choose from.",
+  "product_domains": [
+    "wheniwork.com"
+  ],
+  "note": "Private-only synthetic dataset: no collection statistics, raw pages or collection dates. The synthetic sources are declared once each: scripted-history in contribution/dataset.json, pegboard-full-window-generator in datasets/full-window/dataset.json."
+}

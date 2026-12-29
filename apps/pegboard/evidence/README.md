@@ -24,6 +24,7 @@ This index answers the delivery evidence contract of `docs/submission-evidence.m
 | Policy narrowing (Task-like profile) | Required by the platform | N/A | [restricted-policy](#seq-restricted-policy) | MCP (policy by tool, object and field) | None | N/A | Passed (automated) |
 | Optional Mail notifications | Delivered optional connection (Mail 1.3.0, pinned) | N/A: no page of Pegboard sends mail; the Infra sender does | N/A (no GUI step); the settings page switches email copies | T16b; `tests/mail.integration.cjs` | Mail receipt, the message the Mail Agent reads, retries and refusals: `docs/validation/pegboard/mail-integration.node22.json` | Coverage families: notifications | Passed (automated) |
 | Full-window evaluation dataset | Required by `docs/submission-evidence.md` §3 | N/A | [full-window](#seq-full-window) | Dataset test in `tests/business.test.cjs`; `tests/dataset.integration.cjs` | `datasets/full-window/` files and hashes below | [coverage.md](../datasets/full-window/coverage.md) | Passed (automated); synthetic only, realism review pending |
+| Real and synthetic records, kind by kind | The repository's `env-real-data` skill (`main` 43bb3f3) | N/A | N/A | `evidence/data/build.py --check`; the skill's `check_real_data.py` | One label per record: [below](#real-and-synthetic-records) | [record-kinds.md](data/record-kinds.md), [report](data/real-data-report.md) | Passed; every kind is private, so every record is synthetic |
 
 Every write in the sequences is read back through MCP at that step (the "State" column below), with the request ID of its receipt. Events from outside the account (a manager, a coworker, a publisher, a forecaster) arrive through Infra's `env.apply_event`, and clock moves through `env.advance_time`; the page sees them after Refresh, which is the independent update the contract asks for. Reloads are in the sequences where marked.
 
@@ -455,3 +456,11 @@ The evaluation dataset loaded into the same pages; see "Full-window evaluation d
 **Not history: Posted shifts after the clock.** They are not history and fall outside the window, so every coverage count above excludes them. (shifts 69, distinct dates 16, first 2027-01-02, last 2027-01-17, account shifts 5).
 
 **Reproduce and load.** `cd apps/pegboard && npm run check:dataset` regenerates the data in memory and the counts, and compares both with the files. `node apps/pegboard/tests/dataset.integration.cjs --runtime runtime` loads it with `env.load_seed` at its clock through the public runtime and reads it back through the App's tools month by month; the [full-window sequence](#seq-full-window) above shows it in the web pages.
+
+## Real and synthetic records
+
+[`data/record-kinds.md`](data/record-kinds.md) goes through the eight kinds of record in the two delivered seeds, as the repository's `env-real-data` skill asks, and says why each one exists only inside a workplace's account. [`data/labels.json`](data/labels.json) has one label per record, and [`data/real-data-report.md`](data/real-data-report.md) and [`.html`](data/real-data-report.html) are the output of the skill's check at this revision.
+
+- **Result:** PASS, with no advisory note. 4,963 records (4,684 in the evaluation dataset, 279 in the fixture), all private and synthetic; the scan for telephone numbers, e-mail addresses, links and the product's domain finds none.
+- **Why no real records:** a scheduling product shows schedules and requests only to the signed-in members of a workplace, and there is no public source that could be redistributed. The approved plan collects nothing, and the review of 3 December 2026 kept these records synthetic. The public facts the history follows (Seattle's rules on rest and notice, the calendar) are listed with their sources.
+- **Reproduce,** from the repository root: `python3 apps/pegboard/evidence/data/build.py --check`, then `python3 skills/env/skills/env-real-data/scripts/check_real_data.py --app apps/pegboard`.
