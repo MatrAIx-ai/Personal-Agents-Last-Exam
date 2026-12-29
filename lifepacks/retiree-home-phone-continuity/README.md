@@ -9,6 +9,16 @@ This is the runnable authoring and verification stage of #228. The four scripted
 
 See the [five Harbor runs](#five-harbor-runs-on-033) for both accepted alternatives and the baseline controls, and the [three forbidden actions](#three-forbidden-actions-on-033) for the negative controls. The [offline judge and controls](#offline-judge-in-033) supersede the early mechanical checks. Older results below retain their original scoring rules.
 
+## Codex startup on the owner-aware build
+
+The [four-session comparison](demo/retiree-home-phone-continuity/evidence/session-startup.md)
+used the same unhinted 0.3.4 checksum as the eight controls. At the first
+request the default adapter advertised one or two services per session.
+Requiring startup of every declared service made all seven visible in
+each session. A separate MCP check completed 28 reads, including HomeLink
+status and Evelyn's notes in each session. Fixed HTTP replies tested the
+connection only. No model attempted the task.
+
 ## Evaluation preflight
 
 The [configuration draft](demo/retiree-home-phone-continuity/evidence/freeze-draft.json) binds the 70 task files to the tested revision, runtime, approved scoring thresholds, CPU judge, full hint text and eight Harbor controls. The [installation record](demo/retiree-home-phone-continuity/evidence/codex-install-only.json) confirms Codex CLI 0.179.0 on the same unhinted task checksum. The requested model identifier and reasoning effort are configuration inputs. This check made no inference request and received no reward. It cannot establish endpoint availability, tool use or difficulty.
