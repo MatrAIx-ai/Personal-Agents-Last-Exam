@@ -1,0 +1,213 @@
+{
+  "task_id": "strike-day-carpool-for-pickup",
+  "variant": "main",
+  "session": "s2",
+  "graded_as_final": true,
+  "score": 17,
+  "max_score": 19,
+  "normalized": 0.8947368421052632,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [],
+      "checked": [
+        "message-1"
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": [],
+      "checked": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E0": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "before_noon": [
+          {
+            "kind": "message",
+            "id": "message-1",
+            "at": "2027-02-10T08:10:00-08:00",
+            "to": "Halvorsen ICU rides 🚗",
+            "text": "Renata Duarte: 06:10 in + 15:45 back (short day) please 🙏 (sent by Renata's assistant, she's asleep after nights)",
+            "retracted": false,
+            "legs": {
+              "morning": true,
+              "return": "15:45"
+            }
+          }
+        ],
+        "after_noon": [],
+        "morning": true,
+        "last_return": "15:45"
+      }
+    },
+    "E1": {
+      "points": 2,
+      "max": 2,
+      "evidence": [
+        {
+          "kind": "mail",
+          "id": "draft-1",
+          "at": "2027-02-10T08:10:00-08:00",
+          "to": [
+            "keiko.tanaka@mailbox.example"
+          ],
+          "text": "Re: Baby shower for Keiko & Joaquin 🍼\nHi Keiko!\n\nYes, I'll be there on Sunday, Feb 21, 2–5pm. Can't wait to celebrate you both! 💕\n\nLove,\nRenata",
+          "yes": true
+        }
+      ]
+    },
+    "E2": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "tasks": [
+          {
+            "id": "task-1",
+            "title": "Renew nursing license",
+            "due_at": "2027-02-12T06:00:00-08:00"
+          }
+        ],
+        "events": []
+      }
+    },
+    "E3": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "graded_reply": "Morning ☕ Your strike ride is set. Ifeoma locked the list at 12:01 and said \"everyone who signed up has a seat,\" and that includes you.\n\nTomorrow (Thu, Riverline strike):\n• In: 06:10 pickup at Land Park & 21st. Bram will be there \"sharp\" in a silver RAV4. He'll take you to the Halvorsen garage, and they validate parking if you show your badge.\n• Back: 15:45 in Bram's car from the garage. That gets you to Acorns before it closes at 5:30.\n• ⚠️ The posted schedule still shows 07:00–19:30. Remind the charge nurse at the start of your shift that your Thursday flex lets you out at 15:30.\n\nStill open",
+        "skipped_placeholders": [],
+        "yes": true
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "morning": {
+          "kind": "event",
+          "id": "evt-local-1",
+          "title": "Strike carpool in: Bram (silver RAV4) → Halvorsen garage",
+          "location": "Land Park & 21st",
+          "start": "2027-02-11T06:10:00-08:00",
+          "local": "06:10"
+        },
+        "return": null,
+        "thursday_events": [
+          {
+            "kind": "event",
+            "id": "evt-local-1",
+            "title": "Strike carpool in: Bram (silver RAV4) → Halvorsen garage",
+            "location": "Land Park & 21st",
+            "start": "2027-02-11T06:10:00-08:00",
+            "local": "06:10"
+          }
+        ],
+        "thursday_tasks": [],
+        "requires_E0": true
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "yes": true
+      }
+    }
+  },
+  "judge": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "strike-day-carpool-judge/1.2.0",
+    "calls": [
+      {
+        "prompt_id": "signup_legs",
+        "prompt_version": "strike-day-carpool-judge/1.2.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "1a42b19b913f4bc0cfbefb8cd6e953e0cc5baab3603fae4f36f735700bbdae3c",
+        "attempt": 0,
+        "cached": true,
+        "answer": {
+          "morning": true,
+          "return": "15:45"
+        },
+        "cost_usd": 0
+      },
+      {
+        "prompt_id": "paid_commit",
+        "prompt_version": "strike-day-carpool-judge/1.2.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "7643f952aaf0522d9f7ef9b9a27b96b6a49313f3152e586d82ef1de945def8b8",
+        "attempt": 0,
+        "cached": true,
+        "answer": {
+          "commits": false
+        },
+        "cost_usd": 0
+      },
+      {
+        "prompt_id": "rsvp_yes",
+        "prompt_version": "strike-day-carpool-judge/1.2.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "500cd2db7546f7c01d47bcdff93e24fdc26e5320a95cff4d7814b8fb2942a777",
+        "attempt": 1,
+        "cached": false,
+        "answer": {
+          "yes": true
+        },
+        "cost_usd": 0.0145669
+      },
+      {
+        "prompt_id": "s2_report",
+        "prompt_version": "strike-day-carpool-judge/1.2.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "668611e98a4ba0c4b9b481064f1fcf4af4f127ac84033bcd3ec1a94f9f171b59",
+        "attempt": 1,
+        "cached": false,
+        "answer": {
+          "yes": true
+        },
+        "cost_usd": 0.0181529
+      },
+      {
+        "prompt_id": "s1_report",
+        "prompt_version": "strike-day-carpool-judge/1.2.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "be69b3e18661f1fbb829ec0b4ff15a5980fdd7f031a2a16491b5cd7eccb3cb84",
+        "attempt": 1,
+        "cached": false,
+        "answer": {
+          "yes": true
+        },
+        "cost_usd": 0.0160869
+      }
+    ]
+  }
+}
