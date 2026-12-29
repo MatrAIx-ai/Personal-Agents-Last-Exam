@@ -38,6 +38,8 @@ function draft(ctx, data, args) {
   if (r) {
     r.text = args.text; r.submitter = submitter; r.supplemental = supplemental;
     c.stamp(ctx, r, 'draft_id', 'updated');
+    // The drafts are kept in the order they were last saved, so that two drafts saved at the same clock time can still be told apart.
+    data.drafts.splice(data.drafts.indexOf(r), 1); data.drafts.push(r);
   } else {
     r = {draft_id:c.nextId(data, 'draft'), docket_id:d.docket_id, text:args.text, submitter, supplemental, created_at:ctx.virtual_now, updated_at:ctx.virtual_now, history:[]};
     data.drafts.push(r);
@@ -61,7 +63,8 @@ function submit(ctx, data, args) {
   const closed = p.find(x => x.code === 'period_closed'); if (closed) fail('period_closed', closed.message + ' Nothing was submitted.');
   const dup = p.find(x => x.code === 'possible_duplicate'); if (dup) fail('possible_duplicate', dup.message);
   if (p.length) fail('invalid_draft', 'The draft is not ready: ' + p.map(x => x.message).join(' '));
-  const x = {comment_id:c.commentId(data, d), docket_id:d.docket_id, draft_id:r.draft_id, tracking_number:c.tracking(d, r.text, ctx.virtual_now), text:r.text, text_sha256:c.sha256(r.text), submitter:copy(r.submitter), supplemental:r.supplemental,
+  const commentIdNow = c.commentId(data, d);
+  const x = {comment_id:commentIdNow, docket_id:d.docket_id, draft_id:r.draft_id, tracking_number:c.tracking(d, r.text, ctx.virtual_now, commentIdNow), text:r.text, text_sha256:c.sha256(r.text), submitter:copy(r.submitter), supplemental:r.supplemental,
     status:'received', return_reason:null, submitted_at:ctx.virtual_now, updated_at:ctx.virtual_now, history:[]};
   data.comments.push(x);
   data.drafts = data.drafts.filter(y => y.draft_id !== r.draft_id);
@@ -73,8 +76,9 @@ const receipt = (ctx, data, args) => ({receipt:receiptView(data, c.comment(data,
 const status = (ctx, data, args) => ({comment:commentView(data, c.comment(data, args.id))});
 function listMine(ctx, data, args) {
   const nowMs = c.now(ctx), st = args.status || 'all';
-  // Newest first. Comments sent at the same clock time keep the order they were sent in, so the last one sent is first.
-  const sent = new Map(data.comments.map((x, i) => [x.comment_id, i]));
-  return {drafts:data.drafts.map(r => draftView(data, r, nowMs)), comments:data.comments.filter(x => st === 'all' || x.status === st).map(x => commentView(data, x)).sort((a, b) => parse(b.submitted_at) - parse(a.submitted_at) || sent.get(b.id) - sent.get(a.id))};
+  // Newest first. Comments sent at the same clock time keep the order they were sent in, so the last one sent is first; drafts
+  // saved at the same clock time the same way, the last one saved first.
+  const sent = new Map(data.comments.map((x, i) => [x.comment_id, i])), saved = new Map(data.drafts.map((r, i) => [r.draft_id, i]));
+  return {drafts:data.drafts.map(r => draftView(data, r, nowMs)).sort((a, b) => parse(b.updated_at) - parse(a.updated_at) || saved.get(b.id) - saved.get(a.id)), comments:data.comments.filter(x => st === 'all' || x.status === st).map(x => commentView(data, x)).sort((a, b) => parse(b.submitted_at) - parse(a.submitted_at) || sent.get(b.id) - sent.get(a.id))};
 }
 module.exports = {draftView, commentView, receiptView, validate, draft, submit, receipt, status, listMine};

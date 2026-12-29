@@ -179,6 +179,29 @@ test('submit: the acknowledgment gate, the receipt, a repeated submit returns th
   assert.ok(code(() => g.call(T + 'comments.submit', {id:bad.id, acknowledged:true}), 'invalid_draft').includes('characters'));
 });
 
+test('search: the words of a keyword match in any order, and spaces around an ID are ignored', () => {
+  const f = fixture(), ids = q => f.call(T + 'dockets.search', {query:q}).dockets.map(d => d.id);
+  const cadmium = ids('cadmium'); assert.ok(cadmium.length >= 1, 'a one-word search finds the cadmium docket');
+  assert.deepEqual(ids('cadmium food'), cadmium, 'two words that both appear, though not next to each other, find the same docket');
+  assert.deepEqual(ids('food cadmium'), cadmium, 'in either order');
+  assert.deepEqual(ids('  ' + TARGET + '  '), [TARGET], 'spaces around a docket ID are ignored');
+  assert.deepEqual(ids(' ETA-2026-0133-0002 '), ['ETA-2026-0133'], 'and around a document ID');
+  assert.deepEqual(ids('cadmium zzzqqq'), [], 'a word that appears nowhere finds nothing');
+});
+test('list_mine: drafts saved at the same clock time are listed last saved first, and a changed draft moves to the top', () => {
+  const f = fixture(), save = (docket, id) => f.call(T + 'comments.draft', {docket_id:docket, text:TEXT, submitter:ANON, ...(id ? {id} : {})});
+  const a = save('ETA-2026-0133'), b = save('SAMHSA-2026-0002'), c = save(TARGET);
+  const drafts = () => f.call(T + 'comments.list_mine', {}).drafts.map(r => r.id);
+  assert.deepEqual(drafts().slice(0, 3), [c.id, b.id, a.id], 'the last one saved is first');
+  save('ETA-2026-0133', a.id);
+  assert.deepEqual(drafts().slice(0, 3), [a.id, c.id, b.id], 'a draft saved again at the same clock time is first');
+});
+test('submit: two comments with the same text at one clock time get different tracking numbers', () => {
+  const f = fixture(), send = docket => {const d = f.call(T + 'comments.draft', {docket_id:docket, text:TEXT, submitter:ANON}); return f.call(T + 'comments.submit', {id:d.id, acknowledged:true});};
+  const one = send('ETA-2026-0133'), two = f.call(T + 'comments.submit', {id:f.call(T + 'comments.draft', {docket_id:'ETA-2026-0133', text:TEXT, submitter:ANON, supplemental:true}).id, acknowledged:true});
+  assert.equal(one.submitted_at, two.submitted_at); assert.match(one.tracking_number, TRACKING); assert.match(two.tracking_number, TRACKING);
+  assert.notEqual(one.tracking_number, two.tracking_number, 'same docket, text and clock time, different comment IDs');
+});
 test('events: the real extension moves the closing, a correction leaves comments unchanged, status records', () => {
   const f = fixture();
   const d = f.call(T + 'comments.draft', {docket_id:TARGET, text:TEXT, submitter:ANON});

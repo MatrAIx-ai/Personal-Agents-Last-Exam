@@ -1,7 +1,7 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-28T00:21:35.117Z",
+  "captured_at": "2026-12-29T20:48:51.937Z",
   "node": "v24.16.0",
   "browser": "Chrome/159.0.8154.113",
   "viewport": {
@@ -12,27 +12,32 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:59253"
+      "url": "http://127.0.0.1:53034"
     },
     {
       "run": "capture-sandbox-organization",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:59547"
+      "url": "http://127.0.0.1:53136"
     },
     {
       "run": "capture-sandbox-review-1227",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:59553"
+      "url": "http://127.0.0.1:53142"
+    },
+    {
+      "run": "capture-sandbox-review-1228",
+      "profile": "sandbox",
+      "url": "http://127.0.0.1:53168"
     },
     {
       "run": "capture-sandbox-marcus",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:59581"
+      "url": "http://127.0.0.1:53175"
     },
     {
       "run": "capture-sandbox-priya",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:59586"
+      "url": "http://127.0.0.1:53178"
     }
   ],
   "passed": true,
@@ -67,6 +72,10 @@
       "checks": [
         {
           "label": "Facet applied through the URL",
+          "passed": true
+        },
+        {
+          "label": "The home page's \"Dockets\" pill opens the dockets newest first (true)",
           "passed": true
         },
         {
@@ -360,7 +369,7 @@
           "passed": true
         },
         {
-          "label": "All 56 internal links resolve",
+          "label": "All 58 internal links resolve",
           "passed": true
         },
         {
@@ -1202,6 +1211,205 @@
       ]
     },
     {
+      "id": "51-form-text-kept",
+      "file": "screenshots/51-form-text-kept.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "Comment form after the typed text was taken out by the logo, \"My Comments\", a footer link, the docket title and Reload, and the form was opened again each time: the text and the identity card are there, with the notice that it is kept in this browser and not saved yet",
+      "control": "Back / Reload",
+      "checks": [
+        {
+          "label": "The text and the anonymous card are there again after the logo, \"My Comments\", a footer link and the docket title, with the notice",
+          "passed": true
+        },
+        {
+          "label": "And after Reload",
+          "passed": true
+        },
+        {
+          "label": "MCP state: nothing was saved",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "52-save-connection-lost",
+      "file": "screenshots/52-save-connection-lost.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163",
+      "workflow": "comments",
+      "state": "error",
+      "description": "Save Draft with the connection cut: \"Connection lost\", it is not known whether the save went through, the text stays in the form, press Save Draft again when the connection is back; the keyboard focus is on this answer",
+      "control": "Save Draft (offline)",
+      "checks": [
+        {
+          "label": "\"Connection lost\", with what is and is not known",
+          "passed": true
+        },
+        {
+          "label": "The text stays in the form, and the focus is on the answer",
+          "passed": true
+        },
+        {
+          "label": "\"discard it\" before this had cleared the kept text",
+          "passed": true
+        },
+        {
+          "label": "MCP state: nothing was saved",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "53-submit-answer-lost",
+      "file": "screenshots/53-submit-answer-lost.png",
+      "url": "/comment/EPA-HQ-OAR-2025-0163-10551?submitted=1",
+      "workflow": "comments",
+      "state": "result",
+      "description": "Submit Comment whose answer was lost on the way (the portal received and committed the comment; the browser never got the reply): the page reads the portal, finds the comment made from this draft and shows its receipt; one comment, no second submission",
+      "control": "Submit Comment (answer dropped)",
+      "checks": [
+        {
+          "label": "Save Draft with the connection back had saved once",
+          "passed": true
+        },
+        {
+          "label": "The answer to the submission was dropped by the browser (1 answer)",
+          "passed": true
+        },
+        {
+          "label": "The receipt page of the comment that went in is shown, with the success notice",
+          "passed": true
+        },
+        {
+          "label": "MCP state: exactly one comment on EPA-HQ-OAR-2025-0163, from the saved draft",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "54-back-to-the-place",
+      "file": "screenshots/54-back-to-the-place.png",
+      "url": "/search?status=closed&page=2",
+      "workflow": "dockets",
+      "state": "intermediate",
+      "description": "The closed dockets, page 2, after the last card was opened and Back was pressed: the list is at the place it was left (1694 px, left at 1694), and the docket page's \"Back to Search\" link carried the filter and the page",
+      "control": "Back",
+      "checks": [
+        {
+          "label": "Back returns to where the list was left (1694 px)",
+          "passed": true
+        },
+        {
+          "label": "\"Back to Search\" on the docket page kept the filter and the page",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "55-words-in-any-order",
+      "file": "screenshots/55-words-in-any-order.png",
+      "url": "/search?q=cadmium%20food",
+      "workflow": "dockets",
+      "state": "result",
+      "description": "Docket search for \"cadmium food\": the two words appear in the docket's title and summary, not next to each other, and the docket is found, as it is for \"food cadmium\" and for \"cadmium\" alone",
+      "control": "Search",
+      "checks": [
+        {
+          "label": "\"cadmium food\" and \"food cadmium\" find what \"cadmium\" finds",
+          "passed": true
+        },
+        {
+          "label": "A docket ID with spaces around it finds the docket",
+          "passed": true
+        },
+        {
+          "label": "On the documents search, \"Open for comment (10)\" lists 10 documents",
+          "passed": true
+        },
+        {
+          "label": "After the filter box is ticked the keyboard focus is on that box again",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "56-date-in-part-refused",
+      "file": "screenshots/56-date-in-part-refused.png",
+      "url": "/search?status=open",
+      "workflow": "dockets",
+      "state": "error",
+      "description": "Docket search, open dockets, after \"12\" was typed into \"Closes on or before\" and Apply dates pressed: the date is refused at the field in plain words, the filter and the results are unchanged",
+      "control": "Apply dates",
+      "checks": [
+        {
+          "label": "The message is at the field and names what is wrong",
+          "passed": true
+        },
+        {
+          "label": "The filter and the results are unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "57-second-click-ignored",
+      "file": "screenshots/57-second-click-ignored.png",
+      "url": "/commenton/FTC-2026-1783/review?draft=draft-2",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "Review page 350 ms after it opened from a click on Review Comment, with a second click at the same spot (DIV is under the pointer there): the acknowledgment is not ticked and nothing was pressed",
+      "control": "second click",
+      "checks": [
+        {
+          "label": "The acknowledgment is not ticked by the second click, and the page is still the review page",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "58-phone-long-word",
+      "file": "screenshots/58-phone-long-word.png",
+      "url": "/commenton/VA-2026-VBA-0430/review?draft=draft-3",
+      "workflow": "phone",
+      "state": "intermediate",
+      "description": "Review page at 390 px with a web address of 148 characters in the comment: the address breaks inside the box and the page is 390 px wide; a search chip with a word of 130 characters fits too, and a link to \"Portal rules\" lands with the heading 12 px from the top",
+      "control": "Phone width",
+      "checks": [
+        {
+          "label": "The review page fits 390 px (scrollWidth 390)",
+          "passed": true
+        },
+        {
+          "label": "A filter chip with a word of 130 characters fits 390 px (scrollWidth 390)",
+          "passed": true
+        },
+        {
+          "label": "/guidance#rules lands with the heading in view near the top (12 px)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "59-drafts-same-time",
+      "file": "screenshots/59-drafts-same-time.png",
+      "url": "/comments?status=draft",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "My Comments, drafts only, after two drafts were saved at one clock time and the first one was saved again: the one saved last is first",
+      "control": "comments.draft (agent)",
+      "checks": [
+        {
+          "label": "Before the second save of A: B, saved after A, is listed first",
+          "passed": true
+        },
+        {
+          "label": "After A was saved again at the same clock time: A is first",
+          "passed": true
+        }
+      ]
+    },
+    {
       "id": "49-fixture-marcus",
       "file": "screenshots/49-fixture-marcus.png",
       "url": "/",
@@ -1343,7 +1551,7 @@
         "ok": true
       },
       {
-        "href": "/search",
+        "href": "/search?sort=opened",
         "ok": true
       },
       {
@@ -1491,11 +1699,19 @@
         "ok": true
       },
       {
+        "href": "/comments?status=received,posted,returned",
+        "ok": true
+      },
+      {
         "href": "/comments?status=posted",
         "ok": true
       },
       {
         "href": "/search?status=open",
+        "ok": true
+      },
+      {
+        "href": "/search",
         "ok": true
       },
       {

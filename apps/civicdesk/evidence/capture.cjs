@@ -14,7 +14,11 @@
 // "An Organization" is not saved without the organization's name; the form's help links open in a new tab and keep the typed text,
 // the saved-draft notice goes away after a save, a document is found by its ID, comments sent at one clock time are listed last
 // sent first, text over a limit is answered in plain words, the phone home search box keeps its height, and the two further
-// fixtures load through env.load_seed. Reproduce with:
+// fixtures load through env.load_seed. After the re-review of 2026-12-28 (steps 51 to 61): the form keeps the typed text on every
+// way out and back; a save or a submission with the connection cut, and one whose answer was lost, are reported as what they are;
+// Back returns to the place a list was left; a search of several words; a part of a date refused at the field; a second click right
+// after the page changed does nothing; long words fit a phone; section links land on their section; filter counts match their
+// lists; drafts of one clock time are listed last saved first; the keyboard focus stays where the work is. Reproduce with:
 //   node apps/civicdesk/evidence/capture.cjs            (CHROME_PATH=/path/to/chrome to override detection)
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), {spawn} = require('node:child_process');
 const root = path.resolve(__dirname, '../../..'), appDir = path.resolve(__dirname, '..');
@@ -23,85 +27,13 @@ const {Client} = require(path.join(root, 'runtime/client.cjs'));
 const lib = require('../scripts/fixture-lib.cjs');
 const APP = 'civicdesk', T = APP + '.', DOCKET = 'EPA-HQ-OAR-2025-0163', SOON = 'FTC-2026-1783', CLOSED = 'OSHA-2025-0072', MINE = 'OSHA-2025-0072-0046', DOC = DOCKET + '-0001', STALE = 'APHIS-2026-0067', OTHER = 'VA-2026-VBA-0430', FORM = 'ETA-2026-0133', ELSEWHERE = 'SAMHSA-2026-0002';   // all still open on Dec 9, after the status event moved the clock
 const KEPT = 'The labor market test should keep the recruitment report requirement; without it, the wage comparison cannot be checked by the workers it is meant to protect.';
-const CHROME = process.env.CHROME_PATH || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(fs.existsSync);
 const outDir = path.join(__dirname, 'screenshots'), downloads = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-capture-dl-'));
 const sha = buf => crypto.createHash('sha256').update(buf).digest('hex');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TEXT = 'I am writing as a physical therapist in Portland, Oregon, who treats people with asthma and COPD. Please do not rescind the Super Emitter Program: third-party detection of the largest leaks is the one part of the 2024 rule that does not wait for an operator\'s own inspection schedule, and the leaks it finds are exactly the ones that reach the people I treat. If the concern is false positives, require a verification step before a notification becomes enforceable rather than removing the program.';
 const EXTENSION = require('../examples/schedule.json').find(e => e.payload.docket_id === DOCKET);   // the real extension EPA published on 2026-12-07
 
-class Browser {
-  static async launch() {
-    if (!CHROME) throw new Error('Chrome was not found; set CHROME_PATH.');
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pale-capture-profile-'));
-    const child = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', '--window-size=1280,900', 'about:blank'], {stdio:['ignore', 'ignore', 'pipe']});
-    const url = await new Promise((resolve, reject) => {let text = ''; child.stderr.on('data', b => {text += b; const m = text.match(/DevTools listening on (ws:\/\/\S+)/); if (m) resolve(m[1]);}); child.on('exit', () => reject(new Error('Chrome exited: ' + text)));});
-    const b = new Browser(); b.child = child; b.profile = profile; b.seq = 0; b.pending = new Map(); b.listeners = new Map();
-    b.ws = new WebSocket(url);
-    await new Promise((resolve, reject) => {b.ws.addEventListener('open', resolve); b.ws.addEventListener('error', reject);});
-    b.ws.addEventListener('message', e => {const m = JSON.parse(e.data); if (m.id) {const p = b.pending.get(m.id); if (p) {b.pending.delete(m.id); m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result);}} else {const l = b.listeners.get(m.sessionId); if (l) l(m.method, m.params);}});
-    return b;
-  }
-  send(method, params = {}, sessionId) {return new Promise((resolve, reject) => {const id = ++this.seq; this.pending.set(id, {resolve, reject}); this.ws.send(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}));});}
-  async page() {
-    const {targetId} = await this.send('Target.createTarget', {url:'about:blank'});
-    const {sessionId} = await this.send('Target.attachToTarget', {targetId, flatten:true});
-    const log = {errors:[], failed:[]}, urls = new Map();
-    this.listeners.set(sessionId, (method, p) => {
-      if (method === 'Runtime.exceptionThrown') log.errors.push({kind:'exception', text:(p.exceptionDetails.exception?.description || p.exceptionDetails.text || '').slice(0, 300)});
-      else if (method === 'Runtime.consoleAPICalled' && p.type === 'error') log.errors.push({kind:'console.error', text:p.args.map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300)});
-      else if (method === 'Log.entryAdded' && p.entry.level === 'error') log.errors.push({kind:'log', text:(p.entry.text || '').slice(0, 300), url:p.entry.url});
-      else if (method === 'Network.requestWillBeSent') urls.set(p.requestId, p.request.url);
-      else if (method === 'Network.loadingFailed' && !p.canceled) log.failed.push({url:urls.get(p.requestId), error:p.errorText});
-      else if (method === 'Network.responseReceived' && p.response.status >= 400) log.failed.push({url:p.response.url, status:p.response.status});
-    });
-    for (const d of ['Page', 'Runtime', 'Network', 'Log']) await this.send(d + '.enable', {}, sessionId);
-    await this.send('Emulation.setDeviceMetricsOverride', {width:1280, height:900, deviceScaleFactor:1, mobile:false}, sessionId);
-    await this.send('Browser.setDownloadBehavior', {behavior:'allow', downloadPath:downloads, eventsEnabled:true});
-    const b = this;
-    const page = {
-      log,
-      async eval(expression) {const r = await b.send('Runtime.evaluate', {expression, returnByValue:true, awaitPromise:true}, sessionId); if (r.exceptionDetails) throw new Error('Page script failed: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text)); return r.result.value;},
-      async waitFor(expression, timeout = 15000) {const until = Date.now() + timeout; while (Date.now() < until) {if (await this.eval('!!(' + expression + ')')) return; await sleep(100);} throw new Error('Timed out waiting for: ' + expression);},
-      async ready() {await sleep(80); await this.waitFor("document.querySelector('#app')?.getAttribute('aria-busy')==='false'");},
-      async goto(url) {await b.send('Page.navigate', {url}, sessionId); await this.waitFor("document.readyState==='complete'"); await this.ready();},
-      async reload() {await b.send('Page.reload', {}, sessionId); await sleep(200); await this.waitFor("document.readyState==='complete'"); await this.ready();},
-      async back() {await this.eval('history.back()'); await sleep(200); await this.ready();},
-      async forward() {await this.eval('history.forward()'); await sleep(200); await this.ready();},
-      async url() {return this.eval('location.pathname + location.search');},
-      async text(selector) {return this.eval("document.querySelector(" + JSON.stringify(selector) + ")?.textContent||''");},
-      async has(selector) {return this.eval("!!document.querySelector(" + JSON.stringify(selector) + ")");},
-      async count(selector) {return this.eval("document.querySelectorAll(" + JSON.stringify(selector) + ").length");},
-      // A control is found by CSS selector, or by the exact text of a button, link or tab; it is clicked with real mouse events at its centre.
-      async click(target) {
-        const at = await this.eval("(function(){const t=" + JSON.stringify(target) + ";let n=null;try{n=document.querySelector(t);}catch{}if(!n){const all=[...document.querySelectorAll('button,a,summary,[role=tab],[role=button],input[type=submit]')];n=all.find(x=>x.textContent.replace(/\\s+/g,' ').trim()===t)||all.find(x=>x.textContent.replace(/\\s+/g,' ').trim().includes(t));}if(!n)return null;n.scrollIntoView({block:'center',inline:'nearest'});const r=n.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()");
-        if (!at) throw new Error('No control: ' + target);
-        await b.send('Input.dispatchMouseEvent', {type:'mouseMoved', x:at.x, y:at.y}, sessionId);
-        for (const type of ['mousePressed', 'mouseReleased']) await b.send('Input.dispatchMouseEvent', {type, x:at.x, y:at.y, button:'left', clickCount:1}, sessionId);
-        await sleep(120);
-      },
-      // Typing goes through the keyboard: focus the field, clear it, insert the text, so the page's input handlers run as for a person.
-      async type(selector, value) {
-        await this.eval("(function(){const i=document.querySelector(" + JSON.stringify(selector) + ");if(!i)throw new Error('No field " + selector + "');i.focus();i.select&&i.select();})()");
-        await b.send('Input.dispatchKeyEvent', {type:'keyDown', key:'a', code:'KeyA', modifiers:4, commands:['selectAll']}, sessionId);
-        await b.send('Input.dispatchKeyEvent', {type:'keyDown', key:'Delete', code:'Delete', windowsVirtualKeyCode:46, commands:['deleteBackward']}, sessionId);
-        await this.eval("(function(){const i=document.querySelector(" + JSON.stringify(selector) + ");i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));})()");
-        if (value) await b.send('Input.insertText', {text:String(value)}, sessionId);
-        await sleep(60);
-      },
-      async select(selector, value) {await this.eval("(function(){const s=document.querySelector(" + JSON.stringify(selector) + ");s.value=" + JSON.stringify(value) + ";s.dispatchEvent(new Event('change',{bubbles:true}));})()"); await this.ready();},
-      async shot(file) {const {data} = await b.send('Page.captureScreenshot', {format:'png'}, sessionId); fs.writeFileSync(path.join(outDir, file), Buffer.from(data, 'base64')); return file;},
-      async viewport(width, height) {await b.send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor:1, mobile:false}, sessionId); await sleep(150);}
-    };
-    return page;
-  }
-  async version() {return (await this.send('Browser.getVersion')).product;}
-  async close() {
-    try {await this.send('Browser.close');} catch {}
-    const exited = new Promise(r => this.child.once('exit', r)); this.child.kill('SIGTERM'); await Promise.race([exited, sleep(3000)]);
-    try {fs.rmSync(this.profile, {recursive:true, force:true});} catch {}
-  }
-}
+const {Browser} = require('./browser.cjs');   // the Chrome driver shared with evidence/sweep.cjs
 
 async function run() {
   if (fs.existsSync(outDir)) for (const f of fs.readdirSync(outDir)) fs.unlinkSync(path.join(outDir, f));
@@ -115,7 +47,7 @@ async function run() {
     return entry;
   };
   try {
-    browser = await Browser.launch();
+    browser = await Browser.launch({downloads, shots:outDir});
     const registry = path.join(appDir, 'registry.json');
     const host = await start({app:APP, registry, run:'capture-sandbox', stateDir, profile:'sandbox'}); hosts.push(host);
     const infra = new Client(APP, 'infra', host.run, stateDir, 'capture-inspector', {registry}); clients.push(infra); await infra.initialize();
@@ -125,9 +57,11 @@ async function run() {
 
     // Workflow 1: find a docket, read it and its documents.
     await step(page, {id:'01-home', workflow:'dockets', state:'start', description:'Home: search, browse links, comment periods closing soon as a card grid (the target docket with its days left), the explore column with due counts, agencies and the member\'s activity', checks:[['The docket closing within the week leads the closing-soon grid with its days left', (await page.text('.due-card[data-id="' + SOON + '"]')).includes('7 Days')], ['Due counts computed from the App', (await page.text('.explore')).includes('Next 7 Days')]]});
-    await page.click('.hero-links a[href="/search"]'); await page.ready();
+    await page.click('.hero-links a[href^="/search?"]'); await page.ready();   // "Dockets": all dockets, newest first (re-review of 2026-12-28)
+    const pillSort = (await page.url()) === '/search?sort=opened';
+    await page.goto(host.url + '/search');   // the default order, soonest deadline first, for the step below
     await page.click('.facet input'); await page.ready();   // first facet: open for comment
-    await step(page, {id:'02-search', workflow:'dockets', state:'intermediate', description:'Docket search with the Open for comment facet: refine column (period, agency, closing dates), result cards with agency, docket ID, comment count, the deadline in the agency\'s time zone and a Comment button; soonest deadline first', control:'Dockets pill, then the Open for comment facet', checks:[['Facet applied through the URL', (await page.url()).includes('status=open')], ['Soonest deadline first; the target docket shows its Eastern deadline', (await page.eval("document.querySelector('.result')?.dataset.id")) === SOON && (await page.text('.result[data-id="' + DOCKET + '"]')).includes('EST')]]});
+    await step(page, {id:'02-search', workflow:'dockets', state:'intermediate', description:'Docket search with the Open for comment facet: refine column (period, agency, closing dates), result cards with agency, docket ID, comment count, the deadline in the agency\'s time zone and a Comment button; soonest deadline first', control:'Dockets pill, then the Open for comment facet', checks:[['Facet applied through the URL', (await page.url()).includes('status=open')], ['The home page\'s "Dockets" pill opens the dockets newest first (' + pillSort + ')', pillSort], ['Soonest deadline first; the target docket shows its Eastern deadline', (await page.eval("document.querySelector('.result')?.dataset.id")) === SOON && (await page.text('.result[data-id="' + DOCKET + '"]')).includes('EST')]]});
     await page.click('.result[data-id="' + DOCKET + '"] .result-title a'); await page.ready();
     await step(page, {id:'03-docket', workflow:'dockets', state:'intermediate', description:'Docket page: title, agency, Open for Comments control, the deadline in the agency\'s time zone (Eastern), docket ID and submission count boxes, details, summary and supplementary information', control:'Result title link', checks:[['Docket route', (await page.url()) === '/docket/' + DOCKET], ['Deadline shown in Eastern time', (await page.text('.head-actions')).includes('EST')]]});
     await page.click('Docket Documents'); await page.ready();
@@ -583,6 +517,98 @@ async function run() {
       ['Fits 390 px (scrollWidth ' + phoneHome.width + ')', phoneHome.width <= 390]]});
     await rv.viewport(1280, 900);
 
+    // 8. The re-review of 2026-12-28, on a fourth fresh run. The systematic sweep (evidence/sweep.cjs) tries all of this on every page and
+    // control; these steps record one picture of each behaviour with its MCP state.
+    const host4 = await start({app:APP, registry, run:'capture-sandbox-review-1228', stateDir, profile:'sandbox'}); hosts.push(host4);
+    const infra4 = new Client(APP, 'infra', host4.run, stateDir, 'capture-inspector-review-1228', {registry}); clients.push(infra4); await infra4.initialize();
+    const snapshot4 = async () => (await infra4.call('env.snapshot')).snapshot.data;
+    const sw = await browser.page(); await sw.goto(host4.accessUrl);
+    const typeOn = async docket => {await sw.goto(host4.url + '/commenton/' + docket); await sw.type('[data-field="text"]', TEXT); await sw.click('[data-kind="anonymous"]');};
+    const formState = () => sw.eval("JSON.stringify({text:document.querySelector('[data-field=\"text\"]')?.value ?? null, kept:!!document.querySelector('[data-kept]'), anonymous:document.querySelector('[data-kind=\"anonymous\"]')?.getAttribute('aria-pressed')})");
+    // (a) The typed text survives every way out of the form.
+    const outAndBack = async sel => {await typeOn(DOCKET); await sw.click(sel); await sw.ready(); await sw.back(); return JSON.parse(await formState());};
+    const viaLogo = await outAndBack('.brand'), viaHeader = await outAndBack('.header-nav a'), viaFooter = await outAndBack('.footer-links a[href="/guidance"]'), viaTitle = await outAndBack('.commenting-band .title-link');
+    await typeOn(DOCKET); await sw.reload(); const viaReload = JSON.parse(await formState());
+    data = await snapshot4();
+    await step(sw, {id:'51-form-text-kept', workflow:'comments', state:'intermediate', description:'Comment form after the typed text was taken out by the logo, "My Comments", a footer link, the docket title and Reload, and the form was opened again each time: the text and the identity card are there, with the notice that it is kept in this browser and not saved yet', control:'Back / Reload', checks:[
+      ['The text and the anonymous card are there again after the logo, "My Comments", a footer link and the docket title, with the notice', [viaLogo, viaHeader, viaFooter, viaTitle].every(v => v.text === TEXT && v.kept && v.anonymous === 'true')],
+      ['And after Reload', viaReload.text === TEXT && viaReload.kept],
+      ['MCP state: nothing was saved', !data.drafts.some(r => r.docket_id === DOCKET)]]});
+    await sw.click('[data-discard]'); await sw.ready(); const discarded = JSON.parse(await formState());
+    // (b) The connection cut while saving, then the connection back.
+    await typeOn(DOCKET); await sw.offline(true); await sw.click('[data-action="save"]'); await sw.waitFor("document.querySelector('[data-feedback] [role=alert]')");
+    const saveOff = {title:await sw.text('[data-feedback] h3'), text:await sw.text('[data-feedback] p'), kept:await sw.eval("document.querySelector('[data-field=\"text\"]').value"), focus:await sw.eval("!!document.activeElement.closest('[data-feedback]')")};
+    data = await snapshot4();
+    await step(sw, {id:'52-save-connection-lost', workflow:'comments', state:'error', description:'Save Draft with the connection cut: "Connection lost", it is not known whether the save went through, the text stays in the form, press Save Draft again when the connection is back; the keyboard focus is on this answer', control:'Save Draft (offline)', checks:[
+      ['"Connection lost", with what is and is not known', saveOff.title === 'Connection lost' && /not known whether this save went through/.test(saveOff.text) && /still here/.test(saveOff.text)],
+      ['The text stays in the form, and the focus is on the answer', saveOff.kept === TEXT && saveOff.focus],
+      ['"discard it" before this had cleared the kept text', discarded.text === '' && !discarded.kept],
+      ['MCP state: nothing was saved', !data.drafts.some(r => r.docket_id === DOCKET)]]});
+    await sw.offline(false); await sw.click('[data-action="save"]'); await sw.waitFor("document.querySelector('[data-feedback] .notice.ok')"); data = await snapshot4();
+    const savedOnce = data.drafts.filter(r => r.docket_id === DOCKET);
+    // (c) The answer to the submission lost on the way: the server submits, the page never hears back, reads the portal and shows the receipt.
+    await sw.click('[data-action="review"]'); await sw.ready(); await sw.waitFor("document.querySelector('[data-review]')"); await sw.click('#acknowledged');
+    const dropsBefore = sw.dropped(); await sw.dropNextAnswer(); await sw.click('[data-action="submit"]'); await sw.ready(); await sw.stopDropping(); await sleep(200);
+    data = await snapshot4(); const sent4 = data.comments.filter(c => c.docket_id === DOCKET);
+    await step(sw, {id:'53-submit-answer-lost', workflow:'comments', state:'result', description:'Submit Comment whose answer was lost on the way (the portal received and committed the comment; the browser never got the reply): the page reads the portal, finds the comment made from this draft and shows its receipt; one comment, no second submission', control:'Submit Comment (answer dropped)', checks:[
+      ['Save Draft with the connection back had saved once', savedOnce.length === 1],
+      ['The answer to the submission was dropped by the browser (' + (sw.dropped() - dropsBefore) + ' answer)', sw.dropped() - dropsBefore === 1],
+      ['The receipt page of the comment that went in is shown, with the success notice', /^\/comment\//.test(await sw.url()) && (await sw.has('[data-submitted]'))],
+      ['MCP state: exactly one comment on ' + DOCKET + ', from the saved draft', sent4.length === 1 && sent4[0].draft_id === savedOnce[0].draft_id]]});
+    // (d) Back returns to the place a list was left; "Back to Search" keeps the filter and the page.
+    await sw.goto(host4.url + '/search?status=closed&page=2'); const page2 = (await sw.count('.result')) > 0; const listUrl = page2 ? '/search?status=closed&page=2' : '/search?status=closed'; if (!page2) await sw.goto(host4.url + listUrl);
+    const lastAt = await sw.locate('.result:last-of-type .result-title a'); await sleep(100); const left = await sw.eval('window.scrollY');
+    await sw.clickAt(lastAt.x, lastAt.y); await sw.ready(); const backHref = await sw.eval("document.querySelector('.back-link')?.getAttribute('href')");
+    await sw.back(); const returned = await sw.eval('window.scrollY');
+    await step(sw, {id:'54-back-to-the-place', workflow:'dockets', state:'intermediate', description:'The closed dockets, page 2, after the last card was opened and Back was pressed: the list is at the place it was left (' + returned + ' px, left at ' + left + '), and the docket page\'s "Back to Search" link carried the filter and the page', control:'Back', checks:[
+      ['Back returns to where the list was left (' + left + ' px)', left > 400 && Math.abs(returned - left) <= 40 && (await sw.url()) === listUrl],
+      ['"Back to Search" on the docket page kept the filter and the page', backHref === listUrl]]});
+    // (e) A search of several words, in any order; a filter count against its list; the keyboard focus after a filter box is ticked.
+    const idsOf = async q => {await sw.goto(host4.url + '/search?q=' + encodeURIComponent(q)); return sw.eval("[...document.querySelectorAll('.result[data-kind=docket]')].map(x=>x.dataset.id).join()");};
+    const w1 = await idsOf('cadmium'), w2 = await idsOf('cadmium food'), w3 = await idsOf('food cadmium'), w4 = await idsOf('  ' + DOCKET + '  ');
+    await sw.goto(host4.url + '/search/document'); const openCount = Number(await sw.eval("document.querySelector('#facet-status-open').parentNode.querySelector('.n').textContent.replace(/[^\\d]/g,'')"));
+    await sw.click('#facet-status-open'); await sw.ready(); const openListed = Number((await sw.text('p.results-summary span')).match(/of ([\d,]+)/)?.[1]?.replace(/,/g, '') || 0), focusAfter = await sw.eval('document.activeElement.id');
+    await sw.goto(host4.url + '/search?q=' + encodeURIComponent('cadmium food'));
+    await step(sw, {id:'55-words-in-any-order', workflow:'dockets', state:'result', description:'Docket search for "cadmium food": the two words appear in the docket\'s title and summary, not next to each other, and the docket is found, as it is for "food cadmium" and for "cadmium" alone', control:'Search', checks:[
+      ['"cadmium food" and "food cadmium" find what "cadmium" finds', w1.length > 0 && w2 === w1 && w3 === w1],
+      ['A docket ID with spaces around it finds the docket', w4 === DOCKET],
+      ['On the documents search, "Open for comment (' + openCount + ')" lists ' + openListed + ' documents', openCount > 0 && openListed === openCount],
+      ['After the filter box is ticked the keyboard focus is on that box again', focusAfter === 'facet-status-open']]});
+    // (f) A part of a date is refused at the field; the filter and the results stay.
+    await sw.goto(host4.url + '/search?status=open'); await sw.eval("document.querySelector('#closes-before').focus()"); await sw.keys(['1', '2']); await sw.click('#apply-dates'); await sleep(200);
+    const partial = {msg:await sw.text('[data-date-error]'), hidden:await sw.eval("document.querySelector('[data-date-error]').hidden"), url:await sw.url(), results:await sw.count('.result')};
+    await sw.eval("document.querySelector('.date-row').scrollIntoView({block:'center'})"); await sleep(150);
+    await step(sw, {id:'56-date-in-part-refused', workflow:'dockets', state:'error', description:'Docket search, open dockets, after "12" was typed into "Closes on or before" and Apply dates pressed: the date is refused at the field in plain words, the filter and the results are unchanged', control:'Apply dates', checks:[
+      ['The message is at the field and names what is wrong', !partial.hidden && /not a complete date/.test(partial.msg)],
+      ['The filter and the results are unchanged', partial.url === '/search?status=open' && partial.results > 0]]});
+    // (g) A second click right after the page changed does nothing.
+    await typeOn(SOON); const reviewAt = await sw.locate('[data-action="review"]'); await sw.clickAt(reviewAt.x, reviewAt.y); await sw.ready(); await sw.waitFor("document.querySelector('[data-review]')");
+    await sleep(350); await sw.clickAt(reviewAt.x, reviewAt.y); await sleep(150);
+    const underPointer = await sw.eval("document.elementFromPoint(" + reviewAt.x + "," + reviewAt.y + ")?.tagName + ' ' + (document.elementFromPoint(" + reviewAt.x + "," + reviewAt.y + ")?.id || '')");
+    await step(sw, {id:'57-second-click-ignored', workflow:'comments', state:'intermediate', description:'Review page 350 ms after it opened from a click on Review Comment, with a second click at the same spot (' + underPointer.trim() + ' is under the pointer there): the acknowledgment is not ticked and nothing was pressed', control:'second click', checks:[
+      ['The acknowledgment is not ticked by the second click, and the page is still the review page', (await sw.eval("document.querySelector('#acknowledged').checked")) === false && (await sw.url()).includes('/review')]]});
+    // (h) Long words at phone width, and section links.
+    const longV = await host4.client.call(T + 'comments.list_mine', {});
+    const longDraft = await host4.client.call(T + 'comments.draft', {docket_id:OTHER, text:TEXT + ' See https://www.example-agency.example/dockets/rulemaking/2025/oil-and-gas/super-emitter-program/analysis-of-third-party-notifications-and-verification-steps-final.html', submitter:{kind:'anonymous', name:null, organization:null}, expected_version:longV.version, request_id:'capture-long-url'});
+    await sw.viewport(390, 844); await sw.goto(host4.url + '/commenton/' + OTHER + '/review?draft=' + longDraft.id); await sw.waitFor("document.querySelector('[data-review]')"); const reviewWidth = await sw.eval('document.documentElement.scrollWidth');
+    await sw.goto(host4.url + '/search?q=' + 'a'.repeat(130)); const chipWidth = await sw.eval('document.documentElement.scrollWidth');
+    await sw.goto(host4.url + '/guidance#rules'); const rulesTop = Math.round((await sw.rect('#rules')).top);
+    await sw.goto(host4.url + '/commenton/' + OTHER + '/review?draft=' + longDraft.id); await sw.waitFor("document.querySelector('[data-review]')"); await sw.eval("document.querySelector('[data-review]').scrollIntoView({block:'start'})"); await sleep(150);
+    await step(sw, {id:'58-phone-long-word', workflow:'phone', state:'intermediate', description:'Review page at 390 px with a web address of 148 characters in the comment: the address breaks inside the box and the page is ' + reviewWidth + ' px wide; a search chip with a word of 130 characters fits too, and a link to "Portal rules" lands with the heading ' + rulesTop + ' px from the top', control:'Phone width', checks:[
+      ['The review page fits 390 px (scrollWidth ' + reviewWidth + ')', reviewWidth <= 390], ['A filter chip with a word of 130 characters fits 390 px (scrollWidth ' + chipWidth + ')', chipWidth <= 390],
+      ['/guidance#rules lands with the heading in view near the top (' + rulesTop + ' px)', rulesTop >= 0 && rulesTop <= 120]]});
+    await sw.viewport(1280, 900);
+    // (i) Drafts saved at one clock time are listed last saved first.
+    const v4 = async () => (await host4.client.call(T + 'comments.list_mine', {})).version;
+    const dA = await host4.client.call(T + 'comments.draft', {docket_id:FORM, text:TEXT, submitter:{kind:'anonymous', name:null, organization:null}, expected_version:await v4(), request_id:'capture-order-a'});
+    const dB = await host4.client.call(T + 'comments.draft', {docket_id:ELSEWHERE, text:TEXT + ' B.', submitter:{kind:'anonymous', name:null, organization:null}, expected_version:await v4(), request_id:'capture-order-b'});
+    await sw.goto(host4.url + '/comments?status=draft'); const orderFirst = await ids(sw, 'draft');
+    await host4.client.call(T + 'comments.draft', {docket_id:FORM, id:dA.id, text:TEXT + ' A again.', submitter:{kind:'anonymous', name:null, organization:null}, expected_version:await v4(), request_id:'capture-order-a2'});
+    await sw.reload(); const orderThen = await ids(sw, 'draft'); data = await snapshot4();
+    await step(sw, {id:'59-drafts-same-time', workflow:'comments', state:'intermediate', description:'My Comments, drafts only, after two drafts were saved at one clock time and the first one was saved again: the one saved last is first', control:'comments.draft (agent)', checks:[
+      ['Before the second save of A: B, saved after A, is listed first', orderFirst.split(',')[0] === dB.id],
+      ['After A was saved again at the same clock time: A is first', orderThen.split(',')[0] === dA.id && data.drafts.find(r => r.draft_id === dA.id).updated_at === data.drafts.find(r => r.draft_id === dB.id).updated_at]]});
+
     // 7. The two further fixtures, loaded the way the README describes: env.load_seed with the arguments scripts/bundle.cjs writes.
     const profilePages = [];
     for (const [n, name] of [['49', 'marcus'], ['50', 'priya']]) {
@@ -605,7 +631,8 @@ async function run() {
 
     const report = {schema:'pale.gui-sequences.v1', app_id:APP, captured_at:new Date().toISOString(), node:process.version, browser:await browser.version(), viewport:{width:1280, height:900},
       hosts:hosts.map(h => ({run:h.run, profile:'sandbox', url:h.url})), passed:steps.every(s => s.checks.every(c => c.passed)), steps,
-      interaction:{routes:routeResults, history:{back:backOk, forward:forwardOk}, controls:{sort:sortOk, pager:pagerOk}, links:linkResults, console_errors:[...page.log.errors, ...tabB.log.errors, ...org.log.errors, ...rv.log.errors, ...profilePages.flatMap(p => p.log.errors)], failed_requests:gui},
+      interaction:{routes:routeResults, history:{back:backOk, forward:forwardOk}, controls:{sort:sortOk, pager:pagerOk}, links:linkResults, console_errors:[...page.log.errors, ...tabB.log.errors, ...org.log.errors, ...rv.log.errors, ...sw.log.errors.filter(e => !/ERR_INTERNET_DISCONNECTED|ERR_CONNECTION_ABORTED/.test(e.text)),   // steps 52 and 53 cut the connection on purpose
+         ...profilePages.flatMap(p => p.log.errors)], failed_requests:gui},
       phone:{viewport:{width:390, height:844}, routes:phoneResults}};
     fs.writeFileSync(path.join(__dirname, 'gui-sequences.json'), JSON.stringify(report, null, 2) + '\n');
     console.log((report.passed ? 'PASS: ' : 'FAIL: ') + steps.length + ' screenshots, ' + steps.reduce((s, x) => s + x.checks.length, 0) + ' checks → ' + path.relative(root, outDir));

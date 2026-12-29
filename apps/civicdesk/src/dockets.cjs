@@ -14,7 +14,9 @@ function view(data, d, nowMs) {
     documents:d.document_ids.map(id => docSummary(c.document(data, id))), ...mine(data, d)};
 }
 function search(ctx, data, args) {
-  const nowMs = c.now(ctx), q = (args.query || '').toLocaleLowerCase(), status = args.status || 'all';
+  // The keyword is a list of words: every word has to appear somewhere in the docket's ID, title, summary, agency or document IDs,
+  // in any order ("cadmium food" finds the cadmium docket whose summary says "infant food"). Spaces around the keyword are ignored.
+  const nowMs = c.now(ctx), words = (args.query || '').toLocaleLowerCase().trim().split(/\s+/).filter(Boolean), status = args.status || 'all';
   const out = data.dockets.filter(d => {
     const a = c.agency(data, d.agency_id);
     if (args.agency_id && d.agency_id !== args.agency_id) return false;
@@ -23,8 +25,9 @@ function search(ctx, data, args) {
     const closesDay = c.dayIn(d.closes_at, a.timezone);
     if (args.closing_after && closesDay < args.closing_after) return false;
     if (args.closing_before && closesDay > args.closing_before) return false;
-    // The keyword matches the docket's own ID, title, summary and agency, and the ID of any document filed under it.
-    if (q && ![d.docket_id, d.title, d.summary, a.name, a.acronym, ...d.document_ids].join(' ').toLocaleLowerCase().includes(q)) return false;
+    // The words match the docket's own ID, title, summary and agency, and the ID of any document filed under it.
+    const hay = [d.docket_id, d.title, d.summary, a.name, a.acronym, ...d.document_ids].join(' ').toLocaleLowerCase();
+    if (words.length && !words.every(w => hay.includes(w))) return false;
     return true;
   }).map(d => summary(data, d, nowMs));
   const rank = {open:0, extended:0, closed:1};

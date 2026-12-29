@@ -63,7 +63,7 @@ const read = (name, description, input, output) => ({name:PREFIX + name, descrip
 const write = (name, description, input, output) => ({name:PREFIX + name, description, read_only:false, input, output});
 
 const TOOLS = [
-  read('dockets.search', 'Search proposed rules (dockets) by keyword (words of the title, summary or agency, or a docket or document ID), agency, period status and closing date. Each result carries the agency, the comment period with its closing time in the agency\'s time zone, whether it closes soon, and the member\'s own comments and draft on it.',
+  read('dockets.search', 'Search proposed rules (dockets) by keyword (one or more words, in any order, each matching the title, summary, agency or a docket or document ID; spaces around the keyword are ignored), agency, period status and closing date. Each result carries the agency, the comment period with its closing time in the agency\'s time zone, whether it closes soon, and the member\'s own comments and draft on it.',
     obj({query:TEXT(500, 0), agency_id:ID, status:ENUM('open', 'extended', 'closed', 'all'), closing_after:DAY, closing_before:DAY}, []), obj({dockets:arr(DOCKET_SUMMARY, {maxItems:500})})),
   read('dockets.get', 'Read one docket: the rule summary and supplementary information, the comment period with its opening and closing instants in the agency\'s time zone, extensions and corrections with their dates, the supporting documents, and the member\'s comments and draft on it.',
     obj({id:ID}), obj({docket:DOCKET_VIEW})),

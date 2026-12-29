@@ -64,8 +64,9 @@ function problems(data, d, {text, submitter, supplemental}, nowMs, {except = nul
 }
 // Tracking numbers look like the platform's (three groups of lowercase letters and digits); comment IDs continue the
 // docket's own numbering (<docket>-NNNN), the next number after its documents and the submissions already counted.
-function tracking(d, text, at) {
-  const h = crypto.createHash('sha256').update(d.docket_id + '|' + text + '|' + at).digest(), A = '0123456789abcdefghijklmnopqrstuvwxyz', ch = i => A[h[i] % 36];
+// The comment's own ID is part of the hash: two comments with the same text on one docket at one clock time get different numbers.
+function tracking(d, text, at, commentId = '') {
+  const h = crypto.createHash('sha256').update(d.docket_id + '|' + text + '|' + at + (commentId ? '|' + commentId : '')).digest(), A = '0123456789abcdefghijklmnopqrstuvwxyz', ch = i => A[h[i] % 36];
   return ch(0) + ch(1) + ch(2) + '-' + ch(3) + ch(4) + ch(5) + ch(6) + '-' + ch(7) + ch(8) + ch(9) + ch(10);
 }
 function commentId(data, d) {
