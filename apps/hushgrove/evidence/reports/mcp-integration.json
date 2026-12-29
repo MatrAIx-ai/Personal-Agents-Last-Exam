@@ -1,0 +1,95 @@
+{
+  "schema": "hushgrove.mcp-integration.v1",
+  "hushgrove": "1.0.0",
+  "runtime": "1.6.0",
+  "node": "v24.11.1",
+  "checks": [
+    "The Agent sees the 26 business tools",
+    "The Agent cannot call env.load_seed",
+    "The Agent cannot call env.apply_event",
+    "The Agent cannot call env.reset",
+    "The Agent cannot call env.snapshot",
+    "The Agent cannot call env.event_status",
+    "The Agent cannot call env.validate_bundle",
+    "The Agent cannot call env.advance_time",
+    "The smoke fixture loads through Infra",
+    "A write commits with a new version and the created ID",
+    "The same request_id and arguments return the first result",
+    "The same request_id with other arguments is an idempotency conflict",
+    "An old expected_version is stale",
+    "A mismatched verification commits its attempt and reports not_matched",
+    "An App refusal returns its code and changes no version",
+    "A rejected event names its code and leaves data, version and clock unchanged",
+    "An event before the App clock is rejected",
+    "A payload outside the event schema is invalid_arguments",
+    "before submission: the seed loads",
+    "before submission: the clock is the stage's instant",
+    "before submission: no deletion request yet",
+    "before submission: reset restores the loaded baseline and clock",
+    "waiting for information: the seed loads",
+    "waiting for information: the clock is the stage's instant",
+    "waiting for information: br-07 waits for information",
+    "waiting for information: reset restores the loaded baseline and clock",
+    "complaint decided: the seed loads",
+    "complaint decided: the clock is the stage's instant",
+    "complaint decided: br-21 was directed to comply",
+    "complaint decided: reset restores the loaded baseline and clock",
+    "end of the window: the seed loads",
+    "end of the window: the clock is the stage's instant",
+    "end of the window: reset restores the loaded baseline and clock"
+  ],
+  "stages": [
+    {
+      "stage": "before submission",
+      "at": "2026-03-01T12:00:00-08:00",
+      "items": 0,
+      "counts": {},
+      "complaints": 0
+    },
+    {
+      "stage": "waiting for information",
+      "at": "2026-03-22T12:00:00-07:00",
+      "items": 38,
+      "counts": {
+        "sent": 13,
+        "no_record_found": 6,
+        "info_requested": 4,
+        "extended": 1,
+        "deleted": 10,
+        "partially_exempt": 3,
+        "withdrawn": 1
+      },
+      "complaints": 0
+    },
+    {
+      "stage": "complaint decided",
+      "at": "2026-04-21T12:00:00-07:00",
+      "items": 39,
+      "counts": {
+        "deleted": 19,
+        "no_record_found": 8,
+        "partially_exempt": 6,
+        "withdrawn": 1,
+        "declined_info": 2,
+        "sent": 2,
+        "overdue": 1
+      },
+      "complaints": 2
+    },
+    {
+      "stage": "end of the window",
+      "at": "2026-12-31T18:00:00-08:00",
+      "items": 43,
+      "counts": {
+        "deleted": 21,
+        "no_record_found": 11,
+        "partially_exempt": 6,
+        "recheck_overdue": 1,
+        "withdrawn": 1,
+        "declined_info": 2,
+        "held": 1
+      },
+      "complaints": 3
+    }
+  ]
+}

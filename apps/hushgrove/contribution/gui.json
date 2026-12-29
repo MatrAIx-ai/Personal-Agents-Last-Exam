@@ -1,0 +1,119 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "hushgrove-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "hushgrove"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "status",
+      "path": "/#/status",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "item",
+      "path": "/#/status/<item>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "verify",
+      "path": "/#/verify",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "profile",
+      "path": "/#/profile",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "brokers",
+      "path": "/#/brokers",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "broker",
+      "path": "/#/brokers/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "submit",
+      "path": "/#/submit",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "requests",
+      "path": "/#/requests",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "new-request",
+      "path": "/#/requests/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "parties",
+      "path": "/#/parties",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "complaints",
+      "path": "/#/complaints",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "new-complaint",
+      "path": "/#/complaints/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notices",
+      "path": "/#/notices",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/public/logo.svg",
+        "root": "gui/public",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/src/app.js"
+}
