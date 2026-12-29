@@ -241,7 +241,7 @@ async function startQuestShelf() {
         else msg = 'Please check the entered values and try again.';
       }
       const friendly = {
-        stale_version: 'Library changed in another session. Your entered values are kept below; review them and save again.',
+        stale_version: 'Library changed in another session. Untouched fields now show the latest values; your edits are kept below—review them and save again.',
         permission_denied: 'This action is currently read-only.',
         invalid_arguments: msg || 'Please check your inputs and try again.',
         conflict: msg || 'An open poll already exists or this ID is already in use.',
@@ -562,7 +562,9 @@ async function startQuestShelf() {
     formErrorEl.textContent = '';
     delete formErrorEl.dataset.code;
     fieldsEl.replaceChildren();
-    const readValues = buildFields(fieldsEl);
+    const built = buildFields(fieldsEl);
+    const readValues = typeof built === 'function' ? built : built.readValues;
+    const refreshFromState = typeof built === 'function' ? null : built.refreshFromState;
     let currentExpectedVersion = structuredClone(version);
     let pendingWrite = null;
 
@@ -586,7 +588,10 @@ async function startQuestShelf() {
       } catch (err) {
         if (err.code === 'stale_version') {
           try {
+            const keepY = window.scrollY;
             await loadWorkspaceState();
+            if (typeof refreshFromState === 'function') refreshFromState();
+            await renderCurrentRoute({ restoreScrollY: keepY });
             currentExpectedVersion = structuredClone(version);
             pendingWrite = null;
           } catch (_) {
@@ -1419,33 +1424,42 @@ async function startQuestShelf() {
 
   // ─── Dialogs ─────────────────────────────────────────────────────────────
   function openShelfDialog(game, existing) {
+    let cur = shelfByGameId(game.id) || existing || null;
     openModal({
       operation: TOOLS.shelfUpsert,
       title: 'Update Shelf · ' + game.title,
       submitLabel: 'Save shelf entry',
       buildFields: root => {
+        const dirty = new Set();
         const statusSel = el('select', { 'data-field': 'status', required: true }, ...Object.entries(STATUS_LABELS).map(([k, v]) => el('option', { value: k }, v)));
-        statusSel.value = existing?.status || 'playing';
+        statusSel.value = cur?.status || 'playing';
         const platSel = el('select', { 'data-field': 'owned_platforms', multiple: true, required: true });
         for (const p of game.platforms) {
           const opt = el('option', { value: p }, PLATFORM_LABELS[p] || p);
-          opt.selected = existing?.owned_platforms ? existing.owned_platforms.includes(p) : p === game.platforms[0];
+          opt.selected = cur?.owned_platforms ? cur.owned_platforms.includes(p) : p === game.platforms[0];
           platSel.append(opt);
         }
-        const hrsIn = el('input', { type: 'number', min: '0', max: '5000', step: 'any', required: true, 'data-field': 'hours_logged', value: String(existing?.hours_logged ?? 0) });
-        const ratingIn = el('input', { type: 'number', min: '0', max: '10', step: 'any', placeholder: 'Optional (0–10)', 'data-field': 'rating', value: existing?.rating ?? '' });
+        const hrsIn = el('input', { type: 'number', min: '0', max: '5000', step: 'any', required: true, 'data-field': 'hours_logged', value: String(cur?.hours_logged ?? 0) });
+        const ratingIn = el('input', { type: 'number', min: '0', max: '10', step: 'any', placeholder: 'Optional (0–10)', 'data-field': 'rating', value: cur?.rating ?? '' });
         const dropSel = el('select', { 'data-field': 'drop_reasons', multiple: true });
         for (const [k, v] of Object.entries(REASON_LABELS)) {
           const opt = el('option', { value: k }, v);
-          opt.selected = (existing?.drop_reasons || []).includes(k);
+          opt.selected = (cur?.drop_reasons || []).includes(k);
           dropSel.append(opt);
         }
         // Keep reasons the user picks before switching status to Dropped; clear them when leaving Dropped.
-        let rememberedDropReasons = new Set(existing?.drop_reasons || []);
+        let rememberedDropReasons = new Set(cur?.drop_reasons || []);
+        platSel.addEventListener('change', () => dirty.add('owned_platforms'));
+        hrsIn.addEventListener('input', () => dirty.add('hours_logged'));
+        hrsIn.addEventListener('change', () => dirty.add('hours_logged'));
+        ratingIn.addEventListener('input', () => dirty.add('rating'));
+        ratingIn.addEventListener('change', () => dirty.add('rating'));
         dropSel.addEventListener('change', () => {
+          dirty.add('drop_reasons');
           rememberedDropReasons = new Set([...dropSel.selectedOptions].map(o => o.value));
         });
         statusSel.addEventListener('change', () => {
+          dirty.add('status');
           if (statusSel.value === 'dropped') {
             for (const opt of dropSel.options) opt.selected = rememberedDropReasons.has(opt.value);
           } else {
@@ -1456,7 +1470,13 @@ async function startQuestShelf() {
         });
         const noteIn = el('textarea', { rows: '3', maxlength: '400', placeholder: 'Session note or thoughts…', 'data-field': 'note' });
         // A save adds a new play-log entry, so the note starts empty; the last note is shown for reference only.
-        const lastNote = existing?.note ? el('p', { class: 'last-note' }, el('strong', {}, 'Last note: '), existing.note) : null;
+        const lastNote = el('p', { class: 'last-note', hidden: !cur?.note });
+        const syncLastNote = noteText => {
+          lastNote.hidden = !noteText;
+          if (noteText) lastNote.replaceChildren(el('strong', {}, 'Last note: '), noteText);
+          else lastNote.replaceChildren();
+        };
+        syncLastNote(cur?.note || '');
 
         root.append(
           el('label', { class: 'field' }, el('span', {}, 'Shelf status *'), statusSel),
@@ -1464,32 +1484,52 @@ async function startQuestShelf() {
           el('label', { class: 'field' }, el('span', {}, 'Total hours logged *'), hrsIn),
           el('label', { class: 'field' }, el('span', {}, 'Rating (0–10, optional)'), ratingIn),
           el('label', { class: 'field' }, el('span', {}, 'Drop reasons (when dropped)'), dropSel),
-          ...(lastNote ? [lastNote] : []),
+          lastNote,
           el('label', { class: 'field' }, el('span', {}, 'Play log note for this session'), noteIn)
         );
-        return () => {
-          const plats = [...platSel.selectedOptions].map(o => o.value);
-          const parsedHours = Number(hrsIn.value);
-          if (hrsIn.value.trim() === '' || !Number.isFinite(parsedHours) || parsedHours < 0 || parsedHours > 5000) {
-            throw Object.assign(Error('Total hours logged must be between 0 and 5000.'), { code: 'invalid_arguments' });
-          }
-          const ratingRaw = ratingIn.value.trim();
-          const parsedRating = ratingRaw === '' ? null : Number(ratingRaw);
-          if (parsedRating !== null && (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 10)) {
-            throw Object.assign(Error('Rating must be between 0 and 10.'), { code: 'invalid_arguments' });
-          }
-          if (noteIn.value.length > 400) {
-            throw Object.assign(Error('Play log note must be 400 characters or fewer.'), { code: 'invalid_arguments' });
-          }
-          return {
-            game_id: game.id,
-            status: statusSel.value,
-            owned_platforms: plats.length ? plats : [game.platforms[0]],
-            hours_logged: parsedHours,
-            rating: parsedRating,
-            drop_reasons: [...dropSel.selectedOptions].map(o => o.value),
-            note: noteIn.value,
-          };
+        return {
+          refreshFromState: () => {
+            cur = shelfByGameId(game.id) || null;
+            if (!dirty.has('status')) statusSel.value = cur?.status || 'playing';
+            if (!dirty.has('owned_platforms')) {
+              const latestPlats = cur?.owned_platforms;
+              for (const opt of platSel.options) {
+                opt.selected = latestPlats ? latestPlats.includes(opt.value) : opt.value === game.platforms[0];
+              }
+            }
+            if (!dirty.has('hours_logged')) hrsIn.value = String(cur?.hours_logged ?? 0);
+            if (!dirty.has('rating')) ratingIn.value = cur?.rating ?? '';
+            if (!dirty.has('drop_reasons')) {
+              rememberedDropReasons = new Set(cur?.drop_reasons || []);
+              const showDrop = statusSel.value === 'dropped';
+              for (const opt of dropSel.options) opt.selected = showDrop && rememberedDropReasons.has(opt.value);
+            }
+            syncLastNote(cur?.note || '');
+          },
+          readValues: () => {
+            const plats = [...platSel.selectedOptions].map(o => o.value);
+            const parsedHours = Number(hrsIn.value);
+            if (hrsIn.value.trim() === '' || !Number.isFinite(parsedHours) || parsedHours < 0 || parsedHours > 5000) {
+              throw Object.assign(Error('Total hours logged must be between 0 and 5000.'), { code: 'invalid_arguments' });
+            }
+            const ratingRaw = ratingIn.value.trim();
+            const parsedRating = ratingRaw === '' ? null : Number(ratingRaw);
+            if (parsedRating !== null && (!Number.isFinite(parsedRating) || parsedRating < 0 || parsedRating > 10)) {
+              throw Object.assign(Error('Rating must be between 0 and 10.'), { code: 'invalid_arguments' });
+            }
+            if (noteIn.value.length > 400) {
+              throw Object.assign(Error('Play log note must be 400 characters or fewer.'), { code: 'invalid_arguments' });
+            }
+            return {
+              game_id: game.id,
+              status: statusSel.value,
+              owned_platforms: plats.length ? plats : [game.platforms[0]],
+              hours_logged: parsedHours,
+              rating: parsedRating,
+              drop_reasons: [...dropSel.selectedOptions].map(o => o.value),
+              note: noteIn.value,
+            };
+          },
         };
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
@@ -1505,6 +1545,7 @@ async function startQuestShelf() {
       title: 'Personal Preferences & Accessibility',
       submitLabel: 'Save preferences',
       buildFields: root => {
+        const dirty = new Set();
         const platSel = el('select', { 'data-field': 'preferred_platforms', multiple: true });
         for (const [k, v] of Object.entries(PLATFORM_LABELS)) {
           const opt = el('option', { value: k }, v);
@@ -1525,46 +1566,71 @@ async function startQuestShelf() {
         });
         const fontIn = el('input', { type: 'number', min: '6', max: '36', placeholder: 'e.g. 14', 'data-field': 'min_hud_font_pt', value: prefs?.min_hud_font_pt ?? '' });
 
+        platSel.addEventListener('change', () => dirty.add('preferred_platforms'));
+        avoidSel.addEventListener('change', () => dirty.add('avoid_reasons'));
+        mutedIn.addEventListener('input', () => dirty.add('muted_tags'));
+        mutedIn.addEventListener('change', () => dirty.add('muted_tags'));
+        fontIn.addEventListener('input', () => dirty.add('min_hud_font_pt'));
+        fontIn.addEventListener('change', () => dirty.add('min_hud_font_pt'));
+
         root.append(
           el('label', { class: 'field' }, el('span', {}, 'Preferred platforms'), platSel),
           el('label', { class: 'field' }, el('span', {}, 'Reasons to avoid in recommendations'), avoidSel),
           el('label', { class: 'field' }, el('span', {}, 'Muted tags'), mutedIn),
           el('label', { class: 'field' }, el('span', {}, 'Minimum readable handheld HUD font (pt)'), fontIn)
         );
-        return () => {
-          const rawSegments = mutedIn.value.split(',');
-          const tags = [];
-          const seen = new Set();
-          for (const seg of rawSegments) {
-            const trimmed = seg.trim();
-            if (!trimmed) continue;
-            const slug = normalizeTagSlug(trimmed);
-            if (!slug) {
-              throw Object.assign(Error('Muted tag “' + trimmed + '” must include letters or numbers.'), { code: 'invalid_arguments' });
+        return {
+          refreshFromState: () => {
+            if (!dirty.has('preferred_platforms')) {
+              const latestPlats = new Set(prefs?.preferred_platforms || []);
+              for (const opt of platSel.options) opt.selected = latestPlats.has(opt.value);
             }
-            if (slug.length > 60) {
-              throw Object.assign(Error('Each muted tag must be 60 characters or fewer.'), { code: 'invalid_arguments' });
+            if (!dirty.has('avoid_reasons')) {
+              const latestAvoid = new Set(prefs?.avoid_reasons || []);
+              for (const opt of avoidSel.options) opt.selected = latestAvoid.has(opt.value);
             }
-            if (!seen.has(slug)) {
-              seen.add(slug);
-              tags.push(slug);
+            if (!dirty.has('muted_tags')) {
+              mutedIn.value = (prefs?.muted_tags || []).map(humanTag).join(', ');
             }
-          }
-          if (tags.length > 40) {
-            throw Object.assign(Error('You can enter at most 40 muted tags.'), { code: 'invalid_arguments' });
-          }
-          const fontRaw = fontIn.value.trim();
-          const minHud = fontRaw === '' ? null : Number(fontRaw);
-          if (minHud !== null && (!Number.isFinite(minHud) || minHud < 6 || minHud > 36)) {
-            throw Object.assign(Error('Minimum HUD font size must be between 6 and 36 pt.'), { code: 'invalid_arguments' });
-          }
-          return {
-            preferred_platforms: [...platSel.selectedOptions].map(o => o.value),
-            avoid_reasons: [...avoidSel.selectedOptions].map(o => o.value),
-            muted_tags: tags,
-            not_interested: prefs?.not_interested || [],
-            min_hud_font_pt: minHud,
-          };
+            if (!dirty.has('min_hud_font_pt')) {
+              fontIn.value = prefs?.min_hud_font_pt ?? '';
+            }
+          },
+          readValues: () => {
+            const rawSegments = mutedIn.value.split(',');
+            const tags = [];
+            const seen = new Set();
+            for (const seg of rawSegments) {
+              const trimmed = seg.trim();
+              if (!trimmed) continue;
+              const slug = normalizeTagSlug(trimmed);
+              if (!slug) {
+                throw Object.assign(Error('Muted tag “' + trimmed + '” must include letters or numbers.'), { code: 'invalid_arguments' });
+              }
+              if (slug.length > 60) {
+                throw Object.assign(Error('Each muted tag must be 60 characters or fewer.'), { code: 'invalid_arguments' });
+              }
+              if (!seen.has(slug)) {
+                seen.add(slug);
+                tags.push(slug);
+              }
+            }
+            if (tags.length > 40) {
+              throw Object.assign(Error('You can enter at most 40 muted tags.'), { code: 'invalid_arguments' });
+            }
+            const fontRaw = fontIn.value.trim();
+            const minHud = fontRaw === '' ? null : Number(fontRaw);
+            if (minHud !== null && (!Number.isFinite(minHud) || minHud < 6 || minHud > 36)) {
+              throw Object.assign(Error('Minimum HUD font size must be between 6 and 36 pt.'), { code: 'invalid_arguments' });
+            }
+            return {
+              preferred_platforms: [...platSel.selectedOptions].map(o => o.value),
+              avoid_reasons: [...avoidSel.selectedOptions].map(o => o.value),
+              muted_tags: tags,
+              not_interested: prefs?.not_interested || [],
+              min_hud_font_pt: minHud,
+            };
+          },
         };
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
@@ -1576,15 +1642,17 @@ async function startQuestShelf() {
 
   function openPollDialog(existing) {
     const isEdit = Boolean(existing);
+    let cur = isEdit ? (polls.find(p => p.poll_id === existing.poll_id) || existing) : null;
     openModal({
       operation: isEdit ? TOOLS.pollUpdate : TOOLS.pollCreate,
-      title: isEdit ? 'Edit Poll · ' + existing.title : 'Create Game-Night Poll',
+      title: isEdit ? 'Edit Poll · ' + cur.title : 'Create Game-Night Poll',
       submitLabel: isEdit ? 'Save poll changes' : 'Create poll',
       buildFields: root => {
-        const titleIn = el('input', { type: 'text', required: true, maxlength: '160', placeholder: 'e.g. Friday Co-Op Night', 'data-field': 'title', value: existing?.title || '' });
+        const dirty = new Set();
+        const titleIn = el('input', { type: 'text', required: true, maxlength: '160', placeholder: 'e.g. Friday Co-Op Night', 'data-field': 'title', value: cur?.title || '' });
         // Every co-op game in the catalogue, with the poll's current candidates first,
         // then games the user or a friend owns, then the rest by title.
-        const chosen = new Set(existing ? existing.candidate_game_ids : []);
+        const chosen = new Set(cur ? cur.candidate_game_ids : []);
         const ownersOf = gid => {
           const names = [];
           if (shelfByGameId(gid)) names.push('You');
@@ -1616,7 +1684,10 @@ async function startQuestShelf() {
           const owners = ownersOf(g.id);
           const box = el('input', { type: 'checkbox', value: g.id });
           box.checked = chosen.has(g.id);
-          box.addEventListener('change', updateCount);
+          box.addEventListener('change', () => {
+            dirty.add('candidate_game_ids');
+            updateCount();
+          });
           candList.append(
             el('label', { class: 'check-row', 'data-title': g.title.toLowerCase() },
               box,
@@ -1633,10 +1704,16 @@ async function startQuestShelf() {
         for (const f of friends) {
           const opt = el('option', { value: f.friend_id }, f.name + ' (' + fmtPlats(f.platforms) + ')');
           // Nobody is invited by default: each invite takes a player slot in every candidate game.
-          opt.selected = existing ? existing.invited_friend_ids.includes(f.friend_id) : false;
+          opt.selected = cur ? cur.invited_friend_ids.includes(f.friend_id) : false;
           friendSel.append(opt);
         }
-        const maxMinIn = el('input', { type: 'number', min: '10', max: '480', placeholder: 'Optional (e.g. 90)', 'data-field': 'max_session_minutes', value: existing?.max_session_minutes ?? '' });
+        const maxMinIn = el('input', { type: 'number', min: '10', max: '480', placeholder: 'Optional (e.g. 90)', 'data-field': 'max_session_minutes', value: cur?.max_session_minutes ?? '' });
+
+        titleIn.addEventListener('input', () => dirty.add('title'));
+        titleIn.addEventListener('change', () => dirty.add('title'));
+        friendSel.addEventListener('change', () => dirty.add('invited_friend_ids'));
+        maxMinIn.addEventListener('input', () => dirty.add('max_session_minutes'));
+        maxMinIn.addEventListener('change', () => dirty.add('max_session_minutes'));
 
         root.append(
           el('label', { class: 'field' }, el('span', {}, 'Poll title *'), titleIn),
@@ -1644,28 +1721,50 @@ async function startQuestShelf() {
           el('label', { class: 'field' }, el('span', {}, 'Invited friends'), friendSel),
           el('label', { class: 'field' }, el('span', {}, 'Max session length (minutes, optional)'), maxMinIn)
         );
-        return () => {
-          const title = titleIn.value.trim();
-          if (!title) throw Object.assign(Error('Please enter a poll title.'), { code: 'invalid_arguments' });
-          const checked = [...candList.querySelectorAll('input:checked')].map(b => b.value);
-          // Games already in the poll keep their order; the picker lists them by title.
-          const kept = (existing?.candidate_game_ids || []).filter(id => checked.includes(id));
-          const cands = [...kept, ...checked.filter(id => !kept.includes(id))];
-          if (!cands.length) throw Object.assign(Error('Please choose at least one candidate game.'), { code: 'invalid_arguments' });
-          if (cands.length > MAX_CANDIDATES) throw Object.assign(Error('Choose up to 10 games.'), { code: 'invalid_arguments' });
-          const maxMinRaw = maxMinIn.value.trim();
-          const maxMin = maxMinRaw === '' ? null : Number(maxMinRaw);
-          if (maxMin !== null && (!Number.isFinite(maxMin) || maxMin < 10 || maxMin > 480)) {
-            throw Object.assign(Error('Max session length must be between 10 and 480 minutes.'), { code: 'invalid_arguments' });
-          }
-          const out = {
-            title,
-            candidate_game_ids: cands,
-            invited_friend_ids: [...friendSel.selectedOptions].map(o => o.value),
-            max_session_minutes: maxMin,
-          };
-          if (isEdit) out.poll_id = existing.poll_id;
-          return out;
+        return {
+          refreshFromState: () => {
+            if (!isEdit) return;
+            const latest = polls.find(p => p.poll_id === cur.poll_id);
+            if (!latest) return;
+            cur = latest;
+            formTitle.textContent = 'Edit Poll · ' + latest.title;
+            if (!dirty.has('title')) titleIn.value = latest.title || '';
+            if (!dirty.has('candidate_game_ids')) {
+              const latestCands = new Set(latest.candidate_game_ids || []);
+              for (const b of candList.querySelectorAll('input[type=checkbox]')) {
+                b.checked = latestCands.has(b.value);
+              }
+              updateCount();
+            }
+            if (!dirty.has('invited_friend_ids')) {
+              const latestFriends = new Set(latest.invited_friend_ids || []);
+              for (const opt of friendSel.options) opt.selected = latestFriends.has(opt.value);
+            }
+            if (!dirty.has('max_session_minutes')) maxMinIn.value = latest.max_session_minutes ?? '';
+          },
+          readValues: () => {
+            const title = titleIn.value.trim();
+            if (!title) throw Object.assign(Error('Please enter a poll title.'), { code: 'invalid_arguments' });
+            const checked = [...candList.querySelectorAll('input:checked')].map(b => b.value);
+            // Games already in the poll keep their order; the picker lists them by title.
+            const kept = (cur?.candidate_game_ids || []).filter(id => checked.includes(id));
+            const cands = [...kept, ...checked.filter(id => !kept.includes(id))];
+            if (!cands.length) throw Object.assign(Error('Please choose at least one candidate game.'), { code: 'invalid_arguments' });
+            if (cands.length > MAX_CANDIDATES) throw Object.assign(Error('Choose up to 10 games.'), { code: 'invalid_arguments' });
+            const maxMinRaw = maxMinIn.value.trim();
+            const maxMin = maxMinRaw === '' ? null : Number(maxMinRaw);
+            if (maxMin !== null && (!Number.isFinite(maxMin) || maxMin < 10 || maxMin > 480)) {
+              throw Object.assign(Error('Max session length must be between 10 and 480 minutes.'), { code: 'invalid_arguments' });
+            }
+            const out = {
+              title,
+              candidate_game_ids: cands,
+              invited_friend_ids: [...friendSel.selectedOptions].map(o => o.value),
+              max_session_minutes: maxMin,
+            };
+            if (isEdit) out.poll_id = cur.poll_id;
+            return out;
+          },
         };
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
@@ -1678,50 +1777,85 @@ async function startQuestShelf() {
   }
 
   function openVoteDialog(poll) {
+    let cur = polls.find(p => p.poll_id === poll.poll_id) || poll;
     openModal({
       operation: TOOLS.pollVote,
-      title: 'Cast Vote · ' + poll.title,
+      title: 'Cast Vote · ' + cur.title,
       submitLabel: 'Submit vote',
       buildFields: root => {
-        // Voting again replaces the earlier vote, so start from it. Every voter who is not a friend is the owner.
-        const mine = poll.votes.find(v => !friends.some(f => f.friend_id === v.voter_id));
+        const dirty = new Set();
+        const mineOf = p => p.votes.find(v => !friends.some(f => f.friend_id === v.voter_id));
+        const mine = mineOf(cur);
         const candSel = el('select', { 'data-field': 'selected_game_ids', multiple: true, required: true });
-        for (const gid of poll.candidate_game_ids) candSel.append(el('option', { value: gid }, gameById(gid)?.title || gid));
-        for (const opt of candSel.options) opt.selected = mine ? mine.selected_game_ids.includes(opt.value) : opt === candSel.options[0];
+        const populateCandidates = (p, keepSelected = null) => {
+          const m = mineOf(p);
+          candSel.replaceChildren();
+          for (const gid of p.candidate_game_ids) candSel.append(el('option', { value: gid }, gameById(gid)?.title || gid));
+          for (const opt of candSel.options) {
+            if (keepSelected) opt.selected = keepSelected.has(opt.value);
+            else opt.selected = m ? m.selected_game_ids.includes(opt.value) : opt === candSel.options[0];
+          }
+        };
+        populateCandidates(cur);
         const noteIn = el('input', { type: 'text', maxlength: '300', placeholder: 'Optional note for friends…', 'data-field': 'note', value: mine?.note || '' });
+        candSel.addEventListener('change', () => dirty.add('selected_game_ids'));
+        noteIn.addEventListener('input', () => dirty.add('note'));
+        noteIn.addEventListener('change', () => dirty.add('note'));
         root.append(
           el('label', { class: 'field' }, el('span', {}, 'Select candidate games *'), candSel),
           el('label', { class: 'field' }, el('span', {}, 'Note (optional)'), noteIn)
         );
-        return () => {
-          const selected = [...candSel.selectedOptions].map(o => o.value);
-          if (!selected.length) throw Object.assign(Error('Please select at least one game to vote for.'), { code: 'invalid_arguments' });
-          return {
-            poll_id: poll.poll_id,
-            selected_game_ids: selected,
-            note: noteIn.value.trim(),
-          };
+        return {
+          refreshFromState: () => {
+            const latest = polls.find(p => p.poll_id === cur.poll_id);
+            if (!latest) return;
+            cur = latest;
+            formTitle.textContent = 'Cast Vote · ' + latest.title;
+            const prevSelected = dirty.has('selected_game_ids') ? new Set([...candSel.selectedOptions].map(o => o.value)) : null;
+            populateCandidates(latest, prevSelected);
+            if (!dirty.has('note')) noteIn.value = mineOf(latest)?.note || '';
+          },
+          readValues: () => {
+            const selected = [...candSel.selectedOptions].map(o => o.value);
+            if (!selected.length) throw Object.assign(Error('Please select at least one game to vote for.'), { code: 'invalid_arguments' });
+            return {
+              poll_id: cur.poll_id,
+              selected_game_ids: selected,
+              note: noteIn.value.trim(),
+            };
+          },
         };
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.pollVote, { ...vals, expected_version: expectedVersion, request_id: requestId });
-        await refreshAll({ flash: 'Recorded your vote on ' + poll.title + '.' });
+        await refreshAll({ flash: 'Recorded your vote on ' + cur.title + '.' });
       },
     });
   }
 
   function openClosePollDialog(poll) {
+    let cur = polls.find(p => p.poll_id === poll.poll_id) || poll;
     openModal({
       operation: TOOLS.pollClose,
-      title: 'Close Poll · ' + poll.title,
+      title: 'Close Poll · ' + cur.title,
       submitLabel: 'Close poll & tally winner',
       buildFields: root => {
-        root.append(el('p', {}, 'Close “' + poll.title + '” and compute the final winner from ' + plural(poll.votes.length, 'submitted vote') + '?'));
-        return () => ({ poll_id: poll.poll_id });
+        const msgEl = el('p', {}, 'Close “' + cur.title + '” and compute the final winner from ' + plural(cur.votes.length, 'submitted vote') + '?');
+        root.append(msgEl);
+        return {
+          refreshFromState: () => {
+            const latest = polls.find(p => p.poll_id === cur.poll_id);
+            if (!latest) return;
+            cur = latest;
+            formTitle.textContent = 'Close Poll · ' + latest.title;
+            msgEl.textContent = 'Close “' + latest.title + '” and compute the final winner from ' + plural(latest.votes.length, 'submitted vote') + '?';
+          },
+          readValues: () => ({ poll_id: cur.poll_id }),
+        };
       },
       onSubmit: async (vals, expectedVersion, requestId) => {
         await call(TOOLS.pollClose, { ...vals, expected_version: expectedVersion, request_id: requestId });
-        await refreshAll({ flash: 'Closed poll ' + poll.title + '.' });
+        await refreshAll({ flash: 'Closed poll ' + cur.title + '.' });
       },
     });
   }

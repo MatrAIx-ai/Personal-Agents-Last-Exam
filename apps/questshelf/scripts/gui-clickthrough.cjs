@@ -342,6 +342,105 @@ async function defaultSeed(w) {
     check('double tap on Close poll does not confirm newly opened dialog', r3StillOpen && r3PollStillOpen, `dialog=${r3StillOpen} pollOpen=${r3PollStillOpen}`);
   }
 
+  // R4-1a: Preferences stale_version updates untouched muted_tags & preserves user's HUD font on 2nd save
+  {
+    const basePrefs = (await w.call('preferences.get')).preferences;
+    await w.go('/recommended');
+    await w.click('Preferences');
+    await w.type('min_hud_font_pt', '16');
+    const addedMuted = [...new Set([...(basePrefs.muted_tags || []), 'cozy_r4'])];
+    const extPrefRes = await w.write('preferences.update', { muted_tags: addedMuted });
+    if (extPrefRes.status !== 'committed') throw Error('external preferences.update failed: ' + JSON.stringify(extPrefRes));
+    await w.click('Save preferences');
+    const errTxt = await w.formError();
+    const mutedFieldNow = await w.ev(`document.querySelector('dialog [data-field="muted_tags"]').value`);
+    const fontFieldNow = await w.ev(`document.querySelector('dialog [data-field="min_hud_font_pt"]').value`);
+    await w.click('Save preferences');
+    const afterPrefs = (await w.call('preferences.get')).preferences;
+    check('Preferences stale_version refreshes untouched muted tags and 2nd save keeps both edits',
+      /Library changed in another session/.test(errTxt) &&
+      /cozy r4/i.test(mutedFieldNow) &&
+      fontFieldNow === '16' &&
+      !await w.dialogOpen() &&
+      afterPrefs.min_hud_font_pt === 16 &&
+      (afterPrefs.muted_tags || []).includes('cozy_r4'),
+      JSON.stringify({ errTxt, mutedFieldNow, fontFieldNow, afterPrefs }));
+  }
+
+  // R4-1b: Shelf stale_version refreshes untouched rating & page; Cancel + reopen shows new rating and preserves it on save
+  {
+    await w.go('/games/game-celeste');
+    const beforeSh = (await w.call('shelf.list')).shelves.find(s => s.game_id === 'game-celeste');
+    await w.click('Log hours / update shelf');
+    await w.type('note', 'Local note before rating change');
+    const extShRes = await w.write('shelf.upsert', {
+      game_id: 'game-celeste',
+      status: beforeSh.status,
+      owned_platforms: beforeSh.owned_platforms,
+      hours_logged: beforeSh.hours_logged,
+      rating: 9.5,
+      drop_reasons: beforeSh.drop_reasons || [],
+      note: beforeSh.note || '',
+    });
+    if (extShRes.status !== 'committed') throw Error('external shelf.upsert failed: ' + JSON.stringify(extShRes));
+    await w.click('Save shelf entry');
+    const errTxt = await w.formError();
+    const ratingInDialog = await w.ev(`document.querySelector('dialog [data-field="rating"]').value`);
+    const pageAfterRefusal = await w.text('.shelf-box');
+    await w.click('Cancel');
+    await w.click('Log hours / update shelf');
+    const ratingOnReopen = await w.ev(`document.querySelector('dialog [data-field="rating"]').value`);
+    await w.type('note', 'Saved after reopen');
+    await w.click('Save shelf entry');
+    const afterSh = (await w.call('shelf.list')).shelves.find(s => s.game_id === 'game-celeste');
+    check('Shelf stale_version refreshes page and untouched rating, and Cancel + reopen keeps new rating',
+      /Library changed in another session/.test(errTxt) &&
+      ratingInDialog === '9.5' &&
+      /9\.5\s*\/\s*10/.test(pageAfterRefusal) &&
+      ratingOnReopen === '9.5' &&
+      !await w.dialogOpen() &&
+      afterSh.rating === 9.5 &&
+      afterSh.note === 'Saved after reopen',
+      JSON.stringify({ errTxt, ratingInDialog, ratingOnReopen, afterRating: afterSh.rating, afterNote: afterSh.note }));
+  }
+
+  // R4-1c: Poll Edit stale_version refreshes untouched title & page; Cancel + reopen opens with new title
+  {
+    const openPoll = (await w.call('poll.list')).polls.find(p => p.status === 'open' && !p.voting_expired);
+    if (openPoll) {
+      await w.go('/polls/' + encodeURIComponent(openPoll.poll_id));
+      await w.click('Edit poll');
+      await w.type('max_session_minutes', '75');
+      const extPollRes = await w.write('poll.update', {
+        poll_id: openPoll.poll_id,
+        title: 'Renamed Outside Poll R4',
+        candidate_game_ids: openPoll.candidate_game_ids,
+        invited_friend_ids: openPoll.invited_friend_ids,
+        max_session_minutes: openPoll.max_session_minutes ?? null,
+      });
+      if (extPollRes.status !== 'committed') throw Error('external poll.update failed: ' + JSON.stringify(extPollRes));
+      await w.click('Save poll changes');
+      const errTxt = await w.formError();
+      const titleInDialog = await w.ev(`document.querySelector('dialog [data-field="title"]').value`);
+      const pageAfterRefusal = await w.text();
+      await w.click('Cancel');
+      await w.click('Edit poll');
+      const titleOnReopen = await w.ev(`document.querySelector('dialog [data-field="title"]').value`);
+      await w.type('max_session_minutes', '75');
+      await w.click('Save poll changes');
+      const afterPoll = (await w.call('poll.list')).polls.find(p => p.poll_id === openPoll.poll_id);
+      check('Poll Edit stale_version refreshes page and untouched title, and Cancel + reopen keeps new title',
+        /Library changed in another session/.test(errTxt) &&
+        titleInDialog === 'Renamed Outside Poll R4' &&
+        pageAfterRefusal.includes('Renamed Outside Poll R4') &&
+        titleOnReopen === 'Renamed Outside Poll R4' &&
+        !await w.dialogOpen() &&
+        afterPoll.title === 'Renamed Outside Poll R4' &&
+        afterPoll.max_session_minutes === 75,
+        JSON.stringify({ errTxt, titleInDialog, titleOnReopen, afterTitle: afterPoll.title, afterMax: afterPoll.max_session_minutes }));
+    }
+  }
+
   // R3-5: Offline navigation to a game shows connection error, never "Game not found" or "Failed to fetch".
   await w.ev(`(()=>{window.__origFetch=window.fetch;window.fetch=()=>Promise.reject(new TypeError('Failed to fetch'))})()`);
   await w.ev(`document.querySelector('a[href="/library"]')?.click()`); await sleep(200);
