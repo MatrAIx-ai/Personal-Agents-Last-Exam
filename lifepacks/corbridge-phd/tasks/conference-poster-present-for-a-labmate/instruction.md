@@ -1,0 +1,1 @@
+LEMMA is three weeks out. Can you put the conference week on my calendar, my presentations and the posters I starred in Posterloft, and get the conference whatever it still needs from me? I'm buried in chapter 4, so just handle it and keep me posted.
