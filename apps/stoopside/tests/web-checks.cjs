@@ -854,6 +854,17 @@ async function main() {
     }
     await go('/event/e-0140');
     await shot('38-narrow-event.png', 'Narrow viewport (390 px): the event page stacks its columns and has no horizontal overflow', {full: true});
+    for (const [width, height] of [[768, 1024], [390, 844]]) {
+      await page.setViewportSize({width, height});
+      await go('/');
+      const gaps = await page.evaluate(() => {
+        const hero = document.querySelector('.st-hero').getBoundingClientRect();
+        const text = document.querySelector('.st-hero-text').getBoundingClientRect();
+        return {left: text.left - hero.left, right: hero.right - text.right};
+      });
+      ok(`the Home welcome block fills the row at ${width} px (gaps ${Math.round(gaps.left)} and ${Math.round(gaps.right)})`, gaps.left < 2 && gaps.right < 2);
+    }
+    await shot('38a-narrow-home.png', 'Narrow viewport (390 px): the welcome block on Home is centred across the full width', {full: true});
     await page.setViewportSize(VIEWPORT);
 
     // Read-only profile: a second run with the scenario profile shows no write controls.
