@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "app_id": "posterloft",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:posterloft"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "posterloft.program.revise",
+    "posterloft.deadline.move",
+    "posterloft.policy.publish",
+    "posterloft.announcement.publish",
+    "posterloft.registration.update",
+    "posterloft.chairs.review"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "reviewer bridge",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One attendee account per App instance; chairs and the program office act only through Infra events.",
+    "Uploaded files are checked against their SHA-256 and declared type; only name, type, size and digest are kept. The bytes are not stored, served back or read.",
+    "A presenter cannot be changed after the presenter_change cutoff and a file cannot be added, replaced or withdrawn after its deadline; there is no late path.",
+    "Slot-change requests move poster presentations only; a talk moves only by a program revision.",
+    "A program revision moves presentations between existing sessions; it does not change a session's own time or room.",
+    "Nothing is published to Mail or Calendar. The agent carries calendar text and file bytes between Apps itself.",
+    "The pages show a drawn placeholder for each poster. No uploaded file is displayed, because the App keeps no bytes."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

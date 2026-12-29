@@ -1,0 +1,478 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:posterloft:events:1",
+  "title": "Posterloft: Infra events",
+  "description": "What a conference does on its own schedule. A Task chooses when each happens; the App decides its effect on the records that exist at that time.",
+  "type": "object",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "posterloft.program.revise"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "edition_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "expected_revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            },
+            "moves": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "presentation_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "session_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "board": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "start": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "presentation_id",
+                  "session_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 2000
+            },
+            "withdrawals": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "maxItems": 2000,
+              "uniqueItems": true
+            },
+            "note": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 400
+            }
+          },
+          "required": [
+            "edition_id",
+            "expected_revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "posterloft.deadline.move"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "edition_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "deadline": {
+              "enum": [
+                "presenter_change",
+                "slot_change",
+                "eposter",
+                "thumbnail",
+                "slides",
+                "recording"
+              ]
+            },
+            "new_time": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 400
+            }
+          },
+          "required": [
+            "edition_id",
+            "deadline",
+            "new_time",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "posterloft.policy.publish"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "edition_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "topic": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,39}$"
+            },
+            "presentation_type": {
+              "enum": [
+                "oral",
+                "main_poster",
+                "workshop_poster",
+                "consortium",
+                "all"
+              ]
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "rule": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "width_cm": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "height_cm": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "orientation": {
+                  "enum": [
+                    "portrait",
+                    "landscape"
+                  ]
+                },
+                "files": {
+                  "type": "object",
+                  "properties": {
+                    "eposter": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "thumbnail": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "slides": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "recording": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "eposter",
+                    "thumbnail",
+                    "slides",
+                    "recording"
+                  ],
+                  "additionalProperties": false
+                },
+                "virtual_files": {
+                  "type": "object",
+                  "properties": {
+                    "eposter": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "thumbnail": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "slides": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    },
+                    "recording": {
+                      "enum": [
+                        "required",
+                        "optional",
+                        "not_accepted"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "eposter",
+                    "thumbnail",
+                    "slides",
+                    "recording"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "edition_id",
+            "topic",
+            "presentation_type",
+            "version",
+            "effective_at",
+            "rule"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "posterloft.announcement.publish"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "edition_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "body": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "id",
+            "edition_id",
+            "title",
+            "body"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "posterloft.registration.update"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "edition_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "person_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "mode": {
+              "enum": [
+                "in_person",
+                "virtual",
+                "cancelled"
+              ]
+            }
+          },
+          "required": [
+            "edition_id",
+            "person_id",
+            "mode"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "posterloft.chairs.review"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "edition_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "edition_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
