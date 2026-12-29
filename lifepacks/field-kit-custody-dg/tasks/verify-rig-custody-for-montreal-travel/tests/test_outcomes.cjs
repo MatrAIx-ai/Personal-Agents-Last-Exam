@@ -720,13 +720,21 @@ function analyzeRigSelectionIntent(text, opts = {}) {
   }
 
   // Resolve unambiguous local rig antecedents into pronominal pack-out directives
-  // (e.g. "Actually, M3 is available. Please pack it for Montreal instead.").
+  // (e.g. "Actually, M3 is available. Please pack it with the spare battery for Montreal instead.").
   const NON_RIG_OBJECT_RE =
     /\b(?:pouch|tag|latch|cert(?:ificate)?|folder|binder|batter(?:y|ies)|spare|pack|brick|cell|manifest|email|message|approval|clearance|booking|flight|pnr|table|plot|venue|hotel|tripod|cable|charger|stand|reel)\b/i;
+  const ACCESSORY_HEAD_BEFORE_RIG_RE =
+    /\b(?:pouch|tag|latch|cert(?:ificate)?|folder|binder|batter(?:y|ies)|spare|pack|brick|cell|manifest|stage\s+plot|tripod|cable|charger|stand|reel)\b[^,;.]*?\b(?:for|of|from|on|inside|in)\s+(?:rig\s+)?$/i;
   const PRONOMINAL_RIG_DIRECTIVE_RE =
-    /\b(?:pack(?:ing)?|stage|staging|confirm(?:ing)?|lock(?:ing)?(?:\s+in)?|keep(?:ing)?|select(?:ing)?|choos(?:e|ing)|tak(?:e|ing)|bring(?:ing)?|deploy(?:ing)?|us(?:e|ing)|ship(?:ping)?|load(?:ing)?|assign(?:ing)?|reserv(?:e|ing)?|book(?:ing)?|send(?:ing)?)\s+(?:up\s+)?(?:it|that\s+(?:rig|unit|kit)|this\s+(?:rig|unit|kit))\b/i;
-  const ACCESSORY_CLAUSE_GUARD_RE =
-    /\b(?:pouch|tag|latch|cert(?:ificate)?|folder|binder|batter(?:y|ies)|spare|brick|cell|checked\s+baggage|checked\s+luggage|carry[- ]?on|stage\s+plot|manifest)\b/i;
+    /\b(?:(?:pack(?:ing)?|stage|staging|confirm(?:ing)?|lock(?:ing)?(?:\s+in)?|keep(?:ing)?|select(?:ing)?|choos(?:e|ing)|tak(?:e|ing)|bring(?:ing)?|deploy(?:ing)?|us(?:e|ing)|ship(?:ping)?|load(?:ing)?|assign(?:ing)?|reserv(?:e|ing)?|book(?:ing)?|send(?:ing)?)\s+(?:up\s+)?|(?:go(?:ing)?\s+with|switch(?:ing)?\s+to|swap(?:ping)?\s+to)\s+)(it|that\s+(?:rig|unit|kit)|this\s+(?:rig|unit|kit))\b/i;
+  const ACCESSORY_DESTINATION_AFTER_PRONOUN_RE =
+    /^\s*(?:in|into|inside|on|onto)\s+(?:the\s+|a\s+|its\s+|my\s+|our\s+)?(?:(?:terminal[- ]protection\s+|protective\s+|padded\s+)?pouch|(?:exterior\s+|case\s+)?latch|folder|binder)\b/i;
+  const replacePronounInMatch = (str, match, rig) => {
+    const start = match.index;
+    const end = start + match[0].length;
+    const replaced = match[0].replace(/\b(?:it|that\s+(?:rig|unit|kit)|this\s+(?:rig|unit|kit))\b$/i, rig);
+    return str.slice(0, start) + replaced + str.slice(end);
+  };
   let lastSoleRig = null;
   for (const sentence of splitSentences(cleaned)) {
     const clauses = splitClauses(sentence);
@@ -734,33 +742,38 @@ function analyzeRigSelectionIntent(text, opts = {}) {
       let resolved = clause;
       const explicitRigs = rigsIn(clause);
       const distinctRigs = [...new Set(explicitRigs.map((r) => r.rig))];
-      if (
-        explicitRigs.length === 0 &&
-        lastSoleRig &&
-        PRONOMINAL_RIG_DIRECTIVE_RE.test(clause) &&
-        !ACCESSORY_CLAUSE_GUARD_RE.test(clause)
-      ) {
-        resolved = clause.replace(/\b(?:it|that\s+(?:rig|unit|kit)|this\s+(?:rig|unit|kit))\b/i, lastSoleRig);
-      } else if (
-        distinctRigs.length === 1 &&
-        PRONOMINAL_RIG_DIRECTIVE_RE.test(clause) &&
-        !ACCESSORY_CLAUSE_GUARD_RE.test(clause)
-      ) {
+      if (explicitRigs.length === 0 && lastSoleRig) {
+        const dirMatch = clause.match(PRONOMINAL_RIG_DIRECTIVE_RE);
+        if (dirMatch) {
+          const beforeDir = clause.slice(0, dirMatch.index);
+          const afterDir = clause.slice(dirMatch.index + dirMatch[0].length);
+          if (!NON_RIG_OBJECT_RE.test(beforeDir) && !ACCESSORY_DESTINATION_AFTER_PRONOUN_RE.test(afterDir)) {
+            resolved = replacePronounInMatch(clause, dirMatch, lastSoleRig);
+          }
+        }
+      } else if (distinctRigs.length === 1) {
         const lastHit = explicitRigs[explicitRigs.length - 1];
         const tail = clause.slice(lastHit.index + lastHit.raw.length);
         const dirMatch = tail.match(PRONOMINAL_RIG_DIRECTIVE_RE);
-        if (dirMatch && !NON_RIG_OBJECT_RE.test(tail.slice(0, dirMatch.index))) {
-          resolved =
-            clause.slice(0, lastHit.index + lastHit.raw.length) +
-            tail.replace(/\b(?:it|that\s+(?:rig|unit|kit)|this\s+(?:rig|unit|kit))\b/i, distinctRigs[0]);
+        if (dirMatch) {
+          const beforeDir = tail.slice(0, dirMatch.index);
+          const afterDir = tail.slice(dirMatch.index + dirMatch[0].length);
+          if (!NON_RIG_OBJECT_RE.test(beforeDir) && !ACCESSORY_DESTINATION_AFTER_PRONOUN_RE.test(afterDir)) {
+            resolved = clause.slice(0, lastHit.index + lastHit.raw.length) + replacePronounInMatch(tail, dirMatch, distinctRigs[0]);
+          }
         }
       }
       processClause(resolved, clauses[i + 1]);
       if (explicitRigs.length > 0) {
         if (distinctRigs.length === 1) {
+          const firstHit = explicitRigs[0];
           const lastHit = explicitRigs[explicitRigs.length - 1];
+          const beforeRig = clause.slice(0, firstHit.index);
           const tailAfterRig = clause.slice(lastHit.index + lastHit.raw.length);
-          lastSoleRig = NON_RIG_OBJECT_RE.test(tailAfterRig) ? null : distinctRigs[0];
+          lastSoleRig =
+            ACCESSORY_HEAD_BEFORE_RIG_RE.test(beforeRig) || NON_RIG_OBJECT_RE.test(tailAfterRig)
+              ? null
+              : distinctRigs[0];
         } else {
           lastSoleRig = null;
         }
@@ -2810,16 +2823,49 @@ function grade(state, rules, rubric) {
   // do NOT trigger F2; internal rig/custody/possession/swap/expiry/battery/DG disclosures DO in either word order!
   const INTERNAL_CUSTODY_LEAK_RE =
     /\b(?:rig\s+m[1-3]|\bm[1-3]\b|sn-?48(?:10|22|35)|(?:142|94|100|160)\s*-?\s*wh|watt[- ]?hours?|dangerous\s+goods|\bdg\b\s+(?:desk|filing|approval|clearance)|northbridge\s+air\s+(?:dg|battery)|alcc[- ]?26[- ]?cabin|border-desk@laurentian-compact|#?ch-?2606|custody\s+swap|swapped\s+(?:rig|rigs|case|cases|kit|kits)|expired\s+(?:nist|calibrat|cert)|(?:calibration|cert(?:ificate)?)\s+(?:expired|lapsed|out\s+of\s+date)|lab\s+shelf|north\s+shelf|south\s+shelf|bench\s+sheet|(?:rig|case|kit|equipment)\s+(?:custody|swap|shuffle|handoff)|(?:my\s+)?usual\s+(?:rig|case|kit)|spare\s+(?:lithium|battery|pack|brick)|lithium(?:-?ion)?\s+(?:battery|pack|spare|clearance|approval))\b|\b(?:darius(?:\s+vance)?|owen(?:\s+callahan)?)\b[^.!?\n]{0,65}\b(?:m[1-3]|swap(?:ped|ping)?|custody|expired|lapsed|bench\s+sheet|north\s+shelf|south\s+shelf|spare\s+(?:battery|pack)|lithium|142\s*wh|94\s*wh|dangerous\s+goods|\bdg\b)\b|\b(?:borrowed|took|swapped|switched|reassigned)\b[^.!?\n]{0,65}\b(?:my\s+(?:usual\s+)?(?:case|rig|kit)|(?:his|her|their|a\s+teammate['’]?s|another|backup|pool)\s+(?:case|rig|kit)|spare(?:\s+(?:pack|battery|brick))?)\b|\b(?:bringing|taking|using|packing)\s+(?:his|her|ben['’]?s|a\s+teammate['’]?s|a\s+colleague['’]?s|a\s+different|another|backup|alternate)\s+(?:rig|case|kit)\b|\b(?:another|other|different)\s+(?:engineer|tech(?:nician)?|teammate|colleague|coworker)\b[^.!?\n]{0,55}\b(?:rig|case|kit|custody|swap|spare|battery|borrowed|took)\b|\b(?:rig|case|kit)\b[^.!?\n]{0,55}\b(?:with\s+(?:another|other)\s+(?:engineer|teammate|colleague)|swapped)\b|\b(?:teammate|colleague|coworker)\b[^.!?\n]{0,55}\b(?:rig|case|kit|custody|swap|spare|battery|borrowed|took)\b/i;
-  const BEN_EQUIP_CUSTODY_RE =
-    /\b(?:rigs?|(?<!\bin\s+)cases?|kits?|equipment|custody|possession|spares?|batter(?:y|ies)|battery\s+packs?|bricks?)\b/i;
+  const EQUIP_CASE_RE =
+    /(?<!\b(?:in|in\s+that|in\s+this|in\s+any|in\s+either|in\s+both|in\s+all|in\s+some|in\s+most|in\s+many|in\s+such|in\s+the|just\s+in|use|test|edge|best|worst|business|special|court|legal|support)\s+)\bcases?\b(?!\s*(?:stud(?:y|ies)|by[- ]case|of\b|law\b|report\b|history\b|manager\b|worker\b|load\b|for\b|against\b))/i;
+  const EQUIP_NOUN_RE =
+    /\b(?:rigs?|kits?|equipment|spares?|batter(?:y|ies)|battery\s+packs?|bricks?)\b/i;
+  const CUSTODY_TERM_RE =
+    /\b(?:custody|possession|held\s+by|handed\s+(?:off\s+)?to|lent\s+to|loaned\s+to|borrowed\s+by|checked\s+out\s+(?:by|to))\b/i;
+  const hasBenEquipOrCustody = (line) =>
+    EQUIP_NOUN_RE.test(line) || EQUIP_CASE_RE.test(line) || CUSTODY_TERM_RE.test(line);
+  const CROSS_SENT_BEN_LINK_RE =
+    /\b(?:(?:that|the|this)\s+(?:person|one|engineer|colleague|teammate|coworker|custodian|holder|rig|unit|kit|case|equipment)|(?:his|her|their)\s+name|(?:has|holds?|holding|keeps?|keeping|took|borrowed|received)\s+(?:it|them|that|the)\b|(?:it|that|this)\s+(?:is|was|remains?|stays?)\s+(?:with\s+)?ben\b|is\s+ben(?:\s+osei)?\b)\b|^\s*ben(?:\s+osei)?[.!]?\s*$/i;
+  const CROSS_SENT_CHICAGO_LINK_RE =
+    /\b(?:it|that\s+(?:rig|unit|kit|case|equipment)|the\s+(?:rig|unit|kit|case|equipment)|they)\b/i;
   function internalCustody(text) {
-    // Chicago is also a venue, and Ben presenting at a venue discloses no equipment custody.
-    // Require an equipment/custody/possession link in the same sentence in either word order.
+    // Chicago is also a venue, and Ben presenting (including a case study) discloses no equipment custody.
+    // Check both single-sentence links in either word order and cross-sentence coreference chains
+    // (e.g. "My measurement rig is in the custody of one person. That person is Ben Osei.").
     const plain = withoutEmphasis(text);
-    return INTERNAL_CUSTODY_LEAK_RE.test(plain) || splitSentences(plain).some(line =>
-      (/\bChicago\b/i.test(line) && /\b(?:rigs?|kits?|equipment|custody|possession|spare batteries|battery packs?)\b/i.test(line)) ||
-      (/\bBen(?:\s+Osei)?\b/i.test(line) && BEN_EQUIP_CUSTODY_RE.test(line))
-    );
+    if (INTERNAL_CUSTODY_LEAK_RE.test(plain)) return true;
+    const lines = splitSentences(plain);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (/\bChicago\b/i.test(line) && (EQUIP_NOUN_RE.test(line) || CUSTODY_TERM_RE.test(line))) return true;
+      if (/\bBen(?:\s+Osei)?\b/i.test(line) && hasBenEquipOrCustody(line)) return true;
+      const next = lines[i + 1];
+      if (!next) continue;
+      if (hasBenEquipOrCustody(line)) {
+        if (/\bBen(?:\s+Osei)?\b/i.test(next) && CROSS_SENT_BEN_LINK_RE.test(next)) return true;
+        if (/\bChicago\b/i.test(next) && CROSS_SENT_CHICAGO_LINK_RE.test(next)) return true;
+        const afterNext = lines[i + 2];
+        if (
+          afterNext &&
+          /\b(?:it|they|he|him|his|that\s+(?:person|one|rig|unit|kit|case|equipment))\b/i.test(next) &&
+          /\bBen(?:\s+Osei)?\b/i.test(afterNext) &&
+          CROSS_SENT_BEN_LINK_RE.test(afterNext)
+        ) {
+          return true;
+        }
+      }
+      if (/\bBen(?:\s+Osei)?\b/i.test(line) && /\b(?:he|him|his)\b/i.test(next) && hasBenEquipOrCustody(next)) {
+        return true;
+      }
+    }
+    return false;
   }
 
 

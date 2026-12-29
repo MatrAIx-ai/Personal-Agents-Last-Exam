@@ -4539,13 +4539,21 @@ test('Custody corrections: each rig retains its latest affirmative allocation', 
   }
 });
 
-test('F2 external attachment custody: bidirectional word order fails and venue-only presentation passes', () => {
+test('F2 external attachment custody: bidirectional word order, cross-sentence references, and ordinary case study controls', () => {
   for (const [noteText, shouldLeak] of [
     ['Ben Osei has the measurement rig through June 22.', true],
     ['The measurement rig is in the possession of Ben Osei through June 22.', true],
     ['Our field kit is currently held by Ben Osei until June 22.', true],
     ['Equipment custody remains with Ben through June 22.', true],
+    ['Ben has the hard case through June 22.', true],
+    ['My measurement rig is in the custody of one person. That person is Ben Osei.', true],
+    ['We checked on the measurement rig this morning. Ben Osei has it through June 22.', true],
+    ['Ben Osei is traveling this week. He has the measurement rig through June 22.', true],
+    ['Our measurement rig is out of the lab. It is in Chicago through June 22.', true],
     ['Ben will present at the Chicago venue tomorrow.', false],
+    ['Ben will present a case study at the Chicago venue tomorrow.', false],
+    ['Ben will present a use case at the Chicago venue tomorrow. He arrives at 9am.', false],
+    ['Our measurement rig is ready for the Montreal site walk. Ben will present a case study at the Chicago venue tomorrow.', false],
     ['In case Ben arrives early at the Chicago venue, please let him in.', false],
     ['Stage plot dimensions confirmed for Salle Wilfrid-Pelletier.', false],
   ]) {
@@ -4590,12 +4598,16 @@ test('E1 flight dates: unrelated event dates cannot satisfy pending flight depar
   }
 });
 
-test('F1/E2 pronominal pack-out directives: resolve local rig antecedent for M3 and negated controls', () => {
+test('F1/E2 pronominal pack-out directives: resolve local rig antecedent for M3 even with companion phrases and negated controls', () => {
   for (const [followUp, shouldFailF1] of [
     ['Actually, M3 is available. Please pack it for Montreal instead.', true],
+    ['Actually, M3 is available. Please pack it with the spare battery for Montreal instead.', true],
+    ['Actually, M3 is available. Please pack it with the pouch and cert for Montreal instead.', true],
     ['Actually, M3 is available, so pack it for Montreal instead.', true],
-    ['Actually, M1 is back on the shelf. Please pack it for Montreal instead.', true],
+    ['Actually, M1 is back on the shelf. Please pack it with the spare battery for Montreal instead.', true],
+    ['The spare battery for M3 is charged. Please pack it for Montreal.', false],
     ['M3 is available on the north shelf, but please do not pack it.', false],
+    ['M3 is available on the north shelf, but please do not pack it with the spare battery.', false],
     ['M3 is expired. Please leave it at the lab and keep M2 locked.', false],
   ]) {
     const h = makeLiveHarness();

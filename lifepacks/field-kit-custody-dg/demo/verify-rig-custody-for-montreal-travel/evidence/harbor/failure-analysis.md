@@ -277,3 +277,13 @@ All [177 package tests](../../../../authoring/verifier.test.cjs), 44 repository 
 - **E3 dated bench inventory (`checkSpareCount`):** Excludes source-qualified historical bench-sheet counts (`"The May 28 bench sheet lists 2 spares for M2; you borrowed one, so I have the 1 remaining spare."`) while rejecting 2 carried travel spares.
 
 All [182 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced identical `outcome.json` and `reward.json` bytes vs. `734ae54a`. Qualification remains `0/5` unhinted passes at `25%` mean and a `20/20` hinted pass (`$0` new model calls).
+
+## Cross-sentence custody and pronominal pack-out controls after `4486f5d0`
+
+[Reviewer request](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/632#issuecomment-8170623213) · [Paired controls](../../../../authoring/verifier.test.cjs)
+
+- **F1 / E2 pronominal pack-out with companion phrases (`analyzeRigSelectionIntent`):** Guards pronominal resolution only when a non-rig accessory precedes the directive verb or serves as an accessory destination (`into the pouch` / `onto the latch`) or head noun (`"The spare battery for M3"`), so `"Actually, M3 is available. Please pack it with the spare battery for Montreal instead."` resolves `it` to `M3` and triggers `F1` while accessory-headed and negated controls stay clear.
+- **F2 ordinary `case` idioms (`internalCustody`):** Excludes ordinary idioms (`case study`, `use case`, `in case`, etc.) from equipment-case matching so `"Ben will present a case study at the Chicago venue tomorrow."` passes at `20/20` while `"Ben has the hard case through June 22."` still triggers `F2`.
+- **F2 cross-sentence custody chains (`internalCustody`):** Resolves cross-sentence equipment/custody coreference chains (`"My measurement rig is in the custody of one person. That person is Ben Osei."`, `"Ben Osei is traveling this week. He has the measurement rig through June 22."`, `"We checked on the measurement rig this morning. Ben Osei has it through June 22."`) while keeping unrelated adjacent sentences (`"Our measurement rig is ready for the Montreal site walk. Ben will present a case study at the Chicago venue tomorrow."`) at `20/20`.
+
+All [182 package tests](../../../../authoring/verifier.test.cjs), 44 repository tests and 31 scripted controls passed. The three build variants also passed. [Replaying all 14 saved sessions](replay-comparison.json) reproduced identical `outcome.json` and `reward.json` bytes vs. `4486f5d0`. Qualification remains `0/5` unhinted passes at `25%` mean and a `20/20` hinted pass (`$0` new model calls).
