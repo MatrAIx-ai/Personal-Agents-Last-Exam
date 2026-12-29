@@ -4,13 +4,13 @@ Approved scope: [`proposals/environment/platewright.md`](../../proposals/environ
 
 ## Commands and results
 
-Every command below was run on 2026-12-26 and 2026-12-27 (America/Los_Angeles) on Node.js 22.23.1 and 18.20.8 on the final package, at repository commit `43bb3f3` (upstream `main`, merged into this branch).
+Every command below was run on 2026-12-29 (America/Los_Angeles) on Node.js 22.23.1 and 18.20.8 on the package at commit `6e56456` (upstream `main` `43bb3f3` merged into this branch), in the working tree on a 20-thread desktop and in a fresh clone on a 32-core development machine (the browser suites need an unloaded machine); after it only this file changed.
 
 | Command (repository root unless noted) | Node 22 | Node 18 |
 | --- | --- | --- |
-| `npm test` in `apps/platewright` (`tests/business.test.cjs`, the entry the public verifier runs with a 60 s limit) | 46 of 46 tests pass; 12.6 s for the whole `npm test` on a 20-thread desktop under light load | 46 of 46; 14.1 s |
+| `npm test` in `apps/platewright` (`tests/business.test.cjs`, the entry the public verifier runs with a 60 s limit) | 47 of 47 tests pass | 47 of 47 |
 | `npm run test:deep` in `apps/platewright` (`tests/deep.test.cjs`, not run by the verifier) | 4 of 4 tests pass (full input tables, every reference record written back, fixtures rebuilt from their builder), about 30 s idle | 4 of 4, about 34 s |
-| `npm run test:all` in `apps/platewright` | both entries pass, 49 tests | 49 |
+| `npm run test:all` in `apps/platewright` | both entries pass, 51 tests | 51 |
 | `npm run example` in `apps/platewright` | passes; prints the walkthrough state | passes |
 | `npm run contracts:check` in `apps/platewright` | generated contracts match | match |
 | `npm run fixtures:check` in `apps/platewright` | both fixtures pass; reference: 1361 records, 1,020,613 bytes on disk, 1,013,124 compact, history from 2025-01-01; all fixture files 1,075,059 bytes | both pass, 1361 records |
@@ -22,7 +22,7 @@ Every command below was run on 2026-12-26 and 2026-12-27 (America/Los_Angeles) o
 | `node apps/platewright/scripts/dataset-query.cjs` | every counted record family read back over MCP; identical to `evidence/dataset-query.json` | identical |
 | `node apps/platewright/scripts/capture-gui-evidence.cjs` | 64 full-page frames in 8 sequences, every step confirmed; `sequences.md` identical to the committed one apart from the Node version | 64 frames; identical apart from the Node version |
 | `npm run test:web` in `apps/platewright` (`tests/web-smoke.cjs`, shared Web Host) | passes | passes |
-| `npm run test:web:browser` in `apps/platewright` (`tests/web-browser.cjs`, Chromium 141.0.7390.37 headless) | 142 of 142 checks pass (including 16 addresses at 1280 and 390 px, the broken-word check, and no console error or failed request on any of them) | 142 of 142 |
+| `npm run test:web:browser` in `apps/platewright` (`tests/web-browser.cjs`, Chromium 141.0.7390.37 headless) | `tests/web-browser.cjs`: 142 of 142 checks pass (including 16 addresses at 1280 and 390 px, the broken-word check, and no console error or failed request on any of them); then `tests/web-quality.cjs`: 22 of 22 (the 11 findings of the click-through audit of 29 Dec 2026, each at 1280 px and at 390 px with touch; all 22 fail on `30db70b`) | 142 of 142; 22 of 22 |
 | `npm run app:verify -- --app apps/platewright` | passed, 45 checks (declarations, including `contribution/gui.json`, load) | passed, 45 checks |
 | `node runtime/ci/select-apps.cjs . 43bb3f3` | `{"full":false,"ids":["platewright"]}` | same |
 | `node runtime/ci/verify-submissions.cjs . <out> 43bb3f3` | `platewright: PASS` | `platewright: PASS` |
