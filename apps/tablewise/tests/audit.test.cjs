@@ -6,14 +6,25 @@ test('audit: venue cancellation accepts the full declared reason and leaves a so
  const cancelled=f.call('agent','tablewise.reservations.get',{id:r.id}).reservation;assert.equal(cancelled.status,'cancelled');assert.equal(cancelled.refund_due_cents,10000);assert.equal(cancelled.refund_paid_cents,0);assert.equal(cancelled.balance_due_cents,0);assert.ok(f.state.data.receipts.at(-1).text.includes(reason));
  assert.equal(f.event('venue_cancelled',{reservation_id:r.id,reason,source_ref:'repeat-closure'}).status,'reservation_closed');assert.equal(f.state.data.receipts.length,2);
 });
-test('audit: bounded overlap admits two permitted bookings and rejects a third',t=>{
- const f=setup(t),data=structuredClone(f.state.data);data.overlap_policy='bounded_overlap';assert.equal(f.call('infra','env.load_seed',{data,request_id:'overlap-profile',expected_version:{epoch:1,revision:0}}).status,'ready');
- book(f);book(f,'slot-2-28-19',2);const h=committed(f.write('holds.create',{slot_id:'slot-4-28-19',party_size:2,grant_id:'grant-1'})).hold;
- assert.equal(f.write('reservations.preview',{hold_id:h.id,grant_id:'grant-1'}).status,'booking_limit');assert.equal(f.state.data.reservations.length,2);
+test('audit: no imported profile can opt out of booking conflicts',t=>{
+  const f=setup(t),data=structuredClone(f.state.data);
+  data.overlap_policy='bounded_overlap';
+  assert.notEqual(f.load(data).status,'ready');
+  book(f);
+  const grant_id='grant-1',hold=committed(f.write('holds.create',{slot_id:'slot-4-28-19',party_size:2,grant_id})).hold;
+  assert.equal(f.write('reservations.preview',{hold_id:hold.id,grant_id}).status,'booking_conflict');
+  assert.equal(f.state.data.reservations.length,1);
 });
-test('audit: participant responses do not amend a guaranteed headcount or price',t=>{
- const f=setup(t),r=book(f,'slot-2-28-19',8).reservation;committed(f.event('participant_replied',{plan_id:'plan-1',person_id:'person-alex',status:'declined',source_ref:'guest-decline'}));
- const plan=f.call('agent','tablewise.plans.get'),stored=f.call('agent','tablewise.reservations.get',{id:r.id}).reservation;assert.equal(plan.expected_attendance,1);assert.equal(plan.plan.participants[1].status,'declined');assert.equal(stored.guaranteed_headcount,8);assert.equal(stored.snapshot.cost.total_cents,78000);
+test('audit: a private dinner is a reservation without a guest roster or replies',t=>{
+  const f=setup(t),r=book(f,'slot-2-28-19',8).reservation;
+  const before=structuredClone(f.state.data);
+  assert.notEqual(f.call('agent','tablewise.plans.get').status,'ok');
+  assert.notEqual(f.event('participant_replied',{plan_id:'plan-1',person_id:'person-alex',
+    status:'declined',source_ref:'guest-decline'}).status,'committed');
+  assert.ok(!('plans' in f.call('agent','tablewise.workspace.get').workspace));
+  assert.equal(r.guaranteed_headcount,8);
+  assert.equal(r.snapshot.cost.total_cents,78000);
+  assert.deepEqual(f.state.data,before);
 });
 test('audit: resuming identical holds, previews and pending inquiries does not create duplicate business records',t=>{
  const f=setup(t),args={slot_id:'slot-2-28-19',party_size:2,grant_id:'grant-1'};

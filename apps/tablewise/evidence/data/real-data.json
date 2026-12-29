@@ -1,0 +1,336 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "tablewise",
+  "product": "OpenTable",
+  "timezone": "America/Los_Angeles",
+  "seed_files": [
+    "fixtures/evaluation.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "public": true,
+      "id_field": "id",
+      "identifying_fields": [],
+      "kind": "venues",
+      "path": "venues",
+      "date_field": null,
+      "catalogue": true,
+      "filters": [
+        "cuisine",
+        "neighborhood"
+      ],
+      "distribution_fields": [
+        "cuisine",
+        "neighborhood"
+      ],
+      "public_fields": [
+        "name",
+        "listing.name",
+        "listing.address",
+        "listing.phone",
+        "listing.website",
+        "listing.url",
+        "listing.photo_url"
+      ],
+      "text_fields": [
+        "description",
+        "listing.details.parking",
+        "listing.reviews[].text"
+      ],
+      "text_policy": "rewritten",
+      "picture_fields": [
+        "listing.photo_url"
+      ]
+    },
+    {
+      "public": true,
+      "id_field": "id",
+      "identifying_fields": [],
+      "kind": "slots",
+      "path": "slots",
+      "date_field": "starts_at",
+      "time_sensitive": true
+    },
+    {
+      "kind": "grants",
+      "path": "grants",
+      "public": false,
+      "id_field": "id",
+      "date_field": "expires_at",
+      "reason": "Local authorization limits",
+      "people": "invented"
+    },
+    {
+      "kind": "holds",
+      "path": "holds",
+      "public": false,
+      "id_field": "id",
+      "date_field": null,
+      "reason": "Diner's temporary seat claims",
+      "people": "invented"
+    },
+    {
+      "kind": "previews",
+      "path": "previews",
+      "public": false,
+      "id_field": "id",
+      "date_field": null,
+      "reason": "Diner's booking estimates",
+      "people": "invented"
+    },
+    {
+      "kind": "reservations",
+      "path": "reservations",
+      "public": false,
+      "id_field": "id",
+      "date_field": "confirmed_at",
+      "reason": "Diner's bookings and nested changes",
+      "people": "invented"
+    },
+    {
+      "kind": "receipts",
+      "path": "receipts",
+      "public": false,
+      "id_field": "id",
+      "date_field": "at",
+      "reason": "Generated receipts for those bookings",
+      "people": "invented"
+    },
+    {
+      "kind": "inquiries",
+      "path": "inquiries",
+      "public": false,
+      "id_field": "id",
+      "date_field": null,
+      "reason": "Private event requests",
+      "people": "invented"
+    },
+    {
+      "kind": "quotes",
+      "path": "quotes",
+      "public": false,
+      "id_field": "id",
+      "date_field": null,
+      "reason": "Individual event proposals",
+      "people": "invented"
+    },
+    {
+      "kind": "refunds",
+      "path": "refunds",
+      "public": false,
+      "id_field": "id",
+      "date_field": "at",
+      "reason": "Diner's repayment events",
+      "people": "invented"
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "public": false,
+      "id_field": "id",
+      "date_field": null,
+      "reason": "Diner's outbound messages",
+      "people": "invented"
+    },
+    {
+      "kind": "history",
+      "path": "history",
+      "public": false,
+      "id_field": "id",
+      "date_field": "date",
+      "reason": "Diner's past visits",
+      "people": "invented"
+    }
+  ],
+  "selection": "Retain all 236 distinct Los Angeles listings in the archive. Keep the 55 profiles with published addresses and restaurant links first. The 181 remaining cards have names, cuisines and neighborhoods but no verified street address or profile URL. Preserve unknown values. Match the December 8 search by exact business name, cuisine and neighborhood. Keep different locations of a chain separate.",
+  "product_domains": [
+    "opentable.com",
+    "otstatic.com"
+  ],
+  "product_counts": [
+    {
+      "kind": "venues",
+      "query": "Los Angeles, 2026-12-08, 19:00, party of two (viewport)",
+      "count": 667,
+      "captured": "2026-12-08",
+      "evidence": "evidence/layout/shots/reference-search.jpg"
+    },
+    {
+      "kind": "slots",
+      "query": "Los Angeles, 2026-12-08, 19:00, party of two (visible buttons on first 50 cards)",
+      "count": 234,
+      "captured": "2026-12-09T00:12:52Z"
+    }
+  ],
+  "pictures": {
+    "licence": "Wikimedia Commons GUI images use CC BY 2.0, CC BY 4.0, CC BY-SA 4.0, CC0 or public domain. See scripts/photos.json.",
+    "policy": "OpenTable photos remain external links. Only independently licensed images of the same branch appear locally."
+  },
+  "clocks": {
+    "fixtures/evaluation.json": "2027-01-01T00:00:00-08:00"
+  },
+  "note": "Labels refer to the evaluation seed. See record-kinds.md for the earlier default clock and the distinction between negative results and selectable times. Review texts are editorial summaries. Reviewer identities are omitted.",
+  "local_collection": [
+    {
+      "kind": "venues",
+      "records": 236,
+      "pages": 64,
+      "raw_files": 64,
+      "raw_bytes": 2664100,
+      "raw_list_sha256": "97cb4a350d3f617d4eca9bd51c74c4442bd50278afbc8d675fcd599de4835e08",
+      "by_source": {
+        "opentable": 211,
+        "opentable-search": 25
+      },
+      "by_month": {
+        "2026-12": 236
+      },
+      "dates": [
+        "2026-12-09",
+        "2026-12-17"
+      ]
+    },
+    {
+      "kind": "slots",
+      "records": 258,
+      "pages": 2,
+      "raw_files": 2,
+      "raw_bytes": 1823022,
+      "raw_list_sha256": "5951ff5d3af410ffe5117ae3f279f294da26768bbe70277c9da8adc047af2c14",
+      "by_source": {
+        "opentable": 24,
+        "opentable-search": 234
+      },
+      "by_month": {
+        "2026-12": 258
+      },
+      "dates": [
+        "2026-12-09",
+        "2026-12-17"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-28",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "local_distributions": {
+    "venues": {
+      "cuisine": {
+        "African": 1,
+        "American": 23,
+        "Argentinean": 2,
+        "Asian": 4,
+        "Bar / Lounge / Bottle Service": 1,
+        "Brazilian": 1,
+        "Brazilian Steakhouse": 2,
+        "Breakfast": 3,
+        "Café": 1,
+        "Californian": 21,
+        "Central African": 1,
+        "Chinese": 2,
+        "Cocktail Bar": 1,
+        "Contemporary American": 10,
+        "Contemporary Asian": 2,
+        "Contemporary French": 1,
+        "Contemporary Korean": 1,
+        "Contemporary Mexican": 1,
+        "European": 1,
+        "French": 6,
+        "French / Japanese": 2,
+        "French American": 1,
+        "Indian": 3,
+        "Indonesian": 1,
+        "International": 1,
+        "Italian": 42,
+        "Izakaya": 1,
+        "Japanese": 17,
+        "Korean": 2,
+        "Latin American": 1,
+        "Lounge": 2,
+        "Mediterranean": 10,
+        "Mexican": 15,
+        "Middle Eastern": 3,
+        "Modern European": 1,
+        "Moroccan": 1,
+        "Oyster Bar": 1,
+        "Persian": 3,
+        "Peruvian": 1,
+        "Pizzeria": 3,
+        "Polish": 1,
+        "Prime Rib": 1,
+        "Seafood": 4,
+        "Soul food": 1,
+        "Southeast Asian": 1,
+        "Spanish": 4,
+        "Sports Bar": 2,
+        "Steak": 1,
+        "Steakhouse": 12,
+        "Sushi": 6,
+        "Tapas / Small Plates": 1,
+        "Thai": 3,
+        "Unspecified": 1,
+        "Wine Bar": 2
+      },
+      "neighborhood": {
+        "Alhambra": 1,
+        "Artesia": 1,
+        "Arts District": 5,
+        "Atwater Village": 1,
+        "Beverly / Fairfax / La Brea / Third St.": 6,
+        "Beverly Hills": 12,
+        "Brentwood": 4,
+        "Burbank": 3,
+        "Calabasas": 1,
+        "Central Los Angeles": 6,
+        "Century City": 7,
+        "Culver City": 7,
+        "Downtown": 50,
+        "Eagle Rock": 1,
+        "East Hollywood": 4,
+        "Echo Park": 3,
+        "El Segundo": 1,
+        "Encino": 1,
+        "Flower District": 1,
+        "Glassell Park": 1,
+        "Glendale": 5,
+        "Hermosa Beach": 2,
+        "Hollywood": 32,
+        "Hollywood Hills": 1,
+        "Koreatown": 8,
+        "Long Beach": 2,
+        "Malibu": 1,
+        "Manhattan Beach": 2,
+        "Mid-City": 3,
+        "Montrose": 1,
+        "Northeast Los Angeles": 1,
+        "Pasadena": 2,
+        "Santa Monica": 5,
+        "Sawtelle": 2,
+        "Sherman Oaks": 4,
+        "Silver Lake": 6,
+        "South Los Angeles": 4,
+        "Studio City": 4,
+        "Toluca Lake": 1,
+        "Venice": 2,
+        "View Park": 1,
+        "West Covina": 1,
+        "West Hollywood": 19,
+        "West Los Angeles": 6,
+        "Westlake": 1,
+        "Westwood": 2,
+        "Whittier": 1,
+        "Woodland Hills": 1
+      },
+      "band": {
+        "2": 14,
+        "3": 52,
+        "4": 14,
+        "unknown": 156
+      }
+    }
+  }
+}

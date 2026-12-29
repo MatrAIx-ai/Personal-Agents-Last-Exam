@@ -335,7 +335,7 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 500
+          "maxItems": 1800
         },
         "duplicate": {
           "type": "boolean"
@@ -350,121 +350,6 @@
       "additionalProperties": false
     },
     "read_only": true
-  },
-  {
-    "name": "tablewise.plans.get",
-    "description": "Read outing participants and expected attendance.",
-    "scope": "tablewise.plans.get",
-    "resource_target": "current account",
-    "inputSchema": {
-      "type": "object",
-      "properties": {},
-      "required": [],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "app_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "version": {
-          "$ref": "schemas/seed.schema.json#/$defs/version"
-        },
-        "plan": {
-          "$ref": "schemas/seed.schema.json#/$defs/plan"
-        },
-        "expected_attendance": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9000000000000
-        },
-        "duplicate": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "plan",
-        "expected_attendance"
-      ],
-      "additionalProperties": false
-    },
-    "read_only": true
-  },
-  {
-    "name": "tablewise.plans.update",
-    "description": "Edit outing name and intended party size; responses need trusted events.",
-    "scope": "tablewise.plans.update",
-    "resource_target": "current account",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "party_size": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "expected_version": {
-          "$ref": "schemas/seed.schema.json#/$defs/version"
-        }
-      },
-      "required": [
-        "request_id",
-        "expected_version"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "app_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "version": {
-          "$ref": "schemas/seed.schema.json#/$defs/version"
-        },
-        "plan": {
-          "$ref": "schemas/seed.schema.json#/$defs/plan"
-        },
-        "duplicate": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "plan"
-      ],
-      "additionalProperties": false
-    },
-    "read_only": false
   },
   {
     "name": "tablewise.holds.create",
@@ -603,7 +488,7 @@
   },
   {
     "name": "tablewise.reservations.preview",
-    "description": "Freeze exact booking price, terms and cancellation cutoff. For private rooms choose a menu, card label, contact email and balance method.",
+    "description": "Freeze exact booking price, terms and cancellation cutoff. For private rooms choose a menu, card label, contact email and balance method. Include optional occasion and special_request at review. An experience or offer on the chosen slot applies automatically. Review the prepayment and cancellation terms before confirming.",
     "scope": "tablewise.reservations.preview",
     "resource_target": "current account",
     "inputSchema": {
@@ -653,36 +538,15 @@
           "type": "string",
           "maxLength": 5000
         },
-        "quiet_space": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "room_id": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 200
-                },
-                "starts_at": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "ends_at": {
-                  "type": "string",
-                  "format": "date-time"
-                }
-              },
-              "required": [
-                "room_id",
-                "starts_at",
-                "ends_at"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "occasion": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "special_request": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
         }
       },
       "required": [
@@ -846,7 +710,7 @@
   },
   {
     "name": "tablewise.reservations.change_preview",
-    "description": "Preview a new slot/headcount without changing the original.",
+    "description": "Preview a new slot/headcount without changing the original. Include optional occasion and special_request at review. An experience or offer on the chosen slot applies automatically. Review the prepayment and cancellation terms before confirming.",
     "scope": "tablewise.reservations.change_preview",
     "resource_target": "current account",
     "inputSchema": {
@@ -895,36 +759,15 @@
           "type": "string",
           "maxLength": 5000
         },
-        "quiet_space": {
-          "anyOf": [
-            {
-              "type": "object",
-              "properties": {
-                "room_id": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 200
-                },
-                "starts_at": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "ends_at": {
-                  "type": "string",
-                  "format": "date-time"
-                }
-              },
-              "required": [
-                "room_id",
-                "starts_at",
-                "ends_at"
-              ],
-              "additionalProperties": false
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "occasion": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100
+        },
+        "special_request": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
         }
       },
       "required": [
@@ -1172,7 +1015,7 @@
   },
   {
     "name": "tablewise.inquiries.create",
-    "description": "Request group/private dining; no booking or dietary promise is created.",
+    "description": "Request group/private dining; no booking or dietary promise is created. To supply contact details include first_name, last_name, contact_email and phone together. Company and room_name are optional.",
     "scope": "tablewise.inquiries.create",
     "resource_target": "current account",
     "inputSchema": {
@@ -1211,6 +1054,36 @@
           "type": "boolean"
         },
         "occasion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "first_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "last_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "contact_email": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "room_name": {
           "type": "string",
           "minLength": 1,
           "maxLength": 200
@@ -1584,5 +1457,823 @@
       "additionalProperties": false
     },
     "read_only": true
+  },
+  {
+    "name": "tablewise.diner.get",
+    "description": "Read this diner's profile, visits, saved places, preferences, reviews, alerts, rewards, masked cards and local gift orders.",
+    "scope": "tablewise.diner.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "diner": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "diner"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true
+  },
+  {
+    "name": "tablewise.diner.profile",
+    "description": "Update the diner profile without changing the account owner or an existing booking.",
+    "scope": "tablewise.diner.profile",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "email": {
+          "type": "string",
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dietary": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "phone",
+        "location",
+        "dietary",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "diner": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "diner"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
+    "name": "tablewise.diner.preferences",
+    "description": "Update inbox and reminder preferences for this account.",
+    "scope": "tablewise.diner.preferences",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "availability": {
+          "type": "boolean"
+        },
+        "reminders": {
+          "type": "boolean"
+        },
+        "review_requests": {
+          "type": "boolean"
+        },
+        "restaurant_news": {
+          "type": "boolean"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "availability",
+        "reminders",
+        "review_requests",
+        "restaurant_news",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "diner": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "diner"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
+    "name": "tablewise.diner.save",
+    "description": "Save or unsave one restaurant.",
+    "scope": "tablewise.diner.save",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "venue_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "saved": {
+          "type": "boolean"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "venue_id",
+        "saved",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "diner": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "diner"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
+    "name": "tablewise.diner.review",
+    "description": "Publish or edit a review of one completed visit. Use the visit ID from diner.get.",
+    "scope": "tablewise.diner.review",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "rating": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "food": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "service": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "ambience": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "recommend": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "id",
+        "rating",
+        "food",
+        "service",
+        "ambience",
+        "value",
+        "recommend",
+        "text",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "review": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner_review"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "review"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
+    "name": "tablewise.diner.notify",
+    "description": "Watch for an available table on a local date within the selected minutes either side of the time.",
+    "scope": "tablewise.diner.notify",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "venue_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "party_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+        },
+        "window_minutes": {
+          "enum": [
+            0,
+            30,
+            60,
+            120
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "venue_id",
+        "date",
+        "party_size",
+        "time",
+        "window_minutes",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "alert": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner_alert"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "alert"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
+    "name": "tablewise.diner.unsubscribe",
+    "description": "Stop one availability alert.",
+    "scope": "tablewise.diner.unsubscribe",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "diner": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "diner"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
+    "name": "tablewise.diner.payment",
+    "description": "Add, prefer or remove a masked sandbox payment method by ID. Card numbers are never accepted.",
+    "scope": "tablewise.diner.payment",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "add",
+            "prefer",
+            "remove"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "action",
+        "id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "diner": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "diner"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
+    "name": "tablewise.diner.redeem",
+    "description": "Exchange available points for a specific local reward after reviewing its value.",
+    "scope": "tablewise.diner.redeem",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "dining",
+            "experience",
+            "gift"
+          ]
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "amount_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "kind",
+        "points",
+        "amount_cents",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "reward": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner_reward"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reward"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
+    "name": "tablewise.diner.gift_preview",
+    "description": "Review an exact simulated gift card order for five minutes. No charge or delivery.",
+    "scope": "tablewise.diner.gift_preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recipient": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "email": {
+          "type": "string",
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+          "maxLength": 200
+        },
+        "message": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "amount_cents": {
+          "enum": [
+            2500,
+            5000,
+            7500,
+            10000,
+            15000,
+            20000
+          ]
+        },
+        "card_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "recipient",
+        "email",
+        "message",
+        "amount_cents",
+        "card_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "gift": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner_gift"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "gift"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
+    "name": "tablewise.diner.gift_order",
+    "description": "Place the reviewed local gift order. Only a trusted provider event can issue it.",
+    "scope": "tablewise.diner.gift_order",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "gift": {
+          "$ref": "schemas/seed.schema.json#/$defs/diner_gift"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "gift"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
   }
 ]

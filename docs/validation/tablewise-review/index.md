@@ -1,4 +1,4 @@
-> [December follow-up and revised evidence](revision/README.md) · [Open the comparison gallery](revision/index.html). The original submission record follows.
+> [Current Tablewise progress, screenshots and validation](progress/README.md) · [December follow-up and revised evidence](revision/README.md) · [Open the comparison gallery](revision/index.html). The original submission record follows.
 
 # Tablewise review evidence
 

@@ -30,8 +30,7 @@ function countHistory(workspace, cutoff) {
     byMonth[day.slice(0,7)][group]++;
     dates.add(day);
   }
-  const plans = new Map(workspace.plans.filter(plan=>plan.status==='historical').map(plan=>[plan.id,plan]));
-  const archive = workspace.reservations.filter(item=>plans.has(item.plan_id));
+  const archive = workspace.reservations.filter(item=>item.id.startsWith('archive-'));
   const ids = new Set(archive.map(item=>item.id));
   const parties = new Set(), totals = new Set(), titles = new Set();
   for (const item of archive) {
@@ -59,7 +58,7 @@ function countHistory(workspace, cutoff) {
     assert.equal(receipts.filter(receipt=>receipt.kind==='refund_paid').length,refunds.length);
     parties.add(guaranteed_headcount);
     totals.add(snapshot.cost.total_cents);
-    titles.add(plans.get(item.plan_id).name);
+    titles.add(snapshot.occasion);
   }
   for (const receipt of workspace.receipts.filter(item=>ids.has(item.reservation_id))) {
     assert.equal(sha256(receipt.text),receipt.sha256);
@@ -85,37 +84,38 @@ function slice(data,cutoff) {
       .every(row=>row.reservation_id!==r.id||before(row.at)));
   const kept=new Set(data.reservations.map(r=>r.id));
   for(const key of ['receipts','refunds','notices']) data[key]=data[key].filter(row=>kept.has(row.reservation_id));
-  data.plans=data.plans.filter(plan=>before(plan.created_at)&&(plan.status==='active'||data.reservations.some(row=>row.plan_id===plan.id)));
   data.slots=data.slots.filter(slot=>!all.some(r=>r.snapshot.slot_id===slot.id&&!kept.has(r.id)));
   data.history=data.history.filter(h=>h.date<localDate(cutoff));
-  if(!data.plans.some(p=>p.status==='active')) {
-    data.grants=[];
-    data.plans.unshift({id:'empty-outing',name:'New outing',status:'active',party_size:2,revision:1,participants:[],
-      created_at:new Date(Date.parse(cutoff)-1).toISOString()});
-  }
+  if (Date.parse(cutoff)<Date.parse('2026-11-24T09:00:00-08:00')) data.grants=[];
   for(const venue of data.venues) if(venue.listing) {
     venue.listing.reviews=venue.listing.reviews.filter(r=>r.date<localDate(cutoff));
-    if(localDate(cutoff)<='2026-12-16') delete venue.listing;
+    if(venue.listing.rating_snapshot?.date>localDate(cutoff))delete venue.listing.rating_snapshot;
+    venue.listing.basis=localDate(cutoff)<venue.listing.collected_at?'filled':'real';
   }
   return data;
 }
 function shares(data,counts) {
-  const info=require('../fixtures/collection.json');
-  const listings=data.venues.filter(v=>v.listing).map(v=>v.listing);
+  const listings=data.venues.flatMap(v=>v.listing?[v.listing]:[]);
+  const partition=(real,filled=0,synthetic=0)=>({
+    real,filled,synthetic,real_share:real+filled+synthetic ? real/(real+filled+synthetic) : null
+  });
+  const publicShare=rows=>partition(rows.filter(l=>l.basis==='real').length,rows.filter(l=>l.basis==='filled').length);
   const monthly={};
   for(const [month,groups] of Object.entries(counts.by_month)) {
-    const partition=(real,synthetic)=>({real,synthetic,real_share:real+synthetic?real/(real+synthetic):null});
-    const observed=month==='2026-12'?listings:[];
-    monthly[month]={...Object.fromEntries(Object.entries(groups).map(([k,n])=>[k,partition(0,n)])),
-      venue_facts:partition(observed.length,month==='2026-12'?data.venues.length-observed.length:0),
-      dishes:partition(observed.flatMap(l=>l.dishes).length,0),rooms:partition(observed.flatMap(l=>l.rooms).length,0),
-      review_dates:partition(listings.flatMap(v=>v.reviews).filter(r=>r.date.startsWith(month)).length,0)};
+    const observed=listings.filter(l=>l.collected_at.startsWith(month)&&l.basis==='real');
+    monthly[month]={...Object.fromEntries(Object.entries(groups).map(([k,n])=>[k,partition(0,0,n)])),
+      venue_facts:partition(observed.length),
+      dishes:partition(observed.flatMap(l=>l.dishes||[]).length),
+      rooms:partition(observed.flatMap(l=>l.private_rooms||[]).length),
+      review_dates:partition(listings.flatMap(v=>v.reviews||[]).filter(r=>r.date.startsWith(month)).length)};
   }
-  const breakdown=Object.fromEntries(Object.entries(data).filter(([,v])=>Array.isArray(v)).map(([k,v])=>{
-    const real=k==='venues'?listings.length:0;
-    return [k,{real,synthetic:v.length-real,real_share:v.length?real/v.length:null}];
-  }));
-  return {collection:info,breakdown,monthly,notes:'Directory snapshot counted once in December 2026. Names, addresses, policies, menu estimates and time slots are synthetic. Review dates are actual visits, without names or text.'};
+  const breakdown=Object.fromEntries(Object.entries(data).filter(([,v])=>Array.isArray(v)).map(([k,v])=>
+    [k,k==='venues'?{mixed:v.length,real_share:v.length?0:null}:partition(0,0,v.length)]));
+  const times=data.slots.filter(s=>s.source_page_sha256).length;
+  breakdown.slots={mixed:times,synthetic:data.slots.length-times,real_share:0};
+  breakdown.venue_facts=publicShare(listings);
+  return {collection:'fixtures/source-manifest.json',breakdown,monthly,
+    notes:'A venue combines dated public facts and simulated terms. Earlier cutoffs keep public fields as filled without backdating the observation. Simulated slots are excluded from the historical activity counts.'};
 }
 async function run(cutoff,output) {
   const data = JSON.parse(fs.readFileSync(path.join(app,seedFile),'utf8'));
@@ -171,7 +171,7 @@ async function run(cutoff,output) {
       files:[seedFile,clockFile,'scripts/history.py'].map(file=>({path:file,sha256:sha256(fs.readFileSync(path.join(app,file)))})),
       date_fields:{sittings:'reservation.snapshot.starts_at',confirmations:'reservation.confirmed_at',
         cancellations:'reservation.cancelled_at',receipts:'receipt.at',refunds:'refund.at'},
-      exclusion:'The runnable November inventory and active plan are not evaluation activity.',
+      exclusion:'The runnable November inventory are not evaluation activity.',
       load_readback:{source_record_count:records(data).length,version:loaded.version,
         public_tools:['env.load_seed','tablewise.workspace.get','tablewise.reservations.get','tablewise.receipts.get'],samples:readSamples},
       ...results};

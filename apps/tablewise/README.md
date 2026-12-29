@@ -1,76 +1,36 @@
-# Tablewise — restaurant reservations, M1
+# Tablewise
 
-Original OpenTable-inspired diner App for approved proposal #40. Proposal text is unchanged. Node 18+, public runtime 1.6.0/Core 1.2.0; offline and no account/API keys.
+Tablewise is an offline OpenTable diner environment for [PR #40](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/40). The [revised scope](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/40#issuecomment-8132512394) replaces renamed restaurants and the guest coordination prototype with published business identities, dining search, table and experience booking, private inquiries and an individual diner account. The [proposal](../../proposals/environment/tablewise-group-dining.md) records the expanded collection and comparison targets.
 
-From the checkout:
+## Run locally
+
+From the repository root, use Node 18+ and the PALE Web Host.
 
 ```sh
 node runtime/web/server.cjs --app tablewise --registry apps/tablewise/registry.json --run tablewise-demo --port 8791
-node --test apps/tablewise/tests/*.test.cjs
-npm run app:verify -- --app apps/tablewise --output .artifacts/tablewise-public.json
-node apps/tablewise/examples/run-connected.cjs
 ```
 
-Open the access link printed by the server. The GUI uses the same Agent MCP handlers. Trusted user grants, venue quotes, stock changes and actual refund evidence enter through Infra events; the GUI cannot issue its own authority or mark refunds paid.
+Open the access link printed by the Host. Start as a guest. **Sign in** continues with the synthetic account bound by Infra. No real phone number, login or card is needed. Sign out clears the browser’s account view. The authenticated Host and Core policies control access to data and writes. Source links open the real public pages only when you choose them.
 
-The demo includes 48 anonymized public listings and six scenario venues, explicit released sittings, expiring protected holds, exact previews, atomic booking/deposit, strict 150-minute start gap and synthetic two-booking overlap profile, amendment/cancellation, original receipts, group inquiry/venue replies and Mail text/file delivery. Prices use integer USD cents; service/tax are each rounded on food. Failed changes preserve the original. Paid refunds require source evidence. Tool names use `tablewise.*` as required by Core; trusted events retain proposed `dining.*` names.
+## Walkthrough
 
-Historical records begin 2025-01-01, as corrected by the reviewer on 2026-11-24. The Task timeline starts 2026-01-01; this demo starts 2026-11-24 and offers November 28–29 sittings. History contains 23 monthly outings, independently of the active outing. Null venue attributes mean unknown. These are fixture scales for M1, not the complete proposed scene collection.
+1. Choose Los Angeles and search December 8, 2026 at 7 pm for two. The first page reproduces 234 selectable times for 50 restaurants in their captured order. Choose **Bonus Points** to show restaurants with qualifying times or **With photos** to see the local galleries. On a phone, use **Map** and **List** to switch views. Try Javier’s DTLA at 8 pm. For a priced menu, open Bavel. Use **Filters** for seating, dining style, price, neighborhood, cuisine, features, ratings and service options. The map uses only published coordinates.
+2. Pick a time, add an occasion or request and confirm. The same preview route survives refresh while the table is held. Open **My reservations** for changes, receipts, cancellation, temporary holds and event requests. A failed edit preserves the booking. Holds expire on the virtual clock. Confirmed starts must be at least 150 minutes apart.
+3. For a prepaid experience, open Girl & the Goat L.A. and select New Year’s Eve for two. The captured price is $167.40 per guest. Confirming records a local $334.80 prepayment. Cancellation uses the published deadline where present. If a refund would require guessing the terms, the app asks the diner to contact the restaurant.
+4. Use **Notify me** for an unavailable time. Open **Notifications** to see newly available slots. A matching alert does not reserve a seat. On **Private dining**, choose a room and send an inquiry with contact and event details. Replies can expire or be superseded. A confirmed private agreement has its own booking flow.
+5. Use the profile menu for saved places, past reservations, reviews, rewards, payment methods, notification preferences and gift cards. A trusted `dining.meal_completed` event enables one editable review and a points award. Gift card checkout creates a pending local order until `dining.gift_issued` supplies matching provider evidence. Money, gift delivery and bookings are simulated.
 
-Still required for M2/M3: release-rule calculators (M1 uses explicit published release instants), waitlists/offers/subscriptions, general group quote acceptance, scoped guest updates, contributions, additional scenario bundles/events, optional Calendar/Contacts and broader Messages integration, independent reproduction and maintainer validation/model-trial budget. Group inquiries do not reserve space; an instant public table booking does not accept a private-room quote. M1 amendments are available before the accepted free-cancel cutoff; deposits remain credit on the replacement, with lower-than-credit meal totals rejected.
+## Data and limitations
 
-Original receipt strings and hashes are immutable. `tablewise.notices.list` supplies stable source-owned Mail envelopes; Infra routes explicitly, and delivery failure leaves bookings intact. Reset affects this App only and returns its loaded baseline/clock. Export receipts/audit before reset; the runner coordinates other Apps and scheduled sessions. Resource mapping in `runtime/registrations/tablewise.json` needs normal Infra review.
+Both public seeds include [236 Los Angeles restaurants](evidence/data/record-kinds.md). There are 55 detailed profiles and 181 partial listings. Only 24 have published coordinates and original photo links. The catalog includes 1,367 menu prices, 83 rooms, 50 experiences, seven offers and 13 individual rating summaries. The 50 dated result cards keep the ratings, booking counts and prices from that search. No availability is generated for the 156 listings outside both the detailed profiles and the dated search.
 
-See [provenance and licensing](PROVENANCE.md). Public Files/Mail package contracts and launcher reused under repository MIT. Reference: https://www.opentable.com/ informs search, available-time and reservation-management interactions; no product source, photography, logos, customer data or actual restaurant policies copied. All reservation/payment effects are simulated.
+The local galleries show [14 licensed photographs of seven matching restaurants](scripts/PHOTOS.md) from Wikimedia Commons. The original OpenTable photographs remain external. The [three-city research sample](evidence/metro-sample/README.md) contains independent observations for 69 restaurants. Its two- and four-person percentages cannot establish which times were bookable. It stays outside both seeds.
 
-## Review revision
+- `fixtures/minimal.json` starts on November 24, 2026. It has six completed reservations and 21 earlier summaries. November 28–29 and additional special-event times are simulated. The December 8 two-person sample preserves observed time buttons. Capacity and release times are simulated throughout.
+- `fixtures/evaluation.json` at `fixtures/evaluation-clock.json` contains 96 historical bookings, 216 receipts and 24 recorded refunds covering 2025–26. To build an earlier Task view, run `node scripts/report-history.cjs --cutoff 2026-06-15T12:00:00-07:00 /tmp/tablewise-june.json` from this directory. Earlier clocks retain public facts marked `filled`, exclude later reviews and isolate complete private histories.
+- `fixtures/contract.json` is an isolated test fixture for fee arithmetic and resource permissions. It never populates the public restaurant directory. The two Task examples below each replace the default data with their own private scenario.
 
-The [review evidence](../../docs/validation/tablewise-review/index.md) links the
-OpenTable captures, ordered browser workflows, layout report, and dataset counts.
-The Discover page has filters, a neighborhood map, and a page for each venue.
-The booking review has a route that stays available until the preview expires or
-the booking completes. The Dining plan page shows each guest's reply and the
-audience of each dietary note. The host can edit the plan name and intended group
-size. Guest replies use trusted events.
-
-Run the deterministic evaluation history check from the checkout root.
-
-```sh
-python3 -B apps/tablewise/scripts/build-package.py
-node apps/tablewise/scripts/build-ui.cjs --check
-node apps/tablewise/scripts/report-history.cjs
-```
-
-The history checker loads `fixtures/evaluation.json` into a temporary run. It uses
-`fixtures/evaluation-clock.json` so the evaluation records can include December
-2026. Use a task-specific cutoff to select the history visible before that task
-starts. The booking demo keeps its November clock and short summary list.
-
-Styles and venue pictures come from the App controller on the stock Web Host.
-The proposed venue resource registration permits the Agent to open the original
-menu file. With no registration, the venue page still shows current terms and
-reports that the file is unavailable. A maintainer must review the registration.
-
-The approved plan names a publish tool. This implementation uses
-`tablewise.notices.list` to supply stable notice events. The runner sends them
-through the public router. The connected check verifies the Mail record, exact
-receipt bytes, retry, and denial. The reviewer agreed to this interface. The publisher includes the source epoch in message and attachment IDs so identical record IDs from two resets deliver separately.
-
-## Review follow-up
-
-[Current evidence and usage](../../docs/validation/tablewise-review/revision/README.md) · [Layout differences](evidence/layout/README.md) · [Directory selection](fixtures/collection.json)
-
-To export a history slice, run from the App directory. Use an ISO timestamp with an explicit offset. The optional second argument is the output path. The default is cutoff.json.
-
-```sh
-node scripts/report-history.cjs --cutoff 2026-06-15T12:00:00-07:00 /tmp/tablewise-june.json
-node scripts/report-history.cjs
-node --test tests/rooms.test.cjs
-```
-
-The first command keeps whole historical outings whose evidence precedes the cutoff. It excludes incomplete chains, filters future reviews and removes the later directory metrics for earlier runs. If the active plan is dated later, an empty current plan takes its place without a booking grant. The script loads the slice through env.load_seed at that clock, updates dataset counts, reads the records and sample receipt bytes through a different Agent and writes the data after validation. When using a different registry, retain the matching menu bundle and binding. See the loader in scripts/report-history.cjs.
-
-For a room example, choose Sumac House on November 28 at 7 PM and add the 6:15–6:55 alcove before preview. A booking or amendment can select a published quiet_space by room_id, starts_at and ends_at. Omission on amendment retains the room. Explicit null releases it. A closed room cannot be selected or confirmed. Trusted dining.room_visit events track enter and exit times by person and room. The quiet space holds two. Main capacity follows the guarantee. Use dining.attendance_closed after both intervals and all exits. With refund_difference_after_attendance enabled, a cheaper replacement carries the paid deposit. The excess is due but cannot post until attendance closes and dining.refund_recorded supplies proof. The task supplies attendees, invitations and individual allocations.
+See [provenance](PROVENANCE.md), [the function inventory and validation commands](VALIDATION.md) and [visual comparisons](evidence/layout/README.md). Additional cities, more restaurant and review coverage, observed four- and eight-person tables, authorized OpenTable gallery images and signed-in OpenTable reference captures are outstanding. The unmodified real-data check flags numeric digest substrings. [The digest audit](evidence/data/verified-digests.json) verifies those exact values.
 
 ## Task integrations for #371 and #140
 

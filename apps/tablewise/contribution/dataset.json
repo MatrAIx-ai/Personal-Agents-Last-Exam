@@ -2,16 +2,17 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "tablewise-m1",
   "version": "0.1.0",
-  "description": "Demo plus 48 anonymized directory listings. fixtures/evaluation.json adds 96 historical bookings, 216 receipts and 24 refunds at fixtures/evaluation-clock.json. Use scripts/report-history.cjs --cutoff for a Task.",
+  "description": "Los Angeles OpenTable directory and simulated diner account. Both seeds contain 236 listings, including 55 profiles with verified addresses and links. fixtures/minimal.json includes six completed visits. fixtures/evaluation.json adds 96 historical bookings, 216 receipts and 24 refunds at fixtures/evaluation-clock.json. Use scripts/report-history.cjs --cutoff for a Task.",
   "record_source_ids": [
     "authored",
-    "directory"
+    "opentable",
+    "opentable-search"
   ],
   "sources": [
     {
       "source_id": "authored",
       "kind": "synthetic",
-      "description": "Deterministically authored synthetic restaurant scene and original electronic menus.",
+      "description": "Deterministically authored sandbox diner, historical transactions, availability, terms and grants. No external transactions.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -27,9 +28,9 @@
       }
     },
     {
-      "source_id": "directory",
+      "source_id": "opentable",
       "kind": "collected",
-      "description": "Los Angeles dining directory facts. No business identifiers or review prose.",
+      "description": "Los Angeles dining directory facts. Business identities and factual attributes only. See fixtures/source-manifest.json.",
       "uri": "https://www.opentable.com/open/los-angeles",
       "license": "Facts only",
       "usage": "permitted",
@@ -38,15 +39,42 @@
         "method": "Manual review and structured extraction of public listing facts",
         "collected_at": "2026-12-17T03:35:00Z"
       }
+    },
+    {
+      "source_id": "opentable-search",
+      "kind": "collected",
+      "description": "Published result cards and times for two at exact restaurant matches. Seat counts, release and duration are simulated.",
+      "uri": "https://www.opentable.com/s?dateTime=2026-12-08T19%3A00%3A00&covers=2&metroId=6",
+      "license": "Facts only",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Manual transcription of archived search results",
+        "collected_at": "2026-12-09T00:12:52Z"
+      }
+    },
+    {
+      "source_id": "commons-photos",
+      "kind": "reused",
+      "description": "Individually credited photographs of matching restaurant branches. GUI media only. See scripts/PHOTOS.md.",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "Per image in scripts/photos.json. CC BY 2.0 and 4.0, CC BY-SA 4.0, CC0 or public domain.",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Branch and licence review of Wikimedia Commons photographs. Per-file URLs and SHA-256 in scripts/photos.json.",
+        "collected_at": "2026-12-29T06:25:39Z"
+      }
     }
   ],
   "transformations": [
-    "Directory metrics, price bands, dish names, review dates and room capacities are public facts. Names, streets, map positions, terms, release inventory and diner records are synthetic. See fixtures/collection.json.",
-    "Evaluation seed records: 908"
+    "Retain published names, addresses, coordinates, contact links, ratings, dishes, rooms, menu prices, experiences and source photo URLs where captured. A separate GUI catalog contains licensed photographs of the same restaurants. See scripts/photos.json for each file and credit. Earlier views are filled from the dated profiles. Time observations are identified by source_page_sha256. Other inventory and capacity are simulated.",
+    "Evaluation seed records: 1561",
+    "Preserve the 50 search cards with their own published counts, order and 234 selectable times. Missing addresses, prices, counts and coordinates remain absent. Other cities in evidence/metro-sample are aggregate research only."
   ],
   "expected_counts": {
-    "records": 403,
-    "assets": 54
+    "records": 1174,
+    "assets": 0
   },
   "quality_policy": {
     "duplicate_records": "reject",

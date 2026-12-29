@@ -26,7 +26,7 @@ function validate(ctx,d){
       !d.reservations.some(r=>r.snapshot.slot_id===slot.id&&r.status==='confirmed'),
       'capacity_exceeded','Private rooms cannot be shared.');
     const terms=find(d,'venues',slot.venue_id).terms;
-    need(terms.deposit_per_guest_cents===undefined && !terms.refund_difference_after_attendance &&
+    need(terms.deposit_per_guest_cents===undefined &&
       !slot.service_menu && cfg && room.menus.length && new Set(room.menus.map(x=>x.name)).size===room.menus.length &&
       room.deposit_bps<=10000 && stamp(slot.release_at)<stamp(room.book_until) &&
       stamp(room.book_until)<=stamp(room.lock_at) && stamp(room.lock_at)<stamp(room.balance_at) &&
@@ -44,6 +44,7 @@ function validate(ctx,d){
 }
 function editable(ctx,r){
   if(!r)return;
+  need(stamp(ctx.virtual_now)<stamp(r.snapshot.starts_at),'reservation_closed','This sitting has already started.');
   need(!r.pending_contact,'contact_pending','Confirm or cancel the pending contact change first.');
   if(r.snapshot.room)need(!r.locked_at && stamp(ctx.virtual_now)<stamp(r.snapshot.room.lock_at),
     'headcount_locked','The venue has locked this booking.');
@@ -53,15 +54,26 @@ function configure(ctx,d,snap,a,r){
   if(r)need(!(room||r.snapshot.room)||r.snapshot.slot_id===snap.slot_id,
     'room_mismatch','Private dining agreements are for a specific room and date.');
   if(!room){
-    need(!['menu','contact_email','card_label','balance_method'].some(k=>a[k]!==undefined),
+    if(snap.experience?.prepaid){
+      const cards=require('./diner.cjs').view(ctx,d).cards;
+      const label=a.card_label??r?.card_label??cards[0]?.label;
+      need(label&&cards.some(card=>card.label===label),'invalid_selection','Choose a saved card for this prepaid experience.');
+      snap.card_label=label;
+    }else need(a.card_label===undefined,'unsupported_options','This sitting does not accept advance card payment.');
+    need(!['menu','contact_email','balance_method'].some(k=>a[k]!==undefined),
       'unsupported_options','This sitting does not offer private dining options.');
     return;
   }
   need(r||stamp(ctx.virtual_now)<stamp(room.book_until),'offer_expired','This private offer has expired.');
   const cfg=d.delivery;
   const menu=room.menus.find(x=>x.name===(a.menu??r?.snapshot.menu??room.menus[0].name));
-  const card=r?.card_label??a.card_label??cfg.card_labels[0];
-  need(menu&&cfg.card_labels.includes(card),'invalid_selection','Select a published menu and a saved payment method.');
+  // Recheck saved methods at confirmation. An amendment keeps the original
+  // payment agreement even if that card is no longer offered for new bookings.
+  const eligible=r?[r.card_label]:require('./diner.cjs').view(ctx,d).cards
+    .map(card=>card.label).filter(label=>cfg.card_labels.includes(label));
+  const card=r?.card_label??a.card_label??eligible[0];
+  need(menu&&eligible.includes(card)&&cfg.card_labels.includes(card),
+    'invalid_selection','Select a published menu and a saved payment method accepted by the venue.');
   Object.assign(snap,{room:structuredClone(room),menu:menu.name,card_label:card,mobile:cfg.mobile,
     contact_email:route(d,r?.contact_email??a.contact_email??cfg.default_email).email,
     balance_method:a.balance_method??r?.snapshot.balance_method??'card'});

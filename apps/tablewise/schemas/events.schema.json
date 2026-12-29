@@ -372,163 +372,6 @@
           "format": "date-time"
         },
         "operation": {
-          "const": "dining.room_visit"
-        },
-        "payload": {
-          "type": "object",
-          "properties": {
-            "reservation_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            },
-            "person_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            },
-            "room_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            },
-            "direction": {
-              "enum": [
-                "enter",
-                "exit"
-              ]
-            },
-            "source_ref": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            }
-          },
-          "required": [
-            "reservation_id",
-            "person_id",
-            "room_id",
-            "direction",
-            "source_ref"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
-          "const": "dining.attendance_closed"
-        },
-        "payload": {
-          "type": "object",
-          "properties": {
-            "reservation_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            },
-            "source_ref": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            }
-          },
-          "required": [
-            "reservation_id",
-            "source_ref"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
-          "const": "dining.space_closed"
-        },
-        "payload": {
-          "type": "object",
-          "properties": {
-            "slot_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            },
-            "room_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            },
-            "source_ref": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            }
-          },
-          "required": [
-            "slot_id",
-            "room_id",
-            "source_ref"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
           "const": "dining.inventory_changed"
         },
         "payload": {
@@ -633,64 +476,6 @@
           },
           "required": [
             "grant_id",
-            "source_ref"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
-          "const": "dining.participant_replied"
-        },
-        "payload": {
-          "type": "object",
-          "properties": {
-            "plan_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            },
-            "person_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            },
-            "status": {
-              "enum": [
-                "accepted",
-                "pending",
-                "declined"
-              ]
-            },
-            "source_ref": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            }
-          },
-          "required": [
-            "plan_id",
-            "person_id",
-            "status",
             "source_ref"
           ],
           "additionalProperties": false
@@ -884,6 +669,106 @@
             "source_ref"
           ],
           "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "dining.meal_completed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "reservation_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "source_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "reservation_id",
+            "source_ref"
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "dining.gift_issued"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "card_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "amount_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            },
+            "source_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "card_id",
+            "amount_cents",
+            "source_ref"
+          ]
         }
       },
       "required": [

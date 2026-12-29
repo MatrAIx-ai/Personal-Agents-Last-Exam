@@ -25,16 +25,14 @@ function birthday(){
     capacity:6,external_booked_seats:0,release_at:'2026-07-01T12:00:00-07:00'});
   const prior='2026-08-02T18:00:00-07:00';
   const data={city:'Seattle',account_id:account,owner_person_id:owner,card_label:'Card ••4401',next_id:4500,
-    overlap_policy:'strict_gap',venues,slots,plans:[{id:'family',name:'Family dinner',status:'active',
-      party_size:6,participants:[],revision:1,created_at:'2027-03-02T12:00:00-08:00'},
-      {id:'previous',name:'August dinner',status:'historical',party_size:6,participants:[],revision:1,created_at:prior}],
+    venues,slots,
     grants:[{id:'grant-1',venues:['olive','bay','willow'],date_from:'2027-03-12',date_to:'2027-03-28',
       max_party_size:6,max_active_bookings:1,max_active_holds:2,max_charge_cents:15000,max_deposit_cents:15000,
       max_fee_exposure_cents:15000,expires_at:'2027-03-29T00:00:00-07:00',revoked:false,source_ref:'owner-brief'}],
     holds:[],previews:[],reservations:[],receipts:[],inquiries:[],quotes:[],refunds:[],notices:[],history:[]};
   const ctx={virtual_now:prior},snapshot=model.snapshot(ctx,data,'aug15',6);
   snapshot.dietary_note='One guest has celiac disease (gluten-free menu)';
-  const past={id:'R-4410',plan_id:'previous',revision:1,status:'confirmed',snapshot,guaranteed_headcount:6,
+  const past={id:'R-4410',revision:1,status:'confirmed',snapshot,guaranteed_headcount:6,
     confirmed_at:prior,cancelled_at:null,deposit_paid_cents:15000,fee_cents:0,refund_due_cents:0,refund_paid_cents:0,
     history:[],dietary_note:snapshot.dietary_note,card_label:data.card_label};
   data.reservations.push(past);

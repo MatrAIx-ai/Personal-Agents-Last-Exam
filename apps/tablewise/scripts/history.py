@@ -59,6 +59,8 @@ def add_receipt(seed, booking, venue, kind, timestamp, charge):
 def evaluation_seed(smoke):
     data = deepcopy(smoke)
     data["history"] = []
+    # Supplemental search cards must never reassign a historical receipt.
+    venues = [v for v in data["venues"] if v.get("listing", {}).get("url")] or data["venues"]
     for month_index in range(24):
         year, month = 2025 + month_index // 12, month_index % 12 + 1
         last_day = monthrange(year, month)[1]
@@ -70,8 +72,11 @@ def evaluation_seed(smoke):
         )):
             number = month_index * 4 + index
             key = f"archive-{year}-{month:02d}-{index + 1}"
-            venue = data["venues"][(number + month_index * 3) % len(data["venues"])]
-            terms = deepcopy(venue["terms"])
+            venue = venues[(number + month_index * 3) % len(venues)]
+            # Private accepted receipts are synthetic, independent of a public price band.
+            terms = dict(revision=1, menu_cents=3200 + (number * 173) % 9500, minimum_cents=0,
+                         service_bps=1800, tax_bps=950, deposit_cents=3500 + (number % 8) * 500,
+                         late_fee_cents=8000, cancel_hours=24, asset_id=None)
             party = min(venue["max_party_size"], (2, 4, 3, 8, 5, 6, 12, 2)[number % 8])
             sitting = at(date(year, month, day), (18, 19, 20, 17)[number % 4], 30 * (number % 2))
             booked_on = max(FIRST_DAY, sitting.date() - timedelta(days=4 + number % 8))
@@ -82,17 +87,15 @@ def evaluation_seed(smoke):
                         external_booked_seats=0,
                         release_at=(confirmed - timedelta(hours=1)).isoformat())
             data["slots"].append(slot)
-            data["plans"].append(dict(id=f"{key}-plan", name=OCCASIONS[(number + month_index) % len(OCCASIONS)],
-                                       party_size=party, participants=[], revision=1,
-                                       status="historical", created_at=confirmed.isoformat()))
             cancellation = index == 2 or (index == 1 and month_index % 6 == 2)
             late = cancellation and index == 1
             cancel_at = (sitting - timedelta(hours=5 if late else 50)) if cancellation else None
             deposit = terms["deposit_cents"]
-            snapshot = dict(slot_id=slot["id"], venue_id=venue["id"], starts_at=slot["starts_at"],
+            snapshot = dict(occasion=OCCASIONS[(number + month_index) % len(OCCASIONS)],
+                            slot_id=slot["id"], venue_id=venue["id"], starts_at=slot["starts_at"],
                             party_size=party, terms=terms, cost=price(terms, party),
                             free_cancel_until=cutoff.isoformat())
-            booking = dict(id=key, plan_id=f"{key}-plan", revision=1, status="confirmed",
+            booking = dict(id=key, revision=1, status="confirmed",
                            snapshot=snapshot, guaranteed_headcount=party,
                            confirmed_at=confirmed.isoformat(), cancelled_at=None,
                            deposit_paid_cents=deposit, fee_cents=0, refund_due_cents=0,
@@ -120,7 +123,6 @@ def evaluation_seed(smoke):
 def smoke_history(evaluation, now):
     """Keep a short list in the booking demo without loading the evaluation archive."""
     cutoff = datetime.fromisoformat(now).astimezone(ZONE).date()
-    plans = {plan["id"]: plan for plan in evaluation["plans"]}
     selected = {}
     for booking in evaluation["reservations"]:
         snapshot = booking["snapshot"]
@@ -129,7 +131,7 @@ def smoke_history(evaluation, now):
         if booking["status"] != "attended" or day >= cutoff:
             continue
         selected.setdefault(date_value[:7], dict(
-            id=f"{booking['id']}-summary", plan_name=plans[booking["plan_id"]]["name"],
+            id=f"{booking['id']}-summary", occasion=snapshot["occasion"],
             venue_id=snapshot["venue_id"], date=date_value, party_size=booking["guaranteed_headcount"],
             total_cents=snapshot["cost"]["total_cents"], source_ref=booking["id"],
         ))
