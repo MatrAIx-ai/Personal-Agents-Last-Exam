@@ -2764,5 +2764,236 @@
       "the repository suite",
       "the real-catalog importer"
     ]
+  },
+  "revision_2026_12_27": {
+    "note": "Answer to the re-review of 2026-12-27 on de840016: typed text lost when a control redraws the page without saving, when another card is used, and after a refused save; the same kind of fault was looked for across the page. Page, browser test and README only.",
+    "commits": {
+      "code": [
+        "404cb485881ebc47a3dcd56cce61737e72c687d1",
+        "43f11a783ae4cfe3c1768744c3588a252f22c94c",
+        "55b68c026f1549aef2f23dfe65ae6649ed8ea0f8",
+        "3b98f27b468f78dccd66e58ec5102c27258f6f8f",
+        "ccdcb3b8fd024464ccbc033da4ecf8523674214a"
+      ],
+      "evidence": [
+        "230168936297e8a52a0cfe885685b3d833251aeb",
+        "08a0932fb6a37749be89fa4e61f4a3b69be68301"
+      ]
+    },
+    "earlier_blocks": "Where an earlier block names report.json or load-check.json under apps/kinodex/evidence/, it means the file at its own evidence commit in git, not the file of this revision. The links in the validation document point to those commits.",
+    "code_sha256": "92f0804fa5e9321aab8eb6bc2a70d4beb38b85d135d5e4cff171bca418cce8ae",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder (node apps/kinodex/dev/code-hash.cjs); 295 files, 16,423,971 bytes at ccdcb3b8 (package git tree there: 77f3c15e5b2b3ccf7ad5b70f23fc9891ca5dd2d4)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report-ccdcb3b8.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "08a0932fb6a37749be89fa4e61f4a3b69be68301",
+    "app_package_sha256": "02affa38f128ebf10b885b14f267885189e16a904d213d9257bbbd0c12d60e72",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "dd916e8012b9928467c0b50d60c6becdbd9d9113",
+    "app_package_files": 801,
+    "app_package_bytes": 58677065,
+    "evidence_files": 506,
+    "evidence_bytes": 42253094,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.113",
+    "checks": {
+      "redraw_without_saving": "The page keeps what is typed in its forms through every redraw that saves nothing: \"Show it anyway\", Next and Previous, filter chips and menus, Show more, spoilers and synopses. Refresh, Apply and Clear still show what was read (Browser G6 steps 1 to 3).",
+      "open_panels": "Each panel keeps its fields when another card is used, because that record did not change (Browser G6 steps 4 and 5).",
+      "refused_save": "The form is kept field by field: a field whose saved value did not change keeps what was typed; a field changed elsewhere shows the new value, and a note beside Save names it. The next Save goes through (Browser G6 steps 6, 7, 9 and 10, and the forms at both widths later in G6).",
+      "editors": "The editor reads its record again. If the titles changed on both sides, the page keeps the person's, names the difference and saves nothing until \"Keep mine\" or \"Use the saved ones\" is chosen (Browser G6, the editor steps, and S1).",
+      "lost_answer": "The page sends the same request again with its ID and versions, finds out whether it was applied, and says so, also after a reload. What was typed since stays (Browser G7, eighteen kinds of write at both widths).",
+      "sessions": "The text and requests the page now keeps belong to one session and go with it, and after a reset (Browser G7).",
+      "kept_text": "It is there again, with a line that says so and \"Start over\" (Browser G7).",
+      "second_and_late_press": "Such a press does nothing, also on Save right after a refusal, and the control is outlined for a moment. The keyboard, a plain tap and a tap just beside a small button work as before (Browser G7 (touch steps)).",
+      "partial_dates": "The field is named and nothing is sent (Browser G7).",
+      "place_messages_focus": "Next, Previous and Find show the start; Back and Forward return to the same place; messages are in sight and grow with their words; the focus stays on the control used or goes to the one that takes its place (Browser G6, the last steps, and G7).",
+      "addresses_and_words": "The page says what does not exist; \"Saved: no streaming services in US.\" (Browser G7).",
+      "left_as_they_are": "If the connection drops right after a move in Edit order, the old order shows until the next move or until the editor is opened again; the move is kept. Text typed and not sent is kept for one session only: after a restart of the Host and its new access link it is gone, and the page does not say so (tried on Log a watch, at both widths, with the form open, left before, and reloaded)."
+    },
+    "late_tap": {
+      "notify_me": "A finger put down while an alert was being saved and lifted just after set a second alert, for another film (1360 and 390 px, seen on de840016). Browser G7 has a step for it.",
+      "refused_save": "Never stored on de840016: the refusal emptied the diary entry form and Account, and the list editor and Edit order were refused again. The form now stays filled after a refusal, so the rule covers Save there too; our working copy sent the refused save again before the rule.",
+      "now": "Such a tap sends nothing, also on Save after a refusal in the diary entry form, the list editor, Edit order and Account. The refused save is shown by probes only."
+    },
+    "late_press_probes": {
+      "cases": 90,
+      "wrong": 0,
+      "wrong_before": 29,
+      "before": "our working copy without this rule, not a committed version",
+      "input": "finger (touch emulation) and mouse",
+      "widths": [
+        1360,
+        390
+      ],
+      "in_browser_test": false
+    },
+    "data_change": "None: no tool, input, stored field, business rule or seed record changed.",
+    "browser_runs": [
+      {
+        "code_commit": "3b98f27b468f78dccd66e58ec5102c27258f6f8f",
+        "passed": false,
+        "sequences": 32,
+        "steps": 395,
+        "checks_until_the_stop": 793,
+        "steps_failed": 0,
+        "whole_test": true,
+        "closing_checks": {
+          "in_the_test": 13,
+          "stopped_at": 3,
+          "after_the_stop": "The ten checks after it did not run in the test. They were worked out from report.json with a separate script: 9 hold, 1 does not (no unexpected console errors)"
+        },
+        "report": "../../../apps/kinodex/evidence/report.json",
+        "report_edits": "The folder of the checkout was taken out of the two trace lines of its error; nothing else was edited.",
+        "causes": [
+          "The closing check of failed requests did not name two of the test's own runs that lose answers on purpose (29 lost answers); corrected in ccdcb3b8",
+          "13 unexpected console errors, status 400; the report lists 16 requests that timed out, probably because other heavy work ran on the same machine; the test still does not allow them"
+        ]
+      },
+      {
+        "code_commit": "ccdcb3b8fd024464ccbc033da4ecf8523674214a",
+        "whole_test": false,
+        "limits": "Fewer pages open than the 59 at the end of the whole run, so it does not show how the page behaves under that load",
+        "covers": "The opening checks, W13, G4, G5, twelve steps of G7 at each width, M1, and all closing checks",
+        "result": {
+          "passed": true,
+          "checks": 73,
+          "steps": 49,
+          "sequences": 5,
+          "unexpected_console_errors": 0,
+          "requests_timed_out": 0,
+          "started_at": "2026-12-29T18:47:48.910Z",
+          "finished_at": "2026-12-29T19:00:07.247Z"
+        },
+        "report": "../../../apps/kinodex/evidence/report-ccdcb3b8.json",
+        "command": "node apps/kinodex/evidence/browser-ccdcb3b8.cjs --channel chrome",
+        "script_sha256": "407033470ffdc6f0317c5583c20ebfe3306f78b910b199ded7c859528621bd29"
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "totals": {
+        "page_answers": 208,
+        "page_400_403": 15,
+        "busy_answers": 15,
+        "busy_asked_again_ok": 15,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 86,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2444,
+        "mcp_reads_locked": 74
+      },
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "busy_answers": 15,
+          "busy_asked_again_ok": 15,
+          "busy_by_kind": {
+            "timeout 400": 3,
+            "lock 403 (discovered tool)": 7,
+            "lock 400 (Core, -32001)": 5
+          },
+          "reached_screen": 0
+        }
+      ]
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926220
+    },
+    "business_tests": "68/68, also from the package alone (68/68)",
+    "realism": "PASS every realism limit",
+    "pictures": "ok: 207 title photographs (7,315,346 bytes), 183 person portraits, 6 service logos (89,737 bytes); every file matches the sha256 and size pinned in its credit",
+    "generators": "On a fresh archive of ccdcb3b8 with every network call blocked: build-contracts, build-fixtures and build-dataset; 0 files differ. The importer was not run: its cache of 2026-12-12 is no longer on this machine, and without it the importer needs the network.",
+    "coverage": "node dev/coverage-report.cjs --json gives output byte-identical to coverage.json",
+    "layout": {
+      "pairs_captured_again": false,
+      "pages_measured_on": [
+        "de840016",
+        "ccdcb3b8"
+      ],
+      "page_views": 28,
+      "different": 0,
+      "record": "../../../apps/kinodex/evidence/layout/same-pages.json",
+      "average": 0.58
+    },
+    "upstream_main": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca, checked on 2026-12-29; merge base 4d815e7c",
+    "merge_with_main": "git merge-tree --write-tree 43bb3f3a 08a0932f: clean (tree ef008237243b8193483b71f62e25c737a82bf36a); on a scratch copy of that tree: verifier 52 checks with package 02affa38, business 68/68",
+    "ci_job_reproduced": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "result": {
+        "text": "kinodex: PASS",
+        "selection": {
+          "full": false,
+          "ids": [
+            "kinodex"
+          ]
+        },
+        "checks": 52,
+        "package_sha256": "02affa38f128ebf10b885b14f267885189e16a904d213d9257bbbd0c12d60e72"
+      }
+    },
+    "base_validator_from_main": {
+      "base": "unmodified export of main at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "command": "node runtime/ci/verify-submissions.cjs <candidate checkout> <out> 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "result": {
+        "text": "kinodex: PASS",
+        "selection": {
+          "full": false,
+          "ids": [
+            "kinodex"
+          ]
+        },
+        "checks": 52,
+        "package_sha256": "02affa38f128ebf10b885b14f267885189e16a904d213d9257bbbd0c12d60e72"
+      }
+    },
+    "not_run": [
+      "Node 18",
+      "the repository suite",
+      "the real-catalog importer"
+    ],
+    "not_verified": [
+      "a real phone (touch is Chrome's emulation)",
+      "a real screen reader",
+      "browsers other than Google Chrome"
+    ]
   }
 }
