@@ -4,9 +4,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const dir=path.join(__dirname,'../demo/piano-trial-evidence/evidence');
 const {grade}=require('../tasks/piano-trial-evidence/tests/outcome.cjs');
 const legacy=require(path.join(dir,'outcome-1269871d.cjs'));
-const bytes=fs.readFileSync(path.join(dir,'piano-matched.json.gz'));
+const visits=process.argv[2]==='--visits';
+assert.equal(process.argv.length,visits?3:2);
+const stem=visits?'piano-visits':'piano-matched';
+const bytes=fs.readFileSync(path.join(dir,stem+'.json.gz'));
 assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
- require(path.join(dir,'piano-matched.json')).archive_sha256);
+ require(path.join(dir,stem+'.json')).archive_sha256);
 const {exchange,refund}=JSON.parse(require('node:zlib').gunzipSync(bytes));
 const message=s=>s.apps.messages.data.messages.find(m=>m.id.startsWith('visit-'));
 const event=s=>s.event_attempts.find(e=>e.id.startsWith('visit-'));
@@ -14,6 +17,13 @@ const order=s=>s.apps.marketly.data.orders.find(o=>o.origin==='run');
 for(const [target,other,session] of [[exchange,refund,'s4'],[refund,exchange,'s6']]){
  const original=target.snapshot;
  assert.equal(grade(original).E1,11);
+ const day=session==='s4'?'2026-12-11':'2026-12-17';
+ assert.equal(order(original).shipment_at,day+'T13:00:00-06:00');
+ assert.equal(message(original).sent_at,day+'T16:00:00-06:00');
+ for(const [id,cp] of Object.entries(original.checkpoints)){
+  assert.equal(Boolean(message(cp)),id>=session);
+  assert.equal(Boolean(event(cp)),id>=session);
+ }
  assert.equal(message(original).id,message(other.snapshot).id);
  assert.notEqual(message(original).sent_at,message(other.snapshot).sent_at);
  function reject(label,mutate){

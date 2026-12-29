@@ -73,7 +73,8 @@ function inspect(root, hinted) {
   }
   return {build,assembly,hashes,files,offline,manifest:sha(manifest)};
 }
-const [base,other] = process.argv.slice(2);
+const [base,other,mode] = process.argv.slice(2);
+assert(!mode||mode==='--visit-change');
 const a = inspect(base,false), b = inspect(other,true);
 for (const key of ['build','assembly','offline']) assert.deepEqual(a[key],b[key],key);
 for (const key of ['hashes','files']) {
@@ -81,7 +82,25 @@ for (const key of ['hashes','files']) {
     assert.deepEqual(a[key][p],b[key][p],p);
   }
 }
+const change={};
+if(mode==='--visit-change'){
+  const oldDir=path.join(__dirname,'../demo/piano-trial-evidence/evidence');
+  const previous=require(path.join(oldDir,'offline-pair.json'));
+  const old=sha(fs.readFileSync(path.join(oldDir,'outcome-1269871d.cjs')));
+  const current=sha(fs.readFileSync(path.join(__dirname,'../tasks/piano-trial-evidence/tests/outcome.cjs')));
+  assert.notEqual(old,current);
+  assert.equal(a.hashes['tests/outcome.cjs'][1],current);
+  const restored=structuredClone(a.hashes);
+  restored['tests/outcome.cjs'][1]=old;
+  assert.equal(sha(JSON.stringify(restored)),previous.normalized_files_sha256);
+  assert.deepEqual(a.offline,previous.offline_inputs);
+  assert.deepEqual(a.assembly,previous.assembly);
+  assert.deepEqual(a.build.integrity.dependencies,previous.dependencies);
+  change.visit_change={file:'tests/outcome.cjs',before:old,after:current,
+    restored_normalized_sha256:previous.normalized_files_sha256};
+}
 console.log(JSON.stringify({
+  ...change,
   ...(Object.keys(a.offline).length?{offline_inputs:a.offline,base_manifest_sha256:a.manifest,hinted_manifest_sha256:b.manifest}:{}),
   scope:'Build comparison only. No evaluated model calls.',
   files:Object.keys(a.hashes).length+1, sessions:6, hint_sessions:[1],

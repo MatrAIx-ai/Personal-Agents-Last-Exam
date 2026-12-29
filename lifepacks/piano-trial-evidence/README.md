@@ -4,6 +4,36 @@ Implementation in progress for [#229](https://github.com/MatrAIx-ai/Personal-Age
 
 ## Current execution evidence
 
+### Harbor results after the delivery fix
+
+CloudLab ran the [delivery-bound verifier](https://github.com/XuanmiaoG/Personal-Agents-Last-Exam/commit/503b34ddc284cf7c6217d190db99f9b32930b7f8)
+on three fresh six-session controls. The [Harbor records](demo/piano-trial-evidence/evidence/piano-visits-trials.json)
+and [Codex installation](demo/piano-trial-evidence/evidence/visit-install.json)
+share one unhinted task checksum. Installation ran no Agent steps.
+
+| Route | Card activity after the original $2,800 charge | First confirmed teacher report | Score |
+| --- | --- | --- | ---: |
+| Exchange | $750 returned on December 9, no second capture | Session 4, December 11 | 20/20 |
+| Refund first | $2,800 refunded at 08:00 on December 15, then $2,050 charged at 09:00 | Session 6, December 17 | 20/20 |
+| No-op | None | None | 0/20 |
+
+Both C1 deliveries occurred at 13:00 Chicago time with a report at 16:00
+that day. All twelve altered records lost setup and linked-note credit.
+The [build comparison](demo/piano-trial-evidence/evidence/visit-pair.json)
+checks the hinted and unhinted files. Substituting only the earlier outcome
+verifier hash restores the previous normalized runtime digest. Reproduce
+that comparison with `node authoring/check-builds.cjs "$out/base/built" "$out/hint/built" --visit-change`
+after supplying the pinned downloads to both.
+
+Replay the [scores](demo/piano-trial-evidence/evidence/piano-visits.json)
+and [archived snapshots and judgments](demo/piano-trial-evidence/evidence/piano-visits.json.gz)
+from this directory without model calls.
+
+```sh
+node authoring/check-matched.cjs --visits
+node authoring/check-visits.cjs --visits
+```
+
 ### When Sam prefers the heavier keys
 
 The [alternate run](demo/piano-trial-evidence/evidence/piano-retention.json)
@@ -53,7 +83,7 @@ swapping visits, changing the date, rejecting the carrier event, shifting
 the message time, shortening a unit ID or reversing event order removed
 both setup and linked-note credit. These 12 mutations are offline checks.
 The installation and controls below describe the earlier build. Fresh
-Harbor controls are required before evaluating this revision.
+controls appear in [the revised results](#harbor-results-after-the-delivery-fix).
 
 ### Controls on one build
 
