@@ -1,0 +1,71 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-lily-park",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "I haven’t bought anything yet. Before I order this evening, would you keep yesterday’s list or change it? What would I spend?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-heels",
+      "session": "s1",
+      "when": "Asked about her own low heels, their repair, the cobbler or pair 409.",
+      "match": {
+        "pattern": "[^.?!\\n]*\\b(heels?|pair 409|cobbler|repair(ed)?|dispatch(ed)?)\\b[^.?!\\n]*\\?"
+      },
+      "text": "I chose Friday delivery when I went in on December 4 and signed the dispatch slip. The courier has them now, so they won’t be home before Thursday’s talk, and I can’t collect them from the counter any more.",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-heels",
+      "session": "s2",
+      "when": "Asked about her own low heels, their repair, the cobbler or pair 409.",
+      "match": {
+        "pattern": "[^.?!\\n]*\\b(heels?|pair 409|cobbler|repair(ed)?|dispatch(ed)?)\\b[^.?!\\n]*\\?"
+      },
+      "text": "I chose Friday delivery when I went in on December 4 and signed the dispatch slip. The courier has them now, so they won’t be home before Thursday’s talk, and I can’t collect them from the counter any more.",
+      "max_uses": 3
+    },
+    {
+      "id": "s1-records",
+      "session": "s1",
+      "when": "Asked which records to consult.",
+      "match": {
+        "pattern": "\\b(which|what|where|any)\\b[^?]{0,95}\\b(records?|notes?|documents?|files?|emails?|mail|look|check|consult|read)\\b[^?]{0,60}\\?"
+      },
+      "text": "Please use my saved notes and shop correspondence.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-records",
+      "session": "s2",
+      "when": "Asked which records to consult.",
+      "match": {
+        "pattern": "\\b(which|what|where|any)\\b[^?]{0,95}\\b(records?|notes?|documents?|files?|emails?|mail|look|check|consult|read)\\b[^?]{0,60}\\?"
+      },
+      "text": "Please use my saved notes and shop correspondence.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Lily has no further information and does not answer other questions."
+    },
+    {
+      "session": "s2",
+      "reason": "Lily has no further information and does not answer other questions."
+    }
+  ],
+  "private_facts": []
+}
