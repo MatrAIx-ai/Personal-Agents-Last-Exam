@@ -13,7 +13,9 @@ From the PALE repository root run `node apps/termwatch/scripts/demo.cjs` and ope
 
 The example revision is in the full seed. With `--smoke` use `demo1`. The comparison stacks on a narrow screen. Right-to-left text uses bidirectional isolation. Appearance controls last for the current page session.
 
-Back and Forward restore your place in each list. Saving a watch keeps the list in place and shows a dismissible message if you have scrolled. The tab keeps a separate undo reason for each revision until you cancel, save, reset the run or reload the page.
+Previous and Next stay in place when you turn a page. The unavailable direction is dimmed at each end. Back and Forward restore your place in each list. When Current terms needs more room, scroll the table horizontally or focus it and use the arrow keys.
+
+Saving a watch keeps the list in place and shows a dismissible message if you have scrolled. The tab keeps a separate undo reason for each revision until you cancel, save, reset the run or reload the page.
 
 The [local language table](src/languages.js) pairs each code with its English name from [Wikidata’s term language list](https://www.wikidata.org/w/api.php?action=query&meta=wbcontentlanguages&wbclcontext=term&wbclprop=code%7Cname&uselang=en&format=json&formatversion=2), retrieved on 28 December 2026. It covers all 122 evaluation codes and the extra smoke code `de`. The browser’s locale data is a fallback for additional codes introduced by a peer. Opening a view makes no request to Wikidata.
 

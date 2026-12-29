@@ -108,8 +108,12 @@ summary { cursor:pointer; font-weight:600 }
 .disclosure summary { padding:.8rem 1rem; font-size:1.06rem }
 .disclosure p { padding:0 1rem }
 .disclosure .filters { border:0; border-top:1px solid var(--rule) }
-.pager { min-height:42px; gap:.6rem 1rem; margin:1rem 0 }
-.pager label { margin-left:auto }
+.pager { min-height:42px; gap:.4rem .85rem; margin:1rem 0 }
+.page-links { display:flex; gap:.85rem; white-space:nowrap }
+.page-links > * { display:flex; align-items:center; min-height:40px }
+.page-links [aria-disabled] { color:var(--muted) }
+.pager > span { font-variant-numeric:tabular-nums; white-space:nowrap }
+.pager label { margin-left:auto; white-space:nowrap }
 .pager select { margin-left:.35rem }
 .legend { float:right; position:relative; width:min(38%,335px); font-size:.91rem; line-height:1.42; border:1px solid var(--rule); padding:.55rem .75rem; margin:0 0 .8rem 1.3rem }
 .timeline { padding-bottom:1rem }
@@ -134,6 +138,8 @@ td,th { text-align:left; padding:.52rem .7rem; border:1px solid var(--rule) }
 th { background:var(--panel) }
 tbody tr:hover { background:var(--panel) }
 td a { overflow-wrap:anywhere }
+/* Let whole words determine column widths. Very long values scroll inside the table. */
+.terms,.terms a { overflow-wrap:normal }
 .message,.emptybox { padding:.78rem 1rem; border:1px solid var(--rule); border-left:4px solid var(--blue); margin:1rem 0; background:var(--faint) }
 .message.bad { color:var(--bad); background:var(--alert); border-left-color:var(--bad) }
 .message.floating { position:fixed; z-index:2; top:.75rem; right:1rem; max-width:min(32rem,calc(100% - 2rem)); margin:0; display:flex; align-items:center; gap:1rem; box-shadow:0 2px 9px #14213626 }
@@ -193,7 +199,6 @@ footer { clear:both; border-top:1px solid var(--border); margin:3rem 0 2rem; pad
   .choices select { flex-basis:100%; max-width:none }
   .changes,.history { padding-inline-start:1.3rem }
   .heading { align-items:flex-start }
-  .pager label { margin-left:0 }
   .choices button { margin-left:auto }
   .datefields input { margin:3px 0 0; display:block }
   input,select,button,.button { min-height:40px }

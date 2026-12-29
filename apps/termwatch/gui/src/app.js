@@ -13,15 +13,19 @@ let booted=false;
 // against the old (often much shorter) page. Only an opaque key goes into history.
 const positions=new Map();
 let entry;
-function scrollTarget() {
+function scrollTarget(paging) {
   // WebKit creates each new fragment entry with automatic restoration.
   history.scrollRestoration='manual';
   if (entry && page.getAttribute('aria-busy')==='false' && !page.querySelector('.problem')) {
-    positions.set(entry,window.scrollY);
+    // Collapsing the date filter or the history filters moves the pager, even
+    // when the scroll offset is unchanged. Keep their state with this entry.
+    const panels=Array.from(page.querySelectorAll('details'),d=>d.open);
+    positions.set(entry,{top:window.scrollY,panels});
   }
   if (!history.state?.termwatch) history.replaceState({termwatch:crypto.randomUUID()},'');
+  const target=positions.get(paging?entry:history.state.termwatch);
   entry=history.state.termwatch;
-  return positions.get(entry)||0;
+  return target||{top:0,panels:[]};
 }
 
 function announce(message,bad,top,nearTop) {
@@ -84,10 +88,10 @@ function identity(s,view) {
   }
 }
 
-async function render({message='',draft,bad=false,nearTop=false}={}) {
+async function render({message='',draft,bad=false,nearTop=false,paging=false}={}) {
   if (locked()) return;
   const current=++serial;
-  const top=scrollTarget();
+  const {top,panels}=scrollTarget(paging);
   dismiss();
   const {page:view,args:p}=route();
   page.inert=true;
@@ -111,6 +115,7 @@ async function render({message='',draft,bad=false,nearTop=false}={}) {
     else content=listView(s,view,p,c);
     identity(s,view);
     page.replaceChildren(content);
+    page.querySelectorAll('details').forEach((d,i)=>{if (i<panels.length) d.open=panels[i];});
     if (message) announce(message,bad,top,nearTop);
   } catch (error) {
     if (current!==serial) return;
@@ -147,9 +152,17 @@ for (const input of document.querySelectorAll('aside input')) {
 window.addEventListener('hashchange',()=>{ if (!locked()) void render(); });
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[href^="#/"]');
-  if (a && a.hash===location.hash && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+  if (!a || e.defaultPrevented || e.button!==0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  if (a.hash===location.hash) {
     e.preventDefault();
     void render();
+  } else if (a.closest('.pager')) {
+    // On short screens the pager can be below the fold. Only a page turn
+    // inherits the current scroll position. Ordinary links still start at zero.
+    e.preventDefault();
+    if (locked()) return;
+    history.pushState(null,'',a.hash);
+    void render({paging:true});
   }
 });
 async function connect() {

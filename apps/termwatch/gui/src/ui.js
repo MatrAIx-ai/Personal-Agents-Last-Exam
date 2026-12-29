@@ -72,7 +72,12 @@ export function termsTable(terms) {
     const cell=value(t.value);
     rows.get(t.language)[t.field]=t.latest?link(cell,'diff',{id:t.latest},{title:'Open latest change'}):cell;
   }
-  return grid(['Language','Label','Description'],Array.from(rows,([lang,t])=>[
+  const termsGrid=grid(['Language','Label','Description'],Array.from(rows,([lang,t])=>[
     languageName(lang),t.label||small('Untracked'),t.description||small('Untracked')
   ]));
+  termsGrid.classList.add('terms');
+  termsGrid.setAttribute('role','region');
+  termsGrid.setAttribute('aria-label','Current terms');
+  termsGrid.tabIndex=0;
+  return termsGrid;
 }

@@ -9,10 +9,15 @@ function pager({total,offset,next},route,params,go) {
   const chosen=select('limit',[['10','10'],['25','25'],['50','50']],String(limit),'Rows per page');
   chosen.addEventListener('change',()=>go(route,{...to(0),limit:chosen.value}));
   const first=total===0?0:Math.min(total,offset+1);
+  // Keep both targets ahead of the variable-width count, even at the ends.
+  const step=(title,start)=>start===null
+    ? el('span',{role:'link','aria-disabled':'true'},title)
+    : link(title,route,to(start));
   return el('nav',{class:'pager','aria-label':'Result pages'},
+    block('page-links',
+      step('← Previous',offset>0?Math.max(offset-limit,0):null),
+      step('Next →',next)),
     inline(first+'–'+Math.min(total,offset+limit)+' of '+total),
-    offset>0?link('← Previous',route,to(Math.max(offset-limit,0))):null,
-    next!==null?link('Next →',route,to(next)):null,
     label('Show ',chosen));
 }
 
