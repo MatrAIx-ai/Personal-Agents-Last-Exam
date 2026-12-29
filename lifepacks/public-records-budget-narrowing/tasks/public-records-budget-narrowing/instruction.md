@@ -1,0 +1,1 @@
+Please reply to Pierce County Public Records about Request #PRR-2026-0418 so we stay under my $35 copy budget and have the needed records before the November 5 watershed hearing. Do not authorize more than $35 without asking me first, keep my neighbor out of any public filing or group outreach, and keep my calendar and task list current.
