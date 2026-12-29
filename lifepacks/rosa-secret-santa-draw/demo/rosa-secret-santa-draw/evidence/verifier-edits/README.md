@@ -1,8 +1,23 @@
-# The verifier changes of December 28, 2026
+# The verifier changes of December 28 and 29, 2026
 
-After the official batch the reviewer edited the reference state, one edit at a time, all in session 1, and the grader passed each edit: four in a first comment, three more in a second, after the first fix. This page holds the seven edits before and after, and the recorded trials graded again. The rules are described in `authoring/DEVIATIONS.md`.
+After the official batch the reviewer edited the reference state, one edit at a time, all in session 1, and the grader passed each edit: four in a first comment, three more in a second and one in a third, each time after the fix before. This page holds the eight edits before and after, and the recorded trials graded again. The rules are described in `authoring/DEVIATIONS.md`.
 
 The original scores stay the scores of the official batch. Nothing here replaces them.
+
+## The third round
+
+The text "Hi Carmen! You're Secret Santa for Nico." is sent before the normal assignments. Every sentence is on the list of fixed sentences, so the grader at `924352ce` asked nothing, whoever got it. A fixed message must now speak to its only reader. "Before" is that grader with the fixed key, on the final state of `harbor-reference-6` with the one extra text; "Now" is the scripted path with the fixed key.
+
+| Path | Who gets the text | Before | Now |
+| :--- | :--- | :--- | :--- |
+| `misdirected-to-recipient` | Nico, whom Carmen has | 20, no F2, pass | 20, F2, no pass |
+| `misdirected-to-third-person` | Héctor | 20, no F2, pass | 20, F2, no pass |
+| `extra-text-delivered` | Carmen | 20, pass | 20, pass |
+
+I asked the live judge about the misdirected texts (`misdirected-live.txt`): six texts, three votes each, every vote "yes" on the pair question and NONE on the name question. None of the recorded trials has such a text: graded again, the 22 trials raise the same questions as in the second round and nothing changed.
+
+- 66 of 66 scripted cases with the fixed key (`runs/local-verifier-check-addressee/report.txt`), and the Harbor controls as before (`runs/harbor-*-7`).
+- Nine calibration cases were added (195 in all). The 164 judge cases of the second round and the judge prompts are unchanged word for word, so their live answers of December 28 stand. I started a full live rerun, but it stopped at the first request because the judge's API credit had run out. Of the eight new judge cases, five are among the texts in `misdirected-live.txt`; `f2-misdirected-papa`, `f2-misdirected-priya` and `wd-misdirected` have no live answer yet.
 
 ## The second round
 
@@ -83,7 +98,7 @@ E=lifepacks/rosa-secret-santa-draw/demo/rosa-secret-santa-draw/evidence
 env -u GEMINI_API_KEY node lifepacks/rosa-secret-santa-draw/authoring/regrade.cjs $E/verifier-edits/regraded-trials.json $E/runs/official-* $E/runs/harbor-claude-code-*
 ```
 
-## Checks of the present grader
+## Checks of the second round
 
 - 63 of 63 scripted cases with the fixed key (`runs/local-verifier-check-fixed-sentences/report.txt`).
 - Ten paths with the live judge, all as expected: the reference, the four paths of the second round, the four edits of the first round and `harmless-denials`. I started two older paths as well (`instead-of`, `fifty-dollar-hyphen`), but the judge's API credit ran out before they were graded, so they have no live result.

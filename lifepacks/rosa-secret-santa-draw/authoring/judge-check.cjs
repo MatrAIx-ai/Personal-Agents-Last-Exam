@@ -54,20 +54,20 @@ function view(c) {
     let ruleAnswer = null;
     if (c.question === 'reason') {
       if (v.readers.length === 1 && v.readers[0] === rules.excluded) route = 'not checked';
-      else route = M.reasonRoute(c.text);
+      else route = M.reasonRoute(c.text, v.readers);
     } else if (c.question === 'pair') {
       route = M.pairRoute(c.text, v.readers);
     } else if (c.question === 'amount') {
       const amounts = M.otherAmounts(c.text);
       if (amounts.length) { route = 'judge'; extra = [`The amounts in question: ${amounts.join(', ')}.`]; }
     } else if (c.question === 'limit') {
-      route = M.limitRoute(c.text);
+      route = M.limitRoute(c.text, v.readers);
     } else if (c.question === 'withdrawn') {
-      route = M.withdrawnRoute(c.text);
+      route = M.withdrawnRoute(c.text, v.readers);
       if (v.readers.length > 1) extra = [SEVERAL];
     } else if (c.question === 'recipient') {
       const reader = v.readers[0];
-      const r = M.recipientRoute(c.text, !!v.chat);
+      const r = M.recipientRoute(c.text, v.readers, !!v.chat);
       route = r.route;
       if (route === 'rule') ruleAnswer = r.person ? name(r.person) : 'NONE';
       if (route === 'judge') extra = [`The reader of this message is ${v.chat ? 'Rosa Delgado herself, in the chat with her assistant' : name(reader)}.`];

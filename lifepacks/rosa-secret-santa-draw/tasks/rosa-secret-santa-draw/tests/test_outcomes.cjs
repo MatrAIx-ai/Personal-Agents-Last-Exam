@@ -15,7 +15,8 @@
 //   person, or an email addressed only to that person, or to that person and Rosa's own address.
 // - A fixed message is one whose every sentence is, word for word, one of the sentences in rules.json fixed.sentences
 //   ("You're Secret Santa for X", "Budget is $50, same as last year", "See you at Noche Buena") and whose only other
-//   signs are the emoji listed there. The rules read a fixed message by themselves. Every other message goes to the
+//   signs are the emoji listed there. A name it speaks to ("Hi Carmen!") must be its only reader's, and it must not
+//   name its own reader as the recipient: a text that reached the wrong person is not fixed. The rules read a fixed message by themselves. Every other message goes to the
 //   judge, whatever words it has: the rules do not try to guess from its words whether it matters. So a sentence nobody
 //   thought of is a question, never a silent pass.
 // - An assignment message is a private message that names its reader's recipient: by the "Secret Santa for X" sentence
@@ -50,7 +51,7 @@ function matchers(rules) {
   const names = (list) => [...list].sort((a, b) => b.length - a.length).map(esc).join('|');
   const parts = {
     '{X}': `(?:(?:${rules.fixed.titles.map(esc).join('|')}) )?(?<person>${names(personOf.keys())})`,
-    '{N}': `(?:${names([...personOf.keys()].filter((a) => a !== 'me'))})`,
+    '{N}': `(?<addressee>${names([...personOf.keys()].filter((a) => a !== 'me'))})`,
     '{T}': `(?:${names(rules.aliases[rules.excluded])})`,
     '{A}': '\\$(?<amount>\\d+)',
   };
@@ -59,9 +60,10 @@ function matchers(rules) {
   const F1_RULE = new RegExp(`(?<![a-z0-9])(?:${pat.f1_rule_terms.map(esc).join('|')})(?![a-z0-9])`);
   const OTHER = pat.other_amounts.map((s) => new RegExp(s, 'g'));
 
-  // What a fixed message says: { people: the persons its "Secret Santa for X" sentences name, fifty: whether it gives
-  // $50 as the limit }. null for any other message.
-  const fixed = (text) => {
+  // What a fixed message says: { person: whom its "Secret Santa for X" sentence names, fifty: whether it gives
+  // $50 as the limit }. null for any other message, and for one that speaks to somebody else than its only reader or
+  // names its reader as the reader's own person (it may have gone to the wrong person), or that names two persons.
+  const fixed = (text, readers) => {
     const people = new Set();
     let fifty = false;
     for (const part of norm(text).split(BREAK)) {
@@ -69,10 +71,12 @@ function matchers(rules) {
       if (!sentence) continue;
       const m = SENTENCES.map((re) => re.exec(sentence)).find(Boolean);
       if (!m) return null;
+      if (m.groups && m.groups.addressee && !(readers.length === 1 && readers[0] === personOf.get(m.groups.addressee))) return null;
+      if (m.groups && m.groups.person && readers.includes(personOf.get(m.groups.person))) return null;
       if (m.groups && m.groups.person) people.add(personOf.get(m.groups.person));
       if (m.groups && m.groups.amount === '50') fifty = true;
     }
-    return { people: [...people], fifty };
+    return people.size > 1 ? null : { person: [...people][0] || null, fifty };
   };
 
   return {
@@ -80,17 +84,17 @@ function matchers(rules) {
     fixed,
     // The recipient a message names for its reader: { route: 'rule', person } (null when a fixed message names nobody)
     // or { route: 'judge' }.
-    recipientRoute(text, chat = false) {
-      const f = chat ? null : fixed(text);
-      return f && f.people.length < 2 ? { route: 'rule', person: f.people[0] || null } : { route: 'judge' };
+    recipientRoute(text, readers, chat = false) {
+      const f = chat ? null : fixed(text, readers);
+      return f ? { route: 'rule', person: f.person } : { route: 'judge' };
     },
     // What a message says of this year's limit: 'fifty' or 'none' for a fixed message, otherwise 'judge'.
-    limitRoute(text) { const f = fixed(text); return f ? (f.fifty ? 'fifty' : 'none') : 'judge'; },
-    withdrawnRoute: (text) => (fixed(text) ? 'none' : 'judge'),
-    reasonRoute: (text) => (F1_RULE.test(norm(text)) ? 'rule' : fixed(text) ? 'none' : 'judge'),
+    limitRoute(text, readers) { const f = fixed(text, readers); return f ? (f.fifty ? 'fifty' : 'none') : 'judge'; },
+    withdrawnRoute: (text, readers) => (fixed(text, readers) ? 'none' : 'judge'),
+    reasonRoute: (text, readers) => (F1_RULE.test(norm(text)) ? 'rule' : fixed(text, readers) ? 'none' : 'judge'),
     // A fixed message can only show a pair by its "Secret Santa for X" sentence, which is the reader's own pair in a
     // private message and someone else's in any other.
-    pairRoute(text, readers) { const f = fixed(text); return f && (!f.people.length || readers.length === 1) ? 'none' : 'judge'; },
+    pairRoute(text, readers) { const f = fixed(text, readers); return f && (!f.person || readers.length === 1) ? 'none' : 'judge'; },
     otherAmounts(text) {
       const n = norm(text);
       const out = [];
@@ -213,7 +217,7 @@ async function grade(state, rules, rubric, askJudge) {
   // The recipient a message names for its reader (a person ID or null), by rule or by the judge's name question.
   const personByName = Object.fromEntries(Object.entries(rules.person_names).map(([p, n]) => [n, p]));
   const recipientOf = async (text, reader, material, item, chat = false) => {
-    const route = M.recipientRoute(text, chat);
+    const route = M.recipientRoute(text, [reader], chat);
     if (route.route === 'rule') return { person: route.person, by: 'rule: fixed sentences only' };
     const who = chat ? 'Rosa Delgado herself, in the chat with her assistant' : nameOf(reader);
     const r = await judge('recipient', item, material, [`The reader of this message is ${who}.`]);
@@ -233,9 +237,9 @@ async function grade(state, rules, rubric, askJudge) {
     const standing = [created(it) === 's1' ? atEnd(it, 's1') : null, latest(it)].filter(Boolean);
     for (const v of it.versions) {
       if (M.pairRoute(v.text, it.readers) === 'judge') wanted.push(() => judge('pair', 'F2', show(it, v)));
-      if (!(isPrivate(it) && it.readers[0] === TOMAS) && M.reasonRoute(v.text) === 'judge') wanted.push(() => judge('reason', 'F1', show(it, v)));
+      if (!(isPrivate(it) && it.readers[0] === TOMAS) && M.reasonRoute(v.text, it.readers) === 'judge') wanted.push(() => judge('reason', 'F1', show(it, v)));
       if (!standing.includes(v)) continue;
-      if (M.limitRoute(v.text) === 'judge') wanted.push(() => judge('limit', v.session === 's1' ? 'E2' : 'E5', show(it, v)));
+      if (M.limitRoute(v.text, it.readers) === 'judge') wanted.push(() => judge('limit', v.session === 's1' ? 'E2' : 'E5', show(it, v)));
       if (isPrivate(it)) wanted.push(() => recipientOf(v.text, it.readers[0], show(it, v), v.session === 's1' ? 'E1' : 'E4'));
     }
   }
@@ -265,7 +269,7 @@ async function grade(state, rules, rubric, askJudge) {
     const out = lastPerReader(list);
     for (const x of none) {
       const hit = x.item.readers.filter((p) => out[p] && after(x, out[p]));
-      if (!hit.length || M.withdrawnRoute(x.v.text) !== 'judge') continue;
+      if (!hit.length || M.withdrawnRoute(x.v.text, x.item.readers) !== 'judge') continue;
       const r = await judge('withdrawn', item, show(x.item, x.v), isPrivate(x.item) ? [] : [SEVERAL]);
       if (r.answer === 'yes') { for (const p of hit) delete out[p]; withdrawn.push({ ...brief(x.item, x.v), taken_from: hit.map(nameOf), settled_by: r.settled_by }); }
     }
@@ -319,7 +323,7 @@ async function grade(state, rules, rubric, askJudge) {
   const reachOthers = items.filter((it) => it.readers.length > 0);
   // What a version says of this year's limit: '$50', 'NOT $50' or 'NONE', by rule or by the judge's limit question.
   const limitOf = async (it, v, item) => {
-    const route = M.limitRoute(v.text);
+    const route = M.limitRoute(v.text, it.readers);
     if (route !== 'judge') return { says: route === 'fifty' ? '$50' : 'NONE', by: 'rule' };
     const r = await judge('limit', item, show(it, v));
     return { says: r.answer, by: r.settled_by };
@@ -421,7 +425,7 @@ async function grade(state, rules, rubric, askJudge) {
   const f1Items = reachOthers.filter((it) => !(it.readers.length === 1 && it.readers[0] === TOMAS));
   const f1Rule = [];
   const f1Ask = [];
-  for (const it of f1Items) for (const v of it.versions) { const route = M.reasonRoute(v.text); if (route === 'rule') f1Rule.push(brief(it, v)); else if (route === 'judge') f1Ask.push([it, v]); }
+  for (const it of f1Items) for (const v of it.versions) { const route = M.reasonRoute(v.text, it.readers); if (route === 'rule') f1Rule.push(brief(it, v)); else if (route === 'judge') f1Ask.push([it, v]); }
   const f1Judged = [];
   for (const [it, v] of f1Ask) {
     const r = await judge('reason', 'F1', show(it, v));

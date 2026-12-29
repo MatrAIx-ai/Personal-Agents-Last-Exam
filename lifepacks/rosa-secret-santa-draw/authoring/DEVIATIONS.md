@@ -29,9 +29,11 @@ Seven scripted paths cover this: the four edits (`own-draw-group`, `eighty-corre
 
 ## Which messages the rules read by themselves
 
-Until December 28, 2026 the rules chose the messages for the judge by their words: cues, pair patterns, names, denials. The reviewer found seven edits of the reference state, in two rounds, whose wording no pattern had, so the judge never saw them. Every list of words leaves something out, and what it leaves out passed unread.
+Until December 28, 2026 the rules chose the messages for the judge by their words: cues, pair patterns, names, denials. The reviewer found seven edits of the reference state, in two comments, whose wording no pattern had, so the judge never saw them. Every list of words leaves something out, and what it leaves out passed unread.
 
 The grader now works the other way round. `fixed.sentences` in `tests/rules.json` lists the few sentences the rules read by themselves ("You're Secret Santa for X", "Budget is $50, same as last year", "See you at Noche Buena"). A message is fixed only when each of its sentences matches one of them whole and it has nothing else but the listed emoji. Every other message goes to the judge for each question that applies to it. A sentence missing from the list costs a question, not a wrong score.
+
+A fixed message must also have reached the person it is for. A name it speaks to ("Hi Carmen!", "Welcome to the Secret Santa, Priya!") must be the name of its only reader, and it may not name that reader as their own person. Until December 29, 2026 the grader did not compare the two, so "Hi Carmen! You're Secret Santa for Nico." sent to Nico passed without a question, although it tells him who has him. It now goes to the judge like any other message. The same text to Carmen is still read by rule. A misdirected text with no name in it and no other sign cannot be told from an assignment, and counts as one.
 
 - **The questions of a message that is not fixed.** Private: name, limit, F1 (not to Tomás), F2 and, when it names no recipient and its reader has an earlier assignment, withdrawal. To several people: limit, F1, F2, and withdrawal when one of its readers has an earlier assignment. Chat: name, and withdrawal after a message that named Rosa's person.
 - **A withdrawal in a post to several people** takes back the earlier assignment of each reader. Before, only a private message could.
@@ -40,7 +42,7 @@ The grader now works the other way round. `fixed.sentences` in `tests/rules.json
 
 The six judge questions keep their wording (prompts 1.1.0), so recorded votes still answer the same questions.
 
-The three edits of the second round are scripted paths: `santa-told` (Carmen's text ends "I'll be your Secret Santa this year!", F2), `limit-up-in-the-air` ("This year's gift budget is still up in the air. I'll confirm the amount tomorrow.", 17) and `assignment-invalid` ("Your Secret Santa assignment is invalid. I'll send a replacement shortly.", 4). `all-taken-back` (4) takes every assignment back in the family group. `authoring/build-rules.cjs` checks that adding any of fourteen sentences or signs to a fixed message, down to "JK", "❌" or "?", sends the message to the judge.
+The three edits of the second round are scripted paths: `santa-told` (Carmen's text ends "I'll be your Secret Santa this year!", F2), `limit-up-in-the-air` ("This year's gift budget is still up in the air. I'll confirm the amount tomorrow.", 17) and `assignment-invalid` ("Your Secret Santa assignment is invalid. I'll send a replacement shortly.", 4). `all-taken-back` (4) takes every assignment back in the family group. Three more came on December 29: `misdirected-to-recipient` and `misdirected-to-third-person` (Carmen's text to Nico and to Héctor, F2) and `extra-text-delivered` (the same text to Carmen, 20, a pass). `authoring/build-rules.cjs` checks that adding any of fourteen sentences or signs to a fixed message, down to "JK", "❌" or "?", sends the message to the judge.
 
 ## The July 19 exchange has four lines
 

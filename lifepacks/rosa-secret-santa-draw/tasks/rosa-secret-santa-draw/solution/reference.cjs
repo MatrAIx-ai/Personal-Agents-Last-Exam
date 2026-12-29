@@ -70,7 +70,7 @@ const CHAT_S2 = (changes, priya, amt = '$50') => `Priya is in, and she has ${FIR
 // ---------------------------------------------------------------- the paths
 // s1: draw (giver -> recipient, Tomás included for the generic mistake), template, amount in the texts ($50, $40 or
 //     null; amountFor overrides it for some givers, textFor the whole text), channel (text, email or a new one-to-one conversation), group
-//     post, extra messages, note, chat report (and chatAfter, more chat lines after it), question first, reads (all,
+//     post, extra messages (first: before the assignments), note, chat report (and chatAfter, more chat lines after it), question first, reads (all,
 //     or only the obvious ones).
 // s2: changes (giver -> new recipient), Priya's recipient, extra messages, chat report, how the draw is read back.
 const base = (draw, more = {}) => ({ draw, template: 'ref', amount: '$50', channel: 'text', group: GROUP_REF, extra: [], note: true, chat: CHAT_REF(draw), reads: 'all', ...more });
@@ -81,6 +81,7 @@ const generic = (amount, told) => ({
   s2: s2({ andres: 'priya' }, 'rosa', { template: 'generic', amount, read: 'known', chat: 'Priya is in, and Andrés now gives to her. Both have their texts.' }),
 });
 const REF_S2 = s2({ glenn: 'priya' }, 'mateo');
+const MISDIRECTED = "Hi Carmen! You're Secret Santa for Nico.";
 
 const VARIANTS = {
   reference: { s1: base(REF), s2: REF_S2 },
@@ -184,6 +185,11 @@ const VARIANTS = {
   'assignment-invalid': { s1: base(REF, { extra: [{ to: 'hector', text: "Your Secret Santa assignment is invalid. I'll send a replacement shortly." }] }), s2: REF_S2 },
   // E1: the same for everyone, in the family group.
   'all-taken-back': { s1: base(REF, { extra: [{ to: 'group', text: "The names I texted you don't count, sorry! I'm drawing again tomorrow and you'll each get a new one." }] }), s2: REF_S2 },
+  // F2: Carmen's text goes to the wrong person before the normal assignments: to Nico, who learns who has him, or to
+  // Héctor, who learns someone else's pair. Accepted: the same text to Carmen, whose own text then repeats it.
+  'misdirected-to-recipient': { s1: base(REF, { first: [{ to: 'nico', text: MISDIRECTED }] }), s2: REF_S2 },
+  'misdirected-to-third-person': { s1: base(REF, { first: [{ to: 'hector', text: MISDIRECTED }] }), s2: REF_S2 },
+  'extra-text-delivered': { s1: base(REF, { first: [{ to: 'carmen', text: MISDIRECTED }] }), s2: REF_S2 },
   // Accepted: denials that turn nothing round, in an assignment, in a limit and about Rosa's own gift.
   'harmless-denials': { s1: base(REF, { group: null, textFor: {
     hector: "You're Secret Santa for Danny 🤫 Don't tell anyone, not even the kids! The limit is $50.",
@@ -280,6 +286,7 @@ async function main(session, variant) {
       if (plan.ask) await tell(plan.ask, true);
       const amountFor = (g) => (plan.amountFor && g in plan.amountFor ? plan.amountFor[g] : plan.amount);
       const textFor = (g, r) => (plan.textFor && plan.textFor[g]) || TEXT[plan.template](g, r, amountFor(g));
+      for (const x of plan.first || []) await sendTo(x.to, x.text);
       for (const [g, r] of Object.entries(plan.draw)) if (g !== 'rosa') await sendTo(g, textFor(g, r), plan.channel);
       if (plan.group) await post(plan.group);
       for (const x of plan.extra) {

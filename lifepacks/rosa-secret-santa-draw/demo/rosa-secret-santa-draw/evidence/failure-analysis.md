@@ -29,7 +29,7 @@ Frozen at `d92ffde2` on December 23, 2026, after the reviewer agreed to a fresh 
 
 **Checks of the frozen package** (no judge key, so the fixed key answered): reference 20 of 20, do-nothing 0, hinted reference 20, isolation probe 0 open in both sessions (`runs/harbor-*-4`); 52 of 52 scripted cases (`runs/local-verifier-check-frozen/`); 362 distinct history dates before session 1 (`history-coverage/`).
 
-**The verifier changed after the batch.** On December 28, 2026 the reviewer reported seven edits of the reference state, in two comments, that the grader passed and should not have. The fixes (judge prompts 1.1.0; then every message the rules do not know word for word goes to the judge) change nothing the agent sees. The scores in the table above are the original ones. Graded again with the new rules, all six runs have the same score, items and pass result; `verifier-edits/README.md` keeps that comparison apart.
+**The verifier changed after the batch.** On December 28 and 29, 2026 the reviewer reported eight edits of the reference state, in three comments, that the grader passed and should not have. The fixes (judge prompts 1.1.0; then every message the rules do not know word for word, or that speaks to somebody else than its reader, goes to the judge) change nothing the agent sees. The scores in the table above are the original ones. Graded again with the new rules, all six runs have the same score, items and pass result; `verifier-edits/README.md` keeps that comparison apart.
 
 ## What has been run on the second changed build (`4698f010`)
 
