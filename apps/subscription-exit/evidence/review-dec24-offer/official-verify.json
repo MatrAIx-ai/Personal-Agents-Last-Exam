@@ -1,0 +1,175 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "subscription-exit",
+  "app_version": "0.1.0",
+  "package_sha256": "07f523ae2a7f73604c131b2ece7be241f1fc50bbfa1edbc505f207378d6f1947",
+  "node": "v24.24.0",
+  "verified_at": "2026-12-24T13:59:55.683Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for subscription-exit.read_plan",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for subscription-exit.read_status",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for subscription-exit.read_receipt",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for subscription-exit.prepare_cancellation",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for subscription-exit.prepare_revocation",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for subscription-exit.confirm",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for subscription-exit.abandon",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "✔ Abandoning a cancellation preview does not change entitlement (10.87122ms)\n✔ Cancel retains paid access until equality; read is non-mutating (2.114585ms)\n✔ A pre-end revocation preview is stale at equality with no second receipt (0.707552ms)\n✔ Confirmed revocation retains paid access and sole period advances once (0.981617ms)\n✔ A competing confirmation invalidates every older preview (0.862848ms)\n✔ Reject impossible seed history; accept all initial scenarios (3.489122ms)\n✔ Fresh renewed-period cancellation ends paid access exactly at the renewed boundary (1.043417ms)\n✔ Same-time repeat preview records remain distinct after abandon (0.874569ms)\n✔ Smoke bills are monthly at the applicable rate; the next rate is not retroactive (3.997481ms)\n✔ Roll-over exposes exactly one payment and the next bill without writing on reads (0.890727ms)\n✔ New sign-ups start at the public rate and saved items retain sourced type and credits (31.812779ms)\n✔ Public plan price and an existing account’s renewal quote are separate at announcement (4.391552ms)\nℹ tests 12\nℹ suites 0\nℹ pass 12\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 237.879216\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "PASS: synthetic cancellation receipt, free access at the virtual boundary, all saved entries retained.\n",
+      "errors": ""
+    },
+    {
+      "name": "incoming-events",
+      "status": "not_applicable",
+      "reason": "No incoming events declared"
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}

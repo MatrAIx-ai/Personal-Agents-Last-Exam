@@ -1,0 +1,12 @@
+# December 24 implementation re-review
+
+Addresses [Chenngzz's re-review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/20#issuecomment-8031220516) on head 4b7ab416.
+
+- The overview now omits the offer node entirely for active, cancellation-scheduled and formerly paid Free accounts, rather than passing a null value to replaceChildren. The new regression fails against the previous implementation ([negative control](negative.log)).
+- The locally served 144 × 144 photograph is a logo-free crop of [Desk-music-headphones-earphones](https://commons.wikimedia.org/wiki/File:Desk-music-headphones-earphones_(24243083451).jpg) by www.Pixel.la Free Stock Photos, CC0 1.0. [Full source, license, source hash and crop](../../gui/premium-offer-provenance.json). Credit is in the App README. The original platform evidence remains reference material only.
+- [Focused real-browser results](offer-focused.json): eight viewport/state combinations, including never-subscribed Free, paid active (Theo Maren at Jan 20), scheduled cancellation, and formerly paid Free. Verified reload, navigation, no stray direct text node, correct offer visibility, responsive width, and unchanged Core state. The Free offer still uses the correct public rate and a read-only comparison CTA. Zero browser errors.
+- [Fresh official v9 comparison](report/index.html) and [raw result](offer-layout-report.json): 0.803, pass, one matched Free overview pair. The original capture is unchanged. [Desktop](matched-free-offer-1363.png) and [mobile](matched-free-offer-390.png) demonstrate the new licensed image.
+- [Full browser run](browser.log): 25 workflow frames, desktop and mobile interaction review, independent MCP reads and no duplicate writes. [Workflow trace](browser-trace.json) and [review trace](review-trace.json).
+- [Business](business.log) 12/12, [Core](core.log) PASS, [evaluation](evaluation.log) build check passed and [official verification](official-verify.json) 34/34. Runtime baseline a5d737b532bbe3713d831ac755a0a163953011ff, Chromium 156.0.8078.79, Node 24.24.0; Chromium sandbox enabled.
+
+Reproduce with PALE_RUNTIME_ROOT, PLAYWRIGHT_MODULE, CHROMIUM_PATH, PALE_SCREENSHOTS and PALE_LAYOUT_JS set to the official layout facts expression. Run node tests/offer-browser.cjs and node tests/browser.cjs. The verifier report records the app tree before storing that report itself; the final complete tree is checked separately before submission.
