@@ -4,8 +4,8 @@
 /**
  * Reproducible majority-real 2025-01-01..2026-12-31 dataset builder for LoopVault.
  * Combines:
- *  - 20 real open-source AI agent / MCP / automation frameworks with 281 real dated
- *    GitHub Releases (collected 2026-12-10 via GitHub REST API across all 24 months
+ *  - 40 real open-source AI agent / MCP / automation frameworks with 521 real dated
+ *    GitHub Releases (collected 2026-12-29 via GitHub REST API across all 24 months
  *    2025-01 through 2026-12, stored in fixtures/github-releases-2025-2026.json).
  *  - 6 synthetic private personal workspace automation skills (23 versions, 24 private
  *    evaluation reports, 1 deployment, 1 standing policy) preserved from the private

@@ -5,28 +5,28 @@
 ## Scope & Provenance
 
 - **Dataset file:** `fixtures/eval-2025-2026.json`
-- **SHA-256:** `354128dcfdee127d019e24c0ec69533b18d6f556243993d6d648688c33df14ab`
-- **Provenance:** Majority-real (84.6% real by record count; 85.2% real by dated events): 20 real open-source AI agent/MCP frameworks + 281 real dated GitHub Releases across 2025-01..2026-12 + synthetic private workspace skills/evals/policy (MIT).
+- **SHA-256:** `863bb899c906ebbcd417e78669afcf284210fe5ff1592bbedcd45c87bb33be4c`
+- **Provenance:** Majority-real (91.1% real by record count; 91.4% real by dated events): 40 real open-source AI agent/MCP frameworks + 521 real dated GitHub Releases across 2025-01..2026-12 + synthetic private workspace skills/evals/policy (MIT).
 - **Declared time zone:** `America/Los_Angeles`
 - **Coverage window:** `2025-01-01` through `2026-12-31` (inclusive)
-- **Global deduplicated distinct dates:** **206** (2025-01-01 to 2026-12-31, **24/24 months**, 0 gaps)
+- **Global deduplicated distinct dates:** **296** (2025-01-01 to 2026-12-31, **24/24 months**, 0 gaps)
 
 ## Real Share by Record Kind
 
 | Record kind | Total | Real | Synthetic | Real share | Source / reason when synthetic |
 | --- | ---: | ---: | ---: | ---: | --- |
-| `skills` | 26 | 20 | 6 | 76.9% | 20 real open-source AI agent/MCP repos (GitHub REST API) + 6 synthetic private personal workspace skills |
-| `skill_versions` | 304 | 281 | 23 | 92.4% | 281 real dated GitHub Releases across 2025-01..2026-12 + 23 synthetic private skill versions |
+| `skills` | 46 | 40 | 6 | 87.0% | 40 real open-source AI agent/MCP repos (GitHub REST API) + 6 synthetic private personal workspace skills |
+| `skill_versions` | 544 | 521 | 23 | 95.8% | 521 real dated GitHub Releases across 2025-01..2026-12 + 23 synthetic private skill versions |
 | `eval_reports` | 24 | 0 | 24 | 0.0% | Synthetic — private personal workspace dev/holdout evaluation runs (non-public personal data) |
 | `deployments` | 1 | 0 | 1 | 0.0% | Synthetic — private personal workspace deployment audit record (non-public personal data) |
 | `policy` | 1 | 0 | 1 | 0.0% | Synthetic — private user budget & write-scope guardrails (non-public personal data) |
-| **Total** | **356** | **301** | **55** | **84.6%** | Public OSS agent/MCP releases are 100% real; only private personal workspace records are synthetic |
+| **Total** | **616** | **561** | **55** | **91.1%** | Public OSS agent/MCP releases are 100% real; only private personal workspace records are synthetic |
 
 ## Per-Source Breakdown (Dated Events)
 
 | Source | Authoritative date field | Category | Events | Distinct dates | Provenance |
 | --- | --- | --- | ---: | ---: | --- |
-| `skills.versions.github_release` | `skills[].versions[].created_at (real GitHub Releases)` | real_oss_releases | 281 | 169 | real (GitHub Releases API) |
+| `skills.versions.github_release` | `skills[].versions[].created_at (real GitHub Releases)` | real_oss_releases | 521 | 263 | real (GitHub Releases API) |
 | `skills.versions.private_skill` | `skills[].versions[].created_at (private personal skills)` | private_workspace | 23 | 23 | synthetic (private user skills) |
 | `eval_reports.ran_at` | `eval_reports[].ran_at` | private_workspace | 24 | 24 | synthetic (private eval runs) |
 | `deployments.at` | `deployments[].at` | private_workspace | 1 | 1 | synthetic (private deployment audit) |
@@ -37,30 +37,30 @@
 
 | Month | Real GitHub Releases | Synthetic private workspace events | Total dated events | Distinct dates | Real share |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 13 | 3 | 16 | 11 | **81.3%** |
-| 2025-02 | 9 | 2 | 11 | 10 | **81.8%** |
-| 2025-03 | 10 | 2 | 12 | 10 | **83.3%** |
-| 2025-04 | 10 | 2 | 12 | 8 | **83.3%** |
-| 2025-05 | 10 | 2 | 12 | 8 | **83.3%** |
-| 2025-06 | 15 | 3 | 18 | 10 | **83.3%** |
-| 2025-07 | 10 | 2 | 12 | 7 | **83.3%** |
-| 2025-08 | 12 | 2 | 14 | 11 | **85.7%** |
-| 2025-09 | 15 | 2 | 17 | 8 | **88.2%** |
-| 2025-10 | 13 | 2 | 15 | 9 | **86.7%** |
-| 2025-11 | 9 | 2 | 11 | 9 | **81.8%** |
-| 2025-12 | 10 | 2 | 12 | 7 | **83.3%** |
-| 2026-01 | 15 | 2 | 17 | 12 | **88.2%** |
-| 2026-02 | 10 | 2 | 12 | 8 | **83.3%** |
-| 2026-03 | 10 | 2 | 12 | 8 | **83.3%** |
-| 2026-04 | 11 | 2 | 13 | 7 | **84.6%** |
-| 2026-05 | 10 | 2 | 12 | 8 | **83.3%** |
-| 2026-06 | 16 | 2 | 18 | 11 | **88.9%** |
-| 2026-07 | 10 | 2 | 12 | 8 | **83.3%** |
-| 2026-08 | 11 | 2 | 13 | 8 | **84.6%** |
-| 2026-09 | 17 | 2 | 19 | 9 | **89.5%** |
-| 2026-10 | 10 | 2 | 12 | 7 | **83.3%** |
-| 2026-11 | 11 | 2 | 13 | 7 | **84.6%** |
-| 2026-12 | 14 | 1 | 15 | 5 | **93.3%** |
+| 2025-01 | 21 | 3 | 24 | 11 | **87.5%** |
+| 2025-02 | 12 | 2 | 14 | 10 | **85.7%** |
+| 2025-03 | 16 | 2 | 18 | 14 | **88.9%** |
+| 2025-04 | 24 | 2 | 26 | 13 | **92.3%** |
+| 2025-05 | 17 | 2 | 19 | 11 | **89.5%** |
+| 2025-06 | 24 | 3 | 27 | 14 | **88.9%** |
+| 2025-07 | 24 | 2 | 26 | 11 | **92.3%** |
+| 2025-08 | 18 | 2 | 20 | 11 | **90.0%** |
+| 2025-09 | 23 | 2 | 25 | 11 | **92.0%** |
+| 2025-10 | 23 | 2 | 25 | 13 | **92.0%** |
+| 2025-11 | 16 | 2 | 18 | 13 | **88.9%** |
+| 2025-12 | 21 | 2 | 23 | 13 | **91.3%** |
+| 2026-01 | 26 | 2 | 28 | 15 | **92.9%** |
+| 2026-02 | 17 | 2 | 19 | 10 | **89.5%** |
+| 2026-03 | 19 | 2 | 21 | 10 | **90.5%** |
+| 2026-04 | 24 | 2 | 26 | 15 | **92.3%** |
+| 2026-05 | 16 | 2 | 18 | 12 | **88.9%** |
+| 2026-06 | 29 | 2 | 31 | 14 | **93.5%** |
+| 2026-07 | 23 | 2 | 25 | 10 | **92.0%** |
+| 2026-08 | 20 | 2 | 22 | 12 | **90.9%** |
+| 2026-09 | 29 | 2 | 31 | 14 | **93.5%** |
+| 2026-10 | 20 | 2 | 22 | 12 | **90.9%** |
+| 2026-11 | 28 | 2 | 30 | 11 | **93.3%** |
+| 2026-12 | 31 | 1 | 32 | 16 | **96.9%** |
 
 ## Reproduction Commands
 

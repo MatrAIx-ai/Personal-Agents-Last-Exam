@@ -145,7 +145,7 @@ function computeCoverage(datasetRel = 'fixtures/eval-2025-2026.json') {
       real: realSkills.length,
       synthetic: synthSkills.length,
       real_share_percent: pct(realSkills.length, data.skills.length),
-      source: '20 real open-source AI agent/MCP repos (GitHub REST API) + 6 synthetic private personal workspace skills',
+      source: `${realSkills.length} real open-source AI agent/MCP repos (GitHub REST API) + ${synthSkills.length} synthetic private personal workspace skills`,
     },
     {
       kind: 'skill_versions',
@@ -153,7 +153,7 @@ function computeCoverage(datasetRel = 'fixtures/eval-2025-2026.json') {
       real: realVersions,
       synthetic: synthVersions,
       real_share_percent: pct(realVersions, realVersions + synthVersions),
-      source: '281 real dated GitHub Releases across 2025-01..2026-12 + 23 synthetic private skill versions',
+      source: `${realVersions} real dated GitHub Releases across 2025-01..2026-12 + ${synthVersions} synthetic private skill versions`,
     },
     {
       kind: 'eval_reports',
