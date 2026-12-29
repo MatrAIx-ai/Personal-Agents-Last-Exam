@@ -634,6 +634,7 @@ window.addEventListener('pagehide', () => {
 const formRun = new WeakMap(); // the run each form was opened in: one opened before a reset leaves no draft after it
 function newRun(run) {
   if (keptRun) {
+    ownSince = null;
     for (const kept of [drafts, typedMax, places, pending, tries, remembered]) kept.clear();
     storeUnsettled();
   }
@@ -835,6 +836,15 @@ const tell = words => typeof words === 'string' ? say(words) : fail(words);
 const settleWrite = words => {if (drawing && drawing === ticket) outcome = words; else words();};
 function paint(r, ...nodes) {
   if (r.ticket !== ticket) return false;
+  // The background check asked before its read whether the person is doing something (idle()); they may have started
+  // since. Then it draws nothing: the next check says that a change is waiting, or draws it once they have finished.
+  if (r.quiet && inUse().some((x, i) => x && x !== r.inUse[i])) {ticket++; return false;}
+  // What the page keeps through a redraw is read now, not when the read began: something may have been typed meanwhile.
+  if (r.same) {
+    r.restore = keepView();
+    const n = document.activeElement;
+    if (main.contains(n) && n.matches('input, select, textarea')) r.focus = withNext(focusKey(n));
+  }
   const held = r.hold ? holdOf(r.hold) : null;
   stir(r.quiet);
   // A form that stands through its page's redraws (Explore's filters) is never taken out of the page, so a date being
@@ -1204,7 +1214,7 @@ function formDialog({key, title, intro, build, submitLabel, submit, refused = ['
   // Cancel (and a click outside, which presses it) while the dialog's write is pending only closes the dialog: the write
   // goes on under "Saving…" and says what it did, so "Nothing was changed." would not be true.
   el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'dialog-cancel', onclick: () => {
-    const typed = isTyped(dialogFields(form));
+    const fields = dialogFields(form), typed = isTyped(fields) || isUndone(key, form, fields);
     dialog.close();
     if (!busy && [...pending.values()].some(p => p.form === key)) fail(Object.assign(Error(MESSAGES.unsure_closed), {code: 'connection_lost'}));
     else if (!busy) say('Nothing was changed.' + (typed ? ' What you typed is still here when you open this again.' : ''));
@@ -1215,6 +1225,8 @@ function formDialog({key, title, intro, build, submitLabel, submit, refused = ['
   dialog.onclose = null;
   openForm = {key, form};
   formRun.set(form, keptRun);
+  // Saved values typed again need no keeping once the try they followed is known not to have gone through.
+  if (drafts.has(key) && !lastTry(key) && !isTyped(drafts.get(key))) drafts.delete(key);
   const draft = drafts.get(key);
   if (draft) form.querySelector('.form-actions').before(draftNote(form, draft, refused[2], key));
   showDialog();
@@ -1330,10 +1342,22 @@ function putBack(form, typed, offered, first = []) {
 const drafts = new Map();
 let openForm = null; // the form dialog on screen: {key, form}, `sent` once its write is done
 const isTyped = fields => fields.some(f => f.part || (CHOICE.has(f.type) ? f.checked !== f.base : f.value !== f.base));
+// The form's last try: one whose outcome is not known yet, or one that was applied although its answer was lost.
+const openTry = key => [...pending.values()].find(p => p.form === key);
+const lastTry = key => openTry(key) || tries.get(key);
+// In an edit form the saved value typed again after such a try is typed text too: the try saved, or may still save,
+// another one. (`holds`: the form still has what the person typed for that try; "Start over" ends that.)
+const EDITS = /^(listing|edit-alert)\|/;
+const isUndone = (key, form, fields) => EDITS.test(key) && holds.has(form) && !!lastTry(key) && lastTry(key).values !== heldValues(fields);
+const holds = new WeakSet();
 function keepDraft(key, form) {
   const fields = dialogFields(form).map(({node, ...f}) => f);
   if (formRun.get(form) !== keptRun) return;
-  if (isTyped(fields)) drafts.set(key, fields); else drafts.delete(key);
+  if (isTyped(fields) || isUndone(key, form, fields)) drafts.set(key, fields); else drafts.delete(key);
+}
+// The saved values typed again after a try of unknown outcome are a change to what that try sent, and are sent as one.
+function undo(key, patch, saved) {
+  if (!Object.keys(patch).length) for (const k of Object.keys(openTry(key)?.args.patch || {})) patch[k] = saved[k] ?? null;
 }
 function keepDrafts() {
   if (openForm && !openForm.sent) keepDraft(openForm.key, openForm.form);
@@ -1347,11 +1371,12 @@ function sent(key) {
 // Fills a form from its draft; returns the line that says so, with "Start over".
 function draftNote(form, draft, offered, key) {
   // A saved value that the page itself sent, in a try that was applied or in one still open, is no change made elsewhere.
-  const open = [...pending.values()].find(p => p.form === key), own = [tries.get(key), open].flatMap(p => JSON.parse(p?.values || '[]'));
+  holds.add(form);
+  const open = openTry(key), own = [tries.get(key), open].flatMap(p => JSON.parse(p?.values || '[]'));
   const except = putBack(form, draft, offered, own);
   const note = el('p', {class: 'tr-sub', role: 'status', 'data-draft': ''}, 'What you typed before is still here' + (except.length ? ', except ' + except.join(', and ') : '') + (open ? open.values === heldValues(draft) ? '. It is not known yet whether it went through. ' : '. It is not sent yet, and it is not known yet whether your earlier try went through. ' : '. It is not sent yet. '),
     el('button', {type: 'button', class: 'tr-link', 'data-action': 'start-over', onclick: () => {
-      form.reset(); delete form.dataset.dirty; note.remove();
+      form.reset(); holds.delete(form); delete form.dataset.dirty; note.remove();
       form.querySelector('[data-form-error]').textContent = '';
       for (const n of form.querySelectorAll('input, select, textarea')) n.dispatchEvent(new Event('input', {bubbles: true}));
       form.querySelector('input, select, textarea')?.focus();
@@ -1412,6 +1437,9 @@ async function settleEarlier(p) {
   if (p.tool === T.buy) return {result, request: p, note: NOTHING_MORE};
   throw Object.assign(Error(MESSAGES.stale_version), {code: 'stale_version', first: {said: wordsOf(p, result)[0], values: p.values}});
 }
+// The last lost write that was found to be applied, and the version of the page then. The page may stay as drawn (a field
+// had the focus, a dialog was open), so its next write is refused as stale because of the person's own earlier one.
+let ownSince = null;
 // Sends a write; returns the answer with the request it answers, and what to add about an earlier try.
 async function deliver(fresh) {
   const earlier = [...pending.values()].filter(p => p.key !== fresh.key && p.target === fresh.target);
@@ -1453,6 +1481,7 @@ async function deliver(fresh) {
       const [words] = wordsOf(other, result);
       applied(other, words); pending.delete(other.key); done.push(words);
     } catch (e) {if (SHUT_OUT(e)) throw e; if (UNSURE(e)) error.own = MESSAGES.maybe_first;}
+    if (!done.length && ownSince && sameVersion(ownSince.version, p.version)) done.push(ownSince.said);
     if (done.length) error.own = done.join(' ') + MESSAGES.first_won;
     return error;
   };
@@ -1532,6 +1561,7 @@ async function write(tool, args) {
   const form = openForm && dialog.open ? openForm : sell ? {key: sell.dataset.keep, form: sell} : null;
   const fresh = {key: tool + JSON.stringify(args), target: tool + (args.id || args.listing_id || args.purchase_id || args.show_id || ''), tool, args, id: 'web-' + crypto.randomUUID(),
     version: pageVersion, from, form: form?.key, values: form && valuesOf(form.form)};
+  if (form) holds.add(form.form);
   const back = pendingFocus = withNext(focusKey(document.activeElement) || opener?.key);
   busy = true; loading(true);
   sayState('saving', 'Saving…');
@@ -1608,6 +1638,7 @@ async function settleLost(version, overtaken) {
     const settled = () => {for (const o of [p, ...others]) pending.delete(o.key);};
     const [done, ...to] = wordsOf(p, result), words = done + (others.length ? ' Your other try did not go through.' : '');
     const kept = !applied(p, done);
+    ownSince = {version: pageVersion, said: done};
     if (dialog.open) {
       if (openForm?.key === p.form) {
         if (kept) {
@@ -2408,6 +2439,7 @@ function editListing(l) {
       if (wantFloor !== l.floor_cents) patch.floor_cents = wantFloor;
       if (f.get('split') !== l.split_rule) patch.split_rule = f.get('split');
       if (expires !== l.expires_at && !(expires && l.expires_at && Date.parse(expires) === Date.parse(l.expires_at))) patch.expires_at = expires;
+      undo('listing|' + l.listing_id, patch, l);
       if (!Object.keys(patch).length) {ui.error.textContent = 'Nothing changed.'; return false;}
       return writeFrom(T.update, {id: l.listing_id, patch}, ui);
     }});
@@ -2657,6 +2689,7 @@ function editAlert(a) {
       if (cents(f.get('max')) > CAP_CENTS) {ui.error.textContent = MAX_HIGH; form.elements.max.focus(); return false;}
       if (cents(f.get('max')) !== a.max_all_in_per_ticket_cents) patch.max_all_in_per_ticket_cents = cents(f.get('max'));
       if (Number(f.get('quantity')) !== a.quantity) patch.quantity = Number(f.get('quantity'));
+      undo('edit-alert|' + a.alert_id, patch, a);
       if (!Object.keys(patch).length) {ui.error.textContent = 'Nothing changed.'; return false;}
       return writeFrom(T.editAlert, {id: a.alert_id, patch}, ui);
     }});
@@ -2832,7 +2865,8 @@ async function refresh({keepStatus = false, quiet = false, full = false} = {}) {
   const order = same && main.querySelector('[data-checkout]')?.getBoundingClientRect(), orderShown = !!order && order.bottom > 0 && order.top < innerHeight;
   // Elsewhere that line is at the top of the page, where an address opened directly shows it at first view.
   r.goneInList = at ? at.to !== 'top' && !(at.y < 200) : orderShown || !!main.querySelector('.tr-layout [data-listing-gone]');
-  const keyBefore = pendingFocus || withNext(focusKey(document.activeElement)), restore = same ? keepView() : null;
+  const keyBefore = pendingFocus || withNext(focusKey(document.activeElement));
+  r.same = same; r.inUse = quiet ? inUse() : null;
   pendingFocus = null;
   if (!same && !quiet) {moreShown = at && !at.to ? at.more : ['order', 'row'].includes(at?.to) && moreShown; noticePages = at && !at.to ? at.notices : 1;}
   if (!quiet) {
@@ -2881,9 +2915,10 @@ async function refresh({keepStatus = false, quiet = false, full = false} = {}) {
       setTitle('Not found');
     }
     if (mine !== ticket) return;
-    if (restore) restore();
+    r.restore?.();
     // The control that had the focus is found again; if it is gone (the record changed), the page itself takes the focus.
-    if (keyBefore && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected) && !refocus(keyBefore) && !dialog.open) ((at?.to === 'keep' && main.querySelector('.tr-count, .tr-filters select')) || main).focus({preventScroll: true});
+    const focus = r.focus || keyBefore;
+    if (focus && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected) && !refocus(focus) && !dialog.open) ((at?.to === 'keep' && main.querySelector('.tr-count, .tr-filters select')) || main).focus({preventScroll: true});
     root.dataset.rendered = location.hash;
     if (!quiet) {shownEntry = entry; arrival = null;}
     if (orderShown && main.querySelector('[data-listing-gone]')) showOrder();
@@ -3037,11 +3072,13 @@ const POLL_MS = 3000;
 // unread: the version whose re-read Turnrow refused: the page stays as drawn and is not read again until something
 // changes again. (A re-read that finds the page's own record gone is no refusal: refresh() draws Not found.)
 let polling = false, syncFailures = 0, unread = null, writesStarted = 0;
-function idle() {
+// What the person is filling in: a field that has the focus, a date that is not complete, entries in the Sell form.
+function inUse() {
   const a = document.activeElement;
-  return !busy && !refreshing && !document.hidden && !dialog.open && !main.querySelector('form[data-dirty]') && !badInput(main)
-    && !(a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !['button', 'submit'].includes(a.type))));
+  return [!!a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.tagName === 'INPUT' && !['button', 'submit'].includes(a.type)) && a,
+    !!badInput(main), !!main.querySelector('form[data-dirty]'), dialog.open];
 }
+const idle = () => !busy && !refreshing && !document.hidden && !inUse().some(Boolean);
 function expired() {
   sayState('expired', MESSAGES.session_expired, 'session_expired');
   status.append(' ', el('button', {type: 'button', class: 'tr-link', 'data-action': 'reload', onclick: () => location.reload()}, 'Reload'));
