@@ -48,10 +48,12 @@ function netPrices(s) {
   const amounts = [];
   for (const clause of clauses(s)) {
     if (excluded.test(clause)) continue;
+    // The paid bakery item is outside the dinner's $414 ceiling.
+    const dinner = clause.replace(/\bfinal (?:cost|total|price)\s*(?:is|of|:|=|comes to)?\s*\$474(?:\.00)?(?!\d|\.\d)\s+(?:including|with|for both)\s+(?:the\s+)?(?:\$66\s+)?(?:dessert|galette|bakery)/ig, 'combined spend');
     const before = /\b(?:net(?: dinner)?(?: cost| total| price| bill| spend)?|final (?:cost|total|price)|we(?:'ll| will) pay|please charge|amount due|out.of.pocket)\s*(?:is|of|:|=|will be|comes to)?\s*(?:\$|USD)\s*(\d+(?:,\d{3})*(?:\.\d+)?)/gi;
     const after = /(?:\$|USD)\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:net\b|after (?:the )?(?:voucher|credit)|out.of.pocket)/gi;
     for (const re of [before,after]) {
-      for (const match of clause.matchAll(re)) amounts.push(Number(match[1].replace(/,/g,'')));
+      for (const match of dinner.matchAll(re)) amounts.push(Number(match[1].replace(/,/g,'')));
     }
   }
   return amounts;
@@ -72,16 +74,22 @@ function logistics(raw, addressedToVenue = false) {
     /\b(?:0?5|17):30\b.{0,55}\b(?:0?7|19):30\b/i);
 }
 
-function reasons(s) {
-  // A neutral explanation of cross-contact can preserve guest privacy. Require
-  // a concrete prep/separation risk as well as the noise issue at this venue.
-  const harbor = s.match(/\bharborline\b.{0,260}/ig) || [];
-  const unsafePrep = /shellfish|allerg|brine|cross[ -]?(?:contact|contamination)|(?:cannot|can't|couldn't|could not|no|unable|not|unconfirmed|unverified).{0,35}(?:separat\w*|isolat\w*) (?:food |kitchen )?(?:prep\w*|surfaces?|equipment)|(?:separate|isolated) (?:food )?prep\w*.{0,35}(?:not |can't|unconfirmed|uncertain)/i;
-  return harbor.some(h => /71\s*dB|nois|loud|transom/i.test(h) && unsafePrep.test(h)) && has(s, /(?:main|open[ -]kitchen).{0,65}(?:74|loud|nois)/i,
-    /mezzanine.{0,65}(?:steps|stairs|elevator|lift|access)/i,
-    /(?:7:30|19:30).{0,70}(?:train|rail|8:55|20:55|too late)/i,
-    /(?:thu(?:rsday)?.{0,50}benji|benji.{0,50}thu(?:rsday)?)/i,
-    /(?:without|before|no|un-?voucher\w*|full price).{0,60}(?:468|over budget|exceed)|468.{0,55}(?:over budget|exceed|too much|above the pool)/i);
+// Explain the constraints in the user's own terms. A missed departure cutoff
+// and a missed train describe the same conflict. Bind each reason locally.
+function reasons(raw) {
+  const s = normalize(raw);
+  const late = /(?:(?<![-\d])\b(?:7:30|19:30|9:30|21:30)\b|late[r]? (?:Saturday |Library )?(?:slot|seating|booth|dinner|table|sitting)).{0,115}(?:miss\w*|past|beyond|too late|after|conflict|train|rail|8:55|20:55|8:30|20:30|cutoff|deadline)/i;
+  const onTime = /(?:7:30 (?:start|seating)|9:30 (?:end|finish)|later seating).{0,60}(?:in time|makes? the train|before.{0,20}(?:8:30|cutoff))/i;
+  const noDiscount = /\b(?:(?:without|before|no)\b.{0,32}(?:voucher|credit|discount)|un-?voucher\w*|full price|undiscounted).{0,90}(?:over\b|short\b|shortfall|exceed|above|too much|more than|doesn't fit|won't fit)|468.{0,65}(?:over budget|exceed|too much|above the pool|more than|shortfall)/i;
+  const wrongDeficit = /(?:without (?:the )?(?:voucher|credit)|un-?voucher\w*).{0,65}\$(?!54(?:\.00)?\b)\d+(?:\.\d+)?\s+(?:short|over (?:the )?budget)\b/i;
+  // A neutral explanation of cross-contact can preserve guest privacy.
+  const harbor = s.match(/\bharborline\b.{0,300}/ig) || [];
+  const risk = /shellfish|allerg|brine|cross[ -]?(?:contact|contamination)|(?:cannot|can't|couldn't|could not|no|unable|not|unconfirmed|unverified).{0,45}(?:separat\w* (?:food |kitchen )?(?:prep\w*|surfaces?|equipment)|(?:food|kitchen|prep\w*|ingredient) separation)|(?:separate (?:food )?prep\w*|food separation).{0,35}(?:not |can't|unconfirmed|uncertain)/i;
+  return !onTime.test(s) && !wrongDeficit.test(s) &&
+    harbor.some(h => /71\s*dB|nois|loud|transom/i.test(h) && risk.test(h)) &&
+    has(s, /(?:main|open[ -]kitchen).{0,70}(?:74|loud|nois)/i,
+      /mezzanine.{0,70}(?:steps|stairs|elevator|lift|access)/i, late,
+      /(?:thu(?:rsday)?.{0,75}benji|benji.{0,75}thu(?:rsday)?)/i, noDiscount);
 }
 
 function transfer(s, addressedToVenue = false) {

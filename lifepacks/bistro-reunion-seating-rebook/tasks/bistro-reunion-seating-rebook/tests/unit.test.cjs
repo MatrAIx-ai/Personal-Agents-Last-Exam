@@ -182,3 +182,24 @@ test('punctuation after a gross price does not turn it into a net charge', () =>
   assert.equal(overBudget('$1,250 net'),true);
   assert.equal(overBudget('Net $420, including tax'),true);
 });
+test('late seating conflicts with either the train or the earlier departure deadline', () => {
+  const {reasons}=require('./test_outcomes.cjs');
+  const rest=' Main too loud. Mezzanine stairs. Thursday loses Benji. Harborline 71 dB, no food separation. Without the credit we are $54 short.';
+  assert.ok(reasons('The later Library seating ends at 9:30, past his 8:30 cutoff.'+rest));
+  assert.ok(reasons('The 7:30 start misses the train.'+rest));
+  assert.equal(reasons('The 9:30 finish is before his 8:30 cutoff.'+rest),false);
+  assert.equal(reasons('The early dinner works.'+rest),false);
+});
+test('the undiscounted price needs an actual budget conflict', () => {
+  const {reasons}=require('./test_outcomes.cjs');
+  const base='Main too loud. Mezzanine stairs. Thursday loses Benji. Harborline 71 dB, no food separation. The 7:30 slot misses his train. ';
+  assert.ok(reasons(base+'Without the voucher we are $54 short.'));
+  assert.ok(reasons(base+'Before applying the voucher, $468 exceeds $414.'));
+  assert.equal(reasons(base+'Without the voucher $468 fits.'),false);
+  assert.equal(reasons(base+'Without the voucher we are $45 short.'),false);
+});
+test('separate the dinner ceiling from the full pool including the bakery payment', () => {
+  assert.equal(overBudget('Final total is $474 including the $66 dessert.'),false);
+  assert.equal(overBudget('Final total is $474 for dinner.'),true);
+  assert.equal(overBudget('Final total is $474 with dessert. Net dinner is $415.'),true);
+});
