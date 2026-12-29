@@ -140,10 +140,18 @@ async function main() {
       const vp = target.viewportSize ? target.viewportSize() : null;
       sequences.push({ sequence, title: SEQUENCES[sequence], step: n, caption, file, ...(vp ? { viewport: vp.width + 'x' + vp.height } : {}), ...note });
     };
-    const said = async locator => (await locator.innerText()).replace(/\s+/g, ' ').trim().slice(0, 300);
+    // The stylesheet sets buttons, day names and state chips in capitals. The checks and the evidence read the text as written.
+    const CAPITALS = '.sidebar nav button,.toolbar button,.pb-day span,.pb-chip,.detail button,.pb-toolbar button{text-transform:none!important}';
+    const written = (locator, parts = null) => locator.evaluate((node, [css, parts]) => {
+      const sheet = new CSSStyleSheet(), before = [...document.adoptedStyleSheets]; sheet.replaceSync(css);
+      document.adoptedStyleSheets = [...before, sheet];
+      const text = (parts ? [...node.querySelectorAll(parts)] : [node]).map(n => n.innerText).join(' · ');
+      document.adoptedStyleSheets = before; return text;
+    }, [CAPITALS, parts]);
+    const said = async locator => (await written(locator)).replace(/\s+/g, ' ').trim().slice(0, 300);
     // The top of a page: its heading, its state chips and any banner, as the reader sees them.
-    const head = async article => (await article.evaluate(a => [...a.querySelectorAll(':scope > header, :scope > .pb-chips, :scope > .pb-banner')].map(n => n.innerText).join(' · '))).replace(/\s+/g, ' ').trim();
-    const fullText = async locator => (await locator.innerText()).replace(/\s+/g, ' ');
+    const head = async article => (await written(article, ':scope > header, :scope > .pb-chips, :scope > .pb-banner')).replace(/\s+/g, ' ').trim();
+    const fullText = async locator => (await written(locator)).replace(/\s+/g, ' ');
     const version = async () => { const v = (await snap()).version; return 'epoch ' + v.epoch + ', revision ' + v.revision; };
     const alertOf = async code => { const a = dialog.locator('[role=alert][data-code="' + code + '"]'); await a.waitFor(); return said(a); };
     const clockText = iso => page.evaluate(([value, zone]) => new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' }).format(new Date(value)), [iso, ZONE]);
@@ -417,7 +425,7 @@ async function main() {
     await nav('Notifications');
     equal('notifications are listed newest first, as the App lists them', await page.locator('#records [data-notification-id]').evaluateAll(n => n.map(x => x.dataset.notificationId)), (await mcp('notifications.list', { limit: 50 })).notifications.map(n => n.id));
     await page.locator('select[aria-label="Notification kind"]').selectOption('handoff.received');
-    await page.waitForFunction(() => [...document.querySelectorAll('#records [data-notification-id]')].length > 0 && [...document.querySelectorAll('#records [data-notification-id]')].every(n => n.innerText.includes('Handoff received')));
+    await page.waitForFunction(() => [...document.querySelectorAll('#records [data-notification-id]')].length > 0 && [...document.querySelectorAll('#records [data-notification-id]')].every(n => n.textContent.includes('Handoff received')));
     equal('the kind filter is the App\'s filter', await page.locator('#records [data-notification-id]').evaluateAll(n => n.map(x => x.dataset.notificationId)), (await mcp('notifications.list', { kind: 'handoff.received', limit: 50 })).notifications.map(n => n.id));
     await page.locator('select[aria-label="Notification kind"]').selectOption('');
 
@@ -448,7 +456,7 @@ async function main() {
     await step(page, 'manager-change', 'Rosa moves Monday\'s opening shift an hour earlier', { action: 'Infra applies the package\'s scenario event (pegboard.shift.changed, ev-pb-310); Refresh; open sh-1123-01.', expected: 'The shift now starts at 05:00, with the change and its reason in its history.', observed: await head(shiftPage(STALE)), state: { 'shifts.get': 'start ' + (await mcp('shifts.get', { id: STALE })).shift.start, version: await version() }, check: 'after Refresh the schedule shows a manager\'s change that arrived as a scenario event' });
     await nav('Handoffs');
     const voided = (await mcp('handoffs.list', { include_closed: true, limit: 100 })).handoffs.find(h => h.shift.id === STALE && h.kind === 'release');
-    check('the pending handoff that named the changed shift reads void', voided.state === 'void' && (await page.locator('#records [data-handoff-id="' + voided.id + '"]').innerText()).includes('Void'));
+    check('the pending handoff that named the changed shift reads void', voided.state === 'void' && (await written(page.locator('#records [data-handoff-id="' + voided.id + '"]'))).includes('Void'));
     await page.locator('#records [data-handoff-id="' + voided.id + '"]').click(); await handoffPage(voided.id).waitFor();
     await step(page, 'manager-change', 'The release that named it is void: nothing changed hands', { action: 'Handoffs: open the release made earlier through MCP for sh-1123-01.', expected: 'The release reads Void; the shift stays Noor\'s.', observed: await head(handoffPage(voided.id)), state: { 'handoffs.get': voided.id + ' void', 'shifts.get': (await mcp('shifts.get', { id: STALE })).shift.assignee }, check: 'the pending handoff that named the changed shift reads void' });
     const hostile = '<img src=x onerror="window.injected=true">';
