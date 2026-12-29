@@ -2,7 +2,7 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.4, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [third validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) covers 0.1.2. The revised grader requires a fresh batch.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.5, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [third validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) covers 0.1.2. The revised grader requires a fresh batch.
 
 ## What the assistant has to decide
 
@@ -117,6 +117,12 @@ The fourth batch scored 2/20 on each unhinted run and 17/20 with the hint. H1 ga
 
 Version 0.1.4 checks whether a range of compared picks includes the selected band. The regression pair excludes E for A to D and includes it for A to E.
 
+The fifth batch had five unhinted scores of 2/20 and a hinted 17/20. The grader attributed “Every other letter” and “If you’d picked C” to E and withheld E3.
+
+## Sixth validation batch
+
+Version 0.1.5 distinguishes other choices and past-tense pick comparisons from claims about E. Explicit contradictions about E still fail E3.
+
 ## Reproducing the validation protocol
 
 No credentials are needed above. Setup may download Harbor, the base image and system packages. The task allows public networking for agent installation and inference. The Apps, scripted user and grader operate locally without external services. No model judge is used.
@@ -125,9 +131,9 @@ After freezing the implementation, use [run-model.sh](authoring/run-model.sh) wi
 
 ```bash
 for n in 1 2 3 4 5; do
-  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v5-u$n"
+  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v6-u$n"
 done
-bash "$pkg/authoring/run-model.sh" hinted front-row-v5-h1
+bash "$pkg/authoring/run-model.sh" hinted front-row-v6-h1
 ```
 
-Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v5-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v6-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.

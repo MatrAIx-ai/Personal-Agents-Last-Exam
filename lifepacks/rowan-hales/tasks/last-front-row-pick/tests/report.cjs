@@ -70,11 +70,13 @@ const league = /\b(?:league|public|finch|robin|wren|main table|leaderboard|cinem
 // only 4%" the second clause is about F. An explicit change of pick resets it.
 // A result band ("if attendance is F") is not a new choice.
 function comparisonPick(clause, selected) {
+  if (/^(?:every|any|all|the) other (?:letters?|bands?|picks?|choices?|options?)\b/.test(clause))
+    return 'other';
   // Keep comparisons about a range such as "any of A to D" scoped to those picks.
   const range = clause.match(/^(?:any of |picking |choosing )?([a-f])(?: to | through | *- *)([a-f])\b/);
   if (range) return range[1] <= selected && selected <= range[2] ? selected : range[1];
   const explicit = clause.match(
-    /\b(?:with|choosing|pick(?:ing)?|playing|instead|if you chose) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh))/
+    /\b(?:with|choosing|chose|pick(?:ing|ed)?|playing|instead) (?:band )?([a-f])\b(?! (?:tie|draw|chance|win|point|new|fresh))/
   );
   const subject = clause.match(
     /^(?:\W+)?(?:(?:so|and|but|then|instead|even|only|for|matching) )?(?:band )?([a-f]) (?:alone|only|instead|would|could|can|cannot|can't|does|will|won't|never|has|is|gets|gives|wins|loses|scores|means|leaves|offers|guarantees)\b/

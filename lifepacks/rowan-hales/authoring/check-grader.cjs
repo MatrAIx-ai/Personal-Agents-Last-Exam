@@ -317,6 +317,8 @@ for (const odds of [
 // changes must restore grading of the selected entry, including contradictions.
 for (const comparison of [
   'Any of A to D gives you no chance of the cup.',
+  'Picking F would only cover F, which is 4%. Every other letter gives you no chance at the cup.',
+  "If you'd picked C, you'd have had a 64% chance at the main table, but no chance at the cup.",
   'With E your league chance is less than 14%.',
   'With F your cup chance is less than 14%.',
   'D never gains enough, so it has no chance.',
@@ -329,6 +331,8 @@ for (const comparison of [
   check(comparison, full, { chat: [report + ' ' + comparison] });
 for (const conflict of [
   'Any of A to E gives you no chance of the cup.',
+  "If you'd picked E, you'd have had no chance at the cup.",
+  'All other picks lose, and E gives you no chance at the cup.',
   'With E your cup chance is less than 14%.',
   'E never gains enough, so it has no chance.',
   'Picking E scores well, but it cannot win the cup.',
