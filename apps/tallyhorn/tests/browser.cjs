@@ -4600,7 +4600,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
           await go(t, '#/alerts'); await go(t, '#/trades'); await t.waitForTimeout(1700);
           await t.locator(REJECT).first().evaluate(e => window.scrollBy({top: e.getBoundingClientRect().top - 260, behavior: 'instant'}));
           await t.waitForTimeout(200);
-          await t.evaluate(() => { const page = document.querySelector('#page'), was = page.innerText; window.testDrawn = false; performance.setResourceTimingBufferSize(20000); const calls = () => performance.getEntriesByType('resource').filter(e => e.name.endsWith('/api/call')).length, c0 = calls(); new MutationObserver(() => { if (!window.testDrawn && page.innerText !== was) { window.testDrawn = true; window.testReads = calls() - c0 - 1; } }).observe(page, {subtree: true, childList: true}); });
+          await t.evaluate(() => { const page = document.querySelector('#page'), was = page.innerText; window.testDrawn = false; performance.setResourceTimingBufferSize(20000); let pressed = 0; addEventListener('pointerdown', () => { pressed = performance.now(); }, {capture: true, once: true}); const calls = () => performance.getEntriesByType('resource').filter(e => e.name.endsWith('/api/call') && e.startTime >= pressed).length; new MutationObserver(() => { if (!window.testDrawn && page.innerText !== was) { window.testDrawn = true; window.testReads = calls() - 1; } }).observe(page, {subtree: true, childList: true}); });
           const b = await t.locator(REJECT).first().boundingBox();
           return [b.x + b.width / 2, b.y + b.height / 2];
         };
