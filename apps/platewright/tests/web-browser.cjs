@@ -274,6 +274,10 @@ async function main() {
     await nav('Shopping list');
     check('Shopping Lists opens the lists overview with the current list as a card', page.url().endsWith('#/shopping-lists') && await page.locator('.pw-listcard').count() === 1 && (await page.locator('.pw-title h2').innerText()) === 'Shopping Lists');
     await openList();
+    // The address follows the view in a task after the drawing (scheduleSync); on a loaded machine that can come after
+    // idle, so the check waits for it (up to WAIT) instead of reading the address at once.
+    const urlIs = end => page.waitForFunction(e => location.href.endsWith(e), end, WAIT).catch(() => {});
+    await urlIs('#/shopping-lists/current');
     check('The list opens on its own page at #/shopping-lists/current with a way back to all lists', page.url().endsWith('#/shopping-lists/current') && await shown(page.locator('.pw-listhead .pw-back')));
     const rowBox = await box(page.locator('.pw-row.needed').first());
     check('The list is one column at the full content width (rows of 900 px and more at 1280 px)', rowBox.w >= 900 && !(await shown(page.locator('.detail'))), rowBox);
@@ -329,6 +333,7 @@ async function main() {
     check('The pencil on a row added by hand opens its edit dialog', (await editLine.locator('h2').innerText()) === 'Edit item' && await editLine.locator('input[type=number]').inputValue() === String(napkins[0].quantity));
     await editLine.locator('button:has-text("Cancel")').click(); await closed(P + 'shopping.item.set');
     await page.click('.pw-row[data-line-id="sl-0001"] .edit'); await idle();
+    await urlIs('#/shopping-lists/current/sl-0001');
     check('The pencil on a line from the plan opens the line\'s page', await shown(page.locator('.detail .pw-page h2')) && page.url().endsWith('#/shopping-lists/current/sl-0001'), page.url());
     await page.click('.detail .pw-back'); await idle();
 
