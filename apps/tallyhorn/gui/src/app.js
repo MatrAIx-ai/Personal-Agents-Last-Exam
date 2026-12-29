@@ -1020,7 +1020,7 @@ function release() {
   const target = focusLater, active = document.activeElement;
   focusLater = null;
   if (target && target.isConnected && !target.disabled && (!active || active === document.body || !active.isConnected)) target.focus({preventScroll: true});
-  if (signDue) { signDue = false; sign(); }
+  if (signDue) { const words = signDue; signDue = null; sign(words); }
 }
 // A write whose re-read was overtaken by a newer page load (a link or Back meanwhile) leaves its words to that load,
 // which says them once it has redrawn the page from its own later read, so they are true when they appear (when that
@@ -1361,8 +1361,13 @@ function stepAside() {
 // time counts from when the controls there can be pressed, so a page that stays busy after it is drawn does not use it up. A
 // press anywhere else, the keyboard and assistive technology are never held back. A finger moves a little during a tap:
 // only one that moves away from the spot, as in scrolling, ends this.
+// When the page changes during a press, a first one too, the press counts only for the control it went down on, and only
+// if that could be pressed then: one that begins while the page is busy and is lifted when the controls are back does
+// nothing, and the page says so. With nothing changed, a press goes where the browser gives it (a finger's tap just beside
+// a small control goes to that control).
 const GUARD_MS = 1500, PRESSABLE = CONTROL + ', label';
-let press = null, stirred = -Infinity, unaimed = false, signDue = false;
+let press = null, stirred = -Infinity, unaimed = false, signDue = null;
+let began = null;   // the latest press: the control it went down on, if that could be pressed then, and where
 let movedTo = null;   // where the page itself has just scrolled to: from anywhere else, the person has scrolled since
 function stir() { stirred = performance.now(); }
 const pressable = t => { const n = t?.closest?.(PRESSABLE); return n ? n.control || n : null; };
@@ -1372,6 +1377,7 @@ const aimOf = n => n.matches('a') && n.closest(STEPS) ? 'step|' + n.closest(STEP
 const farFrom = e => Math.hypot(press.x - e.clientX, press.y - e.clientY) > press.slack;
 document.addEventListener('pointerdown', e => {
   const n = pressable(e.target), now = performance.now();
+  began = {aim: n && !n.disabled ? aimOf(n) : null, at: now, node: e.target, top: e.target.getBoundingClientRect().top, x: e.clientX, y: e.clientY, lifted: Infinity};
   if (press && (farFrom(e) || (movedTo !== null && Math.abs(window.scrollY - movedTo) > 1))) press = null;
   movedTo = null;
   unaimed = !!press && !!n && stirred >= press.at && now - stirred < GUARD_MS && !press.known.has(aimOf(n));
@@ -1381,6 +1387,17 @@ document.addEventListener('pointerdown', e => {
   for (const dx of [0, -slack, slack]) for (const dy of [0, -slack, slack]) { const x = pressable(document.elementFromPoint(e.clientX + dx, e.clientY + dy)); if (x) known.add(aimOf(x)); }
   press = {x: e.clientX, y: e.clientY, at: now, slack, known, on: n};
 }, true);
+// Whether the page changed during the press (also when only a longer status line moved it), and what is under the press now
+// is something it did not go down on. A click with no press just before it (the keyboard, a screen reader) is never one.
+const changedSince = b => stirred >= b.at || !b.node.isConnected || Math.abs(b.node.getBoundingClientRect().top - b.top) > 1;
+const strayed = n => !!began && !!n && !n.disabled && performance.now() - began.lifted < 700 && began.aim !== aimOf(n) && changedSince(began);
+document.addEventListener('pointerup', e => {
+  if (!began) return;
+  began.lifted = performance.now();
+  // A mouse press on a control that was replaced meanwhile makes no click, so it is answered here.
+  if (e.pointerType === 'mouse' && Math.hypot(began.x - e.clientX, began.y - e.clientY) <= 6 && strayed(pressable(document.elementFromPoint(e.clientX, e.clientY)))) sign(unaimed ? SECOND_PRESS : EARLY_PRESS);
+}, true);
+document.addEventListener('pointercancel', () => { began = null; }, true);
 document.addEventListener('pointermove', e => { if (press && e.pointerType === 'mouse' && farFrom(e)) press = null; }, true);
 document.addEventListener('touchmove', e => { if (press && farFrom(e.touches[0])) { press = null; unaimed = false; } }, {capture: true, passive: true});
 for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => { press = null; unaimed = false; }, {capture: true, passive: true});
@@ -1388,16 +1405,18 @@ for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => {
 for (const type of ['input', 'change']) document.addEventListener(type, e => { if (press && !restoring && e.target !== press.on) press = null; }, true);
 document.addEventListener('mousedown', e => { if (unaimed) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener('click', e => {
-  if (unaimed && e.detail > 0) { e.preventDefault(); e.stopImmediatePropagation(); sign(); }
+  const stray = strayed(pressable(e.target));
+  if ((unaimed || stray) && e.detail > 0) { e.preventDefault(); e.stopImmediatePropagation(); sign(unaimed ? SECOND_PRESS : EARLY_PRESS); }
   unaimed = false;
 }, true);
 // A key held down presses a button once.
 document.addEventListener('keydown', e => { if (e.repeat && ['Enter', ' '].includes(e.key) && e.target.closest?.('button, a, summary')) e.preventDefault(); }, true);
 const SECOND_PRESS = 'Your second press did nothing, because what is under it had just changed. Press again if you want it.';
-function sign() {
-  if (dialog.open) { const why = dialog.querySelector('[data-dialog-error]'); why.className = 'muted'; why.textContent = SECOND_PRESS; return; }
-  if (busy || loadingTicket) { signDue = true; return; }
-  if (!status.textContent.includes(SECOND_PRESS)) { status.textContent += ' ' + SECOND_PRESS; status.dataset.note = ''; }
+const EARLY_PRESS = 'Your press did nothing, because the page was changing under it. Press again if you want it.';
+function sign(words) {
+  if (dialog.open) { const why = dialog.querySelector('[data-dialog-error]'); why.className = 'muted'; why.textContent = words; return; }
+  if (busy || loadingTicket) { signDue = words; return; }
+  if (![SECOND_PRESS, EARLY_PRESS].some(w => status.textContent.includes(w))) { status.textContent += ' ' + words; status.dataset.note = ''; }
 }
 // Opens an address the user asked for. The address already open is read again when a message is up, so the message goes.
 const openHash = (hash, focus) => { const was = location.hash; if (focus && hash !== was) moving = {focus}; follow(hash); if (location.hash === was && status.dataset.error) refresh(); };

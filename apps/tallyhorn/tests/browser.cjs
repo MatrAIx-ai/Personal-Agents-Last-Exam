@@ -4576,6 +4576,62 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         check('U at ' + size + ' a second press after a slow page changes nothing more: ' + JSON.stringify(seen), seen.every(x => x.sent === 1 && !x.dialog && !x.moved));
         return JSON.stringify(seen);
       });
+      // The page is held at its last read before the redraw (before) or at its very last one (after); both are counted on a first run.
+      await step(vpage, 'At ' + size + ', with five trade offers, press Reject on the first, and press again, by finger and by mouse, on the place where a Reject button will be, the first one\'s or one further down: down while the page is busy, before it is drawn again or more than 1.5 s after, and lifted as soon as the button there can be pressed.',
+        'One offer is rejected each time, no other, and the page says that the second press did nothing: a press counts only for the control it went down on, if that could be pressed then.', async () => {
+        const one = await host('browser-tallyhorn-late-' + vp.width), t = await open(one, vp), cdp = await t.context().newCDPSession(t), seen = [], REJECT = '[data-action=reject]';
+        let no = 0, reads = 0, holdAt = 0, held = null, wrote = 0;
+        await t.route('**/api/call', async r => {
+          if (isWrite(r)) { wrote++; reads = 0; return r.continue().catch(() => {}); }
+          if (!wrote) return r.continue().catch(() => {});
+          const at = ++reads, answer = await r.fetch().catch(() => null);
+          if (at === holdAt) { holdAt = 0; await new Promise(done => { held = done; }); }   // once
+          return (answer ? r.fulfill({response: answer}) : r.abort()).catch(() => {});
+        });
+        const g = (await one.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players, m = (await one.read('tallyhorn.fantasy.lineup.get')).lineup.bench;
+        const waiting = async () => (await one.read('tallyhorn.fantasy.trades.list')).offers.filter(o => o.status === 'pending' && o.recipient.fantasy_team_id === 'ft-alder-street').length;
+        const under = q => t.evaluate(([x, y]) => { const c = document.elementFromPoint(x, y)?.closest('button, a'); return c ? (c.dataset.action || c.tagName) + (c.disabled ? ' off' : '') : null; }, q);
+        const free = () => t.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 60000, polling: 10});
+        // Five offers, all alike so that the page has the same places each time, the first one's Reject button near the top.
+        const start = async () => {
+          for (let i = 0; await waiting() < 5; i++) await one.apply({event_id: 'late-' + (++no), at: new Date(Date.parse('2026-11-30T14:00:00-08:00') + no * 1000).toISOString(), operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'of-late-' + no, proposer_team_id: 'ft-glass-cleaners', recipient_team_id: 'ft-alder-street',
+            proposer_player_ids: [g[0].player_id], recipient_player_ids: [m[0].player_id], expires_at: '2026-12-04T09:00:00-08:00', note: 'Fair for both'}});
+          holdAt = 0; wrote = 0; held = null;
+          await go(t, '#/alerts'); await go(t, '#/trades'); await t.waitForTimeout(1700);
+          await t.locator(REJECT).first().evaluate(e => window.scrollBy({top: e.getBoundingClientRect().top - 260, behavior: 'instant'}));
+          await t.waitForTimeout(200);
+          await t.evaluate(() => { const page = document.querySelector('#page'), was = page.innerText; window.testDrawn = false; performance.setResourceTimingBufferSize(20000); const calls = () => performance.getEntriesByType('resource').filter(e => e.name.endsWith('/api/call')).length, c0 = calls(); new MutationObserver(() => { if (!window.testDrawn && page.innerText !== was) { window.testDrawn = true; window.testReads = calls() - c0 - 1; } }).observe(page, {subtree: true, childList: true}); });
+          const b = await t.locator(REJECT).first().boundingBox();
+          return [b.x + b.width / 2, b.y + b.height / 2];
+        };
+        let q = await start(), drawnAt = 0;
+        await t.mouse.click(...q);
+        await t.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'true');
+        while (!drawnAt) { drawnAt = await t.evaluate(() => window.testDrawn && window.testReads); await t.waitForTimeout(15); }
+        await free();
+        const all = reads;
+        await t.waitForTimeout(400);
+        const spots = await t.$$eval(REJECT, list => list.map(n => { const b = n.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })), near = spots.map(p => Math.hypot(p[0] - q[0], p[1] - q[1]));
+        const same = spots[near.indexOf(Math.min(...near))], other = spots.find((p, i) => near[i] > 60 && p[1] > 60 && p[1] < vp.height - 40);
+        for (const [way, place, when] of [['finger', 'same', 'before'], ['finger', 'same', 'after'], ['mouse', 'same', 'after'], ['finger', 'other', 'before'], ['mouse', 'other', 'before']]) {
+          q = await start();
+          const spot = place === 'same' ? same : other, had = await waiting();
+          holdAt = when === 'before' ? drawnAt : all;
+          await t.mouse.click(...q);
+          for (const end = Date.now() + 60000; !held && Date.now() < end;) await t.waitForTimeout(10);
+          await t.waitForTimeout(when === 'before' ? 150 : 1800);
+          const from = await under(spot), drawn = await t.evaluate(() => window.testDrawn);
+          if (way === 'finger') { await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: true}); await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: spot[0], y: spot[1]}]}); } else { await t.mouse.move(...spot); await t.mouse.down(); }
+          held?.(); await free(); const to = await under(spot);
+          if (way === 'finger') { await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: false}); } else await t.mouse.up();
+          await t.waitForTimeout(700); await settled(t);
+          seen.push({way, place, when, from, drawn, to, writes: wrote, rejected: had - await waiting(), line: await text(t, '#status')});
+        }
+        await t.close();
+        check('U at ' + size + ' a press that begins while the page is busy never presses what is there when it is lifted: ' + JSON.stringify(seen),
+          seen.length === 5 && seen.every(x => x.to === 'reject' && x.from !== 'reject' && x.drawn === (x.when === 'after') && x.writes === 1 && x.rejected === 1 && /press did nothing/.test(x.line)));
+        return JSON.stringify(seen);
+      }, {shot: false});
 
       await step(vpage, 'At ' + size + ', open a close-game alert, leave its margin half filled ("-"), press Escape and open it again, then Save; and leave the Scores date half filled, go to Standings and come back.',
         'The margin shows its saved value again, and Save keeps it. Scores shows its day.', async () => {
