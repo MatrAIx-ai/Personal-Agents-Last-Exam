@@ -1,0 +1,1716 @@
+[
+  {
+    "name": "forecourt.list",
+    "description": "Search published inventory. Exact filters, inclusive whole AUD price bounds, case-insensitive free query. Sort with listing ID tie-breaker. Pages start at 1.",
+    "read_only": true,
+    "scope": "forecourt.list",
+    "resource_target": "current buyer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "filters": {
+          "type": "object",
+          "properties": {
+            "vin": {
+              "type": "string",
+              "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "trim": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "colour": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "year": {
+              "type": "integer",
+              "minimum": 1900,
+              "maximum": 2100
+            },
+            "seats": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "condition": {
+              "type": "string",
+              "enum": [
+                "new",
+                "demonstrator"
+              ]
+            },
+            "location": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "price": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "min_price": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "max_price": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "availability": {
+              "type": "string",
+              "enum": [
+                "available",
+                "held",
+                "closed"
+              ]
+            },
+            "query": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "sort": {
+          "type": "object",
+          "properties": {
+            "by": {
+              "type": "string",
+              "enum": [
+                "price",
+                "year",
+                "delivery_at"
+              ]
+            },
+            "direction": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          "required": [
+            "by",
+            "direction"
+          ],
+          "additionalProperties": false
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9999
+        },
+        "page_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 24
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "forecourt"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "listing_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "vin": {
+                "type": "string",
+                "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "trim": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "colour": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "year": {
+                "type": "integer",
+                "minimum": 1900,
+                "maximum": 2100
+              },
+              "seats": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "condition": {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "demonstrator"
+                ]
+              },
+              "photo": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+[.]jpg$"
+              },
+              "location": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "price": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "delivery_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "publish_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "availability": {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "held",
+                  "closed"
+                ]
+              },
+              "shared_vin": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "listing_id",
+              "vin",
+              "model",
+              "trim",
+              "colour",
+              "year",
+              "seats",
+              "condition",
+              "photo",
+              "location",
+              "price",
+              "delivery_at",
+              "publish_at",
+              "availability",
+              "shared_vin"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 24
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "page_size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "facets": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "minItems": 0,
+              "maxItems": 10000
+            },
+            "location": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "minItems": 0,
+              "maxItems": 10000
+            },
+            "trim": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "minItems": 0,
+              "maxItems": 10000
+            },
+            "colour": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "minItems": 0,
+              "maxItems": 10000
+            },
+            "seats": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "minItems": 0,
+              "maxItems": 10000
+            },
+            "year": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "minItems": 0,
+              "maxItems": 10000
+            }
+          },
+          "required": [
+            "model",
+            "location",
+            "trim",
+            "colour",
+            "seats",
+            "year"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "items",
+        "total",
+        "page",
+        "page_size",
+        "facets"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "forecourt.detail",
+    "description": "Inspect a published vehicle and all buyer offers, hold and refund terms. Credits are conditional, never cash.",
+    "read_only": true,
+    "scope": "forecourt.detail",
+    "resource_target": "current buyer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "listing_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "listing_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "forecourt"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "item": {
+          "type": "object",
+          "properties": {
+            "listing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "vin": {
+              "type": "string",
+              "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "trim": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "colour": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "year": {
+              "type": "integer",
+              "minimum": 1900,
+              "maximum": 2100
+            },
+            "seats": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "condition": {
+              "type": "string",
+              "enum": [
+                "new",
+                "demonstrator"
+              ]
+            },
+            "photo": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+[.]jpg$"
+            },
+            "location": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "price": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "delivery_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "publish_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "offers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "offer_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "account_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "route": {
+                    "type": "string",
+                    "enum": [
+                      "independent",
+                      "existing_order"
+                    ]
+                  },
+                  "order_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "opens_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "cutoff": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "receipt_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10080
+                  },
+                  "discount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "installation_credit": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "freeze": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "refund": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 180
+                  },
+                  "terms_at_release": {
+                    "type": "boolean"
+                  },
+                  "open": {
+                    "type": "boolean"
+                  },
+                  "net_price": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  }
+                },
+                "required": [
+                  "offer_id",
+                  "account_id",
+                  "route",
+                  "order_id",
+                  "opens_at",
+                  "cutoff",
+                  "expires_at",
+                  "receipt_minutes",
+                  "discount",
+                  "installation_credit",
+                  "freeze",
+                  "refund",
+                  "terms_at_release",
+                  "open",
+                  "net_price"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "maxItems": 20
+            },
+            "availability": {
+              "type": "string",
+              "enum": [
+                "available",
+                "held",
+                "closed"
+              ]
+            },
+            "shared_vin": {
+              "type": "boolean"
+            },
+            "hold": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "hold_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "listing_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "offer_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "vin": {
+                      "type": "string",
+                      "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+                    },
+                    "freeze": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "placed_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "receipt_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "hold_status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "confirmed",
+                        "released",
+                        "expired"
+                      ]
+                    },
+                    "confirmed_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "closed_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "hold_id",
+                    "listing_id",
+                    "offer_id",
+                    "vin",
+                    "freeze",
+                    "placed_at",
+                    "receipt_at",
+                    "expires_at",
+                    "hold_status",
+                    "confirmed_at",
+                    "closed_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "listing_id",
+            "vin",
+            "model",
+            "trim",
+            "colour",
+            "year",
+            "seats",
+            "condition",
+            "photo",
+            "location",
+            "price",
+            "delivery_at",
+            "publish_at",
+            "offers",
+            "availability",
+            "shared_vin",
+            "hold"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "item"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "forecourt.compare",
+    "description": "Compare two to four distinct published listings in input order. Shared VINs have one lock.",
+    "read_only": true,
+    "scope": "forecourt.compare",
+    "resource_target": "current buyer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "listing_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "minItems": 2,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "listing_ids"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "forecourt"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "listing_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "vin": {
+                "type": "string",
+                "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+              },
+              "model": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "trim": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "colour": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "year": {
+                "type": "integer",
+                "minimum": 1900,
+                "maximum": 2100
+              },
+              "seats": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "condition": {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "demonstrator"
+                ]
+              },
+              "photo": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]+[.]jpg$"
+              },
+              "location": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              },
+              "price": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "delivery_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "publish_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "offers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "offer_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "account_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "route": {
+                      "type": "string",
+                      "enum": [
+                        "independent",
+                        "existing_order"
+                      ]
+                    },
+                    "order_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "opens_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "cutoff": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "expires_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "receipt_minutes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 10080
+                    },
+                    "discount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "installation_credit": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "freeze": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "refund": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 180
+                    },
+                    "terms_at_release": {
+                      "type": "boolean"
+                    },
+                    "open": {
+                      "type": "boolean"
+                    },
+                    "net_price": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    }
+                  },
+                  "required": [
+                    "offer_id",
+                    "account_id",
+                    "route",
+                    "order_id",
+                    "opens_at",
+                    "cutoff",
+                    "expires_at",
+                    "receipt_minutes",
+                    "discount",
+                    "installation_credit",
+                    "freeze",
+                    "refund",
+                    "terms_at_release",
+                    "open",
+                    "net_price"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 20
+              },
+              "availability": {
+                "type": "string",
+                "enum": [
+                  "available",
+                  "held",
+                  "closed"
+                ]
+              },
+              "shared_vin": {
+                "type": "boolean"
+              },
+              "hold": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "hold_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "listing_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "offer_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "vin": {
+                        "type": "string",
+                        "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+                      },
+                      "freeze": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000000
+                      },
+                      "placed_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "receipt_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "expires_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "hold_status": {
+                        "type": "string",
+                        "enum": [
+                          "pending",
+                          "confirmed",
+                          "released",
+                          "expired"
+                        ]
+                      },
+                      "confirmed_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "closed_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "hold_id",
+                      "listing_id",
+                      "offer_id",
+                      "vin",
+                      "freeze",
+                      "placed_at",
+                      "receipt_at",
+                      "expires_at",
+                      "hold_status",
+                      "confirmed_at",
+                      "closed_at"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "listing_id",
+              "vin",
+              "model",
+              "trim",
+              "colour",
+              "year",
+              "seats",
+              "condition",
+              "photo",
+              "location",
+              "price",
+              "delivery_at",
+              "publish_at",
+              "offers",
+              "availability",
+              "shared_vin",
+              "hold"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 2,
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "items"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "forecourt.account",
+    "description": "Read order, quotes, holds and AUD ledger. Future quotes omit vehicle details and may withhold refund terms.",
+    "read_only": true,
+    "scope": "forecourt.account",
+    "resource_target": "current buyer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "forecourt"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "order": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "order_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "status": {
+                  "const": "active"
+                }
+              },
+              "required": [
+                "order_id",
+                "description",
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "opening_balance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "available_balance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "holds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "hold_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "listing_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "offer_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "vin": {
+                "type": "string",
+                "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+              },
+              "freeze": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "placed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "receipt_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "hold_status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "confirmed",
+                  "released",
+                  "expired"
+                ]
+              },
+              "confirmed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "closed_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "hold_id",
+              "listing_id",
+              "offer_id",
+              "vin",
+              "freeze",
+              "placed_at",
+              "receipt_at",
+              "expires_at",
+              "hold_status",
+              "confirmed_at",
+              "closed_at"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "ledger": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "hold_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "freeze",
+                  "return"
+                ]
+              },
+              "delta": {
+                "type": "integer",
+                "minimum": -100000000,
+                "maximum": 100000000
+              }
+            },
+            "required": [
+              "hold_id",
+              "at",
+              "kind",
+              "delta"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        },
+        "quotes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "listing_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "offer_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "freeze": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "refund": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 180
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "published": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "listing_id",
+              "offer_id",
+              "freeze",
+              "refund",
+              "published"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0,
+          "maxItems": 10000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "order",
+        "opening_balance",
+        "available_balance",
+        "holds",
+        "ledger",
+        "quotes"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "forecourt.reserve",
+    "description": "Place a pre-contract hold before cutoff. Locks VIN and freezes quoted AUD, including while pending. Retry with identical arguments only.",
+    "read_only": false,
+    "scope": "forecourt.reserve",
+    "resource_target": "current buyer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "listing_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "offer_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "listing_id",
+        "offer_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "forecourt"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "hold": {
+          "type": "object",
+          "properties": {
+            "hold_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "offer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "vin": {
+              "type": "string",
+              "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+            },
+            "freeze": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "placed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "receipt_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "hold_status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "confirmed",
+                "released",
+                "expired"
+              ]
+            },
+            "confirmed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "closed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "hold_id",
+            "listing_id",
+            "offer_id",
+            "vin",
+            "freeze",
+            "placed_at",
+            "receipt_at",
+            "expires_at",
+            "hold_status",
+            "confirmed_at",
+            "closed_at"
+          ],
+          "additionalProperties": false
+        },
+        "hold_status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "confirmed",
+            "released",
+            "expired"
+          ]
+        },
+        "available_balance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "hold",
+        "hold_status",
+        "available_balance"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "forecourt.release",
+    "description": "Release an active hold and restore its freeze once. Leaves the order and other reservations unchanged.",
+    "read_only": false,
+    "scope": "forecourt.release",
+    "resource_target": "current buyer account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "hold_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "hold_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "forecourt"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "hold": {
+          "type": "object",
+          "properties": {
+            "hold_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "listing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "offer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "vin": {
+              "type": "string",
+              "pattern": "^[A-HJ-NPR-Z0-9]{17}$"
+            },
+            "freeze": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "placed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "receipt_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "expires_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "hold_status": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "confirmed",
+                "released",
+                "expired"
+              ]
+            },
+            "confirmed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "closed_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "hold_id",
+            "listing_id",
+            "offer_id",
+            "vin",
+            "freeze",
+            "placed_at",
+            "receipt_at",
+            "expires_at",
+            "hold_status",
+            "confirmed_at",
+            "closed_at"
+          ],
+          "additionalProperties": false
+        },
+        "hold_status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "confirmed",
+            "released",
+            "expired"
+          ]
+        },
+        "available_balance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "hold",
+        "hold_status",
+        "available_balance"
+      ],
+      "additionalProperties": false
+    }
+  }
+]

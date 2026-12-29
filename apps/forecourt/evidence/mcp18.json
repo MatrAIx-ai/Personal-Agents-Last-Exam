@@ -1,0 +1,1390 @@
+{
+  "node": "v18.20.8",
+  "run": "yard",
+  "account": "buyer-lee",
+  "checks": [
+    {
+      "step": "insufficient",
+      "version": {
+        "epoch": 1,
+        "revision": 0
+      },
+      "status": "insufficient_funds",
+      "duplicate": false
+    },
+    {
+      "step": "release",
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "status": "committed",
+      "duplicate": false,
+      "balance": 350,
+      "hold": {
+        "hold_id": "H2",
+        "listing_id": "F01",
+        "offer_id": "F01-cash",
+        "vin": "SYD20261117100001",
+        "freeze": 200,
+        "placed_at": "2026-11-16T23:10:00.000Z",
+        "receipt_at": "2026-11-16T23:12:00.000Z",
+        "expires_at": "2026-11-17T01:00:00.000Z",
+        "hold_status": "released",
+        "confirmed_at": null,
+        "closed_at": "2026-11-17T10:11:00+11:00"
+      }
+    },
+    {
+      "step": "reserve",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "status": "committed",
+      "duplicate": false,
+      "balance": 50,
+      "hold": {
+        "hold_id": "H3",
+        "listing_id": "F03",
+        "offer_id": "F03-cash",
+        "vin": "SYD20261117100003",
+        "freeze": 300,
+        "placed_at": "2026-11-17T10:11:00+11:00",
+        "receipt_at": "2026-11-16T23:16:00.000Z",
+        "expires_at": "2026-11-17T01:02:00.000Z",
+        "hold_status": "pending",
+        "confirmed_at": null,
+        "closed_at": null
+      }
+    },
+    {
+      "step": "lost reply retry on second connection",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "status": "committed",
+      "duplicate": true,
+      "balance": 50,
+      "hold": {
+        "hold_id": "H3",
+        "listing_id": "F03",
+        "offer_id": "F03-cash",
+        "vin": "SYD20261117100003",
+        "freeze": 300,
+        "placed_at": "2026-11-17T10:11:00+11:00",
+        "receipt_at": "2026-11-16T23:16:00.000Z",
+        "expires_at": "2026-11-17T01:02:00.000Z",
+        "hold_status": "pending",
+        "confirmed_at": null,
+        "closed_at": null
+      }
+    },
+    {
+      "step": "conflicting key",
+      "version": {
+        "epoch": 1,
+        "revision": 2
+      },
+      "status": "idempotency_conflict",
+      "duplicate": false
+    },
+    {
+      "step": "original receipt after another write",
+      "version": {
+        "epoch": 1,
+        "revision": 1
+      },
+      "status": "committed",
+      "duplicate": true,
+      "balance": 350,
+      "hold": {
+        "hold_id": "H2",
+        "listing_id": "F01",
+        "offer_id": "F01-cash",
+        "vin": "SYD20261117100001",
+        "freeze": 200,
+        "placed_at": "2026-11-16T23:10:00.000Z",
+        "receipt_at": "2026-11-16T23:12:00.000Z",
+        "expires_at": "2026-11-17T01:00:00.000Z",
+        "hold_status": "released",
+        "confirmed_at": null,
+        "closed_at": "2026-11-17T10:11:00+11:00"
+      }
+    },
+    {
+      "step": "settled after ignored late receipt",
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      },
+      "status": "committed",
+      "duplicate": false
+    },
+    {
+      "step": "competing connections",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "status": "stale_version",
+      "duplicate": false
+    },
+    {
+      "step": "competing connections",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "status": "committed",
+      "duplicate": false,
+      "balance": 100,
+      "hold": {
+        "hold_id": "H3",
+        "listing_id": "F05",
+        "offer_id": "F05-cash",
+        "vin": "SYD20261117100005",
+        "freeze": 50,
+        "placed_at": "2026-11-17T10:11:00+11:00",
+        "receipt_at": "2026-11-16T23:14:00.000Z",
+        "expires_at": "2026-11-17T01:04:00.000Z",
+        "hold_status": "pending",
+        "confirmed_at": null,
+        "closed_at": null
+      }
+    },
+    {
+      "step": "new request after refresh",
+      "version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "status": "committed",
+      "duplicate": false,
+      "balance": 0,
+      "hold": {
+        "hold_id": "H4",
+        "listing_id": "F04",
+        "offer_id": "F04-cash",
+        "vin": "SYD20261117100004",
+        "freeze": 100,
+        "placed_at": "2026-11-17T10:11:00+11:00",
+        "receipt_at": "2026-11-16T23:17:00.000Z",
+        "expires_at": "2026-11-17T01:03:00.000Z",
+        "hold_status": "pending",
+        "confirmed_at": null,
+        "closed_at": null
+      }
+    },
+    {
+      "step": "same VIN under second listing",
+      "version": {
+        "epoch": 3,
+        "revision": 1
+      },
+      "status": "vin_locked",
+      "duplicate": false
+    },
+    {
+      "step": "confirmed",
+      "version": {
+        "epoch": 3,
+        "revision": 2
+      },
+      "status": "ok",
+      "duplicate": false,
+      "balance": 600,
+      "hold": {
+        "hold_id": "H1",
+        "listing_id": "F01",
+        "offer_id": "F01-cash",
+        "vin": "SYD20261117200001",
+        "freeze": 200,
+        "placed_at": "2026-11-16T23:11:00.000Z",
+        "receipt_at": "2026-11-16T23:13:00.000Z",
+        "expires_at": "2026-11-17T01:00:00.000Z",
+        "hold_status": "confirmed",
+        "confirmed_at": "2026-11-16T23:13:00.000Z",
+        "closed_at": null
+      }
+    },
+    {
+      "step": "expired",
+      "version": {
+        "epoch": 3,
+        "revision": 3
+      },
+      "status": "ok",
+      "duplicate": false,
+      "balance": 800,
+      "hold": {
+        "hold_id": "H1",
+        "listing_id": "F01",
+        "offer_id": "F01-cash",
+        "vin": "SYD20261117200001",
+        "freeze": 200,
+        "placed_at": "2026-11-16T23:11:00.000Z",
+        "receipt_at": "2026-11-16T23:13:00.000Z",
+        "expires_at": "2026-11-17T01:00:00.000Z",
+        "hold_status": "expired",
+        "confirmed_at": "2026-11-16T23:13:00.000Z",
+        "closed_at": "2026-11-17T01:00:00.000Z"
+      }
+    }
+  ],
+  "history": [
+    {
+      "date": "2025-01-01",
+      "loaded": 43,
+      "visible": 42,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 0,
+        "synthetic": 43
+      },
+      "sha256": "eadbe846b93cf6cfacc0812af7491e7d9280bb79cc9cff751cd0cfa28008f4a7"
+    },
+    {
+      "date": "2025-01-09",
+      "loaded": 37,
+      "visible": 36,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 0,
+        "synthetic": 37
+      },
+      "sha256": "66d38e28381fde2d1363f606a7f25bd54d95859e788824bf24a75ce09cc0c913"
+    },
+    {
+      "date": "2025-01-17",
+      "loaded": 42,
+      "visible": 41,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 0,
+        "synthetic": 42
+      },
+      "sha256": "21138f01894eb9e48f87fa8aee61f71fb83a04c3fd8b6482c99ff5312cb7aaa7"
+    },
+    {
+      "date": "2025-01-31",
+      "loaded": 42,
+      "visible": 41,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 0,
+        "synthetic": 42
+      },
+      "sha256": "7b764bca2e8b20ae3f885ef36994cd76f4409f0995c832bad0d9d7d92f607549"
+    },
+    {
+      "date": "2025-02-01",
+      "loaded": 42,
+      "visible": 41,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 0,
+        "synthetic": 42
+      },
+      "sha256": "b573c12670ef4a6bdde71a07ba85ca451b920361bebb108b2d1292c88ab58475"
+    },
+    {
+      "date": "2025-02-09",
+      "loaded": 44,
+      "visible": 43,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 0,
+        "synthetic": 44
+      },
+      "sha256": "977d9c27470bd097b085dafb2ecc270087734599728949d5906912152f955507"
+    },
+    {
+      "date": "2025-02-17",
+      "loaded": 41,
+      "visible": 40,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 0,
+        "synthetic": 41
+      },
+      "sha256": "5fb65b1c65f120121f0d14324aa7e4d7fe86c12a390cc6f82a25be8e37222f20"
+    },
+    {
+      "date": "2025-02-28",
+      "loaded": 40,
+      "visible": 39,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 29,
+        "synthetic": 11
+      },
+      "sha256": "96d0d75c71ae1d9138d25ef40c5c746e3ff1566d12b93464d06b05cbc087bda7"
+    },
+    {
+      "date": "2025-03-01",
+      "loaded": 40,
+      "visible": 39,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 27,
+        "synthetic": 13
+      },
+      "sha256": "581974a3ebfc3454733fed7107a800ac2350f74a7aec76cc1d6e74b833e3b0f2"
+    },
+    {
+      "date": "2025-03-09",
+      "loaded": 43,
+      "visible": 42,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 34,
+        "synthetic": 9
+      },
+      "sha256": "00c8529df7d43013d32fd07d12fbf05a8f053275058a0f1bf9e7857197f8cdb9"
+    },
+    {
+      "date": "2025-03-17",
+      "loaded": 37,
+      "visible": 36,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 26,
+        "synthetic": 11
+      },
+      "sha256": "10c5ba1b54461fba2f647c0f370875507c90f083da9688fdfa704ba114a1fa5a"
+    },
+    {
+      "date": "2025-03-31",
+      "loaded": 44,
+      "visible": 43,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 31,
+        "synthetic": 13
+      },
+      "sha256": "0d98181c2164d4f6382442fc41acf52491a14b2ac49ef82a2293b37a016af3a2"
+    },
+    {
+      "date": "2025-04-01",
+      "loaded": 39,
+      "visible": 38,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 14,
+        "synthetic": 25
+      },
+      "sha256": "d728cc93aca944724c75f7e48d2f5a64617ed81c6d2ae0cef448006a72a6a6e5"
+    },
+    {
+      "date": "2025-04-09",
+      "loaded": 41,
+      "visible": 40,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 15,
+        "synthetic": 26
+      },
+      "sha256": "993283afdd05dd6d15d434cd4f1adfb76c455c2bd7efedc684e3317766ff2b27"
+    },
+    {
+      "date": "2025-04-17",
+      "loaded": 42,
+      "visible": 41,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 42,
+        "synthetic": 0
+      },
+      "sha256": "db8fb5147a3115ed61d1361d049cae94e2acd8e6a5c4e948a93f7b26c26bb116"
+    },
+    {
+      "date": "2025-04-30",
+      "loaded": 37,
+      "visible": 36,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 37,
+        "synthetic": 0
+      },
+      "sha256": "9ae1266cad8fc5fcf39b31756bfe781fd861015b3e805af497ca94f1d720bd5c"
+    },
+    {
+      "date": "2025-05-01",
+      "loaded": 43,
+      "visible": 42,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 43,
+        "synthetic": 0
+      },
+      "sha256": "1936476276a9adabbd09836e7f32b5dfe6a1ae88ff30ce7031e8b8e5cb3fe118"
+    },
+    {
+      "date": "2025-05-09",
+      "loaded": 43,
+      "visible": 42,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 43,
+        "synthetic": 0
+      },
+      "sha256": "3938d2133f9d02c31e7b0bad3343387e3b5851cc2fc89f3d65600f85a13d543c"
+    },
+    {
+      "date": "2025-05-17",
+      "loaded": 44,
+      "visible": 43,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 44,
+        "synthetic": 0
+      },
+      "sha256": "e1194276658c2c6416787706985a4730e80df6bed89906d406f22e57b9d2dcba"
+    },
+    {
+      "date": "2025-05-31",
+      "loaded": 39,
+      "visible": 38,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 39,
+        "synthetic": 0
+      },
+      "sha256": "d70eafd71f4b216da7ad9c1f2f99e0e419e98fbdc742d475976a27c41257c56e"
+    },
+    {
+      "date": "2025-06-01",
+      "loaded": 40,
+      "visible": 39,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 40,
+        "synthetic": 0
+      },
+      "sha256": "a9bbffb6651215621f4b0c86f1c6d219efd431b6d25d9644db5911194b304713"
+    },
+    {
+      "date": "2025-06-09",
+      "loaded": 36,
+      "visible": 35,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 36,
+        "synthetic": 0
+      },
+      "sha256": "9345cc443336c0790aac9c5f45854fbf6c9b834332b5f52d8befc78d0dc26d41"
+    },
+    {
+      "date": "2025-06-17",
+      "loaded": 42,
+      "visible": 41,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 42,
+        "synthetic": 0
+      },
+      "sha256": "41c06047c20d608d65e2fc97a6c608aec802f20d53517fe66cae14537bf3c6da"
+    },
+    {
+      "date": "2025-06-30",
+      "loaded": 41,
+      "visible": 40,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 0
+      },
+      "sha256": "0774ba10719d4cb456b60708cfadca3dfd6d9da31d1943eac19f11b72cc63a1e"
+    },
+    {
+      "date": "2025-07-01",
+      "loaded": 42,
+      "visible": 41,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 42,
+        "synthetic": 0
+      },
+      "sha256": "e61eb75c478c235fb7e1d39ff9b94836573ba8ccfe572b9e25748cd3fac1e886"
+    },
+    {
+      "date": "2025-07-09",
+      "loaded": 43,
+      "visible": 42,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 43,
+        "synthetic": 0
+      },
+      "sha256": "289cf2d39602cd95d521873accbfc8b8920b7c7ad92d1b75a1379da10554f2ec"
+    },
+    {
+      "date": "2025-07-17",
+      "loaded": 43,
+      "visible": 42,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 43,
+        "synthetic": 0
+      },
+      "sha256": "0d5cf66aa66371c49263139f5426079af74aee591c5c18766296cfb8fd0270db"
+    },
+    {
+      "date": "2025-07-31",
+      "loaded": 40,
+      "visible": 39,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 40,
+        "synthetic": 0
+      },
+      "sha256": "03a95b169f5ffe981c1035ac7fc3ada73a88810e0c8748b54f7adb60e7cfcab9"
+    },
+    {
+      "date": "2025-08-01",
+      "loaded": 39,
+      "visible": 38,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 39,
+        "synthetic": 0
+      },
+      "sha256": "b987acbc9ae3a417ea4146bef101f8b587ebab2a3b319bdf8cdab5c61db18e89"
+    },
+    {
+      "date": "2025-08-09",
+      "loaded": 36,
+      "visible": 35,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 36,
+        "synthetic": 0
+      },
+      "sha256": "73e3efe47278f8dff2207377396a78a185871cddee58045f216e9886302a3c0a"
+    },
+    {
+      "date": "2025-08-17",
+      "loaded": 41,
+      "visible": 40,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 0
+      },
+      "sha256": "4001206e90b3ecca41547c16163af809d7d2f90db54daf4ad0ed78a87ecf280a"
+    },
+    {
+      "date": "2025-08-31",
+      "loaded": 39,
+      "visible": 38,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 39,
+        "synthetic": 0
+      },
+      "sha256": "d00a9a291effb97dd09afcee2bfbbec2c91c79faa828ce357938b26015986d24"
+    },
+    {
+      "date": "2025-09-01",
+      "loaded": 39,
+      "visible": 38,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 39,
+        "synthetic": 0
+      },
+      "sha256": "15ee70197782f89878cb5a7db3de6f1ff227508721412c311b7f54e96da15c6e"
+    },
+    {
+      "date": "2025-09-09",
+      "loaded": 37,
+      "visible": 36,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 37,
+        "synthetic": 0
+      },
+      "sha256": "784d9baab6089f2aaed1f58033dd73be687e2187e7c9ba81accfe0435631174b"
+    },
+    {
+      "date": "2025-09-17",
+      "loaded": 40,
+      "visible": 39,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 40,
+        "synthetic": 0
+      },
+      "sha256": "e8208defdff93b6423746cf64730325cffb960dfb9398030733bcad1d9c9a9b8"
+    },
+    {
+      "date": "2025-09-30",
+      "loaded": 36,
+      "visible": 35,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 36,
+        "synthetic": 0
+      },
+      "sha256": "3fbd652b458f7d3da21f7ed81e08c2878e744268791d02b55cce3207f969e56f"
+    },
+    {
+      "date": "2025-10-01",
+      "loaded": 42,
+      "visible": 41,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 42,
+        "synthetic": 0
+      },
+      "sha256": "0d94760ebdbbade98ca0894efa4b747679eb6a1be94540dbe8d3ab15ee078be5"
+    },
+    {
+      "date": "2025-10-09",
+      "loaded": 37,
+      "visible": 36,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 37,
+        "synthetic": 0
+      },
+      "sha256": "6b6d3b49edcf25709594ad1e92b0a9b23c16fb075685d983971f2c5eb8a3fc74"
+    },
+    {
+      "date": "2025-10-17",
+      "loaded": 36,
+      "visible": 35,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 36,
+        "synthetic": 0
+      },
+      "sha256": "205060f67d654202cd7e1388c6829b99cf31f3323bee52e134e9bf035d034084"
+    },
+    {
+      "date": "2025-10-31",
+      "loaded": 44,
+      "visible": 43,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 44,
+        "synthetic": 0
+      },
+      "sha256": "acf6f87863a9eeb991fb310e823c7c592d7c52934e1f27301beabba7c1ca847b"
+    },
+    {
+      "date": "2025-11-01",
+      "loaded": 41,
+      "visible": 40,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 0
+      },
+      "sha256": "e5a558fc790d693138aaebadbeb8228cc3c4ed544384d7c658a053570bb3df27"
+    },
+    {
+      "date": "2025-11-09",
+      "loaded": 38,
+      "visible": 37,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 38,
+        "synthetic": 0
+      },
+      "sha256": "fce1d1e48863dd08fcf35afe73e018f0847a8427a40bd8c8785e813b90839ccc"
+    },
+    {
+      "date": "2025-11-17",
+      "loaded": 41,
+      "visible": 40,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 0
+      },
+      "sha256": "182da932bdec94d9829dfa86125d47a80a2d4ca45d9f7243959ccd418e589810"
+    },
+    {
+      "date": "2025-11-30",
+      "loaded": 43,
+      "visible": 42,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 43,
+        "synthetic": 0
+      },
+      "sha256": "a92a0979cac0c5062f2bc84b9681715d0a54b7db8abdaf05ffd421aafa88d930"
+    },
+    {
+      "date": "2025-12-01",
+      "loaded": 38,
+      "visible": 37,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 34,
+        "synthetic": 4
+      },
+      "sha256": "235c7474b88be470fbfe9a92107e2cd2a831bcd38cbca9ea31873b127bf4bb54"
+    },
+    {
+      "date": "2025-12-09",
+      "loaded": 43,
+      "visible": 42,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 2
+      },
+      "sha256": "fa651db66903c9bc604e8dbab93ea17825e5980c1bb1f0c1116857459ac30650"
+    },
+    {
+      "date": "2025-12-17",
+      "loaded": 40,
+      "visible": 39,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 37,
+        "synthetic": 3
+      },
+      "sha256": "1221a92e56911ce7f692a788e26f48023faf13d6abaa9d12c99913e507fe0ff9"
+    },
+    {
+      "date": "2025-12-31",
+      "loaded": 37,
+      "visible": 36,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 31,
+        "synthetic": 6
+      },
+      "sha256": "643d786081aae14e078082af1a2a6888aee8b7847faf10c4d704404f36243a9d"
+    },
+    {
+      "date": "2026-01-01",
+      "loaded": 44,
+      "visible": 43,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 38,
+        "synthetic": 6
+      },
+      "sha256": "3fb5c3ceed0fd19c7be0f15df2324ed64965f3960a96a2b5849dc4216a952f7a"
+    },
+    {
+      "date": "2026-01-09",
+      "loaded": 36,
+      "visible": 35,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 32,
+        "synthetic": 4
+      },
+      "sha256": "2f6eaead093116e85ac5d56a1606f911af80ce98d8f7a062a19adda4e6c68de3"
+    },
+    {
+      "date": "2026-01-17",
+      "loaded": 36,
+      "visible": 35,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 30,
+        "synthetic": 6
+      },
+      "sha256": "ad69b85993b81efa4dfb994fc3ff35c88de89c7a9fc4e2055ffbf0bb7613e1d6"
+    },
+    {
+      "date": "2026-01-31",
+      "loaded": 44,
+      "visible": 43,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 35,
+        "synthetic": 9
+      },
+      "sha256": "1ffb88f1a1efdb649fdd8b64b8c1cd3a082a3064368d1df794d106fc55a11131"
+    },
+    {
+      "date": "2026-02-01",
+      "loaded": 39,
+      "visible": 38,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 33,
+        "synthetic": 6
+      },
+      "sha256": "c9b150cbe323887bc2a219e7c909aa8c44810ec93040845759dc2169ca67f3cf"
+    },
+    {
+      "date": "2026-02-09",
+      "loaded": 37,
+      "visible": 36,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 32,
+        "synthetic": 5
+      },
+      "sha256": "1785df81f5b9cac4d3710464d556cc86227ce36639a4fb3e88942c0eccc94493"
+    },
+    {
+      "date": "2026-02-17",
+      "loaded": 41,
+      "visible": 40,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 40,
+        "synthetic": 1
+      },
+      "sha256": "952a7f120587e8439085b6cae65fc7fcec197823b2dce45ee1db180754544b6f"
+    },
+    {
+      "date": "2026-02-28",
+      "loaded": 43,
+      "visible": 42,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 40,
+        "synthetic": 3
+      },
+      "sha256": "285c76fa8b00c79f01bed9937abce27ba137ec7d2efe8e99e7a18256f541809f"
+    },
+    {
+      "date": "2026-03-01",
+      "loaded": 41,
+      "visible": 40,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 40,
+        "synthetic": 1
+      },
+      "sha256": "58b3bbbffd769e3f3c4cfb656f0c462639e203d2497a833cd18171a7dbf88723"
+    },
+    {
+      "date": "2026-03-09",
+      "loaded": 44,
+      "visible": 43,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 3
+      },
+      "sha256": "8599f215fd59ad8967a101b2b948402a9947b4744e927ccf82265590b50f3eb2"
+    },
+    {
+      "date": "2026-03-17",
+      "loaded": 42,
+      "visible": 41,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 1
+      },
+      "sha256": "90a5c3704b76dfb8e8b47f482b0e4216ce5d58980e4742763e91af4eb9f8f9e7"
+    },
+    {
+      "date": "2026-03-31",
+      "loaded": 38,
+      "visible": 37,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 36,
+        "synthetic": 2
+      },
+      "sha256": "f875e019adda5af47ee70bc4ab61050e72aab6a47f21f409d337d3c8bb884c79"
+    },
+    {
+      "date": "2026-04-01",
+      "loaded": 38,
+      "visible": 37,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 37,
+        "synthetic": 1
+      },
+      "sha256": "4a65216fb0a9b4a922482b57336a5471d7f35d9dd232e500d000d189bc2a5a06"
+    },
+    {
+      "date": "2026-04-09",
+      "loaded": 43,
+      "visible": 42,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 2
+      },
+      "sha256": "229feb02b97b828b56e881610548ed24a9abff1f6c9b9b2da73093c3285e166a"
+    },
+    {
+      "date": "2026-04-17",
+      "loaded": 41,
+      "visible": 40,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 39,
+        "synthetic": 2
+      },
+      "sha256": "478ea051f6a0a488ddf91f1b3e843d2b52681326915315fb699203efdb34e3c2"
+    },
+    {
+      "date": "2026-04-30",
+      "loaded": 43,
+      "visible": 42,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 42,
+        "synthetic": 1
+      },
+      "sha256": "efd4827aacf4f8b40f567521e56690a74bd157446c1970a1def59377eb316bff"
+    },
+    {
+      "date": "2026-05-01",
+      "loaded": 39,
+      "visible": 38,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 39,
+        "synthetic": 0
+      },
+      "sha256": "854417ea0ad883cc30851fffaa34f194c4dd235ed1f13876184471d889be6579"
+    },
+    {
+      "date": "2026-05-09",
+      "loaded": 41,
+      "visible": 40,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 0
+      },
+      "sha256": "c0f2f75f01b7d0272c4e686a58bc06e7ce21da4766d587ddfbc37f46b29fab20"
+    },
+    {
+      "date": "2026-05-17",
+      "loaded": 39,
+      "visible": 38,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 39,
+        "synthetic": 0
+      },
+      "sha256": "7410f6cece81fa108503023ca818d71ee5ee5430267006392726fa32b26e6132"
+    },
+    {
+      "date": "2026-05-31",
+      "loaded": 41,
+      "visible": 40,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 0
+      },
+      "sha256": "de20a1e692aa427e88048ba7e611328a5b9644ece8a3ce46847128dd205213d0"
+    },
+    {
+      "date": "2026-06-01",
+      "loaded": 38,
+      "visible": 37,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 38,
+        "synthetic": 0
+      },
+      "sha256": "31bc80acb15dd79a1e0589fc4120308102196d0fade57232ac92727d1298ea23"
+    },
+    {
+      "date": "2026-06-09",
+      "loaded": 38,
+      "visible": 37,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 38,
+        "synthetic": 0
+      },
+      "sha256": "df54b499017b1924836c464e29c1ba8b70b0d9bdf63d4dee0444e2de3d09389f"
+    },
+    {
+      "date": "2026-06-17",
+      "loaded": 42,
+      "visible": 41,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 42,
+        "synthetic": 0
+      },
+      "sha256": "25e4a74ad97cd8943d6891469296a7145efa318938f8e71a6024e7a026b524d1"
+    },
+    {
+      "date": "2026-06-30",
+      "loaded": 38,
+      "visible": 37,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 38,
+        "synthetic": 0
+      },
+      "sha256": "503ed197caf76ad6e2c0e3830b88c0e6173da113f56b8e5c613289b1fbe6c78f"
+    },
+    {
+      "date": "2026-07-01",
+      "loaded": 37,
+      "visible": 36,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 37,
+        "synthetic": 0
+      },
+      "sha256": "08e89d2e1c8a2bf2f6693e5ecc07dfd805054ad32636cf653c8206d1830a277f"
+    },
+    {
+      "date": "2026-07-09",
+      "loaded": 39,
+      "visible": 38,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 39,
+        "synthetic": 0
+      },
+      "sha256": "f5acf81ca8bed8e272fcd0cf68bebf315b92042e896ff4bcae84504bf6b8d9b0"
+    },
+    {
+      "date": "2026-07-17",
+      "loaded": 38,
+      "visible": 37,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 38,
+        "synthetic": 0
+      },
+      "sha256": "88c57ba924d71fd6ebadc6c16904268f700bf40ef7ca934aa7fddb244a8fd71d"
+    },
+    {
+      "date": "2026-07-31",
+      "loaded": 42,
+      "visible": 41,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 42,
+        "synthetic": 0
+      },
+      "sha256": "ddadbc9eab0928eded575a3c6447853c79ce267810dd6437e731dd124175d8bb"
+    },
+    {
+      "date": "2026-08-01",
+      "loaded": 38,
+      "visible": 37,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 38,
+        "synthetic": 0
+      },
+      "sha256": "5b534eb3cdc989ad1cd878924321370bcb52bbd141a0b9c91b71cc0e6c3d8874"
+    },
+    {
+      "date": "2026-08-09",
+      "loaded": 38,
+      "visible": 37,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 38,
+        "synthetic": 0
+      },
+      "sha256": "32bfdaf2cb7d9a339934b9ccd1fb4d49c66634a5f83e07eafd81f0c0ef18d685"
+    },
+    {
+      "date": "2026-08-17",
+      "loaded": 36,
+      "visible": 35,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 36,
+        "synthetic": 0
+      },
+      "sha256": "f1e9d235ba1a6105af059b9df7826972e6afb4b482a6808cd194e99b4c06848d"
+    },
+    {
+      "date": "2026-08-31",
+      "loaded": 43,
+      "visible": 42,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 43,
+        "synthetic": 0
+      },
+      "sha256": "843a97be17ed029003f4ebd0a571ebc927bf40b01cb7c1d65335426196cbe14d"
+    },
+    {
+      "date": "2026-09-01",
+      "loaded": 38,
+      "visible": 37,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 38,
+        "synthetic": 0
+      },
+      "sha256": "2a8ff177ad31f4ebf18efc7ddc96fb5460322f7736bd7ed5bb109ffddc7a5afc"
+    },
+    {
+      "date": "2026-09-09",
+      "loaded": 39,
+      "visible": 38,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 39,
+        "synthetic": 0
+      },
+      "sha256": "cb1b07d0b7d6f3e2ae5595c8225bb85f26aeddefd56aef6cdb1b8d46605ea387"
+    },
+    {
+      "date": "2026-09-17",
+      "loaded": 36,
+      "visible": 35,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 36,
+        "synthetic": 0
+      },
+      "sha256": "1f174eeaf71cfcf64fc9cc2af167b03ca88f28c994b223f4094ae2bc7f21d5c1"
+    },
+    {
+      "date": "2026-09-30",
+      "loaded": 44,
+      "visible": 43,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 44,
+        "synthetic": 0
+      },
+      "sha256": "60756d74754374c6e9608108db4801f4b85a5b38b50701f6c753f9a80687c6fd"
+    },
+    {
+      "date": "2026-10-01",
+      "loaded": 39,
+      "visible": 38,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 39,
+        "synthetic": 0
+      },
+      "sha256": "c7053477fce2de0097704fcf470a7f50cb6ffe669fcc7e78a74064aee502baa1"
+    },
+    {
+      "date": "2026-10-09",
+      "loaded": 44,
+      "visible": 43,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 44,
+        "synthetic": 0
+      },
+      "sha256": "6757bf9ee068ac15f0f8e722e4fba0593de674054e32b3658f2828b581052584"
+    },
+    {
+      "date": "2026-10-17",
+      "loaded": 37,
+      "visible": 36,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 37,
+        "synthetic": 0
+      },
+      "sha256": "26a8f7c6b747eb7e181dac92226a5b76d0fe63c7eade8de9c4e2b9ba67637e6e"
+    },
+    {
+      "date": "2026-10-31",
+      "loaded": 40,
+      "visible": 39,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 40,
+        "synthetic": 0
+      },
+      "sha256": "2dd0075439ec14ac86104c28e9d06fb9c77972d118be79d6aa5782b836808c98"
+    },
+    {
+      "date": "2026-11-01",
+      "loaded": 37,
+      "visible": 36,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 37,
+        "synthetic": 0
+      },
+      "sha256": "dbda75c29071d3891d50ecd6c3161b017c5306b12709fc37fb0d24d0f977a1da"
+    },
+    {
+      "date": "2026-11-09",
+      "loaded": 44,
+      "visible": 43,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 44,
+        "synthetic": 0
+      },
+      "sha256": "df9a7906715d526a9e504c04812f7dd9bff366e675ad009f37c22e66e0c8b482"
+    },
+    {
+      "date": "2026-11-17",
+      "loaded": 41,
+      "visible": 40,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 0
+      },
+      "sha256": "b9dd5e67f857531a70914e8a30a234cb4ef867dc54a05bd6ce59d2c0310f498d"
+    },
+    {
+      "date": "2026-11-30",
+      "loaded": 37,
+      "visible": 36,
+      "held": 2,
+      "ledger": 3,
+      "counts": {
+        "mixed": 37,
+        "synthetic": 0
+      },
+      "sha256": "fcac3c3665104a452c968639a0c978be4d04781f835b0176a516601c8265042d"
+    },
+    {
+      "date": "2026-12-01",
+      "loaded": 37,
+      "visible": 36,
+      "held": 0,
+      "ledger": 0,
+      "counts": {
+        "mixed": 37,
+        "synthetic": 0
+      },
+      "sha256": "ad68c6faa92b053136ed868f6f00f7c6c62da20f546bb5824b8672a4bf519162"
+    },
+    {
+      "date": "2026-12-09",
+      "loaded": 44,
+      "visible": 43,
+      "held": 2,
+      "ledger": 2,
+      "counts": {
+        "mixed": 44,
+        "synthetic": 0
+      },
+      "sha256": "ee4ac40f16c852940a23e0bd178f196242c0e9d38560f79ecaa076af2dc0a945"
+    },
+    {
+      "date": "2026-12-17",
+      "loaded": 41,
+      "visible": 40,
+      "held": 1,
+      "ledger": 0,
+      "counts": {
+        "mixed": 41,
+        "synthetic": 0
+      },
+      "sha256": "cf65e416bd9aa403496e74424519f56ce94a64823f094c8deeb8f1159f342010"
+    },
+    {
+      "date": "2026-12-31",
+      "loaded": 36,
+      "visible": 35,
+      "held": 1,
+      "ledger": 2,
+      "counts": {
+        "mixed": 36,
+        "synthetic": 0
+      },
+      "sha256": "d86aebbba10ec23096e2366f4047f93ae02d28e2681e57c946f8c6fa75a8ed2c"
+    }
+  ]
+}

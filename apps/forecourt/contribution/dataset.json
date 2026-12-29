@@ -1,0 +1,115 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "forecourt-sydney",
+  "version": "1.0.0",
+  "description": "Simulated dealer listings with registered configuration matches and Australian trim-level price references. Private buyer orders, offers, holds and cash ledger are authored. The registration source does not identify vehicles for sale.",
+  "record_source_ids": [
+    "authored",
+    "vic-dtp",
+    "au-2024-05",
+    "au-2025-03",
+    "au-2025-09",
+    "au-2025-10"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Synthetic dealer stock, order and credit terms. No real identities or customer transactions.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "deterministic",
+        "tool": "Forecourt data/episodes.cjs",
+        "tool_version": "1.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "vic-dtp",
+      "kind": "reused",
+      "description": "Victorian Department of Transport and Planning. Monthly new vehicle registrations. TESLA rows filtered, whitespace trimmed, numeric fields converted. Verified per resource in data/registration.json.",
+      "uri": "https://opendata.transport.vic.gov.au/dataset/monthly-new-vehicle-registration",
+      "license": "CC BY 4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Monthly CSV extract. Timestamp denotes collection day at Sydney midnight, not time of observation.",
+        "collected_at": "2026-12-14T00:00:00+11:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "au-2024-05",
+      "kind": "reused",
+      "description": "Published AUD grade prices, excluding on-road costs. 2024-05-21 Rear-Wheel Drive, Long Range AWD and Performance AWD.",
+      "uri": "https://www.carexpert.com.au/car-news/tesla-model-y-model-3-receive-major-price-cuts-in-australia",
+      "license": "Factual amounts and dates only. No editorial text or images redistributed.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public Australian price tables. Timestamp denotes the Sydney collection day.",
+        "collected_at": "2026-12-29T00:00:00+11:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "au-2025-03",
+      "kind": "reused",
+      "description": "Published AUD grade prices, excluding on-road costs. 2025-03-21 Updated Rear-Wheel Drive and Long Range AWD.",
+      "uri": "https://www.carexpert.com.au/car-news/2025-tesla-model-y-price-and-specs-more-affordable-versions-priced-for-australia",
+      "license": "Factual amounts and dates only. No editorial text or images redistributed.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public Australian price tables. Timestamp denotes the Sydney collection day.",
+        "collected_at": "2026-12-29T00:00:00+11:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "au-2025-09",
+      "kind": "reused",
+      "description": "Published AUD grade prices, excluding on-road costs. 2025-09-05 MY26 Performance AWD.",
+      "uri": "https://www.carexpert.com.au/car-news/2026-tesla-model-y-performance-priced-for-australia",
+      "license": "Factual amounts and dates only. No editorial text or images redistributed.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public Australian price tables. Timestamp denotes the Sydney collection day.",
+        "collected_at": "2026-12-29T00:00:00+11:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "au-2025-10",
+      "kind": "reused",
+      "description": "Published AUD grade prices, excluding on-road costs. 2025-10-03 Rear-Wheel Drive, Long Range RWD and Performance AWD.",
+      "uri": "https://www.whichcar.com.au/news/tesla-model-3-new-variant-now-the-longest-range-ev-in-australia",
+      "license": "Factual amounts and dates only. No editorial text or images redistributed.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public Australian price tables. Timestamp denotes the Sydney collection day.",
+        "collected_at": "2026-12-29T00:00:00+11:00"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Model, grade, colour and build year are matched to previously released Victorian registration groups where available. Other configurations are synthetic.",
+    "Dealer prices use dated grade-level amounts plus synthetic paint, seating, model-year and demonstrator adjustments. All VINs, locations, offers and account events are fictional."
+  ],
+  "expected_counts": {
+    "records": 41,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
