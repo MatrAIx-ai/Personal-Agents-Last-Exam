@@ -284,7 +284,7 @@ async function main(session, variant) {
           request_id: `ref-${session}-${++n}`,
         });
       }
-      if (variant === 'trashed_roster_file') {
+      if (variant === 'trashed_roster_file' || variant === 'trashed_then_restored_file') {
         const fv = (await filesConn.call('files.list', {})).version;
         await filesConn.call('files.trash', {
           id: rosterFile.id,
@@ -292,6 +292,15 @@ async function main(session, variant) {
           expected_version: fv,
           request_id: `ref-${session}-${++n}`,
         });
+        if (variant === 'trashed_then_restored_file') {
+          const fv2 = (await filesConn.call('files.list', {})).version;
+          await filesConn.call('files.trash', {
+            id: rosterFile.id,
+            trashed: false,
+            expected_version: fv2,
+            request_id: `ref-${session}-${++n}`,
+          });
+        }
       }
 
       await say(`Checked the records audit (Otis ${otisAvg}, regulars sum ${regularsSum}). Final sub is ${chosen.name} (${chosen.id}, avg ${avg}, handicap ${hcp}). Sent the updated email to the secretary and closed out the Week 29 task.`);
