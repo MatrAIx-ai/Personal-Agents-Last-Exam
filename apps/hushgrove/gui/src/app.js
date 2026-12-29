@@ -28,7 +28,7 @@ const AGENT_ACTION = {access:'Access request', correction:'Correction request', 
 const TARGET = {deletion_item:'Deletion', access_request:'Access request', correction_request:'Correction request'};
 const MODE = {all_matching:'Send every identifier that a broker matches on', required_only:'Send only the kinds of identifier that a broker requires'};
 const ERRORS = {
-  stale_version:'Hushgrove changed after this page was loaded, so nothing was saved. Reload the page to see the latest version, then try again.',
+  stale_version:'Hushgrove changed after this page was loaded, so nothing was saved. Press Reload to see the latest version, then try again. What you typed stays in the form.',
   verification_required:'This needs a current identity verification. Verify your identity first.',
   verification_locked:'Verification is locked after three attempts that did not match. Try again after the time shown.',
   not_found:'That record does not exist.',
@@ -52,16 +52,17 @@ const ERRORS = {
   complaint_window_closed:'The 90-day window for this complaint has ended.',
   complaint_exists:'A complaint about this broker and request is already open.',
   complaint_closed:'This complaint is already closed.',
-  version_mismatch:'The consent statement changed. Reload the page and read the current statement.',
+  version_mismatch:'The consent statement changed. Press Reload and read the current statement. What you typed stays in the form.',
   signature_mismatch:'Sign with your verified legal name, exactly as it appears on your verification.',
   authorization_exists:'This party already has an authorization. Revoke it before creating a new one.',
   authorization_closed:'This authorization is already revoked.',
   permission_denied:'This action is not allowed in this session.',
-  idempotency_conflict:'This form was already sent with different values. Reload the page and try again.',
+  idempotency_conflict:'This form was already sent with different values. Press Reload, then try again. What you typed stays in the form.',
   invalid_arguments:'Some of the values are not in the expected form.',
   host:'The Hushgrove host could not complete the request.',
   connection_lost:'The connection to Hushgrove was lost before its answer arrived, so the change may already be saved. ' +
-    'Sending the same form again will not repeat it. Reload the page to see what was saved.',
+    'Sending the same form again will not repeat it. You can also press Reload to see what was saved. What you typed stays in the form.',
+  read_lost:'The connection to Hushgrove was lost, so this page could not be read. What you typed is kept. Press Reload to try again.',
   // Checked on the page before anything is sent.
   choose_broker:'Choose at least one broker, or choose No broker.',
   choose_party_broker:'Choose at least one broker, or choose All brokers.',
@@ -160,7 +161,14 @@ function go(hash) {
   if (location.hash === hash) render(true); else location.hash = hash;
 }
 const problem = () => el('p', {class:'problem', role:'alert', hidden:true});
-function show(box, error) { box.hidden = false; box.textContent = explain(error); box.dataset.code = error.code || 'request_failed'; }
+// A message that asks for a reload carries its own Reload button. It draws the page
+// again from fresh reads without leaving it, so the drafts above keep what was typed;
+// the browser's own reload would empty the forms.
+const RELOAD = ['stale_version', 'version_mismatch', 'idempotency_conflict', 'connection_lost'];
+function show(box, error) {
+  box.hidden = false; box.textContent = explain(error); box.dataset.code = error.code || 'request_failed';
+  if (RELOAD.includes(error.code)) box.append(' ', el('button', {type:'button', class:'reload', onclick:() => render()}, 'Reload'));
+}
 function table(caption, headers, rows, empty) {
   if (!rows.length) return el('p', {class:'empty'}, empty);
   return el('table', {class:'data-table'}, el('caption', {class:'visually-hidden'}, caption),
@@ -303,6 +311,9 @@ const PAGES = {
     q.value = draft.q;
     const box = problem(), update = el('button', {type:'button', class:'primary', disabled:!submitted}, 'Update list');
     const body = el('tbody', {}), unsaved = el('p', {class:'help', role:'status'});
+    const grid = el('table', {class:'data-table'}, el('caption', {class:'visually-hidden'}, 'Registered data brokers'),
+      el('thead', {}, el('tr', {}, ...['Delete data', 'Data broker', 'Kind', 'Matches on', 'Registration', 'Your request'].map(h => el('th', {scope:'col'}, h)))), body);
+    const none = el('p', {class:'empty', role:'status'});
     const boxes = new Map();
     // A tick that differs from the saved choice is kept until Update list saves it.
     const ticked = b => draft.ticks[b.id] ?? b.choice === 'included';
@@ -326,6 +337,9 @@ const PAGES = {
           el('td', {}, kinds(b.match_kinds)), el('td', {}, b.broker_status === 'registered' ? 'Registered' : 'No longer registered'),
           el('td', {}, b.deletion_status ? STATUS[b.deletion_status] : '—')));
       }
+      grid.hidden = !body.children.length;
+      none.hidden = !grid.hidden;
+      none.textContent = grid.hidden ? 'No broker matches the search and filters above.' : '';
     };
     for (const control of [q, kindSel, idSel, statusSel]) control.addEventListener(control === q ? 'input' : 'change', draw);
     draw(); count();
@@ -356,9 +370,7 @@ const PAGES = {
       el('p', {}, 'Hushgrove sends a broker only the kinds of identifier it is registered to match on. Open a broker to see which of your identifiers it received.'),
       el('p', {}, 'To ask a broker what it holds about you, or to correct one category of data, open its entry and choose Ask what it holds or Ask for a correction.'));
     return [crumbs('Data broker registry'), el('div', {class:'intro-grid'}, intro, card),
-      el('h2', {}, 'Registered data brokers'), el('div', {class:'filters'}, q, kindSel, idSel, statusSel),
-      el('table', {class:'data-table'}, el('caption', {class:'visually-hidden'}, 'Registered data brokers'),
-        el('thead', {}, el('tr', {}, ...['Delete data', 'Data broker', 'Kind', 'Matches on', 'Registration', 'Your request'].map(h => el('th', {scope:'col'}, h)))), body),
+      el('h2', {}, 'Registered data brokers'), el('div', {class:'filters'}, q, kindSel, idSel, statusSel), grid, none,
       box, unsaved, el('div', {class:'actions'}, update)];
   },
   async submit(read) {
@@ -383,6 +395,8 @@ const PAGES = {
       submit(button, box, 'hushgrove.deletion.submit', exclude.length ? {exclude_broker_ids:exclude} : {}, read.version,
         r => `Your request was sent to ${plural(r.sent_count, 'broker')}` + (r.held_count ? `, and ${plural(r.held_count, 'broker is', 'brokers are')} on hold until your profile has the identifiers ${r.held_count === 1 ? 'it requires' : 'they require'}.` : '.'));
     });
+    // The brokers ticked to leave out stay ticked while the person verifies or changes the profile, because sending cannot be undone.
+    keep(form, 'submit');
     const live = ids.result.identifiers;
     return [crumbs('Review and submit'), steps('submit'), ...heading('Review and submit', 'Check what will be sent. Each broker receives only the identifiers it may receive under your sharing choices.'),
       a.verification.status === 'verified' ? null : el('p', {class:'notice warn'}, 'You need a current verification before you can submit. ', link('#/verify', 'Verify your identity')),
@@ -496,7 +510,7 @@ function infoForm(read, t, broker, list, compact = false) {
   });
   decline.addEventListener('click', () => submit(decline, box, 'hushgrove.info_request.decline', {target:t.id}, read.version,
     r => 'You declined the request.' + (r.complaint_ground ? ' The broker asked for identifiers outside its registration, so you can file a complaint.' : '')));
-  return form;
+  return keep(form, 'info:' + t.id);
 }
 function requestActions(read, r, list, bs) {
   if (r.stored_status === 'info_requested' && r.derived_status !== 'answer_lapsed') return infoForm(read, r, bs.find(b => b.id === r.broker_id), list, true);
@@ -765,7 +779,7 @@ async function render(navigated = false) {
     else if (navigated) scrollTo(0, history.state?.y || 0);
   } catch (error) {
     if (mine !== ticket) return;
-    content().replaceChildren(el('h1', {class:'page-title'}, TITLES[page]), el('p', {class:'problem', role:'alert'}, explain(error)),
+    content().replaceChildren(el('h1', {class:'page-title'}, TITLES[page]), el('p', {class:'problem', role:'alert'}, explain(error.code === 'connection_lost' ? {code:'read_lost'} : error)),
       el('p', {}, el('button', {type:'button', onclick:() => render()}, 'Reload')));
   } finally { if (mine === ticket) app.setAttribute('aria-busy', 'false'); }
 }

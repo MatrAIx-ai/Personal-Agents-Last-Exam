@@ -1,6 +1,6 @@
 # GUI workflow sequences
 
-Each sequence below is a real browser run of the Hushgrove GUI, recorded by `tests/web.browser.cjs`. Every action is a click or a typed value in Chromium; broker, registry and agency actions and clock moves are Infra calls, because those actors have no page. After each GUI write the test reads the same record through a separate MCP connection. The test passed 89 checks in this run.
+Each sequence below is a real browser run of the Hushgrove GUI, recorded by `tests/web.browser.cjs`. Every action is a click or a typed value in Chromium; broker, registry and agency actions and clock moves are Infra calls, because those actors have no page. After each GUI write the test reads the same record through a separate MCP connection. The test passed 107 checks in this run.
 
 - **Run:** the account hushgrove-nell, nell story loaded at 2026-03-02T08:50:00-08:00, served by the public Web Host on a fresh state directory.
 - **Browser and viewport:** Chromium 141.0.7390.37 through the repository's pinned Playwright, at 1440 by 900.
@@ -45,8 +45,8 @@ Each sequence below is a real browser run of the Hushgrove GUI, recorded by `tes
 
 | Step | Screenshot | Page | Action | Expected | Observed |
 | ---: | :--- | :--- | :--- | :--- | :--- |
-| 1 | [stale-01.png](stale-01.png) | `#/profile` | Change the disclosure mode through MCP, then add a name in the form opened earlier. | Hushgrove changed after this page was loaded; nothing was saved. | Hushgrove changed after this page was loaded, so nothing was saved. Reload the page to see the latest version, then try again. |
-| 2 | [stale-02.png](stale-02.png) | `#/profile` | Reload the page. | The disclosure setting reads required_only, as written through MCP. | Send only the kinds of identifier that a broker requires: checked |
+| 1 | [stale-01.png](stale-01.png) | `#/profile` | Change the disclosure mode through MCP, then add a name in the form opened earlier. | Hushgrove changed after this page was loaded; nothing was saved. | Hushgrove changed after this page was loaded, so nothing was saved. Press Reload to see the latest version, then try again. What you typed stays in the form. Reload |
+| 2 | [stale-02.png](stale-02.png) | `#/profile` | Press Reload in the message. | The disclosure setting reads required_only, as written through MCP, and the name typed is still in the form. | Send only the kinds of identifier that a broker requires: checked; Identifier: Eleanor M. Garrity |
 
 ## Per-broker status and broker answers (workflow 4)
 
@@ -118,6 +118,28 @@ Each sequence below is a real browser run of the Hushgrove GUI, recorded by `tes
 | 1 | [navigation-01.png](navigation-01.png) | `#/brokers` | On the registry, search for "data" and clear Delete data for Farrow Lane Data. | One change is waiting for Update list. | 1 change not saved yet. Press Update list to save it. |
 | 2 | [navigation-02.png](navigation-02.png) | `#/brokers` | Open Bellwether Consumer Data, then press Back. | The search and the cleared box are kept. | 1 change not saved yet. Press Update list to save it. |
 | 3 | [navigation-03.png](navigation-03.png) | `#/status/di-br-16-1` | On Status, scroll down and open Northfield Tenant Reports. | The broker's page opens at the top. | Northfield Tenant Reports |
+
+## A reload that keeps what was typed (workflow 8)
+
+| Step | Screenshot | Page | Action | Expected | Observed |
+| ---: | :--- | :--- | :--- | :--- | :--- |
+| 1 | [reload-01.png](reload-01.png) | `#/complaints/new?target=di-br-06-1&ground=missed_deadline` | Open File a complaint for Farrow Lane Data, type the statement, let an agent add a name through MCP, and press File the complaint. | Nothing is saved; the message has a Reload button and says that what was typed stays. | Hushgrove changed after this page was loaded, so nothing was saved. Press Reload to see the latest version, then try again. What you typed stays in the form. Reload |
+| 2 | [reload-02.png](reload-02.png) | `#/complaints/new?target=di-br-06-1&ground=missed_deadline` | Press Reload in the message. | The page is drawn again from Hushgrove, and the statement, the request and the ground are kept. | Farrow Lane Data has not answered my deletion request, and its listing still sho… |
+| 3 | [reload-03.png](reload-03.png) | `#/complaints/new?target=di-br-06-1&ground=missed_deadline` | Press File the complaint again. | The form is current now, so Hushgrove checks the complaint itself: the deadline has not passed yet. | The broker's deadline has not passed yet, so this complaint cannot be filed. |
+
+## A registry search with no match (workflow 3)
+
+| Step | Screenshot | Page | Action | Expected | Observed |
+| ---: | :--- | :--- | :--- | :--- | :--- |
+| 1 | [no-match-01.png](no-match-01.png) | `#/brokers` | Search the registry for "zzz" from the header. | The page says that no broker matches, where the table would be. | No broker matches the search and filters above. |
+
+## Brokers left out before submitting (workflow 3)
+
+| Step | Screenshot | Page | Action | Expected | Observed |
+| ---: | :--- | :--- | :--- | :--- | :--- |
+| 1 | [leave-out-01.png](leave-out-01.png) | `#/submit` | With the story loaded again, tick Cardinal Point Analytics and Farrow Lane Data under Leave out these brokers, and press Submit. | Refused: a current verification is needed; nothing is sent. | This needs a current identity verification. Verify your identity first. |
+| 2 | [leave-out-02.png](leave-out-02.png) | `#/submit` | Follow the link to verify, verify as Eleanor Garrity, and return to step 3. | Both brokers are still ticked. | Ticked: Cardinal Point Analytics and Farrow Lane Data |
+| 3 | [leave-out-03.png](leave-out-03.png) | `#/submit` | Press Change it on your profile, then Back, then Submit. | The request is sent, and both brokers are left out. | Your request was sent to 35 brokers, and 1 broker is on hold until your profile has the identifiers it requires. Left out: Cardinal Point Analytics and Farrow Lane Data. |
 
 ## One screenshot per page
 

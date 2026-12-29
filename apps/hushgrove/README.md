@@ -74,7 +74,7 @@ From `apps/hushgrove`, `npm test` runs the business tests without the runtime. F
 | `node --test apps/hushgrove/tests/mcp.integration.cjs` | Real MCP: Infra separation, stale and repeated writes, rollback, history loaded at four stages, reset |
 | `node --test apps/hushgrove/tests/mail.integration.cjs` | Notices delivered to Mail, refusals, duplicates, and `findIdentifierText` over Mail, Messages and Calendar snapshots |
 | `node --test apps/hushgrove/tests/web.integration.cjs` | The Web Host serves every route and file; one write per GUI write tool read back over MCP; retries, stale versions and refusals |
-| `node apps/hushgrove/tests/web.browser.cjs` | Chromium: workflows 1 to 9 with real clicks; the broker list shown before each send; kept drafts, search and ticks; scrolling; reload, back, forward, direct visits and console errors |
+| `node apps/hushgrove/tests/web.browser.cjs` | Chromium: workflows 1 to 9 with real clicks; the broker list shown before each send; kept drafts, search and ticks, including after Reload; an empty search; scrolling; reload, back, forward, direct visits and console errors |
 | `node apps/hushgrove/examples/run.cjs` | A short walkthrough on the smoke fixture |
 
 `npm run contracts:check`, `npm run fixtures:check` and `npm run dataset:check` in `apps/hushgrove` regenerate the contracts, the smoke fixture and the dataset in memory and fail on any difference.

@@ -196,9 +196,14 @@ const START = '2026-03-02T08:50:00-08:00';
     record('A form opened before an independent write reports the conflict and saves nothing', stale.code === 'stale_version' &&
       !(await mcp.call('hushgrove.identifiers.list')).identifiers.some(i => i.value === 'Eleanor M. Garrity'));
     await shot('Change the disclosure mode through MCP, then add a name in the form opened earlier.', 'Hushgrove changed after this page was loaded; nothing was saved.', stale.text);
-    await reload();
-    record('After a reload the page shows the independent change', await page.locator('input[name=mode][value=required_only]').isChecked());
-    await shot('Reload the page.', 'The disclosure setting reads required_only, as written through MCP.', 'Send only the kinds of identifier that a broker requires: checked');
+    record('The stale message has a Reload button', await page.locator('.problem:not([hidden])').getByRole('button', {name:'Reload', exact:true}).count() === 1);
+    await page.locator('.problem:not([hidden])').getByRole('button', {name:'Reload', exact:true}).click();
+    await settled();
+    record('Reload in the message shows the independent change and keeps the name typed', await page.locator('input[name=mode][value=required_only]').isChecked() &&
+      await page.getByLabel('Identifier', {exact:true}).inputValue() === 'Eleanor M. Garrity');
+    await shot('Press Reload in the message.', 'The disclosure setting reads required_only, as written through MCP, and the name typed is still in the form.',
+      'Send only the kinds of identifier that a broker requires: checked; Identifier: ' + await page.getByLabel('Identifier', {exact:true}).inputValue());
+    await page.getByLabel('Identifier', {exact:true}).fill('');
     await page.locator('label', {hasText:MODE_ALL}).locator('input').check();
     await button('Save disclosure setting').click();
     await flash();
@@ -545,6 +550,117 @@ const START = '2026-03-02T08:50:00-08:00';
     await go('#/status/' + lapsed.id);
     record('An item whose answer period ended offers neither Send nor Decline', lapsed.derived_status === 'answer_lapsed' &&
       await page.getByRole('button', {name:'Decline'}).count() === 0 && /period to answer ended on Mar 25, 2026/.test(await page.locator('main .notice').innerText()));
+
+    // The re-review of 5e8c708f, must fix 2: a message that asks for a reload has its own Reload button, which keeps what was typed.
+    sequence('reload', 8, 'A reload that keeps what was typed');
+    const reloadButton = () => page.locator('.problem:not([hidden])').getByRole('button', {name:'Reload', exact:true});
+    const pressReload = async () => { await reloadButton().click(); await settled(); };
+    const statementText = 'Farrow Lane Data has not answered my deletion request, and its listing still shows my name and address.';
+    await go('#/complaints/new?target=di-br-06-1&ground=missed_deadline');
+    await page.getByLabel('Statement').fill(statementText);
+    await w('hushgrove.identifier.add', {kind:'name', value:'Nell M. Garrity'});
+    await button('File the complaint').click();
+    const staleComplaint = await problem();
+    record('A complaint filed after an agent added an identifier is refused as stale, with a Reload button in the message', staleComplaint.code === 'stale_version' &&
+      /Press Reload/.test(staleComplaint.text) && await reloadButton().count() === 1);
+    await shot('Open File a complaint for Farrow Lane Data, type the statement, let an agent add a name through MCP, and press File the complaint.',
+      'Nothing is saved; the message has a Reload button and says that what was typed stays.', staleComplaint.text);
+    await pressReload();
+    record('Reload in the message keeps the statement, the request and the ground', await page.getByLabel('Statement').inputValue() === statementText &&
+      await page.getByLabel('Request').inputValue() === 'di-br-06-1' && await page.locator('input[name=ground][value=missed_deadline]').isChecked());
+    await shot('Press Reload in the message.', 'The page is drawn again from Hushgrove, and the statement, the request and the ground are kept.', (await page.getByLabel('Statement').inputValue()).slice(0, 80) + '…');
+    await button('File the complaint').click();
+    const current = await problem();
+    record('The kept complaint is then checked against the current version', current.code === 'not_overdue');
+    await shot('Press File the complaint again.', 'The form is current now, so Hushgrove checks the complaint itself: the deadline has not passed yet.', current.text);
+
+    // The same on Authorized parties, for a stale form and for a connection lost before the request arrived.
+    await go('#/parties');
+    const partyForm = async () => [await page.getByLabel('Party name').inputValue(), await page.getByLabel('Party email').inputValue(), await page.getByLabel('Expires on').inputValue(),
+      await page.getByLabel('Signature').inputValue(), await page.locator('label', {hasText:'File complaints'}).locator('input').isChecked()].join('|');
+    await page.getByLabel('Party name').fill('Ada Garrity');
+    await page.locator('select[name=party_kind]').selectOption('family_member');
+    await page.getByLabel('Party email').fill('ada@family.example');
+    await page.locator('label', {hasText:'File complaints'}).locator('input').check();
+    await page.getByLabel('Expires on').fill('2026-12-31');
+    await page.getByLabel('Signature').fill('Eleanor Garrity');
+    const typed = await partyForm();
+    await w('hushgrove.identifier.add', {kind:'name', value:'N. M. Garrity'});
+    await button('Sign and authorize').click();
+    record('A stale authorization form offers Reload', (await problem()).code === 'stale_version' && await reloadButton().count() === 1);
+    await pressReload();
+    record('Reload keeps the authorization form', await partyForm() === typed);
+    await page.route('**/api/call', route => route.request().postDataJSON()?.name === 'hushgrove.agent.authorize' ? route.abort() : route.continue());
+    await button('Sign and authorize').click();
+    const lostParty = await problem();
+    record('A lost connection says the change may be saved and offers Reload', lostParty.code === 'connection_lost' && /may already be saved/.test(lostParty.text) && await reloadButton().count() === 1);
+    await page.unroute('**/api/call');
+    await pressReload();
+    record('Reload after a lost connection keeps the authorization form', await partyForm() === typed);
+    await button('Sign and authorize').click();
+    record('The kept form then authorizes the party', /Ada Garrity is now authorized/.test(await flash()));
+
+    // Must fix 3: a search with no match says so instead of showing an empty table.
+    sequence('no-match', 3, 'A registry search with no match');
+    await page.getByLabel('Search the data broker registry').fill('zzz');
+    await button('Search').click();
+    await page.locator('h1', {hasText:'Norhaven Data Broker Registry'}).waitFor(); await settled();
+    record('A search with no match says that no broker matches, in view, and shows no empty table', await page.locator('main p.empty').innerText() === 'No broker matches the search and filters above.' &&
+      await page.locator('main table.data-table').isHidden() && await inView('main p.empty'));
+    await shot('Search the registry for "zzz" from the header.', 'The page says that no broker matches, where the table would be.', await page.locator('main p.empty').innerText());
+    await page.getByLabel('Search by name').fill('Farrow');
+    record('Changing the search brings the table back', await page.locator('main table.data-table').isVisible() && await page.locator('main p.empty').isHidden());
+
+    // Must fix 1, on the story loaded a third time: the brokers ticked to leave out stay ticked, and the request leaves them out.
+    const third = await infra.call('env.load_seed', {expected_version:(await infra.call('env.snapshot')).version, request_id:'browser-load-rereview',
+      data:JSON.parse(files['nell/seed.json']), binding:JSON.parse(files['nell/binding.json']), virtual_now:START});
+    record('The nell story before verification is loaded a third time for the re-review', third.status === 'ready');
+    await page.reload(); await settled();
+    sequence('leave-out', 3, 'Brokers left out before submitting');
+    const leaveOut = ['Cardinal Point Analytics', 'Farrow Lane Data'];
+    const ticked = async () => (await Promise.all(leaveOut.map(b => page.locator('fieldset label', {hasText:b}).locator('input').isChecked()))).every(Boolean);
+    await go('#/submit');
+    for (const b of leaveOut) await page.locator('fieldset label', {hasText:b}).locator('input').check();
+    await button('Submit my deletion request').click();
+    const unverified = await problem();
+    record('Submitting before verification is refused', unverified.code === 'verification_required');
+    await shot('With the story loaded again, tick Cardinal Point Analytics and Farrow Lane Data under Leave out these brokers, and press Submit.', 'Refused: a current verification is needed; nothing is sent.', unverified.text);
+    await page.getByRole('link', {name:'Verify your identity', exact:true}).click();
+    await page.locator('h1', {hasText:'Verify your identity'}).waitFor(); await settled();
+    await page.getByLabel('Legal name').fill('Eleanor Garrity');
+    await page.getByLabel('Date of birth').fill('1986-04-17');
+    await page.getByLabel('Current residential address').fill('2209 Wexcombe Avenue, Apt 4, Harrowgate, Norhaven 90418');
+    await button('Verify my identity').click();
+    await flash();
+    await page.getByRole('link', {name:/^Step 3/}).click();
+    await page.locator('h1', {hasText:'Review and submit'}).waitFor(); await settled();
+    record('The brokers ticked stay ticked after verifying and returning to step 3', await ticked());
+    await shot('Follow the link to verify, verify as Eleanor Garrity, and return to step 3.', 'Both brokers are still ticked.', 'Ticked: ' + leaveOut.join(' and '));
+    await page.getByRole('link', {name:'Change it on your profile'}).click();
+    await page.locator('h1', {hasText:'Create your profile'}).waitFor(); await settled();
+    await page.goBack();
+    await page.locator('h1', {hasText:'Review and submit'}).waitFor(); await settled();
+    record('The brokers ticked stay ticked after Change it on your profile and Back', await ticked());
+    await button('Submit my deletion request').click();
+    const sentWithout = await flash();
+    const leftOut = (await mcp.call('hushgrove.deletion.get')).request.excluded_broker_ids;
+    record('The request leaves out exactly the two brokers ticked', JSON.stringify(await brokerNames(leftOut)) === JSON.stringify(leaveOut));
+    await shot('Press Change it on your profile, then Back, then Submit.', 'The request is sent, and both brokers are left out.', sentWithout + ' Left out: ' + (await brokerNames(leftOut)).join(' and ') + '.');
+
+    // The same fault on the answer to a broker's request for information: its ticks stay when the person goes elsewhere and comes back.
+    await ev('evt-rereview-info', '2026-03-05T10:00:00-08:00', 'hushgrove.broker.responded', {response_id:'rsp-rereview-7', target:{kind:'deletion_item', broker_id:'br-07'},
+      outcome:'more_info_needed', kinds:['date_of_birth'], message:'A date of birth would tell two people apart.'});
+    const asked = (await mcp.call('hushgrove.deletion.get')).items.find(i => i.broker_id === 'br-07');
+    await go('#/status/' + asked.id);
+    await page.locator('.info-form label', {hasText:'Date of birth'}).locator('input').check();
+    await page.locator('nav.site-nav').getByRole('link', {name:'Profile'}).click();
+    await page.locator('h1', {hasText:'Create your profile'}).waitFor(); await settled();
+    await page.goBack();
+    await page.locator('.info-form').waitFor(); await settled();
+    record('An identifier ticked to answer a request for information stays ticked after Profile and Back', await page.locator('.info-form label', {hasText:'Date of birth'}).locator('input').isChecked());
+    await button('Send the selected identifiers').click();
+    record('The kept answer sends the date of birth to that broker only', /Pinecrest People Index/.test(await flash()) &&
+      (await mcp.call('hushgrove.disclosures.list', {identifier_id:'idf-7'})).disclosures.map(x => x.broker_id).join() === 'br-07');
 
     // The page cannot reach Infra operations, even by asking for them directly.
     const forbidden = await page.evaluate(async () => {

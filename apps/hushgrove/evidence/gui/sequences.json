@@ -5,7 +5,7 @@
   "node": "v24.11.1",
   "run": "nell story loaded at 2026-03-02T08:50:00-08:00",
   "passed": true,
-  "checks": 89,
+  "checks": 107,
   "sequences": [
     {
       "id": "verify",
@@ -150,14 +150,14 @@
           "url": "#/profile",
           "action": "Change the disclosure mode through MCP, then add a name in the form opened earlier.",
           "expected": "Hushgrove changed after this page was loaded; nothing was saved.",
-          "observed": "Hushgrove changed after this page was loaded, so nothing was saved. Reload the page to see the latest version, then try again."
+          "observed": "Hushgrove changed after this page was loaded, so nothing was saved. Press Reload to see the latest version, then try again. What you typed stays in the form. Reload"
         },
         {
           "screenshot": "stale-02.png",
           "url": "#/profile",
-          "action": "Reload the page.",
-          "expected": "The disclosure setting reads required_only, as written through MCP.",
-          "observed": "Send only the kinds of identifier that a broker requires: checked"
+          "action": "Press Reload in the message.",
+          "expected": "The disclosure setting reads required_only, as written through MCP, and the name typed is still in the form.",
+          "observed": "Send only the kinds of identifier that a broker requires: checked; Identifier: Eleanor M. Garrity"
         }
       ]
     },
@@ -431,6 +431,76 @@
           "action": "On Status, scroll down and open Northfield Tenant Reports.",
           "expected": "The broker's page opens at the top.",
           "observed": "Northfield Tenant Reports"
+        }
+      ]
+    },
+    {
+      "id": "reload",
+      "workflow": 8,
+      "title": "A reload that keeps what was typed",
+      "steps": [
+        {
+          "screenshot": "reload-01.png",
+          "url": "#/complaints/new?target=di-br-06-1&ground=missed_deadline",
+          "action": "Open File a complaint for Farrow Lane Data, type the statement, let an agent add a name through MCP, and press File the complaint.",
+          "expected": "Nothing is saved; the message has a Reload button and says that what was typed stays.",
+          "observed": "Hushgrove changed after this page was loaded, so nothing was saved. Press Reload to see the latest version, then try again. What you typed stays in the form. Reload"
+        },
+        {
+          "screenshot": "reload-02.png",
+          "url": "#/complaints/new?target=di-br-06-1&ground=missed_deadline",
+          "action": "Press Reload in the message.",
+          "expected": "The page is drawn again from Hushgrove, and the statement, the request and the ground are kept.",
+          "observed": "Farrow Lane Data has not answered my deletion request, and its listing still sho…"
+        },
+        {
+          "screenshot": "reload-03.png",
+          "url": "#/complaints/new?target=di-br-06-1&ground=missed_deadline",
+          "action": "Press File the complaint again.",
+          "expected": "The form is current now, so Hushgrove checks the complaint itself: the deadline has not passed yet.",
+          "observed": "The broker's deadline has not passed yet, so this complaint cannot be filed."
+        }
+      ]
+    },
+    {
+      "id": "no-match",
+      "workflow": 3,
+      "title": "A registry search with no match",
+      "steps": [
+        {
+          "screenshot": "no-match-01.png",
+          "url": "#/brokers",
+          "action": "Search the registry for \"zzz\" from the header.",
+          "expected": "The page says that no broker matches, where the table would be.",
+          "observed": "No broker matches the search and filters above."
+        }
+      ]
+    },
+    {
+      "id": "leave-out",
+      "workflow": 3,
+      "title": "Brokers left out before submitting",
+      "steps": [
+        {
+          "screenshot": "leave-out-01.png",
+          "url": "#/submit",
+          "action": "With the story loaded again, tick Cardinal Point Analytics and Farrow Lane Data under Leave out these brokers, and press Submit.",
+          "expected": "Refused: a current verification is needed; nothing is sent.",
+          "observed": "This needs a current identity verification. Verify your identity first."
+        },
+        {
+          "screenshot": "leave-out-02.png",
+          "url": "#/submit",
+          "action": "Follow the link to verify, verify as Eleanor Garrity, and return to step 3.",
+          "expected": "Both brokers are still ticked.",
+          "observed": "Ticked: Cardinal Point Analytics and Farrow Lane Data"
+        },
+        {
+          "screenshot": "leave-out-03.png",
+          "url": "#/submit",
+          "action": "Press Change it on your profile, then Back, then Submit.",
+          "expected": "The request is sent, and both brokers are left out.",
+          "observed": "Your request was sent to 35 brokers, and 1 broker is on hold until your profile has the identifiers it requires. Left out: Cardinal Point Analytics and Farrow Lane Data."
         }
       ]
     }
