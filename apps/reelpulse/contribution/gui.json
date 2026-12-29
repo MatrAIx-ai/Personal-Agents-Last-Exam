@@ -1,0 +1,82 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "reelpulse-studio",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "reelpulse"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "profile",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "post",
+      "path": "/posts/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "planner",
+      "path": "/planner",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "sponsors",
+      "path": "/sponsors",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "insights",
+      "path": "/insights",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "circles",
+      "path": "/circles",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/favicon.svg",
+        "root": "gui",
+        "public": "assets",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js"
+}
