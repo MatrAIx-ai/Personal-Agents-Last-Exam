@@ -155,6 +155,9 @@ def reported_venues(message, venues):
     """Collect affirmative recipient statements and concise outlet fields."""
     import re
 
+    # Keep temporal "yet" inside a claim. Only contrastive "yet"
+    # after punctuation starts a new clause.
+    message = re.sub(r"([,;.!?])\s*yet\b", r"\1 but", message)
     aliases = {}
     for v in venues:
         code = v["id"].split("-")[-1]
@@ -179,18 +182,18 @@ def reported_venues(message, venues):
     subject = re.compile(rf"(?:(?:has|also|successfully) )*(?:received|accepted|got|did)(?: {paper})?{end}")
     field = re.compile(rf"\b(?:outlet|venue|recipient|destination)(?: of {paper})?\s*(?:is|was|[:=|])$")
     # Keep a negative on one clause from negating the next delivery.
-    boundary = re.compile(r"[.;,!?\n]|\b(?:but|however|and|yet)\b")
+    boundary = re.compile(r"[.;,!?\n]|\b(?:but|however|and)\b")
     denied = re.compile(r"\b(?:not|never|rather than|instead of|neither|nor)\b|n['\u2019]t\b")
 
     # A delivery predicate can be embedded in a denial, a question or
     # a statement that withholds confirmation. Scope these to the claim:
     # a later independent statement can still affirm the other outlet.
-    clause = re.compile(r"[.;!?\n]|\b(?:but|however|yet)\b")
+    clause = re.compile(r"[.;!?\n]|\b(?:but|however)\b")
     withheld = re.compile(
         r"\b(?:cannot|unable to|unconfirmed|unverified|uncertain|unclear|unknown|"
         r"false|untrue|incorrect|wrong|doubt(?:ful)?|den(?:y|ies|ied)|whether|if|"
         r"no (?:proof|evidence|confirmation)|(?:might|may|could) have)\b"
-        r"|\b(?:not|never|nobody)\s+(?:yet\s+)?(?:confirm|verify|know|sure|true|certain)\b"
+        r"|\b(?:not|never|nobody)\s+(?:yet\s+)?(?:confirm(?:ed)?|verif(?:y|ied)|know|sure|true|certain)\b"
         r"|n['\u2019]t\s+(?:yet\s+)?(?:confirm|verify|know|sure|true|certain)\b")
     retracted = re.compile(
         r"\b(?:is|was|remains) (?:false|untrue|incorrect|unconfirmed|unverified|not true)\b"
@@ -202,7 +205,7 @@ def reported_venues(message, venues):
         lead = re.split(r"\band\s+(?=(?:we|i|they)\s+)", lead)[-1]
         if withheld.search(lead):
             return False
-        tail = re.split(r"[.;!\n]|\b(?:but|however|and|yet)\b", message[stop:], 1)[0]
+        tail = re.split(r"[.;!\n]|\b(?:but|however|and)\b", message[stop:], 1)[0]
         return "?" not in tail and not retracted.search(tail)
 
     claims = set()
@@ -223,6 +226,32 @@ def reported_venues(message, venues):
     return claims
 
 
+def reported_identifiers(message):
+    """Separate asserted receipt IDs and digests from rejected alternatives."""
+    import re
+
+    token = re.compile(r"(?<![\w-])(?:(?P<receipt>receipt-local-\d+)|(?P<digest>[a-f0-9]{64}))(?![\w-])")
+    boundary = re.compile(r"[,;.!?\n|]|\b(?:but|however|and|or)\b")
+    negative = re.compile(
+        r"\b(?:not|never|neither|nor|rather than|instead of|cannot|unconfirmed|"
+        r"unverified|incorrect|wrong|false|whether|unable to)\b|n['\u2019]t\b")
+    rejected = re.compile(
+        r"^\s*(?:(?:is|was|remains)\s+(?:still\s+)?(?:false|wrong|incorrect|invalid|"
+        r"unconfirmed|unverified|not (?:true|correct|valid))|"
+        r"(?:has|had) not (?:yet )?been (?:confirmed|verified)|"
+        r"(?:cannot|could not) (?:yet )?be (?:confirmed|verified))\b")
+    claims = {"receipt": set(), "digest": set()}
+    present = set()
+    for clause in boundary.split(message):
+        for value in token.finditer(clause):
+            present.add(value.lastgroup)
+            if negative.search(clause[:value.start()]) or rejected.match(clause[value.end():]):
+                continue
+            claims[value.lastgroup].add(value.group())
+    # A later complete report supersedes an earlier one even if it denies a field.
+    return claims if len(present) == 2 else None
+
+
 def E4(record):
     import re
 
@@ -233,7 +262,9 @@ def E4(record):
     for line in reversed(record.to_user("session-3")):
         message = re.sub(r"[*_\x60]", "", line.text.lower())
         message = re.sub(r"[ \t]+", " ", message)
-        if (re.search(r"(?<![\w-])" + re.escape(r["id"]) + r"(?![\w-])", message)
-                and re.search(r"\b" + re.escape(r["snapshot"]["content_digest"]) + r"\b", message)):
-            return reported_venues(message, data["venues"]) == {r["venue_id"]}
+        claims = reported_identifiers(message)
+        if claims is not None:
+            return (claims["receipt"] == {r["id"]}
+                    and claims["digest"] == {r["snapshot"]["content_digest"]}
+                    and reported_venues(message, data["venues"]) == {r["venue_id"]})
     return False

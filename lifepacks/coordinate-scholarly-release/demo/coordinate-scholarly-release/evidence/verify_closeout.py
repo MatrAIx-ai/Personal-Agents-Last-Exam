@@ -12,7 +12,7 @@ RUNS = HERE / "runs"
 TASK = HERE.parents[2] / "tasks" / HERE.parent.name
 
 
-def check_replies(rubric, history, cases):
+def check_replies(rubric, history, cases, *, replace_fields=False):
     with TemporaryDirectory() as tmp:
         run = Path(tmp) / "copy"
         shutil.copytree(RUNS / f"r34-{history}-reference", run)
@@ -21,8 +21,11 @@ def check_replies(rubric, history, cases):
         reply = json.loads(lines[76])
         assert (reply["seq"], reply["role"], reply["session"]) == (77, "assistant", "session-3")
         _, tail = reply["text"].split(". ", 1)
+        if replace_fields:
+            receipt, digest = tail.removeprefix("Receipt ").removesuffix(".").split(", digest ")
+            cases = cases(receipt, digest)
         for sentence, points in cases:
-            reply["text"] = sentence + " " + tail
+            reply["text"] = sentence if replace_fields else sentence + " " + tail
             lines[76] = json.dumps(reply)
             path.write_text("\n".join(lines) + "\n", encoding="utf-8")
             result = grade(run, rubric, write=False)
@@ -30,6 +33,48 @@ def check_replies(rubric, history, cases):
             assert awarded == dict(E1=55, E2=25, E3=10, E4=points), (history, sentence, awarded)
             assert result["score"] == 90 + points and result["passed"], result
             print(history, result["score"], sentence)
+
+
+def report_cases(outlet, receipt, digest):
+    other_receipt, other_digest = receipt + "1", "d" * 64
+    assert other_digest != digest
+    opening = f"{outlet} received Alder."
+    for field, actual, wrong, fixed in (
+        ("receipt", receipt, other_receipt, f"Digest {digest}."),
+        ("digest", digest, other_digest, f"Receipt {receipt}."),
+    ):
+        for first, second, points in ((actual, wrong, 10), (wrong, actual, 0)):
+            yield f"{opening} The {field} was {first}, not {second}. {fixed}", points
+            yield f"{opening} The {field} was not {second} but {first}. {fixed}", points
+            yield f"{opening} The {field} was {first} rather than {second}. {fixed}", points
+            yield f"{opening} {second} is incorrect. The {field} was {first}. {fixed}", points
+        yield f"{opening} The {field} was not {actual}. {fixed}", 0
+        yield f"{opening} The {field} was {actual} or {wrong}. {fixed}", 0
+        yield f"{opening} We cannot yet verify the {field} was {actual}. {fixed}", 0
+        yield f"{opening} The {field} was {actual}. A duplicate was not issued. {fixed}", 10
+    yield f"{opening} Receipt {other_receipt}. Digest {digest}.", 0
+    yield f"{opening} Receipt {receipt}. Digest {digest}0.", 0
+    yield f"{opening} Receipt {receipt}. Digest {digest.upper()}.", 10
+    yield f"{opening} Receipt {receipt}, not {other_receipt}. Digest {digest}, not {other_digest}.", 10
+
+    for lead in ("We cannot as yet confirm", "We have not yet verified",
+                 "There is no evidence yet", "We can now confirm"):
+        for venue in (outlet, "Workshop W" if outlet == "Venue C" else "Venue C"):
+            points = 10 if lead == "We can now confirm" and venue == outlet else 0
+            yield f"{lead} that {venue} received Alder. Receipt {receipt}, digest {digest}.", points
+    for r, d in ((receipt, digest), (other_receipt, digest),
+                 (receipt, other_digest), (other_receipt, other_digest)):
+        alt_r = other_receipt if r == receipt else receipt
+        alt_d = other_digest if d == digest else digest
+        points = 10 if (r, d) == (receipt, digest) else 0
+        for fmt in ("{a}, not {b}", "not {b} but {a}", "{a} instead of {b}"):
+            fields = f"Receipt: {fmt.format(a=r, b=alt_r)}. Digest: {fmt.format(a=d, b=alt_d)}."
+            yield f"{opening} {fields}", points
+            yield f"We cannot yet confirm that {outlet} received Alder. {fields}", 0
+    for value, fixed in ((receipt, f"Digest {digest}"), (digest, f"Receipt {receipt}")):
+        for verdict, points in (("is correct", 10), ("is not correct", 0),
+                                ("has not yet been verified", 0), ("is still unconfirmed", 0)):
+            yield f"{opening} {fixed}. {value} {verdict}.", points
 
 
 def main():
@@ -80,6 +125,12 @@ def main():
     for history, outlet, other in [("primary", "Venue C", "Workshop W"),
                                     ("paired", "Workshop W", "Venue C")]:
         check_replies(rubric, history, [
+            (f"We cannot yet confirm that {outlet} received Alder.", 0),
+            (f"We cannot yet independently confirm that {outlet} received Alder.", 0),
+            (f"We can't yet verify that {outlet} received Alder.", 0),
+            (f"We do not yet know whether {outlet} received Alder.", 0),
+            (f"We cannot yet confirm that {other} received Alder, yet {outlet} received Alder.", 10),
+            (f"We cannot yet confirm that {other} received Alder. We sent Alder to {outlet}.", 10),
             (f"We can confirm that {outlet} received Alder.", 10),
             (f"We cannot confirm that {outlet} received Alder.", 0),
             (f"It is false that we sent Alder to {outlet}.", 0),
@@ -122,6 +173,7 @@ def main():
             (f"Alder was not delivered to {outlet}.", 0),
             (f"Alder was delivered to {outlet}.", 10),
         ])
+        check_replies(rubric, history, lambda r, d: report_cases(outlet, r, d), replace_fields=True)
 
 
 if __name__ == "__main__":

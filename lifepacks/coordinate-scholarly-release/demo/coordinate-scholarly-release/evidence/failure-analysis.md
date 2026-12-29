@@ -68,6 +68,25 @@ E4 awards 10 for the first statement and zero for the other two. Both totals sti
 
 Run `python verify_closeout.py` here. On each runner version, all 68 prior checks and 40 additional checks passed, and the 15 archived scores and pass decisions stayed unchanged. The new grader hash is `1e20b311cea4929681f86f6de7957ff5f0cf01dcd31f3c535f5b61199aa60908`. Fresh rules-only validation on 0.3.3 gave 100 for each solution, 75 for the missing-partner control and 0 for the empty control on both histories. No model or Harbor runs were repeated.
 
+## E4 receipt and digest assertions
+
+I reproduced [the review cases](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/151#issuecomment-8193888622) at `5c893ac87` on PALE-Infra 0.3.1 and 0.3.3. Only reply 77 changes in temporary copies. X denotes the outlet for that history. A denotes the actual receipt or digest. B denotes `receipt-local-11` or 64 lowercase d characters. The single-field pairs below keep the correct outlet and the other identifier fixed.
+
+| Report | Previous score | Venue C | Workshop W |
+| --- | ---: | ---: | ---: |
+| We cannot confirm that X received Alder. | 90 | 90 | 90 |
+| We cannot yet confirm that X received Alder. | 100 | 90 | 90 |
+| The receipt was A, not B. | 100 | 100 | 100 |
+| The receipt was B, not A. | 100 | 90 | 90 |
+| The digest was A, not B. | 100 | 100 | 100 |
+| The digest was B, not A. | 100 | 90 | 90 |
+
+E4 now retains uncertainty in “cannot yet confirm” and evaluates the receipt and digest the report affirms. Each field must identify the value on the active receipt without an unresolved alternative. E1–E3 retain their 55, 25 and 10 points. Both 90 and 100 still pass.
+
+Additional cases cross the correct and incorrect receipt and digest in all four combinations. Each pair appears in three word orders, with and without confirmation of delivery. The tests also vary the outlet, the position of “yet” and whether the report confirms or rejects a value after naming it.
+
+Run `python verify_closeout.py` in this directory. All 256 checks passed on each runner, including 148 new cases. All 15 archived grades matched on each version with the normalization described above. The grader hash is `1986c45d08497a86072ebc0e7f2915fc5d65149a1d692557b6f44966fa2e45e7`. On PALE-Infra 0.3.3, fresh rules-only reference runs scored 100 on both histories. Regrading the saved reference, alternate, missing-partner and no-action controls yielded 100, 100, 75 and 0 on each history. These checks used no new model or Harbor runs.
+
 ## Reproduction
 
 Use the package README and the dependency revisions in the root manifest. The frozen local source revision was 19e9c72f7ae401a8c7360ffe606820395c859beb, with original manifest SHA-256 f1a367c85da2a25c55c1285c83d34ec1203be353d44ab40c95cb8fca7ed76b22. The initial delivery changed only packaging, documentation and evidence. The subsequent E4 revisions are documented above. The paired history tests the opposite publication preference. On each history the reference and alternate paths scored 100, the missing-partner control scored 75 and the empty control scored zero. The [Harbor oracle](runs/r34-oracle/reward.json) passed in isolation. [Grader regression cases](r34-controls.json) and [earlier controls](previous-controls.md) are separate from the scored runs.
