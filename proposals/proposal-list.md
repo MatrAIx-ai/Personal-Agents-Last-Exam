@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**709 open non-draft proposals · 18 awaiting initial review · 4 drafts.**
+**709 open non-draft proposals · 17 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -17,7 +17,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 57 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 4 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 51 |
-| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 138 |
+| Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 139 |
 
 Counts show pending requests, not accepted contributions or lifetime review totals. Submitted reviews leave the pending queue; multiple reviewers on one PR count separately.
 
@@ -274,7 +274,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 | Submitted (UTC) | PR / task title | Primary domain | Personalization insight | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-29 16:43:46 | [#821](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/821) · Hand back the diagnostic lead when a repair kit arrives late<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/821/files) | Social &amp; communities | Luis has a private ritual for returning learners. Kim’s notebook changes who gets to frame the fault first, even when a veteran can supply a faster diagnosis. | Design review | Awaiting review |  | [Allenjin123](https://github.com/Allenjin123) |  |
-| 2026-12-29 16:43:42 | [#820](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/820) · Reconcile a first sighting after the mount log arrives<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/820/files) | Learning &amp; research | Mira counts an observation differently for the club and for her personal navigation streak. One correction after she located a target and one before she located another must lead to different entries. | Design review | Awaiting review |  | [Allenjin123](https://github.com/Allenjin123) |  |
+| 2026-12-29 16:43:42 | [#820](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/820) · Reconcile a first sighting after the mount log arrives<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/820/files) | Learning &amp; research | Mira counts an observation differently for the club and for her personal navigation streak. One correction after she located a target and one before she located another must lead to different entries. | Design review | Review requested<br>@linfeng-du |  | [Allenjin123](https://github.com/Allenjin123) |  |
 | 2026-12-29 16:34:58 | [#819](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/819) · Which team gets the FPGA rematch after the boards change cases?<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/819/files) | Learning &amp; research | June gives the rematch to a team that predicted the effect before a hint. The team with the bigger gap also appears to have guessed first until its bench time is compared with the other team’s corrected clock. | Design review | Review requested<br>@linfeng-du |  | [Allenjin123](https://github.com/Allenjin123) |  |
 | 2026-12-29 09:38:59 | [#817](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/817) · Reroute Maren’s ferry return around a CHAdeMO outage and coordinate her cottage generator handoff<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/817/files) | Travel &amp; commuting<br>Also: Home &amp; utilities | When a gale cancels Maren’s direct ferry and knocks out cottage power, her Leaf’s CHAdeMO-only limit, Nora’s electrical-panel anxiety, and her landlord boundary dictate a different route and handoff. | Design review | Review requested<br>@linfeng-du |  | [yisuanwang](https://github.com/yisuanwang) |  |
 | 2026-12-29 09:37:07 | [#816](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/816) · Coordinate Mom’s post-cataract eye-drop rotation and sibling rides after her pharmacy switches bottle colors<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/816/files) | Health &amp; care<br>Also: Social &amp; communities | When generic substitution gives two post-op eye drops identical white caps, Elena’s unspoken cap-color habit, dignity limits, and Mateo’s June shift swap make printed labels and stale driver plans unsafe. | Design review | Review requested<br>@Yeechin-is-here |  | [yisuanwang](https://github.com/yisuanwang) |  |
