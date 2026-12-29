@@ -14,11 +14,12 @@ function find(list, id, label) {
   return item;
 }
 
-// Calendar dates (YYYY-MM-DD) compared as strings once validated.
+// Calendar dates (YYYY-MM-DD) compared as strings once validated. A year before 1900 is a typing error (0027 for 2027),
+// and Date.UTC would read one below 100 as 19xx.
 const daysInMonth = (year, month) => new Date(Date.UTC(year, month, 0)).getUTCDate();
 function validDate(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  return !!m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= daysInMonth(+m[1], +m[2]);
+  return !!m && +m[1] >= 1900 && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= daysInMonth(+m[1], +m[2]);
 }
 const dayNumber = value => Date.UTC(+value.slice(0, 4), +value.slice(5, 7) - 1, +value.slice(8, 10)) / DAY;
 const addDays = (value, n) => new Date((dayNumber(value) + n) * DAY).toISOString().slice(0, 10);

@@ -3,7 +3,8 @@
 // Agent's MCP tools read, through the Host bridge, and every change is one of those tools.
 // Slot changes by other applicants, consulate cancellations and the check at the appointment are
 // Infra events: the pages show their results and cannot cause them.
-import {connect, call, write, can} from '/bridge.js';
+import {connect, call, write, can, file, replaced} from '/bridge.js';
+import {drawn} from '/clicks.js';
 
 const root = document.getElementById('app');
 // A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
@@ -31,7 +32,9 @@ const COUNTRY = {AT:'Austria', BE:'Belgium', BG:'Bulgaria', HR:'Croatia', CZ:'Cz
   PT:'Portugal', RO:'Romania', SK:'Slovakia', SI:'Slovenia', ES:'Spain', SE:'Sweden', CH:'Switzerland'};
 const FLAGS = ['DE', 'FR', 'IT'];
 const flag = (country, cls) => h('img', {class:cls || 'flag', src:'/img/flag-' + (FLAGS.includes(country) ? country : 'EU') + '.svg', alt:COUNTRY[country] || country, width:'30', height:'20'});
-const utc = (key, options) => new Intl.DateTimeFormat('en-US', {timeZone:'UTC', ...options}).format(new Date(Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10))));
+// Date.UTC reads a year below 100 as 19xx; a date of such a year must not be shown as another one.
+const utcDate = (y, m, d) => { const at = new Date(Date.UTC(2000, m - 1, d)); at.setUTCFullYear(y, m - 1, d); return at; };
+const utc = (key, options) => new Intl.DateTimeFormat('en-US', {timeZone:'UTC', ...options}).format(utcDate(+key.slice(0, 4), +key.slice(5, 7), +key.slice(8, 10)));
 const day = iso => utc(iso, {weekday:'long', month:'long', day:'numeric', year:'numeric'});
 const shortDay = iso => utc(iso, {weekday:'short', month:'short', day:'numeric', year:'numeric'});
 const realDate = text => /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text + 'T00:00:00Z')) && new Date(text + 'T00:00:00Z').toISOString().startsWith(text);
@@ -46,6 +49,8 @@ const SOURCE = {confdesk:'ConfDesk', passage:'Passage', files:'your files', hote
 const shown = v => /^\d{4}-\d{2}-\d{2}$/.test(v) ? shortDay(v) : COUNTRY[v] || v;
 const missingText = m => (RULE[m.rule] || m.rule) + ': ' + (m.nights ? 'no stay for the night of ' + m.nights.map(n => shortDay(n)).join(', ') :
   'expected ' + shown(m.expected) + ', found ' + (m.found === null || m.found === undefined ? 'nothing' : shown(m.found)));
+// Booked, and its time has come: it can no longer be moved or cancelled, and the consulate has not recorded the result yet.
+const passed = a => a.status === 'booked' && Boolean(state.now) && Date.parse(a.slot_at) <= Date.parse(state.now);
 const consulate = id => state.consulates.find(c => c.id === id) || {id, name:id, country:'', city:''};
 
 // ---------- reading the appointment system ----------
@@ -88,28 +93,71 @@ function changedSince(a, e) {
   if (!now) return 'This appointment is no longer in your account.';
   if (now.status === 'cancelled') return 'This appointment was cancelled in the meantime.' + shows;
   if (now.status === 'held') return 'This appointment has been held in the meantime, so it can no longer be changed.' + shows;
+  if (passed(now)) return 'The time of this appointment has passed, so it can no longer be changed.' + shows;
   if (now.slot_at !== a.slot_at) return 'This appointment was moved in the meantime, to ' + when(now.slot_at) + '.' + shows;
   if (now.version !== a.version || e.message.includes(a.id)) return 'This appointment was changed in the meantime.' + shows;
   return null;
 }
 // Where an appointment is shown as it is now: its own page, or the list when it is gone.
 const whereNow = a => state.appointments.some(x => x.id === a.id) ? '/appointments/' + idPart(a.id) : '/appointments';
-const openSlots = id => call('visaslot.slots', {consulate_id:id, from:'2000-01-01', to:'2099-12-31'});
+// A read that belongs to one page. A page that was drawn without its answer is drawn again when there is one (poll).
+const read = asked => asked.catch(e => { if (e.code === 'no_answer') state.partial = true; throw e; });
+const openSlots = id => read(call('visaslot.slots', {consulate_id:id, from:'2000-01-01', to:'2099-12-31'}));
+
+// ---------- changes ----------
+// Sends a change and says what became of it, also when the answer is lost: the records are read again and `landed` finds
+// the change in them. While they cannot be read either, nobody can tell; the page says so, keeps what it shows, and asks
+// again by itself (poll) or when the button is pressed again, before anything else is sent.
+// `done` shows the result, `failed` a refusal; `texts` are {unknown, not} for this change.
+async function change(name, args, epoch, act) {
+  if (state.unsure) {
+    const same = state.unsure.at === location.href; await settle(state.unsure);
+    if (same) return;
+    if (state.unsure) { act.failed(Error(state.unsure.texts.unknown)); return; }
+  }
+  state.sending = true; // poll() draws nothing under a change that is on its way
+  try { const r = await write(name, args, reread, epoch); await reread(); act.done(r); }
+  catch (e) {
+    if (e.code === 'no_answer') return settle({...act, epoch, at:location.href});
+    await reread().catch(() => {}); act.failed(e);
+  } finally { state.sending = false; }
+}
+async function settle(act) {
+  state.unsure = act;
+  try { await reread(); }
+  catch { act.failed(Object.assign(Error(act.texts.unknown), {code:'unsure'})); return; }
+  state.unsure = null;
+  const found = state.epoch === act.epoch && act.landed(), here = location.href === act.at;
+  if (found) act.done(found, !here);
+  else if (here) act.failed(state.epoch === act.epoch ? Object.assign(Error(act.texts.not), {code:'not_done'}) : replaced());
+}
 
 // ---------- routes ----------
+// Most pages read before they are drawn, so on Back the browser would put the window in place while the page left behind
+// is still shown, and a shorter one cuts the place off. The site does it itself: every history entry has an ID, its place
+// is kept under that ID, and the drawing of the page puts the window there.
+const kept = (key, value) => { try { if (value === undefined) return JSON.parse(sessionStorage.getItem(key)); if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* no storage: kept until the page is left */ } return null; };
+history.scrollRestoration = 'manual';
+if (!history.state?.id) history.replaceState({id:crypto.randomUUID()}, '');
+const places = kept('visaslot-places') || {};
+let landing = places[history.state.id] || 0; // where the next drawing puts the window; null leaves it where it is
+window.addEventListener('scroll', () => { if (landing === null) places[history.state.id] = window.scrollY; }, {passive:true});
+window.addEventListener('pagehide', () => { kept('visaslot-places', places); });
 function go(url, replace) {
-  if (replace) history.replaceState(null, '', url); else history.pushState(null, '', url);
-  if (!replace) window.scrollTo(0, 0);
+  if (replace) history.replaceState(history.state, '', url);
+  else { if (landing === null) places[history.state.id] = window.scrollY; history.pushState({id:crypto.randomUUID()}, '', url); landing = 0; }
   render();
 }
+// The second click of a double click on a link whose page is still being read: that page is not opened a second time.
+const opening = (event, a) => event.detail > 1 && a.pathname + a.search === location.pathname + location.search;
 document.addEventListener('click', event => {
   const a = event.target.closest && event.target.closest('a[href]');
   if (!a || a.target || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || a.origin !== location.origin) return;
   event.preventDefault();
   if (a.dataset.then) focusOn = a.dataset.then;
-  go(a.pathname + a.search, a.dataset.keep === 'scroll');
+  go(a.pathname + a.search, a.dataset.keep === 'scroll' || opening(event, a));
 });
-window.addEventListener('popstate', () => render());
+window.addEventListener('popstate', () => { landing = places[history.state?.id] || 0; if (!history.state?.id) history.replaceState({id:crypto.randomUUID()}, ''); render(); });
 
 // ---------- frame ----------
 const NAV = [['/book', 'Book an Appointment'], ['/appointments', 'Manage Appointments'], ['/documents', 'Documents'], ['/where-to-apply', 'Where to Apply']];
@@ -139,7 +187,7 @@ const bySlot = (a, b) => Date.parse(a.slot_at) - Date.parse(b.slot_at);
 
 // ---------- home ----------
 function homePage() {
-  const next = state.appointments.filter(a => a.status === 'booked').sort(bySlot)[0];
+  const next = state.appointments.filter(SHOW.upcoming[1]).sort(bySlot)[0];
   const card = (href, img, title, text) => h('a', {class:'card', href}, h('img', {src:'/img/' + img + '.svg', alt:'', width:'72', height:'72'}), h('h3', {}, title), h('p', {}, text));
   return frame('/', 'Schengen Visa Appointments', [], [
     next ? h('section', {class:'next'}, flag(next.country, 'flag big'), h('div', {}, h('h2', {}, 'Your next appointment'),
@@ -169,7 +217,7 @@ function calendar(slots, ym, picked, link, today) {
       'aria-label':day(key) + ', ' + open + (open === 1 ? ' time' : ' times') + ' available'}, String(d)) :
       h('span', {class:'cal-day ' + (key <= today ? 'past' : wd === 0 || wd === 6 ? 'off' : 'full'), title:key <= today ? 'Past' : wd === 0 || wd === 6 ? 'Weekend' : 'All appointments booked'}, String(d)));
   }
-  const step = (to, label, text) => to ? h('a', {class:'cal-step', href:link({month:to, pick:'date'}), 'data-keep':'scroll', 'data-then':label, 'aria-label':label}, text) : h('span', {class:'cal-step off', 'aria-hidden':'true'}, text);
+  const step = (to, label, text) => to ? h('a', {class:'cal-step', href:link({month:to, pick:'date'}), 'data-keep':'scroll', 'data-then':label, 'data-repeat':label, 'aria-label':label}, text) : h('span', {class:'cal-step off', 'aria-hidden':'true'}, text);
   return h('div', {class:'cal'},
     h('div', {class:'cal-top'}, step(months[i - 1], 'Previous month', '«'), h('strong', {}, monthTitle(ym)), step(months[i + 1], 'Next month', '»')),
     h('div', {class:'cal-grid'}, ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(w => h('span', {class:'cal-head'}, w)), cells),
@@ -202,6 +250,7 @@ document.addEventListener('click', event => {
 async function bookPage(query, movingId) {
   const moving = movingId ? state.appointments.find(a => a.id === movingId) : null, epoch = state.epoch;
   if (movingId && !moving) return notFound('This appointment is not in your account.', '/appointments', 'Manage Appointments');
+  if (moving && passed(moving)) return notFound('The time of this appointment has passed, so it can no longer be moved.', '/appointments/' + idPart(moving.id), 'View Appointment');
   if (moving && moving.status !== 'booked') return notFound('This appointment is ' + STATUS[moving.status].toLowerCase() + ', so it can no longer be moved.', '/appointments/' + idPart(moving.id), 'View Appointment');
   const base = moving ? '/appointments/' + idPart(moving.id) + '/reschedule' : '/book';
   const centerId = moving ? moving.consulate_id : query.get('center') || '';
@@ -226,7 +275,7 @@ async function bookPage(query, movingId) {
     date && !realDate(date) ? 'Choose a date.' : date && !dayOpen ? 'No time is open on ' + day(date) + '. Choose another date.' :
       time && dayOpen && !slot ? (/^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? 'That time on ' + day(date) + ' is not available. Choose another time.' : 'Choose a time.') : null;
 
-  const centerSelect = h('select', {name:'center', 'aria-label':'Application Center', disabled:Boolean(moving), onchange:e => go('/book' + (e.target.value ? '?center=' + idPart(e.target.value) : ''), true)},
+  const centerSelect = h('select', {name:'center', 'aria-label':'Application Center', disabled:Boolean(moving), onchange:e => go(link({center:e.target.value || null, date:null, time:null}), true)},
     h('option', {value:''}, '- Select -'), state.consulates.map(c => h('option', {value:c.id}, c.name)));
   centerSelect.value = center ? center.id : '';
   const pickOne = (name, label, list, value) => {
@@ -249,21 +298,27 @@ async function bookPage(query, movingId) {
     h('option', {value:''}, times.length ? '- Select -' : 'Choose a date first'), times.map(s => h('option', {value:s.slot_at.slice(11, 16)}, clock(s.slot_at))));
   timeSelect.value = slot ? slot.slot_at.slice(11, 16) : '';
   const submit = h('button', {type:'button', class:'button primary', disabled:!slot, onclick:async () => {
-    submit.disabled = true;
-    try {
-      const r = moving ? await write('visaslot.reschedule', {id:moving.id, appointment_version:moving.version, slot_at:slot.slot_at, slot_version:slot.version}, reread, epoch) :
-        await write('visaslot.book', {consulate_id:center.id, slot_at:slot.slot_at, slot_version:slot.version}, reread, epoch);
-      await reread(); state.toast = moving ? 'Your appointment was moved to ' + when(r.appointment.slot_at) + '.' : 'Your appointment is booked for ' + when(r.appointment.slot_at) + '.';
-      go('/appointments/' + idPart(r.appointment.id));
-    } catch (e) {
-      await reread().catch(() => {});
-      // The appointment being moved is no longer as this page showed it: say what happened and show it as it is now.
-      const changed = moving ? changedSince(moving, e) : null;
-      if (changed) { state.error = changed; go(whereNow(moving), true); return; }
-      // The slot was taken or changed meanwhile: say so and show what is open now, keeping the date.
-      state.error = e.code === 'not_found' ? 'That time is no longer offered. Choose another one.' : e.message; go(link({time:null}), true);
-    }
+    submit.disabled = true; problem.remove();
+    const at = a => Date.parse(a.slot_at) === Date.parse(slot.slot_at) && a.status === 'booked';
+    const act = {
+      landed:() => { const a = state.appointments.find(x => at(x) && (moving ? x.id === moving.id : x.consulate_id === center.id && !before.has(x.id))); return a ? {appointment:a} : null; },
+      done:(r, away) => { state.toast = (moving ? 'Your appointment was moved to ' : 'Your appointment is booked for ') + when(r.appointment.slot_at) + '.';
+        if (away) render(true); else go('/appointments/' + idPart(r.appointment.id)); },
+      failed:e => {
+        if (e.code === 'unsure') { problem.textContent = e.message; submit.closest('.form-box').append(problem); submit.disabled = false; return; }
+        // The appointment being moved is no longer as this page showed it: say what happened and show it as it is now.
+        const changed = moving ? changedSince(moving, e) : null;
+        if (changed) { state.error = changed; go(whereNow(moving), true); return; }
+        // The slot was taken or changed meanwhile: say so and show what is open now, keeping the date.
+        state.error = e.code === 'not_found' ? 'That time is no longer offered. Choose another one.' : e.message; go(link(e.code === 'not_done' ? {} : {time:null}), true);
+      },
+      texts:{unknown:'The connection was lost before an answer came, so it is not known yet whether your appointment was ' + (moving ? 'moved' : 'booked') +
+        '. Do not choose another time now. This page asks again by itself; you can also check under Manage Appointments.',
+        not:'The connection was lost and your appointment was not ' + (moving ? 'moved' : 'booked') + '. You can try again.'}};
+    if (moving) await change('visaslot.reschedule', {id:moving.id, appointment_version:moving.version, slot_at:slot.slot_at, slot_version:slot.version}, epoch, act);
+    else await change('visaslot.book', {consulate_id:center.id, slot_at:slot.slot_at, slot_version:slot.version}, epoch, act);
   }}, moving ? 'Move Appointment' : 'Book Appointment');
+  const before = new Set(state.appointments.map(a => a.id)), problem = h('p', {class:'notice bad after', role:'alert'}); // on the page only when there is something to say
   const error = state.error; state.error = null;
   return frame(moving ? '/appointments' : '/book', moving ? 'Reschedule an Appointment' : 'Book an Appointment',
     moving ? [['/appointments', 'Manage Appointments'], [null, 'Reschedule']] : [[null, 'Book an Appointment']], [
@@ -291,14 +346,15 @@ async function bookPage(query, movingId) {
 }
 
 // ---------- manage appointments ----------
-const SHOW = {upcoming:['Upcoming', a => a.status === 'booked'], held:['Held', a => a.status === 'held'], cancelled:['Cancelled', a => a.status === 'cancelled']};
+// `past` is offered only while there is such an appointment.
+const SHOW = {upcoming:['Upcoming', a => a.status === 'booked' && !passed(a)], past:['Time Passed', passed], held:['Held', a => a.status === 'held'], cancelled:['Cancelled', a => a.status === 'cancelled']};
 function appointmentsPage(query) {
   const key = SHOW[query.get('show')] ? query.get('show') : 'upcoming';
   const items = state.appointments.filter(SHOW[key][1]).sort((a, b) => key === 'upcoming' ? bySlot(a, b) : bySlot(b, a));
   const error = state.error; state.error = null;
   return frame('/appointments', 'Manage Appointments', [[null, 'Manage Appointments']], [
     errorNode(error),
-    h('nav', {class:'tabs', 'aria-label':'Appointments'}, Object.entries(SHOW).map(([k, [label, pick]]) =>
+    h('nav', {class:'tabs', 'aria-label':'Appointments'}, Object.entries(SHOW).filter(([k, [, pick]]) => k !== 'past' || k === key || state.appointments.some(pick)).map(([k, [label, pick]]) =>
       h('a', {href:'/appointments' + (k === 'upcoming' ? '' : '?show=' + k), 'aria-current':k === key ? 'page' : null}, label + ' (' + state.appointments.filter(pick).length + ')'))),
     items.length ? h('div', {class:'table-wrap'}, h('table', {class:'table'},
       h('thead', {}, h('tr', {}, ['Date and time', 'Application center', 'Status', 'Visa file', ''].map(t => h('th', {scope:'col'}, t)))),
@@ -306,10 +362,10 @@ function appointmentsPage(query) {
         h('td', {'data-label':'Date and time'}, h('strong', {}, shortDay(a.slot_at)), h('span', {}, clock(a.slot_at))),
         h('td', {'data-label':'Application center'}, h('span', {class:'with-flag'}, flag(a.country), consulate(a.consulate_id).name)),
         h('td', {'data-label':'Status'}, h('span', {class:'badge', 'data-status':a.status}, STATUS[a.status]),
-          a.check ? h('span', {class:'muted'}, RESULT[a.check.result] || a.check.result) : a.cancellation ? h('span', {class:'muted'}, a.cancellation.by === 'consulate' ? 'By the consulate' : 'By you') : null),
+          a.check ? h('span', {class:'muted'}, RESULT[a.check.result] || a.check.result) : a.cancellation ? h('span', {class:'muted'}, a.cancellation.by === 'consulate' ? 'By the consulate' : 'By you') : passed(a) ? h('span', {class:'muted'}, 'Time has passed') : null),
         h('td', {'data-label':'Visa file'}, a.file_version ? 'Registered' : a.status === 'cancelled' ? '—' : 'Not registered'),
         h('td', {}, h('a', {class:'button small', href:'/appointments/' + idPart(a.id)}, 'View'))))))) :
-      h('div', {class:'empty'}, h('p', {}, {upcoming:'You have no upcoming appointment.', held:'No appointment has been held yet.', cancelled:'No appointment has been cancelled.'}[key]),
+      h('div', {class:'empty'}, h('p', {}, {upcoming:'You have no upcoming appointment.', past:'No appointment is waiting for its result.', held:'No appointment has been held yet.', cancelled:'No appointment has been cancelled.'}[key]),
         key === 'upcoming' ? h('a', {class:'button primary', href:'/book'}, 'Book an Appointment') : null)]);
 }
 
@@ -325,6 +381,7 @@ function visaFile(a, r) {
   if (!f && a.check) return [h('p', {}, 'No visa file was registered for this appointment.'),
     a.check.result === 'refused' ? h('div', {class:'notice bad'}, h('strong', {}, 'Missing at the appointment'),
       h('ul', {}, h('li', {}, 'The visa file. The appointment was refused because no file had been registered when it was held.'))) : null];
+  if (!f && passed(a)) return h('p', {}, 'No visa file was registered before the time of this appointment, and none can be registered now.');
   if (!f) return [h('p', {}, 'No visa file is registered for this appointment yet.'),
     h('p', {class:'muted'}, 'The invitation letter, the travel signature and the stays for this appointment appear here once they are registered, with anything that would be missing. See the ',
       h('a', {href:'/documents'}, 'documents to bring'), '.')];
@@ -333,8 +390,8 @@ function visaFile(a, r) {
     h('p', {class:'muted'}, 'Registered ' + when(f.submitted_at) + (f.locked_at ? '. Locked at the appointment.' : '.') +
       (r.history && r.history.length ? ' It replaces ' + r.history.length + ' earlier file' + (r.history.length === 1 ? '' : 's') + '.' : '')),
     missing === null || missing === undefined ? (r.check ? h('p', {class:'notice ' + (r.check.result === 'complete' ? 'ok' : 'bad')}, 'Checked at the appointment: ' + (RESULT[r.check.result] || r.check.result) + '.') : null) :
-      missing.length ? h('div', {class:'notice bad'}, h('strong', {}, 'Missing if the appointment were today'), h('ul', {}, missing.map(m => h('li', {}, missingText(m))))) :
-        h('p', {class:'notice ok'}, 'Nothing would be missing if the appointment were today.'),
+      missing.length ? h('div', {class:'notice bad'}, h('strong', {}, passed(a) ? 'Missing if the appointment is held with this file' : 'Missing if the appointment were today'), h('ul', {}, missing.map(m => h('li', {}, missingText(m))))) :
+        h('p', {class:'notice ok'}, passed(a) ? 'Nothing is missing from this file.' : 'Nothing would be missing if the appointment were today.'),
     r.check && r.check.missing && r.check.missing.length ? h('div', {class:'notice bad'}, h('strong', {}, 'Missing at the appointment'), h('ul', {}, r.check.missing.map(m => h('li', {}, missingText(m))))) : null,
     h('div', {class:'docs'},
       documentCard('doc-letter', 'Invitation letter', [d.invitation_letter.name_on_letter, 'Issued ' + shortDay(d.invitation_letter.issued_on)], d.invitation_letter.source),
@@ -345,7 +402,7 @@ function visaFile(a, r) {
 async function appointmentPage(id) {
   const a = state.appointments.find(x => x.id === id), epoch = state.epoch;
   if (!a) return notFound('This appointment is not in your account.', '/appointments', 'Manage Appointments');
-  const c = consulate(a.consulate_id), file = a.status === 'cancelled' && !a.file_version ? null : await call('visaslot.file.get', {id:a.id}).catch(() => null);
+  const c = consulate(a.consulate_id), visa = a.status === 'cancelled' && !a.file_version ? null : await read(call('visaslot.file.get', {id:a.id})).catch(() => null);
   const dialog = cancelDialog(a, c, epoch), error = state.error; state.error = null;
   return frame('/appointments', 'Your Appointment', [['/appointments', 'Manage Appointments'], [null, shortDay(a.slot_at)]], [
     errorNode(error),
@@ -359,36 +416,41 @@ async function appointmentPage(id) {
           h('dt', {}, 'Status'), h('dd', {}, h('span', {class:'badge', 'data-status':a.status}, STATUS[a.status])),
           a.cancellation ? [h('dt', {}, 'Cancelled by'), h('dd', {}, a.cancellation.by === 'consulate' ? 'The consulate' + (a.cancellation.reason ? ': ' + a.cancellation.reason : '') : 'You')] : null,
           a.check ? [h('dt', {}, 'Check'), h('dd', {}, (RESULT[a.check.result] || a.check.result) + ', ' + when(a.check.held_at))] : null),
+        passed(a) ? h('p', {class:'muted'}, 'The time of this appointment has passed, so it can no longer be moved or cancelled. The consulate has not recorded the result yet.') :
         a.status === 'booked' ? h('div', {class:'form-actions'},
           can('visaslot.reschedule') ? h('a', {class:'button primary', href:'/appointments/' + idPart(a.id) + '/reschedule'}, 'Reschedule') : null,
-          can('visaslot.cancel') ? h('button', {type:'button', class:'button danger', onclick:() => dialog.showModal()}, 'Cancel Appointment') : null) : null,
+          can('visaslot.cancel') ? h('button', {type:'button', class:'button danger', onclick:() => { dialog.showModal(); drawn(); }}, 'Cancel Appointment') : null) : null,
         h('h3', {}, 'History'),
         h('ol', {class:'history'}, a.history.map(e => h('li', {}, h('strong', {}, HISTORY[e.action] || e.action.replace(/_/g, ' ')), h('span', {}, when(e.at) + (e.slot_at && e.action !== 'held' ? ' · for ' + when(e.slot_at) : ''))))) ),
-      h('section', {class:'panel'}, h('h2', {}, 'Visa file'), a.status === 'cancelled' && !file ? h('p', {class:'muted'}, 'A cancelled appointment has no visa file.') : visaFile(a, file))),
+      h('section', {class:'panel'}, h('h2', {}, 'Visa file'), a.status === 'cancelled' && !visa ? h('p', {class:'muted'}, 'A cancelled appointment has no visa file.') : visaFile(a, visa))),
     dialog]);
 }
 function cancelDialog(a, c, epoch) {
   const error = h('p', {class:'notice bad', role:'alert', hidden:true});
   const yes = h('button', {type:'button', class:'button danger', onclick:async () => {
     yes.disabled = true; error.hidden = true;
-    try { await write('visaslot.cancel', {id:a.id, appointment_version:a.version}, reread, epoch); await reread(); dialog.close(); state.toast = 'Your appointment on ' + when(a.slot_at) + ' was cancelled and its slot released.'; go('/appointments?show=cancelled'); }
-    catch (e) {
-      await reread().catch(() => {});
-      // The appointment is no longer what this dialog describes: close it, say what happened and show the appointment as it is now.
-      const changed = changedSince(a, e);
-      if (changed) { dialog.close(); state.error = changed; go(whereNow(a), true); return; }
-      yes.disabled = false; error.textContent = e.message; error.hidden = false;
-    }
+    await change('visaslot.cancel', {id:a.id, appointment_version:a.version}, epoch, {
+      landed:() => state.appointments.find(x => x.id === a.id && x.slot_at === a.slot_at && x.status === 'cancelled' && x.cancellation?.by === 'applicant'),
+      done:(r, away) => { dialog.close(); state.toast = 'Your appointment on ' + when(a.slot_at) + ' was cancelled and its slot released.'; if (away) render(true); else go('/appointments?show=cancelled'); },
+      failed:e => {
+        // The appointment is no longer what this dialog describes: close it, say what happened and show the appointment as it is now.
+        const changed = e.code === 'unsure' ? null : changedSince(a, e);
+        if (changed) { dialog.close(); state.error = changed; go(whereNow(a), true); return; }
+        yes.disabled = false; error.textContent = e.message; error.hidden = false;
+      },
+      texts:{unknown:'The connection was lost before an answer came, so it is not known yet whether your appointment was cancelled. This page asks again by itself; you can also check under Manage Appointments.',
+        not:'The connection was lost and your appointment was not cancelled. You can try again.'}});
   }}, 'Cancel Appointment');
   const dialog = h('dialog', {class:'dialog', 'aria-label':'Cancel this appointment?'}, h('h2', {}, 'Cancel this appointment?'),
     h('p', {}, 'Your appointment at ' + c.name + ' on ' + when(a.slot_at) + ' will be cancelled. The slot is released for other applicants, and the appointment moves to Cancelled with its history.'),
-    error, h('div', {class:'form-actions'}, yes, h('button', {type:'button', class:'button', onclick:() => dialog.close()}, 'Keep Appointment')));
+    error, h('div', {class:'form-actions'}, yes, h('button', {type:'button', class:'button', autofocus:true, onclick:() => dialog.close()}, 'Keep Appointment')));
+  dialog.addEventListener('close', drawn);
   return dialog;
 }
 
 // ---------- documents ----------
 async function documentsPage() {
-  const r = await call('visaslot.checklist', {category:'business'}).catch(e => ({error:e.message}));
+  const r = await read(call('visaslot.checklist', {category:'business'})).catch(e => ({error:e.message}));
   return frame('/documents', 'Documents to Bring', [[null, 'Documents']], r.error ? errorNode(r.error) : [
     h('section', {class:'intro'}, h('h2', {}, r.title),
       h('p', {}, 'Bring the originals and one copy of each document to your appointment, in this order. The consulate compares the marked items with your registered visa file when the appointment is held.')),
@@ -400,41 +462,62 @@ async function documentsPage() {
 function parseStays(query) {
   return query.getAll('stay').map(s => s.split(',')).filter(p => p.length === 3).map(([country, check_in, check_out]) => ({country, check_in, check_out}));
 }
+// What is wrong with the dates as they are written, with the field it is about; null when they can be read.
+function staysProblem(stays) {
+  for (const [i, s] of stays.entries()) {
+    for (const [value, field] of [[s.check_in, 'check-in'], [s.check_out, 'check-out']]) {
+      const name = 'The ' + field + ' date' + (stays.length > 1 ? ' of stay ' + (i + 1) : '');
+      if (!/^(19|[2-9]\d)\d\d-\d\d-\d\d$/.test(value)) return name + ' needs a year with four digits, for example ' + ((state.now || '').slice(0, 4) || '2027') + '.';
+      if (!realDate(value)) return name + ' is not a date of the calendar.';
+    }
+    if (s.check_out <= s.check_in) return 'A stay\'s check-out date must be after its check-in date.';
+  }
+  return null;
+}
+const NUMBER = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+function tied(result) {
+  const most = Math.max(...result.nights_by_country.map(n => n.nights)), n = result.nights_by_country.filter(x => x.nights === most).length;
+  return (NUMBER[n] || n) + ' countries have the same number of nights; this is the one you enter first.';
+}
+// Stays that were entered and not sent are kept in the tab, so they are still there when the applicant comes back.
+const STAYS = 'visaslot-stays';
 async function wherePage(query) {
   const stays = parseStays(query), asked = stays.length > 0;
-  let result = null, failed = null;
-  if (asked) { try { result = await call('visaslot.competence', {trip:{stays}}); } catch (e) { failed = e.message; } }
-  const rows = h('div', {class:'stays'}), edited = () => { form.dataset.edited = 'true'; };
+  let result = null, failed = asked ? staysProblem(stays) : null;
+  if (asked && !failed) { try { result = await read(call('visaslot.competence', {trip:{stays}})); } catch (e) { failed = e.message; } }
+  const entered = () => [...rows.children].map(line => { const [check_in, check_out] = [...line.querySelectorAll('input')].map(i => i.value); return {country:line.querySelector('select').value, check_in, check_out}; });
+  const rows = h('div', {class:'stays'}), edited = () => { form.dataset.edited = 'true'; kept(STAYS, {epoch:state.epoch, search:location.search, stays:entered()}); };
+  const draft = kept(STAYS), mine = draft && draft.epoch === state.epoch && (draft.search === location.search || !asked) ? draft.stays : null;
   const addRow = s => {
     const country = h('select', {'aria-label':'Country'}, h('option', {value:''}, '- Country -'), Object.entries(COUNTRY).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => h('option', {value:k}, v)));
     country.value = s ? s.country : '';
     const line = h('div', {class:'stay'}, country, h('label', {}, h('span', {}, 'Check-in'), h('input', {type:'date', 'aria-label':'Check-in', value:s ? s.check_in : ''})),
       h('label', {}, h('span', {}, 'Check-out'), h('input', {type:'date', 'aria-label':'Check-out', value:s ? s.check_out : ''})),
-      h('button', {type:'button', class:'button small', onclick:() => { edited(); if (rows.children.length > 1) line.remove(); else { country.value = ''; line.querySelectorAll('input').forEach(i => { i.value = ''; }); } }}, 'Remove'));
+      h('button', {type:'button', class:'button small', onclick:() => { if (rows.children.length > 1) line.remove(); else { country.value = ''; line.querySelectorAll('input').forEach(i => { i.value = ''; }); } edited(); drawn(); }}, 'Remove'));
     rows.append(line);
   };
-  (asked ? stays : [null]).forEach(addRow);
+  (mine || (asked ? stays : [null])).forEach(addRow);
   // Under the buttons, so that nothing under the pointer moves when it appears.
   const formError = h('p', {class:'notice bad after', role:'alert', hidden:true});
   const submit = event => {
     event.preventDefault();
     const q = new URLSearchParams();
-    for (const line of rows.children) { const [c, a, b] = [line.querySelector('select').value, ...[...line.querySelectorAll('input')].map(i => i.value)];
-      if (!c && !a && !b) continue;
-      if (!c || !a || !b) { formError.textContent = 'Give the country, the check-in date and the check-out date of every stay.'; formError.hidden = false; return; }
-      if (b <= a) { formError.textContent = 'A stay\'s check-out date must be after its check-in date.'; formError.hidden = false; return; }
-      q.append('stay', [c, a, b].join(',')); }
-    if (![...q].length) { formError.textContent = 'Add at least one stay.'; formError.hidden = false; return; }
+    const list = entered().filter(s => s.country || s.check_in || s.check_out);
+    const problem = !list.length ? 'Add at least one stay.' : list.some(s => !s.country || !s.check_in || !s.check_out) ? 'Give the country, the check-in date and the check-out date of every stay.' : staysProblem(list);
+    if (problem) { formError.textContent = problem; formError.hidden = false; return; }
+    for (const s of list) q.append('stay', [s.country, s.check_in, s.check_out].join(','));
+    kept(STAYS, null);
     go('/where-to-apply?' + q.toString());
   };
   const form = h('form', {class:'form-box', onsubmit:submit, oninput:edited, novalidate:true}, h('h3', {class:'form-head'}, 'Your stays in the Schengen area'), errorNode(failed), rows,
-    h('div', {class:'form-actions'}, h('button', {type:'button', class:'button', onclick:() => { edited(); addRow(null); }}, 'Add Another Stay'), h('button', {type:'submit', class:'button primary'}, 'Find My Consulate')), formError);
+    h('div', {class:'form-actions'}, h('button', {type:'button', class:'button', onclick:() => { addRow(null); edited(); drawn(); }}, 'Add Another Stay'), h('button', {type:'submit', class:'button primary'}, 'Find My Consulate')), formError);
+  if (mine) form.dataset.edited = 'true';
   return frame('/where-to-apply', 'Where to Apply', [[null, 'Where to Apply']], [
-    h('section', {class:'intro'}, h('p', {}, 'Apply at the consulate of your main destination: the Schengen country where you spend the most nights. If two countries have the same number of nights, it is the one you enter first.')),
+    h('section', {class:'intro'}, h('p', {}, 'Apply at the consulate of your main destination: the Schengen country where you spend the most nights. If several countries have the same number of nights, it is the one you enter first.')),
     h('h2', {class:'form-title'}, 'Find your consulate'),
     form,
     result ? h('section', {class:'panel result'}, h('h2', {}, 'Your main destination is ' + (COUNTRY[result.main_country] || result.main_country)),
-      h('p', {}, result.rule === 'most_nights' ? 'It has the most nights of your ' + result.total_nights + '-night trip.' : 'Two countries have the same number of nights; this is the one you enter first.'),
+      h('p', {}, result.rule === 'most_nights' ? 'It has the most nights of your ' + result.total_nights + '-night trip.' : tied(result)),
       h('div', {class:'table-wrap'}, h('table', {class:'table'}, h('thead', {}, h('tr', {}, ['Country', 'Nights', 'First night'].map(t => h('th', {scope:'col'}, t)))),
         h('tbody', {}, result.nights_by_country.map(n => h('tr', {}, h('td', {'data-label':'Country'}, h('span', {class:'with-flag'}, flag(n.country), COUNTRY[n.country] || n.country)), h('td', {'data-label':'Nights'}, String(n.nights)), h('td', {'data-label':'First night'}, shortDay(n.first_night))))))),
       result.consulates.length ? h('div', {class:'centers'}, result.consulates.map(c => h('a', {class:'center', href:'/book?center=' + idPart(c.id)}, flag(c.country, 'flag big'),
@@ -446,7 +529,7 @@ const notFound = (text, href, label) => frame(null, 'Page Not Available', [[null
 
 // ---------- photo credits ----------
 async function creditsPage() {
-  const list = await (await fetch('/img/photos/credits.json')).json();
+  const list = await read(file('/img/photos/credits.json'));
   const out = (href, text) => h('a', {href, target:'_blank', rel:'noopener'}, text);
   return frame(null, 'Photo Credits', [[null, 'Photo Credits']], [
     h('p', {class:'intro'}, 'The photographs on these pages come from Wikimedia Commons and are used under the licences named here. Each was cropped and resized.'),
@@ -463,7 +546,7 @@ let turn = 0;
 // the page then still counts as not drawn, so poll() tries again.
 async function render(background = false) {
   if (!state.ready) return;
-  state.drawn = state.stamp; // what this drawing shows; poll() compares against it
+  state.partial = false; state.drawn = state.stamp; // what this drawing shows; poll() compares against it
   const mine = ++turn, path = location.pathname.replace(/\/+$/, '') || '/', query = new URLSearchParams(location.search);
   const seg = path.split('/').filter(Boolean).map(decodeURIComponent);
   let page;
@@ -483,7 +566,9 @@ async function render(background = false) {
   document.title = page.querySelector('h1').textContent + ' · VisaSlot';
   // A control of the booking form, or a day in its open picker, that had the keyboard keeps it when the form is drawn again.
   const was = root.contains(document.activeElement) ? document.activeElement : null, held = was && was.name, day = was && was.closest('.cal-pop') && was.getAttribute('href');
-  root.replaceChildren(page);
+  root.replaceChildren(page); drawn();
+  if (state.partial) state.drawn = null;
+  if (landing !== null) { window.scrollTo(0, landing); landing = null; }
   const pop = root.querySelector('.cal-pop'), target = root.querySelector('[data-focus]') || (held && root.querySelector('.booking [name="' + held + '"]')) ||
     (day && pop && ([...pop.querySelectorAll('a')].find(a => a.getAttribute('href') === day) || pop.querySelector('a')));
   if (target) target.focus({preventScroll:true});
@@ -503,7 +588,8 @@ function busy() {
   return Boolean(document.querySelector('dialog[open]')) || unsent() || (at && at.name && at.closest('.booking') ? tag === 'SELECT' && listOpen(at) : ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag));
 }
 async function poll() {
-  if (document.hidden || !state.ready) return;
+  if (document.hidden || !state.ready || state.sending) return;
+  if (state.unsure) { await settle(state.unsure); return; }
   try { await reread(); } catch { return; }
   // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
   // confirmation was open is drawn once that is over.
@@ -516,6 +602,6 @@ setInterval(poll, 5000);
 (async () => {
   try { await connect(); await reread(); await render(); }
   catch (e) {
-    root.replaceChildren(h('p', {class:'boot'}, e.code === 'no_session' ? 'Open this page with the access link the Host printed when it started.' : 'The appointment system could not be read: ' + e.message));
+    root.replaceChildren(h('p', {class:'boot'}, e.code === 'no_session' ? 'Open this page with the access link the Host printed when it started.' : e.code === 'no_answer' ? 'The appointment system cannot be reached right now. Check your connection and reload the page.' : 'The appointment system could not be read: ' + e.message));
   }
 })();

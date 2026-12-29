@@ -17,10 +17,10 @@ function checkStays(stays, bad) {
   const seen = new Map();
   for (const s of stays) {
     if (!SCHENGEN.includes(s.country)) bad(s.country + ' is not a country of the Schengen area. Give only the stays in the Schengen area.');
-    if (!c.validDate(s.check_in) || !c.validDate(s.check_out)) bad('Stay dates must be real calendar dates.');
-    if (s.check_out <= s.check_in) bad('A stay must end after it starts (' + s.check_in + ' to ' + s.check_out + ').');
+    if (!c.validDate(s.check_in) || !c.validDate(s.check_out)) bad('Stay dates must be real calendar dates, with the year in four digits.');
+    if (s.check_out <= s.check_in) bad('A stay must end after it starts (' + w.day(s.check_in) + ' to ' + w.day(s.check_out) + ').');
     for (const night of c.nights(s.check_in, s.check_out)) {
-      if (seen.has(night)) bad('Two stays share the night of ' + night + '; give each night once.');
+      if (seen.has(night)) bad('Two stays share the night of ' + w.day(night) + '; give each night once.');
       seen.set(night, s.country);
     }
   }
@@ -60,7 +60,7 @@ function checkDocuments(documents, bad) {
   // Competence counts the file's stays, so a stay outside the trip would change the consulate.
   for (const stay of accommodation) {
     if (stay.check_in < travel.enter_on || stay.check_out > travel.leave_on) {
-      bad('The stay ' + stay.check_in + ' to ' + stay.check_out + ' falls outside the travel dates (' + travel.enter_on + ' to ' + travel.leave_on + '); give only the stays of this trip.');
+      bad('The stay ' + w.day(stay.check_in) + ' to ' + w.day(stay.check_out) + ' falls outside the travel dates (' + w.day(travel.enter_on) + ' to ' + w.day(travel.leave_on) + '); give only the stays of this trip.');
     }
   }
 }

@@ -3,14 +3,15 @@
 // App state the Agent's MCP tools read, through the Host bridge, and the one change, submitting the
 // e-form, is one of those tools. Processing a request is an Infra event on its due date: the pages
 // show its result and cannot cause it.
-import {connect, call, write, can} from '/bridge.js';
+import {connect, call, write, can, file, replaced} from '/bridge.js';
+import {drawn} from '/clicks.js';
 import {setZone, day, shortDay, dayOf, when, zoneName} from '/time.js';
 
 const root = document.getElementById('app');
 // A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
 // for addresses that do not look like a file name, and an ID may hold one.
 const idPart = value => encodeURIComponent(value).replace(/\./g, '%2E');
-const state = {ready:false, status:null, requests:[], stamp:''};
+const state = {ready:false, status:null, requests:[], epoch:null, stamp:''};
 
 function h(tag, attrs, ...children) {
   const node = document.createElement(tag);
@@ -51,7 +52,37 @@ async function reread() {
   const [status, requests] = await together(() => Promise.all([call('passage.documents.status', {}), call('passage.requests.list', {})]));
   const items = [...requests.items].sort((a, b) => Date.parse(b.submitted_at) - Date.parse(a.submitted_at));
   setZone(status.timezone);
-  Object.assign(state, {ready:true, status, requests:items, stamp:JSON.stringify([status.version, requests.version, status.today])});
+  Object.assign(state, {ready:true, status, requests:items, epoch:status.version.epoch, stamp:JSON.stringify([status.version, requests.version, status.today])});
+}
+// A read that belongs to one page. A page that was drawn without its answer is drawn again when there is one (poll).
+const read = asked => asked.catch(e => { if (e.code === 'no_answer') state.partial = true; throw e; });
+
+// ---------- changes ----------
+// Sends a change and says what became of it, also when the answer is lost: the records are read again and `landed` finds
+// the change in them. While they cannot be read either, nobody can tell; the page says so, keeps what it shows, and asks
+// again by itself (poll) or when the button is pressed again, before anything else is sent.
+// `done` shows the result, `failed` a refusal; `texts` are {unknown, not} for this change.
+async function change(name, args, epoch, act) {
+  if (state.unsure) {
+    const same = state.unsure.at === location.href; await settle(state.unsure);
+    if (same) return;
+    if (state.unsure) { act.failed(Error(state.unsure.texts.unknown)); return; }
+  }
+  state.sending = true; // poll() draws nothing under a change that is on its way
+  try { const r = await write(name, args, reread, epoch); await reread(); act.done(r); }
+  catch (e) {
+    if (e.code === 'no_answer') return settle({...act, epoch, at:location.href});
+    await reread().catch(() => {}); act.failed(e);
+  } finally { state.sending = false; }
+}
+async function settle(act) {
+  state.unsure = act;
+  try { await reread(); }
+  catch { act.failed(Object.assign(Error(act.texts.unknown), {code:'unsure'})); return; }
+  state.unsure = null;
+  const found = state.epoch === act.epoch && act.landed(), here = location.href === act.at;
+  if (found) act.done(found, !here);
+  else if (here) act.failed(state.epoch === act.epoch ? Object.assign(Error(act.texts.not), {code:'not_done'}) : replaced());
 }
 
 // ---------- routes ----------
@@ -61,11 +92,13 @@ function go(url, replace, note) {
   window.scrollTo(0, 0);
   render();
 }
+// The second click of a double click on a link whose page is still being read: that page is not opened a second time.
+const opening = (event, a) => event.detail > 1 && a.pathname + a.search === location.pathname + location.search;
 document.addEventListener('click', event => {
   const a = event.target.closest && event.target.closest('a[href]');
   if (!a || a.target || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || a.origin !== location.origin) return;
   event.preventDefault();
-  go(a.pathname + a.search);
+  go(a.pathname + a.search, opening(event, a));
 });
 window.addEventListener('popstate', () => render());
 
@@ -125,7 +158,7 @@ function homePage() {
 
 // ---------- the e-form ----------
 function eformPage() {
-  const d = doc(), p = pending(), days = processingDays();
+  const d = doc(), p = pending(), days = processingDays(), epoch = state.epoch, before = new Set(state.requests.map(r => r.id)), changed = state.error; state.error = null;
   const boxes = [h('input', {type:'checkbox', name:'address', id:'c-address'}), h('input', {type:'checkbox', name:'processing', id:'c-processing'})];
   // The message goes under the buttons, and the focus it moves does not scroll the page: nothing under the pointer moves,
   // so the second click of a double click cannot tick a statement.
@@ -139,13 +172,19 @@ function eformPage() {
         b.addEventListener('change', () => { b.removeAttribute('aria-invalid'); b.parentElement.classList.remove('invalid'); }, {once:true}); }
       (boxes.find(b => !b.checked)).focus({preventScroll:true}); return; }
     submit.disabled = true;
-    try {
-      const out = await write('passage.travel_signature.request', {}, reread);
-      await reread();
-      go('/requests/' + idPart(out.request.id), false, {flash:out.created ? 'submitted' : 'already'});
-    } catch (e) { submit.disabled = false; error.textContent = e.message; error.hidden = false; await reread().catch(() => {}); }
+    await change('passage.travel_signature.request', {}, epoch, {
+      landed:() => { const made = state.requests.find(r => !before.has(r.id)); return made ? {request:made, created:true} : p && {request:p, created:false}; },
+      done:(r, away) => { if (away) render(); else go('/requests/' + idPart(r.request.id), false, {flash:r.created ? 'submitted' : 'already'}); },
+      failed:e => {
+        // The records this form was about are no longer there: show the form for the records as they are now.
+        if (e.code === 'replaced') { state.error = e.message; go('/eforms/travel-signature', true); return; }
+        submit.disabled = false; error.textContent = e.message; error.hidden = false;
+      },
+      texts:{unknown:'The connection was lost before an answer came, so it is not known yet whether the office received your request. This page asks again by itself; you can also check under My Requests.',
+        not:'The connection was lost and the office did not receive your request. You can try again.'}});
   };
   return frame('/eforms/travel-signature', 'F-1 Travel Signature Request', [
+    changed ? h('p', {class:'alert bad', role:'alert'}, changed) : null,
     h('p', {class:'lead'}, 'A travel signature on page 2 of your Form I-20 shows that you are maintaining your F-1 status. You need a valid one to re-enter the United States.'),
     h('h2', {}, 'How to Request a Travel Signature'),
     h('ol', {class:'howto'}, h('li', {}, 'Complete the request below.'),
@@ -217,7 +256,7 @@ const notFound = (text, href, label) => frame(null, 'Page Not Available', [h('p'
 
 // ---------- photo credits ----------
 async function creditsPage() {
-  const list = await (await fetch('/img/photos/credits.json')).json();
+  const list = await read(file('/img/photos/credits.json'));
   const out = (href, text) => h('a', {href, target:'_blank', rel:'noopener'}, text);
   return frame(null, 'Photo Credits', [
     h('p', {class:'lead'}, 'The photographs on these pages come from Wikimedia Commons and are used under the licences named here. Each was cropped and resized.'),
@@ -232,7 +271,7 @@ async function creditsPage() {
 let turn = 0;
 async function render() {
   if (!state.ready) return;
-  state.drawn = state.stamp; // what this drawing shows; poll() compares against it
+  state.partial = false; state.drawn = state.stamp; // what this drawing shows; poll() compares against it
   const mine = ++turn, path = location.pathname.replace(/\/+$/, '') || '/', seg = path.split('/').filter(Boolean).map(decodeURIComponent);
   let page;
   if (!doc()) page = h('p', {class:'boot'}, 'No Form I-20 is on file for this account.');
@@ -246,14 +285,16 @@ async function render() {
   if (mine !== turn) return; // a newer navigation already drew its page
   const title = page.querySelector('h1');
   document.title = (title ? title.textContent + ' · ' : '') + 'Passage';
-  root.replaceChildren(page);
+  root.replaceChildren(page); drawn();
+  if (state.partial) state.drawn = null;
 }
 
 // The office's records change on their own (a request is processed, a day passes). The page reads
 // them again when it comes back into view and every few seconds, and redraws only when something
 // changed and the e-form is not being filled in.
 async function poll() {
-  if (document.hidden || !state.ready) return;
+  if (document.hidden || !state.ready || state.sending) return;
+  if (state.unsure) { await settle(state.unsure); return; }
   try { await reread(); } catch { return; }
   const busy = document.querySelector('.eform input:checked') || (document.activeElement && document.activeElement.tagName === 'INPUT');
   // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
@@ -267,6 +308,6 @@ setInterval(poll, 5000);
 (async () => {
   try { await connect(); await reread(); render(); }
   catch (e) {
-    root.replaceChildren(h('p', {class:'boot'}, e.code === 'no_session' ? 'Open this page with the access link the Host printed when it started.' : 'The office\'s records could not be read: ' + e.message));
+    root.replaceChildren(h('p', {class:'boot'}, e.code === 'no_session' ? 'Open this page with the access link the Host printed when it started.' : e.code === 'no_answer' ? 'The international office cannot be reached right now. Check your connection and reload the page.' : 'The office\'s records could not be read: ' + e.message));
   }
 })();

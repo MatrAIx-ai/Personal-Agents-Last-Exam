@@ -4,6 +4,7 @@
 //
 //   node apps/visaslot/tests/browser.cjs
 //
+// What happens on a double click, a lost connection, a page that is left and a time that passes is in browser-care.cjs.
 // Needs the repository's pinned Playwright (npm ci --ignore-scripts at the root).
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH selects an installed Chrome or Chromium.
 // The report and screenshots go to .artifacts/visaslot/ (or PALE_WEB_REPORT_DIR).

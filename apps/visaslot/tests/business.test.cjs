@@ -571,12 +571,13 @@ test('the Web pages call only declared Agent tools, and pass versions from what 
   const used = [...new Set(source.match(/'visaslot\.[a-z_.]+[a-z]'/g).map(x => x.slice(1, -1)))];
   for (const tool of used) assert.ok(tools.includes(tool), tool);
   for (const tool of tools) assert.ok(used.includes(tool) || tool === 'visaslot.file.submit', tool + ' has no page'); // the file is registered over MCP only
-  assert.match(source, /write\('visaslot\.cancel', \{id:a\.id, appointment_version:a\.version\}/);
-  assert.match(source, /write\('visaslot\.book', \{consulate_id:center\.id, slot_at:slot\.slot_at, slot_version:slot\.version\}/);
+  assert.match(source, /change\('visaslot\.cancel', \{id:a\.id, appointment_version:a\.version\}/);
+  assert.match(source, /change\('visaslot\.book', \{consulate_id:center\.id, slot_at:slot\.slot_at, slot_version:slot\.version\}/);
   const bridge = fs.readFileSync(path.join(__dirname, '../gui/site/bridge.js'), 'utf8');
   assert.match(bridge, /expected_version:version, request_id/);
+  assert.match(source, /await write\(name, args, reread, epoch\)/);
   // Every write names the epoch its page was drawn in, and a refusal is never shown with the tool's own wording about a record.
-  assert.equal(source.match(/write\('visaslot\.[a-z]+', \{[^}]+\}, reread, epoch\)/g).length, 3);
+  assert.equal(source.match(/change\('visaslot\.[a-z]+', \{[^}]+\}, epoch, /g).length, 3);
   assert.match(bridge, /version\.epoch !== epoch/);
 });
 
@@ -625,4 +626,11 @@ test('every seed of the 2025-2026 dataset (data/corpus) loads, matches its prove
     records += listed.records;
   }
   assert.equal(require('../data/dataset.json').expected_counts.records, records);
+});
+
+test('stays: a refusal names nights and dates in words, and a year that is not four digits is not a date', () => {
+  const f = fixture(), ask = (...stays) => () => f.call('visaslot.competence', {trip:{stays:stays.map(([country, check_in, check_out]) => ({country, check_in, check_out}))}});
+  assert.throws(ask(['DE', '2027-04-01', '2027-04-05'], ['FR', '2027-04-04', '2027-04-07']), /Two stays share the night of Sunday, April 4, 2027;/);
+  assert.throws(ask(['DE', '2027-04-05', '2027-04-01']), /\(Monday, April 5, 2027 to Thursday, April 1, 2027\)/);
+  assert.throws(ask(['DE', '0027-04-01', '0027-04-05']), /with the year in four digits/);
 });

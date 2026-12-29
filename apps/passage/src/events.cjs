@@ -42,8 +42,8 @@ function processed(ctx, data, event) {
   Object.assign(r, {status:'processed', processed_at:event.at, processed_event_id:event.event_id, signature_id:sigId});
   c.stamp(ctx, r, 'processed', {signature_id:sigId});
   notice(ctx, data, 'signature_issued', 'Your I-20 travel signature is ready',
-    'Dear ' + doc.holder_name + ',\n\nYour Travel Signature Request ' + r.id + ' has been processed. Your I-20 was signed for travel on ' + sig.signed_on +
-    '. The travel signature is valid until ' + sig.valid_until + ' and lapses on that date; request a new one before then if you will travel later. ' +
+    'Dear ' + doc.holder_name + ',\n\nYour Travel Signature Request ' + r.id + ' has been processed. Your I-20 was signed for travel on ' + w.day(sig.signed_on) +
+    '. The travel signature is valid until ' + w.day(sig.valid_until) + ' and lapses on that date; request a new one before then if you will travel later. ' +
     'Carry the signed I-20 with your passport and visa when you re-enter the United States.\n\n' + data.office.name,
     {object_type:'travel_signature', object_id:sigId});
   return data;

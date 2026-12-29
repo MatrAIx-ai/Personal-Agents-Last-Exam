@@ -40,7 +40,7 @@ function deadline(ctx, data, event) {
   c.stamp(ctx, paper, 'removed_from_program', {record_id:paper.id});
   notice(ctx, data, 'paper_removed', conf.short_name + ': paper #' + paper.number + ' removed from the program',
     'Dear ' + k.addressee(data.attendee.details) + ',\n\nNo author registration for paper #' + paper.number + ', "' + paper.title +
-    '", was completed by the registration deadline (' + w.closes_at + '). The paper has been removed from the ' + conf.short_name +
+    '", was completed by the registration deadline (' + words.when(data, w.closes_at) + '). The paper has been removed from the ' + conf.short_name +
     ' program and proceedings.\n\n' + conf.short_name + ' Registration Desk', {object_type:'paper', object_id:paper.id});
   record(data, event, 'removed', paper.id);
   return data;

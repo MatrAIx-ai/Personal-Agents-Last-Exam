@@ -130,6 +130,8 @@ test('confirm registers the author, records the payment against the label and se
   assert.ok(emailMessage(n.message));
   assert.deepEqual(n.message.data.recipient, {kind:'app_account_ref', app_id:'mail', id:'mail-mingyu'});
   assert.match(n.body, /USD 720\.00, paid with First Prairie Visa ending 2291/);
+  assert.match(n.body, /10 business days after registration, on 8 March 2027, using/);
+  assert.doesNotMatch(n.body, /\d{4}-\d{2}-\d{2}/, 'dates in a mail are in words');
   unchanged(f, () => preview(f), code('already_registered'));
 });
 
@@ -189,6 +191,7 @@ test('deadline.passed removes the paper when no author registered, keeps it when
   assert.equal(f.call('confdesk.conference.get', {}).conference.registration.status, 'closed');
   const n = f.data.notices.at(-1);
   assert.deepEqual([n.kind, n.ref, n.message.data.source_object.object_type], ['paper_removed', {object_type:'paper', object_id:PAPER}, 'paper']);
+  assert.match(n.body, /by the registration deadline \(15 March 2027, 11:59pm\)/);
   assert.ok(emailMessage(n.message));
   assert.deepEqual(f.data.events.at(-1).result, 'removed');
   unchanged(f, () => preview(f), code('paper_removed'));
@@ -273,6 +276,7 @@ test('request_correction records the request, its business-day turnaround and no
   unchanged(f, () => f.call('confdesk.letter.request_correction', {fields:{}}), code('invalid_arguments'));
   unchanged(f, () => f.call('confdesk.letter.request_correction', {fields:{surname:'zhou'}}), code('invalid_arguments'));
   unchanged(f, () => f.call('confdesk.letter.request_correction', {fields:{date_of_birth:'1998-02-30'}}), code('invalid_arguments'));
+  unchanged(f, () => f.call('confdesk.letter.request_correction', {fields:{date_of_birth:'0092-05-01'}}), /Date of birth must be a real calendar date, in 1900 or later/);
   for (const later of ['2027-03-11', '2030-01-01']) unchanged(f, () => f.call('confdesk.letter.request_correction', {fields:{date_of_birth:later}}), code('invalid_arguments')); // after the desk's today
   const out = f.call('confdesk.letter.request_correction', {fields:{surname:' Zhao '}}).correction;
   assert.deepEqual(out, {id:'correction-0388-1', at:'2027-03-10T18:10:00-06:00', via:'letter.request_correction', letter_id:'letter-0388',
@@ -464,8 +468,8 @@ test('the Web pages call exactly the declared Agent tools, and the preview ID on
   const tools = require('../tools.json').map(t => t.name);
   const used = [...new Set(source.match(/'confdesk\.[a-z_.]+[a-z]'/g).map(x => x.slice(1, -1)))];
   assert.deepEqual([...used].sort(), [...tools].sort());
-  assert.match(source, /write\('confdesk\.register\.confirm', \{preview_id:preview\.preview_id, payment_label:pay\}/);
-  assert.equal(source.match(/preview_id/g).length, 2, 'the preview ID is passed on and never shown');
+  assert.match(source, /change\('confdesk\.register\.confirm', \{preview_id:preview\.preview_id, payment_label:pay\}/);
+  assert.equal(source.match(/preview_id/g).length, 4, 'the preview ID is passed on, compared with the registration made from it, and never shown');
   const bridge = fs.readFileSync(path.join(__dirname, '../gui/site/bridge.js'), 'utf8');
   assert.match(bridge, /expected_version:version, request_id/);
 });

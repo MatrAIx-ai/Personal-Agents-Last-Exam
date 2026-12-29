@@ -30,11 +30,23 @@ const office = require('../src/office.cjs');
     // The browser sits in another time zone than the office: dates on the page must still be the office's.
     const context = await browser.newContext({viewport:{width:1280, height:800}, timezoneId:'Asia/Tokyo'});
     const page = await context.newPage(); page.setDefaultTimeout(10000);
+    // The connection breaks: the page's calls of `name` (or every call) get no answer. With `reach` the App still
+    // receives them. The browser reports each as a failed request, which is what is tested here and not a fault.
+    let broken = false;
+    const lose = async ({name = null, times = Infinity, reach = false}) => {
+      broken = true;
+      await page.route('**/api/call', async route => {
+        if ((name && route.request().postDataJSON()?.name !== name) || times-- <= 0) return route.continue().catch(() => {});
+        if (reach) await route.fetch().catch(() => {});
+        return route.abort('connectionreset').catch(() => {}); // the test may have restored the connection meanwhile
+      });
+    };
+    const restore = async () => { await page.unroute('**/api/call'); broken = false; };
     const errors = [], failed = [];
     page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('console', m => { if (m.type() === 'error' && !broken) errors.push(m.text()); });
     // A request the test's own next navigation cancels (the favicon, when a page is left at once) is not a failure.
-    page.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') failed.push(r.url() + ' ' + (r.failure()?.errorText || '')); });
+    page.on('requestfailed', r => { if (!broken && r.failure()?.errorText !== 'net::ERR_ABORTED') failed.push(r.url() + ' ' + (r.failure()?.errorText || '')); });
     page.on('response', r => { if (r.status() >= 400) failed.push(r.status() + ' ' + r.url()); });
     const mcp = (name, args = {}) => host.client.call(name, args);
     const requests = async () => (await mcp('passage.requests.list')).items;
@@ -111,10 +123,31 @@ const office = require('../src/office.cjs');
     await shot('04-eform');
     await page.getByRole('link', {name:'Cancel'}).click(); await title(/^Welcome/).waitFor();
     check('Cancel leaves the e-form without a request', (await requests()).length === 2);
-    await page.goto(host.url + '/eforms/travel-signature'); await title('F-1 Travel Signature Request').waitFor();
-    for (const box of await page.getByRole('checkbox').all()) await box.check();
-    await page.getByRole('button', {name:'Submit'}).click();
-    await page.getByRole('heading', {name:'FORM SUBMITTED'}).waitFor();
+    // A double click on a link of Home opens the e-form and ticks nothing on it, wherever the link is hit.
+    for (const [width, height] of [[1280, 800], [390, 844]]) {
+      await page.setViewportSize({width, height});
+      for (const part of [0.1, 0.5, 0.9]) for (const row of [0.1, 0.35, 0.6, 0.9]) {
+        await page.goto(host.url + '/'); const tile = page.locator('.tiles .tile', {hasText:'Travel Signature Request'}); await tile.waitFor(); const box = await tile.boundingBox();
+        await tile.dblclick({position:{x:box.width * part, y:box.height * row}}); await title('F-1 Travel Signature Request').waitFor(); await page.waitForTimeout(100);
+        assert.equal(await page.getByRole('checkbox', {checked:true}).count(), 0, 'a statement was ticked at ' + width + ' px, ' + part + ' x ' + row); assert.ok(page.url().endsWith('/eforms/travel-signature'));
+      }
+    }
+    await page.setViewportSize({width:1280, height:800});
+    check('A double click on Home opens the e-form and ticks no statement, on a wide window and on a phone');
+    // The connection breaks at Submit: first the request does not arrive, then nothing can be read, then only the answer is lost.
+    const ready = async () => { await page.goto(host.url + '/eforms/travel-signature'); await title('F-1 Travel Signature Request').waitFor(); for (const box of await page.getByRole('checkbox').all()) await box.check(); };
+    await ready(); await lose({name:'passage.travel_signature.request'}); await page.getByRole('button', {name:'Submit'}).click();
+    await page.getByText('The connection was lost and the office did not receive your request. You can try again.').waitFor(); await restore();
+    check('A request that never arrived is said not to be received', (await requests()).length === 2);
+    await ready(); await lose({}); await page.getByRole('button', {name:'Submit'}).click(); await page.getByText(/it is not known yet whether the office received your request/).waitFor(); await shot('11-answer-lost');
+    check('While the office cannot be read the page says it is not known yet, in plain words', !/failed to fetch/i.test(await page.locator('body').textContent()));
+    await restore(); await page.getByText('the office did not receive your request').waitFor();
+    // The records are replaced while the statements are ticked: what was confirmed is about the old ones, so nothing is sent.
+    await ready(); const fresh = (await infra.call('env.snapshot')); assert.equal((await infra.call('env.reset', {expected_version:fresh.version, profile:'sandbox'})).status, 'ready');
+    await page.getByRole('button', {name:'Submit'}).click(); await page.getByText('The office\'s records have changed since this page was opened.').waitFor();
+    check('A request confirmed before the records were replaced is not sent', (await requests()).length === 2 && await page.getByRole('checkbox', {checked:true}).count() === 0);
+    await ready(); await lose({name:'passage.travel_signature.request', reach:true}); await page.getByRole('button', {name:'Submit'}).click();
+    await page.getByRole('heading', {name:'FORM SUBMITTED'}).waitFor(); await restore();
     const made = (await requests()).find(r => r.status === 'submitted');
     check('Submit commits passage.travel_signature.request, and the page gives the expected date from the office\'s business days',
       made && made.due_on === '2027-01-06' && (await page.locator('.banner').textContent()).includes('expects to sign your I-20 by Wednesday, January 6, 2027') && page.url().endsWith('/requests/' + made.id));

@@ -7,6 +7,8 @@ const {notice} = require('./notices.cjs');
 const w = require('./desk-words.cjs');
 
 const CORRECTABLE = ['salutation', 'surname', 'given_names', 'date_of_birth', 'nationality'];
+// A field in the author's words: "Given names", "Date of birth".
+const label = key => key.charAt(0).toUpperCase() + key.slice(1).replace(/_/g, ' ');
 
 function conferenceView(ctx, data) {
   const conf = data.conference, rate = k.rateAt(conf, ctx.virtual_now), cal = k.calendar(data);
@@ -76,7 +78,7 @@ function confirm(ctx, data, args) {
     'Dear ' + k.addressee(data.attendee.details) + ',\n\nYour author registration ' + id + ' for ' + conf.short_name + ' is complete. Paper #' + paper.number +
     ', "' + paper.title + '", stays in the program.\n\nAuthor rate: ' + c.money(then.amount_cents, conf.currency) + ', paid with ' + args.payment_label +
     '. It covers: ' + conf.rate_covers.join('; ') + '.\n\nYour visa invitation letter is issued ' + conf.letter_business_days +
-    ' business days after registration, on ' + expected + ', using the details on file. Corrections can be requested in ConfDesk.\n\n' + conf.short_name + ' Registration Desk',
+    ' business days after registration, on ' + w.day(data, expected) + ', using the details on file. Corrections can be requested in ConfDesk.\n\n' + conf.short_name + ' Registration Desk',
     {object_type:'registration', object_id:id});
   return {registration:c.copy(registration), payment:c.copy(payment), notice_id:n.id, letter_expected_on:expected};
 }
@@ -104,12 +106,12 @@ function requestCorrection(ctx, data, args) {
   const fields = {};
   for (const key of CORRECTABLE.filter(x => keys.includes(x))) {
     let value = args.fields[key].trim();
-    if (!value) c.fail('invalid_arguments', key + ' must not be blank.');
+    if (!value) c.fail('invalid_arguments', label(key) + ' must not be blank.');
     if (key === 'surname') value = value.toUpperCase();
-    if (key === 'date_of_birth' && !d.validDate(value)) c.fail('invalid_arguments', 'date_of_birth must be a real calendar date.');
-    if (key === 'date_of_birth' && value > k.businessDate(data, ctx.virtual_now)) c.fail('invalid_arguments', 'date_of_birth must not be after today, ' + w.day(data, k.businessDate(data, ctx.virtual_now)) + '.');
+    if (key === 'date_of_birth' && (!d.validDate(value) || value < '1900-01-01')) c.fail('invalid_arguments', 'Date of birth must be a real calendar date, in 1900 or later.');
+    if (key === 'date_of_birth' && value > k.businessDate(data, ctx.virtual_now)) c.fail('invalid_arguments', 'Date of birth must not be after today, ' + w.day(data, k.businessDate(data, ctx.virtual_now)) + '.');
     const printed = key === 'surname' ? letter.details.surname.toUpperCase() : letter.details[key];
-    if (value === printed) c.fail('invalid_arguments', 'The letter already reads ' + key + ' = ' + value + '.');
+    if (value === printed) c.fail('invalid_arguments', 'The letter already gives this ' + label(key).toLowerCase() + ': ' + (key === 'date_of_birth' ? w.day(data, value) : value) + '.');
     fields[key] = value;
   }
   const n = data.correction_requests.length + 1, countedFrom = k.businessDate(data, ctx.virtual_now);

@@ -29,11 +29,23 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     browser = await chromium.launch({headless:true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})});
     const context = await browser.newContext({viewport:{width:1280, height:800}, timezoneId:'Asia/Tokyo'});
     const page = await context.newPage(); page.setDefaultTimeout(10000);
+    // The connection breaks: the page's calls of `name` (or every call) get no answer. With `reach` the App still
+    // receives them. The browser reports each as a failed request, which is what is tested here and not a fault.
+    let broken = false;
+    const lose = async ({name = null, times = Infinity, reach = false}) => {
+      broken = true;
+      await page.route('**/api/call', async route => {
+        if ((name && route.request().postDataJSON()?.name !== name) || times-- <= 0) return route.continue().catch(() => {});
+        if (reach) await route.fetch().catch(() => {});
+        return route.abort('connectionreset').catch(() => {}); // the test may have restored the connection meanwhile
+      });
+    };
+    const restore = async () => { await page.unroute('**/api/call'); broken = false; };
     const errors = [], failed = [];
     page.on('pageerror', e => errors.push(e.message));
-    page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('console', m => { if (m.type() === 'error' && !broken) errors.push(m.text()); });
     // A request the test's own next navigation cancels (the favicon, when a page is left at once) is not a failure.
-    page.on('requestfailed', r => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') failed.push(r.url() + ' ' + (r.failure()?.errorText || '')); });
+    page.on('requestfailed', r => { if (!broken && r.failure()?.errorText !== 'net::ERR_ABORTED') failed.push(r.url() + ' ' + (r.failure()?.errorText || '')); });
     page.on('response', r => { if (r.status() >= 400) failed.push(r.status() + ' ' + r.url()); });
     const mcp = (name, args = {}) => host.client.call(name, args);
     const title = name => page.getByRole('heading', {name, level:1});
@@ -123,8 +135,22 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('link', {name:/Proceed to Step 3/}).click(); await title(/Step 3 of 4/).waitFor();
     check('The payment method chosen earlier is still chosen', await page.getByRole('radio', {name:/Sierra Credit Union/}).isChecked());
     await page.getByRole('button', {name:/Proceed to Step 4/}).click(); await title(/Step 4 of 4/).waitFor();
-    await page.getByRole('checkbox').check(); await page.getByRole('button', {name:'Confirm Purchase'}).click();
-    await title('Your Registration').waitFor(); await page.getByText(/Your registration WSS27-R-0919 is complete; your invitation letter is due on 16 December 2026/).waitFor();
+    // A double click acts once: its second click does nothing on the page the first one opened.
+    for (const [from, name, to] of [[1, /Proceed to Step 2/, /Step 2 of 4/], [2, /Proceed to Step 3/, /Step 3 of 4/], [3, /Return to Step 2/, /Step 2 of 4/]]) {
+      await page.goto(host.url + '/register?step=' + from); const link = page.getByRole('link', {name}); await link.waitFor(); await link.dblclick(); await title(to).waitFor(); await page.waitForTimeout(250); await title(to).waitFor();
+    }
+    check('A double click on a step\'s button goes one step, not two');
+    // The connection breaks at Confirm Purchase: first the request does not arrive, then nothing can be read, then only the answer is lost.
+    const atFour = async () => { await page.goto(host.url + '/register?step=4&pay=' + encodeURIComponent(reg4)); await title(/Step 4 of 4/).waitFor(); await page.getByRole('checkbox').check(); };
+    const reg4 = (await mcp('confdesk.registration.get')).payment_labels.find(x => /Sierra Credit Union/.test(x)), bought = async () => (await mcp('confdesk.registration.get')).registration;
+    await atFour(); await lose({name:'confdesk.register.confirm'}); await page.getByRole('button', {name:'Confirm Purchase'}).click();
+    await page.getByText('The connection was lost. You are not registered and nothing was charged. You can try again.').waitFor(); await restore();
+    check('A purchase that never arrived is said not to be made', await bought() === null);
+    await atFour(); await lose({}); await page.getByRole('button', {name:'Confirm Purchase'}).click(); await page.getByText(/it is not known yet whether you are registered and charged/).waitFor(); await shot('19-answer-lost');
+    check('While the desk cannot be read the page says it is not known yet, and stays on step 4', !/failed to fetch/i.test(await page.locator('body').textContent()) && await title(/Step 4 of 4/).count() === 1);
+    await restore(); await page.getByText('You are not registered and nothing was charged.').waitFor();
+    await atFour(); await lose({name:'confdesk.register.confirm', reach:true}); await page.getByRole('button', {name:'Confirm Purchase'}).click();
+    await title('Your Registration').waitFor(); await restore(); await page.getByText(/Your registration WSS27-R-0919 is complete; your invitation letter is due on 16 December 2026/).waitFor();
     const reg = await mcp('confdesk.registration.get');
     check('Confirm Purchase commits confdesk.register.confirm: the dataset\'s own registration number, fee and payment',
       reg.registration.id === 'WSS27-R-0919' && reg.registration.rate.amount_cents === 66000 && reg.payments.length === 1 && (await mcp('confdesk.paper.status')).paper.status === 'in_program');
@@ -163,14 +189,31 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('Nothing was changed.').waitFor();
     await page.getByLabel('Given names').fill(''); await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('Given names cannot be empty.').waitFor();
     check('An unchanged or empty correction is refused on the page and nothing is sent', (await mcp('confdesk.letter.get')).correction_requests.length === 0);
+    // The year of a date of birth has four digits and is not before 1900; the desk itself refuses it too.
+    const years = [];
+    for (const wrong of ['0092-05-01', '20270-05-01']) { await page.getByLabel('Given names').fill('Hao Ran'); await page.getByLabel('Date of birth').fill(wrong); await page.getByRole('button', {name:'Request Correction'}).click(); years.push(await page.locator('form [role=alert]:visible').textContent()); }
+    const direct = await mcp('confdesk.letter.request_correction', {fields:{date_of_birth:'0092-05-01'}, expected_version:await version(), request_id:'browser-year'});
+    check('A year of birth with fewer or more than four digits is refused by the name of the field, and nothing is sent',
+      years.every(t => t === 'Date of birth needs a year with four digits, for example 1998.') && direct.status === 'invalid_arguments' && (await mcp('confdesk.letter.get')).correction_requests.length === 0);
+    // What was typed and not sent is still there after another page, Back and a reload; the details on file are one click away.
+    await page.getByLabel('Date of birth').fill('1997-05-01'); await page.locator('.crumbs').getByRole('link', {name:'Overview'}).click(); await title('Welcome, Haoran Li').waitFor(); await page.goBack(); await title('Request Letter Correction').waitFor();
+    const typedNow = async () => [await page.getByLabel('Given names').inputValue(), await page.getByLabel('Date of birth').inputValue()].join(); const afterBack = await typedNow();
+    await page.reload(); await title('Request Letter Correction').waitFor(); const afterReload = await typedNow(); await page.getByText('What you typed here earlier is still in the form').waitFor(); await shot('20-typed-kept');
+    await page.getByRole('button', {name:'Show the Details on File'}).click(); await page.getByText('What you typed here earlier').waitFor({state:'detached'});
+    check('What was typed in the correction form is still there after Back and a reload, and can be put back to the details on file',
+      afterBack === 'Hao Ran,1997-05-01' && afterReload === afterBack && await typedNow() === 'Haoran,1998-03-14');
+    await page.getByLabel('Given names').fill(''); await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('Given names cannot be empty.').waitFor();
     const born = page.getByLabel('Date of birth'), onFile = await born.inputValue(), today = await born.getAttribute('max');
     await born.fill('2030-01-01'); await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText('Given names cannot be empty.').waitFor();
     await page.getByLabel('Given names').fill('Hao Ran'); await page.getByRole('button', {name:'Request Correction'}).click(); await page.getByText(/^Date of birth cannot be after today, /).waitFor();
     check('A date of birth after the desk\'s today is refused on the page and nothing is sent', today === (await mcp('confdesk.conference.get')).conference.as_of.slice(0, 10) && (await mcp('confdesk.letter.get')).correction_requests.length === 0);
     await born.fill(onFile); await page.locator('h1').click(); await clock('2026-12-16T13:34:00+01:00', 'browser-clock-typed'); await polled();
     check('What is typed in the correction form stays when the desk\'s clock moves', await page.getByLabel('Given names').inputValue() === 'Hao Ran');
-    await page.getByRole('button', {name:'Request Correction'}).click();
-    await title('Invitation Letter').waitFor(); await page.getByText(/Correction requested. The corrected letter is expected on/).waitFor();
+    await lose({name:'confdesk.letter.request_correction'}); await page.getByRole('button', {name:'Request Correction'}).click();
+    await page.getByText('The connection was lost and no correction was requested. What you typed is still here; you can try again.').waitFor(); await restore();
+    check('A correction that never arrived is said not to be requested, and what was typed stays', await page.getByLabel('Given names').inputValue() === 'Hao Ran' && (await mcp('confdesk.letter.get')).correction_requests.length === 0);
+    await lose({name:'confdesk.letter.request_correction', reach:true}); await page.getByRole('button', {name:'Request Correction'}).click();
+    await title('Invitation Letter').waitFor(); await restore(); await page.getByText(/Correction requested. The corrected letter is expected on/).waitFor();
     const requested = (await mcp('confdesk.letter.get')).correction_requests[0];
     check('Request Correction commits confdesk.letter.request_correction with only the changed field', JSON.stringify(requested.fields) === '{"given_names":"Hao Ran"}' && requested.status === 'pending' &&
       (await page.locator('.note.ok').textContent()).includes(new Intl.DateTimeFormat('en-GB', {timeZone:'UTC', day:'numeric', month:'long', year:'numeric'}).format(new Date(requested.expected_on + 'T00:00:00Z'))));
@@ -245,11 +288,15 @@ const {prepare, registry} = require('../examples/gui-demo.cjs');
     // 6. Before the window opens (the shipped fixture): the desk refuses in words.
     earlyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'confdesk-browser-early-'));
     early = await start({app:'confdesk', registry, run:'browser-test-early', stateDir:earlyDir, profile:'sandbox'});
+    const earlyInfra = new Client('confdesk', 'infra', 'browser-test-early', earlyDir, 'confdesk-browser-early', {registry}); await earlyInfra.initialize();
+    const earlyClock = async to => { assert.equal((await earlyInfra.call('env.advance_time', {expected_version:(await earlyInfra.call('env.snapshot')).version, virtual_now:to, request_id:'early-clock'})).status, 'committed'); await earlyInfra.close(); };
     const e = await (await browser.newContext({viewport:{width:1280, height:800}})).newPage();
     await e.goto(early.accessUrl); await e.getByRole('heading', {level:1}).waitFor();
     check('Before the window opens Overview gives the opening time', (await e.locator('.options').textContent()).includes('Author registration opens on 22 February 2027, 9:00am.'));
+    await earlyClock('2027-02-23T10:00:00-06:00'); await e.goto(early.url + '/'); await e.getByRole('heading', {level:1}).waitFor();
+    check('A day after the opening time, with the window still closed, Overview says it was due to open', (await e.locator('.options').textContent()).includes('Author registration was due to open on 22 February 2027, 9:00am but has not been opened yet.'));
     await e.goto(early.url + '/register?step=2'); await e.getByRole('alert').waitFor();
-    check('Proceeding before the window opens is refused in words and stays on step 1', (await e.getByRole('alert').textContent()).includes('it is not open yet') && (await e.getByRole('heading', {level:1}).textContent()).includes('Step 1 of 4'));
+    check('Proceeding before the window opens is refused in words and stays on step 1', (await e.getByRole('alert').textContent()).includes('has not been opened yet') && (await e.getByRole('heading', {level:1}).textContent()).includes('Step 1 of 4'));
 
     // 7. The delivered seed in the read-only profile: registered, letter issued, no control that changes anything.
     roDir = fs.mkdtempSync(path.join(os.tmpdir(), 'confdesk-browser-ro-'));

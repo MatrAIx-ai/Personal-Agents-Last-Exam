@@ -125,6 +125,7 @@ The visa file has no form on purpose: each document in `visaslot.file.submit` re
 ```sh
 node apps/visaslot/examples/gui-demo.cjs          # a dataset account, with its visa file registered over MCP
 node apps/visaslot/tests/browser.cjs              # every page and control in a real browser, read back over MCP
+node apps/visaslot/tests/browser-care.cjs         # double clicks, a lost connection, leaving a page, a time that passes
 ```
 
 The second command needs the repository's pinned Playwright (`npm ci --ignore-scripts` at the root; `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` selects an installed Chrome). See [`gui/README.md`](gui/README.md). The original pages beside these, the layout comparison and the ordered demonstration are in [`evidence/README.md`](evidence/README.md). `gui/src/view.js` is the escaped reviewer renderer.

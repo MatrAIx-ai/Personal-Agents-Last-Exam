@@ -54,7 +54,7 @@ test('a request is processed on the 5th business day: the processed event issues
   assert.deepEqual(sig, {id:'sig-0142', request_id:'req-0142', document_id:'i20-mingyu', issued_at:'2027-02-15T10:00:00-06:00', signed_on:'2027-02-15', valid_until:'2028-02-15'});
   const n = d.notices.at(-1);
   assert.deepEqual([n.id, n.kind, n.created_at, n.ref], ['notice-4', 'signature_issued', '2027-02-15T10:00:00-06:00', {object_type:'travel_signature', object_id:'sig-0142'}]);
-  assert.match(n.body, /signed for travel on 2027-02-15\. The travel signature is valid until 2028-02-15/);
+  assert.match(n.body, /signed for travel on Monday, February 15, 2027\. The travel signature is valid until Tuesday, February 15, 2028/);
   const doc = status(f).documents[0];
   assert.deepEqual([doc.travel_signature_status, doc.current_signature.id, doc.pending_request_id, doc.signatures.map(x => [x.id, x.status])],
     ['valid', 'sig-0142', null, [['sig-0142', 'valid'], ['sig-0141', 'valid']]]);
@@ -73,7 +73,7 @@ test('a fresh request counts business days after the submission date, skipping w
     [true, 'notice-3', 'req-0142', '2027-01-14', 5, '2027-01-22', 'submitted']);
   const receipt = f.data.notices.at(-1);
   assert.deepEqual([receipt.kind, receipt.ref], ['request_received', {object_type:'travel_signature_request', object_id:'req-0142'}]);
-  assert.match(receipt.body, /processed in 5 business days.*expected on 2027-01-22/s);
+  assert.match(receipt.body, /processed in 5 business days.*expected on Friday, January 22, 2027/s);
   const plan = computation(f.data, '2027-01-14');
   assert.deepEqual([plan.counted_days, plan.skipped_holidays], [['2027-01-15', '2027-01-19', '2027-01-20', '2027-01-21', '2027-01-22'], ['2027-01-18']]);
   const good = {request_id:'req-0142', submitted_on:'2027-01-14', counted_days:plan.counted_days, skipped_holidays:['2027-01-18']};
@@ -307,7 +307,7 @@ test('the Web pages call exactly the declared Agent tools; the one write is the 
   const used = [...new Set(source.match(/'passage\.[a-z_.]+[a-z]'/g).map(x => x.slice(1, -1)))];
   assert.deepEqual([...used].sort(), tools.map(t => t.name).sort());
   assert.deepEqual(tools.filter(t => !t.read_only).map(t => t.name), ['passage.travel_signature.request']);
-  assert.match(source, /write\('passage\.travel_signature\.request', \{\}, reread\)/);
+  assert.match(source, /change\('passage\.travel_signature\.request', \{\}, epoch, /);
   const bridge = fs.readFileSync(path.join(__dirname, '../gui/site/bridge.js'), 'utf8');
   assert.match(bridge, /expected_version:version, request_id/);
 });

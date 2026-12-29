@@ -3,6 +3,7 @@
 const c = require('./common.cjs');
 const o = require('./office.cjs');
 const {notice} = require('./notices.cjs');
+const w = require('./words.cjs');
 
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 const byNewest = (a, b) => c.ms(b.submitted_at) - c.ms(a.submitted_at) || b.id.localeCompare(a.id);
@@ -21,9 +22,9 @@ function request(ctx, data) {
   c.stamp(ctx, r, 'submitted', {due_on:r.due_on});
   data.requests.push(r);
   const n = notice(ctx, data, 'request_received', 'Travel signature request received',
-    'Dear ' + doc.holder_name + ',\n\nWe received your I-20 Travel Signature Request ' + id + ' on ' + submittedOn +
+    'Dear ' + doc.holder_name + ',\n\nWe received your I-20 Travel Signature Request ' + id + ' on ' + w.day(submittedOn) +
     '. Requests are processed in ' + plural(plan.business_days, 'business day') + '; weekends and office holidays are not counted. ' +
-    'Your signed I-20 is expected on ' + plan.due_on + '. We will email you when it is ready. Please do not submit the form again.\n\n' + data.office.name,
+    'Your signed I-20 is expected on ' + w.day(plan.due_on) + '. We will email you when it is ready. Please do not submit the form again.\n\n' + data.office.name,
     {object_type:'travel_signature_request', object_id:id});
   return {request:c.copy(r), created:true, notice_id:n.id};
 }

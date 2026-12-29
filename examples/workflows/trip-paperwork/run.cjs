@@ -155,7 +155,7 @@ async function run() {
     equal('Passage signs the I-20 on the due date, valid until 2028-02-15', [signature.id, signature.signed_on, signature.valid_until, signature.status],
       ['sig-0142', '2027-02-15', '2028-02-15', 'valid']);
     const signed = await inMail('Passage signature notice reaches Mail', await notify('passage', passageInfra, passageBridge, 'signature_issued', 'sig-0142'));
-    ok('The signature notice in Mail gives the new lapse date', signed.body.includes('2028-02-15'));
+    ok('The signature notice in Mail gives the new lapse date', signed.body.includes('Tuesday, February 15, 2028'));
 
     // 3. Registration: preview, then confirm with a payment label. An expired preview records nothing.
     await event(confdeskInfra, {event_id:'scda27-registration-open', at:T.registration_opens, operation:'confdesk.registration.open', payload:{}});

@@ -3,7 +3,8 @@
 // conference information). Every page reads the same App state the Agent's MCP tools read, through
 // the Host bridge, and every change is one of those tools. Opening the registration window, the
 // deadline and issuing letters are Infra events: the pages show their results and cannot cause them.
-import {connect, call, write, can} from '/bridge.js';
+import {connect, call, write, can, file, replaced} from '/bridge.js';
+import {drawn} from '/clicks.js';
 
 const root = document.getElementById('app');
 // A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
@@ -28,10 +29,12 @@ function h(tag, attrs, ...children) {
 // Every time is shown on the desk's calendar (the zone the footer names), whatever offset a record was stored in.
 // A calendar date with no time is shown as it is.
 const deskZone = () => state.conference?.business_calendar?.timezone || 'UTC';
+// Date.UTC reads a year below 100 as 19xx; a date of such a year must not be shown as another one.
+const utcDate = (y, m, d) => { const at = new Date(Date.UTC(2000, m - 1, d)); at.setUTCFullYear(y, m - 1, d); return at; };
 const stamp = (iso, clock) => {
   const s = iso || '', dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
   if (dateOnly) return new Intl.DateTimeFormat('en-GB', {timeZone:'UTC', day:'numeric', month:'long', year:'numeric'})
-    .format(new Date(Date.UTC(+dateOnly[1], dateOnly[2] - 1, +dateOnly[3])));
+    .format(utcDate(+dateOnly[1], +dateOnly[2], +dateOnly[3]));
   const at = new Date(s); if (Number.isNaN(at.getTime())) return s;
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone:deskZone(), day:'numeric', month:'long', year:'numeric',
     hour:'numeric', minute:'2-digit', hourCycle:'h23'}).formatToParts(at).map(x => [x.type, x.value]));
@@ -70,6 +73,36 @@ async function reread() {
   const [conference, paper, reg, letters] = answers;
   Object.assign(state, {ready:true, conference:conference.conference, paper, reg, letters, epoch:letters.version.epoch, stamp:JSON.stringify(answers.map(a => a.version))});
 }
+// A read that belongs to one page. A page that was drawn without its answer is drawn again when there is one (poll).
+const read = asked => asked.catch(e => { if (e.code === 'no_answer') state.partial = true; throw e; });
+
+// ---------- changes ----------
+// Sends a change and says what became of it, also when the answer is lost: the records are read again and `landed` finds
+// the change in them. While they cannot be read either, nobody can tell; the page says so, keeps what it shows, and asks
+// again by itself (poll) or when the button is pressed again, before anything else is sent.
+// `done` shows the result, `failed` a refusal; `texts` are {unknown, not} for this change.
+async function change(name, args, epoch, act) {
+  if (state.unsure) {
+    const same = state.unsure.at === location.href; await settle(state.unsure);
+    if (same) return;
+    if (state.unsure) { act.failed(Error(state.unsure.texts.unknown)); return; }
+  }
+  state.sending = true; // poll() draws nothing under a change that is on its way
+  try { const r = await write(name, args, reread, epoch); await reread(); act.done(r); }
+  catch (e) {
+    if (e.code === 'no_answer') return settle({...act, epoch, at:location.href});
+    await reread().catch(() => {}); act.failed(e);
+  } finally { state.sending = false; }
+}
+async function settle(act) {
+  state.unsure = act;
+  try { await reread(); }
+  catch { act.failed(Object.assign(Error(act.texts.unknown), {code:'unsure'})); return; }
+  state.unsure = null;
+  const found = state.epoch === act.epoch && act.landed(), here = location.href === act.at;
+  if (found) act.done(found, !here);
+  else if (here) act.failed(state.epoch === act.epoch ? Object.assign(Error(act.texts.not), {code:'not_done'}) : replaced());
+}
 
 // ---------- routes ----------
 function go(url, replace) {
@@ -77,11 +110,13 @@ function go(url, replace) {
   window.scrollTo(0, 0);
   render();
 }
+// The second click of a double click on a link whose page is still being read: that page is not opened a second time.
+const opening = (event, a) => event.detail > 1 && a.pathname + a.search === location.pathname + location.search;
 document.addEventListener('click', event => {
   const a = event.target.closest && event.target.closest('a[href]');
   if (!a || a.target || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || a.origin !== location.origin) return;
   event.preventDefault();
-  go(a.pathname + a.search);
+  go(a.pathname + a.search, opening(event, a));
 });
 window.addEventListener('popstate', () => render());
 
@@ -121,7 +156,8 @@ function overviewPage() {
       reg ? option('/registration', 'opt-registration', 'Your Registration', 'Registration ' + reg.id + ', completed ' + day(reg.completed_at) + '.') :
         c.registration.status === 'closed' ? option(null, 'opt-register', 'Register as Participant', 'Author registration closed on ' + when(c.registration.closes_at) + '.') :
           option('/register', 'opt-register', 'Register as Participant', c.registration.status === 'open' ? 'Author registration is open until ' + when(c.registration.closes_at) + '.' :
-            'Author registration opens on ' + when(c.registration.opens_at) + '.'),
+            Date.parse(c.registration.opens_at) > Date.parse(c.as_of) ? 'Author registration opens on ' + when(c.registration.opens_at) + '.' :
+              'Author registration was due to open on ' + when(c.registration.opens_at) + ' but has not been opened yet.'),
       option('/letters', 'opt-letter', 'Invitation Letter', l.current ? 'Your visa invitation letter was issued on ' + day(l.current.issued_at) + '.' :
         l.letter_expected_on ? 'Your visa invitation letter ' + letterDue(l.letter_expected_on) + '.' : 'A visa invitation letter is issued after you register.'),
       option('/account', 'opt-account', 'Show User Account Details', 'The name and details the desk has on file for you.'),
@@ -166,7 +202,7 @@ async function registerPage(query) {
   let step = Math.min(4, Math.max(1, Number(query.get('step')) || 1));
   const labels = r.payment_labels, pay = labels.includes(query.get('pay')) ? query.get('pay') : null;
   let preview = null, refused = null;
-  if (step > 1) { try { preview = await call('confdesk.register.preview', {paper_id:p.id}); } catch (e) { refused = e.message; step = 1; } }
+  if (step > 1) { try { preview = await read(call('confdesk.register.preview', {paper_id:p.id})); } catch (e) { refused = e.message; step = 1; } }
   if (step === 4 && !pay) step = 3;
   const url = (n, method) => '/register?step=' + n + (method || pay ? '&pay=' + idPart(method || pay) : '');
   const back = n => h('a', {class:'btn', href:url(n)}, 'Return to Step ' + n + ': ' + STEPS[n - 1]);
@@ -199,13 +235,19 @@ async function registerPage(query) {
   } else {
     const agree = h('input', {type:'checkbox', name:'terms'}), termsError = h('p', {class:'note bad after', role:'alert', hidden:true}, 'Please confirm the registration terms.');
     const buy = h('button', {type:'button', class:'btn strong', onclick:async () => {
+      termsError.textContent = 'Please confirm the registration terms.';
       if (!agree.checked) { termsError.hidden = false; mark(agree); return; }
-      buy.disabled = true;
-      try {
-        const done = await write('confdesk.register.confirm', {preview_id:preview.preview_id, payment_label:pay}, reread, epoch);
-        await reread(); state.toast = 'Thank you. Your registration ' + done.registration.id + ' is complete' + (done.letter_expected_on ? '; your invitation letter is due on ' + day(done.letter_expected_on) + '.' : '.');
-        go('/registration');
-      } catch (e) { await reread().catch(() => {}); state.error = e.message; go(['preview_expired', 'preview_mismatch', 'preview_used', 'not_found', 'replaced'].includes(e.code) ? url(2) : url(4), true); }
+      buy.disabled = true; termsError.hidden = true;
+      await change('confdesk.register.confirm', {preview_id:preview.preview_id, payment_label:pay}, epoch, {
+        landed:() => state.reg.registration?.preview_id === preview.preview_id ? {registration:state.reg.registration, letter_expected_on:state.letters.letter_expected_on} : null,
+        done:(r, away) => { state.toast = 'Thank you. Your registration ' + r.registration.id + ' is complete' + (r.letter_expected_on ? '; your invitation letter is due on ' + day(r.letter_expected_on) + '.' : '.');
+          if (away) render(true); else go('/registration'); },
+        failed:e => {
+          if (e.code === 'unsure') { termsError.textContent = e.message; termsError.hidden = false; buy.disabled = false; return; }
+          state.error = e.message; go(['preview_expired', 'preview_mismatch', 'preview_used', 'not_found', 'replaced'].includes(e.code) ? url(2) : url(4), true);
+        },
+        texts:{unknown:'The connection was lost before an answer came, so it is not known yet whether you are registered and charged. This page asks again by itself; you can also check under Your Registration on the overview.',
+          not:'The connection was lost. You are not registered and nothing was charged. You can try again.'}});
     }}, 'Confirm Purchase');
     body = [
       h('p', {class:'lead'}, 'Please check your entries and confirm them with “Confirm Purchase”. Only then are you registered.'),
@@ -275,11 +317,15 @@ function letterPage(id) {
     h('p', {class:'hint'}, 'Issued ' + when(x.issued_at) + ' in the name ' + x.name_on_letter + '.'),
     h('div', {class:'buttons'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'))]);
 }
+const kept = (key, value) => { try { if (value === undefined) return JSON.parse(sessionStorage.getItem(key)); if (value === null) sessionStorage.removeItem(key); else sessionStorage.setItem(key, JSON.stringify(value)); } catch { /* no storage: kept until the page is left */ } return null; };
+const DRAFT = 'confdesk-correction';
 function correctionPage() {
   const l = state.letters, d = state.reg.attendee.details, today = deskDate(state.conference.as_of), epoch = state.epoch;
   const changed = state.error; state.error = null;
   if (!l.current) return notFound('A correction can be requested once a letter has been issued.', '/letters', 'Invitation Letter');
-  const inputs = Object.fromEntries(Object.keys(FIELD).map(k => [k, h('input', {type:k === 'date_of_birth' ? 'date' : 'text', name:k, id:'f-' + k, value:d[k] ?? '', maxlength:k === 'salutation' ? '20' : '80', max:k === 'date_of_birth' ? today : null, autocomplete:'off'})]));
+  // What was typed and not sent is kept in the tab, so it is still there when the author comes back to this letter's form.
+  const draft = kept(DRAFT), about = [epoch, l.current.id].join(), mine = draft && draft.about === about ? draft.values : null, before = new Set(l.correction_requests.map(x => x.id));
+  const inputs = Object.fromEntries(Object.keys(FIELD).map(k => [k, h('input', {type:k === 'date_of_birth' ? 'date' : 'text', name:k, id:'f-' + k, value:mine?.[k] ?? d[k] ?? '', maxlength:k === 'salutation' ? '20' : '80', max:k === 'date_of_birth' ? today : null, autocomplete:'off'})]));
   const error = h('p', {class:'note bad after', role:'alert', hidden:true});
   const send = h('button', {type:'submit', class:'btn strong'}, 'Request Correction');
   const submit = async event => {
@@ -288,29 +334,40 @@ function correctionPage() {
     // A detail the desk holds no value for (a salutation may be absent) can stay blank; one that has a value cannot be cleared.
     for (const [k, input] of Object.entries(inputs)) {
       const v = input.value.trim(), was = d[k] ?? '';
+      if (k === 'date_of_birth') {
+        const wrong = input.validity.badInput ? 'Date of birth is not complete.' : v && !/^(19|[2-9]\d)\d\d-/.test(v) ? 'Date of birth needs a year with four digits, for example 1998.' : null;
+        if (wrong) { error.textContent = wrong; error.hidden = false; input.focus(); return; }
+      }
       if (k === 'date_of_birth' && v > today) { error.textContent = 'Date of birth cannot be after today, ' + day(today) + '.'; error.hidden = false; input.focus(); return; }
       if (!v && was) { error.textContent = FIELD[k] + ' cannot be empty.'; error.hidden = false; input.focus(); return; }
       if (v !== was) fields[k] = v;
     }
     if (!Object.keys(fields).length) { error.textContent = 'Nothing was changed. Correct the detail that is wrong on the letter.'; error.hidden = false; return; }
     send.disabled = true;
-    try { const out = await write('confdesk.letter.request_correction', {fields}, reread, epoch); await reread();
-      state.toast = 'Correction requested. The corrected letter is expected on ' + day(out.correction.expected_on) + '.'; go('/letters'); }
-    catch (e) {
-      // The letter this form was about is no longer there: show the form for the records as they are now.
-      if (e.code === 'replaced') { await reread().catch(() => {}); state.error = e.message; go('/letters/correction', true); return; }
-      send.disabled = false; error.textContent = e.message; error.hidden = false; await reread().catch(() => {});
-    }
+    const same = (a, b) => String(a).toUpperCase() === String(b).toUpperCase(); // the desk prints a surname in capitals
+    await change('confdesk.letter.request_correction', {fields}, epoch, {
+      landed:() => { const made = state.letters.correction_requests.find(x => !before.has(x.id) && Object.keys(x.fields).length === Object.keys(fields).length && Object.entries(fields).every(([k, v]) => same(x.fields[k], v)));
+        return made ? {correction:made} : null; },
+      done:(r, away) => { kept(DRAFT, null); state.toast = 'Correction requested. The corrected letter is expected on ' + day(r.correction.expected_on) + '.'; if (away) render(true); else go('/letters'); },
+      failed:e => {
+        // The letter this form was about is no longer there: show the form for the records as they are now.
+        if (e.code === 'replaced') { state.error = e.message; go('/letters/correction', true); return; }
+        send.disabled = false; error.textContent = e.message; error.hidden = false;
+      },
+      texts:{unknown:'The connection was lost before an answer came, so it is not known yet whether your correction was requested. This page asks again by itself; you can also check under Invitation Letter.',
+        not:'The connection was lost and no correction was requested. What you typed is still here; you can try again.'}});
   };
   const c = state.conference, HELP = {salutation:'As it should open the letter, for example Mr., Ms. or Dr.', nationality:'The country that issued your passport.'};
   // Laid out as a participant desk's personal-data form: an intro line, then headed blocks of rows, each a label
   // column beside the field and its hint, and the buttons in a row of their own under the last block.
+  const typed = event => { event.currentTarget.dataset.edited = 'true'; kept(DRAFT, {about, values:Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.validity.badInput ? d[k] : i.value]))}); };
   return frame('Request Letter Correction', 'opt-letter', [['/letters', 'Invitation Letter'], [null, 'Request Correction']], [errorNode(changed),
+    mine ? h('p', {class:'note'}, 'What you typed here earlier is still in the form and has not been sent. ', h('button', {type:'button', class:'btn', onclick:() => { kept(DRAFT, null); render(); }}, 'Show the Details on File')) : null,
     h('p', {class:'lead'}, 'On this page you can ask the registration desk for a corrected visa invitation letter when a detail on your letter does not match your passport. ' +
-      'The fields show the details on file, as printed on your letter of ' + day(l.current.issued_at) + '. Write each detail as printed in your passport, and change only what is wrong.'),
+      (mine ? '' : 'The fields show the details on file, as printed on your letter of ' + day(l.current.issued_at) + '. ') + 'Write each detail as printed in your passport, and change only what is wrong.'),
     section('Letter on File', facts(line('Letter', (KIND[l.current.kind] || 'Invitation letter') + ', issued ' + day(l.current.issued_at)), line('Name on the letter', l.current.name_on_letter),
       line('Corrected letter', 'Issued ' + c.correction_business_days + ' business days after your request; it replaces the letter you have now. One correction can be in progress at a time.'))),
-    h('form', {class:'block', onsubmit:submit, oninput:event => { event.currentTarget.dataset.edited = 'true'; }, novalidate:true}, h('h2', {class:'block-head'}, 'Details on the Letter'),
+    h('form', {class:'block', onsubmit:submit, oninput:typed, 'data-edited':mine ? 'true' : null, novalidate:true}, h('h2', {class:'block-head'}, 'Details on the Letter'),
       h('table', {class:'facts form'}, h('tbody', {}, Object.keys(FIELD).map(k => h('tr', {}, h('th', {scope:'row'}, h('label', {for:'f-' + k}, FIELD[k])), h('td', {}, inputs[k], HELP[k] ? h('small', {}, HELP[k]) : null))))),
       h('div', {class:'form-foot'}, h('a', {class:'btn', href:'/letters'}, 'Return to Invitation Letter'), send), error)]);
 }
@@ -341,7 +398,7 @@ const notFound = (text, href, label) => frame('Page Not Available', null, [[null
 
 // ---------- photo credits ----------
 async function creditsPage() {
-  const list = await (await fetch('/img/photos/credits.json')).json();
+  const list = await read(file('/img/photos/credits.json'));
   const out = (href, text) => h('a', {href, target:'_blank', rel:'noopener'}, text);
   return frame('Photo Credits', null, [[null, 'Photo credits']], [
     h('p', {class:'lead'}, 'The photographs on these pages come from Wikimedia Commons and are used under the licences named here. Each was cropped and resized.'),
@@ -358,7 +415,7 @@ let turn = 0;
 // the page then still counts as not drawn, so poll() tries again.
 async function render(background = false) {
   if (!state.ready) return;
-  state.drawn = state.stamp; // what this drawing shows; poll() compares against it
+  state.partial = false; state.drawn = state.stamp; // what this drawing shows; poll() compares against it
   const mine = ++turn, path = location.pathname.replace(/\/+$/, '') || '/', query = new URLSearchParams(location.search);
   const seg = path.split('/').filter(Boolean).map(decodeURIComponent);
   let page;
@@ -378,7 +435,8 @@ async function render(background = false) {
   if (mine !== turn) return;
   if (background && busy()) { state.drawn = null; return; }
   document.title = page.querySelector('h1').textContent + ' · ConfDesk';
-  root.replaceChildren(page);
+  root.replaceChildren(page); drawn();
+  if (state.partial) state.drawn = null;
 }
 
 // The desk changes on its own (the window opens, the deadline passes, a letter is issued). The page
@@ -389,7 +447,8 @@ async function render(background = false) {
 const unsent = () => [...document.forms].some(f => f.dataset.edited || [...f.elements].some(i => i.validity && i.validity.badInput));
 const busy = () => ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement && document.activeElement.tagName) || Boolean(document.querySelector('input[name=terms]:checked')) || unsent();
 async function poll() {
-  if (document.hidden || !state.ready) return;
+  if (document.hidden || !state.ready || state.sending) return;
+  if (state.unsure) { await settle(state.unsure); return; }
   try { await reread(); } catch { return; }
   // Compared with what is on the page, not with the last reading: a change that arrived while a form or a
   // confirmation was open is drawn once that is over.
@@ -402,6 +461,6 @@ setInterval(poll, 5000);
 (async () => {
   try { await connect(); await reread(); await render(); }
   catch (e) {
-    root.replaceChildren(h('p', {class:'boot'}, e.code === 'no_session' ? 'Open this page with the access link the Host printed when it started.' : 'The registration desk could not be read: ' + e.message));
+    root.replaceChildren(h('p', {class:'boot'}, e.code === 'no_session' ? 'Open this page with the access link the Host printed when it started.' : e.code === 'no_answer' ? 'The registration desk cannot be reached right now. Check your connection and reload the page.' : 'The registration desk could not be read: ' + e.message));
   }
 })();
