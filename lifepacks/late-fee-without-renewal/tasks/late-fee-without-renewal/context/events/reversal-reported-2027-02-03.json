@@ -1,0 +1,57 @@
+{
+  "schema": "pale.state-event/0.1",
+  "at": "2027-02-03T10:00:00-05:00",
+  "read": {
+    "app": "counterline",
+    "collection": "commitments",
+    "id": "commitment_id",
+    "where": {
+      "kind": {
+        "equals": "fee_waiver"
+      },
+      "provider_id": {
+        "equals": "isp-kestrel"
+      }
+    },
+    "record": [
+      "commitment_id",
+      "status",
+      "offer_id",
+      "case_id",
+      "accepted_at"
+    ]
+  },
+  "cases": [
+    {
+      "id": "reported",
+      "when": {
+        "status": {
+          "equals": "pending"
+        }
+      },
+      "deliver": [
+        {
+          "app": "counterline",
+          "for_each": true,
+          "event": {
+            "event_id": "evt-reversal-reported-2027-02-03",
+            "at": "2027-02-03T10:00:00-05:00",
+            "operation": "counterline.commitment.performance_reported",
+            "payload": {
+              "commitment_id": "{{commitment_id}}",
+              "provider_id": "isp-kestrel",
+              "reference_id": "KF-REV-270203",
+              "amount_minor": 4000,
+              "currency": "USD",
+              "status": "reported"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-pending-reversal",
+      "deliver": []
+    }
+  ]
+}

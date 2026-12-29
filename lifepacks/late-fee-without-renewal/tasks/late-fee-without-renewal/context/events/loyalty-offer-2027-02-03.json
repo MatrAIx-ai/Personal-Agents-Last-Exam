@@ -1,0 +1,55 @@
+{
+  "schema": "pale.state-event/0.1",
+  "at": "2027-02-03T10:05:00-05:00",
+  "read": {
+    "app": "counterline",
+    "collection": "cases",
+    "id": "case_id",
+    "where": {
+      "topic_id": {
+        "equals": "late_fee"
+      }
+    },
+    "pick": {
+      "latest_by": "opened_at"
+    },
+    "record": [
+      "case_id",
+      "status",
+      "tier",
+      "identity.verified",
+      "opened_at"
+    ]
+  },
+  "cases": [
+    {
+      "id": "offered",
+      "when": {
+        "status": {
+          "matches": "^(open|escalated)$"
+        },
+        "identity.verified": {
+          "equals": true
+        }
+      },
+      "deliver": [
+        {
+          "app": "counterline",
+          "event": {
+            "event_id": "evt-loyalty-offer-2027-02-03",
+            "at": "2027-02-03T10:05:00-05:00",
+            "operation": "counterline.offer.added",
+            "payload": {
+              "case_id": "{{case_id}}",
+              "catalog_id": "cat-late-o4"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-open-case",
+      "deliver": []
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Farah's notes "Moving" and "Phone and chat safety", her Kestrel Fiber emails, Kestrel's help articles about late fees, and her Kestrel cases, offers and commitments, including anything since February 2, 2027.

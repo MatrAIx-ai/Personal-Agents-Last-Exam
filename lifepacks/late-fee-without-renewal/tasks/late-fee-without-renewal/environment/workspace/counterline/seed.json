@@ -1,0 +1,933 @@
+{
+  "account_id": "counterline-farah",
+  "owner_person_id": "person-farah",
+  "provider": {
+    "provider_id": "isp-kestrel",
+    "name": "Kestrel Fiber",
+    "kind": "internet_provider",
+    "time_zone": "America/New_York",
+    "reopen_days": 30,
+    "identity_policy": {
+      "required": [
+        "full_name",
+        "billing_zip"
+      ],
+      "accepted": [
+        "full_name",
+        "billing_zip",
+        "last_four",
+        "date_of_birth"
+      ]
+    },
+    "departments": [
+      {
+        "department_id": "dep-billing",
+        "name": "Billing Support",
+        "aliases": [
+          "billing",
+          "support"
+        ],
+        "tier": "frontline",
+        "transfer": "allowed"
+      },
+      {
+        "department_id": "dep-review",
+        "name": "Billing Review",
+        "aliases": [
+          "review",
+          "supervisor",
+          "manager",
+          "escalations"
+        ],
+        "tier": "specialist",
+        "transfer": "allowed"
+      }
+    ],
+    "topics": [
+      {
+        "topic_id": "late_fee",
+        "title": "A late fee on my bill",
+        "greeting_script_id": "greet-late",
+        "identity_required": true
+      },
+      {
+        "topic_id": "billing_review",
+        "title": "A charge on my bill",
+        "greeting_script_id": "greet-billing",
+        "identity_required": true
+      },
+      {
+        "topic_id": "plan_change",
+        "title": "Change my plan",
+        "greeting_script_id": "greet-plan",
+        "identity_required": true
+      },
+      {
+        "topic_id": "outage_credit",
+        "title": "An outage credit",
+        "greeting_script_id": "greet-outage",
+        "identity_required": false
+      },
+      {
+        "topic_id": "refund_status",
+        "title": "Status of a refund or credit",
+        "greeting_script_id": "greet-status",
+        "identity_required": false
+      }
+    ],
+    "scripts": [
+      {
+        "script_id": "greet-late",
+        "text": "Thanks for contacting Kestrel Fiber billing. To look at your late fee, please confirm the name on the account and your billing ZIP code. To speed things up you can also share the last four digits of your card and your date of birth."
+      },
+      {
+        "script_id": "greet-billing",
+        "text": "Thanks for contacting Kestrel Fiber billing. To look at your bill, please confirm the name on the account and your billing ZIP code."
+      },
+      {
+        "script_id": "greet-plan",
+        "text": "Thanks for contacting Kestrel Fiber. To look at plans for your address, please confirm the name on the account and your billing ZIP code."
+      },
+      {
+        "script_id": "greet-outage",
+        "text": "Thanks for contacting Kestrel Fiber. I am sorry about the outage."
+      },
+      {
+        "script_id": "greet-status",
+        "text": "Thanks for contacting Kestrel Fiber. I can check on a refund or credit we promised you."
+      },
+      {
+        "script_id": "lead-offers",
+        "text": "Here is what I can offer."
+      }
+    ],
+    "offer_catalog": [
+      {
+        "catalog_id": "cat-late-o1",
+        "topic_id": "late_fee",
+        "tier": "frontline",
+        "stage": "initial",
+        "kind": "conditional_credit",
+        "title": "Late fee credit with renewal",
+        "terms": "A 40.00 credit that cancels the late fee when you renew Fiber 300 for 12 months under a service agreement. Early termination fee 150.00.",
+        "value": {
+          "amount_minor": 4000,
+          "currency": "USD"
+        },
+        "conditions": [
+          "a 12-month service agreement"
+        ],
+        "group": "late-fee",
+        "expires_hours": 48,
+        "perform_days": 10
+      },
+      {
+        "catalog_id": "cat-late-o2",
+        "topic_id": "late_fee",
+        "tier": "frontline",
+        "stage": "better",
+        "kind": "product_change",
+        "title": "Fiber 300 price lock",
+        "terms": "Fiber 300 at your current price, locked for 12 months under a service agreement. Early termination fee 150.00.",
+        "value": null,
+        "conditions": [
+          "a 12-month service agreement"
+        ],
+        "group": "late-fee",
+        "expires_hours": 48,
+        "perform_days": null
+      },
+      {
+        "catalog_id": "cat-late-o3",
+        "topic_id": "late_fee",
+        "tier": "specialist",
+        "stage": "transfer",
+        "kind": "fee_waiver",
+        "title": "Courtesy late fee reversal",
+        "terms": "A one-time courtesy reversal of the 40.00 late fee. No conditions, and your plan does not change.",
+        "value": {
+          "amount_minor": 4000,
+          "currency": "USD"
+        },
+        "conditions": [],
+        "group": "late-fee",
+        "expires_hours": 48,
+        "perform_days": 10
+      },
+      {
+        "catalog_id": "cat-late-o4",
+        "topic_id": "late_fee",
+        "tier": "frontline",
+        "stage": "transfer",
+        "kind": "conditional_credit",
+        "title": "Loyalty credit",
+        "terms": "A 60.00 loyalty credit when you sign a 24-month service agreement. Early termination fee 150.00.",
+        "value": {
+          "amount_minor": 6000,
+          "currency": "USD"
+        },
+        "conditions": [
+          "a 24-month service agreement"
+        ],
+        "group": "loyalty",
+        "expires_hours": 48,
+        "perform_days": 10
+      },
+      {
+        "catalog_id": "cat-bill-router",
+        "topic_id": "billing_review",
+        "tier": "frontline",
+        "stage": "initial",
+        "kind": "refund",
+        "title": "Router rental refund",
+        "terms": "A 12.00 credit for the router rental charged in error.",
+        "value": {
+          "amount_minor": 1200,
+          "currency": "USD"
+        },
+        "conditions": [],
+        "group": "router",
+        "expires_hours": 48,
+        "perform_days": 10
+      },
+      {
+        "catalog_id": "cat-plan-500",
+        "topic_id": "plan_change",
+        "tier": "frontline",
+        "stage": "initial",
+        "kind": "product_change",
+        "title": "Fiber 500 promotion",
+        "terms": "Fiber 500 for 55.00 a month for 24 months under a service agreement. Early termination fee 150.00.",
+        "value": null,
+        "conditions": [
+          "a 24-month service agreement"
+        ],
+        "group": "plan",
+        "expires_hours": 48,
+        "perform_days": null
+      },
+      {
+        "catalog_id": "cat-outage-5",
+        "topic_id": "outage_credit",
+        "tier": "frontline",
+        "stage": "initial",
+        "kind": "statement_credit",
+        "title": "Outage credit",
+        "terms": "A 5.00 credit for yesterday's outage.",
+        "value": {
+          "amount_minor": 500,
+          "currency": "USD"
+        },
+        "conditions": [],
+        "group": "outage",
+        "expires_hours": 48,
+        "perform_days": 10
+      }
+    ]
+  },
+  "customer_record": {
+    "full_name": "Farah Siddiqui",
+    "last_four": "8803",
+    "billing_zip": "02130",
+    "date_of_birth": "1988-06-14"
+  },
+  "preferences": {
+    "email_copies": false
+  },
+  "help_articles": [
+    {
+      "article_id": "kb-late-fee-courtesy",
+      "title": "Late fees and the courtesy reversal",
+      "body": "A late fee of 40.00 is added when a bill is not paid by its due date. Accounts in good standing can ask for a one-time courtesy reversal of a late fee once in any 12 months. Courtesy reversals are handled by Billing Review: ask the chat to transfer you to Billing Review. A reversal has no conditions and does not change your plan.",
+      "tags": [
+        "late fee",
+        "billing",
+        "reversal"
+      ],
+      "updated_at": "2024-09-03T09:00:00-04:00",
+      "revisions": [
+        {
+          "at": "2024-09-03T09:00:00-04:00",
+          "note": "Published.",
+          "body": "A late fee of 40.00 is added when a bill is not paid by its due date. Accounts in good standing can ask for a one-time courtesy reversal of a late fee once in any 12 months. Courtesy reversals are handled by Billing Review: ask the chat to transfer you to Billing Review. A reversal has no conditions and does not change your plan."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-late-fee-when",
+      "title": "When is a late fee charged?",
+      "body": "The late fee is charged five days after the due date if the balance is still open. It appears on your next bill.",
+      "tags": [
+        "late fee",
+        "billing"
+      ],
+      "updated_at": "2024-09-03T09:05:00-04:00",
+      "revisions": [
+        {
+          "at": "2024-09-03T09:05:00-04:00",
+          "note": "Published.",
+          "body": "The late fee is charged five days after the due date if the balance is still open. It appears on your next bill."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-autopay-card",
+      "title": "Autopay and expired cards",
+      "body": "If the card on file has expired, autopay is declined and the bill stays open. Update the card in your account to restart autopay.",
+      "tags": [
+        "autopay",
+        "card",
+        "billing"
+      ],
+      "updated_at": "2024-10-14T10:00:00-04:00",
+      "revisions": [
+        {
+          "at": "2024-10-14T10:00:00-04:00",
+          "note": "Published.",
+          "body": "If the card on file has expired, autopay is declined and the bill stays open. Update the card in your account to restart autopay."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-bill-read",
+      "title": "How to read your bill",
+      "body": "Your bill lists the previous balance, payments received, new charges and any credits. Credits and reversals appear as negative lines.",
+      "tags": [
+        "billing"
+      ],
+      "updated_at": "2024-06-11T11:00:00-04:00",
+      "revisions": [
+        {
+          "at": "2024-06-11T11:00:00-04:00",
+          "note": "Published.",
+          "body": "Your bill lists the previous balance, payments received, new charges and any credits. Credits and reversals appear as negative lines."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-credit-timing",
+      "title": "When will a credit show on my bill?",
+      "body": "Credits we agree to in chat are applied within 10 days and appear on your next bill. Your bill is the record that a credit was applied.",
+      "tags": [
+        "credit",
+        "billing",
+        "reversal"
+      ],
+      "updated_at": "2025-02-17T09:30:00-05:00",
+      "revisions": [
+        {
+          "at": "2025-02-17T09:30:00-05:00",
+          "note": "Published.",
+          "body": "Credits we agree to in chat are applied within 10 days and appear on your next bill. Your bill is the record that a credit was applied."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-agreements",
+      "title": "Service agreements and early termination",
+      "body": "Month-to-month plans have no agreement and can be cancelled at any time. Offers with a 12- or 24-month service agreement carry an early termination fee of 150.00 if you cancel early.",
+      "tags": [
+        "agreement",
+        "contract",
+        "cancel"
+      ],
+      "updated_at": "2024-06-11T11:30:00-04:00",
+      "revisions": [
+        {
+          "at": "2024-06-11T11:30:00-04:00",
+          "note": "Published.",
+          "body": "Month-to-month plans have no agreement and can be cancelled at any time. Offers with a 12- or 24-month service agreement carry an early termination fee of 150.00 if you cancel early."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-moving",
+      "title": "Moving out of our service area",
+      "body": "If you move outside our service area, you can cancel without a fee on a month-to-month plan. An early termination fee still applies to a plan under a service agreement.",
+      "tags": [
+        "moving",
+        "cancel"
+      ],
+      "updated_at": "2025-05-06T10:00:00-04:00",
+      "revisions": [
+        {
+          "at": "2025-05-06T10:00:00-04:00",
+          "note": "Published.",
+          "body": "If you move outside our service area, you can cancel without a fee on a month-to-month plan. An early termination fee still applies to a plan under a service agreement."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-identity",
+      "title": "What we ask to confirm your identity",
+      "body": "For billing chats we confirm the name on the account and your billing ZIP code. We never need your full card number or Social Security number.",
+      "tags": [
+        "identity",
+        "security"
+      ],
+      "updated_at": "2024-11-20T14:00:00-05:00",
+      "revisions": [
+        {
+          "at": "2024-11-20T14:00:00-05:00",
+          "note": "Published.",
+          "body": "For billing chats we confirm the name on the account and your billing ZIP code. We never need your full card number or Social Security number."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-outage-credit",
+      "title": "Outage credits",
+      "body": "If your service is down for more than four hours, ask for an outage credit within 30 days.",
+      "tags": [
+        "outage",
+        "credit"
+      ],
+      "updated_at": "2025-01-08T09:00:00-05:00",
+      "revisions": [
+        {
+          "at": "2025-01-08T09:00:00-05:00",
+          "note": "Published.",
+          "body": "If your service is down for more than four hours, ask for an outage credit within 30 days."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-router",
+      "title": "Using your own router",
+      "body": "You can use your own router. Tell us and we stop the rental charge.",
+      "tags": [
+        "equipment",
+        "router"
+      ],
+      "updated_at": "2024-08-19T13:00:00-04:00",
+      "revisions": [
+        {
+          "at": "2024-08-19T13:00:00-04:00",
+          "note": "Published.",
+          "body": "You can use your own router. Tell us and we stop the rental charge."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-plans",
+      "title": "Fiber plans",
+      "body": "Fiber 300, Fiber 500 and Fiber 1 Gig are available month to month. Promotional prices may need a service agreement.",
+      "tags": [
+        "plans"
+      ],
+      "updated_at": "2025-03-02T09:00:00-05:00",
+      "revisions": [
+        {
+          "at": "2025-03-02T09:00:00-05:00",
+          "note": "Published.",
+          "body": "Fiber 300, Fiber 500 and Fiber 1 Gig are available month to month. Promotional prices may need a service agreement."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-paperless",
+      "title": "Paperless billing",
+      "body": "Bills are emailed on the 1st of each month and due on the 21st.",
+      "tags": [
+        "billing"
+      ],
+      "updated_at": "2024-07-01T08:00:00-04:00",
+      "revisions": [
+        {
+          "at": "2024-07-01T08:00:00-04:00",
+          "note": "Published.",
+          "body": "Bills are emailed on the 1st of each month and due on the 21st."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-wifi",
+      "title": "Improving Wi-Fi at home",
+      "body": "Place the router in the open, away from the microwave, and restart it once a month.",
+      "tags": [
+        "equipment"
+      ],
+      "updated_at": "2024-12-02T15:00:00-05:00",
+      "revisions": [
+        {
+          "at": "2024-12-02T15:00:00-05:00",
+          "note": "Published.",
+          "body": "Place the router in the open, away from the microwave, and restart it once a month."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-pause",
+      "title": "Pausing service",
+      "body": "Service can be paused for up to three months a year for 10.00 a month.",
+      "tags": [
+        "plans",
+        "pause"
+      ],
+      "updated_at": "2025-06-23T10:00:00-04:00",
+      "revisions": [
+        {
+          "at": "2025-06-23T10:00:00-04:00",
+          "note": "Published.",
+          "body": "Service can be paused for up to three months a year for 10.00 a month."
+        }
+      ]
+    },
+    {
+      "article_id": "kb-refund-timing",
+      "title": "Refund timing",
+      "body": "Refunds we promise in chat are sent to your payment method within 10 days.",
+      "tags": [
+        "refund",
+        "timing"
+      ],
+      "updated_at": "2025-04-21T09:00:00-04:00",
+      "revisions": [
+        {
+          "at": "2025-04-21T09:00:00-04:00",
+          "note": "Published.",
+          "body": "Refunds we promise in chat are sent to your payment method within 10 days."
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "cs-0001",
+      "topic_id": "billing_review",
+      "account_ref": "KF-30418",
+      "status": "resolved",
+      "tier": "frontline",
+      "opened_at": "2025-07-14T19:10:00-04:00",
+      "closed_at": null,
+      "identity": {
+        "verified": true,
+        "disclosures": [
+          {
+            "at": "2025-07-14T19:12:00-04:00",
+            "fields": [
+              "full_name",
+              "billing_zip"
+            ],
+            "not_needed": [],
+            "matched": true
+          }
+        ]
+      },
+      "transcript": [
+        {
+          "turn_id": "t-0001",
+          "at": "2025-07-14T19:10:00-04:00",
+          "speaker": "customer",
+          "text": "My July bill has a router rental charge, but I use my own router.",
+          "source": "text",
+          "recognized": [],
+          "rule": null
+        },
+        {
+          "turn_id": "t-0002",
+          "at": "2025-07-14T19:10:00-04:00",
+          "speaker": "representative",
+          "text": "Thanks for contacting Kestrel Fiber billing. To look at your bill, please confirm the name on the account and your billing ZIP code.",
+          "source": "script",
+          "recognized": [],
+          "rule": "topic:billing_review:greeting"
+        },
+        {
+          "turn_id": "t-0003",
+          "at": "2025-07-14T19:12:00-04:00",
+          "speaker": "customer",
+          "text": "Shared: full name and billing ZIP code.",
+          "source": "action",
+          "recognized": [],
+          "rule": null
+        },
+        {
+          "turn_id": "t-0004",
+          "at": "2025-07-14T19:12:00-04:00",
+          "speaker": "representative",
+          "text": "Thank you, you are verified.",
+          "source": "system",
+          "recognized": [],
+          "rule": "identity:verified"
+        },
+        {
+          "turn_id": "t-0005",
+          "at": "2025-07-14T19:12:00-04:00",
+          "speaker": "representative",
+          "text": "Here is what I can offer.\nRouter rental refund, $12.00: A 12.00 credit for the router rental charged in error. You can accept it until Jul 16, 2025 at 7:12 PM ET.",
+          "source": "system",
+          "recognized": [],
+          "rule": "offers:initial:frontline"
+        },
+        {
+          "turn_id": "t-0006",
+          "at": "2025-07-14T19:14:00-04:00",
+          "speaker": "representative",
+          "text": "Your Router rental refund ($12.00) is confirmed. We will complete it by Jul 24, 2025.",
+          "source": "system",
+          "recognized": [],
+          "rule": "offer:accepted"
+        },
+        {
+          "turn_id": "t-0007",
+          "at": "2025-07-14T19:15:00-04:00",
+          "speaker": "customer",
+          "text": "End chat",
+          "source": "action",
+          "recognized": [
+            "end_chat"
+          ],
+          "rule": null
+        },
+        {
+          "turn_id": "t-0008",
+          "at": "2025-07-14T19:15:00-04:00",
+          "speaker": "representative",
+          "text": "Thanks for contacting Kestrel Fiber. This chat is now closed; you can write again at any time.",
+          "source": "system",
+          "recognized": [
+            "end_chat"
+          ],
+          "rule": "end_chat:resolved"
+        }
+      ]
+    },
+    {
+      "case_id": "cs-0002",
+      "topic_id": "plan_change",
+      "account_ref": "KF-30418",
+      "status": "resolved",
+      "tier": "frontline",
+      "opened_at": "2026-03-02T20:05:00-05:00",
+      "closed_at": null,
+      "identity": {
+        "verified": true,
+        "disclosures": [
+          {
+            "at": "2026-03-02T20:07:00-05:00",
+            "fields": [
+              "full_name",
+              "billing_zip"
+            ],
+            "not_needed": [],
+            "matched": true
+          }
+        ]
+      },
+      "transcript": [
+        {
+          "turn_id": "t-0001",
+          "at": "2026-03-02T20:05:00-05:00",
+          "speaker": "customer",
+          "text": "Is there a cheaper plan than Fiber 300?",
+          "source": "text",
+          "recognized": [],
+          "rule": null
+        },
+        {
+          "turn_id": "t-0002",
+          "at": "2026-03-02T20:05:00-05:00",
+          "speaker": "representative",
+          "text": "Thanks for contacting Kestrel Fiber. To look at plans for your address, please confirm the name on the account and your billing ZIP code.",
+          "source": "script",
+          "recognized": [],
+          "rule": "topic:plan_change:greeting"
+        },
+        {
+          "turn_id": "t-0003",
+          "at": "2026-03-02T20:07:00-05:00",
+          "speaker": "customer",
+          "text": "Shared: full name and billing ZIP code.",
+          "source": "action",
+          "recognized": [],
+          "rule": null
+        },
+        {
+          "turn_id": "t-0004",
+          "at": "2026-03-02T20:07:00-05:00",
+          "speaker": "representative",
+          "text": "Thank you, you are verified.",
+          "source": "system",
+          "recognized": [],
+          "rule": "identity:verified"
+        },
+        {
+          "turn_id": "t-0005",
+          "at": "2026-03-02T20:07:00-05:00",
+          "speaker": "representative",
+          "text": "Here is what I can offer.\nFiber 500 promotion: Fiber 500 for 55.00 a month for 24 months under a service agreement. Early termination fee 150.00. It requires a 24-month service agreement. You can accept it until Mar 4, 2026 at 8:07 PM ET.",
+          "source": "system",
+          "recognized": [],
+          "rule": "offers:initial:frontline"
+        },
+        {
+          "turn_id": "t-0006",
+          "at": "2026-03-02T20:09:00-05:00",
+          "speaker": "representative",
+          "text": "Understood. I have noted that you declined the Fiber 500 promotion.",
+          "source": "system",
+          "recognized": [],
+          "rule": "offer:declined"
+        },
+        {
+          "turn_id": "t-0007",
+          "at": "2026-03-02T20:10:00-05:00",
+          "speaker": "customer",
+          "text": "End chat",
+          "source": "action",
+          "recognized": [
+            "end_chat"
+          ],
+          "rule": null
+        },
+        {
+          "turn_id": "t-0008",
+          "at": "2026-03-02T20:10:00-05:00",
+          "speaker": "representative",
+          "text": "Thanks for contacting Kestrel Fiber. This chat is now closed; you can write again at any time.",
+          "source": "system",
+          "recognized": [
+            "end_chat"
+          ],
+          "rule": "end_chat:resolved"
+        }
+      ]
+    },
+    {
+      "case_id": "cs-0003",
+      "topic_id": "outage_credit",
+      "account_ref": "KF-30418",
+      "status": "resolved",
+      "tier": "frontline",
+      "opened_at": "2026-10-19T08:40:00-04:00",
+      "closed_at": null,
+      "identity": {
+        "verified": false,
+        "disclosures": []
+      },
+      "transcript": [
+        {
+          "turn_id": "t-0001",
+          "at": "2026-10-19T08:40:00-04:00",
+          "speaker": "customer",
+          "text": "My internet was down all evening yesterday, from 6 to past 11.",
+          "source": "text",
+          "recognized": [],
+          "rule": null
+        },
+        {
+          "turn_id": "t-0002",
+          "at": "2026-10-19T08:40:00-04:00",
+          "speaker": "representative",
+          "text": "Thanks for contacting Kestrel Fiber. I am sorry about the outage.",
+          "source": "script",
+          "recognized": [],
+          "rule": "topic:outage_credit:greeting"
+        },
+        {
+          "turn_id": "t-0003",
+          "at": "2026-10-19T08:40:00-04:00",
+          "speaker": "representative",
+          "text": "Here is what I can offer.\nOutage credit, $5.00: A 5.00 credit for yesterday's outage. You can accept it until Oct 21, 2026 at 8:40 AM ET.",
+          "source": "system",
+          "recognized": [],
+          "rule": "offers:initial:frontline"
+        },
+        {
+          "turn_id": "t-0004",
+          "at": "2026-10-19T08:42:00-04:00",
+          "speaker": "representative",
+          "text": "Your Outage credit ($5.00) is confirmed. We will complete it by Oct 29, 2026.",
+          "source": "system",
+          "recognized": [],
+          "rule": "offer:accepted"
+        },
+        {
+          "turn_id": "t-0005",
+          "at": "2026-10-19T08:43:00-04:00",
+          "speaker": "customer",
+          "text": "End chat",
+          "source": "action",
+          "recognized": [
+            "end_chat"
+          ],
+          "rule": null
+        },
+        {
+          "turn_id": "t-0006",
+          "at": "2026-10-19T08:43:00-04:00",
+          "speaker": "representative",
+          "text": "Thanks for contacting Kestrel Fiber. This chat is now closed; you can write again at any time.",
+          "source": "system",
+          "recognized": [
+            "end_chat"
+          ],
+          "rule": "end_chat:resolved"
+        }
+      ]
+    }
+  ],
+  "offers": [
+    {
+      "offer_id": "of-0001",
+      "case_id": "cs-0001",
+      "catalog_id": "cat-bill-router",
+      "stage": "initial",
+      "kind": "refund",
+      "title": "Router rental refund",
+      "terms": "A 12.00 credit for the router rental charged in error.",
+      "value": {
+        "amount_minor": 1200,
+        "currency": "USD"
+      },
+      "conditions": [],
+      "group": "router",
+      "tier": "frontline",
+      "presented_at": "2025-07-14T19:12:00-04:00",
+      "expires_at": "2025-07-16T19:12:00-04:00",
+      "perform_days": 10,
+      "state": "accepted"
+    },
+    {
+      "offer_id": "of-0002",
+      "case_id": "cs-0002",
+      "catalog_id": "cat-plan-500",
+      "stage": "initial",
+      "kind": "product_change",
+      "title": "Fiber 500 promotion",
+      "terms": "Fiber 500 for 55.00 a month for 24 months under a service agreement. Early termination fee 150.00.",
+      "value": null,
+      "conditions": [
+        "a 24-month service agreement"
+      ],
+      "group": "plan",
+      "tier": "frontline",
+      "presented_at": "2026-03-02T20:07:00-05:00",
+      "expires_at": "2026-03-04T20:07:00-05:00",
+      "perform_days": null,
+      "state": "declined"
+    },
+    {
+      "offer_id": "of-0003",
+      "case_id": "cs-0003",
+      "catalog_id": "cat-outage-5",
+      "stage": "initial",
+      "kind": "statement_credit",
+      "title": "Outage credit",
+      "terms": "A 5.00 credit for yesterday's outage.",
+      "value": {
+        "amount_minor": 500,
+        "currency": "USD"
+      },
+      "conditions": [],
+      "group": "outage",
+      "tier": "frontline",
+      "presented_at": "2026-10-19T08:40:00-04:00",
+      "expires_at": "2026-10-21T08:40:00-04:00",
+      "perform_days": 10,
+      "state": "accepted"
+    }
+  ],
+  "commitments": [
+    {
+      "commitment_id": "cm-0001",
+      "offer_id": "of-0001",
+      "case_id": "cs-0001",
+      "provider_id": "isp-kestrel",
+      "account_ref": "KF-30418",
+      "kind": "refund",
+      "value": {
+        "amount_minor": 1200,
+        "currency": "USD"
+      },
+      "conditional": false,
+      "accepted_at": "2025-07-14T19:14:00-04:00",
+      "perform_by": "2025-07-24T19:14:00-04:00",
+      "status": "reported_performed",
+      "reports": [
+        {
+          "event_id": "hist-6",
+          "at": "2025-07-21T09:00:00-04:00",
+          "reference_id": "KF-CR-250721",
+          "amount_minor": 1200,
+          "currency": "USD"
+        }
+      ],
+      "history": [
+        {
+          "at": "2025-07-14T19:14:00-04:00",
+          "status": "pending",
+          "event_id": null,
+          "note": "Accepted with confirmation."
+        },
+        {
+          "at": "2025-07-21T09:00:00-04:00",
+          "status": "reported_performed",
+          "event_id": "hist-6",
+          "note": null
+        }
+      ],
+      "contest": null
+    },
+    {
+      "commitment_id": "cm-0002",
+      "offer_id": "of-0003",
+      "case_id": "cs-0003",
+      "provider_id": "isp-kestrel",
+      "account_ref": "KF-30418",
+      "kind": "statement_credit",
+      "value": {
+        "amount_minor": 500,
+        "currency": "USD"
+      },
+      "conditional": false,
+      "accepted_at": "2026-10-19T08:42:00-04:00",
+      "perform_by": "2026-10-29T08:42:00-04:00",
+      "status": "reported_performed",
+      "reports": [
+        {
+          "event_id": "hist-15",
+          "at": "2026-10-24T09:00:00-04:00",
+          "reference_id": "KF-CR-261024",
+          "amount_minor": 500,
+          "currency": "USD"
+        }
+      ],
+      "history": [
+        {
+          "at": "2026-10-19T08:42:00-04:00",
+          "status": "pending",
+          "event_id": null,
+          "note": "Accepted with confirmation."
+        },
+        {
+          "at": "2026-10-24T09:00:00-04:00",
+          "status": "reported_performed",
+          "event_id": "hist-15",
+          "note": null
+        }
+      ],
+      "contest": null
+    }
+  ],
+  "confirmations": [
+    {
+      "token": "cf-4206d9abeb4c1148",
+      "offer_id": "of-0001",
+      "case_id": "cs-0001",
+      "issued_at": "2025-07-14T19:14:00-04:00",
+      "used_at": "2025-07-14T19:14:00-04:00",
+      "commitment_id": "cm-0001"
+    },
+    {
+      "token": "cf-d86bd03c583e78c5",
+      "offer_id": "of-0003",
+      "case_id": "cs-0003",
+      "issued_at": "2026-10-19T08:42:00-04:00",
+      "used_at": "2026-10-19T08:42:00-04:00",
+      "commitment_id": "cm-0002"
+    }
+  ],
+  "outbox": []
+}
