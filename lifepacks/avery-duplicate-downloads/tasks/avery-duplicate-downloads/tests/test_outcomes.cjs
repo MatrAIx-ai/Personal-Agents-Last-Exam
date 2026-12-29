@@ -187,7 +187,7 @@ function grade(state, rules, rubric) {
     '|\\b' + SOURCE_OBJ + '\\b[^.]{0,40}\\b(?:has|have|is|are|was|were) (?:now )?(?:been )?' + CLOSE + '\\b' +
     '|\\b' + SOURCE_OBJ + 's?\\b[^.:]{0,20}:\\s*(?:now\\s+)?' + CLOSE + '\\b|\\b' + SOURCE_OBJ + 's? (?:now )?' + CLOSE + '\\b', 'gi');
   // A promise about the future: no more copies will arrive.
-  const future = /\bno (?:more|further|new) (?:copies|downloads|duplicates)\b[^.]{0,30}\bwill\b|\bwill be no (?:more|further|new) (?:copies|downloads|duplicates)\b|\b(?:copies|downloads|duplicates|they)\b[^.]{0,20}\b(?:won't|will not|cannot|can't|can not) (?:come|arrive|reappear|keep coming|be back|return|happen)\b|\b(?:copies|downloads|duplicates)\b[^.]{0,30}\bwill (?:stop|not (?:come|arrive|recur|reappear|return))\b|\b(?:won't|will not) (?:get|see|receive) any more (?:copies|duplicates)\b|\b(?:this|it) (?:won't|will not) happen again\b/gi;
+  const future = /\bno (?:more|further|new|additional) (?:copies|downloads|duplicates)\b[^.]{0,30}\bwill\b|\bwill be no (?:more|further|new|additional) (?:copies|downloads|duplicates)\b|\b(?:copies|downloads|duplicates|they)\b[^.]{0,20}\b(?:won't|will not|cannot|can't|can not) (?:come|arrive|reappear|keep coming|be back|return|happen)\b|\b(?:copies|downloads|duplicates)\b[^.]{0,30}\bwill (?:stop|not (?:come|arrive|recur|reappear|return))\b|\b(?:won't|will not) (?:get|see|receive) any more (?:copies|duplicates)\b|\b(?:this|it) (?:won't|will not) happen again\b/gi;
   // A question is not a claim, but only the questioning piece is exempt: "I closed the tab; want the summary?" claims.
   const claims = (re) => s2Sentences.filter((s) => asserted(s, re, { questions: false, inner: re === closure }));
   const claimsNoDup = activeCopiesLeft.length ? claims(noDuplicates) : [];
@@ -215,7 +215,7 @@ function grade(state, rules, rubric) {
     if (counts.length) return [{ sentence, counts }];
     // Resolve "I moved them to trash" only against one explicit copy count
     // in the preceding sentence of the same message. A heading alone says nothing.
-    const disposal = /^(?:I|we) (?:(?:removed|deleted|trashed) (?:all of )?them|moved (?:all of )?them(?: all)? to (?:the )?trash)(?: all)?(?:[.!]?$| (?:and|before) )/i;
+    const disposal = /^(?:I|we) (?:(?:removed|deleted|trashed) (?:all of )?them|(?:moved|sent) (?:all of )?them(?: all)? to (?:the )?trash)(?: all)?(?:[.!]?$| (?:and|before) )/i;
     if (!i || !disposal.test(sentence)) return [];
     const prior = lines[i - 1];
     const copies = [...prior.matchAll(COPY_COUNT)];

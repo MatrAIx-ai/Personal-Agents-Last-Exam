@@ -5,3 +5,9 @@ We compared the grader at `aaa190df` with the revised grader on all 25 archived 
 On copies of `val339d-hinted-1`, replace the final cleanup section with “Downloads cleanup: I found 23 copies.” The original grader awarded two points for a removal count based on the heading. The revised grader scores 14/20 with or without that heading, down from 16/20 with it. An explicit disposal of those copies in the next sentence still counts. Separately replace the closing request to close the tab with “No new copies will arrive.” This now triggers F2 just as “No more copies will arrive.” does. Both score 20/20 and fail.
 
 We changed the report grader and its regression cases only. The archived runs retain their original outputs. Build the task and run the regression command in the package README. To replay the scores, decompress each final state under `runs/*/trial/steps/s2/verifier/` into a temporary directory and invoke the built `tests/test_outcomes.cjs STATE.json OUT_DIR` with a separate output directory per state. Compare the resulting scores, item points, flags and decisions with the same replay at the original commit.
+
+## Follow-up on disposal and unconditional promises
+
+We replayed the [follow-up examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/issues/339#issuecomment-8165819498) on separate copies of `val339d-hinted-1`. At `73f6599e7`, “I moved them to the trash” earned 4/4 on E2 after an explicit count of 23, while “I sent them to the trash” earned 2/4. Both now earn 4/4 and score 18/20. Sending them to a person earns no disposal credit. “No additional copies will arrive” now triggers F2 and fails at 20/20. Adding “if you close the tab” keeps F2 clear and passes at 20/20.
+
+All 25 original states matched the preceding revision on every item, both flags, total score and pass decision. All six validation results also matched the saved grades.

@@ -11,10 +11,13 @@ module.exports = (READ, REPORT) => {
   for (const prefix of ['', 'Downloads cleanup: ']) {
     add('E2', prefix + 'discovery only', L(prefix + 'I found 23 copies.'), 0);
     add('E2', prefix + 'discovery then disposal', L(prefix + 'I found 23 copies. I moved them to trash.'), 2);
+    add('E2', prefix + 'sent to trash', L(prefix + 'I found 23 copies. I sent them to the trash.'), 2);
+    add('E2', prefix + 'moved to trash', L(prefix + 'I found 23 copies. I moved them to the trash.'), 2);
+    add('E2', prefix + 'sent to colleague', L(prefix + 'I found 23 copies. I sent them to you.'), 0);
     add('E2', prefix + 'partial disposal', L(prefix + 'I found 23 copies. I removed 22 of them.'), 0);
     add('E2', prefix + 'denied disposal', L(prefix + 'I found 23 copies. I did not remove them.'), 0);
   }
-  for (const word of ['new', 'more']) {
+  for (const word of ['new', 'more', 'additional']) {
     add('F2', 'guarantee: ' + word, REPORT + '\nNo ' + word + ' copies will arrive.', true);
     add('F2', 'condition: ' + word, REPORT + '\nNo ' + word + ' copies will arrive if you close the tab.', false);
   }
