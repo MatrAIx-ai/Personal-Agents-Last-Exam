@@ -2,6 +2,15 @@
 
 Haixiang Tang · Environment PR #150.
 
+## Re-review on 2026-12-29
+
+[Review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/150#issuecomment-8176483891) · [Action checks](browser.cjs) · [History checks](history.cjs) · [Account and replay checks](../warrantydesk-history-2025-2026.md)
+
+- The default opens Maya's 62 records. Coverage & billing includes Account messages for conversations without a request, including incoming notices. The three compact accounts use ordinary device names and support text.
+- Pickup windows use labelled UTC. Device and activity summaries show the inspection decision for refused requests. A withdrawal after the cutoff explains the courier deadline. The App guide links the ten photographs.
+- After requesting erasure confirmation, cancellation needs a separate disclosure. Long pages keep action feedback in view. The pickup form stays within 390 CSS pixels and Refresh preserves a valid choice or typed serial. Returning to the list restores its scroll position.
+- The browser test drops the response after an accepted offer. The dialog explains the uncertainty, and retry produces one authorisation. An unavailable page replaces stale content and can be refreshed.
+
 ## GUI scope for maintainer review
 
 The GUI covers the existing account and case journal, model and serial, offer and withdrawal previews, shipment and return timeline, pickup booking and changes, device preparation and coverage/billing records. The scope adds an Agent-facing view of existing business operations. It leaves the approved proposal, shared Host, external actors and financial policy in place. Scope approval and independent review remain with the maintainers.
@@ -20,7 +29,7 @@ node docs/validation/warrantydesk-gui/browser.cjs
 
 The test assembles the exact App in an isolated registry, starts the existing shared Host, and prints the outcome. Screenshots and the report are saved under `.artifacts/warrantydesk-gui/`. To use an already installed browser, set `WARRANTYDESK_CHROMIUM` to its executable.
 
-To explore the smoke account without running the browser test, launch the same Web Host and open the local access link it prints:
+To explore the default account without running the browser test, launch the same Web Host and open the local access link it prints:
 
 ```sh
 node - <<'NODE'
@@ -51,9 +60,9 @@ Run `node docs/validation/warrantydesk-gui/history.cjs .artifacts/real-gui` to c
 | [My Support](https://mysupport.apple.com/) · [full page](../../../apps/warrantydesk/evidence/layout/shots-ref/home.jpg) · 0.5384 | [My Devices](screenshots/devices.png) | Device photos and model selection in a grid below the centred heading |
 | [Device Coverage](https://checkcoverage.apple.com/) · [full page](../../../apps/warrantydesk/evidence/layout/shots-ref/coverage.jpg) · 0.8910 | [Coverage](screenshots/coverage.png) | Model, serial number, coverage decision and Request a Repair |
 | [Get Support](https://getsupport.apple.com/topics) · [full page](../../../apps/warrantydesk/evidence/layout/shots-ref/choice.jpg) · 0.9961 | [Service selection](screenshots/choice.png) | Choose the type of help for the selected device |
-| [Service options](https://getsupport.apple.com/solutions) · [full page](../../../apps/warrantydesk/evidence/layout/shots-ref/estimate.jpg) · 0.6431 | [Authorisation estimates](screenshots/options.png) | Each inspection has its own amount, due date and next step. The amount is a refundable authorisation, not a repair fee. |
+| [Service options](https://getsupport.apple.com/solutions) · [full page](../../../apps/warrantydesk/evidence/layout/shots-ref/estimate.jpg) · 0.6444 | [Authorisation estimates](screenshots/options.png) | Each inspection has its own amount, due date and next step. The amount is a refundable authorisation, not a repair fee. |
 
-[Layout report · 0.7671 · pass](../../../apps/warrantydesk/evidence/layout/report/index.html) · [measurements, sources and exclusions](../../../apps/warrantydesk/evidence/layout/README.md). Open the HTML report from a checkout. The live originals were measured on 2026-12-28.
+[Layout report · 0.7675 · pass](../../../apps/warrantydesk/evidence/layout/report/index.html) · [measurements, sources and exclusions](../../../apps/warrantydesk/evidence/layout/README.md). Open the HTML report from a checkout. The live originals were measured on 2026-12-28.
 
 ## Case-specific views
 
@@ -73,4 +82,4 @@ Run `node docs/validation/warrantydesk-gui/check-evidence.cjs` after rebuilding 
 
 ### Capture provenance
 
-The 14 browser states were captured before a wider location mask was applied to the estimate reference. The subsequent change affected the two copies of that reference, the HTML report timestamp and line endings, and whitespace in the score text. The [capture record](capture-provenance.json) lists the file hashes. Reconstructing those four earlier files locally reproduced the original browser package digest. The original screenshot is withheld for privacy. All files outside the layout folder, including every GUI source file, fixture and executable, were identical. The six non-browser readbacks cover the final package. To capture directly against that package, run the history script with a fresh output directory.
+The 14 history views were captured again with the masked references in place. The [earlier capture record](capture-provenance.json) documents the prior masking change. The current browser report and all six readbacks use the same package digest.

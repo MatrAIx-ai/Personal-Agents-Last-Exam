@@ -68,7 +68,32 @@ async function main() {
     await page.goto(host.accessUrl);
     await visible('Harbor Quay SE');
     assert.equal((await snap()).snapshot.data.records.length,62);
+    await expect(page.locator('.activity')).toContainText(/WD-003[^·]*·[^·]*· Not eligible/);
+    const idle = () => expect(page.locator('main')).toHaveAttribute('aria-busy','false');
+    await page.route('**/api/call', route=>route.abort(), {times:1});
+    await page.getByRole('navigation').getByRole('button',{name:'Service requests'}).click();
+    await visible('Page unavailable');
+    await expect(page.locator('.activity')).toHaveCount(0);
+    await button('Refresh').click();
+    await idle();
+    await page.setViewportSize({width:390,height:844});
+    const lastRequest = button('View request').last();
+    await lastRequest.scrollIntoViewIfNeeded();
+    const savedY = await page.evaluate(()=>window.scrollY);
+    assert.ok(savedY>0);
+    await lastRequest.click();
+    await button('All service requests').click();
+    await idle();
+    assert.ok(Math.abs(await page.evaluate(()=>window.scrollY)-savedY)<2);
+    await page.setViewportSize(viewport);
+    const state = await snap();
+    const added = await infra.call('env.apply_event',{expected_version:state.version,event:{
+      operation:'record.add',event_id:'account-notice',at:state.snapshot.virtual_now,
+      payload:{id:'notice-policy',source_actor_id:'person-manufacturer',body:'Your plan documents are ready.'}
+    }});
+    assert.equal(added.status,'committed',JSON.stringify(added));
     await nav('Coverage & billing');
+    await visible('Your plan documents are ready.');
     await visible('Where can I check the next renewal date?');
     const dataset=require(path.join(root,'datasets/warrantydesk/2025-2026/data.json'));
     await load(dataset.seeds[0].data,dataset.seeds[0].load_at,dataset.binding);
@@ -89,6 +114,7 @@ async function main() {
     await expect(page.getByLabel('Device serial number')).toHaveValue('not-a-device');
     await button('Look up coverage').click();
     await visible('No device matches');
+    await expect(page.getByRole('status')).toBeInViewport({ratio:1});
     await page.getByLabel('Device serial number').fill('hd8km42vnz4');
     await button('Look up coverage').click();
     await visible('Device Coverage');
