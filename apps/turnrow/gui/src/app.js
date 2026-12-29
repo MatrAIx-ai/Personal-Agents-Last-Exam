@@ -26,7 +26,24 @@ let pageVersion = null, latest = null;
 const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
 // a is a later version than b (a reset starts a new epoch).
 const versionAfter = (a, b) => !!a && !!b && (a.epoch > b.epoch || a.epoch === b.epoch && a.revision > b.revision);
-const pending = new Map(); // write signature -> request ID, kept only after a lost response so the retry is the same request
+// Writes whose answer was lost, by tool and values: each keeps its request ID and the version it was first sent with, so
+// that a retry is the very same request (deliver(), below).
+const pending = new Map();
+// Each is also kept in the tab's session storage from before it is sent until its outcome is said, so that a reload, also
+// one while the answer is only slow, settles it first (settleRestored()). `session` and `run` are what it belongs to (bindSession()).
+const UNSETTLED = 'turnrow.unsettled', remembered = new Map();
+let restored = false;
+function storeUnsettled() {
+  try {
+    if (remembered.size) sessionStorage.setItem(UNSETTLED, JSON.stringify({session: keptSession, run: keptRun, list: [...remembered.values()]})); else sessionStorage.removeItem(UNSETTLED);
+  } catch {/* without storage they are known only until the tab is reloaded */}
+}
+function remember({sending, ...p}) {remembered.set(p.id, p); storeUnsettled();}
+function forgetSettled() {
+  const open = new Set([...pending.values()].map(p => p.id));
+  for (const id of [...remembered.keys()]) if (!open.has(id)) remembered.delete(id);
+  storeUnsettled();
+}
 
 // ---------- styles: one constructed stylesheet (the Host's content policy refuses style attributes) ----------
 const CSS = `
@@ -51,8 +68,11 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-nav [data-action=refresh]{margin:6px 0 6px auto;font-size:12px;padding:5px 12px;border-radius:16px;white-space:nowrap}
 .tr-more{text-align:center;margin:6px 0 14px}.tr-more button{border-radius:18px;padding:8px 18px}
 #status{background:transparent;padding:6px 28px;height:auto;min-height:28px;font-size:12px}
+#status[data-unsettled]{position:sticky;top:0;z-index:5;background:#fff6e0;color:var(--tr-warn)}
 #status[data-error=true]{background:#fdecea;color:var(--tr-bad)}
-#status[data-state=error],#status[data-state=gone]{position:sticky;top:0;z-index:5}
+#status[data-state=error],#status[data-state=gone],#status[data-state=message]{position:sticky;top:0;z-index:5}
+#status[data-state=message]{background:var(--tr-sea);color:var(--tr-teal)}
+html:has(#status[data-unsettled],#status[data-state=error],#status[data-state=gone],#status[data-state=message]){scroll-padding-top:72px}
 .tr-readonly{margin:0 28px 6px;padding:8px 12px;border-radius:8px;background:#fff6e0;color:var(--tr-warn);font-size:12px}
 .tr-main{padding:6px 28px 40px;max-width:1240px;width:100%;margin:0 auto}
 .tr-page-title{font-size:26px;margin:12px 0 4px}
@@ -185,6 +205,8 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-notice time{font-size:11px;color:var(--tr-muted)}
 .tr-money-in{color:var(--tr-good);font-weight:650}.tr-money-out{color:var(--tr-bad);font-weight:650}
 dialog .tr-field{margin-bottom:12px}
+dialog{translate:0 var(--tr-shift,0px)}
+[data-held]{opacity:.5;cursor:progress}
 @media(max-width:900px){.tr-layout,.tr-details{grid-template-columns:minmax(0,1fr)}.tr-mapcol{position:static}.tr-event{grid-template-columns:72px minmax(0,1fr)}.tr-event .tr-actions{grid-column:1/-1;justify-content:flex-start}.tr-order-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:600px){.tr-top{padding:10px 14px;gap:10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto}.tr-brand{font-size:19px}.tr-search{min-width:0}.tr-account{display:contents}.tr-who{text-align:left;grid-column:1/-1;grid-row:2}.tr-nav{padding:0 8px}.tr-main{padding:6px 12px 30px}#status{padding:6px 14px}
 .tr-event{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px}.tr-event h2{font-size:18px}.tr-event .tr-when{font-size:13px}.tr-thumb{width:64px;height:44px}
@@ -195,7 +217,7 @@ dialog .tr-field{margin-bottom:12px}
 .tr-table th:nth-child(n+4),.tr-table td:nth-child(n+4){display:none}.tr-table.keep td,.tr-table.keep th{display:table-cell}
 .tr-table td,.tr-table th{padding:8px 8px}.tr-table.keep td:first-child{width:76px;white-space:normal;font-size:12px}
 .tr-readonly{margin:0 12px 6px}}
-#main:focus{outline:none}
+#main:focus,.tr-count:focus{outline:none}
 #app[aria-busy=true] .tr-main>:not(.tr-loading),.tr-payout[data-loading]{opacity:.55;transition:opacity .2s}
 #status[data-state=loading],#status[data-state=saving]{color:var(--tr-teal)}
 #status[data-state=changed],#status[data-state=sync],#status[data-state=expired],#status[data-state=gone]{background:#fff6e0;color:var(--tr-warn)}
@@ -340,13 +362,24 @@ function hostBusy(url, status, text, name) {
   if (url !== '/api/call' || !tools.has(name)) return false;
   return status === 400 ? LOCKED.test(text) : status === 403 && text === 'Business operation not permitted';
 }
+// Set when another session has been opened in this tab and the page is about to load afresh (openSession). From then on
+// this page says, draws, sends and settles nothing: whatever waits for an answer never goes on, so a result is said by the
+// fresh page, and only to the run and account it belongs to.
+let ended = false;
+const never = () => new Promise(() => {});
 async function request(url, method = 'GET', value) {
+  if (ended) await never();
+  try {const out = await ask(url, method, value); if (ended) await never(); return out;} catch (error) {if (ended) await never(); throw error;}
+}
+async function ask(url, method, value) {
   let r;
   try {
     r = await fetch(url, {method, headers: method === 'POST' ? {'Content-Type': 'application/json', 'X-Pale-CSRF': csrf} : {},
       ...(method === 'POST' ? {body: JSON.stringify(value)} : {})});
   } catch { throw Object.assign(Error(MESSAGES.connection_lost), {code: 'connection_lost'}); }
-  const out = await r.json().catch(() => ({}));
+  let out = {};
+  // An answer cut off on its way is a lost answer too: what Turnrow did is not known.
+  try {out = await r.json();} catch {if (r.ok) throw Object.assign(Error(MESSAGES.connection_lost), {code: 'connection_lost'});}
   if (!r.ok && hostBusy(url, r.status, String(out.error || ''), value?.name)) throw Object.assign(Error(MESSAGES.busy), {code: 'busy'});
   // A 401 ("Access link required", "Open the access link printed by the Host") means this page's session is not the
   // Host's: a restarted Host makes a new access link and a new session cookie at every start (runtime/web/server.cjs).
@@ -360,8 +393,12 @@ async function request(url, method = 'GET', value) {
   if (refusal === 'session_expired') sessionExpired = true;
   if (refusal) throw Object.assign(Error(MESSAGES[refusal]), {code: refusal, detail: String(out.error || '')});
   if (!r.ok) throw Object.assign(Error(MESSAGES.http), {code: 'http_' + r.status, detail: String(out.error || '')});
+  if (ended) return out;
   // `latest` never moves back: an answer that left Turnrow before a newer one (a late background check) does not set it.
-  if (out.version && !versionAfter(latest, out.version)) latest = out.version;
+  if (out.version && !versionAfter(latest, out.version)) {
+    if (latest && latest.epoch !== out.version.epoch && keptRun) newRun(keptRun.replace(/[^|]*$/, out.version.epoch));
+    latest = out.version;
+  }
   return out;
 }
 // A read or the tool list that met a busy Host is asked again after about 0.4, 0.9, 1.8 and 3.5 s, each up to a quarter
@@ -404,13 +441,24 @@ const MESSAGES = {
   stale_gone: 'Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.',
   stale_kept: 'Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed.',
   stale_unread: 'Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.',
+  listing_gone: 'That listing is no longer available.',
   gone: 'What this page showed is no longer on Turnrow.',
   permission_denied: 'You can look at Turnrow here, but you cannot change anything.',
   idempotency_conflict: 'That request was already used for something else. Refresh and try again.',
   invalid_arguments: 'Some of the details are missing or not valid.',
-  connection_lost: 'The connection dropped before Turnrow answered. Try again: the same request is resent, so it cannot be applied twice.',
+  connection_lost: 'The connection dropped before Turnrow answered.',
+  // A write whose answer is missing: whether it was applied is not known until a later answer tells (deliver(), below).
+  lost_write: 'The connection dropped before Turnrow answered, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.',
+  lost_reload: 'The page was reloaded before Turnrow answered your last change, so it is not known yet whether it went through. If you make it again, the same request is resent, so it cannot be applied twice.',
+  unsure_closed: 'It is not known yet whether your change went through. This page says so as soon as it is.',
+  result_unknown: 'It is not known whether the last change you sent before you opened this link went through. Check it here before you make it again.',
+  kept_reload: 'Your earlier try went through. What you changed in the form since is kept, and is not sent yet.',
+  since_unsent: ' What you changed in the form since is kept, and is not sent yet.',
+  maybe_first: 'It is not known yet whether your earlier try went through. It may have, so this one did not. The page is checking.',
+  first_won: ' That was your earlier try, so this one did not go through.',
+  earlier_unknown: 'It is not known yet whether your earlier try went through, so nothing more was sent. Try again in a moment.',
   busy: 'Turnrow is busy right now. Try again in a moment.',
-  busy_write: 'Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.',
+  busy_write: 'Turnrow is busy right now and did not answer in time, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.',
   session_expired: 'Your session has expired. Reload the page to continue.',
   write_pending: 'Still saving the previous change. Nothing else was sent; try again when it is done.',
   access_link: 'Your session has ended. Open Turnrow again from your link.',
@@ -418,18 +466,82 @@ const MESSAGES = {
   http: 'Turnrow could not answer that request. Try again in a moment.',
   unknown_read: 'Turnrow could not read that.',
   unknown_write: 'Turnrow could not do that. Nothing was changed.',
+  lost_unsaved: 'Your earlier try did not go through, and nothing was changed. Check the page, then try again.',
   sync_failed: 'Turnrow could not check this page for changes. It tries again every few seconds.',
   changed: 'Something changed elsewhere since this page was loaded. The page shows it as soon as you finish here.',
 };
+// Turnrow's refusal of a write says why in its message, which can hold record IDs, raw times and argument names. Each reason
+// is said here in the page's own words; a message none of these knows gets the words of its code (MESSAGES).
+const ENDED = {sold: 'is sold', delisted: 'is already taken down', closed: 'is closed', expired: 'has ended', refunded: 'is already refunded', replaced: 'is already settled with replacement seats',
+  denied: 'was already denied', withdrawn: 'is already withdrawn', triggered: 'has already found tickets', deleted: 'is already deleted'};
+const ISO = '(\\d{4}-\\d{2}-\\d{2}T[\\d:.]+(?:Z|[+-]\\d{2}:\\d{2}))';
+const REASONS = {
+  invalid_state: [
+    [/tickets that are listed/, () => 'Some of these tickets are listed for resale, so nothing was refunded. Take the listing down in My listings first, then ask for the refund.'],
+    [/tickets that are sold to a buyer/, () => 'Some of these tickets are sold to a buyer, so nothing was refunded. Cancel that sale in Sales first, then ask for the refund.'],
+    [/tickets that are in a sale that failed/, () => 'Some of these tickets are in a sale that failed, so this purchase cannot be refunded.'],
+    [/tickets that are in a sale the event/, () => 'Some of these tickets are in a sale that was cancelled with its event, so this purchase cannot be refunded.'],
+    [/tickets that are transferred/, () => 'Some of these tickets are transferred to a buyer, so this purchase cannot be refunded.'],
+    [/^Purchase \S+ is already (refunded|replaced)/, m => 'This purchase ' + ENDED[m[1]] + '.'],
+    [/^Listing \S+ is (sold|delisted|closed|expired);/, m => 'This listing ' + ENDED[m[1]] + ', so it can no longer be changed.'],
+    [/^Sale \S+ is delivered/, () => 'These tickets are already transferred, so this sale can no longer be changed.'],
+    [/^Sale \S+ is failed/, () => 'This sale failed because the tickets were not transferred before the event started, so it can no longer be changed.'],
+    [/^Sale \S+ is cancelled_by_seller/, () => 'You already cancelled this sale.'],
+    [/^Sale \S+ is cancelled_show/, () => 'This sale was cancelled with its event, so it can no longer be changed.'],
+    [/^Claim \S+ is (refunded|replaced|denied|withdrawn|closed);/, m => 'This claim ' + ENDED[m[1]] + ', so it can no longer be withdrawn.'],
+    [/^Alert \S+ is (triggered|expired|deleted|closed);/, m => 'This price alert ' + ENDED[m[1]] + ', so it can no longer be changed.'],
+  ],
+  not_eligible: [
+    [new RegExp('was delivered on ' + ISO), m => 'Your tickets arrived on ' + when(m[1]) + ': choose “Some tickets do not work” and tick the seats.'],
+    [/has not been delivered/, () => 'No ticket of this purchase has arrived yet: choose “My tickets never arrived”.'],
+    [/seats were already refunded/, () => 'Those seats were already refunded.'],
+    [/^Seat (\S+) was already replaced/, m => seatsText([m[1]]) + ' was already replaced under a claim, so a claim cannot name it again.'],
+    [/^Seat (\S+) is listed for resale/, m => seatsText([m[1]]) + ' is listed for resale. Take the listing down in My listings first, then report the problem.'],
+    [/^Seat (\S+) was sold to another fan/, m => seatsText([m[1]]) + ' was sold to another fan, so a claim cannot name it.'],
+    [/refund window has closed/, () => 'The refund window for this purchase has closed, so nothing was refunded.'],
+    [/no open reschedule refund window/, () => 'This purchase cannot be refunded: the event has no refund window open now. Nothing was refunded.'],
+  ],
+  too_early: [[new RegExp('due by ' + ISO), m => 'The delivery deadline (' + when(m[1]) + ') has not passed yet. You can report missing tickets once it has.']],
+  claim_window_closed: [[new RegExp('closed at ' + ISO), m => 'The claim window for this show closed on ' + when(m[1]) + '.']],
+  claim_exists: [[/then refund it/, () => 'A refund waits for your open claim: withdraw the claim or wait for its decision.']],
+  not_found: [[/no longer on the market/, () => MESSAGES.listing_gone], [/does not sell section/, () => 'This event does not sell one of those sections.']],
+  listing_closed: [
+    [/is cancelled/, () => 'This event is cancelled, so its tickets can no longer be listed or bought.'],
+    [/is postponed/, () => 'This event is postponed: listings reopen when it has a new date.'],
+    [new RegExp('closed listings at ' + ISO), m => 'Resale for this event closed on ' + when(m[1]) + '.'],
+  ],
+  insufficient_quantity: [[/has (\d+) seats left/, m => m[1] === '0' ? 'This listing is sold out.' : 'This listing has only ' + plural(Number(m[1]), 'seat') + ' left.']],
+  split_not_allowed: [[/it sells (none|[\d, ]+)\./, m => m[1] === 'none' ? MESSAGES.split_not_allowed : 'The seller\'s split rule does not allow that quantity: this listing now sells ' + m[1].replace(/, (\d+)$/, ' or $1') + (m[1] === '1' ? ' ticket.' : ' tickets.')]],
+  above_price_cap: [[/caps resale at (€[\d.]+)/, m => 'That price is above this event\'s resale cap for the section, ' + m[1] + ' per ticket.']],
+  invalid_floor: [[/^The floor \S+ is above/, () => 'The floor must not be above your price per ticket.'], [/needs floor_cents/, () => 'Enter a floor for “Match the lowest”: the lowest price per ticket you accept.']],
+  invalid_deadline: [
+    [new RegExp('at least 2 hours before the start \\(' + ISO), m => 'Check “Tickets in hand from”: it must be at least 2 hours before the event starts, so ' + when(m[1]) + ' at the latest.'],
+    [/expires_at.* not after the current time/, () => 'The end you chose has already passed: choose a later time, or clear it.'],
+    [new RegExp('after the listing cutoff of .*?, ' + ISO), m => cutoffProblem(m[1])],
+  ],
+  ticket_unavailable: [
+    [/must share one show/, () => 'A listing holds seats from one section and row: list each row separately.'],
+    [/\((\S+)\) is named in open claim/, m => seatsText([m[1]]) + ' is named in your open claim. Wait for its decision, or withdraw the claim, before listing it.'],
+    [/\((\S+)\) is listed/, m => seatsText([m[1]]) + ' is already listed.'],
+    [/\((\S+)\) is void/, m => seatsText([m[1]]) + ' is no longer valid, so it cannot be listed.'],
+    [/\((\S+)\) is (?:sold|sale_failed|sale_cancelled|transferred)/, m => seatsText([m[1]]) + ' is already sold, so it cannot be listed again.'],
+  ],
+  delivery_method_not_allowed: [[/needs the barcode/, () => 'Instant download needs the barcode of every ticket, and Turnrow does not have them all. Choose “Mobile transfer”.'],
+    [/allows only/, () => 'This event does not allow that delivery method. Choose another one.']],
+};
+function reasonOf(code, message) {
+  for (const [re, words] of REASONS[code] || []) {const m = re.exec(message || ''); if (m) return words(m);}
+  return code === 'invalid_arguments' ? invalidPart(message) : MESSAGES[code] || MESSAGES.unknown_write;
+}
 const WRITES = new Set(['create', 'update', 'delist', 'deliver', 'cancelSale', 'buy', 'refund', 'file', 'withdraw', 'alert', 'editAlert', 'deleteAlert'].map(k => T[k]));
 async function call(name, args = {}) {
   const send = () => request('/api/call', 'POST', {name, arguments: args});
   let r;
   if (!WRITES.has(name)) r = await patiently(send);
-  else try {r = await send();} catch (error) {throw error.code === 'busy' ? Object.assign(Error(MESSAGES.busy_write), {code: 'busy'}) : error;}
+  else try {r = await send();} catch (error) {throw UNSURE(error) ? notKnown(error) : error;}
   // An answer with a code the page does not know (Core's internal_error, for one) is said calmly; Core's own words stay
   // in `detail`, which no page shows.
-  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(MESSAGES[r.status] || (WRITES.has(name) ? MESSAGES.unknown_write : MESSAGES.unknown_read)), {code: r.status, detail: r.message || ''});
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(WRITES.has(name) ? reasonOf(r.status, r.message) : MESSAGES[r.status] || MESSAGES.unknown_read), {code: r.status, detail: r.message || ''});
   return r;
 }
 const can = name => tools.has(name);
@@ -489,6 +601,77 @@ const hashOf = (...p) => '#/' + p.map(x => encodeURIComponent(x ?? '')).join('/'
 // A new address is drawn by the hashchange that follows, a task later: `leaving` says one is on its way, so nothing
 // releases the page in between (write(), below).
 function go(...p) {const h = hashOf(...p); if (location.hash === h) refresh(); else {leaving = true; location.hash = h;}}
+// A choice on the page (a filter, the sort, a listing) opens an address as well, but the person stays where they are:
+// `how` says what the page keeps on screen once it is drawn (place(), below): 'keep' the list, 'order' the order summary,
+// 'row' the listing given the focus. A link opens its page at the top.
+function choose(how, ...p) {if (location.hash !== hashOf(...p)) moving = how; go(...p);}
+let moving = null;
+// The place on each page of this tab's history: how far it was scrolled, its open panels, how much of a long list was
+// shown and the control last used. Back and Forward come to an entry that has its place; a new address has none. The
+// browser's own scroll restoration is off, since a page here is drawn only after its reads.
+history.scrollRestoration = 'manual';
+const places = new Map();
+let entry = null, shownEntry = null, arrival = null;
+function keepPlace() {
+  if (!entry || shownEntry !== entry) return;
+  places.set(entry, {y: Math.round(window.scrollY), open: openPanels(), more: moreShown, notices: noticePages, focus: focusKey(document.activeElement) || focusKey(lastClicked)});
+}
+function arrive(how = 'top') {
+  keepPlace();
+  const known = history.state?.entry;
+  if (known) entry = known; else {entry = crypto.randomUUID(); history.replaceState({entry}, '');}
+  arrival = (known && places.get(known)) || {to: how};
+}
+// A reload of the tab keeps both the places and what was typed and not sent (drafts, below).
+const KEPT = 'turnrow.kept';
+let runName = ''; // the run the session is for, from the tool list
+let keptRun = null; // the run, account and epoch they belong to: after a reset, or for another run or account, they are dropped
+window.addEventListener('pagehide', () => {
+  keepPlace(); keepDrafts();
+  try {sessionStorage.setItem(KEPT, JSON.stringify({session: keptSession, run: keptRun, places: [...places].slice(-60), drafts: [...drafts], tries: [...tries], typedMax: [...typedMax]}));} catch {/* kept in the page only */}
+});
+// After a reset, or for another account, nothing kept before is used: places, drafts, a typed maximum, open requests.
+const formRun = new WeakMap(); // the run each form was opened in: one opened before a reset leaves no draft after it
+function newRun(run) {
+  if (keptRun) {
+    for (const kept of [drafts, typedMax, places, pending, tries, remembered]) kept.clear();
+    storeUnsettled();
+  }
+  keptRun = run;
+}
+// What the page remembers belongs to one session of one Host. A new Host can hold other data under the same run name,
+// account and epoch, so these do not tell; the session's request token does. Only a digest of it is stored. In another
+// session nothing remembered is sent or shown. When the run, account and epoch are the same, it may be the same run after
+// a restart, so the page says that the result of a change sent before is not known (readAccount()).
+let keptSession = '', unknownIn = null;
+async function bindSession(token) {
+  const digest = crypto.subtle ? await crypto.subtle.digest('SHA-256', new TextEncoder().encode('turnrow' + token)) : null;
+  const mark = digest ? [...new Uint8Array(digest).slice(0, 8)].map(b => b.toString(16).padStart(2, '0')).join('') : crypto.randomUUID();
+  if (mark !== keptSession) {
+    if (pending.size) unknownIn = keptRun;
+    for (const kept of [drafts, typedMax, places, pending, tries, remembered]) kept.clear();
+    restored = false; keptRun = null;
+    keptSession = mark; storeUnsettled();
+  }
+  csrf = token;
+}
+function takeKept() {
+  try {
+    const open = JSON.parse(sessionStorage.getItem(UNSETTLED) || '{}');
+    for (const p of open.list || []) {pending.set(p.key, p); remembered.set(p.id, p);}
+    keptSession = open.session || ''; keptRun = open.run || null; restored = pending.size > 0;
+  } catch {/* nothing kept */}
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(KEPT) || '{}');
+    keptSession = kept.session || keptSession; keptRun = kept.run || keptRun;
+    for (const [k, v] of kept.places || []) places.set(k, v);
+    for (const [k, v] of kept.drafts || []) drafts.set(k, v);
+    for (const [k, v] of kept.tries || []) tries.set(k, v);
+    for (const [k, v] of kept.typedMax || []) typedMax.set(k, v);
+    restored ||= changedSince();
+    sessionStorage.removeItem(KEPT);
+  } catch {/* nothing kept */}
+}
 // The first route is drawn only after the session is read (start, below), so the click after a malformed address works.
 // An access link (#access=<token>) opens a session whenever it is put in the address, also in a tab already open (after
 // a Host restart, the new link pasted into the same tab). A route change closes an open dialog first: a dialog never
@@ -497,8 +680,10 @@ let started = false;
 const accessToken = () => new URLSearchParams(location.hash.slice(1)).get('access');
 window.addEventListener('hashchange', () => {
   if (accessToken()) {openSession(accessToken()); return;}
+  keepDrafts();
   if (dialog.open) {dialogGone = true; dialog.close();}
-  if (started) refresh({scroll: true});
+  arrive(moving || 'top'); moving = null;
+  if (started) refresh();
 });
 function link(p, attrs, ...children) {
   return el('a', {href: hashOf(...p), ...attrs, onclick: e => {if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); go(...p);}}, ...children);
@@ -537,35 +722,70 @@ root.replaceChildren(el('div', {class: 'tr-shell'},
   el('footer', {class: 'tr-foot'}, el('a', {href: '#/credits', 'data-action': 'credits'}, 'Picture credits')), dialog));
 const TABS = [['explore', 'Explore'], ['wallet', 'My tickets'], ['listings', 'My listings'], ['sales', 'Sales'], ['payments', 'Payments'],
   ['purchases', 'Purchases'], ['claims', 'Claims'], ['alerts', 'Price alerts'], ['notices', 'Notices']];
+// Built once and then only marked anew: a redraw between a mouse button going down and up would lose the click.
 function renderNav(r) {
-  nav.replaceChildren(...TABS.map(([view, label]) => link([view], {'aria-current': r.view === view || (view === 'explore' && r.view === 'show') ? 'page' : false,
-    'data-tab': view}, label)), refreshButton);
+  if (!refreshButton.isConnected) nav.replaceChildren(...TABS.map(([view, label]) => link([view], {'data-tab': view}, label)), refreshButton);
+  for (const a of nav.querySelectorAll('[data-tab]')) {
+    const view = a.dataset.tab;
+    if (r.view === view || view === 'explore' && r.view === 'show') a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
 }
 // The status line. #status[data-state] says what it holds: "fresh" ("Up to date.", said only right after the page's data
 // was read, by a render or by the background check), "loading", "saving", "changed" (a change elsewhere waits until the
 // person finishes a form or dialog), "sync" (two background checks in a row failed), "expired", "message" (a
 // confirmation), "gone" (a standing page's own record no longer exists, so the page became Not found) or "error" (a
 // refusal, with data-error and data-code; data-kept when a standing page stayed as drawn after a refused read, which the
-// next good read replaces with "Up to date."). In the last two states it stays at the top of the screen while the page is
-// scrolled (position:sticky), so a refusal is seen wherever its button is; dropRefusal() takes an old one away ("none").
+// next good read replaces with "Up to date."). In the states message, gone and error it stays at the top of the screen
+// while the page is scrolled (position:sticky), so it is seen wherever its button is; dropRefusal() takes an old one away ("none").
+//
+// While the outcome of any write is unknown (data-unsettled) the line says so, whatever else it says: with "Up to date.",
+// or nothing, that sentence alone; behind any other words that do not say it themselves. Requests kept over a reload are
+// left out until the run and the account they belong to are known.
+const unsettled = () => !restored && [...pending.values()].some(p => !p.sending);
 function sayState(state, text, code) {
+  if (ended) return;
+  const open = unsettled();
+  if (open && !text.includes('not known yet')) text = (['fresh', 'none'].includes(state) ? '' : text + ' ') + MESSAGES.unsure_closed;
   status.textContent = text; status.dataset.state = state;
-  delete status.dataset.error; delete status.dataset.kept;
+  if (open) status.dataset.unsettled = ''; else delete status.dataset.unsettled;
+  delete status.dataset.error; delete status.dataset.kept; delete status.dataset.stays;
   if (code) status.dataset.code = code; else delete status.dataset.code;
+  if (remembered.size && ['message', 'error', 'gone'].includes(state)) forgetSettled();
 }
-const say = text => sayState('message', text);
+// The result of a lost write that was said behind a dialog, or while a field had the focus (data-stays), is not replaced by
+// the words for closing that dialog: they follow it.
+const say = text => {
+  const before = 'stays' in status.dataset ? status.textContent + ' ' : '';
+  sayState('message', before + text);
+  if (before) status.dataset.stays = '';
+  uncover();
+};
 const fresh = () => sayState('fresh', 'Up to date.');
 // After a good read: "Up to date." on a page of data; nothing on the Not found page, which shows none.
 const current = () => root.dataset.view === 'not-found' ? sayState('none', '') : fresh();
 function fail(error) {
+  if (ended) return;
   sayState('error', error.message, error.code || 'error');
   status.dataset.error = 'true';
+  uncover();
+}
+// A status line held at the top of the screen does not lie over the control the person has just used.
+const pinned = () => getComputedStyle(status).position === 'sticky' ? Math.max(0, status.getBoundingClientRect().bottom) : 0;
+function uncover() {
+  requestAnimationFrame(() => {
+    const n = document.activeElement;
+    if (!n || n === main || !main.contains(n) || dialog.open) return;
+    // The message beside Buy or List tickets counts as part of its button.
+    const at = n.getBoundingClientRect(), note = n.matches('[data-action=buy], [data-action=list]') ? main.querySelector('[data-form-error]') : null;
+    const hidden = pinned() - (note?.textContent ? Math.min(at.top, note.getBoundingClientRect().top) : at.top);
+    if (hidden > 0 && at.bottom > 0) window.scrollBy(0, -hidden - 4);
+  });
 }
 // The page's own checks (a field left empty, an amount out of range) write their message beside the form's button. From
-// then on a refusal still on the status line is out of date, so a new attempt, or such a message, takes it away; a page
-// kept after a refused read (data-kept) goes on saying so.
+// then on a refusal or a confirmation still on the status line is out of date, so a new attempt, or such a message, takes
+// it away; a page kept after a refused read (data-kept) goes on saying so.
 function dropRefusal() {
-  if (status.dataset.state === 'error' && !status.dataset.kept) sayState('none', '');
+  if (['error', 'message'].includes(status.dataset.state) && !status.dataset.kept) sayState('none', '');
 }
 // Writes such a message; with `parts` (the form's button and field) it is brought on screen with them, below a status
 // line held at the top of the screen.
@@ -576,11 +796,12 @@ function ownMessage(node, words, ...parts) {
 }
 function bringUp(...nodes) {
   for (const n of nodes) n.scrollIntoView({block: 'nearest'});
-  if (getComputedStyle(status).position !== 'sticky') return;
-  const hidden = status.getBoundingClientRect().bottom - Math.min(...nodes.map(n => n.getBoundingClientRect().top));
+  const hidden = pinned() - Math.min(...nodes.map(n => n.getBoundingClientRect().top));
   if (hidden > 0) window.scrollBy(0, -hidden);
 }
 function loading(value) {
+  // The controls can be pressed only from now on, however long ago they were drawn: the guard counts from here.
+  if (!value && root.getAttribute('aria-busy') === 'true') stir();
   root.setAttribute('aria-busy', String(value));
   for (const b of main.querySelectorAll('button')) if (value) b.disabled = true; else if (!b.dataset.keepDisabled) b.disabled = false;
   // The header Refresh is off while a write is pending, while its words wait for a page change still drawing, and while
@@ -610,16 +831,168 @@ let ticket = 0;
 // write is pending keeps "Saving…" and the busy state; a write that ends while a current refresh is still drawing leaves
 // its words to that refresh, which says them after its redraw, never "Up to date." in their place.
 let drawing = 0, outcome = null, leaving = false;
+const tell = words => typeof words === 'string' ? say(words) : fail(words);
 const settleWrite = words => {if (drawing && drawing === ticket) outcome = words; else words();};
 function paint(r, ...nodes) {
   if (r.ticket !== ticket) return false;
-  main.replaceChildren(...nodes);
+  const held = r.hold ? holdOf(r.hold) : null;
+  stir(r.quiet);
+  // A form that stands through its page's redraws (Explore's filters) is never taken out of the page, so a date being
+  // typed in it is not interrupted: everything else is drawn anew around it.
+  const stays = nodes.findIndex(n => n instanceof Node && n.parentNode === main);
+  if (stays < 0) main.replaceChildren(...nodes);
+  else {
+    for (const n of [...main.childNodes]) if (n !== nodes[stays]) n.remove();
+    nodes[stays].before(...nodes.slice(0, stays)); nodes[stays].after(...nodes.slice(stays + 1));
+  }
+  openAgain(r.open);
+  if (held) {const n = main.querySelector(held.key); if (n?.getClientRects().length) window.scrollBy(0, n.getBoundingClientRect().top - held.top);}
   pageVersion = r.version || latest;
   // A page drawn while a write is pending (another page opened meanwhile, or the background check's) stays busy, its
   // buttons off, until the write has answered.
   if (busy || outcome) loading(true);
   return true;
 }
+// The control that keeps its place on screen through a redraw of the page: after a choice, the control used ('choice');
+// when the page is drawn anew at the same address, the control under the pointer, else the first one on screen ('page').
+function holdOf(hold) {
+  const top = pinned(), found = n => {
+    const key = n && main.contains(n) ? focusKey(n) : null, at = key && root.querySelector(key) === n ? n.getBoundingClientRect() : null;
+    return at?.height && at.top >= top && at.bottom <= innerHeight ? {key, top: at.top} : null;
+  };
+  if (hold === 'choice') return found(document.activeElement) || found(lastClicked);
+  if (!window.scrollY) return null;
+  const under = pointer && found(document.elementFromPoint(pointer.x, pointer.y)?.closest('button, a, input, select'));
+  if (under) return under;
+  for (const n of main.querySelectorAll('button, a, summary, input, select')) {const at = found(n); if (at) return at;}
+  return null;
+}
+const panelName = s => s.textContent.replace(/\(\d+\)/, '');
+const openPanels = () => [...main.querySelectorAll('details[open] > summary')].map(panelName);
+function openAgain(open) {
+  if (open?.length) for (const s of main.querySelectorAll('details > summary')) if (open.includes(panelName(s))) s.parentElement.open = true;
+}
+// What the page shows once it is drawn at an address: Back and Forward (and a reload) come back to the place it had; a
+// choice keeps its list or brings its order summary on screen; anything else opens at the top.
+function place(at) {
+  if (!at.to) {
+    window.scrollTo(0, at.y);
+    if (at.focus && (document.activeElement === main || document.activeElement === document.body)) refocus(at.focus);
+    if (main.querySelector('[data-listing-gone]')) showOrder();
+  } else if (at.to === 'keep') {
+    const head = main.querySelector('.tr-count'), last = head && [...head.parentElement.children].filter(n => n.getClientRects().length).at(-1);
+    if (!head) return;
+    const from = Math.max(pinned(), head.getBoundingClientRect().top), to = Math.min(innerHeight, last.getBoundingClientRect().bottom);
+    if (to - from < Math.min(150, last.getBoundingClientRect().bottom - head.getBoundingClientRect().top)) window.scrollBy(0, main.querySelector('.tr-listhead').getBoundingClientRect().top - pinned() - 8);
+  } else if (at.to === 'order') showOrder();
+  else if (at.to === 'row') {const n = document.activeElement; if (main.contains(n) && n !== main) bringUp(n);}
+  else window.scrollTo(0, 0);
+}
+// Brings the order summary, down to its total, on screen (or the line that says the listing is gone), with Buy never at
+// the place just pressed.
+function showOrder() {
+  const box = main.querySelector('[data-checkout], [data-listing-gone]');
+  if (!box) return;
+  stir();
+  const end = box.querySelector('[data-total]') || box, rect = n => n.getBoundingClientRect(), top = () => pinned() + 8;
+  if (rect(box).top < pinned() || rect(end).bottom > innerHeight - 8) window.scrollBy(0, rect(box).top - top());
+  const buy = box.querySelector('[data-action=buy]');
+  if (!buy || !press || !within(rect(buy), press, 24)) return;
+  const down = press.y + 25 - rect(buy).top, up = rect(buy).bottom + 25 - press.y;
+  if (down <= window.scrollY && rect(end).bottom + down <= innerHeight - 8) window.scrollBy(0, -down); else window.scrollBy(0, up);
+}
+
+// ---------- presses the person could not have aimed ----------
+// When a dialog opens, or the page moves, right after a press, a second press at the same spot meets a control the person
+// has not seen there. Such a press does nothing: a pointer press at the spot of the last one (the pointer has not moved
+// away, nothing was scrolled and no key was pressed), soon after the page moved, on a control that was not at that spot
+// when the first press was made. In the same way a press just after the page was drawn anew by itself does nothing when
+// another control has come under a resting mouse or a finger. The keyboard and assistive technology, which act on a
+// control and not on a spot, are never held back, and neither is a press anywhere else.
+const GUARD_MS = 1200, REDRAWN_MS = 500;
+const CONTROL = 'button, a[href], summary, input, select, textarea, label, [role=button]';
+// The main mouse button or a finger is down, so the background check waits with its redraw. A release the page never hears
+// of (a menu or a list the browser opened, a window left in the middle) must not stop the checks: it counts for 8 s at most.
+const HOLD_MS = 8000;
+let pressedAt = 0;
+const pressing = () => pressedAt > 0 && performance.now() - pressedAt < HOLD_MS;
+window.addEventListener('pointerdown', e => {
+  pressedAt = e.button === 0 ? performance.now() : 0;
+  // A check already reading for its redraw gives way as well; the next one reads again.
+  if (pressedAt && refreshing && rendering?.quiet && rendering.ticket === ticket) ticket++;
+}, true);
+for (const type of ['pointerup', 'pointercancel', 'contextmenu']) window.addEventListener(type, () => {pressedAt = 0;}, true);
+// Only the window's own: a control that loses the focus to the one being pressed reports a blur here too.
+window.addEventListener('blur', e => {if (e.target === window) pressedAt = 0;}, true);
+let press = null, pointer = null, stirred = 0, redrawn = null, unaimed = false;
+const within = (r, p, d) => p.x >= r.left - d && p.x <= r.right + d && p.y >= r.top - d && p.y <= r.bottom + d;
+const controlOf = t => {const n = t?.closest?.(CONTROL); return n ? n.control || n : t === dialog ? dialog : null;};
+const slack = e => e.pointerType === 'mouse' ? 6 : 24;
+// The page is about to move: drawn anew, a dialog opened or closed, the order summary brought on screen. `byItself`: at
+// the same address, without a press; the place of each control on screen is then remembered.
+function stir(byItself = false) {
+  if (!byItself) {stirred = performance.now(); if (press) showHeld(); return;}
+  redrawn = {at: performance.now(), spots: [...main.querySelectorAll(CONTROL)].map(n => [n, focusKey(n.control || n), n.getBoundingClientRect()]).filter(([, key, r]) => key && r.height && r.bottom > 0 && r.top < innerHeight)};
+}
+const controlsAt = p => {
+  const found = new Set();
+  for (const dx of [0, -p.slack, p.slack]) for (const dy of [0, -p.slack, p.slack]) {const n = controlOf(document.elementFromPoint(p.x + dx, p.y + dy)); if (n) found.add(n);}
+  return [...found].map(n => [n, focusKey(n)]);
+};
+// While a control would not take such a press it shows that it is not ready yet (dimmed, aria-disabled); Enter works.
+let held = [], swallowed = null, holding = 0;
+function showHeld() {
+  cancelAnimationFrame(holding);
+  holding = requestAnimationFrame(() => {
+    const now = performance.now(), waits = press && stirred >= press.at && now - stirred < GUARD_MS;
+    const on = waits ? controlsAt(press).filter(([n, key]) => n !== dialog && !broughtHere(n) && !press.controls.some(([was, k]) => was === n || k && k === key)).map(([n]) => n) : [];
+    if (swallowed && now > swallowed.until) swallowed = null;
+    if (swallowed && swallowed.node !== dialog) on.push(swallowed.node);
+    for (const n of held) if (!on.includes(n)) {delete n.dataset.held; n.removeAttribute('aria-disabled');}
+    for (const n of on) if (!('held' in n.dataset)) {n.dataset.held = ''; n.setAttribute('aria-disabled', 'true');}
+    held = on;
+    if (waits || swallowed) showHeld();
+  });
+}
+// On a narrow screen the tab bar scrolls sideways, and the page never scrolls it. A wheel or a finger ends the guard by
+// itself; a script or an assistive tool that scrolls the bar and then presses gives no such sign, and chose the tab too.
+const broughtHere = n => nav.contains(n) && nav.scrollLeft !== press.bar;
+function notAimed(e, n) {
+  const now = performance.now(), at = {x: e.clientX, y: e.clientY}, key = focusKey(n);
+  if (press && stirred >= press.at && now - stirred < GUARD_MS && !broughtHere(n) && !press.controls.some(([was, k]) => was === n || k && k === key)) return true;
+  if (!redrawn || now - redrawn.at > REDRAWN_MS || e.pointerType === 'mouse' && pointer?.at > redrawn.at || !main.contains(n)) return false;
+  return !redrawn.spots.some(([, k, r]) => k === key && within(r, at, 6));
+}
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || pointer && pointer.x === e.clientX && pointer.y === e.clientY) return;
+  pointer = {x: e.clientX, y: e.clientY, at: performance.now()};
+  if (press && Math.hypot(press.x - pointer.x, press.y - pointer.y) > press.slack) press = null;
+}, true);
+document.addEventListener('pointerdown', e => {
+  if (press && Math.hypot(press.x - e.clientX, press.y - e.clientY) > press.slack) press = null;
+  const n = controlOf(e.target);
+  unaimed = !!n && notAimed(e, n);
+  if (unaimed) {
+    // Seen also when the control came there by a redraw the page made by itself.
+    swallowed = {node: n, until: Math.max(press ? stirred + GUARD_MS : 0, performance.now() + 300)}; showHeld();
+    e.stopImmediatePropagation(); return;
+  }
+  press = {x: e.clientX, y: e.clientY, at: performance.now(), slack: slack(e), bar: nav.scrollLeft};
+  press.controls = controlsAt(press);
+}, true);
+for (const type of ['wheel', 'keydown']) document.addEventListener(type, () => {press = null; unaimed = false;}, {capture: true, passive: true});
+// A finger moves a little during a tap; only one that moves away (a scroll) ends the watch.
+document.addEventListener('touchmove', e => {
+  const t = e.touches[0];
+  if (press && t && Math.hypot(press.x - t.clientX, press.y - t.clientY) > press.slack) {press = null; unaimed = false;}
+}, {capture: true, passive: true});
+document.addEventListener('mousedown', e => {if (unaimed) {e.preventDefault(); e.stopImmediatePropagation();}}, true);
+document.addEventListener('click', e => {
+  if (unaimed && e.detail > 0) {e.preventDefault(); e.stopImmediatePropagation();}
+  unaimed = false;
+}, true);
+// A key held down presses a button once.
+document.addEventListener('keydown', e => {if (e.repeat && ['Enter', ' '].includes(e.key) && e.target.closest?.('button, a, summary')) e.preventDefault();}, true);
 
 // ---------- focus, dialogs and panels ----------
 // A selector that finds the same control again after the page is drawn anew (by a write, the background check or a
@@ -633,31 +1006,44 @@ function focusKey(node) {
   const own = ['data-action', 'data-section', 'data-tab', 'data-quantity', 'data-listing', 'data-show'].find(a => node.hasAttribute(a));
   let sel = own ? node.tagName.toLowerCase() + '[' + own + '="' + esc(node.getAttribute(own)) + '"]'
     : node.tagName === 'A' && node.getAttribute('href') ? 'a[href="' + esc(node.getAttribute('href')) + '"]'
-    : node.name ? node.tagName.toLowerCase() + '[name="' + esc(node.name) + '"]' + (['checkbox', 'radio'].includes(node.type) ? '[value="' + esc(node.value) + '"]' : '')
+    : node.name ? node.tagName.toLowerCase() + '[name="' + esc(node.name) + '"]' + (['checkbox', 'radio'].includes(node.type) && node.hasAttribute('value') ? '[value="' + esc(node.value) + '"]' : '')
+    : node.classList.contains('tr-count') ? '.tr-count'
     : node.tagName === 'SUMMARY' && node.parentElement?.dataset.panel ? 'details[data-panel="' + esc(node.parentElement.dataset.panel) + '"] > summary' : null;
   if (!sel) return null;
   const holder = node.parentElement?.closest(RECORD_ATTRS.map(a => '[' + a + ']').join(','));
   if (holder) {const a = RECORD_ATTRS.find(x => holder.hasAttribute(x)); sel = '[' + a + '="' + esc(holder.getAttribute(a)) + '"] ' + sel;}
   return sel;
 }
-const refocus = key => {const n = key && root.querySelector(key); if (n && !n.disabled) {n.focus({preventScroll: true}); return true;} return false;};
+const refocus = keys => [].concat(keys || []).some(key => {const n = root.querySelector(key); if (!n || n.disabled) return false; n.focus({preventScroll: true}); return true;});
+// A control and, for when its action takes it away (Delist, Refund, Delete), the same action in the next rows, then in
+// the rows before. Read before the page is drawn anew.
+function withNext(key) {
+  const n = key && root.querySelector(key), a = n?.dataset.action;
+  if (!a || !main.contains(n)) return key ? [key] : null;
+  const all = [...main.querySelectorAll('[data-action="' + cssEscape(a) + '"]')], i = all.indexOf(n);
+  return [key, ...[...all.slice(i + 1), ...all.slice(0, i).reverse()].map(focusKey).filter(Boolean)];
+}
 // What a person had open or typed on the page, kept across a redraw of the same address: open <details>, the listings
 // shown with "Show more", and the values of form fields (the Sell form). A field marked data-self-kept keeps itself:
 // the checkout's maximum keeps only what the person typed, and otherwise follows the current total (checkout()).
 let moreShown = false;
 function keepView() {
-  const open = [...main.querySelectorAll('details[open] > summary')].map(s => s.textContent.replace(/\(\d+\)/, ''));
   const fields = [...main.querySelectorAll('input[name], select[name], textarea[name]')].filter(n => !n.hasAttribute('data-self-kept'))
-    .map(n => ({name: n.name, type: n.type, value: n.value, checked: n.checked}));
+    .map(n => ({name: n.name, type: n.type, value: n.value, own: n.hasAttribute('value'), checked: n.checked, part: n.validity.badInput}));
+  const form = main.querySelector('form[data-keep]'), dirty = !!form && 'dirty' in form.dataset;
+  const said = form?.querySelector('[data-form-error]'), words = said?.textContent, asked = !!said && 'own' in said.dataset;
   return () => {
-    for (const s of main.querySelectorAll('details > summary')) if (open.includes(s.textContent.replace(/\(\d+\)/, ''))) s.parentElement.open = true;
     for (const f of fields) {
-      const sel = '[name="' + cssEscape(f.name) + '"]' + (['checkbox', 'radio'].includes(f.type) ? '[value="' + cssEscape(f.value) + '"]' : '');
-      const n = main.querySelector(sel);
-      if (!n || n.type === 'file') continue;
-      if (['checkbox', 'radio'].includes(n.type)) n.checked = f.checked; else if (n.value !== f.value) n.value = f.value;
+      const n = main.querySelector('[name="' + cssEscape(f.name) + '"]' + (CHOICE.has(f.type) && f.own ? '[value="' + cssEscape(f.value) + '"]' : ''));
+      if (!n || n.type === 'file' || f.part) continue;
+      if (CHOICE.has(n.type)) n.checked = f.checked; else if (n.value !== f.value) n.value = f.value;
     }
-    for (const form of main.querySelectorAll('form[data-keep]')) form.dispatchEvent(new Event('input', {bubbles: true}));
+    const now = main.querySelector('form[data-keep]');
+    if (!now) return;
+    if (dirty) now.dataset.dirty = '';
+    now.dispatchEvent(new Event('input', {bubbles: true}));
+    // The form's message stays through the redraw: its own check is made again on what the form now holds.
+    if (words) now.saidBefore?.(words, asked);
   };
 }
 // The control that opened a dialog: marked aria-expanded while the dialog is open, and given the focus back when it
@@ -667,22 +1053,42 @@ root.addEventListener('click', e => {lastClicked = e.target.closest('button, a, 
 function showDialog() {
   dialogGone = false; dialogHash = location.hash;
   const from = document.activeElement && document.activeElement !== document.body ? document.activeElement : lastClicked;
-  opener = from ? {node: from, key: focusKey(from)} : null;
+  opener = from ? {node: from, key: focusKey(from), keys: withNext(focusKey(from))} : null;
   if (from?.hasAttribute('aria-haspopup')) from.setAttribute('aria-expanded', 'true');
+  stir();
   dialog.showModal();
+  stepAside();
 }
+// The button that saves or confirms never opens at the place just pressed: the dialog moves down, or up, by as much.
+function stepAside() {
+  dialog.style.removeProperty('--tr-shift');
+  const n = dialog.querySelector('[data-action=dialog-confirm], [data-action=dialog-submit]');
+  if (!n || !press || performance.now() - press.at > 3000) return;
+  const at = n.getBoundingClientRect(), box = dialog.getBoundingClientRect();
+  if (!within(at, press, 24)) return;
+  const down = press.y + 25 - at.top, up = at.bottom + 25 - press.y;
+  const by = box.bottom + down <= innerHeight - 8 ? down : box.top - up >= 8 ? -up : 0;
+  if (by) dialog.style.setProperty('--tr-shift', Math.round(by) + 'px');
+}
+// The browser reports a close a moment later: when a dialog was opened again by then, the report is not about it.
 dialog.addEventListener('close', () => {
+  if (dialog.open) return;
+  stir();
+  keepDrafts();
+  openForm = null;
   const was = opener;
   opener = null;
   if (!was) return;
   if (was.node.isConnected) was.node.setAttribute('aria-expanded', 'false');
   // Closed by a route change: the new page takes the focus as any navigation does.
   if (dialogGone) return;
-  // After the browser's own focus return: if the opener left the page (a Save drew the page anew), focus its counterpart.
+  // After the browser's own focus return: if the opener left the page (a Save drew the page anew), focus its counterpart, or
+  // the same action in the next row when the write took it away (Transfer).
   setTimeout(() => {
-    if (was.node.isConnected && !was.node.disabled) {was.node.focus({preventScroll: true}); return;}
+    if (was.node.isConnected && !was.node.disabled) {was.node.focus({preventScroll: true}); uncover(); return;}
     if (document.activeElement && document.activeElement !== document.body && root.contains(document.activeElement)) return;
-    if (!refocus(was.key)) main.focus({preventScroll: true});
+    if (!refocus(was.keys)) main.focus({preventScroll: true});
+    uncover();
   });
 });
 // A click outside the dialog, on its backdrop, closes it as its Cancel button does, at every width (a phone's whole
@@ -708,7 +1114,7 @@ document.addEventListener('keydown', e => {
   if (r.view === 'show' && r.d && main.querySelector('[data-checkout]')) {
     e.preventDefault();
     pendingFocus = '.tr-ticket[data-listing="' + cssEscape(r.d) + '"]';
-    go('show', r.a, r.b, r.c, '', r.e, r.f, r.g);
+    choose('row', 'show', r.a, r.b, r.c, '', r.e, r.f, r.g);
   }
 });
 const empty = (title, text, ...extra) => el('div', {class: 'tr-empty'}, el('h3', {}, title), el('p', {}, text), ...extra);
@@ -763,13 +1169,14 @@ function seatingPlan(venue, stats, selected, onPick) {
 
 // ---------- confirmations and forms ----------
 function confirmDialog({title, text, confirm, cancel = 'Cancel', danger = false}) {
+  keepDrafts(); openForm = null;
   return new Promise(resolve => {
     dialog.replaceChildren(el('form', {method: 'dialog'}, el('h2', {}, title), ...[].concat(text).map(t => el('p', {}, t)),
       el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, cancel),
         el('button', {type: 'submit', value: 'ok', class: danger ? 'tr-primary' : 'primary', 'data-action': 'dialog-confirm'}, confirm))));
     // A confirmation closed by a route change answers nothing: its page is gone, so neither the action nor its "kept"
     // message runs.
-    dialog.onclose = () => {if (!dialogGone) resolve(dialog.returnValue === 'ok' && location.hash === dialogHash);};
+    dialog.onclose = () => {if (!dialogGone && !dialog.open) resolve(dialog.returnValue === 'ok' && location.hash === dialogHash);};
     dialog.returnValue = '';
     showDialog();
   });
@@ -778,27 +1185,38 @@ function confirmDialog({title, text, confirm, cancel = 'Cancel', danger = false}
 // The browser's own checks are off (novalidate): an empty required field gets the form's own message, in the dialog,
 // from requiredProblem() (below) or the form's submit. `refused`: the words keepAfterStale() uses for this form's button
 // ("nothing was saved", "save again") and for a choice no longer offered ("can no longer be chosen").
-function formDialog({title, intro, build, submitLabel, submit, refused = ['saved', 'save', 'chosen']}) {
+function formDialog({key, title, intro, build, submitLabel, submit, refused = ['saved', 'save', 'chosen']}) {
   const error = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
   const extra = el('div', {class: 'tr-dialog-extra'});
   const form = el('form', {novalidate: '', 'data-form-dialog': '', onsubmit: async e => {
     e.preventDefault();
     dropRefusal(); error.textContent = ''; extra.replaceChildren();
     if (location.hash !== dialogHash) {dialogGone = true; dialog.close(); return;}
-    const missing = requiredProblem(form);
+    const missing = badInput(form) || requiredProblem(form);
     if (missing) {error.textContent = missing.message; missing.field.focus(); showFormError(form); return;}
     const typed = dialogFields(form);
+    if (openForm?.form === form && openForm.behind) {await saveSince(key, from, typed, refused); return;}
     const ok = await submit(form, {error, extra});
-    if (ok && dialog.open) dialog.close();
-    else if (!ok && staleForm === form) {staleForm = null; keepAfterStale(from, typed, refused);}
-    else if (!ok) showFormError(form);
+    if (ok) {sent(key); if (dialog.open && openForm?.form === form) dialog.close();}
+    else if (staleForm === form) {staleForm = null; drafts.delete(key); keepAfterStale(from, typed, refused, tries.get(key)); tries.delete(key);}
+    else showFormError(form);
   }}, el('h2', {}, title), intro ? el('p', {class: 'tr-sub'}, intro) : '', build(), error, extra,
   // Cancel (and a click outside, which presses it) while the dialog's write is pending only closes the dialog: the write
   // goes on under "Saving…" and says what it did, so "Nothing was changed." would not be true.
-  el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'dialog-cancel', onclick: () => {dialog.close(); if (!busy) say('Nothing was changed.');}}, 'Cancel'),
+  el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'dialog-cancel', onclick: () => {
+    const typed = isTyped(dialogFields(form));
+    dialog.close();
+    if (!busy && [...pending.values()].some(p => p.form === key)) fail(Object.assign(Error(MESSAGES.unsure_closed), {code: 'connection_lost'}));
+    else if (!busy) say('Nothing was changed.' + (typed ? ' What you typed is still here when you open this again.' : ''));
+  }}, 'Cancel'),
     el('button', {type: 'submit', class: 'tr-primary', 'data-action': 'dialog-submit'}, submitLabel)));
+  keepDrafts();
   dialog.replaceChildren(form);
   dialog.onclose = null;
+  openForm = {key, form};
+  formRun.set(form, keptRun);
+  const draft = drafts.get(key);
+  if (draft) form.querySelector('.form-actions').before(draftNote(form, draft, refused[2], key));
   showDialog();
   // The button that opened it, found again on the page drawn anew after a refused save.
   const from = opener?.key ?? null;
@@ -806,6 +1224,7 @@ function formDialog({title, intro, build, submitLabel, submit, refused = ['saved
 }
 // A dialog taller than the screen scrolls: its message, above the buttons at its end, is brought into view with them.
 function showFormError(form) {
+  stir();
   if (!form.isConnected || !form.querySelector('[data-form-error]').textContent) return;
   for (const part of ['.form-actions', '[data-form-error]']) form.querySelector(part).scrollIntoView({block: 'nearest'});
 }
@@ -815,44 +1234,129 @@ function showFormError(form) {
 // gets back what the person typed; a field changed elsewhere shows its new value, and the dialog names it. A choice the
 // person made that is no longer offered (a seat listed meanwhile) is named too.
 let staleForm = null;
+// The form's earlier try, applied although its answer was lost: a field that now shows what that try saved was not
+// changed elsewhere, so it gets back what the person has typed since, and nobody else is named for the change.
+const tries = new Map(); // by form: {values, said}
+// A form holds newer values than its earlier try, which was applied.
+const changedSince = () => [...drafts.keys()].some(key => tries.has(key));
 const CHOICE = new Set(['checkbox', 'radio']);
+// A field's own label, without its "(optional)" or "(required)".
+function labelOf(n) {
+  const box = n.closest('fieldset.tr-field, label.tr-field')?.querySelector(':scope > span');
+  return box ? [...box.childNodes].filter(c => c.nodeType === Node.TEXT_NODE).map(c => c.textContent).join('').replace(/\s*\(optional\)/, '').trim() : '';
+}
+// A date with a part missing, or a number that is none: the browser gives such a field an empty value, as if nothing had
+// been typed, and says so only in validity.badInput. The form names the field and saves nothing.
+const partProblem = (n, label = labelOf(n) || {from: 'From', to: 'To'}[n.name]) => !n.validity.badInput ? null : 'Check “' + label + '”: '
+  + (n.type === 'number' ? 'this is not a number. Correct it, or clear it.' : 'part of the ' + (n.type === 'date' ? 'date' : 'date or time') + ' is missing. Complete it, or clear it.');
+function badInput(form) {
+  for (const n of form.querySelectorAll('input[name]')) if (!n.disabled && n.validity.badInput) return {field: n, message: partProblem(n)};
+  return null;
+}
 // The named fields of a dialog: what each holds now, what it was built with (the record's saved value), its label, and
 // the words of the choice made (a checkbox's or radio's own, a select's option).
 function dialogFields(form) {
   return [...form.querySelectorAll('input[name], select[name], textarea[name]')].map(n => {
-    const box = n.closest('fieldset.tr-field, label.tr-field')?.querySelector(':scope > span');
-    const words = box ? [...box.childNodes].filter(c => c.nodeType === Node.TEXT_NODE).map(c => c.textContent).join('').trim() : '';
+    const words = labelOf(n);
     const base = CHOICE.has(n.type) ? n.defaultChecked : n.tagName === 'SELECT' ? ([...n.options].find(o => o.defaultSelected) || n.options[0])?.value : n.defaultValue;
-    return {node: n, name: n.name, type: n.type, value: n.value, checked: n.checked, base, label: words || {pricing: 'Pricing'}[n.name] || n.name,
+    return {node: n, name: n.name, type: n.type, value: n.value, checked: n.checked, base, part: n.validity.badInput, label: words || {pricing: 'Pricing', split: 'Split', delivery: 'Delivery'}[n.name] || n.name,
       choice: (CHOICE.has(n.type) ? n.closest('label') : n.selectedOptions?.[0])?.textContent.trim() || ''};
   });
 }
-function keepAfterStale(key, typed, [done, again, offered]) {
+// Opens the form again from its button, with what was typed; returns it and what could not be kept.
+function openAnew(key, typed, offered, first) {
   const button = key && root.querySelector(key);
-  if (!button || button.disabled) return;
+  if (!button || button.disabled) return null;
   // Focused first, as a person's click does: showDialog() takes the focused control as the dialog's opener, which the
   // next refusal finds again and which gets aria-expanded and, after Cancel, the focus.
   button.focus({preventScroll: true});
   button.click();
   const form = dialog.open && dialog.querySelector('form[data-form-dialog]');
-  if (!form) return;
+  return form ? {form, except: putBack(form, typed, offered, JSON.parse(first?.values || '[]'))} : null;
+}
+let staleOwn = ''; // the words for a refusal that an earlier write of the person's own caused (deliver); '' for any other
+const keptWords = (first, except, done, again) => (staleOwn ? staleOwn.replace(/\.$/, '') : first ? first.said + ' That was your earlier try; what you changed since was not ' + done : 'Something changed elsewhere, so nothing was ' + done) + '. What you entered is kept'
+  + (except.length ? ', except ' + except.join(', and ') : '') + '. Check it, then ' + again + ' again.';
+function keepAfterStale(key, typed, [done, again, offered], first) {
+  const now = openAnew(key, typed, offered, first);
+  if (!now) return;
+  now.form.querySelector('[data-form-error]').textContent = keptWords(first, now.except, done, again);
+  showFormError(now.form);
+}
+// The form's earlier try was applied and said while the dialog stayed open with newer values: the next save builds the
+// form anew from the record as that try left it, puts those values in, and sends them.
+async function saveSince(key, from, typed, [done, again, offered]) {
+  const first = tries.get(key);
+  sayState('saving', 'Saving…');
+  dialog.close();
+  const drawn = await refresh({keepStatus: true}), kept = drafts.get(key);
+  drafts.delete(key);
+  const now = drawn === true && openAnew(from, typed, offered, first);
+  tries.delete(key);
+  if (!now) {if (kept) drafts.set(key, kept); if (drawn === true) fail(Object.assign(Error(MESSAGES.stale_version), {code: 'stale_version'})); return;}
+  if (!now.except.length) {now.form.requestSubmit(); return;}
+  const words = keptWords(first, now.except, done, again);
+  now.form.querySelector('[data-form-error]').textContent = words;
+  showFormError(now.form); fail(Object.assign(Error(words), {code: 'stale_version'}));
+}
+// Puts what was typed back into a form built anew; returns what could not be: a choice no longer offered, a field whose
+// saved value has changed meanwhile, a date that had a part missing.
+function putBack(form, typed, offered, first = []) {
   const changed = new Set(), fields = dialogFields(form);
   const isSame = (t, now) => t.name === now.name && (!CHOICE.has(t.type) || t.value === now.value);
   const lost = typed.filter(t => CHOICE.has(t.type) && t.checked && !fields.some(now => isSame(t, now)));
   for (const now of fields) {
     const was = typed.find(t => isSame(t, now));
     if (!was) continue;
-    if (was.base !== now.base) {changed.add(now.label); continue;}
+    const mine = first.some(([name, value, checked]) => name === now.name && (CHOICE.has(now.type) ? value === now.value && checked === now.base : value === now.base || value !== '' && Number(value) === Number(now.base)));
+    if (was.base !== now.base && !mine) {changed.add(now.label); continue;}
+    // Nothing of a half-filled field can be put back (its value reads as empty): it shows the saved value again.
+    if (was.part) continue;
     if (CHOICE.has(now.type)) {now.node.checked = was.checked; continue;}
     if (now.node.tagName === 'SELECT' && ![...now.node.options].some(o => o.value === was.value)) {lost.push(was); continue;}
     now.node.value = was.value; now.node.dispatchEvent(new Event('input', {bubbles: true}));
   }
-  const seats = lost.filter(t => t.name === 'seat').map(t => t.value);
-  const gone = [seats.length ? seatsText(seats) : '', ...lost.filter(t => t.name !== 'seat').map(t => CHOICE.has(t.type) ? t.choice : t.label + ' ' + t.choice)].filter(Boolean).join('; ');
-  const except = [gone ? gone + ', which can no longer be ' + offered : '', changed.size ? 'what was changed elsewhere and now shows as saved: ' + [...changed].join(', ') : ''].filter(Boolean);
-  form.querySelector('[data-form-error]').textContent = 'Something changed elsewhere, so nothing was ' + done + '. What you entered is kept'
-    + (except.length ? ', except ' + except.join(', and ') : '') + '. Check it, then ' + again + ' again.';
-  showFormError(form);
+  const isSeat = t => ['seat', 'ticket'].includes(t.name), seats = lost.filter(isSeat).map(t => t.value);
+  const gone = [seats.length ? seatsText(seats) : '', ...lost.filter(t => !isSeat(t)).map(t => CHOICE.has(t.type) ? t.choice : t.label + ' ' + t.choice)].filter(Boolean).join('; ');
+  const half = typed.filter(t => t.part), parts = half.map(t => '“' + t.label + '”');
+  return [gone ? gone + ', which can no longer be ' + offered : '', changed.size ? 'what was changed elsewhere and now shows as saved: ' + [...changed].join(', ') : '',
+    parts.length ? parts.join(' and ') + ', which was not complete' + (half.some(t => t.base) ? ' and shows the saved value again' : '') : ''].filter(Boolean);
+}
+// ---------- drafts ----------
+// What a person typed in a form and has not sent is kept, whatever closed the form (Cancel, Escape, a click outside, a
+// link, Back, a reload), and is there again when the same form is opened: the five form dialogs, by their record, and the
+// Sell form, by its event. The form then says so and offers to start over. It goes when the form is sent. A form nobody
+// changed keeps nothing. The checkout's maximum keeps itself in the same way (typedMax).
+const drafts = new Map();
+let openForm = null; // the form dialog on screen: {key, form}, `sent` once its write is done
+const isTyped = fields => fields.some(f => f.part || (CHOICE.has(f.type) ? f.checked !== f.base : f.value !== f.base));
+function keepDraft(key, form) {
+  const fields = dialogFields(form).map(({node, ...f}) => f);
+  if (formRun.get(form) !== keptRun) return;
+  if (isTyped(fields)) drafts.set(key, fields); else drafts.delete(key);
+}
+function keepDrafts() {
+  if (openForm && !openForm.sent) keepDraft(openForm.key, openForm.form);
+  const sell = main.querySelector('form[data-keep][data-dirty]');
+  if (sell) keepDraft(sell.dataset.keep, sell);
+}
+function sent(key) {
+  drafts.delete(key); tries.delete(key);
+  if (openForm?.key === key) openForm.sent = true;
+}
+// Fills a form from its draft; returns the line that says so, with "Start over".
+function draftNote(form, draft, offered, key) {
+  // A saved value that the page itself sent, in a try that was applied or in one still open, is no change made elsewhere.
+  const open = [...pending.values()].find(p => p.form === key), own = [tries.get(key), open].flatMap(p => JSON.parse(p?.values || '[]'));
+  const except = putBack(form, draft, offered, own);
+  const note = el('p', {class: 'tr-sub', role: 'status', 'data-draft': ''}, 'What you typed before is still here' + (except.length ? ', except ' + except.join(', and ') : '') + (open ? open.values === heldValues(draft) ? '. It is not known yet whether it went through. ' : '. It is not sent yet, and it is not known yet whether your earlier try went through. ' : '. It is not sent yet. '),
+    el('button', {type: 'button', class: 'tr-link', 'data-action': 'start-over', onclick: () => {
+      form.reset(); delete form.dataset.dirty; note.remove();
+      form.querySelector('[data-form-error]').textContent = '';
+      for (const n of form.querySelectorAll('input, select, textarea')) n.dispatchEvent(new Event('input', {bubbles: true}));
+      form.querySelector('input, select, textarea')?.focus();
+    }}, 'Start over'));
+  return note;
 }
 // A field: its label, the input and a help line. A required field says so in its label ("(required)"), carries
 // aria-required, and names the message the form shows when it is left empty (data-required).
@@ -877,16 +1381,143 @@ const radios = (name, options, checked) => el('div', {class: 'tr-options', role:
   el('label', {}, el('input', {type: 'radio', name, value, checked: value === checked ? 'checked' : false}), el('span', {}, label, help ? el('small', {}, help) : ''))));
 
 // ---------- writes ----------
-// expected_version is the version the current page was drawn from. A request ID is reused only after a lost response
-// or a busy Host (which may have timed out after Turnrow committed), so the retry is the same request and cannot apply
-// twice; any answered failure clears it.
+const UNSURE = error => ['connection_lost', 'busy'].includes(error.code) || /^http_5/.test(error.code || '');
+// The session ended before Turnrow saw the request: it says nothing about an earlier try of it.
+const SHUT_OUT = error => ['session_expired', 'access_link'].includes(error.code);
+const sendAs = p => call(p.tool, {...p.args, expected_version: p.version, request_id: p.id});
+const notKnown = (error, words) => Object.assign(Error(words || (error.code === 'busy' ? MESSAGES.busy_write : MESSAGES.lost_write)), {code: error.code});
+// Sends a request of unknown outcome again, unchanged, once the version has moved: its answer if it was applied, null if not.
+async function settle(p) {
+  try {return await sendAs(p);}
+  catch (error) {
+    if (!UNSURE(error) && !SHUT_OUT(error)) pending.delete(p.key);
+    if (error.code === 'stale_version') return null;
+    throw error;
+  }
+}
+const versionNow = async () => (await call(T.account, {})).version;
+const NOT_APPLIED = ' Your earlier try did not go through.', NOTHING_MORE = ' That was your earlier try; nothing more was sent.';
+// Settles an earlier write to the same record, with other values, before a new one is sent. When it was applied, its
+// result is said and the new one is not sent: a purchase is shown in Purchases; for a form, the page is read again and
+// the form keeps what was typed, to be checked and sent again. Returns null when it was not applied.
+async function settleEarlier(p) {
+  let result;
+  try {result = await settle(p);} catch (error) {
+    if (UNSURE(error)) throw notKnown(error, MESSAGES.earlier_unknown);
+    if (SHUT_OUT(error)) throw error;
+    return null;
+  }
+  if (!result) return null;
+  pending.delete(p.key);
+  if (p.tool === T.buy) return {result, request: p, note: NOTHING_MORE};
+  throw Object.assign(Error(MESSAGES.stale_version), {code: 'stale_version', first: {said: wordsOf(p, result)[0], values: p.values}});
+}
+// Sends a write; returns the answer with the request it answers, and what to add about an earlier try.
+async function deliver(fresh) {
+  const earlier = [...pending.values()].filter(p => p.key !== fresh.key && p.target === fresh.target);
+  let note = '', current = null;
+  // Read now, not taken from the page: the page may still show the state from before the lost request.
+  if (earlier.length || pending.has(fresh.key)) try {current = await versionNow();} catch (error) {throw UNSURE(error) ? notKnown(error, earlier.length ? MESSAGES.earlier_unknown : '') : error;}
+  for (const p of earlier) {
+    // At the same version the earlier one may still be on its way. Turnrow applies only one write to a version, so the
+    // answer to the new one tells about both: applied, and the earlier one never can be; stale, and it is settled then.
+    if (sameVersion(p.version, current)) continue;
+    const found = await settleEarlier(p);
+    if (found) return found;
+    note = NOT_APPLIED;
+  }
+  const again = pending.get(fresh.key);
+  if (again && !sameVersion(again.version, current)) {
+    const result = await settle(again);
+    pending.delete(again.key);
+    if (result) return {result, request: fresh, note};
+  }
+  const open = pending.get(fresh.key), p = open ? {...fresh, id: open.id, version: open.version} : fresh;
+  p.sending = true; pending.set(p.key, p); remember(p);
+  const answer = result => {
+    pending.delete(p.key);
+    for (const other of [...pending.values()]) if (sameVersion(other.version, p.version)) {pending.delete(other.key); note = NOT_APPLIED;}
+    return {result, request: fresh, note};
+  };
+  const overtaken = async () => {
+    for (const other of earlier) if (pending.has(other.key)) {const found = await settleEarlier(other); if (found) return found;}
+    return null;
+  };
+  // Refused as stale while an earlier write to another record is open: that one may be what changed, so it is settled
+  // before the refusal is put down to anyone else.
+  const refusedStale = async () => {
+    const error = Object.assign(Error(MESSAGES.stale_version), {code: 'stale_version'}), done = [];
+    for (const other of [...pending.values()]) if (other !== p && !other.sending) try {
+      const result = await settle(other);
+      if (!result) continue;
+      const [words] = wordsOf(other, result);
+      applied(other, words); pending.delete(other.key); done.push(words);
+    } catch (e) {if (SHUT_OUT(e)) throw e; if (UNSURE(e)) error.own = MESSAGES.maybe_first;}
+    if (done.length) error.own = done.join(' ') + MESSAGES.first_won;
+    return error;
+  };
+  try {return answer(await sendAs(p));} catch (error) {
+    if (!UNSURE(error)) {
+      if (!open || !SHUT_OUT(error)) pending.delete(p.key);
+      const found = error.code === 'stale_version' && await overtaken();
+      if (found) return found;
+      throw error.code === 'stale_version' ? await refusedStale() : error;
+    }
+    let now = null;
+    try {now = await versionNow();} catch {/* not known yet */}
+    if (!now || sameVersion(now, p.version)) throw error;
+    const result = await settle(p);
+    if (result) return answer(result);
+    const found = await overtaken();
+    if (found) return found;
+    throw await refusedStale();
+  } finally {p.sending = false;}
+}
+// The words of a write that was applied, and the page it leads to, if any.
+const DONE = {
+  [T.create]: out => ['Listed ' + seatsText(out.listing.seat_ids) + ' at ' + money(out.listing.price_in_effect_cents) + ' each.', 'listings'],
+  [T.update]: () => ['Listing updated.'],
+  [T.delist]: () => ['Listing taken down; the seats are back in your wallet.'],
+  [T.deliver]: () => ['Tickets transferred.'],
+  [T.cancelSale]: () => ['Sale cancelled. The penalty is charged and the tickets are back in your wallet.'],
+  [T.buy]: (out, a) => ['Bought ' + plural(a.quantity, 'ticket') + ' for ' + money(out.purchase.total_cents) + '. Delivery is due by ' + when(out.purchase.deliver_by) + '.', 'purchases'],
+  [T.refund]: out => ['Refunded ' + money(out.refund_cents) + ' to ' + account.card_label + '.'
+    + (out.taken_down_listing_ids?.length ? ' The tickets are void, so ' + (out.taken_down_listing_ids.length === 1 ? 'your listing of them is' : 'your listings of them are') + ' taken down.' : '')],
+  [T.file]: () => ['Claim sent. The guarantee team decides it and Turnrow tells you in Notices.'],
+  [T.withdraw]: () => ['Claim withdrawn.'],
+  [T.alert]: () => ['Price alert saved.'],
+  [T.editAlert]: () => ['Price alert updated.'],
+  [T.deleteAlert]: () => ['Price alert deleted.'],
+};
+const wordsOf = (p, result) => DONE[p.tool](result, p.args);
+const sellForm = key => {const f = main.querySelector('form[data-keep]'); return f?.dataset.keep === key ? f : null;};
+const heldValues = fields => JSON.stringify(fields.map(f => [f.name, f.value, f.checked, f.part]));
+// A write was applied: what was typed for it goes, unless the person has typed something else since (returns false).
+function applied(p, said) {
+  if (p.tool === T.buy) typedMax.delete(p.args.listing_id + '|' + p.args.quantity);
+  if (!p.form) return true;
+  const form = dialog.open && openForm?.key === p.form ? openForm.form : sellForm(p.form), fields = form ? dialogFields(form) : drafts.get(p.form);
+  if (fields && heldValues(fields) !== p.values) {tries.set(p.form, {values: p.values, said}); return false;}
+  sent(p.form);
+  delete sellForm(p.form)?.dataset.dirty;
+  return true;
+}
+// expected_version is the version the current page was drawn from. When the answer to a write is lost (the connection
+// dropped, or the Host was too busy to say), Turnrow may have applied it. The page keeps the request as it was sent, with
+// its request ID and version (pending). Turnrow answers the same request again with its first answer and applies nothing;
+// one it never got is refused as stale once anything has changed. So the page reads the version: if it has not moved,
+// the request may still be on its way, so the page says that it is not known yet and the person may try again; if it
+// has, sending the same request once more tells for certain (deliver()). A later try with the same values, however late, is settled first in the same way, and so is a write to the
+// same record with other values, which is not sent when the first was applied; the background check settles what is still
+// open (settleLost(), below).
 // A write refused as stale closes a dialog built from the old record and reads the page again, so a record deleted
 // elsewhere disappears (its page becomes Not found). The status line keeps the refusal and says only what that read
 // really did: the page drawn anew ("now shows the current state"), Not found, or kept as drawn after a refused read.
 // A write that leads to another page (`next`: a listing to My listings, a purchase to Purchases) goes there at once when
 // the person is still where they made it, and that page says the words after its redraw; the page stays busy until then.
 // When they went elsewhere meanwhile, the page they are on is read again and says the words.
-async function write(tool, args, {done, quiet = false, next} = {}) {
+async function write(tool, args) {
+  if (ended) await never();
   // A second write while one is pending is never sent, and never taken for done: the caller shows why (a dialog keeps
   // it open with this line).
   if (busy) throw Object.assign(Error(MESSAGES.write_pending), {code: 'write_pending'});
@@ -897,37 +1528,42 @@ async function write(tool, args, {done, quiet = false, next} = {}) {
   const held = dialog.open ? [...dialog.querySelectorAll('input, select, textarea, button')].filter(n => !n.disabled && n.dataset.action !== 'dialog-cancel') : [];
   const focused = held.includes(document.activeElement) ? document.activeElement : null;
   for (const n of held) n.disabled = true;
-  const signature = tool + JSON.stringify(args) + JSON.stringify(pageVersion);
-  if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; pendingFocus = focusKey(document.activeElement) || opener?.key || null; loading(true);
+  const sell = tool === T.create && main.querySelector('form[data-keep]');
+  const form = openForm && dialog.open ? openForm : sell ? {key: sell.dataset.keep, form: sell} : null;
+  const fresh = {key: tool + JSON.stringify(args), target: tool + (args.id || args.listing_id || args.purchase_id || args.show_id || ''), tool, args, id: 'web-' + crypto.randomUUID(),
+    version: pageVersion, from, form: form?.key, values: form && valuesOf(form.form)};
+  const back = pendingFocus = withNext(focusKey(document.activeElement) || opener?.key);
+  busy = true; loading(true);
   sayState('saving', 'Saving…');
   try {
-    const result = await call(tool, {...args, expected_version: pageVersion, request_id: pending.get(signature)});
-    pending.delete(signature);
-    // The words may name what Turnrow answered (a refund's amount): `done` is then a function of the answer.
-    let words = typeof done === 'function' ? done(result) : done, to = null;
-    if (next) [words, ...to] = next(result);
-    if (to && location.hash === from) {flash = words; go(...to); return result;}
+    const {result, request: answered, note = ''} = await deliver(fresh);
+    const [done, ...to] = wordsOf(answered, result), words = done + note;
+    applied(answered, done);
+    if (to.length && location.hash === from) {flash = words; go(...to); return result;}
     // The page is read again under "Saving…". If that read is refused, the page stays as drawn (refresh(), STANDARD 2d)
     // and the status line says both: what was done, and that the page shows what was read before. If the page's own
     // record is gone by then, the page is Not found and the status line says that too.
     const drawn = await refresh({keepStatus: true});
-    if (!quiet || to) settleWrite(() => {
+    settleWrite(() => {
       if (drawn === false) {fail(Object.assign(Error(words + ' ' + status.textContent), {code: status.dataset.code || 'error'})); status.dataset.kept = 'true';}
       else if (drawn === 'gone') sayState('gone', words + ' ' + MESSAGES.gone, 'not_found');
       else say(words);
     });
     return result;
   } catch (error) {
-    if (!['connection_lost', 'busy'].includes(error.code)) pending.delete(signature);
     if (error.code === 'stale_version') {
+      staleOwn = error.own || '';
       const refusedForm = dialog.open ? dialog.querySelector('form[data-form-dialog]') : null;
       if (dialog.open) dialog.close();
       let drawn;
       try {drawn = await refresh({keepStatus: true});} catch {/* the page shows what failed */}
       // A form dialog opens again from the page as now read, with what was typed (formDialog, keepAfterStale).
       if (drawn === true && refusedForm) staleForm = refusedForm;
-      error.message = drawn === true ? MESSAGES.stale_version : drawn === 'gone' ? MESSAGES.stale_gone
+      if (error.first && fresh.form) tries.set(fresh.form, error.first);
+      error.first ||= tries.get(fresh.form);
+      if (error.first) error.message = error.first.said + (drawn === true ? ' That was your earlier try. What you changed since is not sent yet: check it, then try again.' : drawn === 'gone' ? NOTHING_MORE + ' ' + MESSAGES.gone : NOTHING_MORE);
+      else if (error.own) error.message = error.own + (drawn === 'gone' ? ' ' + MESSAGES.gone : drawn === false ? ' ' + status.textContent : drawn === true && error.own !== MESSAGES.maybe_first ? ' Check the page, then try again.' : '');
+      else error.message = drawn === true ? MESSAGES.stale_version : drawn === 'gone' ? MESSAGES.stale_gone
         : drawn === false ? MESSAGES.stale_kept + ' ' + status.textContent : MESSAGES.stale_unread;
       settleWrite(() => {fail(error); if (drawn === false) status.dataset.kept = 'true';});
       throw error;
@@ -944,18 +1580,129 @@ async function write(tool, args, {done, quiet = false, next} = {}) {
     // The write releases the page unless a page change is still drawing or on its way (`leaving`): that refresh
     // releases it.
     busy = false;
-    if (!sessionExpired && !(drawing && drawing === ticket) && !leaving) loading(false);
+    if (!sessionExpired && !(drawing && drawing === ticket) && !leaving) {
+      loading(false);
+      // The control that sent the write was off while the page was drawn anew: it has the focus again, if it is still there.
+      if (!dialog.open && back && [main, document.body].includes(document.activeElement)) {refocus(back); uncover();}
+    }
   }
 }
+const valuesOf = form => heldValues(dialogFields(form));
+// A request whose outcome is still unknown is settled as soon as a check sees that the version has moved: if it was
+// applied, the page says so in place of "Try again" (and goes where the write leads, when the person is still where they
+// made it). Returns true when it has said something. The request stays in `pending` until then, so a press meanwhile
+// is the same request too.
+async function settleLost(version, overtaken) {
+  for (const p of [...pending.values()]) {
+    if (p.sending || sameVersion(p.version, version)) continue;
+    let result;
+    try {result = await settle(p);} catch {continue;}
+    if (overtaken() || sessionExpired) return true;
+    const waiting = ['connection_lost', 'busy'].includes(status.dataset.code) || /^http_5/.test(status.dataset.code || '');
+    if (!result) {
+      if (waiting || status.dataset.state !== 'error') fail(Object.assign(Error(MESSAGES.lost_unsaved), {code: 'connection_lost'}));
+      continue;
+    }
+    // Turnrow applies one write to a version, so any other sent with the same one was not applied.
+    const others = [...pending.values()].filter(o => o !== p && sameVersion(o.version, p.version));
+    const settled = () => {for (const o of [p, ...others]) pending.delete(o.key);};
+    const [done, ...to] = wordsOf(p, result), words = done + (others.length ? ' Your other try did not go through.' : '');
+    const kept = !applied(p, done);
+    if (dialog.open) {
+      if (openForm?.key === p.form) {
+        if (kept) {
+          openForm.form.querySelector('[data-form-error]').textContent = words + ' What you changed here since is not saved yet.';
+          openForm.behind = true;
+          showFormError(openForm.form);
+        } else dialog.close();
+      }
+      if (dialog.open) {settled(); sayState('message', words + (kept && openForm?.key !== p.form ? MESSAGES.since_unsent : '')); status.dataset.stays = ''; return true;}
+    }
+    const typing = document.activeElement?.matches('input, textarea, select');
+    const here = kept && sellForm(p.form);
+    if (!here && to.length && location.hash === p.from && !typing) {flash = words; settled(); go(...to); return true;}
+    // The result is said after the page is drawn anew. A press, a page change or a write that ended this redraw comes
+    // first: the request stays open then, and the next check settles it again and says it.
+    if (!typing) {
+      let drawn = null;
+      try {drawn = await refresh({quiet: true});} catch {/* the next check reads the page again */}
+      if (drawn === undefined || busy) return true;
+    }
+    settled();
+    say(words + (here && sellForm(p.form) ? ' What you changed here since is not listed yet.' : kept && drafts.has(p.form) ? MESSAGES.since_unsent : ''));
+    if (typing) status.dataset.stays = '';
+    return true;
+  }
+  return false;
+}
+// After a reload the requests of unknown outcome come first, before the page can be used: one whose version has moved is
+// sent again, unchanged, and the page says what became of it; at the same version it may still be on its way, so the page
+// says that it is not known yet, and the background check settles it.
+async function settleRestored(r) {
+  const said = [], failed = [];
+  let unknown = false, now = null;
+  restored = false;
+  if (pending.size) try {now = await versionNow();} catch (error) {if (SHUT_OUT(error)) throw error; unknown = true;}
+  if (now) for (const p of [...pending.values()]) {
+    if (sameVersion(p.version, now)) {unknown = true; continue;}
+    try {
+      const result = await settle(p);
+      // The words name sections (a listing's seats), which this page may not have read yet.
+      if (result && p.tool === T.create && !sectionsRead) try {await loadSections(r);} catch {/* named by their codes */}
+      if (result) {const [words] = wordsOf(p, result); applied(p, words); pending.delete(p.key); said.push(words);} else failed.push(p);
+    } catch (error) {if (SHUT_OUT(error)) throw error; if (UNSURE(error)) unknown = true; else failed.push(p);}
+  }
+  const words = [...said, failed.length ? MESSAGES.lost_unsaved : '', unknown ? MESSAGES.lost_reload : '',
+    changedSince() ? said.length ? MESSAGES.since_unsent.trim() : MESSAGES.kept_reload : ''].filter(Boolean).join(' ');
+  if (words) flash = unknown || failed.length ? Object.assign(Error(words), {code: 'connection_lost'}) : words;
+}
 // The same, for a form in a dialog: a refusal is shown in the dialog as well, which stays open.
-async function writeFrom(tool, args, done, {error}) {
-  try {await write(tool, args, {done}); return true;} catch (e) {error.textContent = e.message; return false;}
+async function writeFrom(tool, args, {error}) {
+  try {await write(tool, args); return true;} catch (e) {error.textContent = e.message; return false;}
 }
 
 // ---------- views ----------
 const CATEGORIES = [['', 'All categories'], ['sports', 'Sports'], ['concert', 'Concerts'], ['theatre', 'Theatre']];
 // #/explore/<words>/<category>/<city>/<from>/<to>: the words, a category, a city and a first and last day (YYYY-MM-DD, in
 // the account's zone), all optional and all kept in the address so a reload, back or a direct link shows the same list.
+// Explore's filters are one form for as long as Explore is on screen: each redraw sets its values and leaves the field a
+// date is being typed in alone. A date typed with the keyboard has a value after every part (12/02 on the way to 12/20),
+// so it is used only when the person leaves the field or presses Enter; one picked from the calendar is used at once.
+let filterForm = null;
+function exploreFilters(now, set) {
+  if (!filterForm) {
+    const f = filterForm = {now, set, typing: null};
+    const use = n => {
+      const problem = partProblem(n);
+      f.typing = null;
+      f.error.remove(); f.error.textContent = problem || '';
+      if (problem) {f.node.append(f.error); return;}
+      if (n.value !== f.now[n.name]) f.set({[n.name]: n.value});
+    };
+    f.date = (name, label) => {
+      const n = el('input', {type: 'date', name, min: DAY_MIN, max: DAY_MAX, onpointerdown: () => {f.typing = null;}, onchange: () => {if (f.typing !== n) use(n);},
+        onblur: () => {if (f.typing === n) use(n);},
+        onkeydown: e => {if (e.key === 'Enter') {e.preventDefault(); use(n);} else if (!['Tab', 'Shift', 'Escape'].includes(e.key)) f.typing = n;}});
+      return el('label', {class: 'tr-field-date'}, label, n);
+    };
+    f.kind = el('select', {name: 'kind', onchange: e => f.set({kind: e.target.value})});
+    f.city = el('select', {name: 'city', onchange: e => f.set({city: e.target.value})});
+    f.from = f.date('from', 'From'); f.to = f.date('to', 'To');
+    f.clear = el('button', {type: 'button', 'data-action': 'clear-filters', onclick: () => {f.typing = null; f.set({kind: '', city: '', from: '', to: ''});}}, 'Clear filters');
+    f.error = el('p', {class: 'form-error', role: 'alert', 'data-filter-error': ''});
+    f.node = el('form', {class: 'tr-filters', 'aria-label': 'Filter events', onsubmit: e => e.preventDefault()},
+      el('label', {}, 'Category', f.kind), el('label', {}, 'City', f.city), f.from, f.to);
+  }
+  const f = filterForm;
+  f.now = now; f.set = set;
+  const options = (node, list, value) => node.replaceChildren(...list.map(([k, label]) => el('option', {value: k, selected: k === value ? 'selected' : false}, label)));
+  options(f.kind, CATEGORIES, now.kind);
+  options(f.city, [['', 'All cities'], ...(cities.includes(now.city) || !now.city ? cities : [...cities, now.city]).map(c => [c, c])], now.city);
+  for (const n of f.node.querySelectorAll('input')) if (f.typing !== n && !n.validity.badInput) {n.defaultValue = now[n.name]; n.value = now[n.name];}
+  if (now.filtered) f.to.after(f.clear); else f.clear.remove();
+  if (!badInput(f.node)) f.error.remove();
+  return f.node;
+}
 async function showExplore(r) {
   // Words of only spaces are no search: the page is Explore. Every value from the address is checked against
   // shows.search's schema first; one it would refuse is left out, and a note says so.
@@ -989,14 +1736,7 @@ async function showExplore(r) {
   setVersion(found);
   const upcoming = found.shows.filter(s => !s.ended && s.status !== 'cancelled'), past = found.shows.filter(s => s.ended || s.status === 'cancelled');
   const filtered = Boolean(kind || city || from || to);
-  const set = (o = {}) => go('explore', query, o.kind ?? kind, o.city ?? city, o.from ?? from, o.to ?? to);
-  const filters = el('form', {class: 'tr-filters', 'aria-label': 'Filter events', onsubmit: e => e.preventDefault()},
-    el('label', {}, 'Category', el('select', {name: 'kind', onchange: e => set({kind: e.target.value})}, ...CATEGORIES.map(([k, label]) => el('option', {value: k, selected: k === kind ? 'selected' : false}, label)))),
-    el('label', {}, 'City', el('select', {name: 'city', onchange: e => set({city: e.target.value})}, el('option', {value: ''}, 'All cities'),
-      ...(cities.includes(city) || !city ? cities : [...cities, city]).map(c => el('option', {value: c, selected: c === city ? 'selected' : false}, c)))),
-    el('label', {}, 'From', el('input', {type: 'date', name: 'from', min: DAY_MIN, max: DAY_MAX, value: from, onchange: e => set({from: e.target.value})})),
-    el('label', {}, 'To', el('input', {type: 'date', name: 'to', min: DAY_MIN, max: DAY_MAX, value: to, onchange: e => set({to: e.target.value})})),
-    filtered ? el('button', {type: 'button', 'data-action': 'clear-filters', onclick: () => set({kind: '', city: '', from: '', to: ''})}, 'Clear filters') : '');
+  const filters = exploreFilters({kind, city, from, to, filtered}, (o = {}) => choose('keep', 'explore', query, o.kind ?? kind, o.city ?? city, o.from ?? from, o.to ?? to));
   const card = s => link(['show', s.show_id], {class: 'tr-showcard', 'data-show': s.show_id}, showPhoto(s.title, 'tr-thumb card'),
     el('span', {}, el('strong', {}, s.title), el('small', {}, s.starts_at ? dayOf(s.starts_at) + ' · ' + hourOf(s.starts_at) : 'Date to be announced'),
       el('small', {}, s.venue_name + ' · ' + s.city), el('span', {class: 'tr-row'}, statusBadge(s),
@@ -1056,6 +1796,21 @@ function changeBanner(show) {
   return '';
 }
 
+// Why a listing can no longer be bought for so many tickets, as one line; '' when it can.
+const unavailable = (l, quantity) => l.status === 'removed' ? MESSAGES.listing_gone : l.status === 'sold_out' ? 'That listing is no longer available: it sold out.'
+  : l.status === 'closed' ? 'That listing is no longer available: resale for this event has closed.' : l.status !== 'active' ? MESSAGES.listing_gone
+  : !l.for_quantity ? 'That listing is no longer available for ' + plural(quantity, 'ticket') + '.' : '';
+// The listing an address names is not among the tickets shown: it is read once, to say whether it is gone or only left
+// out by a choice on the page.
+async function whyGone(id, showId, quantity) {
+  try {
+    const {listing: l} = await call(T.listing, {listing_id: id, quantity});
+    return l.show_id !== showId ? MESSAGES.listing_gone : unavailable(l, quantity) || 'That listing does not fit the choices below: change the price limit or “Seats together” to see it.';
+  } catch (error) {
+    if (['busy', 'connection_lost', 'session_expired', 'access_link'].includes(error.code)) throw error;
+    return MESSAGES.listing_gone;
+  }
+}
 async function showEvent(r) {
   // #/show/<show>/<quantity>/<section>/<chosen listing>/<"together">/<max all-in per ticket, cents>/<"delivery" sort>
   // Only the event is the page's own read: a choice from the address that listings.search would refuse is left out
@@ -1101,9 +1856,10 @@ async function showEvent(r) {
   const stats = new Map();
   for (const l of all.listings) {const st = stats.get(l.section_id) || {min: Infinity, n: 0}; st.min = Math.min(st.min, l.for_quantity.all_in_per_ticket_cents); st.n++; stats.set(l.section_id, st);}
   const chosen = market.listings.find(l => l.listing_id === picked) || all.listings.find(l => l.listing_id === picked) || null;
+  const gone = picked && !chosen ? await whyGone(picked, id, quantity) : '';
   // Tickets that can be listed: held, and not named in an open claim.
   const held = wallet.tickets.filter(k => k.status === 'held' && !k.open_claim_id), mine = wallet.tickets;
-  const view = (o = {}) => go('show', id, String(o.quantity ?? quantity), o.section ?? section, o.picked ?? '', (o.together ?? together) ? 'together' : '',
+  const view = (o = {}) => choose(o.picked ? 'order' : 'keep', 'show', id, String(o.quantity ?? quantity), o.section ?? section, o.picked ?? '', (o.together ?? together) ? 'together' : '',
     (o.max ?? max) ? String(o.max ?? max) : '', (o.soonest ?? soonest) ? 'delivery' : '');
   const pick = next => view({section: next});
   // StubHub's top row: the event's thumbnail, its title, time and venue, and the actions, all in one row above the map.
@@ -1137,13 +1893,14 @@ async function showEvent(r) {
   const adjacent = el('label', {}, el('input', {type: 'checkbox', name: 'together', checked: together ? 'checked' : false, onchange: e => view({together: e.target.checked})}), 'Seats together');
   const order = el('select', {name: 'sort', 'aria-label': 'Sort tickets', onchange: e => view({soonest: e.target.value === 'delivery'})},
     el('option', {value: 'price', selected: soonest ? false : 'selected'}, 'Lowest price'), el('option', {value: 'delivery', selected: soonest ? 'selected' : false}, 'Soonest delivery'));
-  const list = el('section', {'aria-label': 'Tickets'}, chosen ? checkout(show, venue.venue, chosen, quantity) : '',
+  const goneLine = gone ? el('div', {class: 'tr-banner', role: 'status', 'data-listing-gone': ''}, gone) : '';
+  const list = el('section', {'aria-label': 'Tickets'}, chosen ? checkout(show, venue.venue, chosen, quantity) : r.goneInList ? goneLine : '',
     el('div', {class: 'tr-listhead'}, qty, priceCap, adjacent, order, section ? el('button', {type: 'button', 'data-action': 'all-sections', onclick: () => pick('')}, 'Show all sections') : ''),
     all.total > all.listings.length ? el('div', {class: 'tr-banner', 'data-banner': 'partial'}, 'Showing ' + all.listings.length.toLocaleString('en-US') + ' of ' + all.total.toLocaleString('en-US')
       + ' listings for ' + plural(quantity, 'ticket') + ': the section prices and counts cover only these. Choose a price limit or a different quantity to see the rest.') : '',
     section && market.total > market.listings.length ? el('div', {class: 'tr-banner', 'data-banner': 'partial-section'}, 'Showing ' + market.listings.length.toLocaleString('en-US') + ' of '
       + market.total.toLocaleString('en-US') + ' listings in ' + sectionName(section) + ' for ' + plural(quantity, 'ticket') + '. Choose a price limit or a different quantity to see the rest.') : '',
-    el('h3', {class: 'tr-count'}, plural(listings.length, 'listing') + ' for ' + plural(quantity, 'ticket') + (section ? ' in ' + sectionName(section) : '') + (soonest ? ', soonest delivery first' : ', cheapest first')),
+    el('h3', {class: 'tr-count', tabindex: '-1'}, plural(listings.length, 'listing') + ' for ' + plural(quantity, 'ticket') + (section ? ' in ' + sectionName(section) : '') + (soonest ? ', soonest delivery first' : ', cheapest first')),
     ...(listings.length ? pageOf(listings, l => ticketCard(l, show.venue.venue_id, l.listing_id === picked, () => view({picked: l.listing_id})), picked)
       : [empty(section && all.listings.length ? 'Nothing in ' + sectionName(section) : 'No tickets for ' + plural(quantity, 'ticket') + (max ? ' up to ' + money(max) + ' each' : ''), show.listing_open === false && show.status !== 'postponed'
         ? 'Resale for this event is closed.' : (max ? 'Raise the price limit, or try another quantity or section, or set a price alert.' : 'Try another quantity or section, or set a price alert.'))]));
@@ -1159,7 +1916,7 @@ async function showEvent(r) {
   const yours = mine.length ? el('section', {class: 'tr-card', 'aria-label': 'Your tickets'}, el('h3', {}, 'Your tickets for this event'),
     el('p', {class: 'tr-sub'}, seatsText(mine.map(k => k.seat_id)) + ' · ' + [...new Set(mine.map(k => ticketWord(k, show)))].join(', ')),
     link(['wallet'], {}, 'Open My tickets')) : '';
-  paint(r, changeBanner(show), header, filterNote(notes),
+  paint(r, r.goneInList ? '' : goneLine, changeBanner(show), header, filterNote(notes),
     el('div', {class: 'tr-layout'}, el('div', {class: 'tr-mapcol'}, mapCard, venuePanel, yours), list),
     el('div', {class: 'tr-details'}, rules, seating));
 }
@@ -1168,7 +1925,7 @@ async function showEvent(r) {
 function pageOf(list, render, picked) {
   const SIZE = 12, at = moreShown ? list.length : Math.max(SIZE, list.findIndex(l => l.listing_id === picked) + 1), more = list.slice(at);
   const holder = el('div', {class: 'tr-more'});
-  if (more.length) holder.append(el('button', {type: 'button', 'data-action': 'more', onclick: () => {moreShown = true; const shown = more.map(render); holder.replaceWith(...shown); shown[0]?.focus();}}, 'Show ' + plural(more.length, 'more listing')));
+  if (more.length) holder.append(el('button', {type: 'button', 'data-action': 'more', onclick: () => {moreShown = true; stir(); const shown = more.map(render); holder.replaceWith(...shown); shown[0]?.focus();}}, 'Show ' + plural(more.length, 'more listing')));
   return [...list.slice(0, at).map(render), holder];
 }
 function faceSummary(show) {
@@ -1197,13 +1954,14 @@ function ticketCard(l, venueId, pressed, onclick) {
       el('small', {}, DELIVERY[l.delivery_method] + ' · delivered by ' + when(q.deliver_by))),
     el('span', {class: 'tr-price'}, el('b', {}, money(q.all_in_per_ticket_cents)), el('small', {}, 'incl. fees')));
 }
-function quantityDialog(current, choose) {
+// The number already chosen has the focus, so a second Enter changes nothing.
+function quantityDialog(current, pick) {
   dialog.replaceChildren(el('form', {method: 'dialog', class: 'tr-qty-dialog'}, el('h2', {}, 'How many tickets?'),
     el('p', {class: 'tr-sub'}, 'Prices and seats below are for this many tickets.'),
-    el('div', {class: 'tr-qty-grid'}, ...[1, 2, 3, 4, 5, 6].map(n => el('button', {type: 'submit', value: String(n), 'data-quantity': String(n), 'aria-pressed': String(n === current)}, String(n)))),
+    el('div', {class: 'tr-qty-grid'}, ...[1, 2, 3, 4, 5, 6].map(n => el('button', {type: 'submit', value: String(n), 'data-quantity': String(n), 'aria-pressed': String(n === current), autofocus: n === current ? '' : false}, String(n)))),
     el('div', {class: 'form-actions'}, el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, 'Cancel'))));
   dialog.returnValue = '';
-  dialog.onclose = () => {const n = Number(dialog.returnValue); if (n) choose(n);};
+  dialog.onclose = () => {const n = Number(dialog.returnValue); if (n) pick(n);};
   showDialog();
 }
 function priceBreakdown(q) {
@@ -1229,9 +1987,9 @@ function checkoutPictures(show, venue, l) {
 // The maximum total the person typed, kept for its listing and quantity through redraws, with the total shown when they
 // typed it: also when a choice on the page (sort, price limit, section, seats together) closed the checkout and the same
 // listing is chosen again. Untouched, the field follows the current total.
-let typedMax = null;
+const typedMax = new Map();
 function checkout(show, venue, l, quantity) {
-  const q = l.for_quantity, key = l.listing_id + '|' + quantity, kept = typedMax?.key === key ? typedMax : null;
+  const q = l.for_quantity, key = l.listing_id + '|' + quantity, kept = typedMax.get(key);
   const max = amountIn('max_total', kept ? null : q.total_cents, {min: '0', 'data-self-kept': ''});
   if (kept) max.value = kept.value;
   // A maximum below the total is never sent: Buy says so instead, naming the total. One kept from before a redraw that
@@ -1241,29 +1999,28 @@ function checkout(show, venue, l, quantity) {
   const below = () => cents(max.value) !== null && cents(max.value) < q.total_cents;
   const belowText = () => 'The total is ' + (moved ? 'now ' : '') + money(q.total_cents) + ', above the maximum of ' + money(cents(max.value)) + ' you entered. Raise the maximum to buy these tickets.';
   const buyError = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
-  max.addEventListener('input', () => {typedMax = {key, value: max.value, total: q.total_cents}; moved = false; buyError.textContent = '';});
+  max.addEventListener('input', () => {if (max.validity.badInput) typedMax.delete(key); else typedMax.set(key, {value: max.value, total: q.total_cents}); moved = false; buyError.textContent = '';});
   // Leaving the field for Buy brings the message on screen with it: the message moves the button, which can lose the click.
   max.addEventListener('change', () => {
     if (!below()) return;
     ownMessage(buyError, belowText());
     setTimeout(() => {if (document.activeElement === buy) bringUp(max, buy, buyError);});
   });
+  // What stops Buy, in the page's own words; null when it can be sent.
+  const problem = () => partProblem(max) || (!String(max.value).trim() ? max.dataset.required : !(Number(max.value) >= 0) ? 'Enter the maximum total as an amount in euros, 0 or more.'
+    : cents(max.value) > CAP_CENTS ? 'Enter a maximum total of at most ' + money(CAP_CENTS) + '.' : below() ? belowText() : null);
+  // Said before a redraw, a message is said again by it while it still holds: it is no newer than a refusal on the status line.
+  const said = kept && main.querySelector('[data-checkout="' + cssEscape(l.listing_id) + '"] [data-form-error]')?.textContent;
   if (moved && below()) {
-    // Said again by a redraw, it is no newer than a refusal on the status line.
-    if (main.querySelector('[data-checkout] [data-form-error]')?.textContent === belowText()) buyError.textContent = belowText();
-    else ownMessage(buyError, belowText());
+    if (said === belowText()) buyError.textContent = said; else ownMessage(buyError, belowText());
   }
   const stop = words => {max.focus(); ownMessage(buyError, words, max, buy);};
   const buy = can(T.buy) ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'buy', onclick: async () => {
     dropRefusal(); buyError.textContent = '';
-    if (!String(max.value).trim()) {stop(max.dataset.required); return;}
-    if (!(Number(max.value) >= 0)) {stop('Enter the maximum total as an amount in euros, 0 or more.'); return;}
-    if (cents(max.value) > CAP_CENTS) {stop('Enter a maximum total of at most ' + money(CAP_CENTS) + '.'); return;}
-    if (below()) {stop(belowText()); return;}
+    const wrong = problem();
+    if (wrong) {stop(wrong); return;}
     try {
-      await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)},
-        {quiet: true, next: out => ['Bought ' + plural(quantity, 'ticket') + ' for ' + money(out.purchase.total_cents) + '. Delivery is due by ' + when(out.purchase.deliver_by) + '.', 'purchases']});
-      typedMax = null;
+      await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)});
     } catch (e) {
       if (e.code === 'price_above_max') {const m = /€[\d,]+\.\d\d/.exec(e.detail || ''); if (m) fail(Object.assign(Error('The total is now ' + m[0] + ', above your maximum. Nothing was charged.'), {code: e.code}));}
     }
@@ -1283,6 +2040,7 @@ function checkout(show, venue, l, quantity) {
     can(T.buy) ? buyError : '',
     buy,
     el('p', {class: 'tr-guarantee'}, el('strong', {}, 'Turnrow guarantee. '), 'Every order is covered: valid tickets delivered on time, or comparable seats or your money back.'));
+  if (said && !buyError.textContent) buyError.textContent = problem() || '';
   return box;
 }
 const statusWord = s => ({held: 'In your wallet', listed: 'Listed', sold: 'Sold, awaiting transfer', sale_failed: 'Sale failed: not delivered', sale_cancelled: 'Sale cancelled: event cancelled', transferred: 'Transferred',
@@ -1291,7 +2049,7 @@ const statusWord = s => ({held: 'In your wallet', listed: 'Listed', sold: 'Sold,
 const ticketWord = (k, show) => show.ended && k.status === 'held' ? 'Used' : statusWord(k.status);
 
 function alertForm(show, venue) {
-  formDialog({title: 'Set a price alert', intro: 'Turnrow tells you once when another fan lists seats that fit. It stops at the listing cutoff, or earlier if you set an expiry.',
+  formDialog({key: 'alert|' + show.show_id, title: 'Set a price alert', intro: 'Turnrow tells you once when another fan lists seats that fit. It stops at the listing cutoff, or earlier if you set an expiry.',
     build: () => el('div', {},
       field('Tickets', el('select', {name: 'quantity'}, ...[1, 2, 3, 4, 5, 6].map(n => el('option', {value: String(n), selected: n === 2 ? 'selected' : false}, String(n))))),
       field('Maximum all-in price per ticket', amountIn('max', null), 'Including Turnrow\'s fees.', MAX_NEEDED),
@@ -1308,7 +2066,7 @@ function alertForm(show, venue) {
       const sections = f.getAll('section');
       if (sections.length) args.section_ids = sections;
       if (f.get('expires')) args.expires_at = instantOf(f.get('expires'));
-      try {await write(T.alert, args, {done: 'Price alert saved.'}); return true;}
+      try {await write(T.alert, args); return true;}
       catch (e) {
         ui.error.textContent = e.message;
         if (e.code === 'already_true') {
@@ -1354,34 +2112,53 @@ async function showSell(r) {
   const claimed = held.tickets.filter(k => k.open_claim_id), wallet = {...held, tickets: held.tickets.filter(k => !k.open_claim_id)};
   const claimNote = claimed.length ? el('p', {class: 'tr-sub', 'data-claimed': ''}, seatsText(claimed.map(k => k.seat_id)) + (claimed.length === 1 ? ' is' : ' are')
     + ' named in your open claim, so ' + (claimed.length === 1 ? 'it is' : 'they are') + ' not offered: wait for the claim\'s decision, or withdraw the claim, to list ' + (claimed.length === 1 ? 'it' : 'them') + '.') : '';
-  if (!wallet.tickets.length) {paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', claimed.length ? 'Your tickets for ' + show.title + ' that are not listed or sold are named in your open claim.' : 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', claimNote, link(['show', id], {}, 'Back to the event'))); return;}
+  if (!wallet.tickets.length) {
+    // Nothing is left to list, so there is no form for what was typed: it goes, and the page does not call it kept.
+    if (r.ticket === ticket && drafts.delete('sell|' + id)) {
+      tries.delete('sell|' + id);
+      const plain = words => words.replace(MESSAGES.since_unsent, '');
+      if (!changedSince() && flash) flash = typeof flash === 'string' ? plain(flash) : Object.assign(Error(plain(flash.message)), {code: flash.code});
+    }
+    paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', claimed.length ? 'Your tickets for ' + show.title + ' that are not listed or sold are named in your open claim.' : 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', claimNote, link(['show', id], {}, 'Back to the event'))); return;}
   const rows = new Map();
   for (const k of wallet.tickets) rows.set(k.section_id + '|' + k.row, [...(rows.get(k.section_id + '|' + k.row) || []), k]);
   const cap = sec => show.face_values.find(f => f.section_id === sec)?.price_cap_per_ticket_cents ?? null;
   const preview = el('div', {class: 'tr-payout', 'aria-live': 'polite', 'data-preview': ''}, 'Choose seats and a price to see your payout.');
   const ticketOf = new Map(wallet.tickets.map(k => [k.seat_id, k.ticket_id]));
   const sellArgs = form => sellFields(form, ticketOf);
-  const form = el('form', {class: 'tr-steps', novalidate: '', 'data-keep': '', onsubmit: async e => {
+  const draftKey = 'sell|' + id;
+  const form = el('form', {class: 'tr-steps', novalidate: '', 'data-keep': draftKey, onsubmit: async e => {
     e.preventDefault();
     const a = sellArgs(form);
     dropRefusal(); formError.textContent = '';
-    const problem = sellProblem(a, show);
-    if (problem) {ownMessage(formError, problem, e.submitter || form.querySelector('[data-action=list]')); return;}
+    const problem = wrong();
+    if (problem) {ask(problem, e.submitter || form.querySelector('[data-action=list]')); return;}
     const ticked = new FormData(form).getAll('ticket');
     try {
-      await write(T.create, a, {quiet: true, next: out => ['Listed ' + seatsText(out.listing.seat_ids) + ' at ' + money(out.listing.price_in_effect_cents) + ' each.', 'listings']});
+      await write(T.create, a);
     } catch (error) {
       // Refused because something changed elsewhere: the page has been read again and the form drawn anew with the
       // entries kept (keepView). A ticked seat that can no longer be listed is no longer offered, and the form names it.
       const now = main.querySelector('form.tr-steps');
       if (error.code === 'stale_version' && now && now !== form) {
         const offered = new Set([...now.querySelectorAll('input[name=ticket]')].map(n => n.value)), gone = ticked.filter(x => !offered.has(x));
-        now.querySelector('[data-form-error]').textContent = 'Something changed elsewhere, so nothing was listed. What you entered is kept'
-          + (gone.length ? ', except ' + seatsText(gone) + ', which can no longer be listed' : '') + '. Check it, then list again.';
-      } else formError.textContent = error.code === 'invalid_arguments' ? invalidPart(error.detail) : error.message;
+        const note = now.querySelector('[data-form-error]');
+        delete note.dataset.own;
+        note.textContent = keptWords(tries.get(draftKey), gone.length ? [seatsText(gone) + ', which can no longer be listed'] : [], 'listed', 'list');
+        tries.delete(draftKey);
+      } else {delete formError.dataset.own; formError.textContent = error.message;}
     }
   }});
+  formRun.set(form, keptRun);
   const formError = el('p', {class: 'form-error', role: 'alert', 'data-form-error': ''});
+  // What is missing or not valid, a field with a part missing first; the form's own message (data-own) says it.
+  const wrong = () => badInput(form)?.message || sellProblem(sellArgs(form), show);
+  const ask = (words, ...parts) => {formError.dataset.own = ''; ownMessage(formError, words, ...parts);};
+  // The message of the form this one was drawn in place of: its own check again, a refusal as it was said.
+  form.saidBefore = (words, asked) => {
+    if (asked) formError.dataset.own = '';
+    formError.textContent = asked ? wrong() || '' : words;
+  };
   // The payout is read outside the page's own read: while it waits, the payout shown stays, dimmed (data-loading), with
   // "Working out your payout…" under it, never blank; only the latest read may replace it.
   let previewRead = 0;
@@ -1411,10 +2188,10 @@ async function showSell(r) {
   form.addEventListener('input', e => {if (e.isTrusted) form.dataset.dirty = ''; clearTimeout(form.timer); form.timer = setTimeout(update, 250);});
   // A message beside the List button follows every change: it names what is still missing, or goes when nothing is. The price
   // is not natively required, so the form's own message names it (the field carries aria-required).
-  for (const type of ['input', 'change']) form.addEventListener(type, () => {
-    if (!formError.textContent) return;
-    const problem = sellProblem(sellArgs(form), show);
-    if (problem) ownMessage(formError, problem); else formError.textContent = '';
+  for (const type of ['input', 'change', 'focusout']) form.addEventListener(type, e => {
+    if (!formError.textContent || type === 'focusout' && !e.target.matches('input[type^=date], input[type=number]')) return;
+    const problem = wrong();
+    if (problem) ask(problem); else if (type !== 'focusout' || 'own' in formError.dataset) formError.textContent = '';
   });
   form.append(
     el('section', {class: 'tr-step'}, el('h3', {}, 'Which tickets?', el('span', {class: 'tr-req'}, ' (required)')), el('p', {class: 'tr-sub'}, 'A listing holds seats from one section and row.'),
@@ -1435,7 +2212,10 @@ async function showSell(r) {
     el('section', {class: 'tr-step'}, el('h3', {}, 'When should the listing end?'),
       field('Take it down on (optional)', wallInput('expires', '', show.listing_cutoff_at), 'At the latest when listings close (' + when(show.listing_cutoff_at) + '); otherwise it stays up until it sells or then. In ' + zoneLabel() + '.')),
     formError, el('div', {class: 'tr-actions'}, link(['show', id], {}, 'Back to the event'), el('button', {type: 'submit', class: 'tr-primary', 'data-action': 'list'}, 'List tickets')));
-  paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ' + dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) + ' · ' + show.venue.name), claimNote, form);
+  // Only when the page is opened: a redraw at the same address keeps the fields itself (keepView).
+  const draft = drafts.get(draftKey);
+  const drawn = paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ' + dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) + ' · ' + show.venue.name), claimNote, draft ? draftNote(form, draft, 'listed', draftKey) : '', form);
+  if (draft && drawn) {drafts.delete(draftKey); form.dataset.dirty = ''; form.dispatchEvent(new Event('input', {bubbles: true}));}
 }
 // The part of the Sell form that is missing or not valid, in the form's own words; null when the form can be sent.
 function sellProblem(a, show) {
@@ -1572,7 +2352,7 @@ async function showListings(r) {
         can(T.update) ? el('button', {type: 'button', 'data-action': 'edit-listing', ...opens, 'aria-label': 'Edit the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: () => editListing(l)}, 'Edit') : '',
         can(T.delist) ? el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delist', ...opens, 'aria-label': 'Take down the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: async () => {
           if (await confirmDialog({title: 'Take this listing down?', text: [seatsText(l.remaining_seat_ids) + ' for ' + l.show_title + ' come off sale and go back to your wallet.'],
-            confirm: 'Delist', cancel: 'Keep it listed', danger: true})) {try {await write(T.delist, {id: l.listing_id}, {done: 'Listing taken down; the seats are back in your wallet.'});} catch {/* shown */}}
+            confirm: 'Delist', cancel: 'Keep it listed', danger: true})) {try {await write(T.delist, {id: l.listing_id});} catch {/* shown */}}
           else say('The listing stays up.');
         }}, 'Delist') : '') : '');
     }) : [empty('No listings yet', 'Sell tickets from My tickets or an event page.', link(['wallet'], {}, 'My tickets'))]));
@@ -1602,7 +2382,7 @@ function endLine(l) {
   return 'Ends ' + when(ends) + (pastCutoff(l.expires_at, l.listing_cutoff_at) ? ', when listings close' : '');
 }
 function editListing(l) {
-  formDialog({title: 'Edit listing', intro: seatsText(l.remaining_seat_ids) + ' · ' + l.show_title,
+  formDialog({key: 'listing|' + l.listing_id, title: 'Edit listing', intro: seatsText(l.remaining_seat_ids) + ' · ' + l.show_title,
     build: () => el('div', {},
       radios('pricing', [['fixed', 'Fixed price'], ['match_lowest', 'Match the lowest (with a floor)']], l.pricing),
       field('Price per ticket', amountIn('price', l.price_per_ticket_cents), l.price_cap_per_ticket_cents ? 'The cap is ' + money(l.price_cap_per_ticket_cents) + '.' : '', 'Enter a price per ticket.'),
@@ -1629,7 +2409,7 @@ function editListing(l) {
       if (f.get('split') !== l.split_rule) patch.split_rule = f.get('split');
       if (expires !== l.expires_at && !(expires && l.expires_at && Date.parse(expires) === Date.parse(l.expires_at))) patch.expires_at = expires;
       if (!Object.keys(patch).length) {ui.error.textContent = 'Nothing changed.'; return false;}
-      return writeFrom(T.update, {id: l.listing_id, patch}, 'Listing updated.', ui);
+      return writeFrom(T.update, {id: l.listing_id, patch}, ui);
     }});
 }
 
@@ -1657,19 +2437,19 @@ async function showSales(r) {
           const rate = account.fee_schedule.seller_penalty_rate_bp, penalty = Math.round(s.subtotal_cents * rate / 10000);
           if (await confirmDialog({title: 'Cancel this sale?', text: ['Cancelling charges a penalty of ' + money(penalty) + ' (' + rate / 100 + '% of the ' + money(s.subtotal_cents) + ' subtotal) to ' + account.card_label + '.',
             'The tickets return to your wallet and the buyer is refunded.'], confirm: 'Cancel sale and pay ' + money(penalty), cancel: 'Keep the sale', danger: true})) {
-            try {await write(T.cancelSale, {id: s.sale_id}, {done: 'Sale cancelled. The penalty is charged and the tickets are back in your wallet.'});} catch {/* shown */}
+            try {await write(T.cancelSale, {id: s.sale_id});} catch {/* shown */}
           } else say('The sale stands. Transfer the tickets by ' + when(s.deliver_by) + '.');
         }}, 'Cancel sale') : '') : '');
     }) : [empty('No sales yet', 'When a buyer takes your listed tickets, the sale appears here with its transfer deadline.')]));
 }
 const payoutWord = p => ({pending: 'pending, paid on ' + when(p.pays_on), paid: 'paid ' + when(p.paid_at), on_hold: 'on hold until the event has a new date', cancelled: 'cancelled'}[p.status]);
 function deliverForm(s) {
-  formDialog({title: 'Transfer tickets', intro: seatsText(s.seat_ids) + ' to ' + s.buyer_label + '. Enter the buyer\'s transfer address exactly as shown on the sale.'
+  formDialog({key: 'transfer|' + s.sale_id, title: 'Transfer tickets', intro: seatsText(s.seat_ids) + ' to ' + s.buyer_label + '. Enter the buyer\'s transfer address exactly as shown on the sale.'
     + (s.status === 'late' ? ' The deadline has passed: a late fee of ' + account.fee_schedule.late_fee_rate_bp / 100 + '% of the subtotal comes off your payout.' : ''),
     build: () => field('Buyer\'s transfer address', el('input', {type: 'email', name: 'transfer_to', maxlength: '200', autocomplete: 'off'}), '',
       'Enter the buyer\'s transfer address, as shown on the sale.'),
     submitLabel: 'Transfer', refused: ['transferred', 'transfer', 'chosen'],
-    submit: (form, ui) => writeFrom(T.deliver, {id: s.sale_id, transfer_to: new FormData(form).get('transfer_to').trim()}, 'Tickets transferred.', ui)});
+    submit: (form, ui) => writeFrom(T.deliver, {id: s.sale_id, transfer_to: new FormData(form).get('transfer_to').trim()}, ui)});
 }
 
 async function showPayments(r) {
@@ -1719,15 +2499,14 @@ async function showPurchases(r) {
         can(T.refund) && p.refundable_until && !p.open_claim_id ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', ...opens, 'aria-label': 'Refund the purchase of ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: async () => {
           const due = p.total_cents - p.refunds.reduce((n, x) => n + x.amount_cents, 0);
           if (await confirmDialog({title: 'Refund this purchase?', text: [money(due) + ' returns to ' + account.card_label + ' and the tickets become void.'], confirm: 'Refund ' + money(due), cancel: 'Keep the tickets'})) {
-            try {await write(T.refund, {id: p.purchase_id}, {done: out => 'Refunded ' + money(out.refund_cents) + ' to ' + account.card_label + '.'
-              + (out.taken_down_listing_ids?.length ? ' The tickets are void, so ' + (out.taken_down_listing_ids.length === 1 ? 'your listing of them is' : 'your listings of them are') + ' taken down.' : '')});}
+            try {await write(T.refund, {id: p.purchase_id});}
             catch (e) {
               // Turnrow says the purchase can no longer be refunded (not_eligible): the window this page showed has closed,
               // or the event has none open now. The page says which in plain words, then reads Purchases again.
               if (e.code === 'not_eligible') {
                 try {await refresh({keepStatus: true});} catch {/* the page shows what failed */}
                 fail(Object.assign(Error(/window has closed/.test(e.detail) ? 'The refund window for this purchase closed at ' + when(p.refundable_until) + ', so nothing was refunded.'
-                  : 'This purchase can no longer be refunded: the event has no refund window open now. Nothing was refunded.'), {code: e.code}));
+                  : 'This purchase cannot be refunded: the event has no refund window open now. Nothing was refunded.'), {code: e.code}));
               }
             }
           } else say('The purchase stands.');
@@ -1755,7 +2534,7 @@ function claimForm(p) {
   const delivered = !p.delivered_at ? [] : p.open_claim_id ? p.seat_ids.filter(s => !p.refunds.some(x => x.seat_ids.includes(s)) && !p.replaced_seat_ids.includes(s))
     : p.claimable_seat_ids;
   const noneLeft = !!p.delivered_at && !p.open_claim_id && !delivered.length;
-  formDialog({title: 'Report a problem', intro: p.show_title + ' · ' + seatsText(p.seat_ids) + '. The Turnrow guarantee covers tickets that do not arrive or do not work.',
+  formDialog({key: 'claim|' + p.purchase_id, title: 'Report a problem', intro: p.show_title + ' · ' + seatsText(p.seat_ids) + '. The Turnrow guarantee covers tickets that do not arrive or do not work.',
     build: () => el('div', {},
       el('fieldset', {class: 'tr-field'}, el('span', {}, 'What went wrong?'), radios('reason', [['not_delivered', 'My tickets never arrived', 'After the delivery deadline (' + when(p.deliver_by) + ').'],
         ['invalid_tickets', 'Some tickets do not work', 'Choose the seats below.']], p.delivered_at ? 'invalid_tickets' : 'not_delivered')),
@@ -1772,7 +2551,7 @@ function claimForm(p) {
       if (args.reason === 'not_delivered' && p.delivered_at) {ui.error.textContent = 'Your tickets arrived on ' + when(p.delivered_at) + ': choose “Some tickets do not work” and tick the seats.'; return false;}
       if (args.reason === 'invalid_tickets') args.seat_ids = f.getAll('seat');
       if (args.reason === 'invalid_tickets' && !args.seat_ids.length) {ui.error.textContent = delivered.length ? 'Tick the seats whose tickets do not work.' : noneLeft ? noClaimSeats(p) : 'No ticket of this purchase has arrived yet: choose “My tickets never arrived”.'; return false;}
-      return writeFrom(T.file, args, 'Claim sent. The guarantee team decides it and Turnrow tells you in Notices.', ui);
+      return writeFrom(T.file, args, ui);
     }});
 }
 
@@ -1806,7 +2585,7 @@ async function showClaims(r) {
         c.window_closes_at && c.status === 'open' ? el('tr', {}, el('td', {}, 'Claims close'), el('td', {}, when(c.window_closes_at))) : '')),
       c.status === 'open' && can(T.withdraw) ? el('div', {class: 'tr-actions'}, el('button', {type: 'button', class: 'tr-danger', 'data-action': 'withdraw', ...opens, 'aria-label': 'Withdraw the claim on ' + seatsText(c.seat_ids) + ' for ' + c.show_title, onclick: async () => {
         if (await confirmDialog({title: 'Withdraw this claim?', text: ['The guarantee team stops working on it. You can file a new claim while the claim window is open.'], confirm: 'Withdraw', cancel: 'Keep the claim', danger: true})) {
-          try {await write(T.withdraw, {id: c.claim_id}, {done: 'Claim withdrawn.'});} catch {/* shown */}
+          try {await write(T.withdraw, {id: c.claim_id});} catch {/* shown */}
         } else say('The claim stays open.');
       }}, 'Withdraw claim')) : '');
     }) : [empty('No claims', 'If tickets you bought do not arrive or do not work, report a problem from Purchases.', link(['purchases'], {}, 'Purchases'))]));
@@ -1830,9 +2609,7 @@ async function foundListings(alerts) {
     reads++;
     try {
       const {listing: l} = await call(T.listing, {listing_id: a.triggered_listing.listing_id, quantity: a.quantity});
-      state.set(key, l.status === 'removed' ? 'That listing is no longer available.' : l.status === 'sold_out' ? 'That listing is no longer available: it sold out.'
-        : l.status === 'closed' ? 'That listing is no longer available: resale for this event has closed.'
-        : !l.for_quantity ? 'That listing is no longer available for ' + plural(a.quantity, 'ticket') + '.' : '');
+      state.set(key, unavailable(l, a.quantity));
     } catch {/* left unread: the line links to the event */}
   }
   return state;
@@ -1862,13 +2639,13 @@ async function showAlerts(r) {
         can(T.editAlert) ? el('button', {type: 'button', 'data-action': 'edit-alert', ...opens, 'aria-label': 'Edit the price alert for ' + a.show_title, onclick: () => editAlert(a)}, 'Edit') : '',
         can(T.deleteAlert) ? el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delete-alert', ...opens, 'aria-label': 'Delete the price alert for ' + a.show_title, onclick: async () => {
           if (await confirmDialog({title: 'Delete this price alert?', text: ['Turnrow stops watching ' + a.show_title + ' for you.'], confirm: 'Delete', cancel: 'Keep watching', danger: true})) {
-            try {await write(T.deleteAlert, {id: a.alert_id}, {done: 'Price alert deleted.'});} catch {/* shown */}
+            try {await write(T.deleteAlert, {id: a.alert_id});} catch {/* shown */}
           } else say('The price alert stays on.');
         }}, 'Delete') : '') : '');
     }) : [empty('No price alerts', 'Open an event and choose “Set price alert”.', link(['explore'], {}, 'Explore events'))]));
 }
 function editAlert(a) {
-  formDialog({title: 'Edit price alert', intro: a.show_title,
+  formDialog({key: 'edit-alert|' + a.alert_id, title: 'Edit price alert', intro: a.show_title,
     build: () => el('div', {}, field('Maximum all-in price per ticket', amountIn('max', a.max_all_in_per_ticket_cents), 'Including Turnrow\'s fees.', MAX_NEEDED),
       // The tools take 1 to 100 tickets; an alert set for more than 6 elsewhere shows its own number, so a save keeps it.
       field('Tickets', el('select', {name: 'quantity'}, ...[...new Set([1, 2, 3, 4, 5, 6, a.quantity])].sort((x, y) => x - y)
@@ -1881,7 +2658,7 @@ function editAlert(a) {
       if (cents(f.get('max')) !== a.max_all_in_per_ticket_cents) patch.max_all_in_per_ticket_cents = cents(f.get('max'));
       if (Number(f.get('quantity')) !== a.quantity) patch.quantity = Number(f.get('quantity'));
       if (!Object.keys(patch).length) {ui.error.textContent = 'Nothing changed.'; return false;}
-      return writeFrom(T.editAlert, {id: a.alert_id, patch}, 'Price alert updated.', ui);
+      return writeFrom(T.editAlert, {id: a.alert_id, patch}, ui);
     }});
 }
 
@@ -2013,6 +2790,10 @@ function renderHeader() {
 async function readAccount() {
   const acct = await call(T.account, {});
   account = acct.account; zone = account.time_zone;
+  const run = runName + '|' + account.account_id + '|' + acct.version.epoch;
+  if (keptRun !== run) newRun(run);
+  if (unknownIn === run) flash = Object.assign(Error(MESSAGES.result_unknown), {code: 'earlier_session'});
+  unknownIn = null;
   return acct;
 }
 // A page whose own read succeeded stands under its record: the same address, or another choice on the same record (a
@@ -2027,7 +2808,7 @@ const standingText = error => (error.code === 'busy' ? MESSAGES.busy : error.mes
 // After a refused change of choice on a standing page, the address and the page's controls go back to what the page shows.
 function keepDrawn(hash) {
   if (!hash || location.hash === hash) return;
-  history.replaceState(null, '', hash);
+  history.replaceState(history.state, '', hash);
   for (const n of main.querySelectorAll('select')) for (const o of n.options) o.selected = o.defaultSelected;
   for (const n of main.querySelectorAll('input')) if (['checkbox', 'radio'].includes(n.type)) n.checked = n.defaultChecked; else if (n.type !== 'file') n.value = n.defaultValue;
 }
@@ -2040,13 +2821,20 @@ function kept(error) {
 // Returns true when the page was drawn (Not found for an address being opened included), 'gone' when a standing page
 // became Not found because its own record no longer exists, false when a standing page was kept after a refused read,
 // and undefined when a later refresh took over or another page (busy, error, access) replaced it.
-async function refresh({keepStatus = false, scroll = false, quiet = false, full = false} = {}) {
+async function refresh({keepStatus = false, quiet = false, full = false} = {}) {
   const mine = ++ticket, r = route(), record = recordOf(r), same = record === lastRecord && root.dataset.rendered === location.hash;
   const standing = standingNow(record), drawnHash = root.dataset.rendered;
-  r.ticket = mine; r.version = null; rendering = r;
-  const keyBefore = pendingFocus || focusKey(document.activeElement), restore = same ? keepView() : null;
+  r.ticket = mine; r.version = null; rendering = r; r.quiet = quiet;
+  const at = quiet ? null : arrival, stays = same || standing && !!at?.to && at.to !== 'top';
+  r.open = at && !at.to ? at.open : stays ? openPanels() : null;
+  r.hold = at?.to === 'keep' ? 'choice' : same && !at ? 'page' : null;
+  // The order summary was on screen: if its listing is gone, the line that says so is shown in its place.
+  const order = same && main.querySelector('[data-checkout]')?.getBoundingClientRect(), orderShown = !!order && order.bottom > 0 && order.top < innerHeight;
+  // Elsewhere that line is at the top of the page, where an address opened directly shows it at first view.
+  r.goneInList = at ? at.to !== 'top' && !(at.y < 200) : orderShown || !!main.querySelector('.tr-layout [data-listing-gone]');
+  const keyBefore = pendingFocus || withNext(focusKey(document.activeElement)), restore = same ? keepView() : null;
   pendingFocus = null;
-  if (!same && !quiet) {moreShown = false; noticePages = 1;}
+  if (!same && !quiet) {moreShown = at && !at.to ? at.more : ['order', 'row'].includes(at?.to) && moreShown; noticePages = at && !at.to ? at.notices : 1;}
   if (!quiet) {
     drawing = mine; leaving = false;
     if (record !== lastRecord) {lastRecord = record; main.replaceChildren(placeholder()); setTitle('Loading…');}
@@ -2056,10 +2844,11 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
   }
   refreshing++;
   try {
-    if (full || !tools.size) tools = new Set((await patiently(() => request('/api/tools'))).tools.map(t => t.name));
+    if (full || !tools.size) {const out = await patiently(() => request('/api/tools')); tools = new Set(out.tools.map(t => t.name)); runName = out.run;}
     // Refresh reads everything again: the tool list, the account, and the events and venues when the page needs them.
     if (full) {showCache = null; venueCache.clear(); sectionsRead = false;}
     if (full || !account) await readAccount();
+    if (restored) await settleRestored(r);
     if (!sectionsRead && !noPage(r) && !OWN_VENUE_ONLY.has(r.view)) await loadSections(r);
     if (!pics.loaded) await loadPictures();
     if (mine !== ticket) return;
@@ -2094,25 +2883,29 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
     if (mine !== ticket) return;
     if (restore) restore();
     // The control that had the focus is found again; if it is gone (the record changed), the page itself takes the focus.
-    if (keyBefore && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected) && !refocus(keyBefore) && !dialog.open) main.focus({preventScroll: true});
+    if (keyBefore && (!document.activeElement || document.activeElement === document.body || !document.activeElement.isConnected) && !refocus(keyBefore) && !dialog.open) ((at?.to === 'keep' && main.querySelector('.tr-count, .tr-filters select')) || main).focus({preventScroll: true});
     root.dataset.rendered = location.hash;
+    if (!quiet) {shownEntry = entry; arrival = null;}
+    if (orderShown && main.querySelector('[data-listing-gone]')) showOrder();
     // A standing page whose own record is gone says so on the status line (a write's caller adds what it did).
     const goneNow = () => sayState('gone', MESSAGES.gone, 'not_found');
     if (quiet) {
       // Checked and drawn anew: a status line that said a change was waiting, that a check failed, that confirmed an
       // earlier action, that the page's record was gone, or that the page was kept after a refused read, is replaced by
       // "Up to date." (nothing on the Not found page); any other refusal stays until the person's next action.
+      // The result of a lost write said before the page could be drawn anew (data-stays) outlives that one redraw.
       if (lost) goneNow();
-      else if (['changed', 'sync', 'fresh', 'message', 'gone'].includes(status.dataset.state) || status.dataset.kept) current();
+      else if ('stays' in status.dataset) delete status.dataset.stays;
+      else if (['changed', 'sync', 'fresh', 'message', 'gone'].includes(status.dataset.state) || status.dataset.kept || 'unsettled' in status.dataset && !unsettled()) current();
       root.dataset.syncs = String(++syncs);
       return lost ? 'gone' : true;
     }
     // Not found for an address being opened shows no data, so the status line claims nothing about it. While a write is
     // pending, or its words wait for this refresh (said in `finally`, below), nothing else is said.
-    if (!keepStatus && !busy && !outcome) {if (lost) goneNow(); else if (flash) say(flash); else current();}
+    if (!keepStatus && !busy && !outcome) {if (lost) goneNow(); else if (flash) tell(flash); else current();}
     flash = null;
     root.dataset.renders = String(++renders);
-    if (scroll) window.scrollTo(0, 0);
+    if (at) place(at);
     return lost ? 'gone' : true;
   } catch (error) {
     if (quiet) throw error;
@@ -2121,7 +2914,7 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
     // A standing page stays as drawn: Refresh, the read after a write, or another choice on the same record that Turnrow
     // refused, or that a busy Host or a dropped connection kept from being read. An expired session still says Reload.
     if (standing && error.code !== 'session_expired') {
-      keepDrawn(drawnHash);
+      keepDrawn(drawnHash); arrival = null; shownEntry = entry;
       // A page change made while a write is pending keeps "Saving…"; the write's own read (keepStatus) says why it kept
       // the page, and the write adds what it did.
       if (keepStatus || !busy) kept(error);
@@ -2141,7 +2934,7 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
       if (outcome) {const words = outcome; outcome = null; words();}
       // Words a move to this page brought (List tickets, Buy) that its redraw did not say, the page having failed to
       // load: they are said now, and Refresh comes back with them.
-      else if (flash) say(flash);
+      else if (flash) tell(flash);
       flash = null;
       loading(false);
     }
@@ -2199,18 +2992,37 @@ function linkView() {
   root.setAttribute('aria-busy', 'false');
 }
 // Exchanges an access link for a session, and reads everything again. The token leaves the address either way; a link
-// the Host refuses (an older one) keeps the calm page.
+// the Host refuses (an older one) keeps the calm page. In a page that already had a session the new one starts with a
+// reload: it may be for another run or account, and nothing of the old session may go on in it. A write still on its way
+// ends with the page, and until then the old token is kept, which the new session refuses. What the tab remembers is
+// compared with the run and account after the reload: the same ones settle the write and keep the drafts, others drop them.
+function endPage() {
+  keepDrafts();
+  if (dialog.open) {dialogGone = true; dialog.close();}
+  ended = sessionExpired = true;
+  // Nothing of the old session stays on screen while the fresh page is on its way.
+  main.replaceChildren(placeholder()); who.replaceChildren(); searchBox.value = ''; root.inert = true;
+  for (const k of Object.keys(status.dataset)) delete status.dataset[k];
+  status.textContent = 'Loading…'; status.dataset.state = 'loading';
+  setTitle('Loading…');
+  location.reload();
+}
 async function openSession(token) {
-  history.replaceState(null, '', location.pathname + '#/explore');
-  try {({csrf} = await request('/session', 'POST', {token}));}
+  history.replaceState(history.state, '', location.pathname + '#/explore');
+  arrive();
+  try {
+    const out = await request('/session', 'POST', {token});
+    if (started) {endPage(); return;}
+    await bindSession(out.csrf);
+  }
   catch (error) {
     // An old link pasted into a page whose session still works changes nothing but the message.
     if (started && !sessionExpired && error.code === 'http_403') {fail(Object.assign(Error('That link no longer opens Turnrow; this page stays as it was.'), {code: 'link_refused'})); await refresh({keepStatus: true}); return;}
     if (['access_link', 'http_403'].includes(error.code)) linkView(); else {fail(error); if (!started) linkView();}
     return;
   }
-  sessionExpired = false; syncFailures = 0; started = true; tools = new Set(); account = null;
-  await refresh({full: true, scroll: true});
+  sessionExpired = false; started = true;
+  await refresh({full: true});
 }
 
 // ---------- the shared state, kept current ----------
@@ -2227,7 +3039,7 @@ const POLL_MS = 3000;
 let polling = false, syncFailures = 0, unread = null, writesStarted = 0;
 function idle() {
   const a = document.activeElement;
-  return !busy && !refreshing && !document.hidden && !dialog.open && !main.querySelector('form[data-dirty]')
+  return !busy && !refreshing && !document.hidden && !dialog.open && !main.querySelector('form[data-dirty]') && !badInput(main)
     && !(a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || (a.tagName === 'INPUT' && !['button', 'submit'].includes(a.type))));
 }
 function expired() {
@@ -2247,11 +3059,15 @@ async function poll() {
     if (overtaken() || versionAfter(pageVersion, out.version)) return;
     if (out.status !== 'ok') throw Object.assign(Error(MESSAGES.sync_failed), {code: out.status});
     syncFailures = 0; seen = out.version;
+    if (pressing()) return;
+    if (pending.size && await settleLost(out.version, overtaken)) return;
+    if (overtaken()) return;
     if (sameVersion(out.version, pageVersion) || sameVersion(out.version, unread)) {
       if (['sync', 'changed'].includes(status.dataset.state)) current();
       return;
     }
     if (!idle()) {if (['fresh', 'sync', 'none'].includes(status.dataset.state)) sayState('changed', MESSAGES.changed, 'changed'); return;}
+    if (pressing()) return;
     account = out.account; zone = account.time_zone;
     await refresh({quiet: true});
   } catch (error) {
@@ -2273,8 +3089,9 @@ document.addEventListener('visibilitychange', () => {if (!document.hidden) poll(
 // ---------- start ----------
 // The session (and its CSRF token) is read before the first route is drawn.
 (async () => {
+  takeKept();
   if (accessToken()) {await openSession(accessToken()); return;}
-  try {({csrf} = await request('/session'));}
+  try {await bindSession((await request('/session')).csrf);}
   catch (error) {
     if (error.code === 'access_link') {linkView(); return;}
     root.setAttribute('aria-busy', 'false');
@@ -2285,5 +3102,6 @@ document.addEventListener('visibilitychange', () => {if (!document.hidden) poll(
     return;
   }
   started = true;
+  arrive();
   await refresh();
 })();
