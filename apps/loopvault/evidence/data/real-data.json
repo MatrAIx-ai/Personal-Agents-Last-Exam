@@ -1,0 +1,99 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "loopvault",
+  "timezone": "America/Los_Angeles",
+  "product": "n8n Workflow Templates & GitHub OSS AI Agent Releases",
+  "seed_files": [
+    "fixtures/eval-2025-2026.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "clocks": {
+    "fixtures/eval-2025-2026.json": "2026-12-31T18:00:00-08:00"
+  },
+  "product_domains": [
+    "n8n.io",
+    "n8n.cloud"
+  ],
+  "kinds": [
+    {
+      "kind": "skills",
+      "path": "skills",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "auto_run"
+      ],
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "name",
+        "description",
+        "provenance.source_url",
+        "provenance.repo",
+        "provenance.license"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "eval_reports",
+      "path": "eval_reports",
+      "id_field": "report_id",
+      "date_field": "ran_at",
+      "public": false,
+      "reason": "Private workspace dev/holdout evaluation telemetry for personal automation skills; never published publicly."
+    },
+    {
+      "kind": "deployments",
+      "path": "deployments",
+      "id_field": "deployment_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "Private personal workspace promotion and rollback audit log; never published publicly."
+    }
+  ],
+  "selection": "All 40 collected public open-source AI agent, MCP, LLM tooling, and workflow automation repositories (each carrying up to 16 chronologically spaced 2025-01..2026-12 GitHub Releases, 521 releases total) plus the 6 synthetic private personal workspace skills required for deterministic policy/rollback/visual-trap tests (40/46 = 87.0% real in skills; 561/616 = 91.1% real including nested releases).",
+  "product_counts": [
+    {
+      "kind": "skills",
+      "query": "Public GitHub AI agent, MCP & workflow automation OSS repositories (2025-2026 releases)",
+      "count": 40,
+      "captured": "2026-12-29"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "skills",
+      "records": 40,
+      "pages": 40,
+      "raw_files": 40,
+      "raw_bytes": 72388403,
+      "raw_list_sha256": "a73748b4a50ae3c2a217569a91f91f7c0512170ce9cac34e7f21d3ee834ec981",
+      "by_source": {
+        "github-oss-agent-releases": 40
+      },
+      "by_month": {
+        "2025-08": 1,
+        "2025-09": 1,
+        "2026-05": 2,
+        "2026-06": 1,
+        "2026-07": 1,
+        "2026-09": 1,
+        "2026-11": 2,
+        "2026-12": 31
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-29",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

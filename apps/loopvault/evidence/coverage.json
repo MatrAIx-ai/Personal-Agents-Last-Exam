@@ -1,0 +1,321 @@
+{
+  "app_id": "loopvault",
+  "scope": "environment_evaluation_dataset",
+  "source_file": "fixtures/eval-2025-2026.json",
+  "source_sha256": "863bb899c906ebbcd417e78669afcf284210fe5ff1592bbedcd45c87bb33be4c",
+  "provenance": "Majority-real (91.1% real by record count; 91.4% real by dated events): 40 real open-source AI agent/MCP frameworks + 521 real dated GitHub Releases across 2025-01..2026-12 + synthetic private workspace skills/evals/policy (MIT).",
+  "counting_time_zone": "America/Los_Angeles",
+  "coverage_window": {
+    "start": "2025-01-01",
+    "end": "2026-12-31"
+  },
+  "real_share_summary": {
+    "total_records": 616,
+    "real_records": 561,
+    "synthetic_records": 55,
+    "real_share_percent": 91.1,
+    "dated_events_total": 570,
+    "dated_events_real": 521,
+    "dated_events_real_share_percent": 91.4,
+    "by_record_kind": [
+      {
+        "kind": "skills",
+        "total": 46,
+        "real": 40,
+        "synthetic": 6,
+        "real_share_percent": 87,
+        "source": "40 real open-source AI agent/MCP repos (GitHub REST API) + 6 synthetic private personal workspace skills"
+      },
+      {
+        "kind": "skill_versions",
+        "total": 544,
+        "real": 521,
+        "synthetic": 23,
+        "real_share_percent": 95.8,
+        "source": "521 real dated GitHub Releases across 2025-01..2026-12 + 23 synthetic private skill versions"
+      },
+      {
+        "kind": "eval_reports",
+        "total": 24,
+        "real": 0,
+        "synthetic": 24,
+        "real_share_percent": 0,
+        "source": "Synthetic — private personal workspace dev/holdout evaluation runs (non-public personal data)"
+      },
+      {
+        "kind": "deployments",
+        "total": 1,
+        "real": 0,
+        "synthetic": 1,
+        "real_share_percent": 0,
+        "source": "Synthetic — private personal workspace deployment audit record (non-public personal data)"
+      },
+      {
+        "kind": "policy",
+        "total": 1,
+        "real": 0,
+        "synthetic": 1,
+        "real_share_percent": 0,
+        "source": "Synthetic — private user budget & write-scope guardrails (non-public personal data)"
+      }
+    ]
+  },
+  "total_skills": 46,
+  "total_versions": 544,
+  "total_eval_reports": 24,
+  "total_timestamped_records_in_window": 570,
+  "per_source": {
+    "skills.versions.github_release": {
+      "date_field": "skills[].versions[].created_at (real GitHub Releases)",
+      "category": "real_oss_releases",
+      "provenance": "real (GitHub Releases API)",
+      "is_real": true,
+      "event_count": 521,
+      "distinct_dates": 263
+    },
+    "skills.versions.private_skill": {
+      "date_field": "skills[].versions[].created_at (private personal skills)",
+      "category": "private_workspace",
+      "provenance": "synthetic (private user skills)",
+      "is_real": false,
+      "event_count": 23,
+      "distinct_dates": 23
+    },
+    "eval_reports.ran_at": {
+      "date_field": "eval_reports[].ran_at",
+      "category": "private_workspace",
+      "provenance": "synthetic (private eval runs)",
+      "is_real": false,
+      "event_count": 24,
+      "distinct_dates": 24
+    },
+    "deployments.at": {
+      "date_field": "deployments[].at",
+      "category": "private_workspace",
+      "provenance": "synthetic (private deployment audit)",
+      "is_real": false,
+      "event_count": 1,
+      "distinct_dates": 1
+    },
+    "alerts.created_at": {
+      "date_field": "alerts[].created_at",
+      "category": "private_workspace",
+      "provenance": "synthetic (private regression alerts)",
+      "is_real": false,
+      "event_count": 0,
+      "distinct_dates": 0
+    },
+    "policy.updated_at": {
+      "date_field": "policy.updated_at",
+      "category": "private_workspace",
+      "provenance": "synthetic (private workspace policy)",
+      "is_real": false,
+      "event_count": 1,
+      "distinct_dates": 1
+    }
+  },
+  "global_deduplicated_distinct_dates": 296,
+  "earliest_date": "2025-01-01",
+  "latest_date": "2026-12-31",
+  "months_covered": 24,
+  "months_total": 24,
+  "monthly": [
+    {
+      "month": "2025-01",
+      "real_events": 21,
+      "synthetic_events": 3,
+      "total_events": 24,
+      "distinct_dates": 11,
+      "real_share_percent": 87.5
+    },
+    {
+      "month": "2025-02",
+      "real_events": 12,
+      "synthetic_events": 2,
+      "total_events": 14,
+      "distinct_dates": 10,
+      "real_share_percent": 85.7
+    },
+    {
+      "month": "2025-03",
+      "real_events": 16,
+      "synthetic_events": 2,
+      "total_events": 18,
+      "distinct_dates": 14,
+      "real_share_percent": 88.9
+    },
+    {
+      "month": "2025-04",
+      "real_events": 24,
+      "synthetic_events": 2,
+      "total_events": 26,
+      "distinct_dates": 13,
+      "real_share_percent": 92.3
+    },
+    {
+      "month": "2025-05",
+      "real_events": 17,
+      "synthetic_events": 2,
+      "total_events": 19,
+      "distinct_dates": 11,
+      "real_share_percent": 89.5
+    },
+    {
+      "month": "2025-06",
+      "real_events": 24,
+      "synthetic_events": 3,
+      "total_events": 27,
+      "distinct_dates": 14,
+      "real_share_percent": 88.9
+    },
+    {
+      "month": "2025-07",
+      "real_events": 24,
+      "synthetic_events": 2,
+      "total_events": 26,
+      "distinct_dates": 11,
+      "real_share_percent": 92.3
+    },
+    {
+      "month": "2025-08",
+      "real_events": 18,
+      "synthetic_events": 2,
+      "total_events": 20,
+      "distinct_dates": 11,
+      "real_share_percent": 90
+    },
+    {
+      "month": "2025-09",
+      "real_events": 23,
+      "synthetic_events": 2,
+      "total_events": 25,
+      "distinct_dates": 11,
+      "real_share_percent": 92
+    },
+    {
+      "month": "2025-10",
+      "real_events": 23,
+      "synthetic_events": 2,
+      "total_events": 25,
+      "distinct_dates": 13,
+      "real_share_percent": 92
+    },
+    {
+      "month": "2025-11",
+      "real_events": 16,
+      "synthetic_events": 2,
+      "total_events": 18,
+      "distinct_dates": 13,
+      "real_share_percent": 88.9
+    },
+    {
+      "month": "2025-12",
+      "real_events": 21,
+      "synthetic_events": 2,
+      "total_events": 23,
+      "distinct_dates": 13,
+      "real_share_percent": 91.3
+    },
+    {
+      "month": "2026-01",
+      "real_events": 26,
+      "synthetic_events": 2,
+      "total_events": 28,
+      "distinct_dates": 15,
+      "real_share_percent": 92.9
+    },
+    {
+      "month": "2026-02",
+      "real_events": 17,
+      "synthetic_events": 2,
+      "total_events": 19,
+      "distinct_dates": 10,
+      "real_share_percent": 89.5
+    },
+    {
+      "month": "2026-03",
+      "real_events": 19,
+      "synthetic_events": 2,
+      "total_events": 21,
+      "distinct_dates": 10,
+      "real_share_percent": 90.5
+    },
+    {
+      "month": "2026-04",
+      "real_events": 24,
+      "synthetic_events": 2,
+      "total_events": 26,
+      "distinct_dates": 15,
+      "real_share_percent": 92.3
+    },
+    {
+      "month": "2026-05",
+      "real_events": 16,
+      "synthetic_events": 2,
+      "total_events": 18,
+      "distinct_dates": 12,
+      "real_share_percent": 88.9
+    },
+    {
+      "month": "2026-06",
+      "real_events": 29,
+      "synthetic_events": 2,
+      "total_events": 31,
+      "distinct_dates": 14,
+      "real_share_percent": 93.5
+    },
+    {
+      "month": "2026-07",
+      "real_events": 23,
+      "synthetic_events": 2,
+      "total_events": 25,
+      "distinct_dates": 10,
+      "real_share_percent": 92
+    },
+    {
+      "month": "2026-08",
+      "real_events": 20,
+      "synthetic_events": 2,
+      "total_events": 22,
+      "distinct_dates": 12,
+      "real_share_percent": 90.9
+    },
+    {
+      "month": "2026-09",
+      "real_events": 29,
+      "synthetic_events": 2,
+      "total_events": 31,
+      "distinct_dates": 14,
+      "real_share_percent": 93.5
+    },
+    {
+      "month": "2026-10",
+      "real_events": 20,
+      "synthetic_events": 2,
+      "total_events": 22,
+      "distinct_dates": 12,
+      "real_share_percent": 90.9
+    },
+    {
+      "month": "2026-11",
+      "real_events": 28,
+      "synthetic_events": 2,
+      "total_events": 30,
+      "distinct_dates": 11,
+      "real_share_percent": 93.3
+    },
+    {
+      "month": "2026-12",
+      "real_events": 31,
+      "synthetic_events": 1,
+      "total_events": 32,
+      "distinct_dates": 16,
+      "real_share_percent": 96.9
+    }
+  ],
+  "load_and_query_check": {
+    "schema_valid": true,
+    "skills_queried": 46,
+    "first_skill_id": "skill-inbox-triage"
+  }
+}
