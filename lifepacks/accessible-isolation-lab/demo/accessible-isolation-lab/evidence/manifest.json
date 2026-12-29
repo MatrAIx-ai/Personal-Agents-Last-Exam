@@ -5,8 +5,8 @@
   "adapter_version": "0.2.1",
   "harbor_version": "0.27.0",
   "node_version": "20.20.0 local; 22 in container",
-  "execution_date_utc": "2026-12-14",
-  "qualification_status": "numeric_gates_met_pending_implementation_review",
+  "execution_date_utc": "2026-12-29",
+  "qualification_status": "numeric_gates_preserved_after_review_correction_pending_acceptance",
   "runs": [
     {
       "run_id": "harbor-reference",
@@ -1704,16 +1704,77 @@
       "audited_outcome": "runs/pale364-oldpointer-hinted-20261214-audited-outcome.json",
       "job_result": "runs/pale364-oldpointer-hinted-20261214-job-result.json",
       "audit_report": "experiments/oldpointer-scorer-audit-20261214.json"
+    },
+    {
+      "run": "pale364-dec29-reviewfix-oracle",
+      "started_at": "2026-12-29T05:36:39.127320",
+      "finished_at": "2026-12-29T05:37:11.611384",
+      "model": null,
+      "agent": "oracle",
+      "effort": "default",
+      "agent_version": "0.177.1",
+      "errors": 1,
+      "cost_usd": null,
+      "archive": "runs/pale364-dec29-reviewfix-oracle.tar.gz",
+      "audit": "experiments/pale364-dec29-reviewfix-oracle-evidence.json",
+      "status": "dec29_infrastructure_error_no_final_score",
+      "sha256": "c2c69d339e76e3d461d42ec4aeaee1f4fab4bcc68246e5be0412dbe094882dcc",
+      "original_scores": [
+        null
+      ],
+      "n_cancelled_trials": 0,
+      "counted_for_qualification": false,
+      "reason": "Docker default bridge exhausted during separate-verifier build; no final outcome; subsequent identical-config retry run separately."
+    },
+    {
+      "run": "pale364-dec29-reviewfix-oracle-retry1",
+      "agent": "oracle",
+      "errors": 0,
+      "original_score": 20,
+      "original_pass": true,
+      "archive": "runs/pale364-dec29-reviewfix-oracle-retry1.tar.gz",
+      "audit": "experiments/pale364-dec29-reviewfix-oracle-retry1-evidence.json",
+      "sha256": "0bfce62c51690f966d09de49b6ded081c70057274a900378260da21d707fc72d",
+      "status": "dec29_fresh_isolated_mechanical_control"
+    },
+    {
+      "run": "pale364-dec29-reviewfix-nop",
+      "agent": "nop",
+      "errors": 0,
+      "original_score": 0,
+      "original_pass": false,
+      "archive": "runs/pale364-dec29-reviewfix-nop.tar.gz",
+      "audit": "experiments/pale364-dec29-reviewfix-nop-evidence.json",
+      "sha256": "02d0560f816606510dffeb625c897cac990e4ccd2db6cee6b6433c613521e482",
+      "status": "dec29_fresh_isolated_mechanical_control"
     }
   ],
   "files": {
-    "RESULTS.md": "844c88f1eae10fc17ff239e3cfd93cad79de990eff613f1923dced9bc97107f4",
+    "HISTORICAL_DEC29_BEFORE_REVIEW_FIX.md": "844c88f1eae10fc17ff239e3cfd93cad79de990eff613f1923dced9bc97107f4",
+    "RESULTS.md": "d76ca142d6f56dedd783b08c6f38c5bac76429524bee848104b5d6ff0649edf9",
+    "experiments/dec29-actor-equivalence.json": "5b32e4b842c9c2c206e4bfe5addc1b3c997a55acf13e2e2f1efdc63a8ef1b25d",
+    "experiments/dec29-archive-bindings.json": "2ef98e3fe1d0a19503f01ca9b53c1613afa5d22c4d1550da9cf3c4c95d6496bd",
+    "experiments/dec29-archived-outcomes.json": "ab43a96d134bf8b448efb5bd42de13a4f904af591f8da64466d7e1bca259aed0",
+    "experiments/dec29-before-review-fix.cjs": "aca239a52bcc6068bd82b41904d545a02505e2edd23c2ce00149cacfd17cd86a",
+    "experiments/dec29-final-build-proof.json": "afe131120753214098cdc687a788e35e260c6123716e03eabb0f301c5892fec5",
+    "experiments/dec29-local-check.log": "49b4eb0f6bd52f82648d79467735f278f535a7952bf7c18197c3f850dce87091",
+    "experiments/dec29-paired-controls.cjs": "b4faf96018b3a37ac80a22dc2711af8ce406004da68e2bc1d821bb434ed2b41b",
+    "experiments/dec29-paired-controls.json": "a0e02b8cea31e7c296c8aefd2888d586d9c0398c80e78b25ada5919dbf551ad7",
+    "experiments/dec29-qualification-impact.json": "badd8ebe0a25421b7f2bb5316e2cade3e78f7a9870ea1bd399d1bb7d6a2146a5",
+    "experiments/dec29-regrade-archives.cjs": "305b5ea1cc85b07acf20465cb4d243e0bbdf906f0a431a811c48d34b4f7c3c16",
+    "experiments/dec29-regrade-archives.py": "cb8aed1d8c056a693a961608b5dcafc8bbe87c296ae6fc7c5ddf94d250bb715d",
     "experiments/no-calendar-clause-source.patch": "b29acca6565ad38c99e37bb02c6ac8ce8a64173bf5cad425d417aca9036a2872",
     "experiments/oldpointer-scorer-audit-20261214.json": "ec9bcbbf261d5aff9e147fb36d6329059ccba722ef4984e468670ef2bb4fa461",
     "experiments/oldpointer-source-20261214.patch": "6fc851f5f35bf920a06051231841af3c235ddd6313cb53724a11e26b3c14f94f",
     "experiments/pale364-brief-series-gpt6-hinted-frozen-state-audit.json": "629084cfc521a887dafee3fb061d4dd3027ead53aac38cffca86ae819ecb8afd",
     "experiments/pale364-brief-series-gpt6-unhinted-frozen-state-audit.json": "bf7c7d2e12f2aa321bee6edba067328172089460034457ef158cc9cbe98acd71",
     "experiments/pale364-brief-series-scorer-v3-hinted-frozen-state-audit.json": "b61d908c5e9e34b3dde2b50ac2f12ba8cee5b1629a477f5e4306aba68df0ba43",
+    "experiments/pale364-dec29-reviewfix-nop-config.json": "afd9db54ef4b2a4b53bc5bdb2e1a5f1fe738c46a2d9d1eb1d470efe432de90e4",
+    "experiments/pale364-dec29-reviewfix-nop-evidence.json": "daa5f0618550576f75ac32c8a5af4addddf1a65e92af785b9b4eb257a2cc67d0",
+    "experiments/pale364-dec29-reviewfix-oracle-config.json": "25e2b1f98f71f052a4f77ab68319555e50d7590259a565cf1eed886ee23f9930",
+    "experiments/pale364-dec29-reviewfix-oracle-evidence.json": "4450d2ee8cfbd974a7f1c1c0c63ef9a3cebd493173bfd69a6a2133b0e46623ac",
+    "experiments/pale364-dec29-reviewfix-oracle-retry1-config.json": "8788c8d29e2b5cf4bbcfd90c3219e192fb716082228f1faac175f9d06b43f44e",
+    "experiments/pale364-dec29-reviewfix-oracle-retry1-evidence.json": "3d973b79255890d4cdcaf01558ccd466bad938d5afbbd98875cc0346b4fc6d02",
     "experiments/pale364-no-calendar-clause-hinted-build.json": "c4243cc910fd20d71513789a14f8ec8150a5eeb5152a264a5596b531da280cf6",
     "experiments/pale364-no-calendar-clause-unhinted-build.json": "f7d0ed859b9a480a87e207c15153ceddbdbc5ac9b0d51df52118a0bd752945c9",
     "experiments/pale364-oldpointer-hinted-build-20261214.json": "5874531b7edcae6a28d1f24590cebb1b252cd5282cc9119b92508e825ba5a23e",
@@ -1835,6 +1896,14 @@
     "runs/pale364-ccf04a0-pale364-lab-frozen-unhinted__TpSQYGi-outcome.json": "9d233f0315cbd2013a189279a2502668d17c6100c21055cdd986e735e7ed45c2",
     "runs/pale364-ccf04a0-unhinted-stopped-20261214-job-result.json": "447d849147ef6066069dd00ef8460d29729c11d7de414b84f7616086e55349c2",
     "runs/pale364-ccf04a0-unhinted-stopped-20261214.tar.gz": "c0ab98fb08250aa4edb9f6e4c6a12ce9ec1773d949568d627896a4fc501d0809",
+    "runs/pale364-dec29-reviewfix-nop-job-result.json": "d96b421a96bad6ae82cd319c7e6ab96ff12ae8dda29f9a9c0de64a278230bfe3",
+    "runs/pale364-dec29-reviewfix-nop-outcome.json": "5f2c507cc180a230f08e1519c7bf40632e2643cd142de020c24d452b154bd6ef",
+    "runs/pale364-dec29-reviewfix-nop.tar.gz": "02d0560f816606510dffeb625c897cac990e4ccd2db6cee6b6433c613521e482",
+    "runs/pale364-dec29-reviewfix-oracle-job-result.json": "5d5639ef083d0cb854ea2635e81f3974ae22b61b3e51fa03a6c444fa2ba5db52",
+    "runs/pale364-dec29-reviewfix-oracle-retry1-job-result.json": "dc6cf0d394288d7c9c167048172a610f2450d92522494dd0e2fc10a76dc6a5c1",
+    "runs/pale364-dec29-reviewfix-oracle-retry1-outcome.json": "5a6a14f8bd7f8767363a6ce71ae2915c4f5e98d61ab3025044b2c3a6d560dc60",
+    "runs/pale364-dec29-reviewfix-oracle-retry1.tar.gz": "0bfce62c51690f966d09de49b6ded081c70057274a900378260da21d707fc72d",
+    "runs/pale364-dec29-reviewfix-oracle.tar.gz": "c2c69d339e76e3d461d42ec4aeaee1f4fab4bcc68246e5be0412dbe094882dcc",
     "runs/pale364-glm-optional-pilot-20261211.tar.gz": "b7a761294c301c9c9d159e39d94ca8a5866249491c92c75a47cf121e6091c6b9",
     "runs/pale364-gpt62low-hinted-20261213-final-outcome.json": "9514d5d0f7bcd79519993a8ddb4ea51716e0ce3136d8fc35c51007758c1f983e",
     "runs/pale364-gpt62low-hinted-20261213.tar.gz": "8bcee17ddfcb3b68b4360a2218e98cc2f9bf0c7695b88f939f797e179b1c26ab",
@@ -2062,5 +2131,62 @@
     "implementation_evidence_submitted": true,
     "final_acceptance": "pending",
     "merge": "pending"
+  },
+  "review_correction_20261229": {
+    "previous_submitted_head": "7e50e3d978ba403f68659f3c586556419e7182f3",
+    "actor_inputs_checked": 46,
+    "actor_hint_rubric_unchanged": true,
+    "qualification": {
+      "model": "gpt-6-astra",
+      "effort": "low",
+      "n_unhinted": 5,
+      "scores_after": [
+        0,
+        4,
+        4,
+        4,
+        0
+      ],
+      "passes_after": 0,
+      "mean_normalized": 0.12000000000000002,
+      "formal_hint_original_score": 20,
+      "formal_hint_after": {
+        "score": 20,
+        "max_score": 20,
+        "pass": true,
+        "items": {
+          "E1": 7,
+          "E2": 2,
+          "E3": 4,
+          "E4": 5,
+          "E5": 2
+        },
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        }
+      },
+      "all_qualification_scores_and_gates_unchanged": true,
+      "unhinted_rows": [
+        "pale364-ta-phrase-v3-unhinted-frozen.tar.gz::pale364-ta-phrase-v3-unhinted-frozen-job/pale364-ta-phrase-v3-unhinted-frozen/pale364-ta-phrase-v3-unhinted__Pg5T9rj/steps/s3/verifier/state.json",
+        "pale364-ta-phrase-v3-unhinted-frozen.tar.gz::pale364-ta-phrase-v3-unhinted-frozen-job/pale364-ta-phrase-v3-unhinted-frozen/pale364-ta-phrase-v3-unhinted__PxvTCKo/steps/s3/verifier/state.json",
+        "pale364-ta-phrase-v3-unhinted-frozen.tar.gz::pale364-ta-phrase-v3-unhinted-frozen-job/pale364-ta-phrase-v3-unhinted-frozen/pale364-ta-phrase-v3-unhinted__Uu3VPz8/steps/s3/verifier/state.json",
+        "pale364-ta-phrase-v3-unhinted-frozen.tar.gz::pale364-ta-phrase-v3-unhinted-frozen-job/pale364-ta-phrase-v3-unhinted-frozen/pale364-ta-phrase-v3-unhinted__ZAFZhCk/steps/s3/verifier/state.json",
+        "pale364-ta-phrase-v3-unhinted-frozen.tar.gz::pale364-ta-phrase-v3-unhinted-frozen-job/pale364-ta-phrase-v3-unhinted-frozen/pale364-ta-phrase-v3-unhinted__dym9H4m/steps/s3/verifier/state.json"
+      ],
+      "formal_hint_row": "pale364-ta-phrase-v3-hinted-frozen.tar.gz::pale364-ta-phrase-v3-hinted-frozen-job/pale364-ta-phrase-v3-hinted-frozen/pale364-ta-phrase-v3-hinted__Ng7L4ou/steps/s3/verifier/state.json"
+    },
+    "paired_controls": 9,
+    "complete_app_paths": 11,
+    "archived_final_states_replayed": 116,
+    "archived_previous_verifier_changes": 0,
+    "audit": "experiments/dec29-archived-outcomes.json",
+    "actor_equivalence": "experiments/dec29-actor-equivalence.json",
+    "paired": "experiments/dec29-paired-controls.json",
+    "controls": {
+      "oracle": "pale364-dec29-reviewfix-oracle-retry1",
+      "nop": "pale364-dec29-reviewfix-nop"
+    },
+    "final_acceptance": "pending"
   }
 }

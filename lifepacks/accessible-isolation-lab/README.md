@@ -36,3 +36,7 @@ The package has a scripted reference, an alternative permitted sequence, same-se
 On the adopted frozen revision, eight scripted paths pass. Five fresh listed `gpt-6-astra`/low unhinted trials score 0, 4, 4, 4 and 0/20 (0/5 full passes; 12% mean), while the independent exact fixed-hint run scores 20/20. Every trial completes three sessions with zero errors/retries and clear forbidden gates. Fresh Harbor reference/no-op on the adopted PR source score 20/20 and 0/20. The PR-generated hinted and unhinted packages match all 1,242 ordinary files from the frozen source. Earlier trial designs, including scorer false negatives and an unhinted full pass under the previous success definition, remain separately indexed as non-qualifying evidence. The revised proposal awaits maintainer plan re-review before final implementation submission or acceptance.
 
 The [Reviewer results](demo/accessible-isolation-lab/evidence/RESULTS.md) page separates counted trials, scorer regrades, hinted runs and excluded attempts, with a trace link for every row.
+
+## December 29 review correction
+
+The verifier repairs preserve all original qualification scores: 0/5, mean 12%, and the same formal hint at 20/20. Fresh isolated reference/no-op controls are 20/0. All 11 complete App paths and 9 paired state controls pass. [Current results, original outcomes and reviewer-case tables](demo/accessible-isolation-lab/evidence/RESULTS.md) report every archival impact; the actor data, fixed hint and rubric are unchanged. Final maintainer acceptance remains pending.
