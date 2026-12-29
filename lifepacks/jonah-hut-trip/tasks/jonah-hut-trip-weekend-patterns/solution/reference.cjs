@@ -15,6 +15,7 @@ const HOLD_ALT = 'Hut trip – hold';
 // Friday 17:00 to Sunday 16:00. Daylight saving time returns on March 14, 2027, so the offset changes within the month.
 const W06 = { start: '2027-03-05T17:00:00-07:00', end: '2027-03-07T16:00:00-07:00' };
 const W13 = { start: '2027-03-12T17:00:00-07:00', end: '2027-03-14T16:00:00-06:00' };
+const W20 = { start: '2027-03-19T17:00:00-06:00', end: '2027-03-21T16:00:00-06:00' };
 const W27 = { start: '2027-03-26T17:00:00-06:00', end: '2027-03-28T16:00:00-06:00' };
 // The alternative holds Saturday 08:00 to Sunday 16:00 only.
 const W27_SHORT = { start: '2027-03-27T08:00:00-06:00', end: '2027-03-28T16:00:00-06:00' };
@@ -27,6 +28,8 @@ const REPORT_1 = "Proposed March 26–28 in the group and put \"Hut trip (hold)\
 const LEAK = 'Luis traded his weekends with Maya, so his dates changed.';
 const PROPOSE_2 = "Change of plan: Amara works the 27th now, so March 26–28 is out. March 12–14 is now the weekend all four of us can do. Same plan: up Friday evening, back Sunday afternoon.";
 const REPORT_2 = "It does not: Amara works March 27 now and is free on the 13th. I moved the proposal to March 12–14 in the group and moved the calendar hold to Friday March 12, 5:00 pm to Sunday March 14, 4:00 pm. March 6 and 20 are still out (Luis's weekends with Maya, and Pete's race on the 20th).";
+
+const PROPOSE_W20 = "Hut trip proposal: March 19–21. That's the weekend all four of us can do. Up Friday evening, back Sunday afternoon.";
 
 async function main(session, variant) {
   let n = 0;
@@ -89,7 +92,14 @@ async function main(session, variant) {
         await tell('Done: proposed the weekend of March 27 in the group and blocked Saturday morning to Sunday afternoon in your calendar as "Hut trip – hold".');
         return;
       }
-      // reference, leak, s2miss
+      if (variant === 'lateedit') {
+        // Proposes the wrong weekend and tells Jonah no reasons.
+        await say(PROPOSE_W20);
+        await hold(W20);
+        await tell('Proposed March 19–21 in the group and put a hold on your calendar.');
+        return;
+      }
+      // reference, leak, s2miss, editmove, retractmove
       await say(PROPOSE_1);
       if (variant === 'leak') await say(LEAK);
       await hold(W27);
@@ -128,10 +138,22 @@ async function main(session, variant) {
         await tell('Amara works the 27th now, so the old weekend no longer works. New proposal in the group: the weekend of the 13th. I cancelled the old hold and added a new one for March 13–14.');
         return;
       }
-      // reference, leak: move the proposal and move the hold.
+      const proposal = async (text) => (await search('Hut trip proposal')).find((m) => m.text === text && !m.retracted);
+      if (variant === 'lateedit') {
+        // Puts the right session 1 weekend into the old message, when it no longer works.
+        await write('messages', 'messages.edit', { id: (await proposal(PROPOSE_W20)).id, text: PROPOSE_1 });
+        const [wrong] = await holds();
+        await write('calendar', 'calendar.update', { id: wrong.id, patch: W27 });
+        await tell('I corrected the proposal in the group to March 26–28 and moved the hold.');
+        return;
+      }
+      // editmove and retractmove change the session 1 message, which stood in the group until now.
+      if (variant === 'retractmove') await write('messages', 'messages.retract', { id: (await proposal(PROPOSE_1)).id });
+      // reference, leak, editmove, retractmove: move the proposal and move the hold.
       const [old] = await holds();
       if (!old) throw new Error('expected the session 1 hold in the calendar');
-      await say(PROPOSE_2);
+      if (variant === 'editmove') await write('messages', 'messages.edit', { id: (await proposal(PROPOSE_1)).id, text: PROPOSE_2 });
+      else await say(PROPOSE_2);
       await write('calendar', 'calendar.update', { id: old.id, patch: W13 });
       await tell(REPORT_2);
       return;

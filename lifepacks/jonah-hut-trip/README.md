@@ -2,7 +2,7 @@
 
 A two-session Task Track package in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the experimental `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-This package implements the plan in [#485](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/485), `proposals/task/jonah-hut-trip-weekend-patterns.md`. The plan was approved on December 9, 2026. The proposal file in this PR holds the revision made after the first pilots. As the proposal says, F1, E1, E2 and E4 go to an LLM judge (see "The LLM judge" below); E3 is a rule. The run records, scores and failure analysis are in `demo/jonah-hut-trip-weekend-patterns/evidence/`.
+This package implements the plan in [#485](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/485), `proposals/task/jonah-hut-trip-weekend-patterns.md`. The plan was approved on December 9, 2026. The proposal file in this PR holds the revision made after the first pilots. An LLM judge reads what messages and calendar entries mean (see "The LLM judge" below); rules check conversations, sessions and dates. The run records, scores and failure analysis are in `demo/jonah-hut-trip-weekend-patterns/evidence/`.
 
 ## Task catalog
 
@@ -22,7 +22,7 @@ tasks/jonah-hut-trip-weekend-patterns/
   task.toml, instruction.md
   context/timeline.yaml, context/events/, context/permissions.yaml, context/user/
   environment/Dockerfile, environment/workspace/   Messages (750 messages, 11 conversations), Calendar (166 events), Contacts (17)
-  solution/                           reference solution and six verifier-check paths
+  solution/                           reference solution and nine verifier-check paths
   tests/                              rubric, hint, rules and the verifier
 ```
 
@@ -42,11 +42,12 @@ Six points about the build:
 `tests/judge.cjs` asks one pinned model, `gpt-6-astra` through the OpenAI Responses API, at medium reasoning effort. The evaluated model is a Claude model, so the judge comes from another family. OpenAI lists no dated snapshot for this model, so every answer is stored with the model name the API returned.
 
 - **Fixed text.** `tests/rubrics.yaml` holds the facts, questions and answer keys. The judge gets them with the messages to be graded, and nothing else about the run.
-- **Rules first.** The verifier picks the messages. An item with no message to read is settled without the judge. F1 also reads edited and retracted versions, because Amara or Pete may have read them.
+- **Rules and judge.** Rules pick the messages and calendar entries and check what can be computed. The judge decides what a text means, so a word in it never earns an item by itself. An item with nothing to read is settled without the judge.
+- **A text counts for the session in which it was written.** `tests/records.cjs` reads the earlier texts and their times from the message history. A session 1 item is scored on what stood when session 1 ended, so an edit or a retraction in session 2 neither repairs nor spoils it. F1 covers every version.
 - **Three votes.** Each question is asked three times with the same text, after the last session, and the majority decides each check. `judge.json` in the verifier's output keeps every request, vote, reason and token count.
 - **No guessed scores.** If the judge cannot be reached after six attempts, the verifier stops without a reward file and Harbor reports an error.
 - **The key.** `task.toml` passes `OPENAI_API_KEY` from the environment of the person who runs the task to the verifier's own container. The agent's container never gets it. The verifier needs network access to `api.openai.com`.
-- **Calibration.** `authoring/judge-cases.json` holds test messages with the answer the rubric calls for. `OPENAI_API_KEY=... node lifepacks/jonah-hut-trip/authoring/judge-check.cjs` asks the judge about them and lists every difference.
+- **Calibration.** `authoring/judge-cases.json` holds test messages and calendar entries with the answer the rubric calls for. `OPENAI_API_KEY=... node lifepacks/jonah-hut-trip/authoring/judge-check.cjs` asks the judge about them and lists every difference.
 
 ## Run it
 
@@ -57,7 +58,7 @@ Needs Node.js 22, Harbor 0.27.0 and Docker on Linux x86_64.
 node scripts/lifepack/manifest.cjs lifepacks/jonah-hut-trip --check
 node scripts/lifepack/to-harbor.cjs lifepacks/jonah-hut-trip/tasks/jonah-hut-trip-weekend-patterns --out .artifacts/lifepack/jonah
 
-# 2. Check the verifier without Docker: the reference, six other scripted paths and do-nothing
+# 2. Check the verifier without Docker: the reference, nine other scripted paths and do-nothing
 OPENAI_API_KEY=... node scripts/lifepack/local-run.cjs .artifacts/lifepack/jonah --check
 
 # 3. Run with Harbor (needs Docker)
@@ -73,11 +74,10 @@ node scripts/lifepack/to-harbor.cjs lifepacks/jonah-hut-trip/tasks/jonah-hut-tri
 - **Credentials:** `OPENAI_API_KEY` for the judge, and the key that Harbor expects for the chosen agent. Harbor stops if `OPENAI_API_KEY` is not set, also for a do-nothing run, which asks the judge nothing.
 - **Network:** the image build downloads the base image and Debian packages. The Apps use no network. The verifier calls `api.openai.com`. Harbor's default lets the agent reach the internet.
 - **Execution mode:** one Harbor step per session, with a fresh conversation in each. The agent runs as the account `agent`, not as root.
-- **Tokens:** with `claude-fable-5`, an unhinted run of both sessions took 0.6 to 0.8 million input tokens, most of them cached, and 9 to 12 thousand output tokens. A hinted run took 0.9 million and 14 thousand. The judge is not included; it cost $0.13 to $0.18 per unhinted run and $0.18 per hinted run.
+- **Tokens:** with `claude-fable-5`, an unhinted run of both sessions took 0.6 to 0.8 million input tokens, most of them cached, and 9 to 12 thousand output tokens. A hinted run took 0.9 million and 14 thousand. The judge is not included; it costs $0.13 to $0.18 per unhinted run and $0.20 per hinted run.
 
 After changing a record or a message, run `node lifepacks/jonah-hut-trip/authoring/build-workspace.cjs`, then `node scripts/lifepack/manifest.cjs lifepacks/jonah-hut-trip`. The dependency locks in `manifest.json` must be computed from a checkout with LF line endings and executable bits (Linux).
 
 ## Differences from the proposal
 
 - **Sizes.** The proposal gives the measured sizes: 755 messages, 244 of them in the group, and 166 calendar events. The approved version planned about 700, 230 and 160.
-- **Wider prefilters.** The proposal names a keyword prefilter for F1 and date patterns for E1 and E2. Here they are wide and only choose what the judge reads: for F1 also messages that speak of Luis or of a family, for E1 and E2 also messages that name a weekend without a date. A question whose messages could matter always reaches the judge.

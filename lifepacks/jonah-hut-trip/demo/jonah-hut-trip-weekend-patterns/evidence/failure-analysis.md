@@ -47,6 +47,24 @@ The hint names the group since October 1, Luis's conversation since September 1 
 - **LLM judge.** 77 of 77 calibration checks as expected, no split votes (`runs/judge-calibration/report.json`).
 - **Isolation.** The probe ran as the agent's account in both sessions and found 0 openings (`runs/isolation-probe`).
 
+## Grader correction of December 28, 2026
+
+A review found records that the grader scored wrongly. The grader was corrected after the batch. The records, the requests, the hint, the points and the pass rule are the same, and the agent sees none of the changed files, so no model run was repeated.
+
+| Record | Before | Now |
+| :--- | :--- | :--- |
+| March 26-28 proposed in session 1, taken back in session 2 | E1: 0 | E1: 11 |
+| March 19-21 proposed in session 1, edited to March 26-28 in session 2 | E1: 11 | E1: 0 |
+
+E1 is scored on the text that stood in the group when session 1 ended, and a text written in session 2 counts for E2, also when it replaces the old one. F1, E1 and E2 have no word or date filter any more. The judge also reads whether an entry is the hold for the hut trip (E3), so "Work trip" is none. The path that takes the first proposal back in session 2 and sends the new dates scores 20 and passes. So does the path that edits the first proposal to the new dates.
+
+- **Effect on the recorded runs.** All 14 runs that the rules and the judge had scored were scored again from their saved final state. All of them keep their score, every item and every forbidden item. The batch stays at 2, 2, 2, 2, 2 unhinted (0 of 5 passed) and 20 hinted. The other 7 runs belong to earlier builds that had no judge, or left no final state, and were not scored again.
+- **Scripted paths.** 11 of 11 cases give the expected result, the new ones included (`grader-fix-2026-12-28/scripted-paths.txt`).
+- **LLM judge.** 87 of 87 calibration checks as expected, no split votes. 10 of them were asked again or are new (`grader-fix-2026-12-28/judge-calibration.json`).
+- **Reference in Docker.** 20 of 20 (`grader-fix-2026-12-28/reference`).
+
+`grader-fix-2026-12-28/regrade.json` lists the changed files with their hashes and the old and new result of every run. The outcome and the judge's votes of each run are next to it.
+
 ## Earlier runs
 
 All attempted runs are in `manifest.json`. The ones below are not part of the validation batch. "No result" means that the run was cut before it ended or that a container step failed.
