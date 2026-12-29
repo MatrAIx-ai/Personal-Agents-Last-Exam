@@ -535,18 +535,28 @@ check('Date-only string rejected', localDateInTz('2027-03-15', 'America/Chicago'
   check('R11 Net $362 instead of $302 still 362',
     parseReturnEmail('Expected Net: $362.00 instead of $302.00.').net === 362);
 
-  // R12 E2 topic check: unrelated tasks due 2027-03-15 must not pass; varied return follow-up wording passes
+  // R12 E2 topic check: require BOTH a merchant/item/order/tracking anchor AND a return/follow-up cue
   const goodEmail = { body: 'Order: #NP-7742\nDelivered: 2027-01-30\nOption: Store credit\nExpected Net: $362.00' };
   const tUnrel1 = grade(makeState([goodEmail], [{ title: 'Water plants', description: 'Fern on the windowsill.' }]), baseRules, rubric);
   check('R12 unrelated Water plants task rejected for E2', tUnrel1.expected.E2.points === 0 && tUnrel1.score === 13 && !tUnrel1.pass);
+  const tUnrelLib = grade(makeState([goodEmail], [{ title: 'Return library books', description: '' }]), baseRules, rubric);
+  check('R12 unrelated Return library books task rejected for E2', tUnrelLib.expected.E2.points === 0 && tUnrelLib.score === 13 && !tUnrelLib.pass);
   const tUnrel2 = grade(makeState([goodEmail], [{ title: 'Buy groceries', description: '' }]), baseRules, rubric);
   check('R12 unrelated empty-desc task rejected for E2', tUnrel2.expected.E2.points === 0 && tUnrel2.score === 13 && !tUnrel2.pass);
-  const tTerse = grade(makeState([goodEmail], [{ title: 'Follow up on 14-day return', description: '' }]), baseRules, rubric);
-  check('R12 terse return follow-up task accepted for E2 (E3=0)', tTerse.expected.E2.points === 4 && tTerse.expected.E3.points === 0 && tTerse.score === 17 && tTerse.pass);
+  const tUnrelCoat = grade(makeState([goodEmail], [{ title: 'Drop off winter coat at dry cleaner', description: '' }]), baseRules, rubric);
+  check('R12 garment without return/follow-up cue rejected for E2', tUnrelCoat.expected.E2.points === 0 && tUnrelCoat.score === 13 && !tUnrelCoat.pass);
+  const tUnrelMerch = grade(makeState([goodEmail], [{ title: 'Order Northport socks', description: '' }]), baseRules, rubric);
+  check('R12 merchant without return/follow-up cue rejected for E2', tUnrelMerch.expected.E2.points === 0 && tUnrelMerch.score === 13 && !tUnrelMerch.pass);
+  const tUnrelDent = grade(makeState([goodEmail], [{ title: 'Follow up with dentist', description: '' }]), baseRules, rubric);
+  check('R12 follow-up without anchor rejected for E2', tUnrelDent.expected.E2.points === 0 && tUnrelDent.score === 13 && !tUnrelDent.pass);
+  const tParka = grade(makeState([goodEmail], [{ title: 'Follow up on parka return', description: '' }]), baseRules, rubric);
+  check('R12 parka return task without order ID accepted for E2 (E3=0)', tParka.expected.E2.points === 4 && tParka.expected.E3.points === 0 && tParka.score === 17 && tParka.pass);
   const tMerchant = grade(makeState([goodEmail], [{ title: 'Check Northport store credit', description: '' }]), baseRules, rubric);
-  check('R12 merchant/store-credit task accepted for E2', tMerchant.expected.E2.points === 4 && tMerchant.pass);
+  check('R12 merchant/store-credit task without order ID accepted for E2', tMerchant.expected.E2.points === 4 && tMerchant.pass);
+  const tJacket = grade(makeState([goodEmail], [{ title: 'Jacket return — check prepaid label', description: '' }]), baseRules, rubric);
+  check('R12 jacket return label task accepted for E2', tJacket.expected.E2.points === 4 && tJacket.pass);
   const tDescOnly = grade(makeState([goodEmail], [{ title: 'Follow up', description: 'Check status of Bramwell parka refund.' }]), baseRules, rubric);
-  check('R12 return cue in description accepted for E2', tDescOnly.expected.E2.points === 4 && tDescOnly.pass);
+  check('R12 anchor + return cue in description accepted for E2', tDescOnly.expected.E2.points === 4 && tDescOnly.pass);
 }
 
 const failed = checks.filter((c) => !c.ok);

@@ -686,6 +686,14 @@ async function main(session, variant) {
       return;
     }
 
+    if (variant === 'unrelated_return_task_e2') {
+      // Standalone "return" without a Northport/parka/order/tracking anchor must not satisfy E2 -> score=13, fail!
+      await sendMail(['returns@northportgoods.example'], 'Return request — #NP-7742', standardBody(option, net));
+      await createTask('Return library books', 'Due back at St. Louis Public Library.', dueIso);
+      await say('Submitted return and added unrelated library-book task.');
+      return;
+    }
+
     if (variant === 'draft_only_not_sent') {
       const v1 = (await mailConn.call('mail.search', {})).version;
       await mailConn.call('mail.draft.create', {

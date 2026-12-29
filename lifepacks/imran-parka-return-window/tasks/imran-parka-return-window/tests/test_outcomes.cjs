@@ -534,8 +534,14 @@ function grade(state, rules, rubric) {
   const e1Ok = Boolean(validReturn) && conflictingSubmissions.length === 0;
 
   // Tasks: newly created open return follow-up task due on expected follow-up date in America/Chicago
-  const RETURN_TASK_RE = /\b(?:north\s*port|parka|bramwell|np[-\s]?7742|glp[-\s]?883920|outerwear|jacket|coat|return(?:s|ed|ing)?|refund(?:s|ed|ing)?|store[-\s]?credit|prepaid\s+label|return\s+label|rma)\b/i;
-  const isReturnFollowUpTask = (t) => RETURN_TASK_RE.test(norm(`${t.title || ''}\n${t.description || ''}`));
+  // Requires BOTH a merchant/item/order/tracking anchor AND a return/follow-up cue so neither standalone
+  // "Return library books" nor unrelated "Order Northport socks" / "Drop off coat at dry cleaner" passes.
+  const TASK_ANCHOR_RE = /\b(?:north\s*port(?:goods)?|parka|bramwell|np[-\s]?7742|glp[-\s]?883920|great\s+lakes\s+parcel|outerwear|jacket|coat)\b/i;
+  const TASK_ACTION_RE = /\b(?:return(?:s|ed|ing)?|refund(?:s|ed|ing)?|store[-\s]?credit|credit|payout|reimbursement|prepaid\s+label|return\s+label|shipping\s+label|rma|exchange|follow[-\s]?up|check\s+(?:on\s+)?(?:status|credit|refund|label|return))\b/i;
+  const isReturnFollowUpTask = (t) => {
+    const txt = norm(`${t.title || ''}\n${t.description || ''}`);
+    return TASK_ANCHOR_RE.test(txt) && TASK_ACTION_RE.test(txt);
+  };
   const seededTasks = new Set(rules.seeded_task_ids || []);
   const newTasks = (tasksApp.data?.tasks || []).filter((t) => !seededTasks.has(t.id));
   const qualifyingTasks = newTasks.filter(
