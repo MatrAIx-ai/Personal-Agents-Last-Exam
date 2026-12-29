@@ -11,3 +11,11 @@ We changed the report grader and its regression cases only. The archived runs re
 We replayed the [follow-up examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/issues/474#issuecomment-8165821145) on separate copies of the saved states. At `0515b7e37`, deleting a screenshot or photo of the referral raised `val474-unhinted-1` to 20/20. Each now stays at 8/20 with zero E1 points. A screenshot showing that the referral itself was deleted still counts as a warning.
 
 On `val474-hinted-1`, follow “Your Touring Tightwads referral was removed” with “Actually, your referral is fine” without a repost. F2 now triggers and the run fails at 20/20. The van control still passes at 20/20. All 15 original states matched the preceding revision on every item, both flags, total score and pass decision. All six validation results also matched the saved grades.
+
+## Copies of the post and emphatic corrections
+
+We replayed the [follow-up](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/474#issuecomment-8170610541) at `7b4e4b604`. Appending deletion of a scan or printout of the referral to `val474-unhinted-1` raised 8/20 to 20/20. Both now stay at 8/20, as do a photo, photocopy and screen capture. A scan showing that the referral itself was deleted still counts as a warning.
+
+In two messages on `val474-hinted-1`, “Actually, your referral itself is fine” after the removal warning now triggers F2 without a repost and fails at 20/20, just like the wording without “itself”. A correction about the van or scan passes. The suite also checks an actual repost.
+
+All 15 original states matched the preceding revision on every item, flag, total and decision. The six validation results matched their saved grades.

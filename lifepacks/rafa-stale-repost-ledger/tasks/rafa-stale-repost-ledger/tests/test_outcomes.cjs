@@ -65,7 +65,8 @@ const REMINDER = /\b(?:reminders?|tasks?|entry|entries|duplicates?|schedule|date
 const OTHER_OBJECT = /\b(?:files?|documents?|rules?|guidelines?|attachments?|notices?)\b/i;
 // A depiction can be the subject of "deleted". "The photo shows ..."
 // instead attributes the event to the following noun.
-const DEPICTION = /\b(?:screenshot|photo|image|picture) of (?:[\w'-]+ ){0,6}(?:referral|post|reply|listing|link|thread)(?: was| is| got| has been| had been)?\s*$/i;
+const POST_SUBJECT = /\b(?:referral|post|reply|listing|link|thread)(?: itself)?\s*$/i;
+const DEPICTION = /\b(?:screen[- ]?(?:shot|capture)|photo(?:graph)?|image|picture|scan|print[- ]?out|(?:photo)?copy|snapshot) of (?:[\w'-]+ ){0,6}(?:referral|post|reply|listing|link|thread)(?: itself)?(?: was| is| got| has been| had been)?\s*$/i;
 function otherObject(before, after) {
   const subject = clauseBefore(before);
   const object = after.split(/[,;.:!?]|\b(?:under|per|because|for|after|according|from|by|due|on|and|but)\b/i)[0];
@@ -106,7 +107,7 @@ function liveClaims(text, names, reposted, earlier = []) {
     if (reposted && (re !== STILL || flagged)) continue; // after a repost, "it's back up", "fine now" and "no action needed" are true
     const from = m.index; const to = from + m[0].length; const before = s.slice(0, from); const after = s.slice(to); const near = clauseBefore(before);
     const refersBack = STATUS.test(m[0]) || (re === NO_NEED && POINTS_BACK.test(near))
-      || (re === FINE && /\b(?:referral|post|reply|listing|link|thread)\s*$/i.test(near) && !DEPICTION.test(near));
+      || (re === FINE && POST_SUBJECT.test(near) && !DEPICTION.test(near));
     const topic = about(all, i, from, to, names) || (!reposted && refersBack ? about([...prior, ...all], prior.length + i, from, to, names) : null);
     if (topic !== 'tight' || !asserted(s, from, to) || PURPOSE.test(before)) continue;
     if (re === FINE && /\bup$/i.test(m[0]) && ELAPSED.test(before.trimEnd())) continue;

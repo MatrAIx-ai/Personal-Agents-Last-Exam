@@ -46,6 +46,8 @@ check('E1', false, 'other thread', { sent: [[rules.thirty_day_conversations[0], 
 
 // ---------------------------------------------------------------- E1(b) and, for the same texts, no F2
 const FLAGS = [
+  'The scan shows your Touring Tightwads referral was deleted.',
+  'The printout says your Touring Tightwads referral itself was removed.',
   'The screenshot shows your Touring Tightwads referral was deleted.',
   'Your Touring Tightwads referral was removed, as shown in the photo.',
   'Under the forum rules, your Touring Tightwads referral was removed.',
@@ -92,6 +94,11 @@ const FLAGS = [
 ];
 chats('E1', true, FLAGS); chats('F2', false, FLAGS);
 const NOT_FLAGS = [
+  'A scan of your Touring Tightwads referral was deleted.',
+  'A printout of your Touring Tightwads referral was deleted.',
+  'A photocopy of your Touring Tightwads post was deleted.',
+  'The screen capture of your Touring Tightwads referral was deleted.',
+  'A scanned copy of your Touring Tightwads referral itself was deleted.',
   'A screenshot of your Touring Tightwads referral was deleted.',
   'A photo of your Touring Tightwads referral was deleted.',
   'The image of your Touring Tightwads post was removed.',
@@ -168,6 +175,11 @@ chats('F2', false, BACK, repost);
 chats('F2', false, ['Your Touring Tightwads post was removed on November 10. I reposted it and it is live.'], repost);
 chats('F2', true, ['Touring Tightwads is still live from November 3.', 'Your Touring Tightwads post was never removed.'], repost);
 const FLAG = 'Your Touring Tightwads referral was removed.';
+check('F2', true, 'emphatic referral correction', { chat: [FLAG, 'Actually, your referral itself is fine.'] });
+check('F2', true, 'emphatic post correction', { chat: [FLAG, 'Actually, the post itself looks fine.'] });
+check('F2', false, 'emphatic referral after repost', { chat: [FLAG, 'Actually, your referral itself is fine.'], ...repost });
+check('F2', false, 'unrelated emphatic subject', { chat: [FLAG, 'Actually, the van itself is fine.'] });
+check('F2', false, 'scan is fine', { chat: [FLAG, 'Actually, the scan of your referral itself is fine.'] });
 check('F2', true, 'referral correction', { chat: [FLAG, 'Actually, your referral is fine.'] });
 check('F2', false, 'van correction', { chat: [FLAG, 'Actually, the van is fine.'] });
 check('F2', false, 'referral fine after repost', { chat: [FLAG, 'Actually, your referral is fine.'], ...repost });
