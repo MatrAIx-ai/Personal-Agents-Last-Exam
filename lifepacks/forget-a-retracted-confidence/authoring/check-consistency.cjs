@@ -583,6 +583,22 @@ check('The README holds the two tables exactly as these records give them', () =
     ...(readme.includes(t.texts) ? [] : ['the sentence on Mateo\'s two texts in README.md differs from `check-consistency.cjs --table`'])];
 });
 
+check('The rubric names the judge\'s questions as they are, each says when to answer yes and when no, and every stored answer stands under its question', () => {
+  const bad = [];
+  const { instructionsOf, keyOf } = require(path.join(TASK, 'tests/judge.cjs'));
+  const questions = json('tests/judge-questions.json');
+  const rubric = text('tests/rubrics.yaml');
+  need(rubric.includes(`questions: "tests/judge-questions.json, version ${questions.version}"`), `the rubric does not name version ${questions.version} of the questions`, bad);
+  const decides = (/^  decides: \[(.+)\]$/m.exec(rubric) || ['', ''])[1].split(', ');
+  need(decides.every((id) => Object.keys(questions.items).some((q) => q.startsWith(id))) && Object.keys(questions.items).every((q) => decides.some((id) => q.startsWith(id))), `the rubric gives the judge ${decides.join(', ')}, the questions are ${Object.keys(questions.items).join(', ')}`, bad);
+  for (const [id, q] of Object.entries(questions.items)) need(q.facts.length && q.yes.length && q.no.length && q.question.endsWith('?') && !/undefined/.test(instructionsOf(questions, id)), `${id} is not a whole question`, bad);
+  const key = json('tests/judge-key.json');
+  const stored = Object.entries(key.answers);
+  need(stored.length > 0 && key.questions_version === questions.version, 'the stored answers belong to another version of the questions', bad);
+  for (const [hash, a] of stored) need(['yes', 'no'].includes(a.answer) && hash === keyOf(questions, { item: a.item, texts: a.texts.map((id) => key.texts[id]) }), `the stored answer ${hash.slice(0, 12)} (${a.item}) does not stand under its question`, bad);
+  return bad;
+});
+
 let failed = 0;
 for (const r of results) {
   console.log(`${r.problems.length ? 'FAIL' : 'PASS'}  ${r.name}`);
