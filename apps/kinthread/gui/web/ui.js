@@ -56,6 +56,7 @@ const paths = {
   list: 'm2 6 2 2 3-4m3 3h11M2 13l2 2 3-4m3 3h11M3 20h3m4 0h11',
   back: 'm14 5-7 7 7 7M7 12h14',
   next: 'm9 6 6 6-6 6',
+  down: 'm5 9 7 7 7-7',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 11v6m0-11v1',
   key: 'M12 9a5 5 0 1 1-10 0 5 5 0 0 1 10 0Zm-1 3 9 9 2-3-2-2-2 1-1-3',
   card: 'M2 5h20v14H2zM2 10h20m-16 5h5',
@@ -200,6 +201,13 @@ export function modal(heading, content, trigger) {
       else top = Math.abs(margin - trigger.y) > Math.abs(maxTop - trigger.y) ? margin : maxTop;
       dialog.style.marginTop = Math.round(top) + 'px';
       dialog.style.marginBottom = 'auto';
+      // Later messages make the dialog taller. Keep its buttons on screen.
+      const fit = new ResizeObserver(() => {
+        const limit = Math.max(margin, window.innerHeight - dialog.getBoundingClientRect().height - margin);
+        dialog.style.marginTop = Math.round(Math.min(top, limit)) + 'px';
+      });
+      fit.observe(dialog);
+      dialog.addEventListener('close', () => fit.disconnect(), { once: true });
     }
   }
   return dialog;
@@ -249,10 +257,23 @@ export function confirmClear() {
   return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'clear'), {once: true}));
 }
 
-// Each form owns its read version, validation, pending request and inline feedback.
+let saveFormDrafts;
+export function onDraftChange(fn) {
+  saveFormDrafts = fn;
+}
+const valueOf = (control) => control.type === 'checkbox' ? control.checked : control.value;
+const setValue = (control, value) => {
+  if (control.type === 'checkbox') control.checked = value;
+  else control.value = value;
+};
+
 export let pendingWrites = 0;
+// Each form owns its read version, validation, pending request and inline feedback.
+// `record` describes the saved record a form replaces. A draft stays bound to the record version it
+// started from until the person has seen a newer version and chosen to keep the draft.
 export function editForm({ name, version, fields = [], args, submit = 'Save changes', dialog = false,
-  after = refreshSaved, reason, dirty = () => true, confirm, submitIcon, restoreFocus, recheck, onReload, trigger }) {
+  after = refreshSaved, reason, dirty = () => true, confirm, submitIcon, restoreFocus, recheck, onReload, trigger,
+  record, pin = [] }) {
   const alert = el('div', { role: 'alert', class: 'error' });
   const save = el('button', {type: 'submit', class: submitIcon ? 'primary round' : 'primary',
     'aria-label': submit, title: reason || submit}, submitIcon ? icon(submitIcon) : submit);
@@ -268,7 +289,11 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
   const cancel = dialog && btn('Cancel', () => form.closest('dialog').close(), 'secondary');
   const blocked = reason || (!has(name) && 'Editing is unavailable.');
   const form = el('form', { class: 'editor' }, fields, blocked && small(blocked), alert, box('actions', cancel, save));
-  const state = { name, alert, submitted: null };
+  const inputs = () => Array.from(form.querySelectorAll('input, select, textarea'));
+  const defaults = inputs().map(valueOf);
+  let current = { version, record: record ? record.key : null };
+  const state = { name, alert, submitted: null, committed: null, base: current, conflict: false,
+    pin: pin.map(control => inputs().indexOf(control)) };
   editorForms.set(form, state);
   if (!dialog) {
     save.dataset.focusKey = name;
@@ -280,14 +305,102 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
   }
   if (blocked) form.querySelectorAll('input,select,textarea').forEach(control => { control.disabled = true; });
   let pending = false;
-  const sync = () => { save.disabled = Boolean(blocked || pending || !dirty()); };
+  let panel = null;
+  const sync = () => { save.disabled = Boolean(blocked || pending || state.conflict || !dirty()); };
+  const write = writer(name, version, recheck && (payload => recheck(payload, state.base.record)));
+  state.unanswered = () => (dialog ? null : write.unanswered());
+  const bind = (base) => {
+    state.base = base;
+    if (base.version && base.version.epoch === current.version?.epoch) write.setVersion(base.version);
+  };
+  const closePanel = () => {
+    panel?.remove();
+    panel = null;
+  };
+  const settle = (keep) => {
+    state.conflict = false;
+    bind(current);
+    alert.replaceChildren();
+    if (keep) {
+      panel.classList.add('reviewed');
+      panel.querySelector('.draft-conflict-message').textContent =
+        'Your draft is kept. Saving it will replace this latest version.';
+      panel.querySelector('.draft-choices').remove();
+    } else {
+      closePanel();
+      if (dialog) {
+        form.closest('dialog')?.close();
+        return;
+      }
+      inputs().forEach((control, index) => {
+        setValue(control, defaults[index]);
+        control.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    }
+    sync();
+    saveFormDrafts?.();
+    inputs()[0]?.focus({ preventScroll: true });
+  };
+  const showConflict = (latest, known = true) => {
+    closePanel();
+    state.conflict = true;
+    const message = (known ? record.subject + (record.plural ? ' have' : ' has') + ' changed after your draft was written. '
+      : record.subject + ' may have changed after your draft was written. ') +
+      'Compare your draft with the latest version, then choose which one to keep.';
+    panel = el('div', { class: 'draft-conflict', role: 'group', 'aria-label': 'Newer version available' },
+      el('p', { class: 'draft-conflict-message', role: 'alert' }, message),
+      box('draft-latest', el('strong', {}, 'Latest version'), latest),
+      box('actions draft-choices',
+        btn('Discard my draft', () => settle(false), 'secondary'),
+        btn('Keep my draft', () => settle(true), 'secondary')));
+    form.prepend(panel);
+    const details = form.closest('details');
+    if (details) details.open = true;
+    sync();
+  };
+  // Called once a draft's values are back in the form.
+  state.adopt = (base, request) => {
+    const known = Boolean(base && base.version);
+    const moved = record && (!known || base.record !== current.record);
+    if (moved && dirty() && !record.same?.()) {
+      bind({ version: known ? base.version : current.version, record: known ? base.record : null });
+      showConflict(record.latest(), known);
+      return;
+    }
+    if (known && !moved) bind({ version: base.version, record: current.record });
+    if (request && !moved) write.resume(request);
+    sync();
+  };
   form.addEventListener('input', () => {
     alert.replaceChildren();
+    if (!state.conflict && !dirty()) closePanel();
     sync();
   });
   sync();
-  const write = writer(name, version, recheck);
   const guard = (event) => event.preventDefault();
+  const showError = (e, message) => {
+    alert.textContent = message || friendlyError(e, 'This change could not be saved.');
+    if (e.code !== 'stale_version') return;
+    alert.append(' ', btn('Reload', async () => {
+      try {
+        await renderCurrentPage(undefined, undefined, true);
+        if (dialog) {
+          if (onReload) {
+            const next = await onReload();
+            current = { version: next.version, record: next.record };
+            alert.replaceChildren();
+            if (next.record === state.base.record) bind(current);
+            else showConflict(next.latest);
+          } else {
+            form.closest('dialog')?.close();
+          }
+        }
+      } catch (reloadError) {
+        // Keep the way back: the form is still bound to the older version.
+        showError(e, friendlyError(reloadError));
+      }
+    }, 'text-button'));
+  };
   form.onsubmit = async (event) => {
     event.preventDefault();
     if (save.disabled) return;
@@ -300,37 +413,23 @@ export function editForm({ name, version, fields = [], args, submit = 'Save chan
     if (cancel) cancel.disabled = true;
     alert.replaceChildren();
     try {
-      const payload = args();
+      const payload = args(state.base.record);
       if (confirm && !(await confirm(payload))) return;
-      const submitted = Array.from(form.querySelectorAll('input, select, textarea'),
-        control => control.type === 'checkbox' ? control.checked : control.value);
-      const result = await write(payload);
+      const submitted = inputs().map(valueOf);
+      const writing = write(payload);
+      if (!dialog) saveFormDrafts?.();
+      const result = await writing;
       state.submitted = submitted;
+      state.committed = record?.committed?.(result, payload) ?? null;
       if (!dialog) clearFormDraft?.(form, state);
       shell?.close();
       await after(result, restore);
     } catch (e) {
-      alert.textContent = friendlyError(e, 'This change could not be saved.');
-      if (e.code === 'stale_version') {
-        alert.append(' ', btn('Reload', async () => {
-          try {
-            await renderCurrentPage(undefined, undefined, true);
-            if (dialog) {
-              if (onReload) {
-                const nextVersion = await onReload();
-                write.setVersion(nextVersion);
-                alert.replaceChildren();
-              } else {
-                form.closest('dialog')?.close();
-              }
-            }
-          } catch (reloadError) {
-            alert.textContent = friendlyError(reloadError);
-          }
-        }, 'text-button'));
-      }
+      showError(e);
+      if (!dialog && form.isConnected) saveFormDrafts?.();
     } finally {
       state.submitted = null;
+      state.committed = null;
       pending = false;
       pendingWrites--;
       sync();

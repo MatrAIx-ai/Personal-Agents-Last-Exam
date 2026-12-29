@@ -179,6 +179,16 @@ dialog h2 { margin-bottom:16px }
 .round { width:42px;height:42px;display:grid;place-items:center;border-radius:50% }
 .note-history p { white-space:pre-wrap }
 .toast { position:fixed;z-index:5;bottom:22px;left:50%;transform:translateX(-50%);background:#213a32;color:white;border-radius:20px;padding:9px 22px;box-shadow:0 2px 8px #172b2430 }
+.draft-conflict { display:grid;gap:10px;min-width:0;padding:12px;border:1px solid #e6d3a3;border-radius:10px;background:#fdf6e3;font-size:13px;overflow-wrap:anywhere }
+.draft-conflict-message { margin:0;font-weight:600;color:#5c4510 }
+.draft-conflict.reviewed { background:#f6f8f4;border-color:var(--line) }
+.draft-conflict.reviewed .draft-conflict-message { color:var(--ink);font-weight:500 }
+.draft-latest { display:grid;gap:4px;min-width:0;padding:10px;border-radius:8px;background:white;border:1px solid var(--line) }
+.draft-latest-text { white-space:pre-wrap;max-height:180px;overflow:auto;font-size:14px }
+.editor:has(.draft-conflict) .note-byline { display:none }
+.new-activity-slot { position:relative;height:0;flex:none;z-index:2 }
+.new-activity { position:absolute;right:16px;bottom:12px;display:flex;align-items:center;gap:6px;white-space:nowrap;padding:7px 13px;border-radius:20px;background:white;color:var(--green);font-size:13px;font-weight:600;box-shadow:0 2px 8px #1b302240 }
+.new-activity svg { width:16px;height:16px }
 .mobile-back { display:none }
 @media(max-width:899px) {
   .shell,.shell.with-drawer { grid-template-columns:minmax(0,1fr) }

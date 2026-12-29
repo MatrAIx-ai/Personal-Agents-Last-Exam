@@ -1,6 +1,12 @@
 import { call } from './api.js';
 import { el, box, title, p, small, section, field, input, editForm, stamp, avatar, icon } from './ui.js';
 
+// History is capped, so the newest entry identifies a change even when the length stays the same.
+const labelKey = ({ label, label_history }) => {
+  const last = label_history.at(-1);
+  return JSON.stringify([label, label_history.length, last?.at ?? null, last?.request_id ?? null]);
+};
+
 export async function settingsPage(member) {
   const { label, label_history, version } = await call('assistant_label.get');
   const nextLabel = input({ maxlength: 80, placeholder: 'Enter a label' });
@@ -15,9 +21,16 @@ export async function settingsPage(member) {
       editForm({
         name: 'assistant_label.update', version, submit: 'Save label',
         fields: [field('New assistant label', nextLabel)],
-        recheck: async () => {
+        record: {
+          key: labelKey({ label, label_history }),
+          subject: 'The assistant label',
+          same: () => nextLabel.value.trim() === label,
+          latest: () => [el('div', { class: 'draft-latest-text' }, label),
+            label_history.length > 0 && small(stamp(label_history.at(-1).at))]
+        },
+        recheck: async (_payload, base) => {
           const fresh = await call('assistant_label.get');
-          return fresh.label === label && fresh.label_history.length === label_history.length ? fresh.version : null;
+          return labelKey(fresh) === base ? fresh.version : null;
         },
         args: () => {
           const value = nextLabel.value.trim();

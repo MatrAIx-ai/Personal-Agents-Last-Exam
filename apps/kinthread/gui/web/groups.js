@@ -79,6 +79,8 @@ const similarName = (name) =>
     .toLowerCase()
     .replace(/[аеіорсху]/gu, (c) => ({ а: 'a', е: 'e', і: 'i', о: 'o', р: 'p', с: 'c', х: 'x', у: 'y' })[c]);
 
+const roleKey = (m) => JSON.stringify([m.role, m.joined_at, (m.role_history || []).length, m.role_history?.at(-1) ?? null]);
+
 async function memberDetail(g, id, roles, restriction) {
   const { member: m, version } = await call('members.get', { group_id: g.group_id, person_id: id });
   const { matches } = await call('members.lookup', { group_id: g.group_id, display_name: m.display_name });
@@ -159,9 +161,15 @@ async function memberDetail(g, id, roles, restriction) {
         editForm({
           name: 'roles.set', reason: restriction('change_roles'),
           version,
-          recheck: async () => {
+          record: {
+            key: roleKey(m),
+            subject: 'This member’s role',
+            latest: () => [el('div', { class: 'draft-latest-text' }, human(m.role)),
+              m.role_history?.length > 0 && small(stamp(m.role_history.at(-1).at))]
+          },
+          recheck: async (_payload, base) => {
             const fresh = await call('members.get', args);
-            return fresh.member.membership === 'member' && fresh.member.role === m.role ? fresh.version : null;
+            return fresh.member.membership === 'member' && roleKey(fresh.member) === base ? fresh.version : null;
           },
           fields: [field('Group role', role)],
           args: () => ({ ...args, role: role.value }),
@@ -296,14 +304,22 @@ export async function infoPage(g, groups, self, version, roles, restriction) {
         reason: restriction('edit_settings'),
         dirty: () => settings.some(s => s.checked.checked !== g.settings[s.key]),
         version,
+        record: {
+          key: g.settings_version,
+          subject: 'These group settings',
+          plural: true,
+          committed: (result) => result.settings_version,
+          latest: () => [el('div', { class: 'draft-latest-text' },
+            switches.map(([key, label]) => label + ': ' + (g.settings[key] ? 'On' : 'Off')).join('\n'))]
+        },
         recheck: async (payload) => {
           const fresh = await call('groups.get', args);
           return fresh.group.settings_version === payload.expected_object_version ? fresh.version : null;
         },
         fields: settings.map((s) => s.node),
-        args: () => ({
+        args: (base) => ({
           ...args,
-          expected_object_version: g.settings_version,
+          expected_object_version: base,
           settings: Object.fromEntries(settings.map((s) => [s.key, s.checked.checked]))
         })
       })

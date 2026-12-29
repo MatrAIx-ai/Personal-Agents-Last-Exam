@@ -19,6 +19,7 @@ import {
   roleRestrictions,
   onRefresh,
   onDraftClear,
+  onDraftChange,
   editorForms,
   pendingWrites,
   setRunNow,
@@ -310,10 +311,17 @@ function formOccurrence(targetForm, name) {
   return matching.indexOf(targetForm);
 }
 
+let restoringDrafts = false;
+const storable = (control) => control.type !== 'password';
+const describe = (control, index) => ({ index, tag: control.tagName, type: control.type, value: fieldValue(control) });
+// Every stored draft carries the version it started from.
+const packDraft = (state, fields) => ({ fields, base: state.base, request: state.unanswered() });
+const unpackDraft = (entry) => Array.isArray(entry) ? { fields: entry, base: null } : entry;
+
 function saveFormDrafts() {
   const epoch = renderedVersion?.epoch;
   const routePath = shell.dataset.ready;
-  if (epoch == null || !routePath) return;
+  if (restoringDrafts || epoch == null || !routePath) return;
   const initial = new Map(editorValues);
   const stored = {};
   const seen = new Map();
@@ -322,14 +330,20 @@ function saveFormDrafts() {
     if (!state) continue;
     const occurrence = seen.get(state.name) || 0;
     seen.set(state.name, occurrence + 1);
+    const id = state.name + ':' + occurrence;
     const changed = [];
-    controls(form).forEach((control, index) => {
-      if (control.type === 'password') return;
+    const fields = controls(form);
+    fields.forEach((control, index) => {
+      if (!storable(control)) return;
       const value = fieldValue(control);
       const baseline = state.submitted ? state.submitted[index] : initial.get(control);
-      if (value !== baseline) changed.push({ index, tag: control.tagName, type: control.type, value });
+      if (value !== baseline) changed.push(describe(control, index));
     });
-    if (changed.length) stored[state.name + ':' + occurrence] = changed;
+    if (!changed.length) continue;
+    for (const index of state.pin) {
+      if (fields[index] && !changed.some(saved => saved.index === index)) changed.push(describe(fields[index], index));
+    }
+    stored[id] = packDraft(state, changed);
   }
   const key = draftsKey(epoch, routePath);
   if (Object.keys(stored).length) writeStore(key, stored);
@@ -365,8 +379,98 @@ function savePaneScrolls() {
   }
   const timeline = shell.querySelector('.timeline');
   if (isVisible(timeline) && currentGroupId) {
-    writeStore(timelineKey(epoch, currentGroupId), timeline.scrollTop);
+    const place = timelinePlace(timeline);
+    if (place) writeStore(timelineKey(epoch, currentGroupId), place);
   }
+}
+
+// The timeline reads top to bottom, so its newest end is the bottom. Being there means following new
+// activity; only a place further up is kept as a fixed position.
+const timelines = new WeakMap();
+const nearBottom = (pane) => pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 24;
+
+function timelinePlace(pane) {
+  const view = timelines.get(pane);
+  if (!view || !view.placed || !isVisible(pane)) return null;
+  if (view.height !== pane.clientHeight || view.width !== pane.clientWidth) return view.place;
+  const latest = view.ids.at(-1) ?? null;
+  if (nearBottom(pane)) {
+    view.seen = latest;
+    view.jump?.remove();
+    view.jump = null;
+    view.place = { atBottom: true, top: pane.scrollTop, seen: latest };
+    return view.place;
+  }
+  const edge = pane.getBoundingClientRect().top;
+  const index = view.lines.findIndex(line => line.getBoundingClientRect().bottom > edge);
+  view.place = {
+    atBottom: false, top: pane.scrollTop, seen: view.seen, first: view.ids[0] ?? null, width: pane.clientWidth,
+    anchor: view.ids[index] ?? null,
+    offset: index < 0 ? 0 : view.lines[index].getBoundingClientRect().top - edge
+  };
+  return view.place;
+}
+
+function placeTimeline(pane) {
+  const view = timelines.get(pane);
+  if (!view || !isVisible(pane)) return;
+  const place = view.place;
+  view.placed = true;
+  view.jump?.remove();
+  view.jump = null;
+  if (!place || place.atBottom !== false || typeof place.top !== 'number') {
+    pane.scrollTop = pane.scrollHeight;
+    view.seen = view.ids.at(-1) ?? null;
+    return;
+  }
+  view.seen = place.seen ?? null;
+  pane.scrollTop = place.top;
+  const anchor = view.lines[view.ids.indexOf(place.anchor)];
+  if (anchor && (place.first !== view.ids[0] || place.width !== pane.clientWidth)) {
+    pane.scrollTop += anchor.getBoundingClientRect().top - pane.getBoundingClientRect().top - place.offset;
+  }
+  const seenAt = view.ids.indexOf(view.seen);
+  const unseen = seenAt < 0 ? 0 : view.ids.length - 1 - seenAt;
+  if (!unseen || nearBottom(pane)) return;
+  const label = unseen === 1 ? '1 new update' : unseen + ' new updates';
+  const jump = el('button', { type: 'button', class: 'new-activity', 'aria-label': label + ', go to latest activity',
+    onclick: () => {
+      pane.scrollTop = pane.scrollHeight;
+      savePaneScrolls();
+      pane.focus({ preventScroll: true });
+      if (document.activeElement !== pane) {
+        pane.tabIndex = -1;
+        pane.addEventListener('blur', () => pane.removeAttribute('tabindex'), { once: true });
+        pane.focus({ preventScroll: true });
+      }
+    } }, icon('down'), label);
+  view.jump = box('new-activity-slot', jump);
+  pane.after(view.jump);
+}
+
+let timelineObserver;
+function watchTimeline(pane, activity, place) {
+  timelineObserver?.disconnect();
+  const view = { ids: activity.map(a => a.activity_id), lines: Array.from(pane.querySelectorAll('.system-line')),
+    place, placed: false, seen: null, jump: null, height: 0 };
+  timelines.set(pane, view);
+  placeTimeline(pane);
+  view.height = pane.clientHeight;
+  view.width = pane.clientWidth;
+  // A pane that was hidden on a narrow screen, or that changes size, keeps following the newest line.
+  timelineObserver = new ResizeObserver(() => {
+    if (!pane.isConnected) return;
+    if (!isVisible(pane)) {
+      view.placed = false;
+      view.height = 0;
+      return;
+    }
+    if (view.placed && view.height === pane.clientHeight && view.width === pane.clientWidth) return;
+    view.height = pane.clientHeight;
+    view.width = pane.clientWidth;
+    placeTimeline(pane);
+  });
+  timelineObserver.observe(pane);
 }
 
 onDraftClear((form, state) => {
@@ -390,6 +494,7 @@ shell.addEventListener('change', (event) => {
   if (event.target?.closest?.('form.editor')) saveFormDrafts();
   saveViewControls(event.target);
 });
+onDraftChange(saveFormDrafts);
 window.addEventListener('pagehide', () => {
   saveFormDrafts();
   savePaneScrolls();
@@ -405,7 +510,8 @@ function restoreStoredDrafts(epoch, routePath) {
     if (!state) continue;
     const occurrence = seen.get(state.name) || 0;
     seen.set(state.name, occurrence + 1);
-    const savedList = stored[state.name + ':' + occurrence];
+    const draft = unpackDraft(stored[state.name + ':' + occurrence]);
+    const savedList = draft?.fields;
     if (!Array.isArray(savedList) || !savedList.length) continue;
     const fields = controls(form);
     let restoredAny = false;
@@ -425,6 +531,7 @@ function restoreStoredDrafts(epoch, routePath) {
       restoredAny = true;
     }
     if (restoredAny) {
+      state.adopt(draft.base, draft.request);
       const details = form.closest('details');
       if (details) details.open = true;
     }
@@ -452,7 +559,15 @@ function captureDrafts() {
       if (value !== baseline || partial)
         changed.push({index, tag: control.tagName, type: control.type, value, partial, control});
     });
-    if (changed.length) forms.push({name: state.name, occurrence, state, changed});
+    if (changed.length) {
+      for (const index of state.pin) {
+        const control = controls(form)[index];
+        if (control && !changed.some(saved => saved.index === index)) changed.push({...describe(control, index), control});
+      }
+      // Edits typed while this form was saving build on the version that save created.
+      const base = state.submitted ? {version: state.base.version, record: state.committed, own: true} : state.base;
+      forms.push({name: state.name, occurrence, state, changed, base, request: state.submitted ? null : state.unanswered()});
+    }
   }
   const filters = [];
   for (const selector of ['.drawer .lookup input', '.drawer input[type="month"]']) {
@@ -561,6 +676,7 @@ function restoreDrafts(drafts) {
       else control.value = saved.value;
       control.dispatchEvent(new Event('input', {bubbles: true}));
     }
+    if (!(draft.base?.own && draft.base.record == null)) state.adopt(draft.base, draft.request);
     if (missing) {
       state.alert.textContent = 'A choice you made is no longer available. Check this form before saving.';
     }
@@ -647,8 +763,11 @@ async function main(listed, canRender = () => true, preserveDrafts = false) {
   const pageTitle = { 'not-found': 'Page not found', settings: 'Settings', chats: 'Chats' };
   document.title = (pageTitle[page] || sections[page]?.[0] || group?.name || 'Group unavailable') + ' · Kinthread';
   shell.className = 'shell ' + (panes.length === 4 ? 'with-drawer ' : '') + 'page-' + page;
-  const positions = ['.timeline', '.drawer-body', '.chats'].map(selector =>
+  const positions = ['.drawer-body', '.chats'].map(selector =>
     [selector, shell.querySelector(selector)?.scrollTop]);
+  const previousTimeline = shell.querySelector('.timeline');
+  const sameGroup = currentGroupId && currentGroupId === group?.group_id && renderedVersion?.epoch === epoch;
+  const livePlace = sameGroup && previousTimeline ? timelinePlace(previousTimeline) || timelines.get(previousTimeline)?.place : null;
   const openSections = new Set(Array.from(shell.querySelectorAll('details[open] > summary'), node => node.textContent));
   const drafts = preserveDrafts ? captureDrafts() : null;
   shell.replaceChildren(...panes);
@@ -658,10 +777,15 @@ async function main(listed, canRender = () => true, preserveDrafts = false) {
   editorValues = Array.from(shell.querySelectorAll('.editor input, .editor select, .editor textarea'),
     field => [field, fieldValue(field)]);
   renderedVersion = listed.version;
-  if (preserveDrafts) {
-    restoreDrafts(drafts);
-  } else {
-    restoreStoredDrafts(epoch, routePath);
+  restoringDrafts = true;
+  try {
+    if (preserveDrafts) restoreDrafts(drafts);
+    else restoreStoredDrafts(epoch, routePath);
+  } finally {
+    restoringDrafts = false;
+  }
+  saveFormDrafts();
+  if (!preserveDrafts) {
     const savedView = epoch != null ? readStore(viewKey(epoch, routePath)) : null;
     if (savedView?.find) {
       const lookup = shell.querySelector('.drawer .lookup input');
@@ -684,19 +808,31 @@ async function main(listed, canRender = () => true, preserveDrafts = false) {
   const savedView = epoch != null ? readStore(viewKey(epoch, routePath)) : null;
   const savedChats = epoch != null ? readStore(chatsKey(epoch)) : null;
   const savedTimeline = epoch != null && currentGroupId ? readStore(timelineKey(epoch, currentGroupId)) : null;
+  const timeline = shell.querySelector('.timeline');
+  if (timeline) {
+    watchTimeline(timeline, group.activity, livePlace || savedTimeline);
+    timeline.addEventListener('scroll', savePaneScrolls, { passive: true });
+  } else {
+    timelineObserver?.disconnect();
+  }
   for (const [selector, top] of positions) {
     const pane = shell.querySelector(selector);
     if (!pane) continue;
     if (top !== undefined) {
       pane.scrollTop = top;
-    } else if (selector === '.timeline') {
-      pane.scrollTop = typeof savedTimeline === 'number' ? savedTimeline : pane.scrollHeight;
     } else if (selector === '.drawer-body') {
       pane.scrollTop = typeof savedView?.drawerScroll === 'number' ? savedView.drawerScroll : 0;
     } else if (selector === '.chats') {
       pane.scrollTop = typeof savedChats?.scrollTop === 'number' ? savedChats.scrollTop : 0;
     }
     pane.addEventListener('scroll', savePaneScrolls, { passive: true });
+  }
+  // A restored scroll position must not leave an open conflict notice out of sight.
+  const notice = shell.querySelector('.draft-conflict');
+  const body = notice?.closest('.drawer-body');
+  if (body) {
+    const above = body.getBoundingClientRect().top - notice.getBoundingClientRect().top;
+    if (above > 0) body.scrollTop -= above + 12;
   }
 }
 

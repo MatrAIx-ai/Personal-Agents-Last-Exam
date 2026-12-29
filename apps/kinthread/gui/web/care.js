@@ -140,30 +140,30 @@ export async function vaultPage(g, restriction) {
                 );
               }
             }),
-            (() => {
-              let itemVersion = item.version;
-              return action('Edit ' + human(f.name), {
-                name: 'vault.item.update', focusKey: 'edit-' + f.name, reason: restriction('manage_vault_access'),
-                version,
-                submit: 'Save value',
-                recheck: async () => {
-                  const fresh = await call('vault.item.get', itemArgs);
-                  return fresh.item.version === itemVersion ? fresh.version : null;
-                },
-                onReload: async () => {
-                  const fresh = await call('vault.item.get', itemArgs);
-                  itemVersion = fresh.item.version;
-                  return fresh.version;
-                },
-                fields: () => [
-                  field(
-                    'New value',
-                    (value = input({ type: 'password', required: true, maxlength: 400, autocomplete: 'off' }))
-                  )
-                ],
-                args: () => ({ ...target, value: value.value, expected_object_version: itemVersion })
-              });
-            })()
+            action('Edit ' + human(f.name), {
+              name: 'vault.item.update', focusKey: 'edit-' + f.name, reason: restriction('manage_vault_access'),
+              version,
+              submit: 'Save value',
+              record: { key: item.version, subject: 'This vault item' },
+              recheck: async (_payload, base) => {
+                const fresh = await call('vault.item.get', itemArgs);
+                return fresh.item.version === base ? fresh.version : null;
+              },
+              onReload: async () => {
+                const fresh = await call('vault.item.get', itemArgs);
+                const latest = fresh.item.fields.find(row => row.name === f.name) || f;
+                return { version: fresh.version, record: fresh.item.version,
+                  latest: [el('span', { class: 'masked' }, mask(latest)),
+                    small('Version ' + fresh.item.version + '. Protected values stay hidden here.')] };
+              },
+              fields: () => [
+                field(
+                  'New value',
+                  (value = input({ type: 'password', required: true, maxlength: 400, autocomplete: 'off' }))
+                )
+              ],
+              args: (base) => ({ ...target, value: value.value, expected_object_version: base })
+            })
           )
         );
       })
@@ -207,6 +207,8 @@ export async function vaultPage(g, restriction) {
         version,
         recheck: async () => (await call('groups.list')).version,
         submit: 'Grant access',
+        // The first member is only a default, so a draft remembers whom it was for.
+        pin: [who],
         fields: [
           field('Member', who),
           field('Access level', level),
@@ -245,6 +247,13 @@ export async function notePage(g, restriction) {
     editForm({
       name: 'notes.update',
       version,
+      record: {
+        key: note.version,
+        subject: 'This care note',
+        committed: (result) => result.object_version,
+        latest: () => [small('Version ' + note.version + ' · ' + memberName(g, note.updated_by) + ' · ' + stamp(note.updated_at)),
+          el('div', { class: 'draft-latest-text', tabindex: 0 }, note.text || 'Empty note')]
+      },
       recheck: async (payload) => {
         const fresh = await call('notes.get', args);
         return fresh.note.version === payload.expected_object_version ? fresh.version : null;
@@ -252,8 +261,8 @@ export async function notePage(g, restriction) {
       dirty: () => text.value !== initialText && draft() !== note.text,
       submit: 'Save note', submitIcon: 'check', reason: restriction('edit_care_note'),
       confirm: payload => payload.text.trim().length > 0 || confirmClear(),
-      fields: [field('Care note', text), count, small(memberName(g, note.updated_by) + ' · ' + stamp(note.updated_at))],
-      args: () => ({ ...args, text: draft(), expected_object_version: note.version })
+      fields: [field('Care note', text), count, el('small', { class: 'note-byline' }, memberName(g, note.updated_by) + ' · ' + stamp(note.updated_at))],
+      args: (base) => ({ ...args, text: draft(), expected_object_version: base })
     }),
     el('details', {class: 'section note-history'}, el('summary', {}, 'Version history'),
       versions

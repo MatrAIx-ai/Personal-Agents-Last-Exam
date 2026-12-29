@@ -71,25 +71,32 @@ export async function call(name, args = {}) {
 // Keep the same request ID when a response is lost and the submitted values are unchanged.
 export function writer(name, version, recheck) {
   let currentVersion = version;
-  let last, id;
+  let last, id, unanswered = false;
   const run = async (args) => {
     const signature = JSON.stringify(args);
     if (signature !== last) {
       last = signature;
       id = crypto.randomUUID();
+      unanswered = false;
     }
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        return await call(name, { ...args, expected_version: currentVersion, request_id: id });
+        unanswered = true;
+        const result = await call(name, { ...args, expected_version: currentVersion, request_id: id });
+        unanswered = false;
+        return result;
       } catch (error) {
         if (error.network || error instanceof TypeError || error instanceof SyntaxError) {
           throw Error('The response was interrupted. Try again with the same changes.');
         }
+        unanswered = false;
         if (error.code === 'stale_version' && recheck && attempt < 2) {
           let fresh = null;
           try {
             fresh = await recheck(args, currentVersion);
-          } catch {
+          } catch (recheckError) {
+            // Without an answer there is no evidence that the record changed.
+            if (recheckError.network) throw recheckError;
             fresh = null;
           }
           if (fresh && fresh.epoch === currentVersion.epoch && fresh.revision !== currentVersion.revision) {
@@ -106,7 +113,17 @@ export function writer(name, version, recheck) {
     if (nextVersion) {
       currentVersion = nextVersion;
       id = crypto.randomUUID();
+      unanswered = false;
     }
+  };
+  // A request whose answer never arrived can travel with its draft, so a later retry is not applied twice.
+  run.unanswered = () => (unanswered ? { signature: last, id, version: currentVersion } : null);
+  run.resume = (request) => {
+    if (!request?.id || !request.version || request.version.epoch !== currentVersion?.epoch) return;
+    last = request.signature;
+    id = request.id;
+    currentVersion = request.version;
+    unanswered = true;
   };
   return run;
 }

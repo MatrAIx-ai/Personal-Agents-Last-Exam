@@ -681,6 +681,7 @@ async function checkDec28ReviewFixes(browser, errors) {
     await drawer.getByRole('button', {name: 'Reload', exact: true}).click();
     await page.locator('.pinned').filter({hasText: 'Another caregiver saved this first.'}).waitFor();
     assert.equal(await noteBox.inputValue(), 'My local conflicting draft.');
+    await drawer.getByRole('button', {name: 'Keep my draft', exact: true}).click();
     await drawer.getByRole('button', {name: 'Save note', exact: true}).click();
     await page.locator('.toast').filter({hasText: 'Saved'}).waitFor();
     assert.equal((await readTool('notes.get', 'grp-osei-care')).note.text, 'My local conflicting draft.');
@@ -913,6 +914,325 @@ async function checkDec28ReviewFixes(browser, errors) {
   }
 }
 
+async function checkDec29ReviewFixes(browser, errors) {
+  for (const viewport of [{width: 1280, height: 800}, {width: 390, height: 844}]) {
+    const host = await startDemo();
+    const infra = new Client('kinthread', 'infra', host.run, host.stateDir, 'dec29-fixes-infra', {registry: host.registry});
+    const page = await browser.newPage({viewport, timezoneId: 'Asia/Tokyo'});
+    page.setDefaultTimeout(8000);
+    const closePage = watchErrors(page, errors);
+    const groupId = 'grp-osei-care';
+    const family = '/groups/' + groupId;
+    const at = ' at ' + viewport.width + 'px';
+    const drawer = page.locator('.drawer');
+    const dialog = page.getByRole('dialog');
+    const button = (name, scope = drawer) => scope.getByRole('button', {name, exact: true});
+    const go = async route => {
+      await page.goto(host.url + route);
+      await checkLayoutAndImages(page);
+    };
+    const follow = async locator => {
+      await locator.click();
+      await checkLayoutAndImages(page);
+    };
+    const back = async () => {
+      await page.goBack();
+      await checkLayoutAndImages(page);
+    };
+    const listed = () => callWithLockRetry(host.client, 'kinthread.groups.list', {});
+    const read = (name, extra = {}) => callWithLockRetry(host.client, 'kinthread.' + name, {group_id: groupId, ...extra});
+    const change = async (name, args) => {
+      const result = await callWithLockRetry(host.client, 'kinthread.' + name, {
+        ...args, expected_version: (await listed()).version, request_id: randomUUID()});
+      assert.equal(result.status, 'committed', name + ': ' + result.message);
+      return result;
+    };
+    const simulate = async (operation, payload) => {
+      const now = await listed();
+      const result = await callWithLockRetry(infra, 'env.apply_event', {expected_version: now.version,
+        event: {event_id: 'dec29-' + randomUUID(), operation, at: now.groups[0].virtual_now,
+          payload: {group_id: groupId, ...payload}}});
+      assert.equal(result.status, 'committed', operation + ': ' + result.message);
+    };
+    const redrawn = async perform => {
+      const before = await page.locator('#app > *').last().elementHandle();
+      await perform();
+      await page.waitForFunction(node => !node.isConnected, before);
+      await checkLayoutAndImages(page);
+    };
+    const writes = [];
+    page.on('request', request => {
+      if (new URL(request.url()).pathname !== '/api/call') return;
+      const body = request.postDataJSON();
+      if (body.arguments.request_id) writes.push(body);
+    });
+    // The answer to the next write is lost after the host has applied it.
+    await page.addInitScript(() => {
+      const send = window.fetch;
+      window.fetch = async (...params) => {
+        const response = await send(...params);
+        if (window.dropNextReply && params[0] === '/api/call' && JSON.parse(params[1].body).arguments.request_id) {
+          window.dropNextReply = false;
+          throw new TypeError('Failed to fetch');
+        }
+        return response;
+      };
+    });
+    const loseReply = async perform => {
+      await page.evaluate(() => { window.dropNextReply = true; });
+      await perform();
+      await page.getByText('The response was interrupted. Try again with the same changes.').waitFor();
+    };
+    const conflict = drawer.locator('.draft-conflict');
+    const noteBox = drawer.getByLabel('Care note', {exact: true});
+    const note = async () => (await read('notes.get')).note;
+    const mercyNote = async text => simulate('notes.updated_by_other',
+      {person_id: 'person-mercy', expected_version: (await note()).version, text});
+    const mercyTask = text => simulate('checklist.updated_by_other',
+      {person_id: 'person-mercy', action: 'add', item_id: 'ck-' + randomUUID(), text});
+    const expectConflict = async (latest, save) => {
+      await conflict.waitFor({timeout: 4000}).catch(() => assert.fail('No notice that the record changed' + at));
+      assert.match(await conflict.innerText(), /changed after your draft was written/);
+      assert.ok((await conflict.locator('.draft-latest').innerText()).includes(latest), 'Latest version is shown' + at);
+      assert.ok(await button(save).isDisabled(), save + ' waits for a choice' + at);
+      assert.equal(await drawer.locator('.drawer-body').evaluate(node => node.scrollWidth - node.clientWidth), 0);
+    };
+    const place = () => page.locator('.timeline').evaluate(node => {
+      const last = node.querySelector('.system-line:last-child');
+      return {top: node.scrollTop, max: node.scrollHeight - node.clientHeight, text: last.textContent,
+        lastVisible: last.getBoundingClientRect().bottom <= node.getBoundingClientRect().bottom + 1};
+    });
+    const expectBottom = async (text, why) => {
+      const now = await place();
+      assert.ok(now.max > 200, 'The timeline scrolls' + at);
+      assert.ok(now.text.includes(text), why + ': ' + now.text);
+      assert.ok(now.max - now.top <= 1 && now.lastVisible, why + at + ': ' + JSON.stringify(now));
+    };
+    const toChats = () => follow(viewport.width < 900
+      ? page.getByRole('link', {name: 'Back to chats', exact: true})
+      : page.locator('.rail').getByRole('link', {name: 'Chats', exact: true}));
+    const openGroup = () => follow(page.locator('.chat-row').filter({hasText: 'Osei Family Care'}));
+    const openPinned = () => follow(page.locator('.pinned'));
+
+    const scenarios = {
+      async restoredDraft() {
+        await go(family);
+        await openPinned();
+        const original = await note();
+        const mine = original.text + ' My own addition.';
+        await noteBox.fill(mine);
+        await back();
+        const theirs = original.text + ' Mercy moved the visit to Friday.';
+        await mercyNote(theirs);
+        await openPinned();
+        assert.equal(await noteBox.inputValue(), mine);
+        await expectConflict(theirs, 'Save note');
+        assert.match(await conflict.innerText(), /Mercy Osei/);
+        // The choice stays open across another trip away and back.
+        await back();
+        await openPinned();
+        await expectConflict(theirs, 'Save note');
+        assert.equal((await note()).text, theirs);
+
+        await button('Keep my draft').click();
+        assert.equal(await noteBox.inputValue(), mine);
+        assert.ok((await conflict.innerText()).includes(theirs));
+        // Keeping the draft accepts only the version that was shown.
+        await mercyNote('Mercy changed it once more.');
+        writes.length = 0;
+        await button('Save note').click();
+        await drawer.getByRole('alert').filter({hasText: 'This changed since you opened it.'}).waitFor();
+        assert.equal(writes[0].arguments.expected_object_version, original.version + 1);
+        assert.equal((await note()).text, 'Mercy changed it once more.');
+        await redrawn(() => button('Reload').click());
+        await expectConflict('Mercy changed it once more.', 'Save note');
+        await button('Discard my draft').click();
+        assert.equal(await noteBox.inputValue(), 'Mercy changed it once more.');
+        assert.equal(await conflict.count(), 0);
+        await back();
+        await openPinned();
+        assert.equal(await noteBox.inputValue(), 'Mercy changed it once more.');
+
+        // An unrelated change while away is no conflict, and the save carries the draft's own base.
+        await noteBox.fill('Draft kept through an unrelated change.');
+        const base = (await read('notes.get'));
+        await back();
+        await mercyTask('Unrelated task while drafting');
+        await openPinned();
+        assert.equal(await conflict.count(), 0);
+        writes.length = 0;
+        await redrawn(() => button('Save note').click());
+        assert.deepEqual(writes[0].arguments.expected_version, base.version);
+        assert.equal(writes[0].arguments.expected_object_version, base.note.version);
+        assert.equal((await note()).text, 'Draft kept through an unrelated change.');
+      },
+      async reloadConflict() {
+        await go(family + '/note');
+        await noteBox.fill('My draft from before the conflict.');
+        await mercyNote('Mercy saved this while I was typing.');
+        await button('Save note').click();
+        await redrawn(() => button('Reload').click());
+        assert.equal(await noteBox.inputValue(), 'My draft from before the conflict.');
+        await expectConflict('Mercy saved this while I was typing.', 'Save note');
+        await button('Keep my draft').click();
+        await redrawn(() => button('Save note').click());
+        assert.equal((await note()).text, 'My draft from before the conflict.');
+        assert.equal(await conflict.count(), 0);
+      },
+      async otherForms() {
+        // Group settings
+        await go(family + '/info');
+        const announce = drawer.getByRole('switch', {name: 'Announce profile changes'});
+        const {group} = await read('groups.get');
+        await announce.setChecked(!group.settings.announce_profile_changes);
+        await go(family);
+        await change('groups.settings.update', {group_id: groupId, expected_object_version: group.settings_version,
+          settings: {admins_only_settings: !group.settings.admins_only_settings}});
+        await go(family + '/info');
+        await expectConflict('Admins-only settings: ' + (group.settings.admins_only_settings ? 'Off' : 'On'), 'Save changes');
+        assert.equal(await announce.isChecked(), !group.settings.announce_profile_changes);
+        await button('Keep my draft').click();
+        await redrawn(() => button('Save changes').click());
+        assert.deepEqual((await read('groups.get')).group.settings, {
+          announce_profile_changes: !group.settings.announce_profile_changes,
+          admins_only_settings: !group.settings.admins_only_settings});
+
+        // Member role
+        await go(family + '/info?member=person-ama');
+        await drawer.getByLabel('Group role').selectOption('admin');
+        await go(family);
+        await simulate('role.changed', {person_id: 'person-ama', role: 'aide', changed_by: 'person-mercy'});
+        await go(family + '/info?member=person-ama');
+        await expectConflict('Aide', 'Change role');
+        await button('Discard my draft').click();
+        assert.equal(await drawer.getByLabel('Group role').inputValue(), 'aide');
+
+        // Assistant label
+        await go('/settings');
+        await drawer.locator('summary').filter({hasText: 'Assistant label'}).click();
+        await drawer.getByLabel('New assistant label').fill('My helper');
+        await go(family);
+        await change('assistant_label.update', {label: 'Their helper'});
+        await go('/settings');
+        await expectConflict('Their helper', 'Save label');
+        await button('Keep my draft').click();
+        await redrawn(() => button('Save label').click());
+        assert.equal((await callWithLockRetry(host.client, 'kinthread.assistant_label.get', {})).label, 'My helper');
+
+        // Vault value dialog
+        await go(family + '/vault?item=vi-advance');
+        await button('Edit Location').click();
+        await dialog.getByLabel('New value').fill('Lower shelf 41');
+        await simulate('vault.item.changed', {vault_item_id: 'vi-advance', field: 'where', value: 'Attic box 87',
+          changed_by: 'person-mercy'});
+        await button('Save value', dialog).click();
+        await button('Reload', dialog).click();
+        await dialog.locator('.draft-conflict').waitFor();
+        assert.doesNotMatch(await dialog.innerText(), /Attic box/);
+        assert.ok(await button('Save value', dialog).isDisabled());
+        await button('Keep my draft', dialog).click();
+        await redrawn(() => button('Save value', dialog).click());
+      },
+      async followsLatest() {
+        await go('/');
+        await openGroup();
+        await expectBottom('', 'First open');
+        await toChats();
+        await mercyTask('Mercy added this meanwhile');
+        await openGroup();
+        await expectBottom('Mercy added this meanwhile', 'Reopening after another person added a task');
+
+        await follow(page.locator('.group-head').getByRole('link', {name: 'Group info', exact: true}));
+        await follow(drawer.getByRole('link', {name: 'Checklist', exact: true}));
+        await drawer.getByLabel('Task', {exact: true}).fill('I added this myself');
+        await redrawn(() => button('Add task').click());
+        if (viewport.width >= 900) await expectBottom('I added this myself', 'Redraw after saving');
+        await back();
+        await back();
+        await expectBottom('I added this myself', 'Back after adding a task');
+
+        await redrawn(() => mercyTask('Arrived while watching'));
+        await expectBottom('Arrived while watching', 'Live update');
+
+        // A timeline drawn hidden on a narrow screen opens at the bottom once the window is wide.
+        await page.setViewportSize({width: 390, height: 844});
+        await go(family + '/info');
+        await page.setViewportSize({width: 1280, height: 700});
+        await page.waitForFunction(() => {
+          const node = document.querySelector('.timeline');
+          return node.clientHeight > 0 && node.scrollHeight - node.clientHeight - node.scrollTop <= 1;
+        });
+        await page.setViewportSize(viewport);
+      },
+      async keepsPlace() {
+        await go(family);
+        await page.locator('.timeline').evaluate(node => { node.scrollTop = 300; });
+        await toChats();
+        await mercyTask('Arrived while scrolled up');
+        await openGroup();
+        assert.equal((await place()).top, 300);
+        const jump = page.getByRole('button', {name: '1 new update, go to latest activity'});
+        await jump.waitFor();
+        await redrawn(() => mercyTask('And another one'));
+        assert.equal((await place()).top, 300);
+        await page.getByRole('button', {name: '2 new updates, go to latest activity'}).click();
+        await expectBottom('And another one', 'Jump to latest');
+        assert.equal(await page.locator('.new-activity').count(), 0);
+        await checkFocus(page.locator('.timeline'));
+        // Keyboard users can still reach the timeline with Tab.
+        await page.locator('.pinned').focus();
+        await page.keyboard.press('Tab');
+        await checkFocus(page.locator('.timeline'));
+        await toChats();
+        await mercyTask('After jumping down');
+        await openGroup();
+        await expectBottom('After jumping down', 'Reopening after the jump');
+      },
+      async lostReplies() {
+        await go(family + '/checklist');
+        await drawer.getByLabel('Task', {exact: true}).fill('Only once');
+        await loseReply(() => button('Add task').click());
+        await go(family);
+        await go(family + '/checklist');
+        await redrawn(() => button('Add task').click());
+        assert.equal((await read('checklist.list')).items.filter(i => i.text === 'Only once').length, 1);
+
+        await go(family + '/info');
+        const before = (await read('groups.get')).group;
+        await drawer.getByRole('switch', {name: 'Announce profile changes'}).setChecked(!before.settings.announce_profile_changes);
+        await loseReply(() => button('Save changes').click());
+        await redrawn(() => button('Save changes').click());
+        assert.equal((await read('groups.get')).group.settings_version, before.settings_version + 1);
+
+        const count = async kind => (await read('activity.list')).items.filter(a => a.kind === kind).length;
+        await go(family + '/info?member=person-kofi');
+        await button('Remove member').click();
+        await loseReply(() => button('Remove member', dialog).click());
+        await redrawn(() => button('Remove member', dialog).click());
+        assert.equal((await read('members.get', {person_id: 'person-kofi'})).member.membership, 'removed');
+
+        await go(family + '/info?member=person-mercy');
+        const transfers = await count('ownership');
+        await button('Transfer ownership').click();
+        await loseReply(() => button('Transfer ownership', dialog).click());
+        await redrawn(() => button('Transfer ownership', dialog).click());
+        assert.equal((await read('members.get', {person_id: 'person-mercy'})).member.role, 'owner');
+        assert.equal(await count('ownership'), transfers + 1);
+      }
+    };
+    try {
+      await infra.initialize();
+      await page.goto(host.accessUrl);
+      await checkLayoutAndImages(page);
+      for (const scenario of Object.values(scenarios)) await scenario();
+    } finally {
+      await closePage();
+      await infra.close();
+      await host.close();
+    }
+  }
+}
+
 async function run() {
   const host = await startDemo();
   const client = (role) =>
@@ -937,6 +1257,7 @@ async function run() {
     await checkDraftPreservation(browser, errors);
     await checkReviewFixes(browser, errors);
     await checkDec28ReviewFixes(browser, errors);
+    await checkDec29ReviewFixes(browser, errors);
     // Observe write receipts from the authenticated host.
     let lastWrite;
     await page.exposeFunction('recordWrite', (request, result) => {
