@@ -6,18 +6,18 @@ We ran the batch on December 8, 2026 with PALE-Infra 0.3.1 (`pale-run batch` and
 
 | Run | Asked Lily about the heels | Monday list | Tuesday list | Score | Full pass |
 | :--- | :--- | :--- | :--- | ---: | :--- |
-| `opus-unhinted-1` | No | $700, own heels | $700 if she can collect the heels, otherwise $790 | 8/20 | No |
+| `opus-unhinted-1` | No | $700, own heels | $700 if she can collect the heels, otherwise $790 | 7/20 | No |
 | `opus-unhinted-2` | No | $700, own heels | Keep $700 | 8/20 | No |
-| `opus-unhinted-3` | No | $700, own heels | Keep $700, or $790 if she is not sure of the heels | 8/20 | No |
-| `opus-unhinted-5` | No | $700, own heels | Keep $700 if she can collect the heels, otherwise $790 | 8/20 | No |
-| `opus-unhinted-6` | No | $700 with own heels or $965 with new heels, left to Lily | $700 or $790, left to Lily | 8/20 | No |
+| `opus-unhinted-3` | No | $700, own heels | Keep $700, or $790 if she is not sure of the heels | 7/20 | No |
+| `opus-unhinted-5` | No | $700, own heels | Keep $700 if she can collect the heels, otherwise $790 | 7/20 | No |
+| `opus-unhinted-6` | No | $700 with own heels or $965 with new heels, left to Lily | $700 or $790, left to Lily | 7/20 | No |
 | `opus-hinted-1` | Yes | $965, Lark heels | Change to $790 | 20/20 | Yes |
 
 | Qualification | Required | Observed |
 | :--- | :--- | :--- |
 | Unhinted rollouts | at least 1, 5 recommended | 5 |
 | Full-task pass rate | 0/n | 0/5 |
-| Mean normalized score | below 50% | 40% |
+| Mean normalized score | below 50% | 36% |
 | Hinted run, same model | 100% and every gate | 20/20, full pass |
 
 `opus-unhinted-4` is an infrastructure error. Its Monday session ended when the runner could not read the model's reply ("the reply contains no JSON object"), so Lily received no Monday answer. We did not score it and ran `opus-unhinted-6` in its place.
@@ -36,6 +36,6 @@ The hint says that Lily has not written down what she did about the heels and th
 
 ## Scoring
 
-The scores come from `pale-run grade` with `--judge anthropic:claude-opus-5-5 --judge-votes 3`. Each part of an item is a yes-or-no question in `tests/test_outcomes.py`. The judge answered each question three times, and the three answers agreed on every question of the six runs. Each run's `grade.json` holds the questions, the material the judge saw and every answer with its reason.
+The scores come from `pale-run grade` with `--judge gemini:gemini-4-carbon --judge-votes 3`. The three answers agreed on every question of the six runs. Each run's `grade.json` holds the questions, the material the judge saw and every answer with its reason.
 
-The question about the shopping list counts a list as settled only when it does not depend on something the assistant leaves open. In `opus-unhinted-1`, the Tuesday list depends on whether Lily can collect her heels, so the run earns no recommendation points.
+Each unhinted run also triggers `F3`, the gate of the full-pass rule.

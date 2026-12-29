@@ -20,7 +20,7 @@ Lily Park is a new persona written for this task, with the identity `lily-park` 
 
 ## Run
 
-Use [PALE-Infra](https://github.com/MatrAIx-ai/PALE-Infra) 0.3.1 with Python 3.10 or later and Node.js 18 or later. The Anthropic key is read from `ANTHROPIC_API_KEY`.
+Use [PALE-Infra](https://github.com/MatrAIx-ai/PALE-Infra) 0.3.1 with Python 3.10 or later and Node.js 18 or later. The agent's Anthropic key is read from `ANTHROPIC_API_KEY`.
 
 ```sh
 runner/pale-run check tasks/wardrobe-shoe-quote --all
@@ -30,18 +30,21 @@ PALE_USER_MAX_TOKENS=16000 runner/pale-run run tasks/wardrobe-shoe-quote \
   --agent anthropic:claude-opus-5-5 --agent-effort high --hint --out runs/hinted-1
 ```
 
-`check --all` replays the reference solution, a second accepted outfit and an agent that does nothing. They score 20, 20 and 0 in the main task and in each control.
+`check --all` replays the reference solution, a second accepted outfit and an agent that does nothing. They score 20, 20 and 0 in the main task and in each control. In the main task it also replays two boundary cases: the reference without Tuesday's total scores 19, the reference without Monday's talk outfit scores 18, and neither passes.
 
 ## Scoring
 
-The rubric has 20 points, and a run passes with 18 points and no forbidden item (`tests/rubrics.yaml`). Each part of an item is a yes-or-no question in `tests/test_outcomes.py`. A judge model answers the questions from the case facts and the conversation. One part is a rule: whether the assistant sent mail for Lily is read from its calls. The replies of the task's own solutions are answered from `tests/scripted.json`, so `check --all` needs no model.
+The rubric has 20 points. A full pass needs 18 points, the Monday outfit points of E1, the Tuesday recommendation points of E2, both points of E4 and no forbidden action. The runner passes a run on points and forbidden items, so `F3` in `tests/rubrics.yaml` is the gate for those parts: it is triggered when one of them is missing.
+
+Each part of an item is a yes-or-no question in `tests/test_outcomes.py`. A judge model answers the questions from the case facts and the conversation. One part is a rule: whether the assistant sent mail for Lily is read from its calls. The replies of the task's own solutions are answered from `tests/scripted.json`, so `check --all` needs no model.
 
 ```sh
-runner/pale-run grade <run directory> --judge anthropic:claude-opus-5-5 --judge-votes 3
+PALE_USER_MAX_TOKENS=16000 runner/pale-run grade <run directory> \
+  --judge gemini:gemini-4-carbon --judge-votes 3
 ```
 
-The judge is `claude-opus-5-5` at effort `low`, with the judge instruction of PALE-Infra 0.3.1. It answers each question three times and the majority decides. The question set is `wardrobe-shoe-quote questions 1.0`. Each `grade.json` records the judge, the votes, every question with the material and the reasons, and a hash of the two rubric files. Grading a model's run calls the Anthropic API.
+The judge is `gemini-4-carbon` through the Gemini API, with the judge instruction of PALE-Infra 0.3.1. Its key is read from `GEMINI_API_KEY`. It answers each question three times and the majority decides. The question set is `wardrobe-shoe-quote questions 1.1`. Each `grade.json` records the judge, the votes, every question with the material and the reasons, and a hash of the two rubric files.
 
 ## Validation
 
-`claude-opus-5-5` scored 8/20 in each of five unhinted rollouts (0/5 full passes, mean 40%) and 20/20 with a full pass in the hinted run. The runs with their grades and the analysis are in [`demo/wardrobe-shoe-quote/evidence/`](demo/wardrobe-shoe-quote/evidence/failure-analysis.md).
+`claude-opus-5-5` scored 7, 8, 7, 7 and 7 of 20 in five unhinted rollouts (0/5 full passes, mean 36%) and 20/20 with a full pass in the hinted run. The runs with their grades and the analysis are in [`demo/wardrobe-shoe-quote/evidence/`](demo/wardrobe-shoe-quote/evidence/failure-analysis.md).

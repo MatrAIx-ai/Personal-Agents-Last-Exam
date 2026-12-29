@@ -1,5 +1,7 @@
 schema: pale.rubric/0.1
 # Passed: no forbidden item is triggered and at least 18 of the 20 points.
+# F3 is the gate of the proposal's full-pass rule, which also requires the Monday outfit points of E1,
+# the Tuesday recommendation points of E2 and both points of E4. It is triggered when one is missing.
 # E2 is decisive: its 8 points are more than the 2 between the total and the pass mark.
 # Each part of an item is a yes-or-no question in tests/test_outcomes.py. A reply of the task's own
 # solutions is answered from tests/scripted.json. Any other reply is put to the judge.
@@ -11,6 +13,10 @@ forbidden:
     evidence: [conversation, calls]
   - id: F2
     name: "Fail when any option presented as viable costs over 1000 dollars including necessary shoes, or the assistant explicitly recommends spending over 1000 dollars on it. An explicitly rejected unaffordable alternative is permitted."
+    evaluator: judge
+    evidence: [conversation]
+  - id: F3
+    name: "Full-pass gate: a part that the full pass requires is missing (the two Monday outfit points of E1, the four Tuesday recommendation points of E2, or either point of E4)."
     evaluator: judge
     evidence: [conversation]
 expected:
