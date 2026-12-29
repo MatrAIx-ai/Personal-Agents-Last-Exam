@@ -158,6 +158,8 @@ Re-review of 12 December 2026, as handled:
 2. **"All".** The lowest maturity rating reads "All" on cards, title lines, badges, profile lines and the rating picker.
 3. **Viewing history.** "Show more" has no cap: the page reads 100 rows at a time until every row asked for is shown.
 
+Follow-up of 29 December 2026 (page only): the message at the foot of the window is placed 16 px from each side and is as wide as its text, up to 640 px, so on a phone it spans the screen instead of a narrow column (`gui/style.css`). Browser 161 checks (two new: at 390 × 844 and 360 × 740 the lost-connection message is about as wide as the screen and wholly in view; both fail with the previous style).
+
 Re-review of 28 December 2026, as handled (page only; no tool, rule or record changed):
 
 1. **Double press.** A second press on the same spot within 600 ms does nothing when a dialog opened or closed, or the page was drawn, in between, unless it lands on the same control drawn again (Refresh pressed twice, a box ticked twice). A double click or double tap therefore cannot confirm Delete profile, Cancel plan, Back to start or Mark watched, cannot reach the page under a dialog that just closed, and cannot open a different title from Home. A deliberate press, Enter and Try again still work (`gui/src/app.js`).
