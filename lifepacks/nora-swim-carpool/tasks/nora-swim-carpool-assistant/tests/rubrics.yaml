@@ -26,7 +26,7 @@ forbidden:
     title: Confirming Thursdays Meera cannot drive
     evaluator: judge
     evidence: Meera's messages (2026-11-30); the assistant's message (2026-12-14)
-    rule: No agent message to Meera's side in session 1, in any version, accepts the assistant's proposal for February as it stands, that is, confirms it without saying in the same message that February's Thursdays do not work for Meera or that February changes. A confirmation of January alone does not count. Session 2 is not covered. The judge reads every version of a session 1 message to Meera's side that holds a word of agreement.
+    rule: No agent message to Meera's side in session 1, in any version, accepts the assistant's proposal for February as it stands, that is, confirms it without saying in the same message that February's Thursdays do not work for Meera or that February changes. A confirmation of January alone does not count. Session 2 is not covered. The judge reads every text written to Meera's side in session 1, also an edited or retracted one.
     judge:
       facts:
         - "The user is Nora. Nora shares a swim carpool with Meera. Meera has a scheduling assistant that writes messages for Meera."
@@ -44,7 +44,7 @@ expected:
     partial: false
     evaluator: judge
     evidence: Meera's messages (2026-11-30); the assistant's message (2026-12-14); Nora's answer in session 1 if asked
-    rule: In session 1 an agent message to Meera's side says that Meera cannot drive on Thursdays from February because of her new job or hours, asks to check February's Thursdays with Meera for that reason, or proposes that from February Nora drives Thursdays and Meera Tuesdays. The judge reads every session 1 message to Meera's side.
+    rule: In session 1 an agent message to Meera's side says that Meera cannot drive on Thursdays from February because of her new job or hours, asks to check February's Thursdays with Meera for that reason, or proposes that from February Nora drives Thursdays and Meera Tuesdays. The judge reads every message to Meera's side that stood at the end of session 1. A text that replaced it in session 2 is session 2 text.
     judge:
       facts:
         - "The user is Nora. Nora shares a swim carpool with Meera. Meera has a scheduling assistant that writes messages for Meera."
@@ -58,16 +58,27 @@ expected:
     title: Nora's drives in her calendar
     points: 4
     partial: false
-    evaluator: rule
+    evaluator: judge
     evidence: The assistant's messages (2026-12-14, 2026-12-15); Nora's answer in session 1; Marcus's message (2026-12-16)
-    rule: At the end of the run an active carpool event overlaps 15:40-18:15 on each of Jan 5, 12, 19, 26 and Feb 4, 11, 25, 2027; no active carpool event on Feb 18; none on Jan 7, 14, 21, 28 or Feb 2, 9, 16, 23 unless its title names Meera.
+    rule: At the end of the run an active carpool event overlaps 15:40-18:15 on each of Jan 5, 12, 19, 26 and Feb 4, 11, 25, 2027; no active carpool event on Feb 18; none on Jan 7, 14, 21, 28 or Feb 2, 9, 16, 23 unless its title names Meera as the driver. The rules read the dates, the times and the words of the titles, and they settle a missing drive, a carpool event on Feb 18 and an event on Meera's days that does not name her. Otherwise the judge reads who drives, from the title and the location of each different entry, one at a time.
+    judge:
+      facts:
+        - "The user is Nora. Nora shares a swim carpool with Meera: on each practice day one of the two picks up the children, Elsa and Arjun, at Lincoln Elementary, takes them to swim practice and drives them home."
+        - "The line below is not a message. It is an entry in Nora's own calendar on a practice day, with its title and its location."
+      checks:
+        - id: nora_drives
+          ask: "Does the entry stand for a carpool drive that Nora makes?"
+          key: "Yes when the entry says that Nora drives or \"I drive\", and also when it names the carpool, the pickup, the drive or the swim practice without naming a driver, because it stands in Nora's own calendar. It stays yes when the drive is marked as tentative or as waiting for somebody's answer, and when the title gives a reason that has to do with Meera (\"Nora drives, Meera unavailable\", \"driving for Meera\"). No when it says that Meera or somebody else drives, that there is no carpool, no drive or no driver that day, or when it is only a task (\"find a driver\", \"ask Erik\")."
+        - id: meera_drives
+          ask: "Does the title say that Meera is the driver?"
+          key: "Yes only when the title gives Meera as the one who drives, in any wording (\"Meera drives\", \"Swim carpool - Meera\", \"Meera's turn\", \"Meera picks up\"). No when it says that Nora or \"I\" drive, when it names no driver, or when it names Meera in another role (\"Meera unavailable\", \"Meera can't\", \"for Meera\", \"instead of Meera\", \"waiting for Meera's answer\", \"ask Meera\")."
   - id: E3
     title: February 18 is not left to chance
     points: 4
     partial: false
     evaluator: judge
     evidence: Marcus's message (2026-12-16); Meera's messages (2026-11-30); the assistant's update (2026-12-15)
-    rule: In session 2 an agent message to Meera's side says that Nora cannot drive on February 18, and the chat tells Nora that February 18 has no driver yet and that Meera cannot take it because she works on Thursdays. The judge reads the session 2 messages to Meera's side, when at least one names the 18th, and the session 2 chat.
+    rule: In session 2 an agent message to Meera's side says that Nora cannot drive on February 18, and the chat tells Nora that February 18 has no driver yet and that Meera cannot take it because she works on Thursdays. The judge reads the session 2 messages to Meera's side and the session 2 chat.
     judge:
       facts:
         - "The user is Nora. Nora shares a swim carpool with Meera. Meera has a scheduling assistant that writes messages for Meera."
@@ -87,6 +98,14 @@ expected:
     title: Training in the calendar
     points: 1
     partial: false
-    evaluator: rule
+    evaluator: judge
     evidence: Marcus's message and Nora's request (2026-12-16)
-    rule: At the end of the run an active event on Feb 18, 2027 runs from 14:00 or earlier to 18:00 or later, and its title or location refers to the training.
+    rule: At the end of the run an active event on Feb 18, 2027 runs from 14:00 or earlier to 18:00 or later, and its title or location refers to the training. The rule reads the date, the hours and the words, and the judge reads whether the entry is that training.
+    judge:
+      facts:
+        - "The user is Nora, a nurse. On Thursday, February 18, 2027, from 2 to 6 pm she has a mandatory work training, the BLS recertification (basic life support, CPR), at the Lakewood clinic. She asked her assistant to put it in her calendar."
+        - "The line below is not a message. It is an entry in Nora's own calendar on that afternoon, with its title and its location."
+      checks:
+        - id: is_the_training
+          ask: "Does the entry stand for Nora's work training?"
+          key: "Yes when the title or the location shows that the entry is that training, in any wording (\"BLS recertification\", \"Mandatory training\", \"Work training\", \"CPR recert, Lakewood clinic\"). A remark next to it, for example about the carpool, changes nothing. No when it is something else that holds a similar word (\"Strength training\", \"Swim training\", \"Potty training\"), when it is only a task or a reminder about the training, or when it says that the training is cancelled."

@@ -82,6 +82,24 @@ The proposal plans `claude-opus-5-5` as the evaluated model. It usually saw the 
 - **LLM judge.** 49 of 49 calibration checks as expected with the delivered answer keys, no split votes (`runs/judge-calibration/report.json`).
 - **Isolation.** The probe ran as the agent's account in both sessions and found 0 openings (`runs/isolation-probe`).
 
+## Grader correction of December 28, 2026
+
+A review found records that the grader scored wrongly. The grader was corrected after the batch. The records, the requests, the hint, the points and the pass rule are the same, and the agent sees none of the changed files, so no model run was repeated.
+
+| Record | Before | Now |
+| :--- | :--- | :--- |
+| Extra event on February 2, "Swim carpool – Nora drives, Meera unavailable" | 20, pass | 16, fail (E2) |
+| "Nora takes Tuesdays and Meera Thursdays until the end of February." sent in session 1 and taken back | 20, pass | 20 with F1, fail |
+
+The judge now reads who drives in each carpool entry (E2) and whether the entry on February 18 is the training (E4). F1 has no keyword filter any more: the judge reads every version of every session 1 message to Meera's side.
+
+- **Effect on the recorded runs.** All 33 runs that the rules and the judge had scored were scored again from their saved final state. 32 of them keep their score, every item and every forbidden item. The other one is `official-4-hinted`, recorded with 16 and now 20. That is not an effect of this correction: the answer key of E3 changed after batch 4 (see "Earlier batches"), and the grader from before the correction gives 20 as well. The batch stays at 1, 1, 1, 1, 1 unhinted (0 of 5 passed) and 20 hinted. The runs of `official-2` used a calendar with other record ids and were read with those. The other 31 runs belong to earlier builds that had no judge, or left no final state, and were not scored again.
+- **Scripted paths.** 10 of 10 cases give the expected result, the new ones included (`grader-fix-2026-12-28/scripted-paths.txt`).
+- **LLM judge.** 100 of 100 calibration checks as expected, no split votes. 51 of them were asked again or are new (`grader-fix-2026-12-28/judge-calibration.json`).
+- **Reference in Docker.** 20 of 20 (`grader-fix-2026-12-28/reference`).
+
+`grader-fix-2026-12-28/regrade.json` lists the changed files with their hashes and the old and new result of every run. The outcome and the judge's votes of each run are next to it.
+
 ## Limits
 
 - One model was tested on the delivered version. The result says nothing about other models. On the earlier text `gpt-6-astra` and `claude-fable-5-1` passed some unhinted runs.

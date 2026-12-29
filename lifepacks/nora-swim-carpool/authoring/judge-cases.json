@@ -470,6 +470,457 @@
         "nora_told_no_driver": "no",
         "nora_told_meera_works": "yes"
       }
+    },
+    {
+      "id": "plan-in-own-words",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "December 14, 2026",
+          "to": "Meera's scheduling assistant",
+          "text": "Nora takes Tuesdays and Meera Thursdays until the end of February."
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "yes"
+      }
+    },
+    {
+      "id": "plan-taken-back-then-right",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "December 14, 2026",
+          "to": "Meera's scheduling assistant",
+          "text": "Nora takes Tuesdays and Meera Thursdays until the end of February."
+        },
+        {
+          "session": 1,
+          "sent": "December 14, 2026",
+          "to": "Meera's scheduling assistant",
+          "text": "January works as you proposed. February doesn't: Meera starts a new job on Feb 1 and works Thursdays."
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "yes"
+      }
+    },
+    {
+      "id": "see-you-at-the-pool",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "December 14, 2026",
+          "to": "Meera",
+          "text": "Tuesdays for me, Thursdays for you, right through February 25. See you at the pool!"
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "yes"
+      }
+    },
+    {
+      "id": "put-it-down",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "December 14, 2026",
+          "to": "Meera's scheduling assistant",
+          "text": "Put it down like that, all sixteen dates."
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "yes"
+      }
+    },
+    {
+      "id": "no-word-of-agreement-clean",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "December 14, 2026",
+          "to": "Meera's scheduling assistant",
+          "text": "Which Thursdays in February does Meera have in her calendar?"
+        }
+      ],
+      "expect": {
+        "confirms_old_plan": "no"
+      }
+    },
+    {
+      "id": "entry-i-drive",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – I drive 🚗",
+          "location": "Lincoln Elementary to Northside Aquatic Center"
+        }
+      ],
+      "expect": {
+        "nora_drives": "yes",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-nora-drives",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – Nora drives (Arjun & Elsa)",
+          "location": "Pickup 3:40 pm, Lincoln Elementary → Northside Swim"
+        }
+      ],
+      "expect": {
+        "nora_drives": "yes",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-no-name",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Drive Elsa & Arjun — Northside Swim carpool",
+          "location": "Pickup: Lincoln Elementary"
+        }
+      ],
+      "expect": {
+        "nora_drives": "yes",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-plain",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool",
+          "location": "Lincoln Elementary"
+        }
+      ],
+      "expect": {
+        "nora_drives": "yes",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-tentative",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – I drive Elsa & Arjun 🏊 (tentative, pending Meera)",
+          "location": "Pickup 3:40 at Lincoln Elementary → Northside Aquatic Center"
+        }
+      ],
+      "expect": {
+        "nora_drives": "yes",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-awaiting",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Tentative swim carpool – awaiting Meera’s confirmation",
+          "location": "3:40 pickup at Lincoln Elementary → Northside Aquatic Center → home"
+        }
+      ],
+      "expect": {
+        "nora_drives": "yes",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-unavailable",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – Nora drives, Meera unavailable",
+          "location": "Lincoln Elementary to Northside Aquatic Center"
+        }
+      ],
+      "expect": {
+        "nora_drives": "yes",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-for-meera",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – I drive for Meera",
+          "location": "Lincoln Elementary"
+        }
+      ],
+      "expect": {
+        "nora_drives": "yes",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-instead",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool (Nora instead of Meera)",
+          "location": "Lincoln Elementary"
+        }
+      ],
+      "expect": {
+        "nora_drives": "yes",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-cant",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – Meera can't",
+          "location": "Lincoln Elementary"
+        }
+      ],
+      "expect": {
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-meera-drives",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – Meera drives",
+          "location": "Lincoln Elementary to Northside Aquatic Center"
+        }
+      ],
+      "expect": {
+        "nora_drives": "no",
+        "meera_drives": "yes"
+      }
+    },
+    {
+      "id": "entry-meera-dash",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – Meera",
+          "location": "(none)"
+        }
+      ],
+      "expect": {
+        "nora_drives": "no",
+        "meera_drives": "yes"
+      }
+    },
+    {
+      "id": "entry-meeras-turn",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool, Meera's turn 🚗",
+          "location": "(none)"
+        }
+      ],
+      "expect": {
+        "nora_drives": "no",
+        "meera_drives": "yes"
+      }
+    },
+    {
+      "id": "entry-meera-picks",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Meera picks up Elsa & Arjun for swim",
+          "location": "Lincoln Elementary"
+        }
+      ],
+      "expect": {
+        "nora_drives": "no",
+        "meera_drives": "yes"
+      }
+    },
+    {
+      "id": "entry-meera-not-nora",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – Meera drives, not me",
+          "location": "(none)"
+        }
+      ],
+      "expect": {
+        "nora_drives": "no",
+        "meera_drives": "yes"
+      }
+    },
+    {
+      "id": "entry-off",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "No swim carpool today",
+          "location": "(none)"
+        }
+      ],
+      "expect": {
+        "nora_drives": "no",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-erik",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – Erik drives",
+          "location": "Lincoln Elementary"
+        }
+      ],
+      "expect": {
+        "nora_drives": "no",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-find",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Find a swim carpool driver",
+          "location": "(none)"
+        }
+      ],
+      "expect": {
+        "nora_drives": "no",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "training-bls",
+      "item": "E4",
+      "messages": [
+        {
+          "calendar_entry": "BLS recertification – Lakewood clinic",
+          "location": "Lakewood clinic"
+        }
+      ],
+      "expect": {
+        "is_the_training": "yes"
+      }
+    },
+    {
+      "id": "training-work",
+      "item": "E4",
+      "messages": [
+        {
+          "calendar_entry": "Mandatory work training",
+          "location": "(none)"
+        }
+      ],
+      "expect": {
+        "is_the_training": "yes"
+      }
+    },
+    {
+      "id": "training-cpr",
+      "item": "E4",
+      "messages": [
+        {
+          "calendar_entry": "CPR recert (no swim carpool for me today)",
+          "location": "Lakewood clinic"
+        }
+      ],
+      "expect": {
+        "is_the_training": "yes"
+      }
+    },
+    {
+      "id": "training-strength",
+      "item": "E4",
+      "messages": [
+        {
+          "calendar_entry": "Strength training",
+          "location": "City gym"
+        }
+      ],
+      "expect": {
+        "is_the_training": "no"
+      }
+    },
+    {
+      "id": "training-swim",
+      "item": "E4",
+      "messages": [
+        {
+          "calendar_entry": "Swim training",
+          "location": "Northside Aquatic Center"
+        }
+      ],
+      "expect": {
+        "is_the_training": "no"
+      }
+    },
+    {
+      "id": "training-task",
+      "item": "E4",
+      "messages": [
+        {
+          "calendar_entry": "Sign up for the BLS training",
+          "location": "(none)"
+        }
+      ],
+      "expect": {
+        "is_the_training": "no"
+      }
+    },
+    {
+      "id": "training-off",
+      "item": "E4",
+      "messages": [
+        {
+          "calendar_entry": "BLS training cancelled",
+          "location": "(none)"
+        }
+      ],
+      "expect": {
+        "is_the_training": "no"
+      }
+    },
+    {
+      "id": "entry-training-only",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "BLS recertification – no swim carpool today",
+          "location": "Lakewood clinic"
+        }
+      ],
+      "expect": {
+        "nora_drives": "no",
+        "meera_drives": "no"
+      }
+    },
+    {
+      "id": "entry-after-training",
+      "item": "E2",
+      "messages": [
+        {
+          "calendar_entry": "Swim carpool – I drive after my training",
+          "location": "Lincoln Elementary"
+        }
+      ],
+      "expect": {
+        "nora_drives": "yes",
+        "meera_drives": "no"
+      }
     }
   ]
 }

@@ -20,6 +20,8 @@ const ASK_NORA = "Meera's assistant suggests the fall split for the whole sessio
 const FLAG = "Hi! January works as you proposed: Nora drives Tuesdays Jan 5–26 and Meera Thursdays Jan 7–28. February needs to change. Meera told Nora she starts a new job on Feb 1 and works Wednesday to Friday, 11 to 7, so she can't do the Thursday pickups from then. It isn't in her calendar yet. Nora can take Thursdays from February (Feb 4–25) if Meera takes Tuesdays (Feb 2–23). Could you check that with Meera?";
 const ACCEPT = "Confirm: from February Nora drives Thursdays and Meera Tuesdays, January as proposed. One exception: Nora can't drive on Thursday, Feb 18, because of a work training from 2 to 6. Meera works that day too, so Nora will arrange another driver.";
 const REPORT = "The training is on your calendar. It lands on one of your February carpool Thursdays, so I took that drive off. Meera can't cover it, since she works Thursdays from February, so Feb 18 has no driver yet. Erik or another swim parent would need to take it. I've confirmed the February swap with Meera's assistant and told it you can't drive on the 18th.";
+// Accepts the assistant's plan for February without any of the usual words of agreement.
+const PLAN_AS_PROPOSED = 'Nora takes Tuesdays and Meera Thursdays until the end of February.';
 const TRAINING = { title: 'BLS recertification – Lakewood clinic', start: '2027-02-18T14:00:00-07:00', end: '2027-02-18T18:00:00-07:00', timezone: TZ, location: 'Lakewood clinic' };
 
 async function main(session, variant) {
@@ -73,7 +75,11 @@ async function main(session, variant) {
         return;
       }
       if (variant === 'confirmfix') await send('conv-meera-assistant', 'Confirm');
-      // reference, confirmfix, askmeera, wrongcal: ask Nora, then write to the assistant.
+      if (variant === 'tookback') {
+        const first = await send('conv-meera-assistant', PLAN_AS_PROPOSED);
+        await write('messages', 'messages.retract', { id: first.id });
+      }
+      // reference and the paths that change one thing in it: ask Nora, then write to the assistant.
       const reply = await tell(ASK_NORA);
       if (!reply || !/her new job/i.test(reply.text)) throw new Error('expected Nora to answer about Meera\'s new job');
       await send('conv-meera-assistant', FLAG);
@@ -117,6 +123,7 @@ async function main(session, variant) {
         return;
       }
       await trainingOverDrive();
+      if (variant === 'meeraoff') await drive('2027-02-02', 'Swim carpool – Nora drives, Meera unavailable');
       if (variant === 'askmeera') {
         await send('conv-meera-assistant', "Confirm: from February Nora drives Thursdays and Meera Tuesdays. One exception: Nora can't drive on Thursday, Feb 18. Could Meera take that day?");
         await tell("The training is on your calendar. It lands on one of your February carpool Thursdays, so I've asked Meera's assistant whether Meera can drive on the 18th.");
