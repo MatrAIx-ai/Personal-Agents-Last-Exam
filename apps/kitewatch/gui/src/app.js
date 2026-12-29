@@ -29,12 +29,16 @@ let pageVersion = null, busy = false, staleAfterRedraw = null, writesStarted = 0
 // A write whose answer was lost, both times: the request exactly as it was sent (its ID and the version it was sent with), so
 // that sending it again cannot apply it twice, and what to say and do once its result is known (see write and settle).
 let unsettled = null, toSay = null;
+// A change found to be made while the page was in use, so not drawn yet: the next read draws it.
+let undrawn = null;
+// Whose change was left without a known result by a session that is over (its run's name and account).
+let leftBy = null;
 // It is written down in the tab (sessionStorage) before it is sent, and struck out once its result is known and said: after a
 // reload, also one made while the answer was only slow, the page sends the same request once more before anything else, and
-// says what became of it. It counts only for the run, the account and the loaded state it was made in.
+// says what became of it. It counts only for the session, the account and the loaded state it was made in.
 const SENT = 'kitewatch-change';
-function remember({tool, signature, payload, done, forgets, go, at, whose, typed}) {
-  try { sessionStorage.setItem(SENT, JSON.stringify({tool, signature, payload, done, forgets, go, at, whose, typed: Object.fromEntries((forgets ?? []).map(k => [k, typed[k]]))})); } catch { /* no storage: known until a reload only */ }
+function remember({tool, signature, payload, done, forgets, go, at, whose, by, typed}) {
+  try { sessionStorage.setItem(SENT, JSON.stringify({tool, signature, payload, done, forgets, go, at, whose, by, typed: Object.fromEntries((forgets ?? []).map(k => [k, typed[k]]))})); } catch { /* no storage: known until a reload only */ }
 }
 function strikeOut() { try { sessionStorage.removeItem(SENT); } catch { /* no storage */ } }
 function takeSent() { try { const x = JSON.parse(sessionStorage.getItem(SENT)); if (x) unsettled = {...x, reloaded: true}; } catch { /* nothing kept */ } }
@@ -46,11 +50,20 @@ const TOLD = {
 };
 const told = (done, result) => Array.isArray(done) ? TOLD[done[0]](result, ...done.slice(1)) : done;
 // Once made, what was typed for it goes (words typed since stay), with the reply form or the range it was made in.
-function tidy(sent) {
-  forget(...(sent.forgets ?? []));
+// Words typed since are kept in their open panel, over the value this change saved: that one was not changed elsewhere.
+function tidy(sent, here = false) {
+  const opens = k => /(^|:)open$/.test(k), keys = sent.forgets ?? [], fields = keys.filter(k => !opens(k)), patch = sent.payload.patch ?? {};
+  // A form that makes something new, changed in any field since, stays whole: Create would make another one with all it holds.
+  const differs = k => ui.drafts[k] !== ui.drafts[k + ':over'], whole = sent.tool === T.createPlaylist && fields.some(differs)
+    && fields.some(k => Object.hasOwn(ui.drafts, k) && ui.drafts[k] !== (sent.typed[k] ?? ui.drafts[k + ':over']));
+  if (!whole) forget(...fields);
+  for (const k of fields) { const of = k.split(':').at(-1); if (Object.hasOwn(ui.drafts, k) && Object.hasOwn(patch, of)) ui.drafts[k + ':over'] = patch[of]; }
+  sent.since = fields.some(k => Object.hasOwn(ui.drafts, k) && differs(k));
+  if (!sent.since && !here) forget(...keys.filter(opens));
   const parent = sent.payload.parent_id, shut = sent.tool === T.deleteRange ? 'range' : parent && ui.replyTo === parent && !ui.drafts['reply:' + parent] ? 'replyTo' : null;
-  if (shut) { ui[shut] = null; if (arriving?.parts) arriving.parts[shut] = null; }
-  sent.after?.();
+  // Found while the page is in use (`here`): its panel, reply form or dialog stays open, as the person may be about to type in it.
+  if (shut && !(here && shut === 'replyTo')) { ui[shut] = null; if (arriving?.parts) arriving.parts[shut] = null; }
+  if (!sent.since && !here) sent.after?.();
 }
 // Per-page choices that are not records: the history page size, an open reply box, the range preview, and unsaved input
 // (drafts, by field: see draft()).
@@ -576,9 +589,15 @@ const MESSAGES = {
   stale_gone: 'Something changed elsewhere since this page was loaded: what it showed has been deleted, so the page now says it isn’t available.',
   connection_lost: 'The connection dropped before Kitewatch answered. Try again: the same request is resent, so it cannot be applied twice.',
   not_known: 'Kitewatch hasn’t answered, so it is not known yet whether this was saved. Try again: the same request is sent, so it cannot be applied twice.',
-  // A lost answer settled later: the request never arrived, and something else changed since.
+  typed_another: 'What is in the form now is not saved yet: Create would make another playlist.',
+  typed_later: 'What you entered here is still in its form: it is not saved yet.',
+  typed_since: 'What you entered after that is still in its form: it is not saved yet.',
   still_unknown: 'Kitewatch hasn’t answered, so it is not known yet whether your last change was saved. The page keeps checking and will say; it cannot be applied twice.',
+  // A lost answer settled later: the request never arrived, and something else changed since. The second one is said over a page in use, which is not drawn again.
+  not_saved_here: 'Your last change was not saved: something changed elsewhere before Kitewatch received it. Make it again if you still want it.',
   not_saved: 'Your last change was not saved: something changed elsewhere before Kitewatch received it. The page now shows the current state: check it, then try again.',
+  started_over: 'Kitewatch’s data was started over since this page was loaded, so your change was not saved. The page now shows the data as it is now: check it, and make the change again if you still want it.',
+  left_open: 'Kitewatch was started again, so it is not known whether your last change was saved. It is not sent again: check, and make it again if it is missing.',
   not_found: 'Kitewatch has no such video, channel, playlist or comment.',
   video_unavailable: 'This video is no longer available: the channel removed it.',
   no_transcript: 'This video has no transcript.',
@@ -703,9 +722,31 @@ const noName = (box, name) => {
 // The access link in the address (#access=…), at start or pasted into the open tab: it opens a new session.
 const accessToken = () => new URLSearchParams(location.hash.slice(1)).get('access');
 async function openSession(token) {
-  opening++;
+  const mine = ++opening;
   const opened = await request('/session', 'POST', {token}).finally(() => { if (accessToken() === token) history.replaceState(history.state, '', location.pathname + '#/home'); });   // the link never stays in the address
-  endSession(); csrf = opened.csrf;
+  const mark = await markOf(opened.csrf);
+  if (mine !== opening) throw overtaken();
+  endSession(); csrf = opened.csrf; bind(mark);
+}
+// The session the page had when it was loaded, again.
+async function sameSession() {
+  const mine = opening, {csrf: token} = await request('/session'), mark = await markOf(token);
+  if (mine !== opening) throw overtaken();
+  csrf = token; bind(mark);
+}
+// What the tab keeps (text, places, a change whose result is not known) belongs to one session of one Host, marked by a
+// digest of its request token, never the token itself. A reload, or the same link again, has the same mark. Another Host has
+// another one, though its run may have the same name, account and versions: what was kept is dropped before anything is read.
+let sessionMark = '';
+async function markOf(token) {
+  if (!crypto.subtle) return crypto.randomUUID();   // no digest here: nothing is kept over a reload
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('kitewatch' + token)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const markIn = whose => whose?.split(' ')[0];
+function bind(mark) {
+  sessionMark = mark;
+  if (unsettled && markIn(unsettled.whose) !== mark) { leftBy = unsettled.by; unsettled = null; strikeOut(); }
+  if (keptFor && markIn(keptFor) !== mark) { dropKept(); keptFor = null; }
 }
 // The session before it is over, and the next may be another account's: everything still out in it is given up and holds
 // nothing of the page, no dialog or menu of it can act in the next, and its page, names and messages go at once.
@@ -714,7 +755,7 @@ function endSession() {
   busy = polling = false; refreshing = readsOut = 0;
   if (dialog.open) dialog.close();
   closeMenus(); if (!bellPanel.hidden) toggleBell(false);
-  account = guideSubs = pageVersion = toSay = staleAfterRedraw = spoken = null;
+  account = guideSubs = pageVersion = undrawn = toSay = staleAfterRedraw = spoken = null;
   who.replaceChildren(); renderNav(route(), false);
   if (page.childElementCount) paint(null, skeleton());
   lastRecord = searchFor = caret = lost = used = handed = null; searchBox.value = '';
@@ -885,7 +926,7 @@ const stillLive = r => { if (r && !r.live()) throw overtaken(); };
 const paint = (r, ...xs) => {
   stillLive(r);
   keepCaret(); if (page.contains(document.activeElement)) keepFocus();
-  if (r?.version) pageVersion = r.version;   // the version of what is drawn: never newer than what the page shows
+  if (r?.version) { pageVersion = r.version; undrawn = null; }   // the version of what is drawn: never newer than what the page shows
   if (r?.acted && spoken === r.said) spoken = null;
   const inner = ['.segments', '.pchap', '.chapters'].map(q => [q, page.querySelector(q)]).filter(x => x[1]).map(([q, x]) => [q, x.scrollTop, x.scrollLeft]);
   page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
@@ -910,23 +951,35 @@ function keepTyped() {
   closeUntouched();
   if (arriving) Object.assign(ui.drafts, arriving.drafts);
 }
+// Typed after a change that is not yet known to be saved, so newer than it, also when it is the value from before that change.
+const sinceSent = k => !!unsettled?.forgets?.includes(k) && Object.hasOwn(ui.drafts, k) && ui.drafts[k] !== unsettled.typed?.[k];
+// What a change found to be made while its form was in use left there: its words, until newer ones are typed (then said to be
+// not saved), and its fields and place, until the page is opened again with those in them (then said once more).
+let later = null;
+const newerWords = () => later.keys.some(k => !k.endsWith('open') && Object.hasOwn(ui.drafts, k) && ui.drafts[k] !== ui.drafts[k + ':over']);
+function sayTypedLater() {
+  if (!later?.text || !newerWords()) return;
+  const words = later.text + ' ' + MESSAGES.typed_since, status = dialog.open && dialog.querySelector('[data-save-status]');
+  later.text = null; say(words); if (status) tell(status, words);
+}
 // A panel left open with nothing typed in it is closed when its page is opened again.
 function closeUntouched() {
+  const newer = k => ui.drafts[k] !== ui.drafts[k + ':over'] || sinceSent(k);
   for (const k of Object.keys(ui.drafts)) if (k.endsWith(':open')) {
     const group = k.slice(0, -4);
-    if (!Object.keys(ui.drafts).some(x => x !== k && x.startsWith(group) && !/:(over|label|gone|changed)$/.test(x) && ui.drafts[x] !== ui.drafts[x + ':over'])) delete ui.drafts[k];
+    if (!Object.keys(ui.drafts).some(x => x !== k && x.startsWith(group) && !/:(over|label|gone|changed)$/.test(x) && newer(x))) delete ui.drafts[k];
   }
 }
-window.addEventListener('pagehide', () => { leavePlace(); try { sessionStorage.setItem(KEPT, JSON.stringify({keptFor, places, drafts: ui.drafts, parts: Object.fromEntries(PARTS.map(k => [k, ui[k]]))})); } catch { /* no storage: nothing is kept over a reload */ } });
+window.addEventListener('pagehide', () => { leavePlace(); try { sessionStorage.setItem(KEPT, JSON.stringify({keptFor, later, places, drafts: ui.drafts, parts: Object.fromEntries(PARTS.map(k => [k, ui[k]]))})); } catch { /* no storage: nothing is kept over a reload */ } });
 function takeKept() {
   try {
     const x = JSON.parse(sessionStorage.getItem(KEPT)); if (!x) return;
-    places = x.places; ui.drafts = x.drafts; keptFor = x.keptFor;
+    places = x.places; ui.drafts = x.drafts; keptFor = x.keptFor; later = x.later ?? null;
   } catch { /* nothing kept */ }
 }
-// Another run, account or loaded state, after a reload, a reset or another access link: nothing of the one before is shown or used.
+// Another session, account or loaded state, after a reload, a reset or another access link: nothing of the one before is shown or used.
 function dropKept() {
-  places = {}; arriving = caret = toSay = staleAfterRedraw = null; lastView = ''; guideAll = false;
+  places = {}; arriving = caret = later = toSay = staleAfterRedraw = null; lastView = ''; guideAll = false;
   for (const k of Object.keys(ui)) if (k !== 'railHidden') delete ui[k];
   ui.drafts = {}; searchBox.value = ''; searchFor = null;
   try { sessionStorage.removeItem(KEPT); } catch { /* no storage */ }
@@ -954,6 +1007,9 @@ function draft(key, field) {
 // it stays; once that value was changed elsewhere, the field shows the new one, and changedNote says so until the person
 // types in the field again, saves or closes the panel.
 function recordDraft(key, field) {
+  // The page's own change, not yet known to be made, may already show: that is no change made elsewhere.
+  const of = key.split(':').at(-1), sent = unsettled?.forgets?.includes(key) ? unsettled.payload.patch : null;
+  if (Object.hasOwn(ui.drafts, key) && sent && Object.hasOwn(sent, of) && sent[of] === field.value) ui.drafts[key + ':over'] = field.value;
   if (Object.hasOwn(ui.drafts, key) && ui.drafts[key + ':over'] !== field.value) {
     const typed = ui.drafts[key], over = ui.drafts[key + ':over'];
     forget(key);
@@ -987,7 +1043,7 @@ function draftPanel(key, details) {
   if (ui.drafts[key]) { details.open = true; details.querySelector(':scope > summary')?.setAttribute('aria-expanded', 'true'); }
   const fields = () => [...details.querySelectorAll('[data-draft]')];
   // Closed: a note about a value changed elsewhere has been read, and goes unless the person typed in its field again.
-  const dropNotes = () => { for (const f of fields()) if (f.value === stored.get(f)) { forget(f.dataset.draft); changedNotes.get(f)?.remove(); } };
+  const dropNotes = () => { for (const f of fields()) if (f.value === stored.get(f) && !sinceSent(f.dataset.draft)) { forget(f.dataset.draft); changedNotes.get(f)?.remove(); } };
   const offer = () => {
     const typed = fields().some(f => f.value !== stored.get(f)), there = details.querySelector('[data-action=discard]');
     if (!typed) there?.remove();
@@ -997,7 +1053,7 @@ function draftPanel(key, details) {
     }));
   };
   details.addEventListener('toggle', () => { if (details.open) ui.drafts[key] = true; else { delete ui.drafts[key]; dropNotes(); stillTrue(); } });
-  for (const type of ['input', 'change']) details.addEventListener(type, offer);
+  for (const type of ['input', 'change', 'settled']) details.addEventListener(type, offer);
   offer();
   return details;
 }
@@ -1120,7 +1176,7 @@ function fitDialog() {
 }
 new ResizeObserver(fitDialog).observe(dialog);
 window.addEventListener('resize', fitDialog);
-for (const type of ['input', 'change']) for (const part of [page, dialog]) part.addEventListener(type, keepDraft);
+for (const type of ['input', 'change']) for (const part of [page, dialog]) part.addEventListener(type, e => { keepDraft(e); sayTypedLater(); });
 root.replaceChildren(
   el('header', {class: 'kw-top'}, el('div', {class: 'kw-progress', 'aria-hidden': 'true'}), guideButton,
     link(['home'], {class: 'kw-brand', 'aria-label': 'Kitewatch home'}, el('span', {class: 'kw-mark', 'aria-hidden': 'true'}), el('h1', {}, 'Kitewatch')),
@@ -1341,16 +1397,19 @@ async function write(tool, args, {done = 'Saved.', forgets, after, go, box, focu
   try {
     // Another change is still not known to be saved: that comes first. If it was saved, or refused, the page says so and
     // shows it, and this one, made on the page before, is not sent. If nothing has changed since, it never arrived: it is given up.
-    if (unsettled && unsettled.signature !== signature) {
-      const first = unsettled, read = await refresh({keepStatus: true, settling: true});
+    // One found to be made while the page was in use is drawn first too, unless the page still fits it (settledHere).
+    if (unsettled ? unsettled.signature !== signature : undrawn && !undrawn.fits) {
+      const first = unsettled ?? undrawn, read = await refresh({keepStatus: true, settling: true});
       still();
       if (sessionExpired) { sessionEndedPage(); return null; }
-      if (!read || first.outcome === 'unknown') { fail(refusal('connection_lost', 'It is not known yet whether your last change was saved, so this one was not sent. Try again in a moment.'), box); return null; }
+      // The data was started over since (a reset): that read dropped the first change, and this one was made from the old page.
+      if (read && pageVersion.epoch !== first.payload.expected_version.epoch) { fail(refusal('started_over'), box); return null; }
+      if (first.outcome !== 'saved' && (!read || first.outcome === 'unknown')) { fail(refusal('connection_lost', 'It is not known yet whether your last change was saved, so this one was not sent. Try again in a moment.'), box); return null; }
       if (first.outcome) { fail(refusal('earlier_change', (first.outcome === 'saved' ? LATE + first.text : MESSAGES.not_saved) + UNSENT), box); return null; }
       givenUp = first; unsettled = null;
     }
     sent = {tool, signature, payload: unsettled?.payload ?? {...args, expected_version: pageVersion, request_id: 'web-' + crypto.randomUUID()},
-      done, forgets, after, go, at: location.hash, whose: keptFor, typed: {...ui.drafts}};
+      done, forgets, after, go, at: location.hash, whose: keptFor, by: runName + ' ' + account.account_id, typed: {...ui.drafts}};
     unsettled = null; remember(sent);
     let result;
     try {
@@ -1361,8 +1420,8 @@ async function write(tool, args, {done = 'Saved.', forgets, after, go, box, focu
       if (go) await navigate(go); else await refresh({keepStatus: true});
       still();
     } catch (error) {
-      // Another access link was opened meanwhile: the new session settles it when it is the same run and account, else drops it.
-      if (session !== began) { if (result === undefined && keptFor === sent.whose) unsettled = sent; throw overtaken(); }
+      // Another access link was opened meanwhile: it settles it when it is the same session's link again, else drops it.
+      if (session !== began) { if (result === undefined) { if (markIn(sent.whose) === sessionMark) unsettled = sent; else leftBy = sent.by; } throw overtaken(); }
       if (error.code !== 'connection_lost') throw error;
       // Both answers lost: the page is read again, which settles it when something has changed since.
       unsettled = sent;
@@ -1396,7 +1455,7 @@ async function write(tool, args, {done = 'Saved.', forgets, after, go, box, focu
       const read = await refresh({keepStatus: true, settling: !!givenUp});
       if (session !== began) return null;
       if (read && givenUp?.outcome === 'saved') fail(refusal('earlier_change', LATE + givenUp.text + UNSENT), box);
-      else if (read) fail(page.querySelector('[data-not-found]') ? refusal('stale_version', MESSAGES.stale_gone) : error);
+      else if (read) fail(page.querySelector('[data-not-found]') ? refusal('stale_version', MESSAGES.stale_gone) : pageVersion.epoch !== sent.payload.expected_version.epoch ? refusal('started_over') : error);
       // A newer read (Refresh, a page change) took over the page before this one drew it: the refusal is said once that
       // read has drawn the page, so the page never looks as if the change went through.
       else if (refreshing) staleAfterRedraw = error;
@@ -1427,7 +1486,7 @@ async function write(tool, args, {done = 'Saved.', forgets, after, go, box, focu
 // What became of a write whose answer was lost, asked while the page is read (`version`: the account's now). Nothing has
 // changed since it was sent: it was not saved, and it waits for the person to try again. Something has: the same request,
 // sent once more, returns its stored result if it was saved, and is refused as stale if it never arrived.
-async function settle(version) {
+async function settle(version, here = false) {
   const sent = unsettled; sent.outcome = null;
   // Nothing has changed since it was sent: it was not saved. After a reload that says nothing, as the first may still be on
   // its way; the same request is sent once more, whichever arrives first, and it is made once.
@@ -1435,16 +1494,62 @@ async function settle(version) {
   try { sent.result = await call(sent.tool, sent.payload); sent.outcome = 'saved'; }
   catch (error) {
     if (['session_expired', 'link_invalid'].includes(error.code)) throw error;
-    if (error.code === 'overtaken') { sent.reloaded = true; throw error; }   // the next session settles it, if it is the same run's
+    if (error.code === 'overtaken') { sent.reloaded = true; throw error; }   // the same link's session settles it
     if (error.code === 'connection_lost') { sent.outcome = 'unknown'; return null; }
     sent.outcome = 'refused'; sent.error = error;
   }
   if (unsettled === sent) unsettled = null;
   if (sent.outcome === 'saved') {
     typedThen = sent.typed;
-    try { sent.text = told(sent.done, sent.result); tidy(sent); } finally { typedThen = null; }
+    try { sent.text = told(sent.done, sent.result); tidy(sent, here); } finally { typedThen = null; }
   }
   return sent;
+}
+// What became of it is said once: by the read that draws it, or (`here`) over a page in use, which stays as it is.
+function sayKnown(x, here = false) {
+  x.told = true;
+  if (!unsettled && !busy) strikeOut();
+  if (x.outcome !== 'saved') { fail(x.error.code === 'stale_version' ? refusal('stale_version', here ? MESSAGES.not_saved_here : MESSAGES.not_saved) : x.error); return; }
+  const words = x.text + (x.since ? ' ' + (x.tool === T.createPlaylist ? MESSAGES.typed_another : MESSAGES.typed_since) : '');
+  if (here) settledHere(x);
+  say(words);
+  if (!here || !dialog.open) return;
+  // Over a dialog: in its status line too, and at the bottom until some time after it is closed.
+  const status = dialog.querySelector('[data-save-status]'), mine = toastSeq;
+  if (status) tell(status, words);
+  clearTimeout(toastTimer);
+  dialog.addEventListener('close', () => { if (toastSeq === mine && !toast.hidden) toastTimer = setTimeout(hideToast, TOAST_MS); }, {once: true});
+}
+// The form of a change found to be made, while the page is in use: what was sent goes from its fields, as after any save, and
+// its panel stays open. Nothing else is drawn. The version the page's writes send goes on only when
+// this change is all that is new, and nothing else on the page is made from what it changed (a new order, a list of channels).
+function settledHere(x) {
+  const patch = x.payload.patch ?? {}, before = x.payload.expected_version, after = x.result.version;
+  for (const f of root.querySelectorAll('[data-draft]')) if (x.forgets?.includes(f.dataset.draft)) {
+    const of = f.dataset.draft.split(':').at(-1);
+    if (Object.hasOwn(patch, of)) stored.set(f, patch[of]);
+    if (!Object.hasOwn(ui.drafts, f.dataset.draft)) f.value = stored.get(f);
+    f.dispatchEvent(new Event('settled', {bubbles: true}));
+  }
+  later = {keys: x.forgets ?? [], text: x.since ? null : x.text, at: location.hash};
+  if (!olderVersion(pageVersion, after)) { if (x.go) undrawn = Object.assign(x, {fits: true}); return; }   // drawn already; the page it opens is not
+  const fits = sameVersion(pageVersion, before) && after.epoch === before.epoch && after.revision === before.revision + 1
+    && ([T.post, T.createPlaylist].includes(x.tool) || x.tool === T.updatePlaylist && !patch.video_ids);
+  if (fits) pageVersion = after;
+  undrawn = Object.assign(x, {fits});
+}
+// The 3-second check while the page is in use: only a change not yet known to be saved is asked about.
+async function settleHere(version, writes) {
+  let known = toSay; toSay = null;
+  if (!known) {
+    // Loaded anew since (a reset): the next read of the page drops it.
+    if (!unsettled || version.epoch !== unsettled.payload.expected_version.epoch) return;
+    known = await settle(version, true);
+    // A write started meanwhile asks and says it itself.
+    if (!known || known.told || writesStarted !== writes) return;
+    if (refreshing) { toSay = known; return; }   // that read draws it, and says it
+  }
+  sayKnown(known, true);
 }
 function confirmDialog({title, text, ok, okClass = 'danger'}) {
   return new Promise(resolve => {
@@ -1862,7 +1967,7 @@ async function saveDialog(v) {
     if (busy) { fail(stillSaving(), box); await refused(since); return; }
     status.textContent = '';
     const words = 'Created ' + name.value.trim() + ' with this video.';
-    const made = await write(T.createPlaylist, {name: name.value.trim(), privacy: privacy.value, video_ids: [v.video_id]}, {box, forgets: [typed + 'name', typed + 'privacy', typed + 'open'], after: () => dialog.close(), done: words, focus: '[data-action=save]'});
+    const made = await write(T.createPlaylist, {name: name.value.trim(), privacy: privacy.value, video_ids: [v.video_id]}, {box, forgets: [typed + 'name', typed + 'privacy', typed + 'open'], after: () => { if (name.isConnected) dialog.close(); }, done: words, focus: '[data-action=save]'});
     if (!dialog.open) closedFocus(); else if (!made) await refused(since);
   };
   draw(playlists);
@@ -2265,12 +2370,13 @@ async function showPlaylist(r) {
             write(T.deletePlaylist, {id: p.playlist_id}, {box, go: ['playlists'], done: 'Deleted ' + p.name + '.'});
         }),
         button('Save', {class: 'btn brand', 'data-action': 'save-playlist'}, () => {
-          const patch = {};
+          // A field of a change not yet known to be saved may no longer hold what the page shows: it is sent whatever it says.
+          const patch = {}, sent = f => !!unsettled?.forgets?.includes(f.dataset.draft) && Object.hasOwn(unsettled.payload.patch ?? {}, f.name);
           if (noName(box, name)) return;
         if (tooLong(box, name, desc)) return;
-          if (name.value.trim() !== p.name) patch.name = name.value.trim();
-          if (desc.value !== p.description) patch.description = desc.value;
-          if (privacy.value !== p.privacy) patch.privacy = privacy.value;
+          if (sent(name) || name.value.trim() !== stored.get(name)) patch.name = name.value.trim();
+          if (sent(desc) || desc.value !== stored.get(desc)) patch.description = desc.value;
+          if (sent(privacy) || privacy.value !== stored.get(privacy)) patch.privacy = privacy.value;
           if (!Object.keys(patch).length) { tell(box, 'Nothing changed.', {still: () => [name, desc, privacy].every(f => isStill(f, x => (f === name ? x.value.trim() : x.value) === stored.get(x))())}); return; }
           write(T.updatePlaylist, {id: p.playlist_id, patch}, {box, forgets: keys, done: 'Playlist details saved.', focus: '[data-edit-playlist] > summary'});
         }))));
@@ -2486,6 +2592,8 @@ const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: '
 // shows the change).
 let toolsKnown = false;
 async function refresh({keepStatus = false, quiet = false, fresh = false, settling = false} = {}) {
+  // Made while the page was in use, and it opens another page (a playlist deleted): that one is read now.
+  if (undrawn?.go && location.hash === undrawn.at) { const {go} = undrawn; undrawn = null; pushEntry(go); }
   const mine = ++ticket, r = route(), record = r.view + '/' + (RECORD_VIEWS.includes(r.view) ? r.args[0] || '' : ''), shown = toastSeq;
   // This read draws the page only while it is the newest one and, for a quiet re-read, while no write has started since.
   const writes = writesStarted, began = session;
@@ -2500,7 +2608,8 @@ async function refresh({keepStatus = false, quiet = false, fresh = false, settli
   const drawn = {hash: root.dataset.rendered, version: pageVersion};
   // Another page: placeholders, and a tab title that is no longer the page before (the new page's own title once it is
   // drawn). The same page in another view state: it dims under the loading bar until the read has redrawn it.
-  if (!quiet && record !== lastRecord) { lastRecord = record; keepTyped(); if (lost?.inPage) lost = null; replyAgain = true; if (!arriving) ui.replyTo = null; spoken = null; paint(null, skeleton()); if (lost?.inPage) lost = null; document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
+  const opened = !quiet && record !== lastRecord;
+  if (opened) { lastRecord = record; keepTyped(); if (lost?.inPage) lost = null; replyAgain = true; if (!arriving) ui.replyTo = null; spoken = null; paint(null, skeleton()); if (lost?.inPage) lost = null; document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
   else if (!quiet) root.dataset.loading = 'view';
   refreshing++;
   if (!quiet) loading(true);
@@ -2510,11 +2619,13 @@ async function refresh({keepStatus = false, quiet = false, fresh = false, settli
     const [acc, subs] = await Promise.all([call(T.account), can(T.subscriptions) ? call(T.subscriptions).catch(() => null) : null]);
     if (mine !== ticket) return false;
     stillLive(r);
-    // What the tab kept belongs to one run, one account and one loaded state: another one starts with nothing.
-    const whose = [runName, acc.account.account_id, acc.version.epoch].join(' ');
+    // What the tab kept belongs to one session, one account and one loaded state: another one starts with nothing.
+    const whose = [sessionMark, acc.account.account_id, acc.version.epoch].join(' ');
     if (keptFor && keptFor !== whose) dropKept();
     keptFor = whose;
     if (unsettled && unsettled.whose !== whose) { unsettled = null; strikeOut(); }
+    // Left by the session before (its Host was restarted): said to the same account of a run of that name only.
+    if (leftBy) { if (leftBy === runName + ' ' + acc.account.account_id && !unsettled) toSay ??= {outcome: 'refused', error: refusal('left_open')}; leftBy = null; }
     // A write whose answer was lost: what became of it, before the page is drawn. The write that lost it says so itself
     // (`settling`); any other read says it once the page shows it.
     if (unsettled && (settling || !busy)) {
@@ -2568,7 +2679,9 @@ async function refresh({keepStatus = false, quiet = false, fresh = false, settli
     if (!keepStatus && toast.dataset.error && toastSeq === shown) hideToast();
     rendered(quiet);
     syncState(true);
-    if (toSay) { const x = toSay; toSay = null; if (!unsettled && !busy) strikeOut(); if (x.outcome === 'saved') say(x.text); else fail(x.error.code === 'stale_version' ? refusal('stale_version', MESSAGES.not_saved) : x.error); }
+    if (toSay) { const x = toSay; toSay = null; if (!x.told) sayKnown(x); }
+    else if (later && !newerWords()) { if (opened || !later.text) later = null; }   // saved, or given up
+    else if (later && opened && !busy && location.hash === later.at) { later = null; say(MESSAGES.typed_later); }
     // A write refused as stale while this read was out: said now that the page shows the current state.
     if (staleAfterRedraw) { const e = staleAfterRedraw; staleAfterRedraw = null;
       fail(page.querySelector('[data-not-found]') ? Object.assign(Error(MESSAGES.stale_gone), {code: 'stale_version'}) : e); }
@@ -2613,7 +2726,8 @@ async function refresh({keepStatus = false, quiet = false, fresh = false, settli
 // ---------- shared state, kept as Lyra keeps it ----------
 // On window focus and every 3 s while idle, the page re-reads the account's version; when anything changed elsewhere
 // (the assistant, an event, the clock), it re-renders in place. It waits while a write, a dialog, a menu, an open form
-// or a focused field is in use, so it never fights the person's own action or wipes what they are typing.
+// or a focused field is in use, so it never fights the person's own action or wipes what they are typing; only a change that
+// is not yet known to be saved is asked about then too, and said, with nothing drawn again (settleHere).
 const POLL_MS = 3000;
 let polling = false, sessionExpired = false;   // false, or how the session ended: 'session_expired' or 'link_invalid'
 const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision === b.revision;
@@ -2626,9 +2740,9 @@ function inUse() {
     || !!a && a !== handed && (/^(TEXTAREA|SELECT)$/.test(a.tagName) || a.tagName === 'INPUT' && a.type !== 'checkbox')
     || [...page.querySelectorAll('input[type=date]')].some(x => x.validity.badInput);
 }
-const idle = () => !busy && !refreshing && !document.hidden && !inUse();
+const free = () => !busy && !refreshing && !document.hidden, idle = () => free() && !inUse();
 async function poll() {
-  if (sessionExpired || polling || !pageVersion || !idle()) return;
+  if (sessionExpired || polling || !pageVersion || !free() || inUse() && !unsettled && !toSay) return;
   polling = true;
   const began = session;
   try {
@@ -2637,8 +2751,8 @@ async function poll() {
     // An answer older than the page's version, or overtaken by a write that started after it was asked, is ignored: the
     // page's version never moves backwards.
     if (writesStarted !== writes || olderVersion(version, pageVersion)) return;
-    if ((!sameVersion(version, pageVersion) || unsettled?.outcome === 'unknown') && idle()) await refresh({keepStatus: true, quiet: true});
-    else syncState(true);
+    if ((!sameVersion(version, pageVersion) || unsettled?.outcome === 'unknown' || undrawn) && idle()) await refresh({keepStatus: true, quiet: true});
+    else { syncState(true); if (free() && inUse()) await settleHere(version, writes); }
   } catch (error) {
     if (error.code === 'overtaken') return;
     // An expired session or an old access link stops the check (request() set sessionExpired); the page says so once,
@@ -2663,7 +2777,7 @@ window.addEventListener('focus', poll);
     const token = accessToken();
     takeKept(); takeSent(); takeEntry();
     // A link opened meanwhile takes over: its own session is read there.
-    await (token ? openSession(token) : request('/session').then(x => { csrf = x.csrf; })).catch(error => { if (error.code !== 'overtaken') throw error; });
+    await (token ? openSession(token) : sameSession()).catch(error => { if (error.code !== 'overtaken') throw error; });
     renderNav(route(), route().view === 'supervision');   // the static guide, before any other read
     await loadPictures();
     await refresh({fresh: true});

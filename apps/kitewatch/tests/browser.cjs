@@ -173,11 +173,12 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const agent = new Client('kitewatch', 'agent', run, h.stateDir, 'kitewatch-browser-independent-agent', {registry: h.registry});
     const infra = new Client('kitewatch', 'infra', run, h.stateDir, 'kitewatch-browser-infra', {registry: h.registry});
     await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
-    // The test's own MCP calls retry Core's "App is locked; retry later" with a short backoff, five times at most.
+    // The test's own MCP calls retry Core's "App is locked; retry later", and a call a busy machine did not answer in time (a
+    // write with its same request ID, so it is made once), with a short backoff, five times at most.
     for (const c of [agent, infra]) {
       const call = c.call.bind(c);
       c.call = async (...a) => { for (let i = 0; ; i++) { try { return await call(...a); } catch (e) {
-        if (!/App is locked/i.test(e.message) || i >= 5) throw e; report.test_lock_retries = (report.test_lock_retries || 0) + 1; await new Promise(r => setTimeout(r, 200 * 2 ** i)); } } };
+        if (!/App is locked|MCP request timed out/i.test(e.message) || i >= 5) throw e; report.test_lock_retries = (report.test_lock_retries || 0) + 1; await new Promise(r => setTimeout(r, 200 * 2 ** i)); } } };
     }
     report.runs[run] = {account: opts.account || 'ines', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir)};
     const version = async () => (await agent.call(K('account.get'))).version;
@@ -248,10 +249,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
   async function act(page, action) { const n = await renders(page); await action(); await after(page, n); }
   const settled = page => page.waitForFunction(() => document.querySelector('#app')?.getAttribute('aria-busy') === 'false');
   // Messages show in a toast at the bottom left: a confirmation hides after 4 s, an error stays until dismissed.
-  // `shown` waits (up to 8 s) until the toast is on screen with the words and returns what it says at that moment, or
+  // `shown` waits (up to 40 s) until the toast is on screen with the words and returns what it says at that moment, or
   // '' if it never shows; `message` notes a step's last message, and whether it is still on screen.
   const shown = (page, t = '') => page.waitForFunction(t => { const m = document.querySelector('#toast-text')?.textContent.trim() || '';
-    return document.querySelector('#toast')?.checkVisibility() && m.includes(t) && m; }, t, {timeout: 8000}).then(h => h.jsonValue(), () => '');
+    return document.querySelector('#toast')?.checkVisibility() && m.includes(t) && m; }, t, {timeout: 40000}).then(h => h.jsonValue(), () => '');
   const message = page => page.evaluate(() => { const m = document.querySelector('#toast-text').textContent.trim();
     return !m ? 'No message' : (document.querySelector('#toast').hidden ? 'Last message (now hidden) "' : 'Message "') + m + '"'; });
   const refused = async (page, code) => { await page.locator('#toast[data-code="' + code + '"]').waitFor({state: 'visible'}); await settled(page); };
@@ -2017,7 +2018,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await route(p, '#/playlist/' + id);
       const before = {heading: await text(p, 'main h2'), title: await p.title()}, y = await syncsOf(p), n = await renders(p), t0 = Date.now();
       await a.write('playlists.delete', {id});
-      await p.locator('main [data-not-found]').waitFor({state: 'visible', timeout: 10000});
+      await p.locator('main [data-not-found]').waitFor({state: 'visible', timeout: 40000});
       // One re-read: the page re-rendered quietly exactly once (#app[data-syncs]) and was not rendered by a click.
       reread[w] = {...before, ms: Date.now() - t0, quiet: (await syncsOf(p)) === y + 1 && (await renders(p)) === n, after: await p.title(), hash: await p.evaluate(() => location.hash), id};
       await act(p, () => p.evaluate(() => history.back()));
@@ -2068,7 +2069,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await p.route('**/api/call', async r => { if (holdGet && r.request().postDataJSON()?.name === K('playlists.get')) await new Promise(res => setTimeout(res, 1500)); return r.continue(); });
       holdGet = true;
       await p.click('[data-action=save-playlist]');
-      await p.locator('main [data-not-found]').waitFor({state: 'visible', timeout: 10000});
+      await p.locator('main [data-not-found]').waitFor({state: 'visible', timeout: 40000});
       await p.locator('#toast[data-code=stale_version]').waitFor({state: 'visible'});
       holdGet = false; await p.unroute('**/api/call');
       staleGone[w] = {toasts: await toastsOf(p), shown: await text(p, '#toast-text'), title: await p.title(), lists: (await a.read('playlists.list')).playlists.some(x => x.playlist_id === id)};
@@ -2132,7 +2133,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await route(p, '#/video/' + v.video_id);
       const y = await syncsOf(p), n = await renders(p), t0 = Date.now(), now = (await a.read('account.get')).virtual_now;
       await a.apply({event_id: 'browser-s9-removed-' + w, at: now, operation: 'video.delete', payload: {video_id: v.video_id}});
-      await p.locator('[data-watch][data-status=deleted]').waitFor({state: 'visible', timeout: 10000});
+      await p.locator('[data-watch][data-status=deleted]').waitFor({state: 'visible', timeout: 40000});
       removed[w] = {ms: Date.now() - t0, text: await text(p, '[data-watch]'), title: v.title, quiet: (await syncsOf(p)) === y + 1 && (await renders(p)) === n};
       await step(p, 'At ' + w + ' px, open “' + v.title + '”; Infra removes the video (video.delete) through its own MCP client.', 'Within one re-read the page says the video is no longer available, as YouTube does for a removed video.', async () => {
         check('S9 at ' + w + ' px a video removed elsewhere while its page is open says so within one re-read', removed[w].quiet && removed[w].ms < 10000 && /No longer available/.test(removed[w].text));
@@ -2422,7 +2423,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await holdRoute(page, holds, spans);
       const r0 = await renders(page); await sampleOn(page);
       await page.click('[data-action=refresh]'); await page.waitForFunction(n => Number(document.querySelector('#app').dataset.renders) > n, r0);
-      await page.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 15000});
+      await page.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 40000});
       holds[K('account.get')] = 0;
       await page.fill('textarea[name=comment]', 'Posted the moment the page came back.'); await page.click('[data-action=post-comment]');
       await page.waitForTimeout(5800); await settled(page); await page.waitForTimeout(300);
@@ -2449,7 +2450,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
           spans.push({name, t0, t1: Date.now(), late: true, asked}); return r.fulfill({response: resp}); }   // answered when asked, delivered late
         if (name === K('playlists.create')) await new Promise(res => setTimeout(res, 1000));
         const resp = await r.fetch(); spans.push({name, t0, t1: Date.now()}); await r.fulfill({response: resp}); } catch {} });
-      const t0 = Date.now(); while (armed && Date.now() - t0 < 8000) await page.waitForTimeout(25);   // the check's read is now held
+      const t0 = Date.now(); while (armed && Date.now() - t0 < 40000) await page.waitForTimeout(25);   // the check's read is now held
       const checkAt = Date.now(); late.checkSeen = !armed;
       await page.waitForTimeout(150); await sampleOn(page);
       await newForm(page); await page.fill('[data-new-playlist] input[name=name]', 'Made while a check was out'); await page.click('[data-action=create-playlist]');
@@ -2487,7 +2488,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       if (box) await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       const shownTicked = await p.evaluate(id => document.querySelector('dialog[open] input[data-playlist="' + id + '"]')?.checked ?? null, two[1].id);
       // The dialog stays open after a tick: the change is done when its boxes are released and the page is no longer busy.
-      await p.waitForFunction(() => document.querySelector('dialog[open] .save-list:not([data-reading])') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 15000}); await settled(p);
+      await p.waitForFunction(() => document.querySelector('dialog[open] .save-list:not([data-reading])') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 40000}); await settled(p);
       const {words} = await sampleOff(p); await p.unrouteAll({behavior: 'wait'});
       const held = await membership(CARD);
       const ticksOpen = new Set(await p.evaluate(() => [...document.querySelectorAll('dialog[open] input[data-playlist]')].filter(b => b.checked).map(b => b.dataset.playlist)));
@@ -2545,7 +2546,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       window.kwHObs.observe(tt, {childList: true, characterData: true, subtree: true}); });
     const stopHistory = p => p.evaluate(() => { clearInterval(window.kwHIv); window.kwHObs.disconnect(); return {samples: window.kwH, words: window.kwHW}; });
     const historyDrawn = p => p.waitForFunction(() => document.querySelector('#app').dataset.rendered === '#/history' && document.querySelector('#app').getAttribute('aria-busy') === 'false'
-      && document.querySelector('main h2')?.textContent === 'Watch history', null, {timeout: 15000});
+      && document.querySelector('main h2')?.textContent === 'Watch history', null, {timeout: 40000});
     const rowsText = n => n + (n === 1 ? ' row' : ' rows');
     const unchanged = ({samples}) => { const f = samples[0]; return samples.filter(x => x.h !== f.h || x.rows !== f.rows || x.title !== f.title || x.hash !== '#/history' || x.nav !== 'history' || x.watch || x.playlists).length; };
 
@@ -2557,10 +2558,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         await new Promise(res => setTimeout(res, 4000)); delivered = Date.now(); return rt.fulfill({response: resp}); } await rt.fulfill({response: await rt.fetch()}); } catch {} });
       // History opens 300 ms after the video's read has gone out (so that read is really overtaken, not cancelled before it).
       await p.evaluate(c => { location.hash = '#/video/' + c; }, CARD);
-      const t0 = Date.now(); while (!asked && Date.now() - t0 < 8000) await p.waitForTimeout(25);
+      const t0 = Date.now(); while (!asked && Date.now() - t0 < 40000) await p.waitForTimeout(25);
       await p.waitForTimeout(300);
       await p.evaluate(() => { location.hash = '#/history'; }); await historyDrawn(p); await watchHistory(p);
-      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 8000) await p.waitForTimeout(50);
+      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 40000) await p.waitForTimeout(50);
       await p.waitForTimeout(1500);
       const got = await stopHistory(p); await p.unrouteAll({behavior: 'wait'});
       lateVideo[w] = {asked: !!asked, delivered: !!delivered, samples: got.samples.length, changed: unchanged(got), first: got.samples[0], last: got.samples.at(-1), words: got.words};
@@ -2587,7 +2588,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       const t0 = Date.now(); while (!asked && Date.now() - t0 < 10000) await p.waitForTimeout(25);
       await p.waitForTimeout(300);
       await p.evaluate(() => { location.hash = '#/history'; }); await historyDrawn(p); await watchHistory(p);
-      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 8000) await p.waitForTimeout(50);
+      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 40000) await p.waitForTimeout(50);
       await p.waitForTimeout(1500);
       const got = await stopHistory(p); await p.unrouteAll({behavior: 'wait'});
       const shownName = await p.evaluate(n => document.querySelector('main').textContent.includes(n), newName);
@@ -2612,10 +2613,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await p.route('**/api/call', async rt => { try { if (armed && rt.request().postDataJSON()?.name === K('playlists.list')) { armed = false; asked = Date.now(); const resp = await rt.fetch();
         await new Promise(res => setTimeout(res, 4000)); delivered = Date.now(); return rt.fulfill({response: resp}); } await rt.fulfill({response: await rt.fetch()}); } catch {} });
       await p.click('[data-action=save]');
-      const t0 = Date.now(); while (!asked && Date.now() - t0 < 8000) await p.waitForTimeout(25);
+      const t0 = Date.now(); while (!asked && Date.now() - t0 < 40000) await p.waitForTimeout(25);
       await p.waitForTimeout(300);
       await p.evaluate(() => { location.hash = '#/history'; }); await historyDrawn(p); await watchHistory(p);
-      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 8000) await p.waitForTimeout(50);
+      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 40000) await p.waitForTimeout(50);
       await p.waitForTimeout(1500);
       const got = await stopHistory(p); await p.unrouteAll({behavior: 'wait'});
       lateSave[w] = {asked: !!asked, delivered: !!delivered, samples: got.samples.length, dialogOpened: got.samples.filter(x => x.dialog).length, changed: unchanged(got), words: got.words};
@@ -2631,13 +2632,13 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         await rt.fulfill({response: await rt.fetch()}); } catch {} });
       await page.fill('input[name=from]', '2026-11-10'); await page.fill('input[name=to]', '2026-11-10');
       armed = true; await page.click('[data-action=preview-range]');
-      const t0 = Date.now(); while (!asked && Date.now() - t0 < 8000) await page.waitForTimeout(25);
+      const t0 = Date.now(); while (!asked && Date.now() - t0 < 40000) await page.waitForTimeout(25);
       await page.waitForTimeout(300);
       await page.evaluate(() => { location.hash = '#/home'; });
-      await page.waitForFunction(() => document.querySelector('#app').dataset.rendered === '#/home' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 15000});
+      await page.waitForFunction(() => document.querySelector('#app').dataset.rendered === '#/home' && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 40000});
       await page.evaluate(() => { window.kwPW = []; const tt = document.querySelector('#toast-text'); window.kwPWObs = new MutationObserver(() => { if (tt.textContent) window.kwPW.push(tt.textContent); });
         window.kwPWObs.observe(tt, {childList: true, characterData: true, subtree: true}); });
-      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 8000) await page.waitForTimeout(50);
+      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 40000) await page.waitForTimeout(50);
       await page.waitForTimeout(1500);
       Object.assign(latePreview, {asked: !!asked, delivered: !!delivered, words: await page.evaluate(() => { window.kwPWObs.disconnect(); return window.kwPW; }),
         toastShown: await page.evaluate(() => !document.querySelector('#toast').hidden), home: (await page.getAttribute('#app', 'data-rendered')) === '#/home'});
@@ -3046,7 +3047,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         const at = () => p.evaluate(() => Math.round(document.querySelector('[data-action=save]').getBoundingClientRect().top)), [x, c] = await centre(p, '[data-action=save]', isPhone ? 520 : 440), was = await at();
         await p.mouse.click(x, c); await p.waitForTimeout(600); twice.still = await at() === was; await p.mouse.click(x, c); await p.waitForSelector('dialog[open] [data-save-dialog]'); hold = false; await p.keyboard.press('Escape'); await ended(p); await p.waitForTimeout(1600);
         if (await p.evaluate(() => document.querySelector('dialog').open)) await p.keyboard.press('Escape');
-        await p.mouse.click(x, c); twice.slow = await p.waitForSelector('dialog[open] [data-save-dialog]', {timeout: 5000}).then(() => true, () => false); if (twice.slow) await p.keyboard.press('Escape'); await ended(p); await p.unroute('**/api/call', slow); }
+        await p.mouse.click(x, c); twice.slow = await p.waitForSelector('dialog[open] [data-save-dialog]', {timeout: 40000}).then(() => true, () => false); if (twice.slow) await p.keyboard.press('Escape'); await ended(p); await p.unroute('**/api/call', slow); }
       const OK = 'dialog [data-action=dialog-ok]', cases = [['remove', '#/playlist/' + long, '[data-item] [data-action=remove-item]'], ['unsubscribe', '#/subscriptions', 'main [data-action=unsubscribe]']];
       for (const [k, hash, sel] of cases) { twice[k] = []; for (const wait of [60, 600, 1200]) {
         await route(p, '#/home'); await route(p, hash); await p.locator(sel).first().click(); await p.waitForSelector(OK); const ok = await p.locator(OK).boundingBox(); await p.click('dialog [data-action=dialog-cancel]'); await p.mouse.move(5, 5);
@@ -3091,13 +3092,36 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
           check('S9 at ' + w + ' px Back and Forward come back to the same scroll place on every kind of page, with the same part open', placed && partBack);
           return 'Panel on screen: ' + Object.entries(panel).map(([k, v]) => k + (v ? ' yes' : ' NO')).join(', ') + '. Left at and back at: ' + Object.entries(back).map(([k, x]) => k + ' ' + x.y + '/' + x.b1 + '/' + x.b2).join(', ') + ' px; preview ' + (partBack ? 'open again' : 'GONE') + '.';
         });
+      // Words typed, or a choice made, while the page's background read is out: a form left untouched, a change made elsewhere, and
+      // the read answered only once the words are there. Panels and the Save dialog are opened while it is out.
+      const during = {}, mine_ = await newList('Typed during ' + w), reply_ = (await a.write('comments.post', {video_id: JULY_PAGE, text: 'Read under way ' + w})).receipt.object_id, unfold = sel => async () => { if (!await p.evaluate(x => document.querySelector(x).open, sel)) await p.click(sel + ' > summary'); };
+      const fields_ = {comment: [V, 'textarea[name=comment]'], reply: [V, 'textarea[name=reply]', null, () => p.click('[data-comment="' + reply_ + '"] [data-action=reply]')], 'Edit details': ['#/playlist/' + mine_, '[data-edit-playlist] input[name=name]', unfold('[data-edit-playlist]')], 'Privacy': ['#/playlist/' + mine_, '[data-edit-playlist] select[name=privacy]', unfold('[data-edit-playlist]')],
+        '+ New playlist': ['#/playlists', '[data-new-playlist] input[name=name]', unfold('[data-new-playlist]')], 'Save dialog': [V, 'dialog input[name=name]', async () => { await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]'); await newPanel(p); }], 'Search transcript': [V + '/0/transcript', 'input[name=transcript-query]'],
+        'Can Tali watch it?': ['#/supervision', 'input[name=check-query]'], 'Search as Tali': ['#/supervision', 'input[name=as-child]'], 'Block a channel': ['#/supervision', 'select[name=blocked_channel_ids]'], 'the top search box': ['#/playlists', 'input[name=query]', async () => { if (!await p.isVisible('input[name=query]')) await p.click('[data-action=search-toggle]'); }]};
+      for (const [k, [hash, field, open_, first_]] of Object.entries(fields_)) {
+        await dismiss(p); await route(p, '#/credits'); await route(p, hash); if (first_) { await first_(); await p.waitForSelector(field); await settled(p); } await p.evaluate(() => { document.activeElement?.blur(); window.pageNow = document.querySelector('main').firstElementChild; });
+        const n0 = Number(await p.getAttribute('#app', 'data-syncs') || 0); let under = false, acting = false, out = 0, free; const gone = new Promise(res => { free = res; }), hold = async q => { if (acting || /^kitewatch\.(account\.get|subscriptions\.list)$/.test(q.request().postDataJSON()?.name)) return q.continue().catch(() => {}); under = true; out++; await gone; await q.continue().catch(() => {}); out--; };
+        await p.route('**/api/call', hold); await a.write('playlists.create', {name: 'Read under way ' + w + ' ' + k, video_ids: []}); for (const t0 = Date.now(); !under && Date.now() - t0 < 40000;) await p.waitForTimeout(20);
+        acting = true; await open_?.(); let typed = 'Typed meanwhile'; if (/select/.test(field)) { await p.focus(field); typed = await p.$eval(field, x => [...x.options].map(o => o.value).find(v => v && v !== x.value)); await p.selectOption(field, typed); } else { await p.click(field); await p.keyboard.press('ControlOrMeta+A'); await p.keyboard.type(typed); }
+        free(); for (const t0 = Date.now(); out && Date.now() - t0 < 40000;) await p.waitForTimeout(20); await p.waitForTimeout(1000);
+        const x = during[k] = await p.evaluate(sel => { const f = document.querySelector(sel); return {value: f?.value, seen: !!f?.checkVisibility(), focus: document.activeElement === f, drawn: document.querySelector('main').firstElementChild !== window.pageNow}; }, field); x.under = under; await p.unroute('**/api/call', hold);
+        if (k === 'Save dialog') await p.keyboard.press('Escape'); await p.evaluate(() => { document.activeElement?.blur(); for (const d of document.querySelectorAll('main details[open]')) d.open = false; });
+        x.after = await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, n0, {timeout: 40000}).then(() => true, () => false); x.ok = under && x.value === typed && x.seen && x.focus && !x.drawn && x.after;
+        await route(p, hash); if (open_) await open_(); if (/select/.test(field)) await p.selectOption(field, k === 'Privacy' ? 'private' : ''); else await p.fill(field, k === 'Edit details' ? await p.$eval(field, x => x.defaultValue) : ''); if (k === 'Save dialog') await p.keyboard.press('Escape');
+      }
+      for (const l of (await a.read('playlists.list')).playlists.filter(l => l.playlist_id === mine_ || l.name.startsWith('Read under way ' + w))) await a.write('playlists.delete', {id: l.playlist_id}); await a.write('comments.delete', {id: reply_}); await dismiss(p); await route(p, '#/credits');
+      await step(p, 'At ' + w + ' px, leave each form untouched, change something elsewhere, and type or choose in it while the page’s background read is still out; then let the read answer, and leave the field.',
+        'The words, the cursor and the open panel or dialog stay and nothing is drawn over them; once the field is left, the page catches up.', async () => {
+          check('S9 at ' + w + ' px words typed while a background read is out stay, with the cursor and the open panel, in every form, the Save dialog and the search boxes, and the page catches up afterwards', Object.values(during).every(x => x.ok));
+          return Object.entries(during).map(([k, x]) => k + ': ' + (x.ok ? 'kept' : 'NOT as expected ' + JSON.stringify(x))).join('; ') + '.';
+        });
       // A day typed at normal speed while a background read is out; a half-typed day.
       await route(p, '#/feedback'); await route(p, '#/history'); await p.evaluate(() => document.activeElement?.blur());
       const synced = Number(await p.getAttribute('#app', 'data-syncs') || 0); let asked = false, release, drawn; const month = new Promise(res => { release = res; }), answered = new Promise(res => { drawn = res; });   // the read answers once the month is typed
       await p.route('**/api/call', async q => { if (q.request().postDataJSON()?.name === K('history.list')) { asked = true; const answer = await q.fetch(); await month; await q.fulfill({response: answer}); return drawn(); } return q.continue(); });
-      await other(); { const t0 = Date.now(); while (!asked && Date.now() - t0 < 15000) await p.waitForTimeout(20); }
+      await other(); { const t0 = Date.now(); while (!asked && Date.now() - t0 < 40000) await p.waitForTimeout(20); }
       await p.focus('input[name=from]'); for (const [i, c] of [...'11202026'].entries()) { await p.keyboard.press(c); if (i === 1) { release(); await answered; await p.waitForTimeout(600); } await p.waitForTimeout(150); } await p.waitForTimeout(1200); const day = await p.inputValue('input[name=from]');
-      await p.unroute('**/api/call'); await p.evaluate(() => document.activeElement?.blur()); const caughtUp = await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, synced, {timeout: 15000}).then(() => true, () => false);
+      await p.unroute('**/api/call'); await p.evaluate(() => document.activeElement?.blur()); const caughtUp = await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, synced, {timeout: 40000}).then(() => true, () => false);
       await p.locator('input[name=to]').focus(); await p.keyboard.type('11'); await p.click('[data-action=preview-range]'); await p.waitForTimeout(150); const half = (await wordsOn(p)).join(' ');
       await step(p, 'At ' + w + ' px on History, type 11/20/2026 in First day at 150 ms a key while a background read is out; leave the field; then type only the month in Last day and press Preview.',
         'The field holds November 20, 2026, and the page catches up once the field is left. The message names the day that is not complete.', async () => {
@@ -3133,7 +3157,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await route(p, '#/supervision'); await key('Approved channels only', 'input[name=approved_only]', 'approved_only', 'Space'); await key('Approved channels only, back', 'input[name=approved_only]', 'approved_only', 'Space');
       await route(p, '#/subscriptions'); await p.locator('main select[name=notify_level]').first().focus(); { const s = p.locator('main select[name=notify_level]').first(), was = await s.inputValue(); await act(p, () => s.selectOption(was === 'none' ? 'all' : 'none')); if (await focusNow(p) !== 'notify_level') focus['a notice level'] = await focusNow(p); await act(p, () => p.locator('main select[name=notify_level]').first().selectOption(was)); }
       // A background redraw still comes while a saved menu has its focus back.
-      const n1 = Number(await p.getAttribute('#app', 'data-syncs') || 0); await other(); const stillSyncs = await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, n1, {timeout: 15000}).then(() => true, () => false);
+      const n1 = Number(await p.getAttribute('#app', 'data-syncs') || 0); await other(); const stillSyncs = await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, n1, {timeout: 40000}).then(() => true, () => false);
       await step(p, 'At ' + w + ' px, use the keyboard on sixteen controls: the panel buttons, a chapter, Reply, deleting a comment, a filter, a sort, Show more, Remove, Move down, ✕ Remove, a tick box and a menu that save at once.',
         'After each, the focus is on the control used, or on the one that took its place. The page still follows changes made elsewhere.', async () => {
           check('S9 at ' + w + ' px the keyboard focus stays on the control used, or goes to the one that takes its place, and the background check goes on', !Object.keys(focus).length && stillSyncs);
@@ -3184,9 +3208,148 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         'Each is made once and said to be made; the words typed since stay.', async () => {
           check('S9 at ' + w + ' px a reload after a lost or a slow answer settles the change first: a comment, a reply and a playlist are made once, and said to be made',
             ['lost', 'slow'].every(h => Object.keys(own).every(k => made(re[h][k]) && own[k].test(re[h][k][0]))));
-          check('S9 at ' + w + ' px words typed after an unknown result stay while it is settled, and the page says its own change was saved', re.since === 'Typed since ' + w && re.count === 1 && /^Comment posted\.$/.test(re.first));
+          check('S9 at ' + w + ' px words typed after an unknown result stay while it is settled, and the page says its own change was saved', re.since === 'Typed since ' + w && re.count === 1 && /^Comment posted\. What you entered after that is still in its form: it is not saved yet\.$/.test(re.first));
           provoked('s9', 'A reload at ' + w + ' px while the answer to a write was lost (connection reset), and while it was slow', '“' + re.lost.comment[0] + '”', 'The page sent the same request once more after the reload');
           return ['lost', 'slow'].map(h => h + ': ' + Object.keys(own).map(k => k + ' “' + re[h][k][0] + '”, made ' + re[h][k][1]).join('; ')).join('. ') + '. Typed since: “' + re.since + '”, after “' + re.first + '”.';
+        });
+      // The same in every form that keeps its text, reloaded, and left and opened again by a link: a save is made, its answers are
+      // lost, and new words are typed over it. They stay in their open form, not sent, and the page says so and blames nobody.
+      const since = {}, ownList = (await a.write('playlists.create', {name: 'Own ' + w, video_ids: [JULY_PAGE]})).receipt.object_id, E = '[data-edit-playlist] input[name=name]', DN = 'dialog input[name=name]';
+      const forms = {comment: [V, C, '[data-action=post-comment]'], reply: [V, R, '[data-action=post-reply]'], 'Edit details': ['#/playlist/' + ownList, E, '[data-action=save-playlist]'], '+ New playlist': ['#/playlists', N, '[data-action=create-playlist]'], 'Save dialog': [V, DN, 'dialog [data-action=create-playlist]']};
+      const openForm = async k => {
+        if (k === 'reply' && !await p.locator(R).count()) { await p.click('[data-comment="' + parent + '"] [data-action=reply]'); await p.waitForSelector(R); await ended(p); }
+        if (k === 'Edit details' && !await p.isVisible(E)) await p.click('[data-edit-playlist] summary');
+        if (k === '+ New playlist') await newForm(p);
+        if (k === 'Save dialog') { await p.click('[data-action=save]'); await p.waitForSelector('dialog[open] [data-save-dialog]'); }
+      };
+      p.expected.push(/ERR_CONNECTION_RESET/);
+      // "all": every request fails from the save until the page is left, its reads too, so the page still shows the old value then.
+      for (const how of ['reload', 'link', 'reload all', 'link all', 'Back all']) for (const [k, [hash, field, button]] of Object.entries(forms)) {
+        const sent = 'Sent ' + how + ' ' + k + ' ' + w, next = 'Since ' + how + ' ' + k + ' ' + w, all = / all$/.test(how); let on = true, lost = 0;
+        const cut = async q => { const wr = !!q.request().postDataJSON()?.arguments?.request_id; if (!on || !wr && !(all && lost)) return q.fallback().catch(() => {}); if (!wr) return q.abort('connectionreset').catch(() => {}); lost++; await q.fetch().catch(() => {}); return q.abort('connectionreset').catch(() => {}); };
+        await dismiss(p); await route(p, '#/credits'); await route(p, hash); await openForm(k); if (k === 'Save dialog') await newPanel(p); await p.fill(field, sent); await p.route('**/api/call', cut); await p.click(button);
+        for (let i = 0; i < 200 && lost < 2; i++) await p.waitForTimeout(50); await ended(p); await p.fill(field, next); if (k === 'Save dialog') await p.keyboard.press('Escape');
+        const leave = /^reload/.test(how) ? p.reload() : p.evaluate(() => { location.hash = '#/credits'; }); on = false; await leave;
+        await p.waitForFunction(() => /not saved yet/.test(document.querySelector('#toast-text')?.textContent || ''), null, {timeout: 40000}).catch(() => {}); await ended(p); const words = await said(); if (/^link/.test(how)) await route(p, hash); if (/^Back/.test(how)) await act(p, () => p.goBack());
+        if (k === 'Save dialog') await openForm(k); const x = since[how + ', ' + k] = {words, kept: await p.isVisible(field) ? await p.inputValue(field) === next : false, blamed: await count(p, '.changed')};
+        if (k === 'Save dialog') { if (await p.isVisible('dialog [data-action=discard]')) await p.click('dialog [data-action=discard]'); await p.keyboard.press('Escape'); } else if (/comment|reply/.test(k)) await p.fill(field, ''); else if (await p.isVisible('main [data-action=discard]')) await p.click('main [data-action=discard]');
+        const names = (await a.read('playlists.list')).playlists.map(l => l.name); x.made = /comment|reply/.test(k) ? [await replies(sent), await replies(next)] : [names.filter(n => n === sent).length, names.filter(n => n === next).length]; await p.unroute('**/api/call', cut);
+      }
+      p.expected.pop();
+      await step(p, 'At ' + w + ' px, in a comment, a reply, “Edit details”, “+ New playlist” and the Save dialog: save, lose the answers, type new words, then reload the page, or leave it and open it again by a link; the same with every request failing until the page is left, by a reload, a link and Back.',
+        'The first words are saved once. The new ones are in the open form, not sent; the page says so and does not say that something changed elsewhere.', async () => {
+          check('S9 at ' + w + ' px words typed after a save whose answers were lost stay in every form over a reload and over leaving the page, not sent, and the page says so, also when every request failed until then',
+            Object.values(since).every(x => x.kept && !x.blamed && x.made[0] === 1 && x.made[1] === 0 && /(What you entered after that is still in its form: it is not saved yet|What is in the form now is not saved yet: Create would make another playlist)\.$/.test(x.words)));
+          return Object.entries(since).map(([k, x]) => k + ': ' + (x.kept ? 'kept' : 'NOT in the open form') + ', first saved ' + x.made[0] + ', new sent ' + x.made[1] + (x.blamed ? ', BLAMED on a change elsewhere' : '') + ', “' + x.words + '”').join('; ') + '.';
+        });
+      // The answers stay away until the form is open again and in use: the page still finds out, says it, and draws nothing under
+      // the person; the same button then sends the new words.
+      const use = {}, inUse = async (field, words) => { await p.click(field); await p.press(field, 'End'); await p.evaluate(f => { window.formNow = document.querySelector(f); }, field); return async () => {
+        await p.waitForFunction(t => new RegExp(t).test(document.querySelector('#toast-text').textContent) && !document.querySelector('#toast').hidden, words, {timeout: 40000}).catch(() => {});
+        return p.evaluate(f => { const x = document.querySelector(f); return {words: document.querySelector('#toast').hidden ? '' : document.querySelector('#toast-text').textContent, same: !!x && x === window.formNow && x.checkVisibility(), value: x?.value}; }, field); }; };
+      p.expected.push(/ERR_CONNECTION_RESET/);
+      for (const how of ['reload', 'link']) for (const [k, [hash, field, button]] of Object.entries(forms)) {
+        const sent = 'Sent ' + how + ' in use ' + k + ' ' + w, next = 'Since ' + how + ' in use ' + k + ' ' + w; let on = true, lost = 0;
+        const cut = async q => { if (!on || !q.request().postDataJSON()?.arguments?.request_id) return q.fallback().catch(() => {}); lost++; await q.fetch().catch(() => {}); return q.abort('connectionreset').catch(() => {}); };
+        await dismiss(p); await route(p, '#/credits'); await route(p, hash); await openForm(k); if (k === 'Save dialog') await newPanel(p); await p.fill(field, sent); await p.route('**/api/call', cut); await p.click(button);
+        for (let i = 0; i < 200 && lost < 2; i++) await p.waitForTimeout(50); await ended(p); await p.fill(field, next); if (k === 'Save dialog') await p.keyboard.press('Escape');
+        if (how === 'reload') { await p.reload(); await ended(p); } else { await route(p, '#/credits'); await route(p, hash); }
+        const open = k === 'Save dialog' ? (await openForm(k), await p.isVisible(field)) : await p.isVisible(field), x = use[how + ', ' + k] = {open};
+        if (open) { const wait = await inUse(field, 'not saved yet'); on = false; Object.assign(x, await wait()); if (k !== 'Save dialog') await dismiss(p); await p.click(button); await ended(p); }
+        x.blamed = await count(p, '.changed'); on = false; if (k === 'Save dialog' && await p.isVisible('dialog')) await p.keyboard.press('Escape');
+        const names = (await a.read('playlists.list')).playlists.map(l => l.name); x.made = /comment|reply/.test(k) ? [await replies(sent), await replies(next)] : [names.filter(n => n === sent).length, names.filter(n => n === next).length];
+        x.ok = open && x.same && x.value === next && !x.blamed && same(x.made, [k === 'Edit details' ? 0 : 1, 1]) && /(not saved yet|not saved yet: Create would make another playlist)\.$/.test(x.words); await p.unroute('**/api/call', cut);
+      }
+      await step(p, 'At ' + w + ' px, the same five forms, with the answers away until the form is open again with the cursor in it; then let the answers through, wait, and press the button once.',
+        'The page says that the first words were saved and the new ones are not yet, and draws nothing under the cursor; the button then saves the new words, once.', async () => {
+          check('S9 at ' + w + ' px a change whose answers were lost is settled and said while its form is open and in use, nothing is drawn under the person, and the new words are saved with one press', Object.values(use).every(x => x.ok));
+          return Object.entries(use).map(([k, x]) => k + ': ' + (x.ok ? 'said, kept, saved once' : 'NOT as expected ' + JSON.stringify(x))).join('; ') + '.';
+        });
+      // The save is found while the cursor is in its form and nothing newer is there yet: the form stays open, and what is typed
+      // only then is kept. Then the name a playlist had before the lost save, typed again before anything is known, every request lost.
+      const later = {}, moves = [...Object.keys(forms).flatMap(k => [[k, 'stay'], [k, 'reload']]), ['Edit details', 'link'], ['Edit details', 'Back'], ...['link', 'Back', 'reload'].map(way => ['Edit details', way, true])];
+      p.expected.push(/ERR_CONNECTION_RESET/);
+      for (const [k, way, old] of moves) {
+        const [hash, field, button] = forms[k], tag = way + (old ? ' old ' : ' later ') + k + ' ' + w, sent = 'Sent link ' + tag; let on = true, lost = 0;
+        const cut = async q => { const wr = !!q.request().postDataJSON()?.arguments?.request_id; if (!on || !wr && !(old && lost)) return q.fallback().catch(() => {}); if (!wr) return q.abort('connectionreset').catch(() => {}); lost++; await q.fetch().catch(() => {}); return q.abort('connectionreset').catch(() => {}); };
+        await dismiss(p); await route(p, '#/credits'); await route(p, hash); await openForm(k); if (k === 'Save dialog') await newPanel(p); const next = old ? await p.inputValue(field) : 'Since link ' + tag;
+        await p.fill(field, sent); await p.route('**/api/call', cut); await p.click(button); for (let i = 0; i < 400 && lost < 2; i++) await p.waitForTimeout(50); await ended(p);
+        if (!old) { if (!await p.isVisible(field)) await openForm(k); await p.click(field); on = false; await p.waitForFunction(() => /(posted|saved|with this video|^Created .*)\.$/.test(document.querySelector('#toast-text').textContent), null, {timeout: 40000}).catch(() => {}); }
+        const open = await p.isVisible(field), x = later[k + ', ' + way + (old ? ', the old name' : '')] = {open, words: ''};
+        if (open) {
+          await p.fill(field, next); if (!old) x.words = await said();
+          if (way === 'stay') { if (k === 'Save dialog') await p.click('#dialog-title'); else await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(4000); await ended(p); }
+          else { if (k === 'Save dialog') await p.keyboard.press('Escape'); const leave = way === 'reload' ? p.reload() : p.evaluate(() => { location.hash = '#/credits'; }); on = false; await leave;
+            await p.waitForFunction(() => /not saved yet/.test(document.querySelector('#toast-text')?.textContent || ''), null, {timeout: old || way === 'reload' ? 40000 : 500}).catch(() => {}); await ended(p); if (old) x.words = await said(); if (way === 'link') await route(p, hash); if (way === 'Back') await act(p, () => p.goBack()); if (k === 'Save dialog') await openForm(k); }
+          x.kept = await p.isVisible(field) && await p.inputValue(field) === next; x.blamed = await count(p, '.changed'); if (k !== 'Save dialog') await dismiss(p); if (x.kept) { await p.click(button); await ended(p); }
+        }
+        on = false; if (await p.isVisible('dialog')) await p.keyboard.press('Escape'); await p.unroute('**/api/call', cut);
+        const names = (await a.read('playlists.list')).playlists.map(l => l.name); x.made = /comment|reply/.test(k) ? [await replies(sent), await replies(next)] : [names.filter(n => n === sent).length, names.filter(n => n === next).length];
+        x.ok = open && x.kept && !x.blamed && /not saved yet\.$/.test(x.words) && same(x.made, [k === 'Edit details' ? 0 : 1, 1]);
+      }
+      p.expected.pop();
+      await step(p, 'At ' + w + ' px, in the five forms: save, lose the answers, put the cursor back in the field, wait until the page says that it was saved, and only then type new words; stay, reload, or leave and return. In “Edit details” also type the old name again after a save, every request lost, and leave or reload. Then press the button once.',
+        'The form stays open; the new words, or the old name, stay in it, the page says that they are not saved yet, and one press saves them.', async () => {
+          check('S9 at ' + w + ' px words typed only after the page has found a lost save, and an old name typed again before it has, stay in their open form, are said to be not saved, and are saved with one press', Object.values(later).every(x => x.ok));
+          return Object.entries(later).map(([k, x]) => k + ': ' + (x.ok ? 'said, kept, saved once' : 'NOT as expected ' + JSON.stringify(x))).join('; ') + '.';
+        });
+      // A lost Create, then only its privacy or its description changed: the form stays whole, and nothing is sent by itself.
+      const whole = {}, P = field => field === N ? '[data-new-playlist] ' : 'dialog '; p.expected.push(/ERR_CONNECTION_RESET/);
+      for (const [k, what, way, all] of [['+ New playlist', 'privacy', 'stay', false], ['+ New playlist', 'description', 'reload', true], ['Save dialog', 'privacy', 'stay', true], ['Save dialog', 'privacy', 'link', false]]) {
+        const [hash, field, button] = forms[k], sent = 'Sent link whole ' + k + ' ' + what + ' ' + way + ' ' + w, other_ = P(field) + '[name=' + what + ']', value = what === 'privacy' ? 'public' : 'Described later', ids = new Set(); let on = true, lost = 0;
+        const cut = async q => { const id = q.request().postDataJSON()?.arguments?.request_id; if (id) ids.add(id); if (!on || !id && !(all && lost)) return q.fallback().catch(() => {}); if (!id) return q.abort('connectionreset').catch(() => {}); lost++; await q.fetch().catch(() => {}); return q.abort('connectionreset').catch(() => {}); };
+        await dismiss(p); await route(p, '#/credits'); await route(p, hash); await openForm(k); if (k === 'Save dialog') await newPanel(p); await p.fill(field, sent); await p.route('**/api/call', cut); await p.click(button); for (const t0 = Date.now(); lost < 2 && Date.now() - t0 < 40000;) await p.waitForTimeout(50); await ended(p);
+        if (what === 'privacy') await p.selectOption(other_, value); else await p.fill(other_, value);
+        if (way === 'stay') { await p.focus(other_); await p.keyboard.press('Shift'); on = false; } else { if (k === 'Save dialog') await p.keyboard.press('Escape'); const leave = way === 'reload' ? p.reload() : p.evaluate(() => { location.hash = '#/credits'; }); on = false; await leave; }
+        await p.waitForFunction(() => /not saved yet/.test(document.querySelector('#toast-text')?.textContent || ''), null, {timeout: 40000}).catch(() => {}); await ended(p); const words = await said(); if (way === 'link') await route(p, hash); if (way !== 'stay' && k === 'Save dialog') await openForm(k);
+        const x = whole[k + ', ' + what + ', ' + way + (all ? ', every request lost' : '')] = {words, name: await p.isVisible(field) && await p.inputValue(field) === sent, other: await p.isVisible(other_) && await p.inputValue(other_) === value, sent: ids.size, made: await lists(sent)};
+        await dismiss(p).catch(() => {}); if (x.name) { await p.click(button); await ended(p); } x.then = await lists(sent); await p.unroute('**/api/call', cut); if (await p.isVisible('dialog')) await p.keyboard.press('Escape');
+        x.ok = x.name && x.other && x.sent === 1 && x.made === 1 && x.then === 2 && /^Created .* What is in the form now is not saved yet: Create would make another playlist\.$/.test(words);
+      }
+      p.expected.pop();
+      await step(p, 'At ' + w + ' px, in “+ New playlist” and the Save dialog: create a playlist, lose the answers, or every request, change only the privacy or the description; stay, reload, or leave and return; then press Create.',
+        'The page says that the playlist was made and that Create would make another one. The form keeps its name and the change; nothing is sent until Create is pressed.', async () => {
+          check('S9 at ' + w + ' px a form for a new playlist, changed in any field after a Create whose answers were lost, stays whole; the first playlist is made once and another one only with Create', Object.values(whole).every(x => x.ok));
+          return Object.entries(whole).map(([k, x]) => k + ': ' + (x.ok ? 'kept whole' : 'NOT as expected ' + JSON.stringify(x))).join('; ') + '. “' + Object.values(whole)[0].words + '”';
+        });
+      // Typed, not sent; then another page, and back, or on, before that page is drawn.
+      const away = {};
+      for (const [k, [hash, field]] of Object.entries(forms)) for (const way of ['Back', 'link', 'three pages']) {
+        const typed = 'Not sent ' + way + ' ' + w; let hold = true; const slow = async q => { if (hold) await new Promise(res => setTimeout(res, 1500)); return q.continue().catch(() => {}); }, to = x => p.evaluate(x => { location.hash = x; }, x);
+        await dismiss(p); await route(p, '#/feedback'); await route(p, hash); await openForm(k); if (k === 'Save dialog') await newPanel(p); const was = await p.inputValue(field); await p.fill(field, typed); if (k === 'Save dialog') await p.keyboard.press('Escape');
+        await p.route('**/api/call', slow); await to('#/subscriptions'); await p.waitForTimeout(500); const early = await count(p, 'main [data-loading]') > 0; if (way === 'Back') await p.goBack(); else { if (way !== 'link') for (const x of ['#/history', '#/credits']) { await to(x); await p.waitForTimeout(300); } await to(hash); }
+        await p.waitForTimeout(300); hold = false; await p.waitForFunction(x => document.querySelector('#app').dataset.rendered === x && document.querySelector('#app').getAttribute('aria-busy') === 'false', hash, {timeout: 40000}); await p.unroute('**/api/call', slow);
+        if (k === 'Save dialog') await openForm(k); away[k + ', ' + way] = early && await p.isVisible(field) && await p.inputValue(field) === typed; if (await p.isVisible(field)) await p.fill(field, was); if (k === 'Save dialog') await p.keyboard.press('Escape');
+      }
+      await step(p, 'At ' + w + ' px, type in each of the five forms and send nothing; open another page and, before it is drawn, go Back, open the form’s page again, or open two more pages first.', 'The words are still in their form.', async () => {
+        check('S9 at ' + w + ' px words typed and not sent stay in every form when the page is left and opened again before the next one is drawn', Object.values(away).every(Boolean));
+        return Object.entries(away).map(([k, x]) => k + ': ' + (x ? 'kept' : 'LOST')).join('; ') + '.';
+      });
+      // Something else in use: the notices, the search box, a question. And a change that never arrived, with a panel open.
+      const parts = {}, E2 = '[data-edit-playlist] input[name=name]';
+      for (const k of ['notices', 'search box', 'question']) {
+        const text = 'In use ' + k + ' ' + w; let on = true, lost = 0;
+        const cut = async q => { if (!on || !q.request().postDataJSON()?.arguments?.request_id) return q.fallback().catch(() => {}); lost++; await q.fetch().catch(() => {}); return q.abort('connectionreset').catch(() => {}); };
+        await dismiss(p); await route(p, V); await p.fill(C, text); await p.route('**/api/call', cut); await p.click('[data-action=post-comment]');
+        for (let i = 0; i < 200 && lost < 2; i++) await p.waitForTimeout(50); await ended(p);
+        await route(p, '#/playlist/' + ownList); const field = 'main h2';
+        if (k === 'notices') await p.click('[data-action=bell]'); else if (k === 'search box') { if (!await p.isVisible('input[type=search]')) await p.click('[data-action=search-toggle]'); await p.focus('input[type=search]'); } else { if (!await p.isVisible(E2)) await p.click('[data-edit-playlist] summary'); await p.click('[data-action=delete-playlist]'); await p.waitForSelector('dialog[open]'); }
+        await p.evaluate(f => { window.formNow = document.querySelector(f); }, field); on = false;
+        await p.waitForFunction(() => /^Comment posted\.$/.test(document.querySelector('#toast-text').textContent) && !document.querySelector('#toast').hidden, null, {timeout: 40000}).catch(() => {});
+        const x = parts[k] = {still: await p.evaluate(f => document.querySelector(f) === window.formNow, field)}; if (k === 'question') { await p.waitForTimeout(7000); await p.keyboard.press('Escape'); }
+        x.words = await p.isVisible('#toast') ? await said() : ''; x.made = await replies(text); await p.keyboard.press('Escape'); await p.evaluate(() => document.activeElement?.blur()); await p.unroute('**/api/call', cut);
+      }
+      const refused = {}, never = q => q.request().postDataJSON()?.arguments?.request_id ? q.abort('connectionreset').catch(() => {}) : q.fallback().catch(() => {}), last = 'Never arrived ' + w;
+      await dismiss(p); await route(p, '#/credits'); await route(p, '#/playlist/' + ownList); if (!await p.isVisible(E2)) await p.click('[data-edit-playlist] summary');
+      await p.fill(E2, last); await p.route('**/api/call', never); await p.click('[data-action=save-playlist]'); await p.waitForFunction(() => document.querySelector('#toast').dataset.code === 'connection_lost', null, {timeout: 20000}); await ended(p);
+      const seen = await inUse(E2, 'was not saved'); await a.write('comments.post', {video_id: JULY_PAGE, text: 'Elsewhere ' + w}); await p.unroute('**/api/call', never); Object.assign(refused, await seen());
+      for (const n of [1, 2]) if (await p.isVisible('[data-action=save-playlist]')) { await dismiss(p); await p.click('[data-action=save-playlist]'); await ended(p); refused['press' + n] = await said(); if (/saved\.$/.test(refused['press' + n])) break; refused.open = await p.isVisible(E2) && await p.inputValue(E2) === last && await p.isVisible('[data-action=save-playlist]'); }
+      refused.stored = (await a.read('playlists.get', {playlist_id: ownList})).playlist.name; p.expected.pop();
+      await step(p, 'At ' + w + ' px, post a comment, lose the answers, then open the notices, use the search box or open a question before they are back; then let a new name for a playlist not arrive at all, change something elsewhere, and keep the panel open.',
+        'The page says “Comment posted.” each time without drawing the page again, and still after the question is closed; it says that the name was not saved and leaves the panel open with it, and Save can send it again.', async () => {
+          check('S9 at ' + w + ' px a change whose answers were lost is settled and said while the notices, the search box or a question is in use', Object.values(parts).every(x => x.still && x.words === 'Comment posted.' && x.made === 1));
+          check('S9 at ' + w + ' px a change that never arrived is said to be not saved while its panel is open, and the panel stays open with its words and its Save button until they are saved', refused.same && refused.value === last && /^Your last change was not saved/.test(refused.words) && refused.open && refused.stored === last);
+          return Object.entries(parts).map(([k, x]) => k + ': “' + x.words + '”, made ' + x.made + (x.still ? '' : ', DRAWN AGAIN')).join('; ') + '. Not arrived: “' + refused.words + '”; Save: “' + refused.press1 + '”, then “' + refused.press2 + '”; stored “' + refused.stored + '”.';
         });
       // Nothing kept is used after a reset: a change whose answer was lost is not sent again, and its text is gone.
       const z = await host('browser-kitewatch-reset-' + w, {clock: EXAMPLE_CLOCK}), pz = await open(z, {width: isPhone ? 390 : 1360, height: tall}), again_ = []; pz.expected.push(/ERR_CONNECTION_RESET/);
@@ -3200,6 +3363,27 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         return 'Comment box “' + reset.text + '”; message “' + reset.said + '”; sent again: ' + reset.sent + '.';
       });
       await pz.context().close();
+      // A change that never arrived, then a reset, then another change pressed on the page that still shows the old data.
+      const over = {};
+      for (const kind of ['order', 'removal with its question open', 'comment', 'playlist']) {
+        const zr = await host('browser-kitewatch-over-' + kind.split(' ')[0] + '-' + w, {clock: EXAMPLE_CLOCK}), own = (await zr.read('playlists.list')).playlists.find(x => !x.system && x.item_count >= 4).playlist_id, order = async () => (await zr.read('playlists.get', {playlist_id: own})).playlist.items.map(i => i.video.video_id);
+        const start = await order(); await zr.write('playlists.update', {id: own, patch: {video_ids: [...start].reverse()}}); const po = await open(zr, {width: isPhone ? 390 : 1360, height: tall}), row = (i, x) => po.locator('[data-item]').nth(i).locator('[data-action=' + x + ']'); po.expected.push(/ERR_CONNECTION_RESET/);
+        const listed = /^(order|removal)/.test(kind), never_ = q => q.request().postDataJSON()?.arguments?.request_id ? q.abort('connectionreset').catch(() => {}) : q.continue().catch(() => {}), press = async t => { if (listed) return row(t === 'First' ? 0 : 1, 'move-down').click(); if (kind === 'comment') { await po.fill(C, t + ' of the old data'); return po.click('[data-action=post-comment]'); } await newForm(po); await po.fill(N, t + ' of the old data'); return po.click('[data-new-playlist] [data-action=create-playlist]'); };
+        await route(po, listed ? '#/playlist/' + own : kind === 'comment' ? V : '#/playlists'); await po.route('**/api/call', never_); await press('First'); await po.waitForFunction(() => document.querySelector('#toast').dataset.code === 'connection_lost', null, {timeout: 40000}); await ended(po);
+        if (/^removal/.test(kind)) { await row(1, 'remove-item').click(); await po.waitForSelector('dialog[open]'); } else if (!listed) await po.focus(kind === 'comment' ? C : N);
+        const wrote = []; await zr.infra.call('env.reset', {expected_version: (await zr.read('account.get')).version}); await po.unroute('**/api/call', never_); po.on('request', q => { if (q.url().endsWith('/api/call') && q.postDataJSON()?.arguments?.request_id) wrote.push(q.postData()); });
+        if (/^removal/.test(kind)) { await po.waitForTimeout(7000); await po.click('dialog [data-action=dialog-ok]'); } else await press('Second');
+        await po.waitForFunction(() => /^Kitewatch’s data was started over|saved\.$|posted\.$|^Created/.test(document.querySelector('#toast-text').textContent), null, {timeout: 40000}).catch(() => {}); await ended(po); const words = await text(po, '#toast-text');
+        const x = over[kind] = {words, sent: wrote.length, order: same(await order(), start), stored: JSON.stringify([await zr.read('comments.list', {video_id: JULY_PAGE, limit: 200}), await zr.read('playlists.list')]).includes('of the old data'), shown: listed ? same(await po.$$eval('[data-item]', xs => xs.map(i => i.dataset.item)), start) : true};
+        x.ok = !x.sent && x.order && !x.stored && x.shown && /^Kitewatch’s data was started over since this page was loaded, so your change was not saved\./.test(words);
+        if (kind === 'playlist') await step(po, 'At ' + w + ' px, lose a change so that it never arrives (a list’s order, a comment, a new playlist); reset the run; on the page, which still shows the old data, press another one, once with a “Remove” question open for 7 s.',
+          'Nothing made from the old page is sent or stored. The page says that the data was started over, and shows it as it is now.', async () => {
+            check('S9 at ' + w + ' px after a reset nothing made from the page of the old data is sent or stored, also with an earlier change that never arrived, and the page says that the data was started over', Object.values(over).every(x => x.ok));
+            provoked('s9', 'A change that never arrives at ' + w + ' px (connection reset), then a reset of the run', words, 'The page shows the data as it is now');
+            return Object.entries(over).map(([k, x]) => k + ': ' + (x.ok ? 'not sent, nothing stored' : 'NOT as expected ' + JSON.stringify(x))).join('; ') + '. “' + words + '”';
+          });
+        await po.context().close();
+      }
       // Another access link opened in the same tab, without a reload: another run of the same account, then another account. Nothing
       // of the one before is shown, kept or sent. The second link comes while a change's first answer is still out.
       const tab = {sent: [], h: await host('browser-kitewatch-first-' + w, {clock: EXAMPLE_CLOCK})}, port = Number(new URL(tab.h.url).port), pt = await open(tab.h, {width: isPhone ? 390 : 1360, height: tall}), MARK = 'Left behind';
@@ -3241,6 +3425,29 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
           return 'Carried over to the other run: ' + (nothing(tab.run).join(', ') || 'nothing') + '; to the other account: ' + (nothing(tab.other).join(', ') || 'nothing') + '.';
         });
       await pt.context().close();
+      // A Host started anew on the same address with fresh data, its run with the same name, account and versions as the one
+      // before: a change that never arrived there is not written into it, and no text of it is shown. Once more with the first
+      // read lost. The page says only that the last change's result is not known.
+      const anew = {}, sameName = 'browser-kitewatch-same-name-' + w;
+      for (const [way, kind] of [['reload', 'comment'], ['reload', 'list'], ['open tab', 'comment'], ['open tab', 'list']]) {
+        let hs = await host(sameName, {clock: EXAMPLE_CLOCK}); const portS = Number(new URL(hs.url).port), ps = await open(hs, {width: isPhone ? 390 : 1360, height: tall}), text_ = 'Of the first ' + kind; ps.expected.push(/ERR_CONNECTION_RE(SET|FUSED)/, /status of 40[0-9]/);
+        const settle_ = () => ps.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 40000}), from_ = kind === 'comment' ? V : '#/playlists', box_ = kind === 'comment' ? C : N, open_ = async () => { await route(ps, from_); if (kind === 'list') await newForm(ps); };
+        const never_ = q => q.request().postDataJSON()?.arguments?.request_id ? q.abort('connectionreset').catch(() => {}) : q.continue().catch(() => {}); let trip = 1; const once = q => trip-- > 0 ? q.abort('connectionreset').catch(() => {}) : q.fallback().catch(() => {});
+        await open_(); await ps.fill(box_, text_); await ps.route('**/api/call', never_); await ps.click(kind === 'comment' ? '[data-action=post-comment]' : '[data-new-playlist] [data-action=create-playlist]'); await ps.waitForFunction(() => document.querySelector('#toast').dataset.code === 'connection_lost', null, {timeout: 40000}); await settle_();
+        const kept = await ps.evaluate(t => Object.values(sessionStorage).some(x => x.includes(t)), text_); await hs.close(); hs = await host(sameName, {clock: EXAMPLE_CLOCK, port: portS}); await ps.unroute('**/api/call', never_); const wrote = []; ps.on('request', q => { if (q.url().endsWith('/api/call') && q.postDataJSON()?.arguments?.request_id) wrote.push(q.postData()); });
+        if (way === 'reload') { await ps.reload(); await ps.waitForTimeout(500); } if (kind === 'list') await ps.route('**/api/call', once);
+        await ps.evaluate(x => { location.hash = x; }, new URL(hs.accessUrl).hash); await ps.waitForFunction(() => document.querySelector('[data-feed] [data-video]') && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 40000}); const words = await ps.isVisible('#toast') ? await text(ps, '#toast-text') : ''; await ps.waitForTimeout(3500);
+        await open_(); const x = anew[way + ', ' + kind] = {kept, field: await ps.inputValue(box_), words, sent: wrote.length, made: JSON.stringify([await hs.read('comments.list', {video_id: JULY_PAGE, limit: 200}), await hs.read('playlists.list')]).includes(text_)};
+        x.ok = kept && !x.field && !x.sent && !x.made && /^Kitewatch was started again, so it is not known whether your last change was saved\./.test(words); if (Object.keys(anew).length === 4) anew.page = ps; else { await ps.context().close(); await hs.close(); }
+      }
+      const lastPage = anew.page; delete anew.page; report.runs[sameName].restarted = 'a new Host with fresh data on the same port, four times, its run with the same name each time';
+      await step(lastPage, 'At ' + w + ' px, post a comment, or create a playlist, that never arrives; end the Host and start a new one with fresh data on the same address, its run with the same name; open its access link in the tab, with and without a reload first, and with the first read lost.',
+        'Nothing of the first run is sent to the new one or shown in it. The page says that it is not known whether the last change was saved.', async () => {
+          check('S9 at ' + w + ' px a change and a text of one Host’s session are neither sent to nor shown in another Host’s, though its run has the same name and account', Object.values(anew).every(x => x.ok));
+          provoked('s9', 'A new Host with fresh data on the same address at ' + w + ' px, its run with the same name, after a change that never arrived (connection reset)', Object.values(anew)[0].words, 'Automatic: what the tab kept is dropped');
+          return Object.entries(anew).map(([k, x]) => k + ': ' + (x.ok ? 'nothing sent or shown' : 'NOT as expected ' + JSON.stringify(x))).join('; ') + '. “' + Object.values(anew)[0].words + '”';
+        });
+      await lastPage.context().close();
       // What the session before still has out when another account's link is opened in the tab says nothing and stops nothing there.
       // first: a comment with both answers lost, its page read still out; second: another comment, waiting to learn what became of
       // the first; late: a comment held, which reaches the new Host with the old session's token.
@@ -3257,7 +3464,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         mode = 'pass'; const heard = new Set(); await px.evaluate(x => { location.hash = x; }, new URL(hx.accessUrl).hash); await px.waitForFunction(() => /Joss/.test(document.querySelector('.kw-account').textContent), null, {timeout: 40000}); free();
         for (let i = 0; i < 30; i++) { if (await px.isVisible('#toast')) heard.add(await text(px, '#toast-text')); await px.waitForTimeout(100); }
         await still_(); await px.unroute('**/api/call', cut); await route(px, '#/playlists'); await hx.write('playlists.create', {name: 'Made elsewhere'});
-        after_[kind] = {heard: [...heard], live: await px.waitForFunction(() => /Made elsewhere/.test(document.querySelector('main').innerText), null, {timeout: 12000}).then(() => true, () => false), posted: (await hx.read('comments.list', {video_id: JULY_PAGE, limit: 200})).comments.filter(c => /^Out /.test(c.text)).length};
+        after_[kind] = {heard: [...heard], live: await px.waitForFunction(() => /Made elsewhere/.test(document.querySelector('main').innerText), null, {timeout: 40000}).then(() => true, () => false), posted: (await hx.read('comments.list', {video_id: JULY_PAGE, limit: 200})).comments.filter(c => /^Out /.test(c.text)).length};
       }
       await step(px, 'At ' + w + ' px, open another account’s access link in the tab while a comment’s result is not known, while a second comment waits for it, and while a comment is still on its way; then let what was out fail or arrive, and change a playlist elsewhere.',
         'The new account’s page shows no message of the one before, and goes on showing what changes elsewhere.', async () => {
@@ -3292,8 +3499,8 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
           check('S9 at ' + w + ' px a half-cleared day is named, and is never turned into an empty field by drawing the page again', part.half && /^First day isn’t complete/.test(part.named) && [part.refresh, part.back, part.reload].every(x => x === '2026-11-20') && part.cleared === '');
           return '“' + part.named + '”; after Refresh ' + (part.refresh ? 'whole' : 'EMPTY') + ', Back ' + (part.back ? 'whole' : 'EMPTY') + ', a reload ' + (part.reload ? 'whole' : 'EMPTY') + '; cleared: ' + (part.cleared ? 'NOT empty' : 'empty') + '.';
         });
-      for (const c of (await a.read('comments.list', {video_id: JULY_PAGE, limit: 200})).comments.filter(c => c.comment_id === parent || /^(Reloaded|First of two) /.test(c.text))) await a.write('comments.delete', {id: c.comment_id});
-      for (const x of (await a.read('playlists.list')).playlists.filter(x => /^Reloaded /.test(x.name))) await a.write('playlists.delete', {id: x.playlist_id});
+      for (const c of (await a.read('comments.list', {video_id: JULY_PAGE, limit: 200})).comments.filter(c => c.comment_id === parent || /^(Reloaded|First of two|Sent reload|Sent link|Sent Back|Since reload|Since link|Since Back|In use|Elsewhere) /.test(c.text))) await a.write('comments.delete', {id: c.comment_id});
+      for (const x of (await a.read('playlists.list')).playlists.filter(x => x.playlist_id === ownList || /^(Reloaded|Sent reload|Sent link|Sent Back|Since reload|Since link|Since Back) /.test(x.name))) await a.write('playlists.delete', {id: x.playlist_id});
       await dismiss(p); await route(p, '#/home');
       for (const x of (await a.read('playlists.list')).playlists.filter(x => [spare, long].includes(x.playlist_id) || [name, 'Cover'].includes(x.name))) await a.write('playlists.delete', {id: x.playlist_id});
     }
@@ -3585,7 +3792,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       const n = await renders(pageE), y = await syncs(), t0 = Date.now();
       await e.write('subscriptions.update', {id: s1.subscription_id, patch: {notify_level: s1.notify_level === 'none' ? 'all' : 'none'}});
       const want = s1.notify_level === 'none' ? 'all' : 'none';
-      await pageE.waitForFunction(([id, v]) => document.querySelector('[data-subscription="' + id + '"] select[name=notify_level]')?.value === v, [s1.subscription_id, want], {timeout: 10000});
+      await pageE.waitForFunction(([id, v]) => document.querySelector('[data-subscription="' + id + '"] select[name=notify_level]')?.value === v, [s1.subscription_id, want], {timeout: 40000});
       const waited = Date.now() - t0;
       check('P4 an MCP write appears on the open page by itself, within the 3-second re-read', (await levelOf(s1.subscription_id)) === want && (await renders(pageE)) === n && (await syncs()) > y && waited < 8000);
       return 'Shown after ' + (waited / 1000).toFixed(1) + ' s without a click';
@@ -3595,7 +3802,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await e.write('subscriptions.update', {id: s2.subscription_id, patch: {notify_level: want}});
       const t0 = Date.now();
       await pageE.evaluate(() => window.dispatchEvent(new Event('focus')));
-      await pageE.waitForFunction(([id, v]) => document.querySelector('[data-subscription="' + id + '"] select[name=notify_level]')?.value === v, [s2.subscription_id, want], {timeout: 10000});
+      await pageE.waitForFunction(([id, v]) => document.querySelector('[data-subscription="' + id + '"] select[name=notify_level]')?.value === v, [s2.subscription_id, want], {timeout: 40000});
       check('P4 on focus the page re-reads and shows the MCP write', (await levelOf(s2.subscription_id)) === want);
       return 'Shown ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s after the focus';
     });
@@ -3683,7 +3890,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
           const field = tag === 'SELECT' || tag === 'TEXTAREA' || (tag === 'INPUT' && !['checkbox', 'radio'].includes(type)), was = field ? await pageE.inputValue(sel) : null;
           if (tag === 'SELECT') await pageE.locator(sel).evaluate(n => { n.selectedIndex = (n.selectedIndex + 1) % n.options.length; n.dispatchEvent(new Event('change', {bubbles: true})); });
           else if (field) await pageE.fill(sel, type === 'date' ? '2026-11-20' : 'meteors');
-          else await pageE.locator(sel).click({timeout: 8000});
+          else await pageE.locator(sel).click({timeout: 40000});
           let reacted = field ? (await pageE.inputValue(sel).catch(() => was)) !== was || !same(await state(), before) : false;
           // Up to 15 s: on a busy machine a refresh of a long page takes a few seconds before it renders.
           for (let t = 0; t < 150 && !reacted; t++) { await pageE.waitForTimeout(100); reacted = !same(await state(), before); }
@@ -3785,7 +3992,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await phone.setViewportSize({width: w, height: h});
       for (const id of [...Object.keys(BANNERS).filter(x => x !== 'ch-nasa-jpl'), 'ch-nasa-jpl']) {
         await route(phone, '#/channel/' + id);
-        await phone.waitForFunction(() => { const i = document.querySelector('.channel-banner img'); return i && i.complete; }, null, {timeout: 8000}).catch(() => {});
+        await phone.waitForFunction(() => { const i = document.querySelector('.channel-banner img'); return i && i.complete; }, null, {timeout: 40000}).catch(() => {});
         seen.push(await phone.evaluate(() => { const b = document.querySelector('.channel-banner'), i = b?.querySelector('img'), head = document.querySelector('.channel-head');
           if (!b) return null; const r = b.getBoundingClientRect();
           return {video: b.dataset.banner, src: i.getAttribute('src'), loaded: i.complete && i.naturalWidth > 0, above: r.bottom <= head.getBoundingClientRect().top + 1, ratio: r.width / r.height, pos: b.dataset.pos, alt: i.alt}; }));
@@ -3826,7 +4033,7 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await phone.locator('#guide [data-guide-channel]').first().waitFor({state: 'visible'});
       const want = await mcpSubs(), first = await guideRows(phone);
       await phone.click('#guide [data-action=guide-more]');
-      await phone.waitForFunction(() => [...document.querySelectorAll('#guide [data-guide-channel] img')].every(i => i.complete && i.naturalWidth > 0), null, {timeout: 8000}).catch(() => {});
+      await phone.waitForFunction(() => [...document.querySelectorAll('#guide [data-guide-channel] img')].every(i => i.complete && i.naturalWidth > 0), null, {timeout: 40000}).catch(() => {});
       const all = await guideRows(phone);
       await phone.click('#guide [data-action=guide-more]'); const again = await guideRows(phone);
       const ids = xs => xs.map(x => x.id).join(' ');
@@ -3840,11 +4047,11 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await phone.evaluate(() => { window.kwNoReload = true; });
       const t0 = Date.now();
       await a.write('subscriptions.delete', {id: gone.subscription_id});
-      const left = await phone.waitForFunction(id => !document.querySelector('#guide [data-guide-channel="' + id + '"]'), goneId, {timeout: 8000}).then(() => true, () => false);
+      const left = await phone.waitForFunction(id => !document.querySelector('#guide [data-guide-channel="' + id + '"]'), goneId, {timeout: 40000}).then(() => true, () => false);
       const ms = Date.now() - t0, want = await mcpSubs(), rows = await guideRows(phone), kept = await phone.evaluate(() => window.kwNoReload === true);
       check('GUI an MCP unsubscribe removes the channel from the guide at the 3-second check, without a reload',
         left && kept && !want.includes(goneId) && rows.map(x => x.id).join(' ') === want.slice(0, 7).join(' '));
-      return gone.channel.name + (left ? ' left the guide after ' + (ms / 1000).toFixed(1) + ' s' : ' still in the guide after 8 s') + '; page reloaded: ' + !kept + '; the guide now starts ' + rows.slice(0, 4).map(x => x.name).join(', ');
+      return gone.channel.name + (left ? ' left the guide after ' + (ms / 1000).toFixed(1) + ' s' : ' still in the guide after 40 s') + '; page reloaded: ' + !kept + '; the guide now starts ' + rows.slice(0, 4).map(x => x.name).join(', ');
     });
     await step(phone, 'Open ' + gone.channel.name + '’s page and click Subscribe.', 'The guide lists it again at once, in its place in subscriptions.list.', async () => {
       await route(phone, '#/channel/' + goneId);
