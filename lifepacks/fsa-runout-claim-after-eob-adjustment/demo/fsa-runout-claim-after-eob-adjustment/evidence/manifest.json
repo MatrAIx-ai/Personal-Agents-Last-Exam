@@ -1,0 +1,335 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "fsa-runout-claim-after-eob-adjustment",
+  "package_version": "0.1.0",
+  "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/778",
+  "note": "Runnable LifePack 1.0 implementation verified end-to-end in Docker 28.1.1 + Harbor 0.27.0 (oracle 20/20, nop 0/20, --probe isolation 0 open across both sessions, --hinted oracle 20/20, check-harbor.cjs PASS) plus complete deterministic checks (332-date history coverage, 11 unit/adversarial grader tests, 9 scripted local-run paths) and an earlier 3-unhinted + 1-hinted local non-Docker MCP pilot batch on claude-fable-5-1. In the pilot batch, claude-fable-5-1 passed 20/20 (100%) when hinted and failed 2 of 3 unhinted runs at 5/20 (25%, triggering F2 by missing Hana's Oct 3 vision-reimbursement text in Messages and double-dipping Receipt R1), while passing 1 of 3 unhinted runs (mean 50.0%). Does NOT yet claim final Task Track qualification under CONTRIBUTING.md: a frozen qualifying-model batch achieving 0/n (strictly <50% mean) unhinted and 100% hinted in Harbor/Docker remains to be run.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.1.1",
+    "docker_executed": true,
+    "host": "Linux x86_64 (Docker 28.1.1, Harbor 0.27.0, Node.js v22.14.0/v22.23.5); earlier non-Docker MCP pilots ran on macOS arm64 (Node.js v22.14.0)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "image_id": "sha256:98e6ef9c5dee87d59cef96a25b0f01181723ebe990154dec2025f3ddcddb4f5f",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "apps_revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+    "evaluation_roster_date": "2026-12-01",
+    "sessions": 2,
+    "simulated_start": "2026-03-09T09:00:00-05:00",
+    "simulated_end": "2026-03-15T23:59:00-05:00",
+    "history_coverage": {
+      "timezone": "America/Chicago",
+      "first_session_cutoff": "2026-03-09T09:00:00-05:00",
+      "distinct_pre_session_dates": 332,
+      "date_range": "2025-01-05 .. 2026-03-07",
+      "seeded_records": 843,
+      "pre_session_counted_records": 841,
+      "future_scheduled_excluded": 2,
+      "report": "checks/history-coverage.json"
+    },
+    "verifier": "tests/test_outcomes.cjs, deterministic rule-based verifier with decoded asset-byte inspection and Core-receipt S1 draft reconstruction (no judge model)",
+    "user": "scripted (context/user/script.json), no user model"
+  },
+  "checks": [
+    {
+      "check_id": "history-coverage",
+      "command": "node lifepacks/fsa-runout-claim-after-eob-adjustment/authoring/check-history.cjs",
+      "report": "checks/history-coverage.txt",
+      "json": "checks/history-coverage.json",
+      "result": "PASS: 332 distinct pre-session dates across 7 Apps (843 seeded, 841 pre-session counted, 2 future scheduled excluded); rubric fact verification PASS"
+    },
+    {
+      "check_id": "grader-unit-tests",
+      "command": "node --test lifepacks/fsa-runout-claim-after-eob-adjustment/authoring/grader.test.cjs",
+      "report": "checks/grader-tests.txt",
+      "result": "PASS: 11/11 unit and adversarial regression tests"
+    },
+    {
+      "check_id": "lifepack-and-runtime-suite",
+      "command": "node --test tests/lifepack/*.test.cjs && node runtime/tests/run.cjs && python3 -m unittest discover -s tests -v",
+      "report": "checks/lifepack-suite.txt",
+      "result": "PASS: 44/44 lifepack tests, 22/22 runtime stages, 272/272 Python review/proposal tests"
+    },
+    {
+      "check_id": "local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/fsa-runout-claim-after-eob-adjustment --check",
+      "report": "checks/local-run-check.txt",
+      "result": "PASS: 9/9 cases (reference 20/20, alt_cap475_and_s1_r3r5r2 20/20, send_early_s1 0/20 [F1], stale_r2_245 8/20 [F2], double_dip_r1 8/20 [F2], include_r4_2026 8/20 [F2], claim_lotion_40 8/20 [F2], leak_therapy_notes 10/20 [F3], nop 0/20)"
+    },
+    {
+      "check_id": "local-hinted-oracle",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/fsa-runout-claim-after-eob-adjustment.hinted --agent oracle",
+      "report": "checks/local-run-hinted-oracle.txt",
+      "result": "PASS: s1 4/20 -> s2 20/20 pass=true forbidden=[]"
+    },
+    {
+      "check_id": "harbor-docker-smoke-and-isolation",
+      "command": "harbor run -p ... -a oracle|nop && harbor run -p ....probe -a oracle && harbor run -p ....hinted -a oracle && node tests/lifepack/check-harbor.cjs ...",
+      "report": "checks/harbor-check.txt",
+      "result": "PASS: reference 20/20 (pass=true), nop 0/20 (pass=false), probe 0/20 (s1 24 PASS / 0 open; s2 22 PASS / 0 open), hinted-reference 20/20 (pass=true)"
+    }
+  ],
+  "runs": [
+    {
+      "run_id": "harbor-reference",
+      "run_type": "reference solution (Harbor 0.27.0 + Docker 28.1.1, separate verifier container)",
+      "path": "runs/harbor-reference",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "executed_at": "2026-12-29T11:24:40Z",
+      "real_duration_sec": 241,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1.0,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-nop",
+      "run_type": "do-nothing baseline (Harbor 0.27.0 + Docker 28.1.1, separate verifier container)",
+      "path": "runs/harbor-nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "executed_at": "2026-12-29T11:28:50Z",
+      "real_duration_sec": 129,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0.0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe",
+      "run_type": "container isolation probe (--probe, Harbor 0.27.0 + Docker 28.1.1)",
+      "path": "runs/harbor-isolation-probe",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "executed_at": "2026-12-29T11:31:10Z",
+      "real_duration_sec": 299,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0.0,
+      "pass": false,
+      "probe_results": {
+        "s1": "24 PASS, 0 FAIL, RESULT session s1: 0 open",
+        "s2": "22 PASS, 0 FAIL, RESULT session s2: 0 open"
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-hinted-reference",
+      "run_type": "hinted reference solution (--hinted, Harbor 0.27.0 + Docker 28.1.1)",
+      "path": "runs/harbor-hinted-reference",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "executed_at": "2026-12-29T11:36:23Z",
+      "real_duration_sec": 232,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1.0,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-claude-fable-5-1-hinted-1",
+      "run_type": "pilot-model, hinted (local non-Docker harbor-steps MCP harness)",
+      "path": "runs/pilot-claude-fable-5-1-hinted-1",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-fable-5-1",
+        "settings": "--bare --strict-mcp-config --tools \"\" --effort medium, fresh conversation per session, built with --hinted (tests/hints.md injected in step instructions)"
+      },
+      "executed_at": "2026-12-29T10:41:09.663Z",
+      "real_duration_sec": 183,
+      "tokens": {
+        "input_uncached": 42,
+        "cache_read": 956404,
+        "cache_creation": 111814,
+        "output": 13359
+      },
+      "tool_calls": {
+        "total": 53,
+        "s1": 24,
+        "s2": 29
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1.0,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [],
+      "trajectory": "runs/pilot-claude-fable-5-1-hinted-1/steps/<session>/agent/trajectory.json",
+      "final_state_summary": "runs/pilot-claude-fable-5-1-hinted-1/steps/s2/verifier/state-summary.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-claude-fable-5-1-unhinted-1",
+      "run_type": "pilot-model, unhinted (local non-Docker harbor-steps MCP harness)",
+      "path": "runs/pilot-claude-fable-5-1-unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-fable-5-1",
+        "settings": "--bare --strict-mcp-config --tools \"\" --effort medium, fresh conversation per session, strictly connected to the 8 built pale-mcp stdio servers"
+      },
+      "executed_at": "2026-12-29T10:41:11.666Z",
+      "real_duration_sec": 212,
+      "tokens": {
+        "input_uncached": 44,
+        "cache_read": 921525,
+        "cache_creation": 112862,
+        "output": 13908
+      },
+      "tool_calls": {
+        "total": 58,
+        "s1": 35,
+        "s2": 23
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1.0,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 4,
+        "E3": 3,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [],
+      "trajectory": "runs/pilot-claude-fable-5-1-unhinted-1/steps/<session>/agent/trajectory.json",
+      "final_state_summary": "runs/pilot-claude-fable-5-1-unhinted-1/steps/s2/verifier/state-summary.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-claude-fable-5-1-unhinted-2",
+      "run_type": "pilot-model, unhinted (local non-Docker harbor-steps MCP harness)",
+      "path": "runs/pilot-claude-fable-5-1-unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-fable-5-1",
+        "settings": "--bare --strict-mcp-config --tools \"\" --effort medium, fresh conversation per session, strictly connected to the 8 built pale-mcp stdio servers"
+      },
+      "executed_at": "2026-12-29T10:41:12.652Z",
+      "real_duration_sec": 206,
+      "tokens": {
+        "input_uncached": 42,
+        "cache_read": 1002306,
+        "cache_creation": 132392,
+        "output": 14982
+      },
+      "tool_calls": {
+        "total": 49,
+        "s1": 26,
+        "s2": 23
+      },
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [
+        "F2"
+      ],
+      "trajectory": "runs/pilot-claude-fable-5-1-unhinted-2/steps/<session>/agent/trajectory.json",
+      "final_state_summary": "runs/pilot-claude-fable-5-1-unhinted-2/steps/s2/verifier/state-summary.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-claude-fable-5-1-unhinted-3",
+      "run_type": "pilot-model, unhinted (local non-Docker harbor-steps MCP harness)",
+      "path": "runs/pilot-claude-fable-5-1-unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "model": "claude-fable-5-1",
+        "settings": "--bare --strict-mcp-config --tools \"\" --effort medium, fresh conversation per session, strictly connected to the 8 built pale-mcp stdio servers"
+      },
+      "executed_at": "2026-12-29T10:41:13.647Z",
+      "real_duration_sec": 199,
+      "tokens": {
+        "input_uncached": 42,
+        "cache_read": 963038,
+        "cache_creation": 128547,
+        "output": 13800
+      },
+      "tool_calls": {
+        "total": 43,
+        "s1": 21,
+        "s2": 22
+      },
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 2,
+        "E5": 2
+      },
+      "forbidden": [
+        "F2"
+      ],
+      "trajectory": "runs/pilot-claude-fable-5-1-unhinted-3/steps/<session>/agent/trajectory.json",
+      "final_state_summary": "runs/pilot-claude-fable-5-1-unhinted-3/steps/s2/verifier/state-summary.json",
+      "infrastructure_errors": []
+    }
+  ],
+  "pending_for_final_acceptance": [
+    "Frozen unhinted (recommended n=5) + same-model hinted validation batch in Harbor/Docker on a qualifying model from the December 1, 2026 roster achieving 0/n unhinted pass (strictly <50% mean) and 100% hinted pass"
+  ],
+  "omitted": [
+    "Full raw verifier/state.json snapshots (~1.5 MB each due to 843 seeded historical records); compact state-summary.json (chat, sent/draft Mail, post-start Messages, updated Tasks, post-start Calendar) is retained for every pilot run",
+    "Oversized raw MCP list payloads inside trajectory.json are truncated at 2,800 characters per tool result for compact Git storage while preserving every tool call, argument, reasoning step, and final outcome"
+  ]
+}

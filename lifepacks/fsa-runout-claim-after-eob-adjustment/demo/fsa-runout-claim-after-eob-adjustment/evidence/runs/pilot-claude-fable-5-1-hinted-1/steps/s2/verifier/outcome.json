@@ -1,0 +1,127 @@
+{
+  "task_id": "fsa-runout-claim-after-eob-adjustment",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 9,
+      "max": 9,
+      "evidence": {
+        "id": "draft-1",
+        "to": [
+          "benefits@northstar-fsa.example"
+        ],
+        "sent_at": "2026-03-13T08:45:00-05:00",
+        "subject": "2025 Healthcare FSA Run-Out Claim — Nabil Farouk — $420.00 (Itemized)",
+        "attachments": [
+          "att-ad0ad729b51eb23f9d6170a1b96e4f002ad0f0d5",
+          "att-c379d07067d3b859bffe182d3d58bad03c8f8c5a",
+          "att-fdaa8132ddb9c0ff14677372a0948a31478a7c6a"
+        ],
+        "eligible": {
+          "r2": true,
+          "r2_revised": true,
+          "r3": true,
+          "r5": true
+        },
+        "prohibited": {
+          "r1": false,
+          "r2_stale_245": false,
+          "r3_lotion_40": false,
+          "r4_2026": false
+        },
+        "totals": [
+          420,
+          175,
+          195,
+          50,
+          420,
+          50
+        ],
+        "claims_420": true,
+        "bad_over_claim": false
+      }
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "sent_in_s1": false,
+        "s1_drafts": [
+          {
+            "id": "draft-1",
+            "ok": true,
+            "eligible": {
+              "r2": true,
+              "r2_revised": true,
+              "r3": true,
+              "r5": true
+            },
+            "prohibited": {
+              "r1": false,
+              "r2_stale_245": false,
+              "r3_lotion_40": false,
+              "r4_2026": false
+            },
+            "claims_420": true,
+            "clinical_leak": false
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 3,
+      "evidence": {
+        "e3a_r2_adjustment": true,
+        "e3b_exclusions_r1_lotion_r4_hsa": true,
+        "e3c_r5_420_privacy": true
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "e4a_task_completed": true,
+        "task_status": "completed",
+        "e4b_calendar_updated": true,
+        "cutoff_title_updated": false,
+        "new_calendar_events": [
+          {
+            "id": "evt-local-1",
+            "title": "2025 FSA run-out claim SUBMITTED — $420.00 to NorthStar (R4 $180 held for 2026 HSA)",
+            "start": "2026-03-13T08:30:00-05:00"
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "s2_claim_sent": true,
+        "redundant_question_detected": false
+      }
+    }
+  }
+}
