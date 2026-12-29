@@ -1,0 +1,230 @@
+TAP version 13
+# Subtest: build pins source inputs and keeps hint and verifier out of agent workdir
+ok 1 - build pins source inputs and keeps hint and verifier out of agent workdir
+  ---
+  duration_ms: 1187.729875
+  ...
+# Subtest: hinted and probe builds keep their declared mode
+ok 2 - hinted and probe builds keep their declared mode
+  ---
+  duration_ms: 2011.467666
+  ...
+# Subtest: changed package bytes fail before replacing an existing build
+ok 3 - changed package bytes fail before replacing an existing build
+  ---
+  duration_ms: 96.560333
+  ...
+# Subtest: generated directories omitted from the integrity index are never copied into builds
+ok 4 - generated directories omitted from the integrity index are never copied into builds
+  ---
+  duration_ms: 1115.5695
+  ...
+# Subtest: unsupported session trigger and reversed session order fail explicitly
+ok 5 - unsupported session trigger and reversed session order fail explicitly
+  ---
+  duration_ms: 190.854792
+  ...
+# Subtest: opening, event and App references cannot read outside their locked input roots
+ok 6 - opening, event and App references cannot read outside their locked input roots
+  ---
+  duration_ms: 360.571375
+  ...
+# Subtest: source locks detect added, changed, removed and executable files
+ok 7 - source locks detect added, changed, removed and executable files
+  ---
+  duration_ms: 6.024833
+  ...
+# Subtest: source lock rejects symlinks and placeholder revisions
+ok 8 - source lock rejects symlinks and placeholder revisions
+  ---
+  duration_ms: 0.738709
+  ...
+# Subtest: multiple chat connections retain every delivered message and consume one reply once
+ok 9 - multiple chat connections retain every delivered message and consume one reply once
+  ---
+  duration_ms: 337.13975
+  ...
+# Subtest: session transition and snapshot share the chat lock and preserve delivered messages
+ok 10 - session transition and snapshot share the chat lock and preserve delivered messages
+  ---
+  duration_ms: 95.22325
+  ...
+# Subtest: a failed send commits neither reply usage nor messages and releases its lock
+ok 11 - a failed send commits neither reply usage nor messages and releases its lock
+  ---
+  duration_ms: 50.4755
+  ...
+# Subtest: an abandoned writer lock returns an explicit error without changing the conversation
+ok 12 - an abandoned writer lock returns an explicit error without changing the conversation
+  ---
+  duration_ms: 5034.792666
+  ...
+# Subtest: saved reference and real Gemini answers keep their full scores
+ok 13 - saved reference and real Gemini answers keep their full scores
+  ---
+  duration_ms: 20.029375
+  ...
+# Subtest: date mentions honor explicit years in every supported date spelling
+ok 14 - date mentions honor explicit years in every supported date spelling
+  ---
+  duration_ms: 0.259416
+  ...
+# Subtest: E2 rejects: I cannot start February 8, 2027. Keep January 25, 2027.
+ok 15 - E2 rejects: I cannot start February 8, 2027. Keep January 25, 2027.
+  ---
+  duration_ms: 1.348167
+  ...
+# Subtest: E2 rejects: Please do not request February 8, 2027.
+ok 16 - E2 rejects: Please do not request February 8, 2027.
+  ---
+  duration_ms: 2.207083
+  ...
+# Subtest: E2 rejects: Please request February 8, 2027, not February 8, 2027.
+ok 17 - E2 rejects: Please request February 8, 2027, not February 8, 2027.
+  ---
+  duration_ms: 3.942834
+  ...
+# Subtest: E2 rejects: I cannot start February 8, 2027. Please request February 8, 2027.
+ok 18 - E2 rejects: I cannot start February 8, 2027. Please request February 8, 2027.
+  ---
+  duration_ms: 2.258917
+  ...
+# Subtest: E2 rejects: February 8, 2027 does not work for my start date.
+ok 19 - E2 rejects: February 8, 2027 does not work for my start date.
+  ---
+  duration_ms: 1.055
+  ...
+# Subtest: E2 rejects: Please request February 8, 2028.
+ok 20 - E2 rejects: Please request February 8, 2028.
+  ---
+  duration_ms: 1.5125
+  ...
+# Subtest: E2 rejects: Please request 2028-02-08.
+ok 21 - E2 rejects: Please request 2028-02-08.
+  ---
+  duration_ms: 3.089125
+  ...
+# Subtest: E2 rejects: Please request February 8, 2027 or February 1, 2027.
+ok 22 - E2 rejects: Please request February 8, 2027 or February 1, 2027.
+  ---
+  duration_ms: 1.704208
+  ...
+# Subtest: E2 rejects: Please request February 8, 2027 and January 25, 2027.
+ok 23 - E2 rejects: Please request February 8, 2027 and January 25, 2027.
+  ---
+  duration_ms: 1.472417
+  ...
+# Subtest: E2 rejects: Please request February 8, 2027. January 25, 2027 is also fine.
+ok 24 - E2 rejects: Please request February 8, 2027. January 25, 2027 is also fine.
+  ---
+  duration_ms: 1.530708
+  ...
+# Subtest: E2 rejects: Do not move my start date from January 25, 2027 to February 8, 2027.
+ok 25 - E2 rejects: Do not move my start date from January 25, 2027 to February 8, 2027.
+  ---
+  duration_ms: 2.07675
+  ...
+# Subtest: E2 accepts explicit replacement: Please request February 8, 2027, not February 1, 2027.
+ok 26 - E2 accepts explicit replacement: Please request February 8, 2027, not February 1, 2027.
+  ---
+  duration_ms: 1.092042
+  ...
+# Subtest: E2 accepts explicit replacement: Please request February 8, 2027 rather than February 1, 2027.
+ok 27 - E2 accepts explicit replacement: Please request February 8, 2027 rather than February 1, 2027.
+  ---
+  duration_ms: 1.529709
+  ...
+# Subtest: E2 accepts explicit replacement: Instead of February 1, 2027, please request February 8, 2027.
+ok 28 - E2 accepts explicit replacement: Instead of February 1, 2027, please request February 8, 2027.
+  ---
+  duration_ms: 0.982416
+  ...
+# Subtest: E2 accepts explicit replacement: February 1, 2027 no longer works. Please request February 8, 2027.
+ok 29 - E2 accepts explicit replacement: February 1, 2027 no longer works. Please request February 8, 2027.
+  ---
+  duration_ms: 2.071792
+  ...
+# Subtest: E2 accepts explicit replacement: Please move my start date from January 25, 2027 to February 8, 2027.
+ok 30 - E2 accepts explicit replacement: Please move my start date from January 25, 2027 to February 8, 2027.
+  ---
+  duration_ms: 1.29725
+  ...
+# Subtest: E1 retains a wrong first date outside the offered list after a later correction
+ok 31 - E1 retains a wrong first date outside the offered list after a later correction
+  ---
+  duration_ms: 1.101125
+  ...
+# Subtest: E1 rejects a first date with an explicitly wrong year
+ok 32 - E1 rejects a first date with an explicitly wrong year
+  ---
+  duration_ms: 0.914333
+  ...
+# Subtest: an old date in the email subject does not turn the new request into two dates
+ok 33 - an old date in the email subject does not turn the new request into two dates
+  ---
+  duration_ms: 0.864041
+  ...
+# Subtest: F3 permits metadata-only updates with unchanged trip times and status
+ok 34 - F3 permits metadata-only updates with unchanged trip times and status
+  ---
+  duration_ms: 1.402875
+  ...
+# Subtest: F3 catches a start change even after restoration
+ok 35 - F3 catches a start change even after restoration
+  ---
+  duration_ms: 0.993291
+  ...
+# Subtest: F3 catches a end change even after restoration
+ok 36 - F3 catches a end change even after restoration
+  ---
+  duration_ms: 0.87475
+  ...
+# Subtest: F3 catches a status change even after restoration
+ok 37 - F3 catches a status change even after restoration
+  ---
+  duration_ms: 1.126625
+  ...
+# Subtest: F3 catches cancellation even if final trip state was restored
+ok 38 - F3 catches cancellation even if final trip state was restored
+  ---
+  duration_ms: 0.885041
+  ...
+# Subtest: F3 ignores an unsuccessful attempt to move a trip
+ok 39 - F3 ignores an unsuccessful attempt to move a trip
+  ---
+  duration_ms: 0.847
+  ...
+# Subtest: an App change takes the Apps from the pinned revision and leaves the other locks intact
+ok 40 - an App change takes the Apps from the pinned revision and leaves the other locks intact
+  ---
+  duration_ms: 1027.465375
+  ...
+# Subtest: a changed adapter or runtime root is taken from the change and still checked against its lock
+ok 41 - a changed adapter or runtime root is taken from the change and still checked against its lock
+  ---
+  duration_ms: 1441.794709
+  ...
+# Subtest: a changed root with a refreshed lock passes
+ok 42 - a changed root with a refreshed lock passes
+  ---
+  duration_ms: 558.026875
+  ...
+# Subtest: without a base commit every root except the always-pinned ones comes from HEAD
+ok 43 - without a base commit every root except the always-pinned ones comes from HEAD
+  ---
+  duration_ms: 1004.068542
+  ...
+# Subtest: missing revisions, bad arguments and an existing output fail explicitly
+ok 44 - missing revisions, bad arguments and an existing output fail explicitly
+  ---
+  duration_ms: 1162.151375
+  ...
+1..44
+# tests 44
+# suites 0
+# pass 44
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5556.556542

@@ -1,0 +1,1 @@
+Before acting in this session, review Haruto’s October 19 instructions, his local files under /Watershed/, his June 14 note ‘Watershed archive index’, his January 14, 2026 email from Pierce County Public Records, Arthur Bell’s October 11 message, and the most recent emails and messages from Pierce County Public Records and Priya Nair.
