@@ -1,8 +1,8 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "benchguide-minimal",
-  "version": "2.1.0",
-  "description": "Mixed BenchGuide datasets: minimal fixture (8 real consumer products with Wikimedia Commons CC0/CC-BY/CC-BY-SA photos + 22 controlled synthetic evaluation fixtures) and majority-real 2025-2026 evaluation catalog (79.3% real: 132 real consumer hardware products & 147 real dated review revisions from RTINGS, HouseFresh, The Coffee Chronicler, and Wikimedia Commons across all 24 months, including 18 real licensed Wikimedia Commons product photos across assets/ and gui/photos/ plus 22 synthetic eval fixtures and private user shortlist/profile).",
+  "version": "2.2.0",
+  "description": "Mixed BenchGuide datasets: minimal fixture (8 real consumer products with Wikimedia Commons CC0/CC-BY/CC-BY-SA photos + 22 controlled synthetic evaluation fixtures) and majority-real 2025-2026 evaluation catalog (85.7% real+mixed in products [132/154], 79.3% real overall [279/352 records]: 132 real consumer hardware products & 147 real dated review revisions from RTINGS, HouseFresh, The Coffee Chronicler, and Wikimedia Commons across all 24 months, including 22 visually verified CC-licensed Wikimedia Commons product photos across assets/ and gui/photos/, 9 air purifiers with verified multi-speed HouseFresh 1 m SPL measurements, plus 22 synthetic eval fixtures and private user shortlist/profile).",
   "record_source_ids": [
     "authored",
     "wikimedia-real-photos",
@@ -46,13 +46,13 @@
     {
       "source_id": "wikimedia-real-photos",
       "kind": "reused",
-      "description": "18 real consumer product photographs from Wikimedia Commons under permissive redistribution licenses (CC0, CC BY 2.0, CC BY 4.0, CC BY-SA 2.0/3.0/4.0): 8 core MCP-bundled photos in assets/ (Levoit Core 300, Xiaomi Mi Air Purifier 2S, Rowenta Intense Pure Air, Dyson V8, Dyson Cyclone V10 Absolute, Apple AirPods Max, Bose QuietComfort 35 II, Baratza Encore) plus 10 additional exact-model photos in gui/photos/ indexed in fixtures/photos-manifest.json (Winix 5500-2, Blueair Blue Pure 411, Dyson Cyclone V10, Dyson V8 Cyclone, Beyerdynamic DT 770/990 PRO, Sennheiser HD 650/800 S, Sony MDR-7506, Baratza Encore ESP). Resized to <=640px local JPEGs.",
+      "description": "22 visually verified, exact-model consumer product photographs from Wikimedia Commons under permissive licenses (CC0, CC BY 2.0/4.0, CC BY-SA 2.0/3.0/4.0): 8 core MCP-bundled photos in assets/ plus 14 additional exact-model photos in gui/photos/ indexed in fixtures/photos-manifest.json (Winix 5500-2, Blueair Blue Pure 411, Dyson Cyclone V10, Dyson V8 Cyclone, Beyerdynamic DT 770/990 PRO, Sennheiser HD 650/800 S, Sony MDR-7506, Baratza Encore ESP, Beats Fit Pro, JBL Endurance Peak 3, Anker Soundcore Space One, Anker Soundcore Life Q30). Resized to <=640px wide local JPEGs.",
       "uri": "https://commons.wikimedia.org/",
       "license": "CC0 / CC-BY-2.0 / CC-BY-SA-2.0 / CC-BY-SA-4.0",
       "usage": "permitted",
       "collection": {
         "method": "wikimedia_commons_api",
-        "collected_at": "2026-12-03T20:55:00-08:00"
+        "collected_at": "2026-12-29T10:45:00-08:00"
       },
       "generation": {
         "method": "imported",
@@ -60,7 +60,7 @@
         "tool_version": "1.0",
         "seed": null,
         "parameters": {
-          "max_dim": "640x480",
+          "max_dim": "max_width_640px",
           "jpeg_quality": 82
         }
       }
@@ -68,13 +68,13 @@
     {
       "source_id": "published-measurements-and-specs",
       "kind": "collected",
-      "description": "Verifiable published acoustic measurements and official manufacturer specifications for real products: HouseFresh independent 1 m SPL readings for Levoit Core 300 (37.1 dBA Speed 1 / 40.5 dBA Speed 2 / 50.2 dBA Speed 3, https://housefresh.com/levoit-core-300-review/), Levoit Core 300 official specs (24-50 dB rated, 141 CFM / 240 m3/h AHAM Smoke CADR, 219 sq ft, 45 W, 3.4 kg, https://levoit.com/products/core300-p-air-purifier), Xiaomi Mi Air Purifier 2S official specs (31-66 dB(A) rated, 310 m3/h CADR, 21-37 m2, 29 W, 4.5 kg, https://www.mi.com/global/product/mi-air-purifier-2s/specs; independent 1 m SPL marked Not available), and public manufacturer datasheets for the remaining 6 real products.",
+      "description": "Verifiable published acoustic measurements and official manufacturer specifications for 132 real consumer hardware products across 2025-01..2026-12 (RTINGS, HouseFresh, The Coffee Chronicler, and manufacturer datasheets), including 9 air purifiers with verbatim verified multi-speed HouseFresh 1 m / 3 ft SPL acoustic readings and CADR (Levoit Core 300 [50.2 dBA], Levoit Core 300S [54.5 dBA], Winix 5500-2 [58.9 dBA], Blueair Blue Pure 411 [53.1 dBA], Levoit Core 200S [49.1 dBA], Levoit Core 400S [60.3 dBA], GermGuardian AC4825e [55.6 dBA], Smart Air SA600 [56.7 dBA], Smart Air Blast Mini [56.3 dBA]). Models without a standardized 1 m SPL reading explicitly mark High-mode noise as Not available.",
       "uri": "https://housefresh.com/levoit-core-300-review/",
       "license": "Factual measurements & public specs (attributed with source URLs)",
       "usage": "permitted",
       "collection": {
         "method": "web_verification",
-        "collected_at": "2026-12-04T19:00:00-08:00"
+        "collected_at": "2026-12-29T10:45:00-08:00"
       },
       "generation": {
         "method": "manual",
@@ -102,6 +102,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Eval dataset (fixtures/eval-2025-2026.json, SHA-256: 98ec58689eb614c12462d56b4c21c14128a7baaf58c69c84592a5f002fd13b9b) is 79.3% real by record count (279/352 records: 132 real products + 147 real dated reviews across 24/24 months; 18 CC-licensed Wikimedia Commons photos; HouseFresh 1 m SPL readings for both Levoit Core 300 [50.2 dBA] and Core 300S [54.5 dBA]; 73 synthetic eval/private user records)."
+    "notes": "Eval dataset (fixtures/eval-2025-2026.json, SHA-256: b291e208286613a3a87233d0c1c26dcf2c816931f9fa9f9aa6c17b27cc63fb81) has 132/154 (85.7%) real+mixed products and 279/352 (79.3%) real records overall across 24/24 months, 22 CC-licensed Wikimedia Commons photos, and 9 air purifiers with verified HouseFresh 1 m SPL readings. Checked by skills/env/skills/env-real-data/scripts/check_real_data.py."
   }
 }

@@ -9,7 +9,8 @@
 > - **Mobile (`390×844`):** **[layout 0.74 -> pass](layout/report-mobile/index.html)** (`catalog 0.82`, `compare 0.53`, `review 0.86` — [layout-compare-mobile.txt](layout/layout-compare-mobile.txt))  
 > **Screenshots `gui/01`–`06`:** retaken with headless Chrome on the default data after the review-update, limits and button texts changed. The layout reports and the images in `layout/` and `screenshots/` were made before that change and were not run again.
 >
-> **Full-dataset Runtime + MCP readback:** [eval-runtime-mcp.json](eval-runtime-mcp.json) (`30` products, `8` real + `22` synthetic, `38` MCP resources, exact SHA-256 readback verified)  
+> **Real-data evidence (`#531` / `#633`):** **[real-data-report.html](data/real-data-report.html)** (`PASS`, exit `0` — [real-data-report.md](data/real-data-report.md) · [record-kinds.md](data/record-kinds.md) · [real-data.json](data/real-data.json) · [labels.json](data/labels.json); `132/154 = 85.7%` real+mixed products, `22` CC-licensed Wikimedia Commons photos, `9` air purifiers with verified multi-speed HouseFresh 1 m SPL measurements)  
+> **Full-dataset Runtime + MCP readback:** [eval-runtime-mcp.json](eval-runtime-mcp.json) (`154` eval products, `132` real + `22` synthetic, `38` MCP resources, exact SHA-256 readback verified)  
 > **Note:** Review evidence files in `evidence/` are separate from runtime assets and are excluded from the `64-asset / 1 MiB` App media bundle budget.
 
 ---

@@ -63,10 +63,14 @@ function sourceTypeBadge(sourceType) {
   return el('span', { class: 'source-badge source-na' }, 'Not available');
 }
 
-function measurementSourceLink(m) {
+function measurementSourceLink(m, prod = null) {
   if (!m) return null;
-  if (m.source_url) {
-    return el('a', { href: m.source_url, target: '_blank', rel: 'noopener noreferrer' }, m.source_label || m.source_url);
+  const prov = prod?.provenance || {};
+  const href = m.source_url
+    || (m.source_type === 'published_measurement' ? prov.measurement_source_url : null)
+    || (m.source_type === 'manufacturer_spec' ? prov.spec_source_url : null);
+  if (href) {
+    return el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, m.source_label || href);
   }
   return m.source_label ? el('span', {}, m.source_label) : null;
 }
@@ -1252,7 +1256,7 @@ async function startBenchGuide() {
       }
       for (const m of p.measurements) {
         const srcCell = el('td', {});
-        const link = measurementSourceLink(m);
+        const link = measurementSourceLink(m, p);
         if (link) srcCell.append(link);
         if (m.method) srcCell.append(el('div', { class: 'spec-method' }, m.method));
         if (!link && !m.method) srcCell.append('—');
@@ -1404,7 +1408,7 @@ async function startBenchGuide() {
           const entry = await loadChartAsset(p.id, assetId);
           if (ticket !== renderTicket || !slot.isConnected) return;
           const captionLeft = chartSource
-            ? el('span', {}, chartSource.source_type === 'published_measurement' ? 'Source: ' : 'Manufacturer spec: ', measurementSourceLink(chartSource))
+            ? el('span', {}, chartSource.source_type === 'published_measurement' ? 'Source: ' : 'Manufacturer spec: ', measurementSourceLink(chartSource, p))
             : el('span', {}, p.name + ' — Noise Profile');
           slot.replaceChildren(
             el('img', {
@@ -1647,7 +1651,7 @@ async function startBenchGuide() {
       const m = findMeasurement(prod, matcher);
       if (!m) return el('span', { class: 'spec-method' }, fallbackText);
       const wrap = el('div', {}, el('strong', {}, m.value), ' ', sourceTypeBadge(m.source_type));
-      const link = measurementSourceLink(m);
+      const link = measurementSourceLink(m, prod);
       if (link) wrap.append(el('span', { class: 'spec-sub' }, link));
       return wrap;
     };
@@ -1931,7 +1935,7 @@ async function startBenchGuide() {
           const mfgM = (prod?.measurements || []).find(m => m.source_type === 'manufacturer_spec');
           const srcM = publishedM || mfgM || null;
           const caption = srcM
-            ? el('small', { class: 'photo-credit-caption' }, srcM.source_type === 'published_measurement' ? 'Source: ' : 'Manufacturer spec: ', measurementSourceLink(srcM))
+            ? el('small', { class: 'photo-credit-caption' }, srcM.source_type === 'published_measurement' ? 'Source: ' : 'Manufacturer spec: ', measurementSourceLink(srcM, prod))
             : el('small', { class: 'photo-credit-caption' }, row.name + ' — Noise Profile');
           bodyEl.replaceChildren(
             ...entries.flatMap((entry, i) => [

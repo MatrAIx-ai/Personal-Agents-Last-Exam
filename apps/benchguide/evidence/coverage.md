@@ -5,7 +5,7 @@
 ## Scope & Provenance
 
 - **Dataset file:** `fixtures/eval-2025-2026.json`
-- **SHA-256:** `98ec58689eb614c12462d56b4c21c14128a7baaf58c69c84592a5f002fd13b9b`
+- **SHA-256:** `b291e208286613a3a87233d0c1c26dcf2c816931f9fa9f9aa6c17b27cc63fb81`
 - **Provenance:** Majority-real (79.3% real by record count; 74.6% real by dated events): 132 real consumer hardware products & 147 real dated reviews from RTINGS, HouseFresh, CoffeeChronicler, and Wikimedia Commons across 2025-01..2026-12 + 22 controlled synthetic eval fixtures + private user shortlist/profile (MIT).
 - **Declared time zone:** `America/Los_Angeles`
 - **Coverage window:** `2025-01-01` through `2026-12-31` (inclusive)

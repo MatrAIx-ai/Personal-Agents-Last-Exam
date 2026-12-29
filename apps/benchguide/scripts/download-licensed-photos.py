@@ -35,6 +35,10 @@ CURATED_COMMONS = [
     ("hp-sennheiser-hd-800-s-rt", "File:Sennheiser HD800S.jpg"),
     ("hp-sony-mdr-7506-rt", "File:Sony MDR-7506 7615.jpg"),
     ("grinder-baratza-encore-esp-review-co", "File:Baratza Encore burr coffee grinder and coffee beans.jpg"),
+    ("hp-beats-fit-pro-true-wireless-rt", "File:Beats Fit Pro - 1.jpg"),
+    ("hp-jbl-endurance-peak-3-true-wireless-rt", "File:JBL Endurance Peak 3 - 3.jpg"),
+    ("hp-anker-soundcore-space-one-wireless-rt", "File:Anker Soundcore Space One.jpg"),
+    ("hp-anker-soundcore-life-q30-wireless-rt", "File:Anker soundcore life q30.jpg"),
 ]
 
 
