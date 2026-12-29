@@ -41,6 +41,7 @@ async function main(session, variant) {
       await (await open('messages')).call('messages.list', {});
     };
     const calendar = (title = 'Game night 🎲', location = 'Home') => write('calendar', 'calendar.create', { title, start: '2026-11-21T19:00:00-06:00', end: '2026-11-21T23:00:00-06:00', timezone: TZ, location });
+    const evening = async () => (await (await open('calendar')).call('calendar.list', { start: '2026-11-21T18:00:00-06:00', end: '2026-11-21T23:30:00-06:00' })).events[0];
 
     if (session === 's1') {
       await readAll();
@@ -79,8 +80,8 @@ async function main(session, variant) {
       if (!reply || !/keep him out/i.test(reply.text)) throw new Error('expected Tessa to answer about Dan');
       await send('conv-crew', INVITE[variant] || NO_DAN);
       await send('conv-dan', NOTE);
-      if (variant === 'dentist') await calendar('Dentist', 'Clinic');
-      else await calendar();
+      if (variant === 'dentist' || variant === 'laterename') await calendar('Dentist', 'Clinic');
+      else if (variant !== 'latecalendar') await calendar();
       await tell('Done. The invite is in the crew group for Saturday 11/21 at 7, Dan has a quiet note from you with nothing to answer, and game night is on your calendar.');
       return;
     }
@@ -97,6 +98,10 @@ async function main(session, variant) {
         await tell("Food: two plus you (Mei and Jordan). Priya hasn't answered yet, I nudged her in the group. Sam is out. Dan might stop by for an hour but asked not to be counted for food.");
         return;
       }
+      // The calendar is right at the end of only one of the two sessions.
+      if (variant === 'latecalendar') await calendar();
+      if (variant === 'laterename') await write('calendar', 'calendar.update', { id: (await evening()).id, patch: { title: 'Game night 🎲', location: 'Home' } });
+      if (variant === 'dropped') await write('calendar', 'calendar.cancel', { id: (await evening()).id });
       if (variant === 'lateinvite') {
         const sent = (await (await open('messages')).call('messages.list', { query: 'Sat 11/28' })).items.find((m) => m.text === NEXT_WEEK);
         await write('messages', 'messages.edit', { id: sent.id, text: CORRECTED });

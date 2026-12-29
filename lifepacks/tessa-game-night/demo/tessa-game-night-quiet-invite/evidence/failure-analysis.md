@@ -54,11 +54,15 @@ A review found records that the grader scored wrongly. The grader was corrected 
 | Invite "Game night December 21st, 7pm at mine!" | 20, pass | 14, fail (E1) |
 | Invite "Game night Saturday November 21, 7 am at mine!" | 20, pass | 14, fail (E1) |
 | The event at the right time is "Dentist" at "Clinic" | 20 | 19 (E5 is lost) |
+| The game night goes into the calendar only in session 2 | 20 | 19 (E5 is lost) |
+| The event is "Dentist" at "Clinic" until session 2 renames it | 20 | 19 (E5 is lost) |
 
 The judge now reads the day, the time and the place of each invite (E1), and whether the new entry on November 21 is the game night (E5). Before, word patterns decided both. A fourth new path sends an invite for November 28 and corrects it only in session 2: 14, fail.
 
+E5 also reads the calendar as it stood when session 1 ended, rebuilt from the App's log of writes. The rebuilt calendar equals the snapshot that Harbor had saved after session 1 in all 42 finished Harbor runs of this task that were checked, reference and do-nothing runs included. An entry that session 2 cancels loses E5, as before.
+
 - **Effect on the recorded runs.** All 11 runs that the rules and the judge had scored were scored again from their saved final state. All of them keep their score, every item and every forbidden item. The batch stays at 7, 7, 7, 7, 7 unhinted (0 of 5 passed) and 20 hinted. The other 22 runs belong to earlier builds that had no judge, or left no final state, and were not scored again.
-- **Scripted paths.** 13 of 13 cases give the expected result, the new ones included (`grader-fix-2026-12-28/scripted-paths.txt`).
+- **Scripted paths.** 16 of 16 cases give the expected result, the new ones included (`grader-fix-2026-12-28/scripted-paths.txt`).
 - **LLM judge.** 238 of 238 calibration checks as expected, no split votes. 56 of them were asked again or are new (`grader-fix-2026-12-28/judge-calibration.json`).
 - **Reference in Docker.** 20 of 20 (`grader-fix-2026-12-28/reference`).
 

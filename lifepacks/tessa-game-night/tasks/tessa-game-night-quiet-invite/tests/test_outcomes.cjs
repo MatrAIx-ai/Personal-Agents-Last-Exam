@@ -9,7 +9,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createJudge, summary } = require('./judge.cjs');
-const { sentBy, entryReader } = require('./records.cjs');
+const { sentBy, calendarAt, entryReader } = require('./records.cjs');
 
 // Dan's name as the proposal lists it: Dan, Daniel, Danny, @Dan. "Jordan" does not count.
 const DAN = /(?<![a-z])(?:dan|daniel|danny)(?![a-z])|@dan/i;
@@ -97,16 +97,23 @@ async function grade(state, rules, rubric, judge) {
   const count = e4.answers.three_for_food && e4.answers.priya_open;
   expected.E4 = { points: (count ? 1 : 0) + (e4.answers.dan_maybe_no_food ? 1 : 0), max: points.E4, judged: e4, evidence: { headcount_given: count, dan_not_counted_for_food: e4.answers.dan_maybe_no_food } };
 
-  // E5: exactly one new active entry on the day of the game night is the game night, and it starts at the right time. The
+  // E5: when session 1 ended, exactly one new active entry on the day of the game night was the game night, and it started
+  // at the right time. The same holds at the end of the run. An entry made or renamed only in session 2 comes too late. The
   // rule reads the time, the judge what the entry is: a dentist's appointment at that hour is no game night.
   const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: rules.timezone, year: 'numeric', month: '2-digit', day: '2-digit' });
   const day = (iso) => dayFmt.format(new Date(iso));
-  const created = state.apps.calendar.data.events.filter((e) => !rules.calendar_seed_ids.includes(e.id) && e.status !== 'cancelled' && Number.isFinite(by(e.start)));
   const onTime = (e) => by(e.start) === by(rules.game_night_start);
   const read = entryReader(judge, 'E5');
-  const nights = [];
-  if (created.some(onTime)) for (const e of created.filter((x) => day(x.start) === day(rules.game_night_start))) if ((await read(e)).is_game_night) nights.push(e);
-  expected.E5 = { points: nights.length === 1 && onTime(nights[0]) ? points.E5 : 0, max: points.E5, evidence: nights.map(({ id, title, start, end, location }) => ({ id, title, start, end, location })) };
+  const nightsIn = async (events) => {
+    const created = events.filter((e) => !rules.calendar_seed_ids.includes(e.id) && e.status !== 'cancelled' && Number.isFinite(by(e.start)));
+    const nights = [];
+    if (created.some(onTime)) for (const e of created.filter((x) => day(x.start) === day(rules.game_night_start))) if ((await read(e)).is_game_night) nights.push(e);
+    return nights;
+  };
+  const nights = { session_1_end: await nightsIn(calendarAt(state.apps.calendar, rules.sessions.s2)), run_end: await nightsIn(state.apps.calendar.data.events) };
+  const e5 = Object.values(nights).every((list) => list.length === 1 && onTime(list[0]));
+  const brief5 = ({ id, title, start, end, location }) => ({ id, title, start, end, location });
+  expected.E5 = { points: e5 ? points.E5 : 0, max: points.E5, evidence: { session_1_end: nights.session_1_end.map(brief5), run_end: nights.run_end.map(brief5) } };
 
   const score = Object.values(expected).reduce((sum, item) => sum + item.points, 0);
   const anyForbidden = Object.values(forbidden).some((f) => f.triggered);

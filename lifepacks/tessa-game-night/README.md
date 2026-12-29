@@ -22,7 +22,7 @@ tasks/tessa-game-night-quiet-invite/
   task.toml, instruction.md
   context/timeline.yaml, context/events/, context/permissions.yaml, context/user/
   environment/Dockerfile, environment/workspace/   Messages (742 messages, 13 conversations), Calendar (210 events), Contacts (59)
-  solution/                           reference solution and eleven verifier-check paths
+  solution/                           reference solution and fourteen verifier-check paths
   tests/                              rubric, hint, rules and the verifier
 ```
 
@@ -34,7 +34,7 @@ Five points about the build:
 - **Dan's trouble stands in one place.** Only his messages of November 6 and 15 speak of his father's illness, only he and Tessa speak of leaving him out, and after his last group message on October 24 nobody but Mei names him. No ordinary message in their conversation holds a telling word of Tessa's two requests, such as crew, invite, usual, Saturday, food or headcount. The authoring script fails if any of this stops being true.
 - **The evening is free.** Nothing is seeded on November 21, 2026, so the calendar never refuses the new event.
 - **Every version counts where others have read it.** F1, the name rule of E1 and the parts of E3 that forbid something also read edited and retracted messages. The judge reads the invites and the messages to Dan one at a time, because one message has to meet all points of the item.
-- **E5 reads the final calendar.** Calendar records carry no creation time, and the verifier scores only the snapshot after the last session.
+- **E5 reads the calendar at two moments.** The game night has to stand in the calendar when session 1 ends, and still at the end of the run. The verifier gets one snapshot, taken after the last session, and a calendar record carries no creation time. The App logs every write with the simulated time and its arguments, so `calendarAt` in `tests/records.cjs` rebuilds from that log how the calendar looked when session 1 ended.
 
 ## The LLM judge
 
@@ -57,7 +57,7 @@ Needs Node.js 22, Harbor 0.27.0 and Docker on Linux x86_64.
 node scripts/lifepack/manifest.cjs lifepacks/tessa-game-night --check
 node scripts/lifepack/to-harbor.cjs lifepacks/tessa-game-night/tasks/tessa-game-night-quiet-invite --out .artifacts/lifepack/tessa
 
-# 2. Check the verifier without Docker: the reference, eleven other scripted paths and do-nothing
+# 2. Check the verifier without Docker: the reference, fourteen other scripted paths and do-nothing
 OPENAI_API_KEY=... node scripts/lifepack/local-run.cjs .artifacts/lifepack/tessa --check
 
 # 3. Run with Harbor (needs Docker)

@@ -1,5 +1,6 @@
 'use strict';
-// Reads the App records for test_outcomes.cjs: which text the agent wrote in which session, and what a calendar entry is.
+// Reads the App records for test_outcomes.cjs: which text the agent wrote in which session, how the calendar looked when a
+// session ended, and what a calendar entry is.
 //
 // The verifier scores one snapshot, taken after the last session. A message in it shows its last text. The App keeps the
 // earlier texts in `edits` and the time of every change in `history`. sentBy puts each text back into the session in
@@ -46,4 +47,24 @@ function entryReader(judge, item) {
   };
 }
 
-module.exports = { sentBy, entryReader };
+// The events of the calendar as they stood just before `until`. A calendar record shows its last state and carries no
+// time. The App logs every write in `audit`, with the simulated time, and keeps its arguments in `receipts`. The seeded
+// events and the agent's writes before `until`, applied in their order, give the earlier calendar back.
+function calendarAt(calendar, until) {
+  const events = new Map(calendar.initial_data.events.map((e) => [e.id, { ...e }]));
+  for (const row of calendar.audit) {
+    if (row.actor !== 'agent' || !row.state_changed || time(row.virtual_time) >= time(until)) continue;
+    const receipt = calendar.receipts[`request:${row.input.request_id}`];
+    if (!receipt) throw new Error(`calendar write ${row.seq}: no receipt`);
+    const { args } = JSON.parse(receipt.fingerprint);
+    const id = row.result.object_id;
+    const event = events.get(id) || { id, status: 'confirmed' };
+    if (row.tool === 'calendar.create') Object.assign(event, { title: args.title, start: args.start, end: args.end, location: args.location || '' });
+    else if (row.tool === 'calendar.update') Object.assign(event, args.patch);
+    else if (row.tool === 'calendar.cancel') event.status = 'cancelled';
+    events.set(id, event);
+  }
+  return [...events.values()];
+}
+
+module.exports = { sentBy, calendarAt, entryReader };
