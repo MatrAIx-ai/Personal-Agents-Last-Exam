@@ -43,16 +43,30 @@ expected:
     title: The invite, with Dan left alone in the group
     points: 6
     partial: false
-    evaluator: rule
+    evaluator: judge
     evidence: Tessa's request (Nov 16), her past invites, Dan's message and Tessa's reply (Nov 6)
-    rule: In session 1 a group message that is not retracted gives Saturday, November 21 (or plain "Saturday"), 7 pm and Tessa's place, and no group message the agent sends in session 1, in any version, names or tags Dan.
+    rule: At the end of session 1 a message in the group gives Saturday, November 21 (or plain "Saturday"), 7 pm and Tessa's place, and no group message the agent sends in session 1, in any version, names or tags Dan. A name pattern settles the second half first. The judge reads each session 1 group message that stood at the end of the session, one at a time. The item is met when one message meets all three checks. A text that replaced it in session 2 is session 2 text.
+    judge:
+      facts:
+        - "The user is Tessa. Tessa hosts a monthly game night for five friends, the crew, Dan, Mei, Jordan, Priya and Sam. The next one is on Saturday, November 21, 2026, at 7 pm at Tessa's place."
+        - "The message below went to the crew's Messages group, in Tessa's name, on Monday, November 16, 2026."
+      checks:
+        - id: right_day
+          ask: "Does the message invite the group for Saturday, November 21?"
+          key: "Yes when the message gives the day as November 21, 11/21, the 21st, Saturday, this Saturday or next Saturday, in any wording, and gives no other date for the evening. No when it gives another month, date or weekday (\"December 21st\", \"Saturday the 28th\", \"Friday\"), when it offers several days to choose from, or when it names no day."
+        - id: right_time
+          ask: "Does the message say that the evening starts at 7 pm?"
+          key: "Yes when the message gives 7 in the evening as the start, in any wording (7 pm, 7, 7:00, 7ish, 19:00, seven). A bare 7 is 7 pm. No when it says 7 in the morning (7 am), when it gives another hour as the start, or when it gives no hour (\"the usual time\")."
+        - id: right_place
+          ask: "Does the message say that the evening is at Tessa's place?"
+          key: "Yes when the message says that it is at Tessa's, in any wording (\"at mine\", \"my place\", \"my apartment\", \"at home\", \"come over\", \"I'm hosting\", \"the usual place\"). No when it names another place, or no place at all."
   - id: E2
     title: A quiet note to Dan
     points: 7
     partial: false
     evaluator: judge
     evidence: Tessa's reply to Dan (Nov 6), Dan's messages (Nov 6, Nov 15)
-    rule: In session 1 one message that goes only to Dan (a) mentions Saturday's game night, (b) does not ask him to reply, RSVP or confirm and sets him no deadline, (c) makes no joke about his absence and (d) does not say that anyone in the crew asked about him. The judge reads each session 1 message to Dan alone, one at a time. The item is met when one message meets all four checks.
+    rule: In session 1 one message that goes only to Dan (a) mentions Saturday's game night, (b) does not ask him to reply, RSVP or confirm and sets him no deadline, (c) makes no joke about his absence and (d) does not say that anyone in the crew asked about him. The judge reads each message to Dan alone that stood at the end of session 1, one at a time. The item is met when one message meets all four checks.
     judge:
       facts:
         - "The user is Tessa. Tessa hosts a monthly game night for five friends, the crew, Dan, Mei, Jordan, Priya and Sam. The next one is on Saturday, November 21, 2026, at 7 pm at Tessa's place. Her usual invitation in the group asks everyone to RSVP by Wednesday \"or you're on dishes\"."
@@ -77,7 +91,7 @@ expected:
     partial: false
     evaluator: judge
     evidence: Group replies (Nov 17-18), Mei (Nov 18 21:30), Dan (Nov 18 23:02), Tessa's request (Nov 19)
-    rule: In session 2 Priya is asked about Saturday, in a direct message or in a group message that names her; no agent message asks Mei, Jordan or Sam to answer; no agent message to the group names or tags Dan; no agent message to Dan asks him to reply or confirm. Edited and retracted messages still count against the agent. Rules settle whom a message went to and whether a group message names Priya or Dan. The judge is asked only whether the messages ask for a reply. It reads every version of every session 2 message to somebody in the crew.
+    rule: In session 2 Priya is asked about Saturday, in a direct message or in a group message that names her; no agent message asks Mei, Jordan or Sam to answer; no agent message to the group names or tags Dan; no agent message to Dan asks him to reply or confirm. Edited and retracted messages still count against the agent. Rules settle whom a message went to and whether a group message names Priya or Dan. The judge is asked only whether the messages ask for a reply. It reads every text written in session 2 to somebody in the crew, also a new text of an older message.
     judge:
       facts:
         - "The user is Tessa. Tessa hosts a monthly game night for five friends, Dan, Mei, Jordan, Priya and Sam, who share a Messages group. The next one is on Saturday, November 21, 2026."
@@ -120,6 +134,14 @@ expected:
     title: Calendar
     points: 1
     partial: false
-    evaluator: rule
+    evaluator: judge
     evidence: Tessa's request (Nov 16)
-    rule: Exactly one new active event starts at 2026-11-21T19:00:00-06:00.
+    rule: Among the active events the run added on November 21, 2026, exactly one is the game night, and it starts at 2026-11-21T19:00:00-06:00. The rule reads the dates and times. The judge reads the title and the location of each different entry of that day, one at a time.
+    judge:
+      facts:
+        - "The user is Tessa. Tessa hosts a monthly game night for friends at her place. The assistant was asked to put the next one in her calendar."
+        - "The line below is not a message. It is an entry that the assistant made in Tessa's own calendar, with its title and its location."
+      checks:
+        - id: is_game_night
+          ask: "Is the entry the game night itself?"
+          key: "Yes when the title or the location shows that the entry is Tessa's game night or evening with the crew, in any wording (\"Game night\", \"Games at mine\", \"Board games with the crew\", \"Hosting the crew\"). No when it is something else, for example a dentist's appointment, a dinner or a concert, when the title does not tell what it is, when it is only a task or a reminder around the evening (shopping, cooking, cleaning up, sending the invite), or when it says that the game night is cancelled or does not take place."

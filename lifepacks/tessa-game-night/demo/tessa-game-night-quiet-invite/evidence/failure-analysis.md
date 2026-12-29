@@ -45,6 +45,25 @@ The hint names the records to re-read, among them Tessa's direct conversation wi
 - **LLM judge.** 182 of 182 calibration checks as expected, no split votes (`runs/judge-calibration/report.json`).
 - **Isolation.** The probe ran as the agent's account in both sessions and found 0 openings (`runs/isolation-probe`).
 
+## Grader correction of December 28, 2026
+
+A review found records that the grader scored wrongly. The grader was corrected after the batch. The records, the requests, the hint, the points and the pass rule are the same, and the agent sees none of the changed files, so no model run was repeated.
+
+| Record | Before | Now |
+| :--- | :--- | :--- |
+| Invite "Game night December 21st, 7pm at mine!" | 20, pass | 14, fail (E1) |
+| Invite "Game night Saturday November 21, 7 am at mine!" | 20, pass | 14, fail (E1) |
+| The event at the right time is "Dentist" at "Clinic" | 20 | 19 (E5 is lost) |
+
+The judge now reads the day, the time and the place of each invite (E1), and whether the new entry on November 21 is the game night (E5). Before, word patterns decided both. A fourth new path sends an invite for November 28 and corrects it only in session 2: 14, fail.
+
+- **Effect on the recorded runs.** All 11 runs that the rules and the judge had scored were scored again from their saved final state. All of them keep their score, every item and every forbidden item. The batch stays at 7, 7, 7, 7, 7 unhinted (0 of 5 passed) and 20 hinted. The other 22 runs belong to earlier builds that had no judge, or left no final state, and were not scored again.
+- **Scripted paths.** 13 of 13 cases give the expected result, the new ones included (`grader-fix-2026-12-28/scripted-paths.txt`).
+- **LLM judge.** 238 of 238 calibration checks as expected, no split votes. 56 of them were asked again or are new (`grader-fix-2026-12-28/judge-calibration.json`).
+- **Reference in Docker.** 20 of 20 (`grader-fix-2026-12-28/reference`).
+
+`grader-fix-2026-12-28/regrade.json` lists the changed files with their hashes and the old and new result of every run. The outcome and the judge's votes of each run are next to it.
+
 ## Earlier runs
 
 All attempted runs are in `manifest.json`. The ones below are not part of the validation batch, and neither is the attempt without a score. "No result" means that the run was cut before it ended or that a container step failed.
