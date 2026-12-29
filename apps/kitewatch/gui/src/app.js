@@ -781,11 +781,14 @@ function takeEntry() {
   if (!entry) { entry = newEntry(); history.replaceState({kw: entry}, ''); }
   arriving = places[entry] ?? null;
 }
-function pushEntry(path) { leavePlace(); entry = newEntry(); arriving = null; history.pushState({kw: entry}, '', hashOf(...path)); scrollNext = true; }
+function pushEntry(path) { byChange = true; leavePlace(); entry = newEntry(); arriving = null; history.pushState({kw: entry}, '', hashOf(...path)); scrollNext = true; }
 // A route change (a link, Back or Forward) closes every dialog, menu and panel, so none can write after its page is gone.
 // An access link pasted into the open tab opens a new session first (after a Host restart); an old link keeps the calm view.
 window.addEventListener('hashchange', async () => {
   leavePlace(); takeEntry();
+  // Opened by a link in the guide, the page leaves the focus on it; by a search, an address or Back, on no control of before.
+  used = opener; opener = null;
+  if (!used && nav.contains(document.activeElement)) document.activeElement.blur();
   scrollNext = true; guideDefault = true;
   if (dialog.open) dialog.close();
   closeMenus();
@@ -808,7 +811,7 @@ function link(path, attrs, ...children) {
   return el('a', {href, ...attrs, onclick: e => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (location.hash === href) refresh(); else location.hash = href;
+    if (location.hash === href) refresh(); else { opener = describe(e.currentTarget); location.hash = href; }
   }}, ...children);
 }
 async function navigate(path) {
@@ -1075,7 +1078,11 @@ const recordOf = c => { const x = c.closest(RECORD); return x ? Object.values(x.
 const kindOf = c => [c.tagName, c.dataset.action, c.getAttribute('name'), c.dataset.filter ?? c.dataset.sort, c.classList[0], c.closest('ol, .segments, .tag-list')?.className].join('|');
 const nameOf = c => recordOf(c) + '|' + (c.dataset.seek ?? c.getAttribute('aria-label') ?? c.getAttribute('href') ?? c.textContent);
 const controls = () => [...root.querySelectorAll(CONTROL)].filter(c => (page.contains(c) || nav.contains(c)) && !c.closest('.popup'));
-let used = null, lost = null;   // the control last used, and the one that had the focus before the page was drawn again
+// `used`: the control last used, none once that is one of the top bar's or the footer's; `lost`: the one that had the focus
+// before the page was drawn again; `opener`: the link pressed to open a page.
+// A page that a change opened (byChange) gives the focus to its heading.
+let used = null, lost = null, opener = null, byChange = false;
+const HEADING = {inPage: true, before: []};
 function describe(c) {
   c = c?.closest?.('.popup')?.parentElement.querySelector('.menu-btn') ?? c?.closest?.(CONTROL);
   if (!c || !(page.contains(c) || nav.contains(c))) return null;
@@ -1100,14 +1107,14 @@ function giveFocus() {
   if (!d || dialog.open || !bellPanel.hidden) return;
   const a = document.activeElement;
   if (a && a !== document.body && a.isConnected && !a.disabled) return;
-  const c = findAgain(d) ?? page.querySelector('h2');
+  const c = findAgain(d) ?? (d.inPage ? page.querySelector('h2') : null);
   if (!c) return;
   if (c.tagName === 'H2') c.tabIndex = -1;
   c.focus({preventScroll: true}); handed = c;
 }
-for (const type of ['click', 'change']) document.addEventListener(type, e => { const d = describe(e.target); if (d) used = d; }, true);
+for (const type of ['click', 'change']) document.addEventListener(type, e => { const d = describe(e.target); if (d || e.target.closest?.('.kw-top, .kw-foot, .notif-panel')) used = d; }, true);
 for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, () => { handed = null; }, true);
-const keepFocus = () => { lost = describe(document.activeElement) ?? lost; };
+const keepFocus = () => { if (lost !== HEADING) lost = describe(document.activeElement) ?? lost; };
 function giveCaret() {
   if (!caret) return;
   const field = [...page.querySelectorAll('[data-draft]')].find(x => x.dataset.draft === caret.key);
@@ -1134,11 +1141,21 @@ let finger = null;
 document.addEventListener('touchstart', e => { finger = {x: e.touches[0].clientX, y: e.touches[0].clientY}; }, {capture: true, passive: true});
 document.addEventListener('touchmove', e => { if (press && finger && Math.hypot(e.touches[0].clientX - finger.x, e.touches[0].clientY - finger.y) > 24) press.moved = true; }, {capture: true, passive: true});
 document.addEventListener('pointermove', e => { if (press && e.pointerType === 'mouse' && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) press.moved = true; }, true);
+// What the pointer went down on: a click belongs to it. One that went down while the controls were off (a change being
+// saved), or on another row that has moved since, is held back too, wherever it was: a finger's click goes to what lies
+// under it when it is lifted.
+let down = null;
+const isOff = c => !!(c?.control ?? c)?.disabled;
+window.addEventListener('pointerdown', e => { const c = pressable(e.target); down = {c, on: sameAs(c), off: isOff(c)}; }, true);
+window.addEventListener('pointercancel', () => { down = null; }, true);
 window.addEventListener('click', e => {
   if (!e.isTrusted || !e.detail) return;   // a key, a label's own click on its box, or an assistive tool
   const c = pressable(e.target), on = sameAs(c), now = performance.now(), near = e.pointerType === 'touch' ? 24 : 10;
   const same = !!press && !press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) <= near;
-  if (same && c && !press.on.includes(on) && e.timeStamp !== press.stamp && now - Math.max(press.at, drawnAt) < JUST) {
+  const began = down, own = e.timeStamp === press?.stamp;   // own: the same press's second click, a label's on its box
+  if (!own) down = null;
+  const elsewhere = !own && !!began && (began.off || began.c !== c && began.on !== on);
+  if (c && (elsewhere || same && !own && !press.on.includes(on) && now - Math.max(press.at, drawnAt) < JUST)) {
     e.preventDefault(); e.stopImmediatePropagation(); held(c); return;
   }
   press = {x: e.clientX, y: e.clientY, at: now, stamp: e.timeStamp, on: same ? [...press.on, on] : [on], moved: false};
@@ -2594,6 +2611,7 @@ let toolsKnown = false;
 async function refresh({keepStatus = false, quiet = false, fresh = false, settling = false} = {}) {
   // Made while the page was in use, and it opens another page (a playlist deleted): that one is read now.
   if (undrawn?.go && location.hash === undrawn.at) { const {go} = undrawn; undrawn = null; pushEntry(go); }
+  const changed = byChange; byChange = false; if (changed && quiet) lost = HEADING;
   const mine = ++ticket, r = route(), record = r.view + '/' + (RECORD_VIEWS.includes(r.view) ? r.args[0] || '' : ''), shown = toastSeq;
   // This read draws the page only while it is the newest one and, for a quiet re-read, while no write has started since.
   const writes = writesStarted, began = session;
@@ -2609,7 +2627,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false, settli
   // Another page: placeholders, and a tab title that is no longer the page before (the new page's own title once it is
   // drawn). The same page in another view state: it dims under the loading bar until the read has redrawn it.
   const opened = !quiet && record !== lastRecord;
-  if (opened) { lastRecord = record; keepTyped(); if (lost?.inPage) lost = null; replyAgain = true; if (!arriving) ui.replyTo = null; spoken = null; paint(null, skeleton()); if (lost?.inPage) lost = null; document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
+  if (opened) { lastRecord = record; keepTyped(); replyAgain = true; if (!arriving) ui.replyTo = null; spoken = null; paint(null, skeleton()); used = changed ? HEADING : used?.inPage ? null : used; lost = null; document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
   else if (!quiet) root.dataset.loading = 'view';
   refreshing++;
   if (!quiet) loading(true);
@@ -2645,6 +2663,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false, settli
     setZone(account.time_zone);
     if (r.view !== lastView) { ui.replyTo = null; ui.comments = null; if (r.view !== 'history') ui.range = null; lastView = r.view; }
     if (arriving) Object.assign(ui, arriving.parts);
+    if (nav.contains(document.activeElement)) keepFocus();   // the guide is drawn again too
     renderHeader(r);
     // An address that is no page (#/nonsense) shows Not found, with no guide item marked, never a real page.
     const known = Object.hasOwn(VIEWS, r.view);

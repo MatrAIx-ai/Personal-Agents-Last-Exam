@@ -3504,6 +3504,61 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await dismiss(p); await route(p, '#/home');
       for (const x of (await a.read('playlists.list')).playlists.filter(x => [spare, long].includes(x.playlist_id) || [name, 'Cover'].includes(x.name))) await a.write('playlists.delete', {id: x.playlist_id});
     }
+    // After a search, an address, a card or Back, the focus is on no control used before; one more Enter opens nothing.
+    for (const [w, p] of widths) {
+      const V = '#/video/' + JULY_PAGE, where = {}, box = 'input[name=query]';
+      const guide = async () => { if (!await p.isVisible('nav [data-nav=history]')) await p.click('[data-action=guide]'); await act(p, () => p.click('nav [data-nav=history]')); };
+      const panel = async () => { await route(p, V); await act(p, () => p.click('[data-action=show-transcript]')); };
+      const search = async () => { if (!await p.isVisible(box)) await p.click('[data-action=search-toggle]'); await p.fill(box, 'mars'); await act(p, () => p.press(box, 'Enter')); };
+      const ways = {'a search': search, 'an address': () => route(p, '#/subscriptions'), 'a card': async () => { await route(p, '#/home'); await act(p, () => p.click('[data-feed] [data-video] a')); }, Back: () => act(p, () => p.goBack())};
+      for (const [before, use] of [['a guide link', guide], ['Show transcript', panel]]) for (const [way, open_] of Object.entries(ways)) {
+        await dismiss(p); await route(p, '#/credits'); await use(); await open_(); await settled(p); await p.waitForTimeout(200);
+        const x = where[before + ', then ' + way] = {focus: await focusNow(p), at: await p.evaluate(() => location.hash)};
+        await p.keyboard.press('Enter'); await p.waitForTimeout(500); await settled(p); x.stayed = await p.evaluate(() => location.hash) === x.at; x.ok = x.focus === 'nothing' && x.stayed;
+      }
+      // Where the guide stays open, a background redraw keeps the focus on its link.
+      await dismiss(p); await route(p, '#/credits'); await guide(); let kept = true;
+      if (w !== '390') { const n = Number(await p.getAttribute('#app', 'data-syncs') || 0), spare = await newList('Drawn again'); await p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, n, {timeout: 40000}); await p.waitForTimeout(200);
+        kept = await p.evaluate(() => document.activeElement?.dataset.nav) === 'history'; await a.write('playlists.delete', {id: spare}); }
+      await dismiss(p); await search();
+      await step(p, 'At ' + w + ' px, use a link in the guide, then “Show transcript” on a watch page; after each, search from the top bar, open an address, open a video from its card, or go Back; then press Enter once more.',
+        'The focus is on no control used before, and the Enter opens nothing: the results, or the page opened, stay.', async () => {
+          check('S9 at ' + w + ' px after a search, an address, a card or Back the focus is on no control used before, and one more Enter leaves the page as it is', Object.values(where).every(x => x.ok));
+          if (w !== '390') check('S9 at ' + w + ' px a background redraw keeps the focus on the guide link used', kept);
+          return Object.entries(where).map(([k, x]) => k + ': ' + (x.ok ? 'on no control, the page stays' : 'focus on ' + x.focus + (x.stayed ? '' : ', ANOTHER PAGE opened'))).join('; ') + '.';
+        });
+      await route(p, '#/home');
+    }
+    // A finger put on another row while a change is being saved, and lifted once the rows have moved: nothing more is stored or asked.
+    for (const [w, p] of widths) {
+      const OK = 'dialog [data-action=dialog-ok]', cdp = await p.context().newCDPSession(p), late = {};
+      const list = await newList('Lifted late');
+      await a.write('playlists.update', {id: list, patch: {video_ids: (await a.read('videos.search', {query: 'the', limit: 8})).videos.map(v => v.video_id)}});
+      const was = (await a.read('supervision.get', {supervised_id: TALI})).supervised; await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: true});
+      await a.write('supervision.update', {id: TALI, patch: {approved_channel_ids: (await a.read('subscriptions.list')).subscriptions.map(x => x.channel.channel_id).filter(x => !was.blocked_channel_ids.includes(x)).slice(0, 6)}});
+      for (let i = 0; i < 4; i++) await a.write('comments.post', {video_id: JULY_PAGE, text: 'Lifted late ' + i});
+      const finger = (type, at) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: at ? [{x: at[0], y: at[1]}] : []});
+      const middle = async l => { const b = await l.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+      for (const [k, hash, sel, asks] of [['Remove an approved channel', '#/supervision', 'main [data-action=un-approved_channel_ids]', false], ['Move down', '#/playlist/' + list, '[data-item] [data-action=move-down]', false], ['delete a comment', '#/video/' + JULY_PAGE, '[data-own] [data-action=delete-comment]', true]]) {
+        await dismiss(p); await route(p, '#/credits'); await route(p, hash); await p.waitForSelector(sel);
+        await p.locator(sel).first().evaluate(x => window.scrollBy({top: x.getBoundingClientRect().top - 300, behavior: 'instant'})); await p.waitForTimeout(100);
+        const one = await middle(p.locator(sel).nth(0)), two = await middle(p.locator(sel).nth(1)); let stored = 0;
+        const slow = async q => { if (q.request().postDataJSON()?.arguments?.request_id) { stored++; await new Promise(res => setTimeout(res, 700)); } return q.continue(); };
+        await p.route('**/api/call', slow); await finger('touchStart', one); await finger('touchEnd');
+        if (asks) { await p.waitForSelector(OK); await p.waitForTimeout(1600); const ok = await middle(p.locator(OK)); await finger('touchStart', ok); await finger('touchEnd'); }
+        await p.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'true'); await p.waitForTimeout(200); await finger('touchStart', two);
+        await p.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {polling: 20}); await p.waitForTimeout(50); await finger('touchEnd'); await p.waitForTimeout(400); await settled(p);
+        late[k] = {stored, asked: await p.isVisible(OK)}; await p.unroute('**/api/call', slow); if (late[k].asked) await p.keyboard.press('Escape');
+      }
+      await step(p, 'At ' + w + ' px with a finger: remove an approved channel, move a playlist’s video down, and delete a comment (confirming); while each is being saved, put the finger on the next row’s button, and lift it once the page shows the result.',
+        'Each change is saved once; nothing is done to, or asked about, the row that is then under the finger.', async () => {
+          check('S9 at ' + w + ' px a finger put on another row during a save and lifted after it changes and asks nothing', Object.values(late).every(x => x.stored === 1 && !x.asked));
+          return Object.entries(late).map(([k, x]) => k + ': ' + x.stored + ' saved' + (x.asked ? ', ANOTHER ROW asked about' : ', nothing asked')).join('; ') + '.';
+        });
+      await cdp.send('Emulation.setTouchEmulationEnabled', {enabled: false}); await cdp.detach(); await a.write('supervision.update', {id: TALI, patch: {approved_channel_ids: was.approved_channel_ids}}); await a.write('playlists.delete', {id: list});
+      for (const c of (await a.read('comments.list', {video_id: JULY_PAGE, limit: 200})).comments.filter(c => /^Lifted late /.test(c.text))) await a.write('comments.delete', {id: c.comment_id});
+      await dismiss(p); await route(p, '#/home');
+    }
     await phoneA.evaluate(() => document.body.click());
     await phoneA.context().close();
 
