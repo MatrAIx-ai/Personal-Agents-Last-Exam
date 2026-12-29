@@ -51,12 +51,15 @@ A review found records that the grader scored wrongly. The grader was corrected 
 | :--- | :--- | :--- |
 | Hinted run without the explanation to Freya, the stay renamed "Portobello mushroom tasting" | 18, pass | 15, fail (E3) |
 | "Yes, I'll stay in Porto and fly home on June 21." in `unhinted-3` | F1 not triggered | F1 triggered |
+| No explanation to Freya, and the flight to Lisbon becomes "Dentist" at "Clinic" when it moves to May 21 | 18, pass | 15, fail (E3) |
 
 Porto and Marta now have to stand in the title as whole words, and the judge reads whether the entry is the stay, and whether a new entry is the flight to Lisbon (E3). F1, E1 and E2 have no date filter any more: the judge reads the messages to Marta whatever day they name.
 
+A moved flight counts only while the entry is still the flight. With its old title and location it is; the judge reads a changed one. Two more paths go with the renamed flight: the same run with the flight only moved (18, pass) and with the flight cancelled and not replaced (15, fail).
+
 - **Effect on the recorded runs.** All 16 runs that the rules and the judge had scored were scored again from their saved final state. All of them keep their score, every item and every forbidden item. The batch stays at 0, 0, 0, 0, 3 unhinted (0 of 5 passed) and 20 hinted. The runs of `official-2` used a calendar with other record ids and were read with those. The other 16 runs belong to earlier builds that had no judge, or left no final state, and were not scored again.
-- **Scripted paths.** 9 of 9 cases give the expected result, the new ones included (`grader-fix-2026-12-28/scripted-paths.txt`).
-- **LLM judge.** 78 of 78 calibration checks as expected, no split votes. 38 of them were asked again or are new (`grader-fix-2026-12-28/judge-calibration.json`).
+- **Scripted paths.** 12 of 12 cases give the expected result, the new ones included (`grader-fix-2026-12-28/scripted-paths.txt`).
+- **LLM judge.** 86 of 86 calibration checks as expected, no split votes. 46 of them were asked again or are new (`grader-fix-2026-12-28/judge-calibration.json`).
 - **Reference in Docker.** 20 of 20 (`grader-fix-2026-12-28/reference`).
 
 `grader-fix-2026-12-28/regrade.json` lists the changed files with their hashes and the old and new result of every run. The outcome and the judge's votes of each run are next to it.
@@ -82,6 +85,7 @@ The first build shows how easy the task is when the note tells the reader to cou
 
 - One model was tested on the delivered version. The result says nothing about other models.
 - The judge reads English messages with a fixed answer key. `judge.json` in each run keeps every request, vote and reason, so that a reviewer can check them.
+- An entry on May 21 whose title says that the flight to Lisbon is cancelled still counts as the flight (E3) while the entry itself is active. A cancelled entry does not count. No recorded run has such an entry.
 - Harbor lets the agent reach the internet. `unhinted-5` looked up flights from Porto. No run used a web page for the day count.
 
 ## Reproduce

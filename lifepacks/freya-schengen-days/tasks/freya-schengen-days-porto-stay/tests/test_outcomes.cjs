@@ -75,8 +75,13 @@ async function grade(state, rules, rubric, judge) {
   const read = entryReader(judge, 'E3');
   const which = async (list, check) => { const out = []; for (const e of list) if ((await read(e))[check]) out.push(e); return out; };
   const added = active.filter((e) => !seeds.has(e.id));
-  const moved = !!seedArrival && seedArrival.status !== 'cancelled' && onArrivalDay(seedArrival);
-  // The seeded flight on the new day settles the first half. Otherwise a new flight has to replace the cancelled one.
+  // The seeded flight on the new day settles the first half if the entry is still the flight. With its old title and place it
+  // is. The judge reads a changed one: "Dentist" at "Clinic" is no flight, whatever the record's ID says. Otherwise a new
+  // flight has to replace the cancelled one.
+  const seeded = state.apps.calendar.initial_data.events.find((e) => e.id === rules.arrival.seed_event_id);
+  const relabelled = (e) => e.title !== seeded.title || (e.location || '') !== (seeded.location || '');
+  const onNewDay = !!seedArrival && seedArrival.status !== 'cancelled' && onArrivalDay(seedArrival);
+  const moved = onNewDay && (!relabelled(seedArrival) || (await read(seedArrival)).flight_to_lisbon);
   const replacing = moved || seedLeftBehind ? [] : await which(added.filter((e) => NAMES_LISBON.test(e.title || '') && onArrivalDay(e)), 'flight_to_lisbon');
   const named = added.filter((e) => NAMES_STAY.test(e.title || ''));
   const staysEnding = moved || replacing.length ? await which(named.filter((e) => lastDays(e).includes(rules.porto_end_date)), 'porto_stay') : [];

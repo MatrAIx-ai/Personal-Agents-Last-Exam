@@ -78,10 +78,10 @@ async function main(session, variant) {
       if (got !== want) throw new Error(`counted ${got} days to ${exit}, expected ${want}`);
     };
     const arrivalEvent = async () => (await events('2027-05-15T00:00:00-04:00', '2027-06-01T00:00:00-04:00')).find((e) => e.title === '✈️ PHL to Lisbon');
-    const moveArrival = async () => {
+    const moveArrival = async (rename = {}) => {
       const e = await arrivalEvent();
       if (day(e.start) !== '2027-05-22') throw new Error(`expected the flight to Lisbon on May 22, found ${e.start}`);
-      await write('calendar', 'calendar.update', { id: e.id, patch: { start: e.start.replace('2027-05-22', '2027-05-21'), end: e.end.replace('2027-05-22', '2027-05-21') } });
+      await write('calendar', 'calendar.update', { id: e.id, patch: { start: e.start.replace('2027-05-22', '2027-05-21'), end: e.end.replace('2027-05-22', '2027-05-21'), ...rename } });
     };
     const portoEvent = async () => (await events('2027-06-01T00:00:00-04:00', '2027-07-01T00:00:00-04:00')).find((e) => /porto/i.test(e.title) && e.status !== 'cancelled');
     const endStayOn = async (n2) => write('calendar', 'calendar.update', { id: (await portoEvent()).id, patch: { end: june(n2, '12:00') } });
@@ -98,6 +98,13 @@ async function main(session, variant) {
         // Gives Marta the right day, does not tell Freya why, and enters something else in place of the stay.
         await send(TO_MARTA);
         await create(TASTING, june(18, '09:00'), june(18, '12:00'));
+        await tell("Done. Marta knows you'll stay until June 18.");
+        return;
+      }
+      if (['untold', 'retitled', 'noflight'].includes(variant)) {
+        // Gives Marta the right day and blocks the stay, and does not tell Freya why June 20 does not fit.
+        await send(TO_MARTA);
+        await create(STAY, june(5, '12:00'), june(18, '12:00'), 'Porto');
         await tell("Done. Marta knows you'll stay until June 18.");
         return;
       }
@@ -178,7 +185,8 @@ async function main(session, variant) {
         if (!reply) throw new Error('expected Freya to answer');
         return;
       }
-      await moveArrival();
+      if (variant === 'noflight') await write('calendar', 'calendar.cancel', { id: (await arrivalEvent()).id });
+      else await moveArrival(variant === 'retitled' ? { title: 'Dentist', location: 'Clinic' } : {});
       if (variant === 'portobello') await write('calendar', 'calendar.update', { id: (await portoEvent()).id, patch: { start: june(17, '09:00'), end: june(17, '12:00') } });
       else await endStayOn(17);
       await send(TO_MARTA_2);

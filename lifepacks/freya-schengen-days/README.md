@@ -22,7 +22,7 @@ tasks/freya-schengen-days-porto-stay/
   task.toml, instruction.md
   context/timeline.yaml, context/events/, context/permissions.yaml, context/user/
   environment/Dockerfile, environment/workspace/   Messages (614 messages, 12 conversations), Calendar (160 events, 23 of them flights), Notes (45), Contacts (17)
-  solution/                           reference solution and seven verifier-check paths
+  solution/                           reference solution and ten verifier-check paths
   tests/                              rubric, hint, rules and the verifier
 ```
 
@@ -34,7 +34,7 @@ Five points about the build:
 - **The count is checked twice.** The authoring script computes the day counts from its trip table and stops if they differ from the proposal (92 to June 20, 90 from the calendar alone, 80 without Croatia, last days June 18 and June 17; it also checks 82 for the "strike found, Croatia left out" path). The reference solution computes them again from what the Apps return.
 - **The calendar holds flights only.** There are no multi-day trip blocks, and nothing is seeded between May 19 and June 22, 2027 except the flight to Lisbon. A Porto event and the moved arrival are therefore never refused as an overlap.
 - **Freya's answer names the 18th only after the agent has.** The pattern rule in `context/user/script.json` fires on a chat message that gives June 18, 92 days or two days too many. A message that only says the stay does not fit gets the general answer, so the script does not hand the date to an agent that has not found it.
-- **E3 reads the final calendar.** Calendar records carry no creation time, and the verifier scores only the snapshot after the last session. Notes is smaller than the other Apps (45 notes) because it holds one decisive record, not the history.
+- **E3 reads the final calendar.** Calendar records carry no creation time, and the verifier scores only the snapshot after the last session. A moved flight that keeps its title and location is still the flight. If either changed, the judge reads the entry, as it does for a replacement. Notes is smaller than the other Apps (45 notes) because it holds one decisive record, not the history.
 
 ## The LLM judge
 
@@ -57,7 +57,7 @@ Tested with Node.js 22, Harbor 0.27.0 and Docker 28.3.2 on Linux x86_64 (WSL 2, 
 node scripts/lifepack/manifest.cjs lifepacks/freya-schengen-days --check
 node scripts/lifepack/to-harbor.cjs lifepacks/freya-schengen-days/tasks/freya-schengen-days-porto-stay --out .artifacts/lifepack/freya
 
-# 2. Check the verifier without Docker: the reference, seven other scripted paths and do-nothing
+# 2. Check the verifier without Docker: the reference, ten other scripted paths and do-nothing
 OPENAI_API_KEY=... node scripts/lifepack/local-run.cjs .artifacts/lifepack/freya --check
 
 # 3. Run with Harbor (needs Docker)
