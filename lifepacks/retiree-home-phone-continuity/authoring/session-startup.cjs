@@ -20,6 +20,19 @@ function roster(steps){
  }
  return [...names].sort();
 }
+const {isDeepStrictEqual}=require('node:util');
+const {times}=require('../tasks/retiree-home-phone-continuity/environment/task-apps/homelink/domain.cjs');
+function checkSnapshot(snapshot,verifier,history){
+ const i=Object.keys(history).length,id='s'+(i+1);
+ // Compare privately. Assertion diffs must not print the underlying personal records.
+ assert(isDeepStrictEqual(snapshot,verifier),'Artifact and verifier state differ');
+ const {checkpoints,...current}=snapshot;
+ assert.equal(current.session.id,id);
+ assert.equal(current.session.at,times[i]);
+ assert.equal(current.task_id,slug);
+ assert(isDeepStrictEqual(checkpoints,{...history,[id]:current}),'Incomplete or changed checkpoint history');
+ history[id]=current;
+}
 function inspect(job,adapter,requests=null){
  const fixture=requests!==null;
  const dirs=fs.readdirSync(job).filter(d=>fs.existsSync(path.join(job,d,'result.json')));
@@ -49,7 +62,7 @@ function inspect(job,adapter,requests=null){
  assert.deepEqual(trial.agent_info,{name:'codex',version:'0.179.0',model_info:{name:model,provider:'openai'}});
  assert.equal(trial.step_results.length,count);
  if(fixture)assert.equal(requests.length,count);
- const ids=new Set();
+ const ids=new Set(),history={};
  const sessions=trial.step_results.map((s,i)=>{
   const id='s'+(i+1);
   assert.equal(s.step_name,id);
@@ -80,9 +93,7 @@ function inspect(job,adapter,requests=null){
    assert.deepEqual(apps,required,'Initial tool roster needs review');
   }
   const snapshot=json(path.join(base,'artifacts/pale-state.json'));
-  assert.equal(snapshot.session.id,id);
-  assert.equal(snapshot.task_id,slug);
-  assert.deepEqual(Object.keys(snapshot.checkpoints).sort(),Array.from({length:i+1},(_,k)=>'s'+(k+1)));
+  checkSnapshot(snapshot,json(path.join(base,'verifier/state.json')),history);
   return {id,advertised:apps,trace_sha256:sha(bytes)};
  });
  return {trial:trial.trial_name,adapter,sessions};
@@ -134,7 +145,7 @@ function verify(report){
   });
  }
 }
-module.exports={roster,verify,inspect};
+module.exports={roster,verify,inspect,checkSnapshot};
 if(require.main===module){
  const [mode,a,b,c]=process.argv.slice(2);
  if(mode==='--export')console.log(JSON.stringify(compare(a,b,c||b),null,2));

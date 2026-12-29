@@ -13,6 +13,19 @@ original commands, prompts and permissions. All seven were advertised at
 the first request in each of four sessions. In a separate direct check,
 all 28 reads returned OK. Each session listed 55 tools in total.
 
+CloudLab replayed the original stock and ReadyCodex directories. In all
+eight sessions the verifier state matched the saved artifact, the clock
+matched HomeLink's schedule and the current checkpoint matched the active
+state. Each later session preserved every earlier checkpoint. The export
+remained byte-for-byte identical because it omits personal records.
+The compact summary alone cannot establish continuity. Use the original
+directories with `--export` to check it again.
+
+Run `node --test authoring/session-startup.test.cjs` from the package
+directory to check mismatched verifier state, shifted clocks, rewritten
+notes, missing history and unexpected future checkpoints with synthetic
+records.
+
 The independent read probe used a fresh copy of the image, no networking,
 the Agent account and the normal session entry point. It initialized each
 server, listed tools and made one read per service in each session. The

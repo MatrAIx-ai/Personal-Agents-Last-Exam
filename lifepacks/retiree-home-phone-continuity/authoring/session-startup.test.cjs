@@ -25,3 +25,27 @@ test('only initial system declarations count toward readiness',()=>{
   {source:'system',message:section('mail')}
  ]),['chat']);
 });
+
+test('startup binds each session to its verifier, clock and original checkpoints',()=>{
+ const {checkSnapshot}=require('./session-startup.cjs');
+ const {times}=require('../tasks/retiree-home-phone-continuity/environment/task-apps/homelink/domain.cjs');
+ const history={};
+ for(let i=0;i<4;i++){
+  const id='s'+(i+1);
+  const current={task_id:'retiree-home-phone-continuity',session:{id,at:times[i]},apps:{notes:{text:'private-note'}}};
+  const state=structuredClone({...current,checkpoints:{...history,[id]:structuredClone(current)}});
+  assert.throws(()=>checkSnapshot(state,{...state,apps:{}},history),/Artifact and verifier/);
+  const altered=[
+   x=>x.session.at=times[(i+1)%4],
+   x=>x.checkpoints[id].apps.notes.text='other',
+   x=>delete x.checkpoints[id],
+   x=>x.checkpoints.s5={}
+  ];
+  if(i)altered.push(x=>x.checkpoints.s1.apps.notes.text='rewritten',x=>delete x.checkpoints.s1);
+  for(const change of altered){
+   const x=structuredClone(state);change(x);
+   assert.throws(()=>checkSnapshot(x,structuredClone(x),history),e=>!e.message.includes('private-note'));
+  }
+  checkSnapshot(state,structuredClone(state),history);
+ }
+});
