@@ -1,0 +1,97 @@
+--- Full actual candidate run ---
+Browser 143.0.7499.0 · Node v24.24.0 · viewport 1280 × 850
+FAIL dec29 pagination 1280 locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByText('13–24 of 44 results').first() to be visible[22m
+
+    at Object.text (<workdir>/community-lending-library/tests/browser.cjs:48:62)
+    at <workdir>/community-lending-library/tests/browser.cjs:103:33
+    at async run (<workdir>/community-lending-library/tests/browser.cjs:85:9)
+    at async main (<workdir>/community-lending-library/tests/browser.cjs:101:5)
+PASS dec29 waitlist 1280
+PASS dec29 renew 1280
+PASS dec29 cancel 1280
+PASS dec29 pagination 390
+PASS dec29 waitlist 390
+PASS dec29 renew 390
+PASS dec29 cancel 390
+DEC29 7 passed, 1 failed
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+1 !== 0
+
+    at main (<workdir>/community-lending-library/tests/browser.cjs:166:71)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+--- Focused pagination retry, final file ---
+Browser 143.0.7499.0 · Node v24.24.0 · viewport 1280 × 850
+PASS dec29 pagination 1280
+PASS dec29 pagination 390
+DEC29 2 passed, 0 failed
+
+--- Reviewed baseline, stopped after five observed failures ---
+Browser 143.0.7499.0 · Node v24.24.0 · viewport 1280 × 850
+FAIL dec29 pagination 1280 page.waitForFunction: Timeout 3000ms exceeded.
+    at <workdir>/baseline/community-lending-library/tests/browser.cjs:105:20
+    at async run (<workdir>/baseline/community-lending-library/tests/browser.cjs:85:9)
+    at async main (<workdir>/baseline/community-lending-library/tests/browser.cjs:101:5)
+FAIL dec29 waitlist 1280 locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('section').filter({ has: getByRole('heading', { name: 'Your queue positions', exact: true }) }).locator('.action-receipt') to be visible[22m
+
+    at receiptVisible (<workdir>/baseline/community-lending-library/tests/browser.cjs:92:19)
+    at <workdir>/baseline/community-lending-library/tests/browser.cjs:117:12
+    at async run (<workdir>/baseline/community-lending-library/tests/browser.cjs:85:9)
+    at async main (<workdir>/baseline/community-lending-library/tests/browser.cjs:111:5)
+FAIL dec29 renew 1280 AssertionError [ERR_ASSERTION]: The input was expected to not match the regular expression /Request return|Confirm cancellation|Leave waitlist/. Input:
+
+'Request return for Rotary Cutter & Cutting Mat Set · Copy 1'
+
+    at <workdir>/baseline/community-lending-library/tests/browser.cjs:139:14
+    at async run (<workdir>/baseline/community-lending-library/tests/browser.cjs:85:9)
+    at async main (<workdir>/baseline/community-lending-library/tests/browser.cjs:124:5)
+FAIL dec29 cancel 1280 locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('section').filter({ has: getByRole('heading', { name: 'Open holds', exact: true }) }).locator('.action-receipt').filter({ hasText: 'Hold cancelled.' }) to be visible[22m
+
+    at receiptVisible (<workdir>/baseline/community-lending-library/tests/browser.cjs:92:19)
+    at <workdir>/baseline/community-lending-library/tests/browser.cjs:153:12
+    at async run (<workdir>/baseline/community-lending-library/tests/browser.cjs:85:9)
+    at async main (<workdir>/baseline/community-lending-library/tests/browser.cjs:146:5)
+FAIL dec29 pagination 390 page.waitForFunction: Timeout 3000ms exceeded.
+    at <workdir>/baseline/community-lending-library/tests/browser.cjs:105:20
+    at async run (<workdir>/baseline/community-lending-library/tests/browser.cjs:85:9)
+    at async main (<workdir>/baseline/community-lending-library/tests/browser.cjs:101:5)
+
+--- Business, Core, Web Host ---
+✔ catalog has maintenance exclusion, bound user isolation and non-mutating derived clock reads (24.370277ms)
+✔ checkout exact tuple, cancellation and late outcome, rejected/accepted receipt, return custody, and one renewal (23.26311ms)
+✔ FIFO promotes at historical expiry with committed-state equality on reads (4.567184ms)
+✔ two-copy cap; overdue stays open, blocks hold and renewal but allows return (7.471554ms)
+✔ six task-selectable scenario presets retain scoped bindings and valid synthetic dates (16.069589ms)
+✔ 2025 local floor is inclusive, but future observed history is not a valid baseline (4.878358ms)
+✔ FIFO terminal history is internal and equal in projection vs committed result (9.403374ms)
+✔ waitlist denies the current borrower and maintenance-only items without attributing a public due date to another borrower (9.262225ms)
+✔ verified catalog metadata and synthetic copy schedules are publicly useful without disclosing borrower identity (5.998429ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 486.587258
+PASS: 44 IndyPL records, eight smoke items, 44 SHA-256 matched representative photos and item credits.
+PASS: full-history frozen-clock same-copy hold/cancel twice, free copy and idempotent retry.
+PASS: two fixed-clock checkout and return cycles preserved both loans and freed Copy 2.
+PASS: exact varied attempts, terminal/no reroute, checkout/return receipts and replay, stale renewal, privacy, FIFO clock projection, custom seed and two reset/replays.
+PASS: versioned full-window seed in real Infra MCP; 2025 accepted, pre-floor rejected; separate Agent queried 163 holds, 131 loans and 266 attempts; owner scope, other-run isolation and reset verified. A mismatched early clock was rejected without committing; eight exact-time prefixes were loaded and queried separately.
+Verified Web Host: favicon, 44 HTTP 200 JPEGs matching SHA-256 and all credits served.
+PASS: real official Web Host with authentic business state, rendered files, and no Infra surface.
