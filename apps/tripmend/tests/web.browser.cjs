@@ -10,6 +10,8 @@
 //     submission from a double click, typed values kept, place and focus kept, a lost
 //     answer named, plain messages, outcome colours, region names, page widths and
 //     photographs that load;
+//   - check the two points of the re-review of 29 December 2026: a field nobody typed in
+//     shows what is stored, and a time that ends a sentence has one full stop;
 //   - fail on any console error.
 // Run from the public checkout after `npm ci` and `npx playwright install chromium`:
 //   npm run test:web                  in apps/tripmend
@@ -230,6 +232,12 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       await main().getByRole('button', {name:'Buy now'}).click();
       const dialog = page.getByRole('dialog');
       assert.match(await dialog.textContent(), /Buying again creates a second policy/);
+      // Re-review point 2: the "p.m." of the time is the sentence's only full stop.
+      const once = /bought on \d\d\/\d\d\/\d{4} at \d{1,2}:\d\d [ap]\.m\. Buying again creates a second policy/;
+      for (const text of [await main().locator('.summary-card').textContent(), await dialog.textContent()]) {
+        assert.match(text, once);
+        assert.doesNotMatch(text, /\.\./);
+      }
       await dialog.getByRole('button', {name:'Go back'}).click();
       assert.equal((await read('tripmend.policies.list')).policies.length, policiesBefore.length + 1);
       // The reviewer's steps: 1280 by 900 pixels, scrolled by 164, and two clicks 300 ms apart on Premier's "Buy now".
@@ -331,6 +339,68 @@ test('web: the ten pages, their workflows and their failures in Chromium', {skip
       assert.equal(await dates.locator('input[name=departure]').inputValue(), '2027-01-17', 'the reload keeps the date typed');
       assert.match(await dates.locator('[role=status]').textContent(), /What you typed is still here/);
       await step('Click "Reload this page".', 'The page shows the cost added over MCP, and the typed departure stays in the form.', '4 cost layers, departure 2027-01-17 kept');
+    });
+
+    await t.test('re-review 1: a field nobody typed in shows what is stored after a reload, after Back and on an older page', async () => {
+      const lines = async () => (await read('tripmend.claim.get', {id:'cl-7'})).claim.lines;
+      // An agent changes the amount of one expense on claim CL-7 over MCP.
+      async function agentSets(lineId, cents, n) {
+        const patch = (await lines()).map(({id, category, traveler_id, amount_cents, date, document_id}) =>
+          ({id, category, traveler_id, amount_cents:id === lineId ? cents : amount_cents, date, document_id}));
+        const r = await agent.call('tripmend.claim.update', {id:'cl-7', patch:{lines:patch}, expected_version:await version(), request_id:'mcp-lines-' + n});
+        assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300));
+      }
+      const stored = async () => (await lines()).map(l => l.amount_cents);
+      const shown = () => main().locator('.lines-editor tbody tr').evaluateAll(rows => rows.map(r => r.querySelector('[aria-label=Amount]').value));
+      const claimsLink = page.locator('[data-nav=claims]');
+      // a) A refused save, then "Reload this page": the agent's $63.00 shows, and saving again keeps it.
+      await open('/claims/cl-7/edit');
+      assert.deepEqual(await shown(), ['53.00', '76.00', '43.00']);
+      await agentSets('ln-18', 6300, 1);
+      await main().getByRole('button', {name:'Save expenses'}).click();
+      await expectAlert('stale_version', /nothing was saved/);
+      await click(main().getByRole('button', {name:'Reload this page'}));
+      assert.deepEqual(await shown(), ['63.00', '76.00', '43.00'], 'the reload shows the stored amount');
+      await click(main().getByRole('button', {name:'Save expenses'}));
+      assert.deepEqual(await stored(), [6300, 7600, 4300], 'saving again keeps the agent\'s amount');
+      // b) Claims, an agent's change, then Back: the agent's $73.00 shows, and "Continue to review" does not write $63.00 over it.
+      await click(claimsLink);
+      await agentSets('ln-18', 7300, 2);
+      await back();
+      assert.deepEqual(await shown(), ['73.00', '76.00', '43.00'], 'Back shows the stored amount');
+      await click(main().getByRole('button', {name:'Continue to review'}));
+      assert.deepEqual(await stored(), [7300, 7600, 4300], 'continuing writes nothing older');
+      // A field the user changed is kept on its own row after a row is removed, while the others show what is stored.
+      await open('/claims/cl-7/edit');
+      const rows = main().locator('.lines-editor tbody tr');
+      await rows.first().getByRole('button', {name:'Remove this expense'}).click();
+      await rows.first().getByLabel('Amount').fill('80');
+      await agentSets('ln-20', 4500, 3);
+      await click(claimsLink);
+      await back();
+      assert.deepEqual(await shown(), ['80', '45.00'], 'the typed amount stays with its expense, and the other shows the stored amount');
+      // c) Without an agent: POL-14 open twice in the history, new dates saved on the later page, then Back twice.
+      await open('/policies/pol-14');
+      const dates = main().locator('form[aria-label="Change trip dates"]'), cost = main().locator('form[aria-label="Add a trip cost"]');
+      await cost.locator('input[name=amount]').fill('250');
+      await click(claimsLink);
+      await open('/policies/pol-14');
+      await dates.locator('input[name=departure]').fill('2027-01-20');
+      await dates.locator('input[name=return]').fill('2027-01-24');
+      await click(dates.getByRole('button', {name:'Save new dates'}));
+      await back();
+      await back();
+      assert.match(await main().textContent(), /01\/20\/2027 to 01\/24\/2027/);
+      assert.deepEqual([await dates.locator('input[name=departure]').inputValue(), await dates.locator('input[name=return]').inputValue()], ['2027-01-20', '2027-01-24'],
+        'the earlier page\'s form shows the new dates');
+      assert.equal(await cost.locator('input[name=amount]').inputValue(), '250', 'the cost typed on the earlier page is kept');
+      // The later sequences show POL-14 and CL-7, so both go back to the seed's values.
+      await agentSets('ln-18', 5300, 4);
+      await agentSets('ln-20', 4300, 5);
+      const r = await agent.call('tripmend.policy.update', {id:'pol-14', kind:'dates', departure_date:'2027-01-09', return_date:'2027-01-13',
+        expected_version:await version(), request_id:'mcp-dates-back'});
+      assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300));
+      assert.deepEqual(await stored(), [5300, 7600, 4300]);
     });
 
     await t.test('error: a purchase whose confirmed premium is out of date buys nothing', async () => {

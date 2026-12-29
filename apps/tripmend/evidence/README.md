@@ -6,8 +6,8 @@ This index maps each workflow of the approved plan to its tests, reports, data a
 
 | Evidence | Where | Status |
 | :--- | :--- | :--- |
-| Ordered start, action and result screenshots for workflows 1 to 5 and the five error cases, each step with its expected and observed result and, for writes, the state read back over MCP | [gui/sequences.json](gui/sequences.json) and the pictures in [gui/](gui/) | Passed: 48 screenshots in ten sequences, written again by `npm run evidence:gui` on 28 December 2026 after the review changes. |
-| Browser tests in Chromium: the sequences, every route directly, after a reload and through back and forward, every link followed, each write read back through a separate MCP connection, Infra events applied before a reload, Infra operations refused from the page, the checks of the implementation review, no console errors | `tests/web.browser.cjs`, run with `npm run test:web` | 22 of 22 checks passed on 28 December 2026. |
+| Ordered start, action and result screenshots for workflows 1 to 5 and the five error cases, each step with its expected and observed result and, for writes, the state read back over MCP | [gui/sequences.json](gui/sequences.json) and the pictures in [gui/](gui/) | Passed: 48 screenshots in ten sequences. `npm run evidence:gui` ran again on 29 December 2026 after the re-review changes, and neither the screenshots nor `gui/sequences.json` changed visibly, so the files of 28 December are kept. |
+| Browser tests in Chromium: the sequences, every route directly, after a reload and through back and forward, every link followed, each write read back through a separate MCP connection, Infra events applied before a reload, Infra operations refused from the page, the checks of the implementation review and of the re-review, no console errors | `tests/web.browser.cjs`, run with `npm run test:web` | 23 of 23 checks passed on 29 December 2026. |
 | Reference screenshots of Allianz's pages and the layout comparison of the nine scored pairs | [layout/README.md](layout/README.md), with the side-by-side [report](layout/report/index.html) | Passed: nine of nine pairs scored, average 0.82 against a pass mark of 0.50; six not applicable |
 
 The sequences and the browser tests run on a new run of the okonjo evaluation account at its clock, 31 December 2026 at 18:00 in `America/Chicago`, seen as Chidi Okonjo, at a 1440 by 900 viewport. Insurer and carrier actions and the passing of time come from Infra on a separate connection; the pages never get one.
@@ -51,6 +51,15 @@ The implementation review of commit `1d8a2097` asked for 19 changes. Each is lis
 | 18. "MOST POPULAR" could hardly be read | On a photograph, the tagline sits on a solid navy label in white | The plan page's tagline has the label |
 | 19. A 400-character word ran off the page | Paragraphs, facts, lists and table cells wrap long words | An appeal with a 400-character word leaves the claim page without sideways scrolling |
 
+## Re-review of 29 December 2026
+
+The re-review of commit `83f1df2b` found two points, both in changes made for the review above: the first came with points 2 and 3, the second with point 4. The checks are in `tests/web.browser.cjs`, and the test puts CL-7 and POL-14 back as the seed has them, so the later sequences show the same records.
+
+| Point | Change | Check |
+| :--- | :--- | :--- |
+| 1. A form that nobody typed in showed old values and saved them over newer data | A page keeps only the fields that the user changed from what it showed. Every other field shows what Tripmend stores when the page is drawn again. Expense rows are matched by their ID | The reviewer's three cases on CL-7 and POL-14: after a refused save and "Reload this page", after Claims and Back with an agent's change, and on an earlier page after new dates were saved on a later one. In each, the stored value shows and nothing older is saved. A typed amount stays with its own expense after a row is removed, and a trip cost typed on the earlier page is kept |
+| 2. "6:00 p.m.." had two full stops | The two sentences about a policy already bought no longer add a full stop after the time | The notice on Traveler information and the question before a second purchase read "p.m. Buying again" |
+
 ## Evidence files
 
 | Evidence | File | Produced by |
@@ -66,7 +75,7 @@ The verifier's report is not stored in this folder, because it records a hash of
 
 ## Verification record
 
-Recorded on 28 December 2026, at the build commits that follow the approved commit `0c419dc2`, with Node 24.11.1, public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0, Files 1.0.0, Messages 1.0.0, Playwright 1.56.1 and Chromium. Node 18 was not available on the author's machine; the code avoids features newer than Node 18, and GitHub CI runs Node 18 and Node 22.
+Recorded on 29 December 2026, except the Allianz reference pages of the last row, which were measured on 28 December 2026. The record is at the build commits that follow the approved commit `0c419dc2`, with Node 24.11.1, public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0, Files 1.0.0, Messages 1.0.0, Playwright 1.56.1 and Chromium. Node 18 was not available on the author's machine; the code avoids features newer than Node 18, and GitHub CI runs Node 18 and Node 22.
 
 | Command | Result |
 | :--- | :--- |
@@ -75,13 +84,13 @@ Recorded on 28 December 2026, at the build commits that follow the approved comm
 | `npm run test:mail` | 2 of 2 tests passed |
 | `npm run test:documents` | 1 of 1 test passed |
 | `npm run test:evaluation` | 1 of 1 test passed, 12 seeds loaded |
-| `npm run test:web` | 16 of 16 checks passed |
+| `npm run test:web` | 23 of 23 checks passed |
 | `npm run example` | the request for information reached `cl-2` by its trip, type and incident date; exit code 0 |
 | `npm run gui` | the Host started on the okonjo account and printed its access link; stopped by hand |
 | `npm run contracts` and `npm run contracts:check` | no change, exit code 0 |
 | `npm run dataset` and `npm run dataset:check` | 177 files written and checked, no change, exit code 0 |
 | `npm run evidence` | 4 of 4 tests passed; reports rewritten |
-| `npm run evidence:gui` | 16 of 16 checks passed |
+| `npm run evidence:gui` | 23 of 23 checks passed; the screenshots and `gui/sequences.json` show no visible change |
 | `npm run contracts:check`, from the repository root | passed, exit code 0 |
 | `npm run app:verify -- --app apps/tripmend --output .artifacts/tripmend-verify.json`, from the repository root | 45 of 45 checks passed; the `business` and `event-example` stages passed; exit code 0. In the verifier's copy, 86 business tests pass and one is skipped, because Mail is not beside the copy for the byte comparison of its wire schema |
 | `node apps/tripmend/dev/layout.cjs candidate`, `reference` and `compare`, from the repository root | 9 of 9 Tripmend pages and 9 of 9 Allianz pages measured, 2 of them live; 9 of 9 pairs scored, average 0.82; pass |

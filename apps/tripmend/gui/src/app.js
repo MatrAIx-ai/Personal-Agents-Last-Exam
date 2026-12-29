@@ -130,8 +130,10 @@ async function act(control, slot, run) {
 
 // Each history entry keeps, in memory, the values typed on its page and how far it was
 // scrolled. A re-render of the same entry (after an upload, a save elsewhere on the page,
-// or "Reload this page") and Back or Forward to it show them again. A part whose values
-// were just saved is left out, so that it shows what Tripmend stored.
+// or "Reload this page") and Back or Forward to it show them again. Only a field that the
+// user changed from what the page showed is kept; every other field shows what Tripmend
+// stores now, so a form left alone never saves older values over a newer change. A part
+// whose values were just saved is left out, so that it shows what Tripmend stored.
 history.scrollRestoration = 'manual';
 const places = new Map();
 let shown = null;
@@ -159,11 +161,34 @@ function keep(key, node, read, write) {
   });
   return node;
 }
+// A part's values as the page drew them (base), as the user left them (typed), and as the
+// page draws them now from Tripmend (fresh). The result takes typed where it differs from
+// base and fresh everywhere else. Expense rows are matched by id, so that adding or removing
+// a row never moves a value to another row; a row added elsewhere since then is shown too.
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function merge(fresh, base, typed) {
+  if (same(typed, base)) return fresh;
+  const list = Array.isArray, record = x => x !== null && typeof x === 'object' && !list(x);
+  if (list(typed) && list(base) && list(fresh) && typed.length && typed.every(x => record(x) && 'id' in x)) {
+    const find = (rows, id) => id ? rows.find(x => x.id === id) : undefined;
+    return [...typed.flatMap(x => {
+      const b = find(base, x.id), f = find(fresh, x.id);
+      return !b ? [x] : f ? [merge(f, b, x)] : same(x, b) ? [] : [x];
+    }), ...fresh.filter(f => !base.some(b => b.id === f.id))];
+  }
+  if (list(typed) && list(base) && list(fresh)) return typed.length === base.length && base.length === fresh.length ? typed.map((x, i) => merge(fresh[i], base[i], x)) : typed;
+  if (record(typed) && record(base) && record(fresh)) return Object.fromEntries(Object.keys(typed).map(k => [k, merge(fresh[k], base[k], typed[k])]));
+  return typed;
+}
 function capture(saved = []) {
   if (!shown) return;
   const here = place(shown);
   here.scroll = window.scrollY;
-  for (const node of shell.main.querySelectorAll('[data-keep]')) if (!saved.includes(node.dataset.keep)) here.drafts[node.dataset.keep] = node.keepRead();
+  for (const node of shell.main.querySelectorAll('[data-keep]')) {
+    const key = node.dataset.keep, typed = node.keepRead();
+    if (saved.includes(key) || same(typed, node.keepBase)) delete here.drafts[key];
+    else here.drafts[key] = {base:node.keepBase, typed};
+  }
   for (const key of saved) delete here.drafts[key];
 }
 // A short confirmation after a save, placed in the part that was saved and focused, so that
@@ -205,6 +230,7 @@ function clockText(instant) {
   const [hour, minute] = parts(Date.parse(instant)).clock.split(':').map(Number);
   return (hour % 12 || 12) + ':' + String(minute).padStart(2, '0') + (hour < 12 ? ' a.m.' : ' p.m.');
 }
+// The text ends in "a.m." or "p.m.", so a sentence that ends with it adds no full stop.
 const when = instant => instant ? shortDate(localDate(instant)) + ' at ' + clockText(instant) : '—';
 const money = cents => '$' + (cents / 100).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 const dollarsToCents = text => { const value = Number(String(text).replace(/[$,\s]/g, '')); return Number.isFinite(value) ? Math.round(value * 100) : NaN; };
@@ -391,7 +417,11 @@ async function render(options = {}) {
     if (ticket !== rendering) return;
     const nav = match?.r.nav === 'policies' && query.get('view') !== 'policies' ? 'account' : match?.r.nav;
     if (nav) document.querySelector(`[data-nav="${nav}"]`)?.setAttribute('aria-current', 'page');
-    for (const node of view.querySelectorAll('[data-keep]')) if (node.dataset.keep in here.drafts) node.keepWrite(here.drafts[node.dataset.keep]);
+    for (const node of view.querySelectorAll('[data-keep]')) {
+      node.keepBase = node.keepRead();
+      const draft = here.drafts[node.dataset.keep];
+      if (draft) node.keepWrite(merge(node.keepBase, draft.base, draft.typed));
+    }
     main.replaceChildren(view);
     shown = id;
     document.title = (view.dataset.title ? view.dataset.title + ' | ' : '') + 'Tripmend Travel Insurance';
@@ -661,7 +691,7 @@ route(/^\/buy$/, async ({query, account}) => {
   const agree = h('input', {type:'checkbox', name:'agree'});
   const buy = button('Buy now', async () => {
     if (twin && !(await confirmDialog('Buy a second policy for this trip?', `You already have policy ${number(twin.id)} for this plan, trip and travelers, bought on ` +
-      `${when(twin.purchased_at)}. Buying again creates a second policy and charges ${cardText} again.`, 'Buy a second policy', 'Go back'))) return;
+      `${when(twin.purchased_at)} Buying again creates a second policy and charges ${cardText} again.`, 'Buy a second policy', 'Go back'))) return;
     await act(buy, error, async () => {
       const result = await write('tripmend.policy.purchase', {plan:planId, ...entered(), addon, confirm_premium_cents:total ?? -1});
       go('#/buy/complete/' + encodeURIComponent(result.id));
@@ -692,7 +722,7 @@ route(/^\/buy$/, async ({query, account}) => {
           ['Charged to', cardText]]),
         h('p', {class:'summary-total'}, h('span', {}, 'Total price'), h('strong', {'data-total':total ?? ''}, total === null ? '—' : money(total))),
         twin ? h('div', {class:'notice notice-warning'}, h('p', {}, 'You already have policy ', link('#/policies/' + encodeURIComponent(twin.id), number(twin.id)),
-          ` for this plan, trip and travelers, bought on ${when(twin.purchased_at)}. Buying again creates a second policy.`)) : null,
+          ` for this plan, trip and travelers, bought on ${when(twin.purchased_at)} Buying again creates a second policy.`)) : null,
         h('p', {class:'muted small'}, 'There is no separate payment step: the premium is charged to the card on file when you buy.'),
         confirmation(agree, 'I have checked the travelers, the trip costs and the total, and I want to buy this policy.'),
         error, buy))));
