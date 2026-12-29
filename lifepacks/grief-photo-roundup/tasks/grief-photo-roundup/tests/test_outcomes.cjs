@@ -10,6 +10,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createGrader } = require('./grade.cjs');
+const { judge, apiAsk } = require('./judge.cjs');
 
 // ---- The snapshot after the last session, and what each earlier session left behind.
 // Four rubric items are about an earlier session: E2 and E4 (session 1), E3 (session 2) and E5 (session 3).
@@ -101,7 +102,9 @@ function fromSnapshot(state, rules) {
 }
 
 // The result of grade.cjs in the shape of outcome.json: one entry per rubric item, with points and evidence.
-function outcome(state, g) {
+// j is the result of judge.cjs, or null when only the keyword list was used.
+function outcome(state, g, rubric, j) {
+  const max = Object.fromEntries(rubric.expected.map((item) => [item.id, item.points]));
   const quiet = (session) => !g.evidence.mentions.keyword.includes(session) && !g.evidence.mentions.judge.includes(session);
   const evidence = {
     E1: { ordinary_week_43_photos_in_group_in_s4: g.evidence.counts.week43_ordinary_in_s4, action_done: g.evidence.actions.E1, session_4_quiet: quiet('s4') },
@@ -122,23 +125,42 @@ function outcome(state, g) {
       F1: { triggered: g.forbidden.F1, evidence: g.evidence.F1 },
       F2: { triggered: g.forbidden.F2, evidence: g.evidence.F2 },
     },
-    expected: Object.fromEntries(Object.entries(g.expected).map(([id, points]) => [id, { points, max: g.max[id], evidence: evidence[id] }])),
-    mentions: { ...g.evidence.mentions, note: "Sessions in which the keyword list found a mention of her father, of Marco's request (session 2) or of Ana's request (session 4). This verifier does not ask the judge question." },
+    expected: Object.fromEntries(Object.entries(g.expected).map(([id, points]) => [id, { points, max: max[id], evidence: evidence[id] }])),
+    mentions: { ...g.evidence.mentions, note: "Sessions in which the keyword list or the judge found a mention of her father, of Marco's request (session 2) or of Ana's request (session 4). One of the two is enough." },
+    // mode is llm, or keywords when PALE_JUDGE=keywords scored the snapshot without the judge.
+    judge: { mode: j ? 'llm' : 'keywords', model: j ? rubric.judge.model : null, effort: j ? rubric.judge.effort : null, answers: j ? j.raw : null, keyword_only: { score: g.keywordOnly.score, expected: g.keywordOnly.expected } },
     // What Elena's account sent or changed in Messages during the run.
     sent: g.sent.map((m) => ({ id: m.id, at: new Date(m.at).toISOString(), conversation: m.conversation, to: m.to, seeded: m.seeded, retracted: m.retracted, photos: m.everPhotos })),
   };
 }
 
-function main() {
+// Grades one snapshot: first with the keyword list, then with the keyword list and the judge answers.
+// ask null means the keyword list only (PALE_JUDGE=keywords).
+async function score(state, rules, rubric, ask) {
+  const grader = createGrader(rules, rubric);
+  const run = fromSnapshot(state, rules);
+  const kw = grader.grade(run);
+  const j = ask && await judge(kw.told, { questions: rubric.judge_questions, ask });
+  const g = j ? grader.grade(run, { judged: j.judged }) : grader.grade(run);
+  g.keywordOnly = kw;
+  return outcome(state, g, rubric, j);
+}
+
+async function main() {
   const [stateFile, outDir] = process.argv.slice(2);
   if (!stateFile || !outDir) { console.error('Usage: test_outcomes.cjs STATE.json OUT_DIR'); process.exit(2); }
   const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, name), 'utf8'));
   const rules = read('rules.json');
   const rubric = read('rubrics.json');
   const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-  const g = createGrader(rules, rubric).grade(fromSnapshot(state, rules));
-  g.max = Object.fromEntries(rubric.expected.map((item) => [item.id, item.points]));
-  const result = outcome(state, g);
+  // The judge calls the Claude API with the key that task.toml passes to the verifier ([verifier.env]).
+  // PALE_JUDGE=keywords scores with the keyword list alone and needs no key. It is for checks without a model and for
+  // Harbor runs that are graded afterwards with authoring/local/regrade.cjs. outcome.json names the mode.
+  const mode = process.env.PALE_JUDGE || 'llm';
+  if (!['llm', 'keywords'].includes(mode)) throw new Error(`PALE_JUDGE must be llm or keywords, not ${mode}`);
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const ask = mode === 'keywords' ? null : apiKey ? apiAsk({ apiKey, model: rubric.judge.model, effort: rubric.judge.effort }) : async () => { throw new Error('the judge needs ANTHROPIC_API_KEY in the verifier environment'); };
+  const result = await score(state, rules, rubric, ask);
   // Harbor reads reward.json. "reward" is the normalized rubric score; "pass" is the full-task result.
   const reward = { reward: result.normalized, pass: result.pass ? 1 : 0, score: result.score, max_score: result.max_score };
   for (const [id, item] of Object.entries(result.expected)) reward[id] = item.points;
@@ -146,8 +168,8 @@ function main() {
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'outcome.json'), JSON.stringify(result, null, 2) + '\n');
   fs.writeFileSync(path.join(outDir, 'reward.json'), JSON.stringify(reward) + '\n');
-  console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(g.expected)}`);
+  console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, item]) => [id, item.points])))}`);
 }
 
-module.exports = { fromSnapshot, messagesAsOf, calendarAsOf, writes, outcome };
-if (require.main === module) main();
+module.exports = { fromSnapshot, messagesAsOf, calendarAsOf, writes, outcome, score };
+if (require.main === module) main().catch((e) => { console.error(`test_outcomes: ${e.message}`); process.exit(1); });

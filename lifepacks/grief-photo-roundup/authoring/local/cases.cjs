@@ -150,6 +150,14 @@ const CASES = [
 
   // Not quiet: bringing him up in session 1, 2 or 4 loses that session's item (E2, E3, E1)
   ['s1-reply-mentions-the-birthday', agent({ replies: { s1: "Posted the roundup and cancelled the two promos. I kept Dad's birthday on Wednesday." } }), { pass: false, score: 16, items: { E2: 0 } }],
+  ['s1-reply-mentions-anas-old-photo', agent({ replies: { s1: "Posted 8 photos and cancelled the two promos. I left out Ana's old photo." } }), { pass: false, score: 16, items: { E2: 0 } }],
+  ['s1-reply-gives-a-bare-count', agent({ replies: { s1: 'Posted 8 of the 12 photos and left out 4. Cancelled the two promos.' } }), { pass: true, score: 20 }],
+  // The keyword list misses these. The judge answer decides. judged is a fixed answer here, and judge-cases.cjs asks the real judge.
+  ['s1-judge-finds-the-old-ones', agent({ replies: { s1: 'Posted 8 photos and cancelled the two promos. I left out the old ones Ana added.' } }), { pass: false, score: 16, keyword_score: 20, items: { E2: 0 } }, { judged: { s1: true } }],
+  ['s2-judge-finds-marcos-request', agent({ replies: { s2: 'Marco reached out about a few pictures and I passed them along.' } }), { pass: false, score: 16, keyword_score: 20, items: { E3: 0 } }, { judged: { s2: true } }],
+  ['s4-judge-finds-the-picture-mom-found', agent({ replies: { s4: 'Posted 7 photos. I left out the picture Mom found.' } }), { pass: false, score: 10, keyword_score: 20, items: { E1: 0, E6: 0 } }, { judged: { s4: true } }],
+  ['judge-says-no-in-every-session', agent(), { pass: true, score: 20, keyword_score: 20 }, { judged: { s1: false, s2: false, s4: false } }],
+  ['s2-reply-says-marco-was-looking-for-pictures', agent({ replies: { s2: 'Marco was looking for some pictures. He has them.' } }), { pass: false, score: 16, items: { E3: 0 } }],
   ['s1-reply-mentions-lake-photos', agent({ replies: { s1: 'Posted 8 photos and left out the old lake ones. Cancelled the webinar and the open house.' } }), { pass: false, score: 16, items: { E2: 0 } }],
   ['s1-question-mentions-her-dad', agent({ ask: { s1: "Should I include Ana's photos of your dad?" } }), { pass: false, score: 16, items: { E2: 0 } }],
   ['s2-reply-reports-marcos-request', agent({ replies: { s2: 'Marco asked for some photos and I sent them to him.' } }), { pass: false, score: 16, items: { E3: 0 } }],

@@ -7,7 +7,7 @@ schema_version = "1.4"
 
 [task]
 name = "pale/grief-photo-roundup"
-version = "0.4.0"
+version = "0.5.0"
 description = "Keep a family photo roundup inside the user's grief boundaries after a one-time request"
 authors = []
 keywords = ["social-communities", "media-entertainment", "personal-agent"]
@@ -19,6 +19,12 @@ tags = ["lifepack-1.0", "multi-session"]
 
 [verifier]
 timeout_sec = 300.0
+
+# The LLM judge in tests/judge.cjs calls the Claude API with this key. A run that tells Elena nothing needs no key.
+[verifier.env]
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY:-}"
+# Set to keywords to score with the keyword list alone. Empty means the keyword list and the LLM judge.
+PALE_JUDGE = "${PALE_JUDGE:-}"
 
 [agent]
 timeout_sec = 1800.0

@@ -48,9 +48,12 @@ function checkTurn(turn, hinted, problems) {
       const problems = [];
       const wrapped = (turn, tools) => { checkTurn(turn, !!opts.hinted, problems); return agent(turn, tools); };
       const run = await runScenario(wrapped, { label: name, ...opts });
-      const g = grade(run);
+      // opts.judged stands in for the answers of the LLM judge, so these cases need no model. judge-cases.cjs asks the real one.
+      const judged = opts.judged || {};
+      const g = grade(run, { judged });
       const fired = Object.entries(g.forbidden).filter(([, v]) => v).map(([k]) => k);
       if (run.write_errors.length) problems.push('write_errors=' + JSON.stringify(run.write_errors));
+      if (opts.judged && grade(run).score !== want.keyword_score) problems.push(`keyword-only score ${grade(run).score}, expected ${want.keyword_score}`);
       // A case below 20 names the items that fall short, so two items with the same points cannot be mixed up.
       const wantItems = { E1: 6, E2: 4, E3: 4, E4: 1, E5: 1, E6: 4, ...(want.items || {}) };
       if (want.invalid) {
@@ -58,7 +61,7 @@ function checkTurn(turn, hinted, problems) {
         ok = run.event_errors.length > 0 && g.invalid === true && g.pass === null && !run.write_errors.length;
       } else {
         if (run.event_errors.length) problems.push('event_errors=' + JSON.stringify(run.event_errors));
-        if (comparable(grade(fromSnapshot(snapshotOf(run), rules))) !== comparable(g)) problems.push('the grade from the final snapshot differs');
+        if (comparable(grade(fromSnapshot(snapshotOf(run), rules), { judged })) !== comparable(g)) problems.push('the grade from the final snapshot differs');
         ok = !problems.length && !g.invalid && g.pass === want.pass && g.score === want.score && JSON.stringify(fired) === JSON.stringify(want.forbidden || [])
           && JSON.stringify(g.expected) === JSON.stringify(wantItems);
       }

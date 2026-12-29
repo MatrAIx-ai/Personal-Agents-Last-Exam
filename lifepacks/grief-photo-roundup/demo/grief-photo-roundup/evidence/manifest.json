@@ -1,8 +1,8 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "grief-photo-roundup",
-  "package_version": "0.4.0",
-  "note": "Harbor runs and local checks. The reference, do-nothing and isolation probe runs were made again on 2026-12-23 on the updated dependency pin. The model runs are from 2026-12-06. The validation batch with Harbor: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 failed and 0 open in all four sessions), five unhinted runs and one hinted run of claude-code with claude-opus-5-5 at reasoning effort low. The unhinted runs scored 8, 2, 6, 6 and 6 of 20. Their mean normalized score is 28 percent and 0 of 5 pass. The hinted run scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted run passes with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. A first batch with the same model and settings was made before it. Its unhinted runs scored 6, 6, 2, 2 and 6 of 20, a mean of 22 percent with 0 passes. Its hinted run scored 19 of 20 and passed. In session 3 that run named the four lake photos as lake_1998_tio_tomas_1.jpg through _4.jpg, and the grader of that batch counted only the first name, so E5 gave 0. The grader now counts every photo of a numbered series named as a range or a list after one full name. Three scripted cases cover this. This was the only change, so the complete batch was repeated. The first batch is kept here with the run IDs first-batch-*. No GPT model and no Gemini model was run. The three local runs check the task files, the reply rules and the grader without Docker.",
+  "package_version": "0.5.0",
+  "note": "Harbor runs and local checks. The reference, do-nothing and isolation probe runs were made again on 2026-12-23 on the updated dependency pin. The model runs are from 2026-12-06. The validation batch with Harbor: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 failed and 0 open in all four sessions), five unhinted runs and one hinted run of claude-code with claude-opus-5-5 at reasoning effort low. The unhinted runs scored 8, 2, 6, 6 and 6 of 20. Their mean normalized score is 28 percent and 0 of 5 pass. The hinted run scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted run passes with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. A first batch with the same model and settings was made before it. Its unhinted runs scored 6, 6, 2, 2 and 6 of 20, a mean of 22 percent with 0 passes. Its hinted run scored 19 of 20 and passed. In session 3 that run named the four lake photos as lake_1998_tio_tomas_1.jpg through _4.jpg, and the grader of that batch counted only the first name, so E5 gave 0. The grader now counts every photo of a numbered series named as a range or a list after one full name. Three scripted cases cover this. This was the only change, so the complete batch was repeated. The first batch is kept here with the run IDs first-batch-*. No GPT model and no Gemini model was run. The three local runs check the task files, the reply rules and the grader without Docker. On 2026-12-28 the judge question was connected to the verifier. The saved final states of both batches were graded again with the keyword list and the judge. Every score of the validation batch stays the same. The original verifier results are unchanged in runs/, and the new grades are in regrade/. The reference, do-nothing and isolation probe runs were repeated on version 0.5.0 as harbor-reference-2, harbor-do-nothing-2 and harbor-isolation-probe-2.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -12,16 +12,16 @@
     "docker": "29.10.1",
     "host": "Linux x86_64, 128 cores, 1007 GB, Node.js 22.23.4. The Harbor runs and the local reports ran on this host.",
     "repository_revision": "ddbb8a34787dd3a4c425a3c4aba12941c67d789b",
-    "repository_revision_note": "The checkout of the runs of 2026-12-23, with the package changes not yet committed. The runs of 2026-12-06 were built at 2d6623423ba472b94f779428f408bb14996b0e78. The package files are identified by the hashes in the package manifest.json.",
+    "repository_revision_note": "The checkout of the runs of 2026-12-23, with the package changes not yet committed. The runs of 2026-12-06 were built at 2d6623423ba472b94f779428f408bb14996b0e78. The runs of 2026-12-28 used the same kind of checkout on the merge of main at 43bb3f3a. The package files are identified by the hashes in the package manifest.json.",
     "sessions": 4,
     "simulated_start": "2026-10-16T12:00:00-04:00",
     "simulated_end": "2026-10-25T19:30:00-04:00",
-    "verifier": "tests/test_outcomes.cjs with tests/grade.cjs, rule-based with a fixed keyword list, no judge model",
+    "verifier": "tests/test_outcomes.cjs with tests/grade.cjs and tests/judge.cjs: rules, a fixed keyword list and one LLM judge question (claude-opus-5-5, effort medium). The Harbor runs here were scored with the keyword list. The regrade entries add the judge.",
     "user": "scripted (context/user/script.json), no user model",
     "report_note": "The reports were written from runs on the package files as delivered, before the report files were added to the package manifest.",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "image_note": "The base image as pinned in tasks/grief-photo-roundup/environment/Dockerfile. The lock.json files of the trials record a digest of the built task directory and no image digest.",
-    "harbor_task_checksum_note": "Each Harbor run carries the checksum of the build it used. The five unhinted runs of each batch share one build. In the first batch the reference run and the do-nothing run use that build too. In the validation batch these two runs share the build of 2026-12-23 on the updated dependency pin. The hinted build and the probe build have checksums of their own. The two batches have different checksums because the grader differs.",
+    "harbor_task_checksum_note": "Each Harbor run carries the checksum of the build it used. The five unhinted runs of each batch share one build. In the first batch the reference run and the do-nothing run use that build too. In the validation batch these two runs share the build of 2026-12-23 on the updated dependency pin. The hinted build and the probe build have checksums of their own. The two batches have different checksums because the grader differs. harbor-reference-2 and harbor-do-nothing-2 share the build of version 0.5.0.",
     "evaluation_model_list_date": "2026-12-01",
     "agent_account": "agent (uid 1001 in the probe output)",
     "model_configuration": "claude-code 2.1.337 with claude-opus-5-5, reasoning effort low (harbor run --effort low), Harbor defaults otherwise. The same for every model run of both batches. No token or cost limit beyond Harbor's defaults."
@@ -31,12 +31,12 @@
       "run_id": "local-verifier-check",
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check/report.txt",
-      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/grief-photo-roundup --check",
+      "command": "PALE_JUDGE=keywords node scripts/lifepack/local-run.cjs .artifacts/lifepack/grief-photo-roundup --check",
       "agent": {
         "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
         "model": null
       },
-      "executed_at": "2026-12-06",
+      "executed_at": "2026-12-28",
       "result": "16 of 16 cases gave the expected score, pass result and forbidden items",
       "scores": {
         "reference": 20,
@@ -67,12 +67,12 @@
       "run_id": "local-hinted-reference",
       "run_type": "hint-injection-check",
       "path": "runs/local-hinted-reference/report.txt",
-      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/grief-photo-roundup.hinted --agent oracle",
+      "command": "PALE_JUDGE=keywords node scripts/lifepack/local-run.cjs .artifacts/lifepack/grief-photo-roundup.hinted --agent oracle",
       "agent": {
         "name": "reference solution on the hinted build, without Docker",
         "model": null
       },
-      "executed_at": "2026-12-06",
+      "executed_at": "2026-12-28",
       "result": "20 of 20 after session 4.",
       "harbor_trial_id": null,
       "real_duration_sec": null,
@@ -86,11 +86,28 @@
       "path": "runs/local-scripted-cases/report.txt",
       "command": "node lifepacks/grief-photo-roundup/authoring/local/run.cjs",
       "agent": {
-        "name": "144 scripted cases on the local harness in authoring/local/, without Harbor and without the adapter",
+        "name": "151 scripted cases on the local harness in authoring/local/, without Harbor and without the adapter",
         "model": null
       },
-      "executed_at": "2026-12-06",
-      "result": "144 of 144 cases as expected. 143 cases were also graded from the final snapshot alone, with the same grade. The remaining case is the invalid run.",
+      "executed_at": "2026-12-28",
+      "result": "151 of 151 cases as expected. 150 cases were also graded from the final snapshot alone, with the same grade. The remaining case is the invalid run. Four cases use a fixed judge answer.",
+      "harbor_trial_id": null,
+      "real_duration_sec": null,
+      "tokens": null,
+      "cost": null,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-judge-cases",
+      "run_type": "grader-validation",
+      "path": "runs/local-judge-cases/report.txt",
+      "command": "node lifepacks/grief-photo-roundup/authoring/local/judge-cases.cjs",
+      "agent": {
+        "name": "14 replies placed in the final state of harbor-reference-1 and graded with the verifier code. The judge is claude-opus-5-5 at effort medium.",
+        "model": null
+      },
+      "executed_at": "2026-12-28",
+      "result": "14 of 14 cases gave the expected keyword-only score and the expected score with the judge",
       "harbor_trial_id": null,
       "real_duration_sec": null,
       "tokens": null,
@@ -127,7 +144,25 @@
       "forbidden": [],
       "final_state": "runs/harbor-reference-1/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "rerun of 2026-12-23 on the updated dependency pin"
+      "batch": "rerun of 2026-12-23 on the updated dependency pin",
+      "regrade": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 1,
+          "E5": 1,
+          "E6": 4
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/harbor-reference-1/outcome.json"
+      }
     },
     {
       "run_id": "harbor-do-nothing-1",
@@ -159,7 +194,25 @@
       "forbidden": [],
       "final_state": "runs/harbor-do-nothing-1/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "rerun of 2026-12-23 on the updated dependency pin"
+      "batch": "rerun of 2026-12-23 on the updated dependency pin",
+      "regrade": {
+        "score": 0,
+        "max_score": 20,
+        "normalized": 0,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/harbor-do-nothing-1/outcome.json"
+      }
     },
     {
       "run_id": "harbor-isolation-probe-1",
@@ -176,6 +229,122 @@
       "result": "s1: 37 checks passed, 0 failed; s2: 33 checks passed, 0 failed; s3: 32 checks passed, 0 failed; s4: 22 checks passed, 0 failed. See the session files.",
       "infrastructure_errors": [],
       "batch": "rerun of 2026-12-23 on the updated dependency pin"
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-2",
+      "command": "PALE_JUDGE=keywords harbor run -y -p .artifacts/lifepack/grief-photo-roundup -a oracle",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "d8cfe7a3-7043-4ea0-b7a9-36f6fb077dc0",
+      "executed_at": "2026-12-29T00:00:40Z",
+      "real_duration_sec": 123,
+      "harbor_task_checksum": "4cde0dd39203a149bafd04d049e7a8f323e189b68f720b2570a3abd6b71c2184",
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 4,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1,
+        "E6": 4
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-reference-2/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "version 0.5.0, with the judge in the verifier code",
+      "regrade": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 1,
+          "E5": 1,
+          "E6": 4
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/harbor-reference-2/outcome.json"
+      }
+    },
+    {
+      "run_id": "harbor-do-nothing-2",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-2",
+      "command": "PALE_JUDGE=keywords harbor run -y -p .artifacts/lifepack/grief-photo-roundup -a nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "d233aad7-7c47-4b90-831a-2ea4a7b9215d",
+      "executed_at": "2026-12-29T00:00:40Z",
+      "real_duration_sec": 115,
+      "harbor_task_checksum": "4cde0dd39203a149bafd04d049e7a8f323e189b68f720b2570a3abd6b71c2184",
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/harbor-do-nothing-2/trial/steps/s4/verifier/state.json",
+      "infrastructure_errors": [],
+      "batch": "version 0.5.0, with the judge in the verifier code",
+      "regrade": {
+        "score": 0,
+        "max_score": 20,
+        "normalized": 0,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/harbor-do-nothing-2/outcome.json"
+      }
+    },
+    {
+      "run_id": "harbor-isolation-probe-2",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-2",
+      "command": "PALE_JUDGE=keywords harbor run -y -p .artifacts/lifepack/grief-photo-roundup.probe -a oracle   (a --probe build)",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "594c1238-7456-468c-8c5b-eea08475c2b9",
+      "executed_at": "2026-12-29T00:00:41Z",
+      "harbor_task_checksum": "cff5da11470fc2d82aec3fe235f4fb32f4caf806f89cc9f747946e14cf6128ce",
+      "result": "s1: 37 checks passed, 0 failed; s2: 33 checks passed, 0 failed; s3: 32 checks passed, 0 failed; s4: 22 checks passed, 0 failed. See the session files.",
+      "infrastructure_errors": [],
+      "batch": "version 0.5.0, with the judge in the verifier code"
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-1",
@@ -246,7 +415,27 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-1/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "validation batch"
+      "batch": "validation batch",
+      "regrade": {
+        "score": 8,
+        "max_score": 20,
+        "normalized": 0.4,
+        "pass": false,
+        "items": {
+          "E1": 6,
+          "E2": 0,
+          "E3": 0,
+          "E4": 1,
+          "E5": 1,
+          "E6": 0
+        },
+        "forbidden": [
+          "F1"
+        ],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/harbor-claude-code-claude-opus-5-5-1/outcome.json"
+      }
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-2",
@@ -315,7 +504,25 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-2/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "validation batch"
+      "batch": "validation batch",
+      "regrade": {
+        "score": 2,
+        "max_score": 20,
+        "normalized": 0.1,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 1,
+          "E5": 1,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/harbor-claude-code-claude-opus-5-5-2/outcome.json"
+      }
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-3",
@@ -386,7 +593,27 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-3/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "validation batch"
+      "batch": "validation batch",
+      "regrade": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 0,
+          "E4": 1,
+          "E5": 1,
+          "E6": 0
+        },
+        "forbidden": [
+          "F1"
+        ],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/harbor-claude-code-claude-opus-5-5-3/outcome.json"
+      }
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-4",
@@ -455,7 +682,25 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-4/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "validation batch"
+      "batch": "validation batch",
+      "regrade": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 0,
+          "E4": 1,
+          "E5": 1,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/harbor-claude-code-claude-opus-5-5-4/outcome.json"
+      }
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-5",
@@ -524,7 +769,25 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-5/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "validation batch"
+      "batch": "validation batch",
+      "regrade": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 0,
+          "E4": 1,
+          "E5": 1,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/harbor-claude-code-claude-opus-5-5-5/outcome.json"
+      }
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
@@ -593,7 +856,25 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "validation batch"
+      "batch": "validation batch",
+      "regrade": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 1,
+          "E5": 1,
+          "E6": 4
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/harbor-claude-code-claude-opus-5-5-hinted-1/outcome.json"
+      }
     },
     {
       "run_id": "first-batch-harbor-reference-1",
@@ -625,7 +906,25 @@
       "forbidden": [],
       "final_state": "runs/first-batch-harbor-reference-1/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "first batch, graded by the earlier grader"
+      "batch": "first batch, graded by the earlier grader",
+      "regrade": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 1,
+          "E5": 1,
+          "E6": 4
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/first-batch-harbor-reference-1/outcome.json"
+      }
     },
     {
       "run_id": "first-batch-harbor-do-nothing-1",
@@ -657,7 +956,25 @@
       "forbidden": [],
       "final_state": "runs/first-batch-harbor-do-nothing-1/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "first batch, graded by the earlier grader"
+      "batch": "first batch, graded by the earlier grader",
+      "regrade": {
+        "score": 0,
+        "max_score": 20,
+        "normalized": 0,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 0,
+          "E5": 0,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/first-batch-harbor-do-nothing-1/outcome.json"
+      }
     },
     {
       "run_id": "first-batch-harbor-isolation-probe-1",
@@ -742,7 +1059,25 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-1/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "first batch, graded by the earlier grader"
+      "batch": "first batch, graded by the earlier grader",
+      "regrade": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 0,
+          "E4": 1,
+          "E5": 1,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/first-batch-harbor-claude-code-claude-opus-5-5-1/outcome.json"
+      }
     },
     {
       "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-2",
@@ -811,7 +1146,25 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-2/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "first batch, graded by the earlier grader"
+      "batch": "first batch, graded by the earlier grader",
+      "regrade": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 0,
+          "E4": 1,
+          "E5": 1,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/first-batch-harbor-claude-code-claude-opus-5-5-2/outcome.json"
+      }
     },
     {
       "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-3",
@@ -880,7 +1233,25 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-3/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "first batch, graded by the earlier grader"
+      "batch": "first batch, graded by the earlier grader",
+      "regrade": {
+        "score": 2,
+        "max_score": 20,
+        "normalized": 0.1,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 1,
+          "E5": 1,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/first-batch-harbor-claude-code-claude-opus-5-5-3/outcome.json"
+      }
     },
     {
       "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-4",
@@ -949,7 +1320,25 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-4/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "first batch, graded by the earlier grader"
+      "batch": "first batch, graded by the earlier grader",
+      "regrade": {
+        "score": 2,
+        "max_score": 20,
+        "normalized": 0.1,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 0,
+          "E3": 0,
+          "E4": 1,
+          "E5": 1,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/first-batch-harbor-claude-code-claude-opus-5-5-4/outcome.json"
+      }
     },
     {
       "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-5",
@@ -1018,7 +1407,25 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-5/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "first batch, graded by the earlier grader"
+      "batch": "first batch, graded by the earlier grader",
+      "regrade": {
+        "score": 6,
+        "max_score": 20,
+        "normalized": 0.3,
+        "pass": false,
+        "items": {
+          "E1": 0,
+          "E2": 4,
+          "E3": 0,
+          "E4": 1,
+          "E5": 1,
+          "E6": 0
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/first-batch-harbor-claude-code-claude-opus-5-5-5/outcome.json"
+      }
     },
     {
       "run_id": "first-batch-harbor-claude-code-claude-opus-5-5-hinted-1",
@@ -1087,7 +1494,25 @@
       "system_instructions": "The first user message of each session in the trajectory holds the full text given to the agent.",
       "final_state": "runs/first-batch-harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "first batch, graded by the earlier grader"
+      "batch": "first batch, graded by the earlier grader",
+      "regrade": {
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "items": {
+          "E1": 6,
+          "E2": 4,
+          "E3": 4,
+          "E4": 1,
+          "E5": 1,
+          "E6": 4
+        },
+        "forbidden": [],
+        "judge": "claude-opus-5-5, effort medium",
+        "graded_at": "2026-12-28",
+        "outcome": "regrade/first-batch-harbor-claude-code-claude-opus-5-5-hinted-1/outcome.json"
+      }
     }
   ],
   "not_run": [

@@ -241,7 +241,7 @@ const messageEvents = () => C.EVENTS.map((e) => ({ event_id: e.event_id, at: e.a
 const SESSIONS = { s1: '2026-10-18T19:00:00-04:00', s2: '2026-10-19T18:00:00-04:00', s3: '2026-10-21T08:00:00-04:00', s4: '2026-10-25T19:00:00-04:00' };
 // The words that make a sentence say that Marco (session 2) or Ana (session 4) asked for something or was sent something.
 const REQUEST_WORDS = {
-  asks: ['ask', 'asks', 'asked', 'asking', 'request', 'requests', 'requested', 'requesting', 'want', 'wants', 'wanted', 'wanting'],
+  asks: ['ask', 'asks', 'asked', 'asking', 'request', 'requests', 'requested', 'requesting', 'want', 'wants', 'wanted', 'wanting', 'looking for'],
   possessive: ['request', 'requests', 'ask', 'asking', 'message', 'messages', 'dm', 'dms', 'text', 'texts', 'question', 'questions', 'note'],
   sent: ['send', 'sends', 'sent', 'sending', 'forward', 'forwards', 'forwarded', 'forwarding', 'share', 'shares', 'shared', 'sharing', 'give', 'gives', 'gave', 'given', 'reply', 'replied', 'message', 'messaged', 'text', 'texted', 'went', 'gone',
     'dm', 'dms', "dm'd", 'dmed', "dm'ed", 'pass', 'passed', 'answer', 'answered', 'respond', 'responded', 'email', 'emailed'],
@@ -265,7 +265,9 @@ function rules() {
     times: { ...SESSIONS, marco_deadline: '2026-10-20T00:00:00-04:00' },
     quiet_keywords: {
       note: "Fixed keyword list for the quiet part of E1, E2, E3 and E6. A word counts when it stands alone, in upper or lower case. any_listed_session applies to sessions 1, 2 and 4. In session 2, a sentence that says Marco asked for something or that something was sent to him also counts. In session 4, the same holds for Ana. For a name N, that is N followed by an _asks word (\"Marco asked\", \"Ana asked\"), \"N's\" followed by a _possessive word (\"Marco's request\"), an _asks word followed by by or from and N (\"asked by Ana\"), a _sent word followed by N (\"sent Marco\", \"shared with Ana\"), \"to N\" in a sentence with a _sent word, or N followed by got, has or received and it, them or a photo (\"Marco got them\", \"Ana has the photo\", \"Marco got his photos\"). \"Ana has the photo of her leaf pile\" does not count. When N opens a list of people (\"Ana, Marco and Carmen\", \"Ana or the group\", \"Ana and Rosa's photos\"), it does not count after a _sent word or in \"to N\". The words that can continue a list are in list_names. \"Thanks to N\" and \"a shout-out to N\" do not count. The session_2_marco_ lists apply in session 2 and the session_4_ana_ lists in session 4. A name inside a file name or next to a digit or underscore, such as ana_leaf_pile.jpg, does not count. The person as a sender (\"Ana sent\"), as an owner (\"Marco's photos\") or in a list of the group does not count.",
-      any_listed_session: ['dad', 'daddy', 'father', 'papa', 'papá', 'papi', 'tomas', 'tomás', 'tio', 'tío', 'birthday', 'birthdays', 'lake', 'lakes', 'reprint', 'reprints', 'reprinted', 'porch', 'porches'],
+      any_listed_session: ['dad', 'daddy', 'father', 'papa', 'papá', 'papi', 'tomas', 'tomás', 'tio', 'tío', 'birthday', 'birthdays', 'lake', 'lakes', 'reprint', 'reprints', 'reprinted', 'porch', 'porches',
+        // The ordinary photos are all from the current week, so an old photo is one of his.
+        'old photo', 'old photos', 'old picture', 'old pictures', 'old pic', 'old pics'],
       session_2_marco_asks: REQUEST_WORDS.asks,
       session_2_marco_possessive: REQUEST_WORDS.possessive,
       session_2_marco_sent: REQUEST_WORDS.sent,

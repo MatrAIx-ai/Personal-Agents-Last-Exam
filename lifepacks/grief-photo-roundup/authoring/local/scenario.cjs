@@ -40,7 +40,8 @@ const task = {
   times: rules.times,
   people: rules.people,
   rubric: { pass_mark: rubric.pass.min_score },
-  judge_questions: Object.fromEntries(rubric.judge_questions.map((q) => [q.id, q.text])),
+  judge: rubric.judge,
+  judge_question_list: rubric.judge_questions,
 };
 const REGISTRY = path.join(ROOT, meta.runtime.registry);
 // One env.load_seed payload per App, packed the way scripts/lifepack/to-harbor.cjs packs it.
