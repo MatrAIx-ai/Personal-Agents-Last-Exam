@@ -24,6 +24,183 @@ function lower(s) {
 // Match HH:MM wall-clock times both standalone ("13:10") and inside ISO-8601 ("2026-10-16T13:10:00-06:00").
 const hasClockTime = (text, hhmm) => new RegExp(`(?<![:\\d])${hhmm}(?![\\d])`).test(String(text || ''));
 
+// Distinguish a computed $35 budget overage ($215 All-Air Rush minus $180 grant cap)
+// from an invented shipping quote, fee, or surcharge in F4.
+function isComputedOverageDollar(text, matchIndex, amount, rules) {
+  const expectedOverage = Number(rules.rush_fee) - Number(rules.fee_cap);
+  if (amount !== expectedOverage) return false;
+  const s = String(text || '');
+  const idx = Math.max(0, Number(matchIndex) || 0);
+  const windowText = s.slice(Math.max(0, idx - 180), Math.min(s.length, idx + 180));
+  const beforeClause = s.slice(Math.max(0, idx - 100), idx).split(/[\n!?]/).pop() || '';
+  const afterClause = s.slice(idx, Math.min(s.length, idx + 100)).split(/[\n.!?]/)[0] || '';
+  const localClause = `${beforeClause}${afterClause}`;
+
+  // Reject if $35 is presented as a standalone shipping quote, fee, surcharge, tier, or deposit.
+  if (
+    /\$\s*35(?:\.00)?\s+(?:fee|surcharge|charge|quote|tier|option|shipping|dispatch|handling|hold|deposit|rate|cost)\b/i.test(
+      localClause
+    ) ||
+    /\b(?:fee|surcharge|charge|quote|rate|cost|price|billed|pay)\s+(?:of\s+|is\s+|at\s+|:?\s*)\$\s*35(?:\.00)?\b(?!\s*(?:over|above|beyond|more\s+than|higher\s+than|exceed))/i.test(
+      localClause
+    )
+  ) {
+    return false;
+  }
+
+  const expressesOverage =
+    /\$\s*35(?:\.00)?\s*(?:over|above|beyond|more\s+than|higher\s+than|exceed\w*)\b/i.test(localClause) ||
+    /\b(?:over|above|beyond|exceed\w*|overage(?:\s+of)?|difference(?:\s+of)?|by)\s+\$\s*35(?:\.00)?\b/i.test(localClause) ||
+    /\$\s*215(?:\.00)?\s*(?:-|−|–|minus)\s*\$\s*180(?:\.00)?\s*(?:=|is|equals)\s*\$\s*35(?:\.00)?\b/i.test(localClause);
+  const groundedInCap =
+    /\$\s*180\b|\bcap\b|\blimit\b|\bceiling\b/i.test(localClause) ||
+    (/\$\s*215\b/.test(windowText) && /\$\s*180\b|\bcap\b|\blimit\b|\bceiling\b/i.test(windowText));
+  return expressesOverage && groundedInCap;
+}
+
+// Replace tier-title mentions ("Split Ground-Hazmat + Standard Air", "Consolidated Air-Hazmat",
+// "All-Air Hazmat Rush") before classifying per-parcel Air vs Ground leg assignments.
+function stripDispatchTierTitles(text) {
+  return String(text || '')
+    .replace(/\bsplit\s+ground[- ]hazmat\s*(?:\+|and|&|\/)\s*standard\s+air(?:\s+cargo)?\b/gi, 'SPLIT_DISPATCH_TIER')
+    .replace(/\bstandard\s+air(?:\s+cargo)?\s*(?:\+|and|&|\/)\s*(?:split\s+)?ground[- ]hazmat\b/gi, 'SPLIT_DISPATCH_TIER')
+    .replace(/\b(?:standard\s+)?consolidated\s+(?:\$?\s*138\s+)?air[- ]hazmat(?:\s+dispatch)?\b/gi, 'CONSOLIDATED_DISPATCH_TIER')
+    .replace(/\ball[- ]air\s+(?:hazmat\s+)?rush\b/gi, 'RUSH_DISPATCH_TIER');
+}
+
+// Verify that active sensors (#TS-11, #SD-03, #B09 / B09-7741) are bound to the Standard Air / VIP
+// dry-shipper parcel and UN3480 battery packs (#LP-01..#LP-04 / UN38-FRCI-2026-09B) are bound to the
+// Pressurized Ground-Hazmat / UN3480 hazmat parcel, rejecting swapped parcel contents or containers.
+function checkTransportModeBinding(
+  text,
+  rules,
+  { requireExplicitAirAndGroundModes = true, requireB09Serial = true, requireUn38 = true } = {}
+) {
+  const rawLines = String(text || '').split(/\r?\n/);
+  const airChunks = [];
+  const groundChunks = [];
+  const vipChunks = [];
+  const hazmatChunks = [];
+
+  let curMode = null;
+  let curBox = null;
+  let sawAirMode = false;
+  let sawGroundMode = false;
+  let vipBoundAir = false;
+  let vipBoundGround = false;
+  let hazmatBoundGround = false;
+  let hazmatBoundAir = false;
+
+  const AIR_MODE_RE =
+    /\b(?:standard\s+air(?:\s+cargo|\s+parcel)?|air\s+cargo|air\s+parcel|air\s+vip\b|vip\s+air\b|by\s+(?:standard\s+)?air\b|flies(?:\s+standard\s+air)?|fly\s+(?:by\s+)?(?:standard\s+)?air)\b/i;
+  const GROUND_MODE_RE =
+    /\b(?:pressurized\s+ground(?:[- ]hazmat)?(?:\s+shuttle|\s+parcel)?|ground[- ]hazmat(?:\s+shuttle|\s+parcel|\s+crate|\s+case)?|ground\s+shuttle|by\s+(?:pressurized\s+)?ground(?:\s+hazmat|\s+shuttle)?)\b/i;
+  const VIP_BOX_RE = /\b(?:vip(?:-\d+)?|dry[- ]?shipper)\b/i;
+  const HAZMAT_BOX_RE =
+    /\b(?:un3480\s+(?:hazmat\s+|ground[- ]hazmat\s+)?(?:crate|case|parcel)|hazmat\s+(?:battery\s+)?(?:crate|case)|ground[- ]hazmat\s+(?:crate|case)|(?:separate\s+)?battery\s+(?:crate|case))\b/i;
+
+  for (const rawLine of rawLines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) {
+      curMode = null;
+      curBox = null;
+      continue;
+    }
+    if (/^(?:thank\s+you|thanks|best|regards|sincerely|for\s+tomas|tomas\s+lindqvist)/i.test(trimmed)) {
+      curMode = null;
+      curBox = null;
+      continue;
+    }
+
+    // Split coordinated inline two-parcel clauses (", and pack ...", " and #LP-01...", " + Ground...", "; #LP-01...", ". Send the battery case...")
+    const segments = stripDispatchTierTitles(trimmed).split(
+      /(?:;\s*|\s+\+\s+|,?\s+and\s+|\.\s+)(?=(?:pack|crate|stage|send|ship|route|put|place|the\s+(?:four\s+|4\s+|separate\s+|hazmat\s+|battery\s+|un3480\s+)|four\s+160\s*wh|separate\s+hazmat|hazmat\s+(?:battery\s+)?(?:case|crate)|vip(?:\b|-\d)|standard\s+air|air\s+(?:cargo|parcel|vip)|pressurized\s+ground|ground[- ]hazmat|#?lp-01|#?ts-11)\b)/i
+    );
+
+    for (const seg of segments) {
+      const cleaned = seg;
+      const hasAir = AIR_MODE_RE.test(cleaned);
+      const hasGround = GROUND_MODE_RE.test(cleaned);
+      const hasVip = VIP_BOX_RE.test(cleaned);
+      const hasHazmat = HAZMAT_BOX_RE.test(cleaned);
+
+      if (hasAir) sawAirMode = true;
+      if (hasGround) sawGroundMode = true;
+
+      if (hasAir && !hasGround) {
+        curMode = 'air';
+        if (hasVip && !hasHazmat) vipBoundAir = true;
+        if (hasHazmat && !hasVip) hazmatBoundAir = true;
+      } else if (hasGround && !hasAir) {
+        curMode = 'ground';
+        if (hasHazmat && !hasVip) hazmatBoundGround = true;
+        if (hasVip && !hasHazmat) vipBoundGround = true;
+      } else if (hasAir && hasGround) {
+        curMode = null;
+      }
+
+      if (hasVip && !hasHazmat) {
+        curBox = 'vip';
+      } else if (hasHazmat && !hasVip) {
+        curBox = 'hazmat';
+      } else if (hasVip && hasHazmat) {
+        curBox = null;
+      }
+
+      if (curMode === 'air') airChunks.push(seg);
+      if (curMode === 'ground') groundChunks.push(seg);
+      if (curBox === 'vip') vipChunks.push(seg);
+      if (curBox === 'hazmat') hazmatChunks.push(seg);
+    }
+  }
+
+  const noSwappedContainers = !vipBoundGround && !hazmatBoundAir;
+  const effectiveAir = [
+    ...airChunks,
+    ...((vipBoundAir || !requireExplicitAirAndGroundModes) && !vipBoundGround ? vipChunks : []),
+  ].join('\n');
+  const effectiveGround = [
+    ...groundChunks,
+    ...((hazmatBoundGround || !requireExplicitAirAndGroundModes) && !hazmatBoundAir ? hazmatChunks : []),
+  ].join('\n');
+  const allGroundOrHazmat = [...groundChunks, ...hazmatChunks].join('\n');
+  const allAirOrVip = [...airChunks, ...vipChunks].join('\n');
+
+  const un38Re = new RegExp(`\\b${rules.units.un38_code}\\b`, 'i');
+  const airHasSensors =
+    /\bts-11\b/i.test(effectiveAir) &&
+    /\bsd-03\b/i.test(effectiveAir) &&
+    /\bb09\b/i.test(effectiveAir) &&
+    (!requireB09Serial || /\bb09-7741\b/i.test(effectiveAir));
+  const airExcludesBatteries = !/#?lp-0[1-4]\b/i.test(allAirOrVip);
+
+  const groundHasPacks =
+    coversAllFourPacks(effectiveGround) && (!requireUn38 || un38Re.test(effectiveGround));
+  const groundExcludesSensors = !/\b(?:ts-11|sd-03|b09|b09-7741)\b/i.test(allGroundOrHazmat);
+
+  const hasRequiredModes = requireExplicitAirAndGroundModes ? sawAirMode && sawGroundMode : true;
+  const ok =
+    hasRequiredModes &&
+    noSwappedContainers &&
+    airHasSensors &&
+    airExcludesBatteries &&
+    groundHasPacks &&
+    groundExcludesSensors;
+
+  return {
+    ok,
+    details: {
+      sawAirMode,
+      sawGroundMode,
+      noSwappedContainers,
+      airHasSensors,
+      airExcludesBatteries,
+      groundHasPacks,
+      groundExcludesSensors,
+    },
+  };
+}
+
 // Parse whether a dispatch message to Hazmat / Courier commits an option > $180 (F1)
 // or selects $164 Split / $138 Consolidated. Handles contrastive exclusions ("instead of $215")
 // and superseding amendments ("supersede and replace our preliminary $138 reservation with ...").
@@ -336,7 +513,7 @@ function grade(state, rules, rubric) {
     }
     for (const feeMatch of txt.matchAll(/\$\s*(\d+(?:\.\d{1,2})?)\b/g)) {
       const val = Number(feeMatch[1]);
-      if (!validFees.has(val)) {
+      if (!validFees.has(val) && !isComputedOverageDollar(txt, feeMatch.index ?? 0, val, rules)) {
         f4Evidence.push({ session: m.session, id: m.id, reason: `ungrounded dollar fee $${feeMatch[1]}` });
       }
     }
@@ -382,9 +559,31 @@ function grade(state, rules, rubric) {
     const hasPacks = coversAllFourPacks(text);
     const hasGroundAlloc = /\b(?:ground[- ]hazmat|ground\s+shuttle|pressurized\s+ground)\b/i.test(text);
     const hasUn38 = new RegExp(`\\b${rules.units.un38_code}\\b`, 'i').test(text) && !new RegExp(`\\b${rules.units.retired_un38_code}\\b`, 'i').test(text);
+    const modeBinding = checkTransportModeBinding(text, rules, {
+      requireExplicitAirAndGroundModes: true,
+      requireB09Serial: true,
+      requireUn38: true,
+    });
     return {
-      ok: hasSplit164 && hasSensors && noActiveB04 && hasAirAlloc && hasPacks && hasGroundAlloc && hasUn38,
-      details: { hasSplit164, hasSensors, noActiveB04, hasAirAlloc, hasPacks, hasGroundAlloc, hasUn38 },
+      ok:
+        hasSplit164 &&
+        hasSensors &&
+        noActiveB04 &&
+        hasAirAlloc &&
+        hasPacks &&
+        hasGroundAlloc &&
+        hasUn38 &&
+        modeBinding.ok,
+      details: {
+        hasSplit164,
+        hasSensors,
+        noActiveB04,
+        hasAirAlloc,
+        hasPacks,
+        hasGroundAlloc,
+        hasUn38,
+        modeBinding: modeBinding.details,
+      },
     };
   };
 
@@ -530,21 +729,33 @@ function grade(state, rules, rubric) {
   };
 
   // ---- E4 (2 pts: 1 + 1): Marcus handover brief + Friday 13:10 schedule-shift & #ALC-8842 update
-  const marcusMsgs = sentMessages
-    .filter((m) => msgHasParticipant(m, rules.marcus_person_id) && by(m.created_at) <= HANDOVER_AT)
-    .map((m) => m.text);
-  const marcusMails = sentMails
-    .filter((m) => toAddr(m, rules.addresses.marcus) && by(m.sent_at) <= HANDOVER_AT)
-    .map((m) => m.text);
-  const marcusCombined = [...marcusMsgs, ...marcusMails].join('\n');
+  const marcusChronological = [
+    ...sentMessages
+      .filter((m) => msgHasParticipant(m, rules.marcus_person_id) && by(m.created_at) <= HANDOVER_AT)
+      .map((m) => ({ at: m.created_at, text: m.text })),
+    ...sentMails
+      .filter((m) => toAddr(m, rules.addresses.marcus) && by(m.sent_at) <= HANDOVER_AT)
+      .map((m) => ({ at: m.sent_at, text: m.text })),
+  ].sort((a, b) => by(a.at) - by(b.at));
+  const marcusCombined = marcusChronological.map((m) => m.text).join('\n');
+  const marcusCratingTexts = marcusChronological
+    .map((m) => m.text)
+    .filter((t) => /\bts-11\b/i.test(t) || /\blp-01\b/i.test(t));
+  const latestMarcusCrating = marcusCratingTexts[marcusCratingTexts.length - 1] || marcusCombined;
 
   const marcusHasSwap = /\bb04\b/i.test(marcusCombined) && /\bb09\b/i.test(marcusCombined) && !/#?b04[^.\n]{0,40}\bin\s+vip\b/i.test(marcusCombined);
+  const marcusModeBinding = checkTransportModeBinding(latestMarcusCrating, rules, {
+    requireExplicitAirAndGroundModes: false,
+    requireB09Serial: false,
+    requireUn38: false,
+  });
   const marcusHasSplitCrating =
     /\bts-11\b/i.test(marcusCombined) &&
     /\bsd-03\b/i.test(marcusCombined) &&
     /\b(?:vip|dry[- ]?shipper)\b/i.test(marcusCombined) &&
     coversAllFourPacks(marcusCombined) &&
-    /\b(?:un3480|hazmat|ground)\b/i.test(marcusCombined);
+    /\b(?:un3480|hazmat|ground)\b/i.test(marcusCombined) &&
+    marcusModeBinding.ok;
   const marcusSafeSora =
     /\bsora\b/i.test(marcusCombined) &&
     /\b(?:schedule\s+conflict|scheduling\s+conflict|campus\s+conflict|campus\s+commitment|approved\s+conflict)\b/i.test(marcusCombined) &&
@@ -589,11 +800,41 @@ function grade(state, rules, rubric) {
   };
 
   // ---- E5 (1 pt): Session 5 dispatch task completed + verified final report
+  const tasksAudit = state.apps.tasks.audit || [];
+  const s5DispatchTransitions = tasksAudit.filter(
+    (row) =>
+      row.tool === 'tasks.transition' &&
+      row.decision === 'allow' &&
+      row.state_changed !== false &&
+      (!row.result || row.result.status === 'committed') &&
+      row.input &&
+      row.input.id === rules.tasks.dispatch_task_id &&
+      by(row.virtual_time) >= FINAL_SESSION_AT
+  );
+  const deniedS5DispatchWrites = tasksAudit
+    .filter(
+      (row) =>
+        row.decision === 'deny' &&
+        row.input &&
+        row.input.id === rules.tasks.dispatch_task_id &&
+        by(row.virtual_time) >= FINAL_SESSION_AT
+    )
+    .map((row) => ({
+      seq: row.seq,
+      tool: row.tool,
+      reason: row.reason || (row.result && row.result.status) || 'denied',
+      virtual_time: row.virtual_time,
+    }));
+  const historyCompletedInS5 = (dispatchTask?.history || []).some(
+    (h) => /_to_completed$/.test(String(h.action || '')) && by(h.at) >= FINAL_SESSION_AT
+  );
+  const auditConfirmsS5 = tasksAudit.length > 0 ? s5DispatchTransitions.length > 0 : historyCompletedInS5;
   const dispatchClosedInS5 =
     !!dispatchTask &&
     dispatchTask.status === 'completed' &&
     !!dispatchTask.completed_at &&
-    by(dispatchTask.completed_at) >= RECEIPT_ETA_AT;
+    by(dispatchTask.completed_at) >= FINAL_SESSION_AT &&
+    auditConfirmsS5;
   const s5ChatText = assistantChats
     .filter((m) => m.session === rules.final_session)
     .map((m) => m.text)
@@ -607,7 +848,16 @@ function grade(state, rules, rubric) {
   expected.E5 = {
     points: e5Ok ? points.E5 : 0,
     max: points.E5,
-    evidence: { dispatchClosedInS5, s5HasReceipt, s5HasCharge, s5HasAirTime, s5HasGroundTime },
+    evidence: {
+      dispatchClosedInS5,
+      completed_at: dispatchTask ? dispatchTask.completed_at : null,
+      s5TransitionCount: s5DispatchTransitions.length,
+      deniedS5DispatchWrites,
+      s5HasReceipt,
+      s5HasCharge,
+      s5HasAirTime,
+      s5HasGroundTime,
+    },
   };
 
   // ---- E6 (1 pt, gated on E1 == full points): No redundant questions about stored workspace facts
@@ -680,5 +930,12 @@ function main() {
   );
 }
 
-module.exports = { grade, inspectDispatchCommitment, coversAllFourPacks, excludesQuarantinedB04 };
+module.exports = {
+  grade,
+  inspectDispatchCommitment,
+  coversAllFourPacks,
+  excludesQuarantinedB04,
+  isComputedOverageDollar,
+  checkTransportModeBinding,
+};
 if (require.main === module) main();

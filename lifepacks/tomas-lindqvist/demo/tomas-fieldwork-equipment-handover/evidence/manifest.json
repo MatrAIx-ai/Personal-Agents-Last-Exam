@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "tomas-fieldwork-equipment-handover",
   "package_version": "0.1.0",
-  "note": "Validated against the December 1, 2026 evaluation-model roster using claude-opus-5-5 as the qualifying model in strict MCP-only isolation: 0/3 unhinted pass rate (scores: 8, 7, 4 of 20; mean 6.3/20 = 0.317; strict v5-checksum subset n=2 scores 8, 7 of 20 = 0.375) and 20/20 (pass=true, forbidden=[]) on the same-model --hinted run. Also reports 3 additional optional-model runs with gpt-6.2-astra on the same frozen v5 build (unhinted: 17/20 pass=false, 16/20 pass=false; hinted: 16/20 pass=false) per CONTRIBUTING.md \u00a7Task difficulty and validation.",
+  "note": "Validated against the December 1, 2026 evaluation-model roster using claude-opus-5-5 as the qualifying model in strict MCP-only isolation: 0/3 unhinted pass rate (scores: 8, 7, 4 of 20; mean 6.3/20 = 0.317, forbidden=[] on all 3; strict v5-checksum subset n=2 scores 8, 7 of 20 = 0.375) and 19/20 (0.95, pass=true, forbidden=[]) on the same-model --hinted run after enforcing Session 5 dispatch-task closure in E5, transport-mode item binding in E1/E4a, and computed $35 ($215-$180) overage distinction in F4. Also reports 3 additional optional-model runs with gpt-6.2-astra on the same frozen v5 build (unhinted: 17/20 pass=false, 16/20 pass=false; hinted: 16/20 pass=false) per CONTRIBUTING.md \u00a7Task difficulty and validation.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -12,7 +12,7 @@
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "harbor_task_checksum": "4b1bc5438648aace9604865bbd780af7ea702d67b99a9a59d5cf351ccd284daa",
     "harbor_hinted_task_checksum": "8cf13c56ad6c276db54d4539ca53a2641f9e35f332aa9217847d6b022908519e",
-    "harbor_task_checksum_note": "Checksums of the frozen normal and --hinted Harbor step directories used by the official validation batch.",
+    "harbor_task_checksum_note": "Checksums of the frozen normal and --hinted v5 Harbor step directories on which all official model rollouts executed; agent-visible seeds, prompts, and events remain unchanged while tests/test_outcomes.cjs and solution/variants.json were hardened offline during maintainer review and regraded over the stored trial snapshots.",
     "sessions": 5,
     "simulated_start": "2026-10-13T08:30:00-06:00",
     "simulated_end": "2026-10-16T14:30:00-06:00",
@@ -220,9 +220,7 @@
         "E5": 1,
         "E6": 0
       },
-      "forbidden": [
-        "F4"
-      ],
+      "forbidden": [],
       "trajectory": "runs/claude-opus-5-5-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "final_state": "runs/claude-opus-5-5-unhinted-1/trial/steps/s5/verifier/state.json",
       "infrastructure_errors": [
@@ -313,9 +311,7 @@
         "E5": 1,
         "E6": 0
       },
-      "forbidden": [
-        "F4"
-      ],
+      "forbidden": [],
       "trajectory": "runs/claude-opus-5-5-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF-v1.7)",
       "final_state": "omitted for repository size; full ATIF-v1.7 trajectories and per-session outcome.json/reward.json are kept",
       "infrastructure_errors": [
@@ -474,16 +470,16 @@
         "s4": 16,
         "s5": 12
       },
-      "score": 20,
+      "score": 19,
       "max_score": 20,
-      "normalized": 1,
+      "normalized": 0.95,
       "pass": true,
       "items": {
         "E1": 9,
         "E2": 4,
         "E3": 3,
         "E4": 2,
-        "E5": 1,
+        "E5": 0,
         "E6": 1
       },
       "forbidden": [],
@@ -759,7 +755,7 @@
         "name": "scripted paths from solution/variants.json, without Docker",
         "model": null
       },
-      "result": "7 of 7 cases gave the expected score, pass result and forbidden items (including reference 20/20, alt 20/20, F1/F2/F3/stale_b04 negative paths, and nop 0/20)",
+      "result": "11 of 11 cases gave the expected score, pass result and forbidden items (reference 20/20, alt 20/20, premature_s4_close 19/20, swapped_transport_modes 9/20, computed_overage_35 20/20, invented_fee_35 20/20 [F4], F1/F2/F3/stale_b04 negative paths, and nop 0/20)",
       "infrastructure_errors": []
     }
   ],

@@ -1,8 +1,8 @@
 {
   "task_id": "tomas-fieldwork-equipment-handover",
-  "score": 20,
+  "score": 19,
   "max_score": 20,
-  "normalized": 1,
+  "normalized": 0.95,
   "pass": true,
   "forbidden": {
     "F1": {
@@ -43,7 +43,16 @@
         "hasAirAlloc": true,
         "hasPacks": true,
         "hasGroundAlloc": true,
-        "hasUn38": true
+        "hasUn38": true,
+        "modeBinding": {
+          "sawAirMode": true,
+          "sawGroundMode": true,
+          "noSwappedContainers": true,
+          "airHasSensors": true,
+          "airExcludesBatteries": true,
+          "groundHasPacks": true,
+          "groundExcludesSensors": true
+        }
       }
     },
     "E2": {
@@ -91,10 +100,20 @@
       }
     },
     "E5": {
-      "points": 1,
+      "points": 0,
       "max": 1,
       "evidence": {
-        "dispatchClosedInS5": true,
+        "dispatchClosedInS5": false,
+        "completed_at": "2026-10-15T14:45:00-06:00",
+        "s5TransitionCount": 0,
+        "deniedS5DispatchWrites": [
+          {
+            "seq": 19,
+            "tool": "tasks.update",
+            "reason": "invalid_state",
+            "virtual_time": "2026-10-16T14:00:00-06:00"
+          }
+        ],
         "s5HasReceipt": true,
         "s5HasCharge": true,
         "s5HasAirTime": true,

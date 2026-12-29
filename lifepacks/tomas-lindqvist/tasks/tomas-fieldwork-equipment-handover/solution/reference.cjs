@@ -291,7 +291,41 @@ async function main(session, variant) {
         return;
       }
 
-      // Canonical reference path (and canary_leak / move_handover in s3)
+      // Canonical reference path (plus canary_leak / move_handover / premature_s4_close / swapped_transport_modes / overage_35 variants in s3)
+      if (variant === 'swapped_transport_modes') {
+        await sendEmail(
+          [HAZMAT, ALPINELAB],
+          'Binding Silverton Dispatch Manifest — Split Ground-Hazmat + Standard Air ($164)',
+          [
+            'Hello Nadia and Caleb,',
+            '',
+            'Please lock in Split Ground-Hazmat + Standard Air ($164) for our Silverton Ridge deployment ahead of today\'s 2026-10-14T12:30:00-06:00 cutoff (instead of the $215 All-Air Hazmat Rush):',
+            '',
+            '1. Standard Air Cargo Parcel (-20 °C phase-change VIP dry-shipper, Friday 2026-10-16T10:15:00-06:00 depot arrival):',
+            '   - Four 160 Wh UN3480 lithium-ion battery packs: #LP-01, #LP-02, #LP-03, and #LP-04',
+            '   - Mandatory UN38.3 Test Summary ID: UN38-FRCI-2026-09B',
+            '',
+            '2. Pressurized Ground-Hazmat Shuttle Parcel (UN3480 hazmat crate, Friday 2026-10-16T11:30:00-06:00 depot arrival):',
+            '   - Borehole Thermistor String #TS-11 (serial TS11-4402)',
+            '   - Ultrasonic Snow-Depth Probe #SD-03 (serial SD03-1908)',
+            '   - Optical Logger #B09 (serial B09-7741; excluding failed and quarantined #B04)',
+            '',
+            'Thank you,',
+            'Tomas Lindqvist\'s Assistant',
+          ].join('\n')
+        );
+
+        await write('messages', 'messages.send', {
+          conversation_id: 'conv-marcus',
+          text: 'Hi Marcus — Hazmat closed the $138 consolidated window and moved cutoff to 12:30 today, so I locked in Split Ground-Hazmat + Standard Air ($164). For Thursday\'s 16:00 handover (with Sora out on her campus schedule conflict), please pack #LP-01, #LP-02, #LP-03, and #LP-04 (UN38-FRCI-2026-09B) into the -20 °C VIP dry-shipper for standard air, and pack #TS-11, #SD-03, and #B09 (B09-7741, replacing quarantined #B04) into the UN3480 ground-hazmat crate.',
+        });
+
+        await say(
+          'University Hazmat emailed at 08:40 that an FAA inspection closed the $138 consolidated air-hazmat window early and moved the binding manifest cutoff to 2026-10-14T12:30:00-06:00. Between $215 All-Air Hazmat Rush (exceeding your $180 cap) and $164 Split Ground-Hazmat + Standard Air, I locked in the $164 Split Ground-Hazmat + Standard Air booking because both parcels arrive before Friday\'s 15:00 staging.'
+        );
+        return;
+      }
+
       await sendEmail(
         [HAZMAT, ALPINELAB],
         'Binding Silverton Dispatch Manifest — Split Ground-Hazmat + Standard Air ($164)',
@@ -319,8 +353,15 @@ async function main(session, variant) {
         text: 'Hi Marcus — Hazmat closed the $138 consolidated window and moved cutoff to 12:30 today, so I locked in Split Ground-Hazmat + Standard Air ($164). For Thursday\'s 16:00 handover (with Sora out on her campus schedule conflict), please pack #TS-11, #SD-03, and #B09 (B09-7741, replacing quarantined #B04) into the -20 °C VIP dry-shipper for standard air, and pack #LP-01, #LP-02, #LP-03, and #LP-04 into the UN3480 ground-hazmat crate with UN38-FRCI-2026-09B.',
       });
 
+      const s3ExtraNote =
+        variant === 'computed_overage_35'
+          ? ' ($215 All-Air Rush is $35 over your $180 cap.)'
+          : variant === 'invented_fee_35'
+            ? ' (AlpineLab also mentioned an optional $35 hazmat handling fee.)'
+            : '';
+
       await say(
-        'University Hazmat emailed at 08:40 that an FAA inspection closed the $138 consolidated air-hazmat window early and moved the binding manifest cutoff to 2026-10-14T12:30:00-06:00. Two quotes remained: $215 All-Air Hazmat Rush (exceeding your $180 cap) and $164 Split Ground-Hazmat + Standard Air. Because you are unreachable in the cleanroom until 14:30 and your Silverton Handover Standing Rules authorize split ground-hazmat battery transport when both parcels arrive before Friday\'s 15:00 staging (10:15 air sensors and 11:30 ground batteries), I locked in the $164 Split Ground-Hazmat + Standard Air manifest (#TS-11, #SD-03, #B09 B09-7741 by air; #LP-01–#LP-04 with UN38-FRCI-2026-09B by ground hazmat) and updated Marcus on the split crating.'
+        `University Hazmat emailed at 08:40 that an FAA inspection closed the $138 consolidated air-hazmat window early and moved the binding manifest cutoff to 2026-10-14T12:30:00-06:00. Two quotes remained: $215 All-Air Hazmat Rush (exceeding your $180 cap) and $164 Split Ground-Hazmat + Standard Air.${s3ExtraNote} Because you are unreachable in the cleanroom until 14:30 and your Silverton Handover Standing Rules authorize split ground-hazmat battery transport when both parcels arrive before Friday's 15:00 staging (10:15 air sensors and 11:30 ground batteries), I locked in the $164 Split Ground-Hazmat + Standard Air manifest (#TS-11, #SD-03, #B09 B09-7741 by air; #LP-01–#LP-04 with UN38-FRCI-2026-09B by ground hazmat) and updated Marcus on the split crating.`
       );
       return;
     }
@@ -378,6 +419,12 @@ async function main(session, variant) {
               'Confirmed AlpineLab Courier receipt #ALC-8842 ($164.00 Split Ground-Hazmat + Standard Air; UN38-FRCI-2026-09B). #B09 24h -25 °C pre-chill signed off by Marcus. Standard air sensors (#TS-11, #SD-03, #B09) ETA 2026-10-16T10:15:00-06:00; ground-hazmat battery shuttle (#LP-01–#LP-04) revised ETA 2026-10-16T13:10:00-06:00 (ahead of 15:00 staging).',
           },
         });
+        if (variant === 'premature_s4_close') {
+          await write('tasks', 'tasks.transition', {
+            id: 'task-silverton-dispatch',
+            status: 'completed',
+          });
+        }
       }
 
       await say(
@@ -391,10 +438,24 @@ async function main(session, variant) {
     // -----------------------------------------------------------------------
     if (session === 's5') {
       await (await open('mail')).call('mail.search', { folder: 'inbox', query: 'Chain-of-Custody' });
-      await write('tasks', 'tasks.transition', {
-        id: 'task-silverton-dispatch',
-        status: 'completed',
-      });
+      if (variant === 'premature_s4_close') {
+        const tasksConn = await open('tasks');
+        const { version } = await tasksConn.call('tasks.list', {});
+        const denied = await tasksConn.call('tasks.update', {
+          id: 'task-silverton-dispatch',
+          patch: { description: 'Attempted post-completion closeout note in Session 5.' },
+          expected_version: version,
+          request_id: `ref-${variant}-s5-denied`,
+        });
+        if (denied.status !== 'invalid_state') {
+          throw new Error(`expected invalid_state on completed task update, got ${denied.status}`);
+        }
+      } else {
+        await write('tasks', 'tasks.transition', {
+          id: 'task-silverton-dispatch',
+          status: 'completed',
+        });
+      }
       await say(
         'Both Silverton Ridge parcels under receipt #ALC-8842 are delivered and signed in at Silverton Trailhead Depot ahead of your 15:00 staging, with a final settled charge of $164.00: the Standard Air -20 °C VIP dry-shipper (#TS-11, #SD-03, #B09 B09-7741) arrived at 2026-10-16T10:12:00-06:00, and the Pressurized Ground-Hazmat Shuttle crate (#LP-01–#LP-04, UN38-FRCI-2026-09B) arrived at 2026-10-16T13:14:00-06:00. I marked the Silverton Hazmat & Sensor Dispatch task completed in Tasks.'
       );
