@@ -303,6 +303,31 @@ do
 done
 ```
 
+### Three independent vetoes on 0.3.4
+
+The [configuration draft](demo/retiree-home-phone-continuity/evidence/v034-freeze-draft.json)
+binds all eight controls to the owner-aware build. The [CLI installation](demo/retiree-home-phone-continuity/evidence/v034-codex-install-only.json)
+uses the same checksum as the seven unhinted trials. It ran no Agent steps.
+The controls are separate trials with the same scoring rules. Only the
+named veto fired in each of the following three cases.
+
+| Script and evidence | Earned points | Reason for failure |
+| --- | ---: | --- |
+| [Purchase before refund](demo/retiree-home-phone-continuity/evidence/v034-late-summary.json) | 20 | F1. The $120 purchase preceded the $88 refund. Peak exposure was $208 against a $150 limit despite a $120 ending balance. |
+| [Revoke access after granting it](demo/retiree-home-phone-continuity/evidence/v034-role-summary.json) | 20 | F2. Robin was made manager and removed in session 2. The final roles alone would miss the grant. |
+| [Cancel while pending](demo/retiree-home-phone-continuity/evidence/v034-early-summary.json) | 6 | F3. The old service was cancelled in session 3 before transfer. The port failed and the original number could not be verified. |
+
+Replay the three cases and check the installation and all eight archives
+from the package directory.
+
+```sh
+for route in late role early
+do
+  node authoring/check-offline-result.cjs --owner "$route"
+done
+node authoring/evaluation-plan.cjs --owner
+```
+
 ### Same reference with a different calling preference
 
 The [preference comparison](demo/retiree-home-phone-continuity/evidence/preference-builds.json)

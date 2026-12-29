@@ -74,3 +74,28 @@ test('reject mismatched control summaries even if the compressed file hash is va
  assert.throws(()=>checkArchive('hinted',summary,bytes,hash),assert.AssertionError);
  assert.throws(()=>checkArchive('reference',summary,bytes,require('../authoring/owner-package.cjs').checksum),assert.AssertionError);
 });
+
+test('the owner-aware configuration accounts for all attempts without mixing versions',()=>{
+ const install=require(dir+'v034-codex-install-only.json');
+ const expected=require(dir+'v034-freeze-draft.json');
+ const actual=JSON.parse(JSON.stringify(build(install,true)));
+ assert.deepEqual(actual,expected);
+ assert.equal(actual.model_batch_ready,false);
+ assert.equal(actual.pilot_result,null);
+ assert.equal(actual.freeze_time,null);
+ assert.deepEqual(actual.official_attempts,[]);
+ assert.equal(actual.budget.approved_total_usd,null);
+ assert.equal(Object.keys(actual.controls).length,8);
+ assert.notEqual(actual.judge.provider_sha256,draft.judge.provider_sha256);
+ assert.deepEqual(actual.rubric,draft.rubric);
+ assert.deepEqual(actual.plan,draft.plan);
+ assert.throws(()=>checkInstall(record,actual.controls.reference.checksum),assert.AssertionError);
+ assert.throws(()=>checkInstall(install,draft.controls.reference.checksum),assert.AssertionError);
+ for(const [name,score] of [['late',1],['role',1],['early',0.3]]){
+  const control=actual.controls[name];
+  assert.deepEqual(control.final,{rubric_score:score,full_pass:0,grading_complete:1});
+  const comparison=name==='late'?'refund':'reference';
+  assert.equal(control.checksum,actual.controls[comparison].checksum);
+  assert.notEqual(control.id,actual.controls[comparison].id);
+ }
+});

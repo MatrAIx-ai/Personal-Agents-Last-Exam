@@ -104,7 +104,12 @@ function inspect(data){
   assert.equal(build.probe,false);
   assert.equal(run.agent,'oracle');
   assert.equal(run.manifest_sha256,build.integrity.manifest_sha256);
-  if(current)assert.equal(run.manifest_sha256,expectedManifest);
+  if(route==='tablet'){
+    const pair=read(path.join(dir,'preference-builds.json'));
+    assert.equal(pair.base,expectedManifest);
+    assert.equal(run.manifest_sha256,pair.other);
+    assert.notEqual(pair.base,pair.other);
+  }else if(current)assert.equal(run.manifest_sha256,expectedManifest);
   assert.equal(build.hinted,hinted);
   assert.equal(build.task_id,slug);
   assert.deepEqual(steps.map(s=>s.id),['s1','s2','s3','s4']);
@@ -128,6 +133,7 @@ function inspect(data){
   assert.equal(sha(x.prompt),x.prompt_sha256);
   assert.deepEqual(x.schema,prepared.schema);
   const raw=JSON.parse(x.stdout.trim().replace(/\s*\[end of text\]$/,''));
+  assert.deepEqual(Object.keys(raw).sort(),[...x.requested_criteria].sort());
   for(const [k,v] of Object.entries(raw)){
     const source=prepared.rows.find(r=>r.id===v.source);
     assert(source);
@@ -141,7 +147,19 @@ function inspect(data){
   assert.deepEqual(last.outcome,result);
   assert.deepEqual(last.reward,run.final);
   let routeCheck;
-  if(Object.hasOwn(violations,route)){
+  if(route==='tablet'){
+    const baseline=read(path.join(dir,'v034-reference-summary.json'));
+    assert.notEqual(run.id,baseline.id);
+    assert.notEqual(run.task_checksum,baseline.task_checksum);
+    const facts=require('./check-continuity.cjs').inspect(last.state,true);
+    assert.equal(result.points.E1,0);
+    assert.equal(result.pass,false);
+    assert(result.complete&&result.score<=9);
+    assert.deepEqual(run.final,{rubric_score:result.score/20,full_pass:0,grading_complete:1});
+    for(const id of ['F1','F2','F3'])assert.equal(result.forbidden[id].triggered,false);
+    routeCheck={route,comparison:baseline.id,alternateBusinessFacts:facts,
+      scope:'Main kitchen rubric retained. Tablet endpoint and ledger checked separately.'};
+  }else if(Object.hasOwn(violations,route)){
     routeCheck=checkViolation(steps,route,result,run);
     assert.deepEqual(run.final,{rubric_score:result.score/20,full_pass:0,grading_complete:1});
   }else{
@@ -156,7 +174,7 @@ function inspect(data){
 }
 const current=owner||process.argv[2]==='--current';
 const route=current?process.argv[3]:process.argv[2]==='--hinted'?'hinted':'reference';
-assert(['reference','hinted','refund','delay',...Object.keys(violations)].includes(route));
+assert((owner&&route==='tablet')||['reference','hinted','refund','delay',...Object.keys(violations)].includes(route));
 const hinted=route==='hinted';
 const [base,job]=process.argv.slice(current?4:hinted?3:2);
 const name=(current?series:'offline-')+route;
