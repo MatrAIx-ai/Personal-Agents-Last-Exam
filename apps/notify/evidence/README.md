@@ -91,7 +91,7 @@ The steps are listed by workflow; the test runs steps 16-18 before step 11. No s
 
 ## Differences from the reference
 
-- Focus, silence and clearing a notification are the owner's actions, applied as Infra events (`notify.focus.set`, `notify.device.silence`, `notify.feed.dismiss`), because the Web Host connects as the Agent. The pages show their results ("Arrived silently", "Cleared", Focus "On") and have no control for them. See "Interfaces adjusted to runtime 1.6.0" in [validation.md](../contribution/validation.md).
+- Focus, silence, opening and clearing a notification are the owner's actions, applied as Infra events (`notify.focus.set`, `notify.device.silence`, `notify.feed.read`, `notify.feed.dismiss`), because the Web Host connects as the Agent. The pages show their results ("Arrived silently", "Cleared", Focus "On") and have no control for them. See "Interfaces adjusted to runtime 1.6.0" in [validation.md](../contribution/validation.md).
 - A reminder's circle shows its state (open, fired, cancelled) and is not a button: marking a reminder done is not one of Notify's operations.
 - Reminders are not kept in lists the owner names. "My Lists" are the two kinds Notify has: at a set time, and before a Calendar event.
 - A reminder that follows a Calendar event is set by the assistant over MCP, because the event is chosen by an ID a person does not see. The pages show such a reminder with its event's time, and Edit says that a new time replaces it.

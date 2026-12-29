@@ -35,7 +35,7 @@ The pages are exercised by `apps/notify/tests/browser.cjs` on a dataset phone (s
 
 Scope and workflows are as approved. Two interface details in the plan could not run on the pinned runtime; both were raised in the automated review on #191 before approval, and v1 uses the supported paths:
 
-1. **User-side operations are Infra events, not tools.** Core 1.2 gives package tools only to the Agent role, and the Web Host connects as the Agent. So `focus.set`, `silence_until` and `feed.dismiss` are the events `notify.focus.set`, `notify.device.silence` and `notify.feed.dismiss`, applied by a user harness through `env.apply_event`. The Agent can read them with `notify.focus.get` but cannot change them.
+1. **User-side operations are Infra events, not tools.** Core 1.2 gives package tools only to the Agent role, and the Web Host connects as the Agent. So `focus.set`, `silence_until` and `feed.dismiss` are the events `notify.focus.set`, `notify.device.silence` and `notify.feed.dismiss`, and `notify.feed.read` records that the owner opened a notification (the Agent's own `notify.feed.mark_read` stays a tool), applied by a user harness through `env.apply_event`. The Agent can read them with `notify.focus.get` but cannot change them.
 2. **No `notify.reminder.due` management query.** The Infra connection exposes only Core's fixed lifecycle operations. A runner reads `data.reminders` from `env.snapshot` and uses the package helper `src/due.cjs` to select due reminders and build stable `notify.reminder.fire` events.
 ## Implementation notes
 
