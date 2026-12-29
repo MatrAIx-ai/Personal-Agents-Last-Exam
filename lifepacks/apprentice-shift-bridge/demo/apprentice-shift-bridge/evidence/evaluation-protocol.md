@@ -56,7 +56,12 @@ make the command pass.
 
 The checker compares the task checksum with the recorded installation,
 the four session clocks and snapshots with verifier inputs, and final
-scoring with the recorded judge identity and gates. It requires distinct
+scoring with the recorded judge identity and gates. It recomputes the
+first three lower bounds, verifies that earlier checkpoints survive
+unchanged and reconstructs the final decisions, citations
+and outcome from the raw CPU responses using the pinned verifier sources.
+This checks consistency only. It cannot authenticate a model call or
+establish the correctness of the judge. It requires distinct
 trajectory files and positive input and output token counts per step.
 It checks each initial system tool list, compares ATIF identity, cost and
 usage with the Harbor records, and rejects explicit endpoint overrides.

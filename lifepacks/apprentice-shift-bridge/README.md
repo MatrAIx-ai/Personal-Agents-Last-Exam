@@ -1,6 +1,6 @@
 # Apprentice shift bridge — implementation in progress
 
-**0.1.20 evaluation status** — The [revised CPU verifier](#revised-cpu-controls)
+**0.1.21 evaluation status** — The [revised CPU verifier](#revised-cpu-controls)
 completed all eleven scripted controls and the four-step Harbor oracle.
 The default OpenAI verifier still needs configuration. No live OpenAI
 readings, evaluated Agent pilot or qualification batch are included.

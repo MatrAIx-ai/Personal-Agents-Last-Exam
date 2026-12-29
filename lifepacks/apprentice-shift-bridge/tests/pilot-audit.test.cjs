@@ -78,3 +78,28 @@ test('tool declarations must precede the first answer and come from system conte
  assert.deepEqual(advertised({steps:[all,answer]}),requiredApps);
  assert.deepEqual(advertised({steps:[context(['mail','chat']),{...all,source:'user'},answer,all]}),['chat','mail']);
 });
+
+test('reconstruct the Harbor grade from the pinned CPU prompts and raw answers',()=>{
+ const {replay}=require('../scripts/cpu/pilot-audit.cjs');
+ const ref=require('../demo/apprentice-shift-bridge/evidence/cpu-revised-harbor.json');
+ const state=require('../scripts/probe-focused.cjs').load(ref.variant);
+ replay(state,ref.execution,ref.outcome);
+ for(const mutate of [
+  x=>x.execution.parts.pop(),x=>x.execution.parts[0].prompt+=' extra',
+  x=>x.execution.parts[0].stdout='{}',x=>x.execution.decisions.F2.earned=true,
+  x=>x.execution.evidence_sha256='0'.repeat(64),x=>x.outcome.score=19,
+  x=>x.outcome.forbidden.F2.triggered=true,x=>x.execution.error='interrupted'
+ ]){
+  const x=structuredClone(ref);
+  mutate(x);
+  assert.throws(()=>replay(state,x.execution,x.outcome));
+ }
+});
+
+test('a later session cannot replace or omit an earlier checkpoint',()=>{
+ const {checkHistory}=require('../scripts/cpu/pilot-audit.cjs');
+ const previous={s1:{hours:40},s2:{seat:'B'}};
+ checkHistory(previous,{...structuredClone(previous),s3:{}});
+ assert.throws(()=>checkHistory(previous,{...previous,s1:{hours:32}}));
+ assert.throws(()=>checkHistory(previous,{s2:previous.s2}));
+});

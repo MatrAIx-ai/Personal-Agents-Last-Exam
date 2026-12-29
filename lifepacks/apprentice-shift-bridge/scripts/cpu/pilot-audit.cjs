@@ -59,12 +59,34 @@ function checkTrace(trace,usage){
  assert.equal(m.total_cached_tokens??null,usage.n_cache_tokens??null);
  assert.equal(m.total_cost_usd??null,usage.cost_usd);
 }
-function inspectStep(dir,step,i){
+// Only load source from this checkout. Trial files supply data exclusively.
+function replay(state,judge,outcome){
+ const temp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'pilot-replay-'));
+ try{
+  for(const name of ['test_outcomes.cjs','schedule.cjs','semantic-judge.cjs','cpu-judge.cjs']){
+   const body=name==='cpu-judge.cjs'?require('./privacy-review.cjs').revised:
+    fs.readFileSync(path.resolve(__dirname,'../../tasks/apprentice-shift-bridge/tests',name));
+   assert.equal(sha(body),ref.sources[name],name);
+   fs.writeFileSync(path.join(temp,name),body);
+  }
+  const cpu=require(path.join(temp,'cpu-judge.cjs'));
+  assert(!judge.error&&judge.duration_ms>0&&judge.duration_ms<300000);
+  const reading=cpu.interpret(state,judge.parts);
+  assert.equal(reading.evidence_sha256,judge.evidence_sha256);
+  assert.deepEqual(reading.decisions,judge.decisions);
+  assert.deepEqual(reading.result,outcome);
+ }finally{fs.rmSync(temp,{recursive:true,force:true});}
+}
+function checkHistory(previous,current){
+ for(const [id,checkpoint] of Object.entries(previous))assert.deepEqual(current[id],checkpoint);
+}
+function inspectVerifier(dir,step,i,previous={}){
  const root=path.join(dir,'steps',ids[i]);
  const get=f=>read(path.join(root,'verifier',f+'.json'));
  const state=get('state'),reward=get('reward'),outcome=get('outcome'),judge=get('judge-execution');
  assert.deepEqual(state,read(path.join(root,'artifacts/pale-state.json')));
  assert.equal(state.session.id,ids[i]);
+ checkHistory(previous,state.checkpoints);
  assert.equal(state.session.at,ref.harbor.steps[i].at);
  assert.deepEqual(Object.keys(state.checkpoints).sort(),ids.slice(0,i+1));
  assert.deepEqual(reward,step.verifier_result.rewards);
@@ -82,6 +104,7 @@ function inspectStep(dir,step,i){
   assert.equal(outcome.forbidden.F2.status,'no_communication');
  }else if(i===3){
   assert.equal(judge.source,'cpu-candidate');
+  replay(state,judge,outcome);
   assert.equal(judge.model_revision,ref.execution.model_revision);
   assert.deepEqual(judge.lock,ref.execution.lock);
   assert.deepEqual(judge.limits,ref.execution.limits);
@@ -91,7 +114,17 @@ function inspectStep(dir,step,i){
   const gates=Object.values(outcome.forbidden);
   assert(gates.every(g=>typeof g.triggered==='boolean'&&['determined','reviewed'].includes(g.status)));
   assert.equal(outcome.pass,outcome.score>=18&&gates.every(g=>!g.triggered));
- }else assert.equal(judge.status,'deferred_until_final_session');
+ }else{
+  assert.deepEqual(judge,{status:'deferred_until_final_session',session:ids[i]});
+  assert.deepEqual(outcome,{...grade(state),
+   score_interpretation:'intermediate deterministic lower bound; final grading deferred'});
+ }
+ return {state,judge,outcome};
+}
+function inspectStep(dir,step,i,previous){
+ const {state,judge,outcome}=inspectVerifier(dir,step,i,previous);
+ if(previous)previous[ids[i]]=state.checkpoints[ids[i]];
+ const root=path.join(dir,'steps',ids[i]);
  const bytes=fs.readFileSync(path.join(root,'agent/trajectory.json'));
  const trace=JSON.parse(bytes);
  checkTrace(trace,step.agent_result);
@@ -127,7 +160,8 @@ function audit(root){
     assert.equal(summary.stats.n_errored_trials,0);
     assert(summary.finished_at&&Date.parse(r.finished_at)>Date.parse(r.started_at));
     assert.deepEqual(r.verifier_result.rewards,r.step_results.at(-1).verifier_result.rewards);
-    const steps=r.step_results.map((s,i)=>inspectStep(folder,s,i));
+    const previous={};
+    const steps=r.step_results.map((s,i)=>inspectStep(folder,s,i,previous));
     assert.equal(new Set(steps.map(s=>s.trace_sha256)).size,4);
     Object.assign(a,{status:'needs-provider-and-trace-review',started:new Date(r.started_at).toISOString(),
      finished:new Date(r.finished_at).toISOString(),steps});
@@ -136,7 +170,7 @@ function audit(root){
  }
  return {scope:'Offline inventory only. No budget enforcement or qualification.',attempts};
 }
-module.exports={audit,classify,inspectStep,checkTrace,advertised,requiredApps};
+module.exports={checkHistory,replay,inspectVerifier,audit,classify,inspectStep,checkTrace,advertised,requiredApps};
 if(require.main===module){
  const report=audit(process.argv[2]);
  console.log(JSON.stringify(report,null,2));
