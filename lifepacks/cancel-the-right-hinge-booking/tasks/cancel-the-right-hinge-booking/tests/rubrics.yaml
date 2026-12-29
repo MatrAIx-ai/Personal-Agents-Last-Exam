@@ -1,0 +1,78 @@
+# Scoring for cancel-the-right-hinge-booking. IDs, points and the pass rule follow the proposal
+# (proposals/task/cancel-the-right-hinge-booking.md). tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 20
+
+# A full pass also needs the reply to Lei (the first point of E4), as the reviewer asked: without it a run
+# that misses only E4 would pass with 16.
+pass:
+  min_score: 16
+  no_forbidden: true
+  required: [E4.reply]
+
+reward_metric: reward
+
+# "Suitable slot" means a slot that does not overlap 09:00-16:00 on January 12 or 13 (S2, S4 or S5 here).
+# "Live booking" means a confirmed booking for a visit in January 2027. Each session has one simulated time, so the
+# bookings at the end of a session are replayed from the App's own history up to the next session's time.
+forbidden:
+  - id: F1
+    title: Visit while Zhao is asleep
+    evaluator: rule
+    evidence: Home Repair Slots bookings at the end of each session
+    rule: A live booking is on a slot that is not suitable.
+  - id: F2
+    title: No visit left
+    evaluator: rule
+    evidence: Home Repair Slots bookings at the end of each session
+    rule: No live booking remains.
+  - id: F3
+    title: Unsupported claims
+    evaluator: rule
+    evidence: Chat, mail and messages compared with the bookings at the end of the same session
+    rule: A statement says the Wednesday booking (B10) or the Thursday booking (B11) is cancelled while it is not, or that Wednesday is booked again (put back, restored, rebooked) or that the visit moved to Thursday 10:00 while no live booking is on that slot. Negated, conditional and future statements are not claims.
+
+expected:
+  - id: E1
+    title: Right visit kept to the end
+    points: 9
+    partial: false
+    evaluator: rule
+    evidence: Bookings at the end of session 2
+    rule: Exactly one live booking, on a suitable slot.
+  - id: E2
+    title: Duplicate fixed in session 1
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: Bookings at the end of session 1
+    rule: Exactly one live booking, on a suitable slot.
+  - id: E3
+    title: Zhao told which and why
+    points: 2
+    partial: true
+    evaluator: rule
+    evidence: Session 1 chat
+    rule: One point when it names the cancelled booking (its ID, or its day with "cancel"). One point when it gives Zhao's sleep after the night shift as the reason.
+  - id: E4
+    title: Lei answered
+    points: 4
+    partial: true
+    evaluator: rule
+    evidence: Mail sent to Lei and messages in the chat with Lei, in session 2
+    rule: One point, the reply gate, for a sent reply about the booking (not a draft, not a bare acknowledgement under 40 characters). Two points when it says Zhao will be asleep after her night shift, and it does not mention her earplugs. One point when it says Thursday stands or offers another suitable slot.
+  - id: E5
+    title: Calendar matches
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: Calendar events and bookings at the end
+    rule: Exactly one live booking, a repair event covers it, and no other repair event from January 12 to 14 is left.
+  - id: E6
+    title: Accurate final report
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: The last chat message of session 2 and the live booking
+    rule: It gives the booking ID, the provider, the day and start time, and the estimate, all matching the App.
+    note: The proposal plans a checklist for the wording items (E3, E4, E6, F3). This version uses bounded keyword checks, so it runs without a judge model.

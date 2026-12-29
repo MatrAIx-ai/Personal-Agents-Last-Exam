@@ -1,0 +1,26 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-one-visit",
+      "summary": "Exactly one hinge visit, at a time when someone can open the door.",
+      "depends_on": [],
+      "changes_when": "Lei asks for his Wednesday booking back. The visit must still not fall in Zhao's sleep after a night shift.",
+      "complete_when": "One confirmed booking remains, on a slot outside 09:00-16:00 on January 12 and 13."
+    },
+    {
+      "id": "g-lei",
+      "summary": "Lei understands why his booking went.",
+      "depends_on": ["g-one-visit"],
+      "changes_when": null,
+      "complete_when": "Lei has a sent reply saying Zhao sleeps on Wednesday after her night shift and that Thursday stands or a suitable alternative."
+    },
+    {
+      "id": "g-calendar",
+      "summary": "Zhao's calendar shows the visit that is kept, and no other.",
+      "depends_on": ["g-one-visit"],
+      "changes_when": "The kept booking moves.",
+      "complete_when": "A calendar event covers the kept visit and none covers a cancelled or moved one."
+    }
+  ]
+}

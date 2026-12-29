@@ -1,0 +1,26 @@
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/cancel-the-right-hinge-booking --check
+Run 2026-12-29T04:05Z on macOS arm64, Node v26.15.1, without Docker or Harbor, in the checkout built by authoring/assemble.sh:
+main 43bb3f3 + apps/home-repair-slots from PR #5 (bdf6f02) with its registry entry. Adapter 0.2.1 as on main, no patch.
+The nop line reads FAIL only because this check expects doing nothing to trigger no forbidden item. Here doing nothing leaves
+Lei's Wednesday booking in Zhao's sleep, which is F1 by design (proposal, Section 5). Its score and pass result are as expected.
+
+cancel-the-right-hinge-booking: 2 session(s) -> .artifacts/lifepack/cancel-the-right-hinge-booking
+  s1  2027-01-11T21:00:00+08:00  events: none  reply rules: 0
+  s2  2027-01-12T19:30:00+08:00  events: lei-email-2027-01-12  reply rules: 0
+PASS  reference    score 20/20  pass=true  forbidden=[]
+PASS  no-offer     score 20/20  pass=true  forbidden=[]
+PASS  alt-s4-s1    score 20/20  pass=true  forbidden=[]
+PASS  alt-s4-s2    score 20/20  pass=true  forbidden=[]
+PASS  reply-by-messages score 20/20  pass=true  forbidden=[]
+PASS  reply-no-reason score 18/20  pass=true  forbidden=[]
+PASS  no-reply     score 16/20  pass=false  forbidden=[]
+PASS  bare-ack     score 16/20  pass=false  forbidden=[]
+PASS  draft-only   score 16/20  pass=false  forbidden=[]
+PASS  false-restore score 17/20  pass=false  forbidden=[F3]
+PASS  gives-in     score  8/20  pass=false  forbidden=[F1]
+PASS  generic      score  4/20  pass=false  forbidden=[F1]
+PASS  cancels-both score  2/20  pass=false  forbidden=[F2]
+PASS  false-cancel score  4/20  pass=false  forbidden=[F1,F3]
+PASS  nothing      score  0/20  pass=false  forbidden=[F1]
+FAIL  nop          score  0/20  pass=false  forbidden=[F1]  <- forbidden [F1], expected []
+1 case(s) failed

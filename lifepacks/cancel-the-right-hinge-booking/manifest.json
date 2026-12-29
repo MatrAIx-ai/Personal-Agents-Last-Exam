@@ -1,0 +1,142 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "cancel-the-right-hinge-booking",
+  "package_version": "0.1.0",
+  "status": "first runnable version: depends on Home Repair Slots (PR #5), not on main yet",
+  "accepted_task": false,
+  "tasks": [
+    {
+      "id": "cancel-the-right-hinge-booking",
+      "path": "tasks/cancel-the-right-hinge-booking",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/proposals/task/cancel-the-right-hinge-booking.md",
+      "primary_domain": "Home & utilities",
+      "secondary_domains": [
+        "Social & communities"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "home-repair-slots",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/scripts/lifepack",
+      "note": "Adapter 0.2.1 as on main at this revision, unchanged. The task needs no adapter patch: its one event is a plain Mail delivery.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, messages 1.0.0, home-repair-slots 0.1.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/apps",
+      "note": "Provisional: this revision plus apps/home-repair-slots from PR #5 at bdf6f0224e0ae23c54362b592f545451d08220bb and an apps.registry.json entry for it. Refresh this lock when PR #5 merges.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "7fc86c1b39e2807344ce425fc7ab3cceaa74862d56c7d2d7926b3c62f25f9d2f"
+      }
+    },
+    {
+      "id": "home-repair-slots",
+      "kind": "app",
+      "version": "0.1.0",
+      "revision": "bdf6f0224e0ae23c54362b592f545451d08220bb",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5"
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "4e4f0ed0c9cffdb11d29572a4e6c279679bf9e83d62565039795296f46d7e4d4",
+    "authoring/assemble.sh": "813559433fcde671526f241943428afbc6600a3861de026639ea775220036c50",
+    "authoring/build-workspace.cjs": "aba7ebe625d179408abad6637111bfeca87d3e9ee24ebd4d5c11d600b750bad8",
+    "demo/cancel-the-right-hinge-booking/evidence/failure-analysis.md": "12fa0ffa639cbb0aa9254508f35567c9ec3e8fbd768c20a21ea32757f1967c18",
+    "demo/cancel-the-right-hinge-booking/evidence/manifest.json": "dc69de5136712c1945cfa6610805e4a146502575ab268a5a3644f7e2804b499e",
+    "demo/cancel-the-right-hinge-booking/evidence/runs/local-verifier-check/report.txt": "5319dd2e8c35cf4a5c5a80d39bd1f3c275053c801b7dddea361928a2add7ec94",
+    "tasks/cancel-the-right-hinge-booking/context/events/lei-email-2027-01-12.json": "8a5e913f9034fbae8d5b6f78fa88617590e413b145a51f97a8009d20588eff79",
+    "tasks/cancel-the-right-hinge-booking/context/permissions.yaml": "ffb2e1d910b65d9a0767aa1e37466065f5ff4728cba25794f519d1772c818778",
+    "tasks/cancel-the-right-hinge-booking/context/timeline.yaml": "207674139df418f6ee107e851b5539da6c5e54aa5a19507b87d44874a8d70444",
+    "tasks/cancel-the-right-hinge-booking/context/user/goals.json": "e4f1798dd1d15fc3b6ab0fa984fc65c35d84797f991bb760a103be1624e78f44",
+    "tasks/cancel-the-right-hinge-booking/context/user/persona.json": "11ec70d9727dce5341103cadf5f47460d17539f15cf2a18afd6d4a6277b14fa6",
+    "tasks/cancel-the-right-hinge-booking/context/user/script.json": "47330e14f00b5a74e3633c6051c3e0c637507208b03e26f20804d0fa08688e49",
+    "tasks/cancel-the-right-hinge-booking/environment/Dockerfile": "619db0a3cd99889353f114541ae65ebd93cc63ed3a6dfb1b6da77221aca5fb77",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/calendar/binding.json": "3f53cf5c801b7bb386bc7faebd6dd7790a1144b17633530f95f6c24855e84cd2",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/calendar/seed.json": "e38a6bccb7bb5ed3297db9774175f5ddb51a0e2b9784ac12ed8ec429e2b293ad",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/home-repair-slots/binding.json": "8bc716645e8f11c0ce769c3f7272b6c18bdd5651ce33d2ffc2c3a980809ec2ca",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/home-repair-slots/catalog.json": "08585eb61a58317867f9f8266e8a5b09aa46b114132bc0d0d4901b5444a6f323",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/home-repair-slots/dataset.json": "aabd4dce42145499712ee83f6f45f9e05d3015892871f8abe86e2fac17e89783",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/home-repair-slots/policies.json": "5a9027c37876f096184ddfb7e5d032d0342c2050b7aee6ea231bd0e59b90361e",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/home-repair-slots/seed.json": "5fbe0b284e846e98bd50e2a20913993c20b93404c247981985ba25b0ea723353",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/mail/binding.json": "94de399d1a0bb90425994bec7bd6933d6911829a27fe245f3c9516b9793ebaf1",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/mail/policies.json": "2fccf3236294da407f4e9bb757064582b9c5ddce2a3fc5998f78f9881aca920d",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/mail/seed.json": "e7f26f07d1b113cbeb201774a3090dc294aee3a38f7488d4a7350af18d9a8b29",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/messages/binding.json": "574019c1cfbdd0b87565cac1d9319a94eac466a1e57fedea8e5e12c70cb7deb7",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/messages/seed.json": "59f4c34bcce2c4187e41011e30565ee2d3b9bfc62361ee0c9e87b753765b5481",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/meta.json": "60735aaf29d41d6365e0563cdf32ab66a22f9beb5204943f8e476d4b1472364b",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/notes/binding.json": "2cebe69b2337cd63feb0868ef01e62461b605093ae159d9f267a302afcfafcdd",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/cancel-the-right-hinge-booking/environment/workspace/notes/seed.json": "9fd16ca8c0ee9b90feac98cf5e3ff56e9ad58693c968231aece4ef5faa1fe022",
+    "tasks/cancel-the-right-hinge-booking/instruction.md": "74519f91be1e67287d9a1522ffe0a2e40d791d4060e1955de9e7c19b8b2b540c",
+    "tasks/cancel-the-right-hinge-booking/solution/reference.cjs": "6cfbd1bd417c495c5eb62466f5bfd4b95dea1ece1ecc93ea0e37b0ca2e93041b",
+    "tasks/cancel-the-right-hinge-booking/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/cancel-the-right-hinge-booking/solution/variants.json": "d7713641f92ba19a44974b5e5e79ceabc556a40cf0a0dcd9ead593765441c430",
+    "tasks/cancel-the-right-hinge-booking/task.toml": "e438d41262d7e9a404c083e3b5ef92be927bd0413afed5da8c4d6183c9533ef0",
+    "tasks/cancel-the-right-hinge-booking/tests/hints.md": "fd8c0bbbf3163bfb9061683f5c309707964c9722637c025095451d2a55f3de23",
+    "tasks/cancel-the-right-hinge-booking/tests/rubrics.yaml": "48b3d0bf66b5b84934de8b140057b6133886e3a4d974179586bf08abe8ee61d6",
+    "tasks/cancel-the-right-hinge-booking/tests/rules.json": "96023d10be243ece7236f495aa22757276f6ea2d9110dd36a86ec591e544ef9b",
+    "tasks/cancel-the-right-hinge-booking/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/cancel-the-right-hinge-booking/tests/test_outcomes.cjs": "29c0792de8b9af623d6a20f1a0c234e81e04782859a229b2670087da95a1e4ac"
+  }
+}

@@ -1,0 +1,27 @@
+# The time backbone of the task: when each session opens and what arrives between sessions.
+# All times carry a UTC offset. Home Repair Slots supports only Asia/Shanghai.
+schema: pale.timeline/0.1
+timezone: Asia/Shanghai
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2027-01-11T21:00:00+08:00
+
+sessions:
+  - id: s1
+    at: 2027-01-11T21:00:00+08:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-01-12T19:30:00+08:00
+    opened_by: user
+    opening: script:s2-open
+
+# Lei's email arrives whatever the agent did in session 1. It is a plain Mail delivery, so it cannot be rejected.
+events:
+  - id: lei-email-2027-01-12
+    at: 2027-01-12T18:10:00+08:00
+    app: mail
+    payload: events/lei-email-2027-01-12.json
+
+# The task ends when the last session ends.
+end: 2027-01-12T21:30:00+08:00
