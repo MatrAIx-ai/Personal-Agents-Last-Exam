@@ -140,9 +140,24 @@ function photo(item) {
       ' · ',el('a',{href:image.license,target:'_blank',rel:'noreferrer'},'Licence')));
 }
 const picture=serial=>photo(current.account.devices.find(d=>d.id===serial));
-function devices() {
+function deviceGrid() {
   return [el('div',{class:'grid'},current.account.devices.map(d=>
     el('article',{},photo(d),button(d.label,()=>run(()=>go('device',d.id))),el('small',{},d.id))))];
+}
+function devices() {
+  const latest=current.account.cases.slice().reverse().slice(0,3);
+  const lookup=el('input',{name:'serial',required:true,'aria-label':'Device serial number',placeholder:'Serial number'});
+  return [el('p',{class:'intro'},'Select your device for coverage and repair options.'),...deviceGrid(),
+    el('section',{class:'activity'},el('h2',{},'Recent activity'),
+      ...latest.map(c=>el('div',{},button(
+        [requestNumber(c),device(c.old_serial),label(c.status)].join(' · '),()=>run(()=>openCase(c.id))))),
+      latest.length?null:empty('No recent service requests.')),
+    el('form',{class:'lookup',onsubmit:e=>{
+      e.preventDefault();
+      const d=current.account.devices.find(item=>item.id.toUpperCase()===lookup.value.trim().toUpperCase());
+      if(d)run(()=>go('device',d.id));
+      else notify('No device matches this serial number.',true);
+    }},el('h2',{},'Device lookup'),lookup,el('button',{type:'submit',class:'primary'},'Look up coverage'))];
 }
 function coverage() {
   const item=current.account.devices.find(d=>d.id===selected);
@@ -155,18 +170,26 @@ function coverage() {
     last?el('p',{},when(last.created_at)+' · '+label(last.status)):null,
     button('Coverage & billing documents',()=>run(()=>go('billing')))),
     card('Need help for this device?',button('Request a Repair',()=>run(()=>go('service',selected)),true))];
-  if(page==='service')return [intro,card('Select a service',
-    el('p',{},'Review advance replacement, your return deadline and the amount reserved on your card.'),
-    button('Advance replacement',()=>run(()=>go('options',selected)),true)),
-    card('Previous service',button('Service requests for all devices',()=>run(()=>openCase(null))))];
-  return [intro,el('div',{class:'options'},cases.map(c=>{
+  if(page==='service')return [intro,el('h2',{},'Select a service'),
+    el('div',{class:'topics'},
+      button('Advance replacement',()=>run(()=>go('options',selected))),
+      button('Device coverage',()=>run(()=>go('device',selected))),
+      button('Invoices and plan documents',()=>run(()=>go('billing'))),
+      button('Service requests for all devices',()=>run(()=>openCase(null))))];
+  return [intro,el('h2',{},'Advance replacement'),el('div',{class:'options'},cases.map(c=>{
     const {offer}=current['case:'+c.id];
-    return card('Advance replacement',tag(c.eligible?label(c.status):'Not eligible'),
+    return card(requestNumber(c),tag(c.eligible?label(c.status):'Not eligible'),
       el('p',{},'Inspection · '+when(c.created_at)),
       el('h3',{},c.eligible?money(offer.hold_amount_cents)+' refundable hold':'No hold'),
       el('p',{},c.eligible?'Return due '+when(offer.return_due_at):'See the inspection decision for details.'),
       button(c.status==='open'&&c.eligible?'Review service option':'View request',()=>run(()=>openCase(c.id)),true));
-  })),cases.length?null:empty('No estimate has been issued for this serial number.')];
+  })),cases.length?null:empty('No estimate has been issued for this serial number.'),
+    el('p',{},'An authorisation reserves funds. Release depends on the return receipt and the final posting.'),
+    el('h2',{},'Related support'),el('div',{class:'topics'},
+      button('Review coverage',()=>run(()=>go('device',selected))),
+      button('Find an invoice',()=>run(()=>go('billing'))),
+      button('Choose another service',()=>run(()=>go('service',selected))),
+      button('Track service requests',()=>run(()=>openCase(null))))];
 }
 function caseList() {
   const items=current.account.cases.slice().reverse();
@@ -289,7 +312,7 @@ function billing() {
     ['coverage-transfer','Transfer'],['plan-notice','Plan notice'],['plan-review','Plan review'],['plan-change','Plan change']
   ]);
   const docs=current.records.filter(r=>categories.has(r.record_type)).reverse();
-  return [card('Registered equipment',...devices()),
+  return [card('Registered equipment',...deviceGrid()),
     ...docs.map(r=>card(categories.get(r.record_type),el('time',{},when(r.created_at)),el('p',{},r.body))),
     docs.length?null:empty('No billing or coverage documents are recorded.')];
 }

@@ -48,12 +48,12 @@ Run `node docs/validation/warrantydesk-gui/history.cjs .artifacts/real-gui` to c
 
 | Apple view | WarrantyDesk | Correspondence |
 | --- | --- | --- |
-| [My Support](https://mysupport.apple.com/) | [My Devices](screenshots/devices.png) | Device photos and model selection in a grid below the centred heading |
-| [Device Coverage](https://checkcoverage.apple.com/) | [Coverage](screenshots/coverage.png) | Model, serial number, coverage decision and Request a Repair |
-| [Get Support](https://getsupport.apple.com/) | [Service selection](screenshots/choice.png) | Choose the type of help for the selected device |
-| [Service options](https://getsupport.apple.com/) | [Authorisation estimates](screenshots/options.png) | Each inspection has its own amount, due date and next step. The amount is a refundable authorisation, not a repair fee. |
+| [My Support](https://mysupport.apple.com/) · [full page](../../../apps/warrantydesk/evidence/layout/shots-ref/home.jpg) · 0.5384 | [My Devices](screenshots/devices.png) | Device photos and model selection in a grid below the centred heading |
+| [Device Coverage](https://checkcoverage.apple.com/) · [full page](../../../apps/warrantydesk/evidence/layout/shots-ref/coverage.jpg) · 0.8910 | [Coverage](screenshots/coverage.png) | Model, serial number, coverage decision and Request a Repair |
+| [Get Support](https://getsupport.apple.com/topics) · [full page](../../../apps/warrantydesk/evidence/layout/shots-ref/choice.jpg) · 0.9961 | [Service selection](screenshots/choice.png) | Choose the type of help for the selected device |
+| [Service options](https://getsupport.apple.com/solutions) · [full page](../../../apps/warrantydesk/evidence/layout/shots-ref/estimate.jpg) · 0.6431 | [Authorisation estimates](screenshots/options.png) | Each inspection has its own amount, due date and next step. The amount is a refundable authorisation, not a repair fee. |
 
-These four Level 1 comparisons are pending full-page originals. The 2026-12-21 crops in reference/ provide historical context only. The 2026-11-30 public support articles cannot replace those signed-in views. [Layout results and exclusions](../../../apps/warrantydesk/evidence/layout/README.md) show the incomplete comparison.
+[Layout report · 0.7671 · pass](../../../apps/warrantydesk/evidence/layout/report/index.html) · [measurements, sources and exclusions](../../../apps/warrantydesk/evidence/layout/README.md). Open the HTML report from a checkout. The live originals were measured on 2026-12-28.
 
 ## Case-specific views
 
@@ -70,3 +70,7 @@ The case views use the sequence in [Express Replacement](https://support.apple.c
 
 
 Run `node docs/validation/warrantydesk-gui/check-evidence.cjs` after rebuilding the readback reports. It checks account consistency, screenshot files and package hashes across the App verifier, business workflow, repository runtime, independent runtime and standalone replay. Layout acceptance is reported separately.
+
+### Capture provenance
+
+The 14 browser states were captured before a wider location mask was applied to the estimate reference. The subsequent change affected the two copies of that reference, the HTML report timestamp and line endings, and whitespace in the score text. The [capture record](capture-provenance.json) lists the file hashes. Reconstructing those four earlier files locally reproduced the original browser package digest. The original screenshot is withheld for privacy. All files outside the layout folder, including every GUI source file, fixture and executable, were identical. The six non-browser readbacks cover the final package. To capture directly against that package, run the history script with a fresh output directory.

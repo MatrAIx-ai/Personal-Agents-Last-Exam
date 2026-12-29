@@ -25,12 +25,24 @@ async function main() {
   const initial = require(path.join(app, 'fixtures/clock.json')).initial_time;
   const binding = require(path.join(app, 'fixtures/binding.json'));
   try {
-    browser = await chromium.launch(process.env.WARRANTYDESK_CHROMIUM ?
-      {executablePath:process.env.WARRANTYDESK_CHROMIUM} : {});
+    browser = await chromium.launch({
+      executablePath: process.env.WARRANTYDESK_CHROMIUM || undefined,
+      args: ['--disable-background-networking', '--disable-component-update', '--disable-sync',
+        '--disable-breakpad', '--no-pings', '--metrics-recording-only',
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']
+    });
     host = await start({app:'warrantydesk',registry:registry.registry,stateDir,run});
     infra = new Client('warrantydesk','infra',run,stateDir,'warrantydesk-history-checks',{registry:registry.registry});
     await infra.initialize();
-    const page = await browser.newPage({viewport,timezoneId:'America/Chicago',reducedMotion:'reduce'});
+    const page = await browser.newPage({serviceWorkers:'block',viewport,timezoneId:'America/Chicago',reducedMotion:'reduce'});
+    const local = new URL(host.url);
+    assert.ok(['127.0.0.1','localhost','[::1]'].includes(local.hostname));
+    await page.route('**/*', route => {
+      if (new URL(route.request().url()).origin === local.origin) return route.continue();
+      pageErrors.push('Unexpected non-Host request');
+      return route.abort();
+    });
+    await page.routeWebSocket('**/*', socket => socket.close());
     page.on('pageerror', error => pageErrors.push(error.message));
     const snap = () => infra.call('env.snapshot');
     const capture = async (name, observation) => {
@@ -68,6 +80,13 @@ async function main() {
     await nav('My Devices');
     await visible('Harbor Paper 8');
     await capture('devices','Maya · registered devices.');
+    await page.getByLabel('Device serial number').fill('not-a-device');
+    await button('Look up coverage').click();
+    await visible('No device matches');
+    await page.getByLabel('Device serial number').fill('hd8km42vnz4');
+    await button('Look up coverage').click();
+    await visible('Device Coverage');
+    await page.goBack();
     await button('Harbor Quay SE').click();
     await visible('Device Coverage');
     await capture('coverage','Maya · device coverage.');
