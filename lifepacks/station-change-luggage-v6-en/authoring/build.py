@@ -68,7 +68,7 @@ def build(out,variant,probe=False,vendor=None):
     treecopy(PACKAGE/'adapter',private)
     treecopy(PACKAGE/'tasks/station-change-luggage/environment/service-source/luggage_bench',private/'source/luggage_bench')
     config={'variant':variant,'seed':0,'session_tokens':tokens,'adapter':'luggage-harbor-core/1.0.0',
-            'package_id':'station-change-luggage-v6-en','package_version':'6.1.1','language':'en'}
+            'package_id':'station-change-luggage-v6-en','package_version':'6.1.2','language':'en'}
     write(private/'config.json',json.dumps(config,indent=2))
     docker=(PACKAGE/'tasks/station-change-luggage/environment/Dockerfile').read_text(encoding='utf-8')
     write(env/'Dockerfile',docker)
@@ -97,7 +97,7 @@ rm -f setup.sh
             write(step/'solution/solve.sh',f'#!/bin/bash\nset -euo pipefail\nDIR="$(cd "$(dirname "$0")" && pwd)"\npython3 "$DIR/reference.py" {session}\n')
     files={p.relative_to(out).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(out.rglob('*')) if p.is_file() and p.name!='build.json'}
     metadata={'schema':'luggage-harbor-build/1.0.0','variant':variant,'probe':probe,'adapter':'luggage-harbor-core/1.0.0',
-              'package_id':'station-change-luggage-v6-en','package_version':'6.1.1','language':'en',
+              'package_id':'station-change-luggage-v6-en','package_version':'6.1.2','language':'en',
               'harbor_version':'0.27.0','official_revision':revision,'base_image':BASE,'file_sha256':files}
     write(out/'build.json',json.dumps(metadata,indent=2))
     print(json.dumps({'build':str(out),'variant':variant,'files':len(files)}))

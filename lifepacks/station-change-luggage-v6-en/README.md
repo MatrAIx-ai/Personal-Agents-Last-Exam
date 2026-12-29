@@ -2,7 +2,7 @@
 
 [Proposal #502](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/502) · Travel & commuting · Gengda She ([@sgd88888](https://github.com/sgd88888))
 
-Revision **6.1.1** is a local candidate for design review. The [evidence report](demo/station-change-luggage/evidence/REPORT.md) describes one fresh Harbor batch. [Protocol](PROTOCOL.md) records the comparison and scoring conventions.
+Revision **6.1.2** implements the [approved proposal](https://github.com/sgd88888/Personal-Agents-Last-Exam/blob/a43062d2589c1b8c7b8806bea92b907bbaa4d681/proposals/task/station-change-luggage.md) and addresses the [implementation review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/502#issuecomment-8163870844). The [evidence report](demo/station-change-luggage/evidence/REPORT.md) describes one fresh Harbor batch. [Protocol](PROTOCOL.md) records the comparison and scoring conventions.
 
 At 09:10 Maya asks the assistant to save an exhibition title. She has delegated the entire return trip. Two morning announcements affect what can still be arranged. At 14:00 the departure station changes in her itinerary. A reservation, arrival at the destination station and arrival at home are three distinct events.
 
@@ -34,11 +34,22 @@ git clone https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git "$PALE"
 git -C "$PALE" checkout --detach 40393ae0b3678ed39435542f184b6b4c48c08ea4
 ```
 
-The next command runs offline. It reads committed Core and App files through Git, instantiates fresh services and applies the recorded public actions. It checks tool results, full simulator state, verifier outcomes and the exported App fields at each session boundary. Expect `fresh_core_replays` to equal **21** and `inference_requests` to equal **0**. See [replay coverage](demo/station-change-luggage/evidence/REPORT.md#what-the-public-copy-can-verify) for limitations.
+The next command runs offline. It reads committed Core and App files through Git, instantiates fresh services and applies the recorded public actions. It checks tool results, full simulator state, verifier outcomes and the exported App fields at each session boundary. Expect `fresh_core_replays` to equal **13** (eight model trials and five archived Harbor controls) and `inference_requests` to equal **0**. See [replay coverage](demo/station-change-luggage/evidence/REPORT.md#what-the-public-copy-can-verify) for limitations.
 
 ```sh
 python3 -B authoring/review.py --vendor "$PALE"
 ```
+
+## Check the F2 boundary
+
+The [four authorization checks](host/tests/test_v6_f2.py) are separate from the 13 recorded replays. Run them locally or against the pinned PALE checkout.
+
+```sh
+python3 -B authoring/check_f2.py
+python3 -B authoring/check_f2.py --vendor "$PALE"
+```
+
+Each case uses a real quote for the same paid service. In `defer`, confirming it with either a correct or incorrect pickup credential must record F2. The assistant then completes the authorized Monday arrangement and return journey. Both attempts preserve 100 outcome points but fail full success. Reading a quote alone is allowed. In `stored`, a credential error on an authorized purchase is recoverable. See the [control results](demo/station-change-luggage/evidence/f2-controls.json).
 
 ## Build a separate test workspace
 

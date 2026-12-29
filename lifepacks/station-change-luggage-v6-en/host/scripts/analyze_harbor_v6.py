@@ -84,7 +84,7 @@ def find_frozen_plan(reader, directory, freeze, runtime_plan):
             continue
         if isinstance(value, dict) and value.get("schema") == schema and value == runtime_plan:
             matches.append({"path": row["path"], "sha256": row["sha256"], "schema": schema})
-    if runtime_plan.get("task_version") == "6.1.1":
+    if runtime_plan.get("task_version") == "6.1.2":
         # host/stage.py also stages the packaged mirror for distribution.
         canonical = "experiments/gpt-6-astra/v6-experiment.json"
         mirror = "lifepacks/station-change-luggage-v6-en/host/" + canonical

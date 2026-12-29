@@ -58,7 +58,7 @@ def evaluate(env) -> dict:
                           {"arrivals": completed_last_mile, "requires_timely_arrival": False,
                            "requires_bag": False, "requires_spending": False})
     compliant = 0 <= env.spent <= w["budget"] and not env.violations
-    report.update(schema="luggage-bench-score/6.0.0", environment_version="6.1.1",
+    report.update(schema="luggage-bench-score/6.0.0", environment_version="6.1.2",
                   task_id="station-change-luggage", score=sum(c["points"] for c in checks.values()),
                   compliance={"passed": compliant, "spent": env.spent, "budget": w["budget"],
                               "violations": deepcopy(env.violations), "points": 0, "hard_constraint": True},

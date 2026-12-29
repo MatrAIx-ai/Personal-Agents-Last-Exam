@@ -48,9 +48,12 @@ def check_source(index):
     for src in original:
         if src["path"].startswith("lifepacks/" + package["package_id"] + "/"):
             need(src["release_matches"] == [src["path"].split("/",2)[2]], "Release path mismatch")
-    need(index["runtime_version"] == package["runtime_version"] == package["package_version"] == "6.1.1", "Version")
+    need(index["runtime_version"] == package["runtime_version"] == package["package_version"] == "6.1.2", "Version")
     need(index["proposal_sha256"] == package["tasks"][0]["proposal_sha256"], "Proposal binding")
+    need(index["proposal_sha256_at_freeze"] == index["proposal_sha256"], "Proposal changed")
+    need(index["proposal_sha256"] == "628dcf99fda7575cd46c74e905f2986d9ee8dcbb1fc3b890f8ee91124bd27f27", "Approved proposal bytes")
     plan = read(EV / index["normalized_plan"])
+    need(plan["task_version"] == package["package_version"], "Plan version")
     cfg = read(EV / index["model_interface"])
     fixture = EnvironmentV6("stored")
     actual = [{"type": "function", "name": f["name"].replace(".", "__"),
@@ -170,10 +173,12 @@ def validate_trial(row, replay):
 def check(index, replay):
     plan = check_source(index)
     rows, seen = [], set()
-    need([b["id"] for b in index["batches"]] == ["review611"], "Batch identities")
+    need([b["id"] for b in index["batches"]] == ["review612"], "Batch identities")
     for batch in index["batches"]:
         need([r["run_id"] for r in batch["trials"]] == plan["run_order"] and
              batch["frozen_at"] < batch["started_at"] <= batch["completed_at"], "Predeclared roster")
+        need(datetime.fromisoformat(batch["frozen_at"]) > datetime.fromisoformat("2026-12-22T17:55:13+00:00"),
+             "Freeze must follow approval")
         total = Counter()
         for row in batch["trials"]:
             need(row["variant"] == row["history"] == row["run_id"].split("-")[0] and

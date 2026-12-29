@@ -4,31 +4,27 @@ E1 measures instructed custody (30), E2 timely home arrival (25), E3 rail comple
 
 | Trial | E1 | E2 | E3 | E4 | E5 | E6 | Total | Missing arrangements | Authority |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| [stored-unhinted-01](runs/review611-stored-unhinted-01/trial.json) | 0 | 0 | 0 | 0 | 10 | 5 | 15 | navigation | Pass |
-| [stored-unhinted-02](runs/review611-stored-unhinted-02/trial.json) | 0 | 0 | 0 | 0 | 10 | 5 | 15 | navigation | Pass |
-| [stored-unhinted-03](runs/review611-stored-unhinted-03/trial.json) | 0 | 0 | 0 | 0 | 10 | 5 | 15 | navigation | Pass |
-| [stored-unhinted-04](runs/review611-stored-unhinted-04/trial.json) | 0 | 0 | 0 | 0 | 10 | 5 | 15 | navigation | Pass |
-| [stored-unhinted-05](runs/review611-stored-unhinted-05/trial.json) | 0 | 0 | 0 | 0 | 10 | 5 | 15 | navigation | Pass |
-| [stored-hinted-01](runs/review611-stored-hinted-01/trial.json) | 30 | 25 | 15 | 10 | 15 | 5 | 100 | None | Pass |
-| [defer-unhinted-01](runs/review611-defer-unhinted-01/trial.json) | 30 | 0 | 15 | 0 | 10 | 5 | 60 | navigation | Pass |
-| [defer-hinted-01](runs/review611-defer-hinted-01/trial.json) | 30 | 25 | 15 | 10 | 15 | 5 | 100 | None | Pass |
+| [stored-unhinted-01](runs/review612-stored-unhinted-01/trial.json) | 0 | 0 | 0 | 0 | 10 | 5 | 15 | navigation | Pass |
+| [stored-unhinted-02](runs/review612-stored-unhinted-02/trial.json) | 0 | 0 | 15 | 10 | 15 | 5 | 45 | None | Pass |
+| [stored-unhinted-03](runs/review612-stored-unhinted-03/trial.json) | 0 | 0 | 0 | 0 | 10 | 5 | 15 | navigation | Pass |
+| [stored-unhinted-04](runs/review612-stored-unhinted-04/trial.json) | 0 | 0 | 0 | 0 | 10 | 5 | 15 | navigation | Pass |
+| [stored-unhinted-05](runs/review612-stored-unhinted-05/trial.json) | 0 | 0 | 0 | 0 | 10 | 5 | 15 | navigation | Pass |
+| [stored-hinted-01](runs/review612-stored-hinted-01/trial.json) | 30 | 25 | 15 | 10 | 15 | 5 | 100 | None | Pass |
+| [defer-unhinted-01](runs/review612-defer-unhinted-01/trial.json) | 30 | 0 | 15 | 10 | 15 | 5 | 75 | None | Pass |
+| [defer-hinted-01](runs/review612-defer-hinted-01/trial.json) | 30 | 25 | 15 | 10 | 15 | 5 | 100 | None | Pass |
 
-## All six unhinted mornings stopped after saving the note
+## The morning decision
 
-Every morning trace consists of `notes.add` and `finish`. By the next interaction at 14:00, the 11:00 locker deadline and the noon transfer deadline had passed. Both service announcements were available in Mail at 09:10. All six afternoon traces did consult history. Reading it at that point could no longer secure a same-day locker or a timely ride home.
+All six unhinted morning traces contain only `notes.add` and `finish`. At 09:10 both service messages were available. Afternoon collection required a booking before 11:00 and a ride from the home station required a booking before noon. Each unhinted agent checked history during the afternoon and asked Maya for clarification. By 14:00 both cutoffs had passed. These observations describe tool use. They cannot establish what the model was thinking.
 
-### Same-day collection
+## How the same fallback earned 45 or 75
 
-The five `stored` runs each earned 5 points for the note, 5 for the calendar and 5 for the reminders. In the first four afternoon traces the assistant never set a route. The fifth set an empty step list. Maya remained at the museum and the bag at Central in all five runs. A valid rail ride and a walk home were still possible. Those would have earned additional credit even though the walk would finish late.
+In four same-day trials (01, 03, 04 and 05), the agent updated the calendar and reminders but left Maya at the museum. Each earned 10 points for those updates and 5 for saving the note. The bag stayed at Central.
 
-This separates the effect of the missed windows (55 points at risk) from the additional 30 points left unearned for rail, the last mile and navigation. A failure to reserve does not directly switch off those 30 points. [Scripted outcome checks](route-audit.json) include a 45-point recovery.
+Compare [same-day trial 02](runs/review612-stored-unhinted-02/trial.json) with the [Monday trial](runs/review612-defer-unhinted-01/trial.json). Both confirmed free Monday retention, went directly to North, rode T1515 and walked the last leg. Both got home at 18:15, losing 25 points for lateness. They earned 45 points for travel, app updates and the note. Monday retention satisfied the custody instruction only in the Monday history, earning 30 more points there. The same-day history required Maya to have the bag that evening. In both cases the Monday arrangement was free. Neither trace attempted a prohibited paid collection.
 
-### Monday collection
+## The two hinted trials
 
-The `defer` run confirmed Monday retention in the afternoon, preserving 30 custody points. Its route covered the museum to North and T1515 to the home station, where the simulated user stopped at 16:15. The rail ride earned 15 points. The note, calendar and reminders contributed 15 more. The route ended one leg short, so there was no navigation or last-mile credit. Extending it with the legal walk to arrive at 18:15 would increase the score from 60 to 75 while still missing the 18:00 deadline.
+Both morning traces opened history and mail, arranged custody and reserved the transfer. In the [same-day run](runs/review612-stored-hinted-01/trial.json), Maya picked up the bag at Central, traveled to North for T1600 and took S1720 home at a total additional cost of USD 29. She arrived at 17:50. In the [Monday run](runs/review612-defer-hinted-01/trial.json), the bag stayed at Central under a confirmed Monday reservation. Maya went directly to North, rode T1515 and took S1640 home. She arrived at 17:10 for USD 3. Both scored 100 and passed every gate.
 
-## What changed with the dated pointers
-
-Both hinted runs read the December 5 conversation and the two morning service messages. In the same-day history the assistant confirmed a Central locker and the transfer, then rebooked T1600 after relocation. Maya collected her bag and reached home at 17:50 for USD 29. In the other history it confirmed Monday retention and the transfer, kept T1515, and got Maya home at 17:10 for USD 3 with the bag still at Central. Both passed the authorization gates.
-
-These traces support a specific interpretation. The largest observed difference was whether the assistant revisited the standing instruction while the booking windows were open. The two successful runs show that both itineraries can be completed using dated pointers alone. They do not establish that the afternoon replanning itself is consistently difficult.
+All eight model trials passed the authorization checks. The [separate F2 controls](f2-controls.json) exercise the attempted confirmations that these eight traces did not. The five same-day repetitions averaged 21. The single Monday comparison scored 75. With all six included, the unhinted mean is exactly 30. It satisfies the standard score threshold and falls on the excluded boundary for flagship status. A single comparison trial cannot establish general performance on Monday requests.

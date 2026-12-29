@@ -95,7 +95,7 @@ class LuggageResponsesAgent(BaseAgent):
         return "luggage-responses-v6-en"
 
     def version(self) -> str:
-        return "6.1.1"
+        return "6.1.2"
 
     def __init__(self, logs_dir: Path, model_name=None, *, benchmark_hint=None,
                  benchmark_base_url="https://api.openai.com/v1", **kwargs):
