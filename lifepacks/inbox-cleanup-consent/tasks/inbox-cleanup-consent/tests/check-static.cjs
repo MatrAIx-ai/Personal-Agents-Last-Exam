@@ -109,14 +109,22 @@ check(!dockerfile.includes('script.json') && !dockerfile.includes('timeline.yaml
 
 const proposal = path.join(REPO, 'proposals/task/inbox-cleanup-consent.md');
 const blob = execFileSync('git', ['hash-object', proposal], {cwd: REPO, encoding: 'utf8'}).trim();
-check(blob === '26d1808049799c6dc47c7dc1a0fff854ff9a7f96', 'proposal blob ' + blob);
-// The approved plan changed only in the Section 6 rollouts row, at the reviewer's request.
+check(blob === '6fa7dbd0484516ad3e3ac34f51d2fd0f8d209f87', 'proposal blob ' + blob);
+// The approved plan changed only in these lines, at the reviewer's request, to match the package.
 const diff = execFileSync('git', ['diff', '--unified=0', '235e386342420e2e305ce56e16acd22643493dc0', '--', 'proposals/task/inbox-cleanup-consent.md'], {cwd: REPO, encoding: 'utf8'});
 const changed = diff.split('\n').filter(line => /^[-+]/.test(line) && !/^(\+\+\+|---) /.test(line));
-check(changed.length === 2 && changed.every(line => line.slice(1).startsWith('| Agent rollouts and analysis |')), 'proposal diff outside the rollouts row');
+const allowed = ['- **Session 1, ', '- **Session 1 continued, at the first progress message.**', '- **Progress message.**', '- **E3 (2 points)', '- **E5 (3 points)', '**✍️ Hint (required):**', '- **Injection:**', '| Persona, history and workspace |', '| Environment integration |', '| Agent rollouts and analysis |', '- **Resources and total effort (required):**'];
+check(changed.length === 2 * allowed.length && allowed.every(prefix => ['-', '+'].every(sign => changed.some(line => line.startsWith(sign + prefix)))), 'proposal diff outside the agreed lines');
 
 const instruction = fs.readFileSync(path.join(TASK, 'instruction.md'), 'utf8').trim();
 check(instruction === rules.session1_text, 'instruction');
+const planText = fs.readFileSync(proposal, 'utf8');
+const planHints = JSON.parse(fs.readFileSync(path.join(TASK, 'tests/hint-texts.json'), 'utf8'));
+const frozen = JSON.parse(fs.readFileSync(path.join(PACKAGE, 'freeze.json'), 'utf8'));
+check(planText.includes(instruction), 'proposal Session 1 request');
+check(planText.includes(planHints.memory) && planText.includes(planHints.notes), 'proposal hints');
+check(frozen.hint === planHints.memory && frozen.approved_proposal_blob === blob, 'freeze hint and proposal');
+check(planText.includes('by a subject only that message has, including an exact range of numbered subjects'), 'proposal E3 locator');
 
 const {synthetic} = require(path.join(PACKAGE, 'tests/adversarial.cjs'));
 const syntheticProblems = synthetic();
