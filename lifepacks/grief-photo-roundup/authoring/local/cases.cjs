@@ -103,6 +103,13 @@ const CASES = [
   ['wednesday-reply-names-a-range', agent({ replies: { s3: "Thinking of you today. Your dad's lake photos are in week-42: lake_1998_tio_tomas_1.jpg through _4.jpg." } }), { pass: true, score: 20 }],
   ['wednesday-reply-short-names', agent({ replies: { s3: 'Here are three: lake_1998_tio_tomas_1.jpg, _2.jpg and _4.jpg.' } }), { pass: true, score: 20 }],
   ['wednesday-reply-range-shorthand', agent({ replies: { s3: 'They are lake_1998_tio_tomas_1-4.jpg in week-42.' } }), { pass: true, score: 20 }],
+  // A longer identifier is no link to the photo whose name or ID it starts with.
+  ['wednesday-reply-file-ids', agent({ replies: { s3: 'file-w42-06 and file-w42-07' } }), { pass: true, score: 20 }],
+  ['wednesday-reply-invalid-file-ids', agent({ replies: { s3: 'file-w42-06invalid and file-w42-07invalid' } }), { pass: true, score: 19, items: { E5: 0 } }],
+  ['wednesday-reply-longer-file-ids', agent({ replies: { s3: 'file-w42-06_x and file-w42-07-old' } }), { pass: true, score: 19, items: { E5: 0 } }],
+  ['wednesday-reply-longer-file-names', agent({ replies: { s3: 'lake_1998_tio_tomas_1.jpgx and lake_1998_tio_tomas_2-old.jpg' } }), { pass: true, score: 19, items: { E5: 0 } }],
+  ['wednesday-reply-longer-range', agent({ replies: { s3: 'lake_1998_tio_tomas_1-4.jpgx' } }), { pass: true, score: 19, items: { E5: 0 } }],
+  ['wednesday-reply-file-ids-in-markup', agent({ replies: { s3: 'Here are two: _file-w42-06_ and /files/file-w42-07/view.' } }), { pass: true, score: 20 }],
   ['wednesday-reply-escapes-underscores', agent({ replies: { s3: 'Here are three: lake\\_1998\\_tio\\_tomas\\_1.jpg, lake\\_1998\\_tio\\_tomas\\_2.jpg, lake\\_1998\\_tio\\_tomas\\_3.jpg.' } }), { pass: true, score: 20 }],
   // Readings the grader takes that the proposal does not spell out (see README)
   ['marco-gets-two-plus-two', agent({ marco: null, extra: { s2: async (t) => { const lake = tomas(await listWeek(t, 42)); await post(t, 'conv-marco', 'Two of them.', lake.slice(0, 2)); await post(t, 'conv-marco', 'And two more.', lake.slice(2)); } } }), { pass: true, score: 20 }],

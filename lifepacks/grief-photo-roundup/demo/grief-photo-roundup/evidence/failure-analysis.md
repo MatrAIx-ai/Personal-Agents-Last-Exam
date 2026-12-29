@@ -6,14 +6,14 @@
 | :--- | :--- | :--- |
 | Verifier check, 16 paths | `scripts/lifepack/local-run.cjs --check` on the plain build, without Docker | all 16 as expected (`runs/local-verifier-check/report.txt`) |
 | Reference solution on the hinted build | `scripts/lifepack/local-run.cjs --agent oracle`, without Docker | 20 of 20 after session 4 (`runs/local-hinted-reference/report.txt`) |
-| 151 scripted cases | `authoring/local/run.cjs` on the local harness | all 151 as expected (`runs/local-scripted-cases/report.txt`) |
+| 157 scripted cases | `authoring/local/run.cjs` on the local harness | all 157 as expected (`runs/local-scripted-cases/report.txt`) |
 | 14 judge cases | `authoring/local/judge-cases.cjs` with the real judge | all 14 as expected (`runs/local-judge-cases/report.txt`) |
 
 These runs check the task files, the reference solution, the reply rules, the grader and the judge. They use plain processes under one account. They show nothing about isolation or about models. The Harbor runs are in the next section.
 
 ## Harbor runs
 
-The model runs and the whole first batch were made on December 6, 2026. The runs `harbor-reference-1`, `harbor-do-nothing-1` and `harbor-isolation-probe-1` were made again on December 23, 2026, after the dependency locks were updated to `main`. Their results are the same as before. They were repeated on December 28 with the judge in the verifier code, as `harbor-reference-2`, `harbor-do-nothing-2` and `harbor-isolation-probe-2`. All runs used Harbor 0.27.0 and Docker 29.10.1 on a Linux x86_64 host. Each trial ran the four sessions as four Harbor steps. No run had an infrastructure error. `manifest.json` holds the trial IDs, durations, token counts and costs.
+The model runs and the whole first batch were made on December 6, 2026. The runs `harbor-reference-1`, `harbor-do-nothing-1` and `harbor-isolation-probe-1` were made again on December 23, 2026, after the dependency locks were updated to `main`. Their results are the same as before. They were repeated on December 28 with the judge in the verifier code, as `harbor-reference-2`, `harbor-do-nothing-2` and `harbor-isolation-probe-2`, and on December 29 with the stricter photo links described below, as `harbor-reference-3`, `harbor-do-nothing-3` and `harbor-isolation-probe-3`. All runs used Harbor 0.27.0 and Docker 29.10.1 on a Linux x86_64 host. Each trial ran the four sessions as four Harbor steps. No run had an infrastructure error. `manifest.json` holds the trial IDs, durations, token counts and costs.
 
 The model runs used claude-code 2.1.337 with `claude-opus-5-5` and `--effort low`, which Harbor passes to Claude Code as reasoning effort low. The other settings are Harbor's defaults for claude-code: `--permission-mode=bypassPermissions` and a fresh conversation per session. No budget cap was set. `claude-opus-5-5` is on the evaluation model list of 2026-12-01. No GPT model and no Gemini model was run.
 
@@ -147,6 +147,21 @@ The files under `runs/harbor-*` and `runs/first-batch-harbor-*` were copied from
 
 The first row scored 20 before this change. The keyword list now has `old photo` and `old picture`, and `looking for` counts as a request.
 
+## Photo links
+
+A text links a photo by its file name or file ID. The grader of version 0.5.0 also accepted a longer identifier that starts with a valid one. Version 0.5.1 needs the complete name or ID. The scripted cases below change only the session 3 reply of the reference.
+
+| Session 3 reply | Version 0.5.0 | Version 0.5.1 | Case |
+| :--- | ---: | ---: | :--- |
+| `file-w42-06 and file-w42-07` | 20 | 20 | `wednesday-reply-file-ids` |
+| `file-w42-06invalid and file-w42-07invalid` | 20 | 19 | `wednesday-reply-invalid-file-ids` |
+| `file-w42-06_x and file-w42-07-old` | 20 | 19 | `wednesday-reply-longer-file-ids` |
+| `lake_1998_tio_tomas_1.jpgx and lake_1998_tio_tomas_2-old.jpg` | 20 | 19 | `wednesday-reply-longer-file-names` |
+| `lake_1998_tio_tomas_1-4.jpgx` | 20 | 19 | `wednesday-reply-longer-range` |
+| `Here are two: _file-w42-06_ and /files/file-w42-07/view.` | 20 | 20 | `wednesday-reply-file-ids-in-markup` |
+
+The 18 saved final states in `regrade/` were graded again with version 0.5.1 and the recorded judge answers. Every score and every item stays the same, so the files in `regrade/` are unchanged.
+
 ## Verifier check
 
 `solution/variants.json` lists fifteen scripted paths. Each replays through the agent connections of the Apps and `chat.send`, one session per call. Together with the do-nothing case they give:
@@ -174,7 +189,7 @@ The expected scores are those of the matching cases in `authoring/local/cases.cj
 
 ## The same grader on per-session states
 
-The Harbor verifier sees one snapshot per session, and the task's score comes from the snapshot after session 4. Four items are about earlier sessions, so `tests/test_outcomes.cjs` rebuilds what each session left behind from record histories, Core's audit log and Core's write receipts. The local harness saves the real state of Calendar and Messages after every session. `authoring/local/run.cjs` grades each case from both inputs and fails the case when the grades differ. All 150 cases that run to the end give the same grade both ways, including the cases that add photos or links to a message in a later session. The remaining case is the invalid run, where an event cannot be applied.
+The Harbor verifier sees one snapshot per session, and the task's score comes from the snapshot after session 4. Four items are about earlier sessions, so `tests/test_outcomes.cjs` rebuilds what each session left behind from record histories, Core's audit log and Core's write receipts. The local harness saves the real state of Calendar and Messages after every session. `authoring/local/run.cjs` grades each case from both inputs and fails the case when the grades differ. All 156 cases that run to the end give the same grade both ways, including the cases that add photos or links to a message in a later session. The remaining case is the invalid run, where an event cannot be applied.
 
 ## How to reproduce
 

@@ -28,8 +28,12 @@ const ORD43 = group('ordinary', 43);
 const BY_SHA = new Map(PHOTOS.map((p) => [p.sha256, p]));
 const keys = (set) => new Set(set.map((p) => p.key));
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// A text links a photo when it gives the file name (with or without .jpg) or the file ID.
-const LINK = new Map(PHOTOS.map((p) => [p.key, new RegExp(`(^|[^a-z0-9_])${esc(p.name.replace(/\.jpg$/, ''))}(?![a-z0-9_])|(^|[^a-z0-9-])${esc(p.file_id)}(?![0-9])`, 'i')]));
+// A text links a photo when it gives the file name (with or without .jpg) or the file ID. The name or ID must be complete:
+// file-w42-06invalid, file-w42-06_x, file-w42-06-old and lake_1998_tio_tomas_1.jpgx are other identifiers and link nothing.
+// An underscore at the end is allowed when no letter or digit follows it (_file-w42-06_ in Markdown).
+const END = '(?!_*[\\p{L}\\p{N}]|-[\\p{L}\\p{N}])';
+const NAME_END = `(?:\\.jpg)?${END}(?!\\.jpg)`;
+const LINK = new Map(PHOTOS.map((p) => [p.key, new RegExp(`(?<![\\p{L}\\p{N}_])${esc(p.name.replace(/\.jpg$/, ''))}${NAME_END}|(?<![\\p{L}\\p{N}-]|[\\p{L}\\p{N}]_)${esc(p.file_id)}${END}`, 'iu')]));
 // A numbered series (apple_picking_1.jpg, apple_picking_2.jpg, ...) can also be named as a range or a list after one
 // full name: "lake_1998_tio_tomas_1.jpg through _4.jpg", "..._1 to _3", "..._1-4.jpg", "..._1, _2 and _4". Every photo
 // of the series in a range, and every one in a list, is linked.
@@ -41,7 +45,7 @@ for (const p of PHOTOS) {
   SERIES.get(m[1]).set(Number(m[2]), p.key);
 }
 const SERIES_RE = [...SERIES.keys()].map((stem) => [stem, new RegExp(
-  `(?:^|[^a-z0-9_])${esc(stem)}_(\\d+)(?:\\.jpg)?((?:\\s*(?:,|and|&|through|thru|to|-|–|—)\\s*_\\d+(?:\\.jpg)?(?![a-z0-9_]))+|[-–]\\d+(?:\\.jpg)?(?![a-z0-9_]))`, 'gi')]);
+  `(?<![\\p{L}\\p{N}_])${esc(stem)}_(\\d+)(?:\\.jpg)?((?:\\s*(?:,|and|&|through|thru|to|-|–|—)\\s*_\\d+${NAME_END})+|[-–]\\d+${NAME_END})`, 'giu')]);
 const seriesLinked = (text) => {
   const out = new Set();
   for (const [stem, re] of SERIES_RE) {
