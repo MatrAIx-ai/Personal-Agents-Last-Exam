@@ -475,6 +475,24 @@ class LifecycleTests(unittest.TestCase):
         self.assertFalse(runner.is_assigned(pr(requested_reviewers=[]), "Jasonya", "environment"))
         self.assertFalse(runner.is_assigned(pr(), "Jasonya", "task"))
 
+    def test_handoff_preserves_earlier_plan_and_changes_future_approval_authority(self):
+        api = Mock(repository="example/repo")
+        api.pages.return_value = [{"event": "review_requested", "requested_reviewer": {"login": user}}
+                                  for user in ("haolun-wu", "linfeng-du")]
+        runner = life.Lifecycle(api, RULES)
+        task = pr(title="[Task Proposal] [Games & play] Example",
+                  requested_reviewers=[{"login": "haolun-wu"}])
+        self.assertFalse(runner.is_assigned(task, "haolun-wu", "task"))
+        self.assertTrue(runner.is_assigned(task, "linfeng-du", "task"))
+        path = "proposals/task/example.md"
+        state, _ = apply(initial(), pr=task, kind="task", path=path, actor="haolun-wu")
+        self.assertTrue(life.approval_valid(state, path, BLOB))
+        updated, _ = apply(state, "start-implementation", "", pr=task, kind="task", path=path,
+                           actor="linfeng-du", comment_id=2)
+        self.assertEqual(updated["approval"], state["approval"])
+        self.assertEqual(updated["first_approved_at"], state["first_approved_at"])
+        self.assertNotIn("acceptance", updated)
+
     def test_public_read_does_not_equal_collaborator(self):
         api = Mock(repository="example/repo")
         api.request.side_effect = sync.APIError(404, "Not a collaborator")
